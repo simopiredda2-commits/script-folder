@@ -5,7 +5,7 @@
  * pagina Ricette («Invii senza risposta») e nella scheda del certificato.
  *
  * Nella dimostrazione il servizio non si ferma: lo stato si scrive nel database prima dell'avvio,
- * come fanno le prove del servizio. Prima di AURA (aura.ts): con una ricetta aperta il paziente
+ * come fanno le prove del servizio. Prima dell'anagrafe (anagrafe.ts): con una ricetta aperta il paziente
  * non riceve il cambio di medico, che lo spostamento fermerebbe (D200). Paziente inventato
  * (regola 1), nessun invio vero (regola 7).
  */
@@ -29,7 +29,7 @@ import { withActor } from '../../../api/src/db/tx';
 import { studioDate } from '../../../api/src/prescriptions/rules-check';
 import { archiveRegion } from '../../../api/src/regions/region';
 import type { InterruptedHints } from '../protocol';
-import { withOpenItems } from '../regions/piemonte/aura';
+import { withOpenItems } from './anagrafe';
 
 /** Da quanto sono «in invio»: oltre i 15 minuti dopo i quali si segna l'esito (D233). */
 const STUCK_FOR_MINUTES = 20;
@@ -38,7 +38,7 @@ const addDays = (date: string, days: number) =>
   new Date(Date.parse(`${date}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
 /**
- * Il paziente più giovane del medico senza ricette né certificati aperti, non diabetico (AURA dà
+ * Il paziente più giovane del medico senza ricette né certificati aperti, non diabetico (l'anagrafe dà
  * l'esenzione a un diabetico) e con una terapia cronica attiva: la riga della ricetta.
  */
 export async function prepareInterruptedSends(db: Database): Promise<InterruptedHints> {

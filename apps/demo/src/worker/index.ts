@@ -14,11 +14,11 @@ self.onmessage = (event: MessageEvent<ToWorker>) => {
   if (m.type === 'start') {
     const t0 = performance.now();
     start(m.base, (message) => post({ type: 'progress', message })).then(
-      ({ users, aura, aft, interrupted }) =>
+      ({ users, registry, aft, interrupted }) =>
         post({
           type: 'ready',
           users,
-          aura,
+          registry,
           aft,
           interrupted,
           password: DEMO_PASSWORD,

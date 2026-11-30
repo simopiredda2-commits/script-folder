@@ -42,6 +42,12 @@ describe('elenco delle ASL del Ministero (D267)', () => {
     expect(findHealthUnit('999')).toBeNull();
   });
 
+  it('come appare un’azienda in un elenco: codice e nome, con la regione se serve', () => {
+    const unit = findHealthUnit('321', 'LOMBARDIA')!;
+    expect(healthUnitLabel(unit)).toBe(`321 – ${unit.name}`);
+    expect(healthUnitLabel(unit, true)).toBe(`321 – ${unit.name} (LOMBARDIA)`);
+  });
+
   it('l’impronta del file del Ministero è quella registrata in docs/provenienze.md', () => {
     const doc = readFileSync(
       join(import.meta.dirname, '..', '..', '..', 'docs', 'provenienze.md'),

@@ -2,18 +2,7 @@
   "nota": "File fuori dalle cartelle dei pacchetti regionali che nominano ancora una regione, con il numero di righe (D288, D292). Si accorcia a ogni spostamento: si aggiorna con «pnpm --filter @mmg/regions inventario», che non lo fa crescere.",
   "pacchetti": {
     "piemonte": {
-      "apps/api/src/db/demo-seed.ts": 2,
       "apps/api/src/db/schema/fse.ts": 2,
-      "apps/demo/prove/dimostrazione.e2e.ts": 24,
-      "apps/demo/scripts/prepara-database.ts": 2,
-      "apps/demo/src/bridge.ts": 3,
-      "apps/demo/src/DemoPanel.tsx": 11,
-      "apps/demo/src/protocol.ts": 3,
-      "apps/demo/src/worker/colleghi.ts": 4,
-      "apps/demo/src/worker/database.ts": 1,
-      "apps/demo/src/worker/index.ts": 2,
-      "apps/demo/src/worker/invii.ts": 3,
-      "apps/demo/src/worker/server.ts": 14,
       "packages/integrations/src/fse/gateway-simulator.ts": 1,
       "packages/integrations/src/fse/gateway.ts": 1,
       "packages/integrations/test/fse-gateway.test.ts": 1

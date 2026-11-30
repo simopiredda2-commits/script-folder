@@ -144,4 +144,15 @@ export interface RegionalPackage {
    * controllo resta nazionale; senza, valgono solo le categorie e le fonti nazionali.
    */
   supplies?: RegionalSupplyRules;
+  /** Gli esempi della regione per i dati dimostrativi e la dimostrazione (D279, D303). */
+  demo?: RegionalDemoData;
+}
+
+/** Esempi della regione per i dati dimostrativi: una comodità da provare, mai un'indicazione clinica. */
+export interface RegionalDemoData {
+  /**
+   * I codici del catalogo regionale del pacchetto di esami di prova dello studio dimostrativo
+   * (D279): un elenco dello studio, come quelli che scrivono i medici.
+   */
+  readonly bloodTests: readonly string[];
 }

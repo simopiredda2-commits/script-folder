@@ -386,10 +386,10 @@ Codici d'uscita come `sync/`: `0` tutto a posto, `1` almeno un errore, `2` qualc
 
 ## Esempi e prove
 
-- `fixtures/banche-dati/sito/`: sito d'esempio con le stesse fonti di `sync/fonti.json` (`fonti-prova.json`). I file AIFA sono estratti dei file veri, con le intestazioni vere: righe copiate senza cambiare un byte (D148; fonte AIFA, licenza CC BY 4.0). Valgono le mappature del repository: le mappature di prova non ci sono più.
+- `fixtures/banche-dati/sito/`: sito d'esempio con le stesse fonti di `sync/fonti.json` (`fonti-prova.json`); le fonti d'esempio di un pacchetto regionale stanno in `fixtures/banche-dati/regions/<chiave>/fonti-prova.json`, con il loro sito in `sito/regions/<chiave>/` (D303). I file AIFA sono estratti dei file veri, con le intestazioni vere: righe copiate senza cambiare un byte (D148; fonte AIFA, licenza CC BY 4.0). Valgono le mappature del repository: le mappature di prova non ci sono più.
 - Gli estratti coprono i casi dei file veri: anagrafica in utf-8 con `\n`, liste di classe in cp1252 con `\r\n` e il simbolo dell'euro, l'intestazione della classe H che va a capo, due prezzi della classe H che non sono numeri, un farmaco (paracetamolo) fuori dalle liste di classe.
-- `fixtures/banche-dati/trascrizioni/`: trascrizioni d'esempio, con le impronte vere dei PDF d'esempio. La riga DPC (dulaglutide, nota 100, piano terapeutico) è quella dell'elenco della Regione Piemonte del 9/7/2026; catalogo ed esenzioni sono inventati.
-- `fixtures/banche-dati/genera.py`: rigenera gli esempi (serve `openpyxl`).
+- `fixtures/banche-dati/trascrizioni/`: trascrizioni d'esempio nazionali, con le impronte vere dei PDF d'esempio; quelle di un pacchetto regionale stanno in `fixtures/banche-dati/regions/<chiave>/trascrizioni/` (D303). Per il Piemonte la riga DPC (dulaglutide, nota 100, piano terapeutico) è quella dell'elenco della Regione del 9/7/2026; catalogo ed esenzioni sono inventati.
+- `fixtures/banche-dati/genera.py`: rigenera gli esempi (serve `openpyxl`), anche quelli dei pacchetti regionali con il loro `regions/<chiave>/genera.py`; le due righe ISTAT stanno in `istat-comuni-esempio.json`.
 - Le prove (`apps/api/test/banche-dati.test.ts`) servono il sito in locale, lanciano `sync/banche_dati.py` vero e importano il suo output (D63).
 
 ## Che cosa non è stato provato

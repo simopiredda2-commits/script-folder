@@ -2,7 +2,7 @@
  * Una sessione sola (D223). PGlite ha una sola sessione con il database: mentre una transazione è
  * aperta, una query che arriva da fuori aspetta che finisca. Se il servizio usasse `db` dentro una
  * transazione, la query aspetterebbe la transazione, e la transazione la query: tutto fermo. Così
- * faceva «Registra» un nuovo assistito da AURA, prima di D226; ora dentro una transazione il
+ * faceva «Registra» un nuovo assistito dall'anagrafe regionale, prima di D226; ora dentro una transazione il
  * servizio usa solo `tx`, e lo controllano le prove del servizio (transaction-guard.ts).
  *
  * Qui resta una protezione: ciò che arriva mentre una transazione è aperta entra in quella

@@ -4,7 +4,7 @@
  */
 import type {
   AftHints,
-  AuraHints,
+  RegistryHints,
   DemoUser,
   FromWorker,
   InterruptedHints,
@@ -15,7 +15,7 @@ import type {
 
 export interface Ready {
   users: DemoUser[];
-  aura: AuraHints;
+  registry: RegistryHints;
   aft: AftHints;
   interrupted: InterruptedHints;
   password: string;
@@ -56,7 +56,7 @@ export function startService(
         started = true;
         resolve({
           users: m.users,
-          aura: m.aura,
+          registry: m.registry,
           aft: m.aft,
           interrupted: m.interrupted,
           password: m.password,

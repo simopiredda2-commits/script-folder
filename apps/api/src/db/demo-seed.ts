@@ -8,6 +8,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import {
+  ASL_LIST,
   buildFiscalCode,
   parseStudioListData,
   studioListLabel,
@@ -15,6 +16,7 @@ import {
   type StudioListKind,
 } from '@mmg/domain';
 import { ageAt, generatePatients, Random } from '@mmg/fixtures';
+import { REGIONAL_PACKAGES, regionalPackageKey } from '@mmg/regions';
 import { eq, inArray } from 'drizzle-orm';
 import { grantPeriod } from '../admin/archive-service';
 import { insertEntry } from '../clinical/entries';
@@ -95,22 +97,22 @@ export interface DemoSeed {
   toSign: number;
 }
 
-/** Crea i dati dimostrativi; null se ci sono già. */
 /**
- * Gli esami del pacchetto di prova (D279), con i codici del catalogo regionale della D.D. 590/2026:
- * prelievo di sangue venoso, emocromo, glucosio, creatinina, colesterolo totale e HDL, trigliceridi.
- * Una comodità dello studio da provare, non un'indicazione clinica.
+ * La regione dello studio dimostrativo: quella del primo pacchetto regionale, scritta come
+ * nell'elenco del Ministero (D303).
  */
-const DEMO_BLOOD_TESTS = [
-  '91.49.2',
-  '90622N.0',
-  '90271.0',
-  '90163.0',
-  '90.14.3',
-  '90.14.1',
-  '90.43.2',
-];
+export const DEMO_REGION = ASL_LIST.find(
+  (a) => a.regionCode === REGIONAL_PACKAGES[0]!.regionCode,
+)!.regionName;
 
+/**
+ * Gli esami del pacchetto di prova (D279): i codici del catalogo della regione dello studio, dal
+ * suo pacchetto. Una comodità dello studio da provare, non un'indicazione clinica.
+ */
+const DEMO_BLOOD_TESTS =
+  REGIONAL_PACKAGES.find((p) => p.key === regionalPackageKey(DEMO_REGION))?.demo?.bloodTests ?? [];
+
+/** Crea i dati dimostrativi; null se ci sono già. */
 export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<DemoSeed | null> {
   const existing = await db
     .select({ username: appUser.username })
@@ -129,7 +131,7 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
     .values({
       name: 'Studio medico dimostrativo',
       kind: 'single',
-      regionName: 'PIEMONTE',
+      regionName: DEMO_REGION,
       address: 'Via dell’Esempio 1',
       postalCode: '00000',
       municipality: 'Comune di prova',
@@ -393,7 +395,7 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
     const hit = (await reference.searchServices(code, today)).find((x) => x.regionalCode === code);
     if (hit) packageServices.push({ codice: code, descrizione: hit.description });
   }
-  if (packageServices.length === DEMO_BLOOD_TESTS.length) {
+  if (DEMO_BLOOD_TESTS.length > 0 && packageServices.length === DEMO_BLOOD_TESTS.length) {
     const parsed = parseStudioListData('pacchetto', {
       nome: 'Esami del sangue (pacchetto di prova)',
       prestazioni: packageServices,

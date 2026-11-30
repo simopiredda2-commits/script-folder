@@ -4,6 +4,7 @@ import { SimulatedRegionalFseAccess } from './integrations/fse-access';
 import { simulatedFsePublication } from './integrations/fse-publication-simulator';
 import { RUPAR_CREDENTIALS } from './integrations/rupar';
 import { simulatedSarPrescription } from './integrations/sar-simulator';
+import { PIEMONTE_DEMO } from './demo';
 import { PIEMONTE_SUPPLY_RULES } from './supplies';
 
 export * from './integrations/aura';
@@ -15,14 +16,15 @@ export * from './integrations/rupar';
 export * from './integrations/sar';
 export * from './integrations/sar-simulator';
 export * from './integrations/sirped-access';
+export * from './demo';
 export * from './supplies';
 
 /**
  * Il pacchetto della Regione Piemonte (D288, D292): il primo. Il manifesto dice che cosa dà la
  * Regione e dove sta nel programma; i dati sono in `data/` (D295). Le parti passano nelle cartelle
- * del pacchetto una alla volta
- * (`packages/regions/piemonte/`, `apps/api/src/regions/piemonte/`, `apps/web/src/regions/piemonte/`,
- * `apps/demo/src/regions/piemonte/` e le loro prove), con le prove sempre verdi.
+ * del pacchetto una alla volta (`packages/regions/piemonte/`, `apps/api/src/regions/piemonte/`,
+ * `apps/web/src/regions/piemonte/`, `sync/regions/piemonte/`, `fixtures/banche-dati/regions/piemonte/`
+ * e le loro prove), con le prove sempre verdi (D303).
  */
 export const piemonte: RegionalPackage = {
   key: 'piemonte',
@@ -47,13 +49,13 @@ export const piemonte: RegionalPackage = {
     },
     {
       part: 'additional_services',
-      where: 'core',
-      what: 'Accordo integrativo regionale 2024, art. 35, comma 4 (AIR35.4, `docs/ppip.md`), con la corrispondenza per il SIAP (D291)',
+      where: 'package',
+      what: "Accordo integrativo regionale 2024, art. 35, comma 4 (AIR35.4, `docs/ppip.md`), con la corrispondenza per il SIAP (D291), in `data/`; la trascrizione d'esempio in `fixtures/banche-dati/regions/piemonte/` (D303)",
     },
     {
       part: 'catalog',
-      where: 'core',
-      what: 'Catalogo regionale delle prestazioni (D.D. 590/2026 e 710/2026, D159, D260)',
+      where: 'package',
+      what: "Catalogo regionale delle prestazioni (D.D. 590/2026 e 710/2026, D159, D260), in `data/`, con la fonte di `sync/regions/piemonte/` e i dati d'esempio (D303)",
     },
     {
       part: 'waiting_groups',
@@ -62,8 +64,8 @@ export const piemonte: RegionalPackage = {
     },
     {
       part: 'distribution',
-      where: 'core',
-      what: 'Elenco dei farmaci in distribuzione per conto (PHT e DPC) della Regione, da `sync/`',
+      where: 'package',
+      what: "Elenco dei farmaci in distribuzione per conto (PHT e DPC) della Regione, dalla fonte di `sync/regions/piemonte/`, con i dati d'esempio (D303)",
     },
     {
       part: 'deadlines',
@@ -83,6 +85,7 @@ export const piemonte: RegionalPackage = {
   ],
   asl: [],
   supplies: PIEMONTE_SUPPLY_RULES,
+  demo: PIEMONTE_DEMO,
   integrations: {
     contextCalls: (options) => [new SimulatedRegionalFseAccess(options)],
     fsePublication: (options) => simulatedFsePublication(options),

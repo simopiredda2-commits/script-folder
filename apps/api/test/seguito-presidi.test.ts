@@ -1,10 +1,11 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { supplyEndOn } from '@mmg/domain';
+import { REGIONAL_PACKAGES, regionalPackageKey } from '@mmg/regions';
 import { sql } from 'drizzle-orm';
 import { unzipSync } from 'fflate';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { referenceDataset, refSupply } from '../src/db/schema';
-import { createScenario, login, type Scenario } from './helpers/scenario';
+import { createScenario, login, SCENARIO_REGION, type Scenario } from './helpers/scenario';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
 import { studioDayFrom } from './helpers/dates';
 
@@ -407,6 +408,13 @@ describe('presidi e assistenza integrativa (tappa 10)', () => {
     const cats = res.json<{ categorie: { chiave: string; fonte: string | null }[] }>().categorie;
     expect(cats.find((c) => c.chiave === 'monouso')!.fonte).toMatch(/art\. 11 e allegato 2/);
     expect(cats.find((c) => c.chiave === 'medicazione_avanzata')!.fonte).toMatch(/6 mesi/);
+    // La regola delle medicazioni avanzate è quella del pacchetto della regione dello studio (D303).
+    const rule = REGIONAL_PACKAGES.find((p) => p.key === regionalPackageKey(SCENARIO_REGION))
+      ?.supplies?.advancedDressing;
+    expect(rule).toBeDefined();
+    expect(res.json<{ medicazioniAvanzate: unknown }>().medicazioniAvanzate).toEqual({
+      mesiMassimi: rule!.maxMonthsForGp,
+    });
   });
 
   it('i presidi non si cancellano', async () => {
