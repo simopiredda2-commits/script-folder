@@ -50,7 +50,7 @@ import { archiveClosedToNewPatients } from './archive-owner';
  * dell'importazione; qui ci sono i nomi delle colonne, gli archivi, i doppioni e lo storico.
  *
  * Identità (cognome, nome, sesso, nascita, luogo, codice fiscale): D86 la lasciava fuori dalla
- * cartella, da allineare con AURA. Finché AURA non c'è si corregge qui, con un motivo che resta
+ * cartella, da allineare con l'anagrafe regionale. Finché l'anagrafe non c'è si corregge qui, con un motivo che resta
  * nel registro degli accessi; i valori di prima restano nello storico delle modifiche.
  */
 
@@ -399,13 +399,13 @@ export const newPatientSchema = z
 const archiveOnly = z.object({ archivioId: z.uuid().optional() }).loose();
 
 interface NewPatientOptions {
-  /** Altro da scrivere nel registro (per esempio la fonte «AURA», D199). */
+  /** Altro da scrivere nel registro (per esempio la fonte, il nome dell'anagrafe regionale, D199). */
   details?: Record<string, unknown>;
   /**
-   * Paziente temporaneo arrivato da AURA (D199): la sua scelta, con la scadenza, la porta il
-   * collegamento con AURA subito dopo; qui non si chiede.
+   * Paziente temporaneo arrivato dall'anagrafe regionale (D199): la sua scelta, con la scadenza, la
+   * porta il collegamento con l'anagrafe subito dopo; qui non si chiede.
    */
-  choiceFromAura?: boolean;
+  choiceFromRegistry?: boolean;
 }
 
 /**
@@ -430,7 +430,7 @@ export async function createPatient(
 
 /**
  * Lo stesso dentro la transazione di chi chiama (D226), per esempio «Registra» un nuovo assistito
- * da AURA: controlli e scritture passano da `tx`, e un errore riporta indietro tutto. I rifiuti non
+ * dall'anagrafe regionale: controlli e scritture passano da `tx`, e un errore riporta indietro tutto. I rifiuti non
  * si scrivono qui: escono come `Refusal`, e chi ha aperto la transazione, dopo il ritorno indietro,
  * li passa a `settleNewPatientError`.
  */
@@ -479,7 +479,7 @@ export async function createPatientIn(
   assertNoIssues([
     ...lifeDatesIssues(input.identita.nascita, dati.decedutoIl, today),
     ...patientAdminIssues(dati, today),
-    ...(temporary && !input.sceltaTemporanea && !options.choiceFromAura
+    ...(temporary && !input.sceltaTemporanea && !options.choiceFromRegistry
       ? ['Per il paziente temporaneo serve la scadenza della scelta']
       : []),
     ...(!temporary && input.sceltaTemporanea
@@ -576,7 +576,11 @@ async function importedRows(db: Db, table: string, ids: readonly string[]) {
   return new Map(rows.map((r) => [r.rowId, { il: r.at.toISOString(), programma: r.program }]));
 }
 
-const SOURCE_LABEL = { aura: 'AURA', manual: 'Inserita a mano' } as const;
+/**
+ * La provenienza in parole nazionali: le pagine mettono il nome dell'anagrafe della regione dello
+ * studio al posto di «Anagrafe regionale» (D302).
+ */
+const SOURCE_LABEL = { registry: 'Anagrafe regionale', manual: 'Inserita a mano' } as const;
 
 function exemptionState(e: { validFrom: string; validTo: string | null }, today: string) {
   if (e.validFrom > today) return 'futura';
@@ -704,7 +708,7 @@ export async function adminView(
       al: e.validTo,
       codiceRicetta: e.prescriptionCode,
       fonte: SOURCE_LABEL[e.source],
-      daAura: e.source === 'aura',
+      daAnagrafe: e.source === 'registry',
       importata: imported.exemption.get(e.id) ?? null,
       stato: exemptionState(e, today),
       /**
@@ -721,8 +725,8 @@ export async function adminView(
       scadenza: c.expiresOn,
       cessataIl: c.endedOn,
       motivoCessazione: c.endReason,
-      fonte: c.source === 'aura' ? 'AURA' : 'Inserita a mano',
-      daAura: c.source === 'aura',
+      fonte: SOURCE_LABEL[c.source],
+      daAnagrafe: c.source === 'registry',
       importata: imported.choice.get(c.id) ?? null,
       stato: choiceState(c, today),
     })),
@@ -782,7 +786,7 @@ export async function updateAdmin(
   ctx: ArchiveContext,
   body: unknown,
   now: Date,
-  /** Altro da scrivere nel registro, per esempio la fonte quando i dati vengono da AURA (D198). */
+  /** Altro da scrivere nel registro, per esempio la fonte quando i dati vengono dall'anagrafe (D198). */
   details: Record<string, unknown> = {},
 ): Promise<{ dati: AdminFields; campi: AdminKey[] }> {
   const input = normalized(patientAdminSchema.parse(body));
@@ -974,8 +978,11 @@ export async function updateExemption(
     .where(and(eq(exemption.id, exemptionId), eq(exemption.patientId, p.id)));
   if (!row) throw new HttpError(404, 'Esenzione non trovata per questo paziente');
   if (row.annulledAt) throw new HttpError(409, 'Esenzione annullata: non si modifica');
-  if (row.source === 'aura')
-    throw new HttpError(409, 'Esenzione arrivata da AURA: si aggiorna dall’anagrafe regionale');
+  if (row.source === 'registry')
+    throw new HttpError(
+      409,
+      'Esenzione arrivata dall’anagrafe regionale: non si modifica qui, si aggiorna da lì',
+    );
   const to = input.al === undefined ? row.validTo : input.al;
   if (to && to < row.validFrom)
     throw new HttpError(400, 'La fine della validità viene dopo l’inizio', {
@@ -1017,7 +1024,7 @@ export const choiceEndSchema = z
 const choicePeriod = (c: { chosenOn: string; expiresOn: string | null; endedOn: string | null }) =>
   choiceValidity({ dal: c.chosenOn, scadenza: c.expiresOn, cessataIl: c.endedOn });
 
-/** Scelta del medico registrata a mano, in attesa di AURA: un medico titolare dello studio. */
+/** Scelta del medico registrata a mano, in attesa dell'anagrafe: un medico titolare dello studio. */
 export async function addChoice(
   db: Database,
   actor: Actor,
@@ -1095,11 +1102,8 @@ export async function endChoice(
     .where(and(eq(patientChoice.id, choiceId), eq(patientChoice.patientId, p.id)));
   if (!row) throw new HttpError(404, 'Scelta non trovata per questo paziente');
   if (row.annulledAt) throw new HttpError(409, 'Scelta annullata: non si modifica');
-  if (row.source === 'aura')
-    throw new HttpError(
-      409,
-      'Scelta arrivata da AURA: la cessazione arriva dall’anagrafe regionale',
-    );
+  if (row.source === 'registry')
+    throw new HttpError(409, 'Scelta arrivata dall’anagrafe regionale: la cessazione arriva da lì');
   if (row.endedOn) throw new HttpError(409, `La scelta è già cessata il ${it(row.endedOn)}`);
   assertNoIssues(
     doctorChoiceIssues(

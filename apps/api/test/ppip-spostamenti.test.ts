@@ -1,10 +1,14 @@
-import { SimulatedAura, type AuraChoice } from '@mmg/integrations';
+import {
+  GENERIC_REGISTRY_NAMES,
+  SimulatedRegionalRegistry,
+  type RegistryChoice,
+} from '@mmg/integrations';
 import { eq } from 'drizzle-orm';
 import { rmSync } from 'node:fs';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  auraDoctorChange,
+  registryDoctorChange,
   doctorProfile,
   patient,
   patientArchiveMove,
@@ -34,7 +38,7 @@ describe('prestazioni aggiuntive dopo «Sposta»: nella distinta di chi aveva il
   let s: Scenario;
   let work: string;
   let monitor: pg.Client;
-  const aura = new SimulatedAura();
+  const registry = new SimulatedRegionalRegistry();
   const cookies = { titolare: '', collega: '' };
   type Who = keyof typeof cookies;
   let moved: string;
@@ -60,7 +64,10 @@ describe('prestazioni aggiuntive dopo «Sposta»: nella distinta di chi aveva il
   const distinta = async (who: Who, archive: string) =>
     (await req(who, 'GET', `/api/archivi/${archive}/ppip?mese=2026-11`)).json<{ righe: Riga[] }>()
       .righe;
-  const choice = (doctorFiscalCode: string, over: Partial<AuraChoice> = {}): AuraChoice => ({
+  const choice = (
+    doctorFiscalCode: string,
+    over: Partial<RegistryChoice> = {},
+  ): RegistryChoice => ({
     doctorFiscalCode,
     chosenOn: '2026-11-16',
     expiresOn: null,
@@ -76,7 +83,10 @@ describe('prestazioni aggiuntive dopo «Sposta»: nella distinta di chi aveva il
     s = await createScenario(
       t.db,
       { idleLockMinutes: null },
-      { aura: { gateway: aura }, clockAt: new Date('2026-11-18T09:00:00Z') },
+      {
+        registry: { gateway: registry, names: GENERIC_REGISTRY_NAMES },
+        clockAt: new Date('2026-11-18T09:00:00Z'),
+      },
     );
     for (const who of Object.keys(cookies) as Who[]) cookies[who] = await login(s, who);
     work = (await importPpipCatalog(t.db)).work;
@@ -87,14 +97,14 @@ describe('prestazioni aggiuntive dopo «Sposta»: nella distinta di chi aveva il
           .from(doctorProfile)
           .where(eq(doctorProfile.userId, userId))
       )[0]!.cf!;
-    // In AURA il paziente della titolare ha scelto il collega dello studio dal 16/11.
+    // Nell'anagrafe il paziente della titolare ha scelto il collega dello studio dal 16/11.
     moved = s.patients.titolare[1]!;
     const [p] = await t.db
       .update(patient)
       .set({ status: 'active' })
       .where(eq(patient.id, moved))
       .returning();
-    aura.register({
+    registry.register({
       fiscalCode: p!.fiscalCode,
       lastName: p!.lastName.toUpperCase(),
       firstName: p!.firstName.toUpperCase(),
@@ -109,7 +119,7 @@ describe('prestazioni aggiuntive dopo «Sposta»: nella distinta di chi aveva il
         choice(await cf(s.users.collega.id)),
       ],
     });
-    expect((await req('titolare', 'POST', `/api/pazienti/${moved}/aura`)).statusCode).toBe(200);
+    expect((await req('titolare', 'POST', `/api/pazienti/${moved}/anagrafe`)).statusCode).toBe(200);
     // Prima dello spostamento la titolare registra una prestazione del 17/11: è nella sua distinta.
     const early = await register('titolare', '2026-11-17');
     expect(early.statusCode, early.body).toBe(201);
@@ -117,10 +127,10 @@ describe('prestazioni aggiuntive dopo «Sposta»: nella distinta di chi aveva il
     // Il 18/11 la titolare sposta il paziente nell'archivio del collega.
     const [c] = await t.db
       .select()
-      .from(auraDoctorChange)
-      .where(eq(auraDoctorChange.patientId, moved));
+      .from(registryDoctorChange)
+      .where(eq(registryDoctorChange.patientId, moved));
     changeId = c!.id;
-    const res = await req('titolare', 'POST', `/api/aura/cambi-medico/${changeId}/sposta`, {
+    const res = await req('titolare', 'POST', `/api/anagrafe/cambi-medico/${changeId}/sposta`, {
       medico: c!.toDoctorUserId,
       sceltaDal: c!.chosenOn,
     });

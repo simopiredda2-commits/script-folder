@@ -1,9 +1,11 @@
 import type { RegionalPackage } from '../src/types';
+import { AURA_REGISTRY } from './integrations/aura';
 import { SimulatedRegionalFseAccess } from './integrations/fse-access';
 import { simulatedFsePublication } from './integrations/fse-publication-simulator';
 import { RUPAR_CREDENTIALS } from './integrations/rupar';
 import { simulatedSarPrescription } from './integrations/sar-simulator';
 
+export * from './integrations/aura';
 export * from './integrations/fse-access';
 export * from './integrations/fse-publication';
 export * from './integrations/fse-publication-simulator';
@@ -33,8 +35,8 @@ export const piemonte: RegionalPackage = {
     },
     {
       part: 'registry',
-      where: 'core',
-      what: 'AURA, anagrafe regionale degli assistiti: esenzioni, scelte, nuovi assistiti e cambi di medico (D197–D200), oggi con un simulatore',
+      where: 'package',
+      what: 'AURA, anagrafe regionale degli assistiti: esenzioni, scelte, anagrafica, nuovi assistiti e cambi di medico (D197–D200), con il simulatore, in `integrations/aura.ts` (D302); il servizio che allinea la cartella è nazionale',
     },
     {
       part: 'health_record',
@@ -78,6 +80,7 @@ export const piemonte: RegionalPackage = {
     fsePublication: (options) => simulatedFsePublication(options),
     prescription: (options) => simulatedSarPrescription(options),
     credentials: RUPAR_CREDENTIALS,
+    registry: AURA_REGISTRY,
   },
   terms: [
     /piemont/i,

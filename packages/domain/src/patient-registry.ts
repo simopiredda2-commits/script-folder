@@ -324,7 +324,7 @@ const doctorChoicePeriod = {
 const ceasedAfterChoice = (c: { dal: string; cessataIl?: string | null }) =>
   !c.cessataIl || c.cessataIl >= c.dal;
 
-/** Scelta del medico registrata a mano (in attesa di AURA). */
+/** Scelta del medico registrata a mano (in attesa dell'anagrafe regionale). */
 export const doctorChoiceSchema = z
   .object({ medicoId: z.uuid(), ...doctorChoicePeriod })
   .strict()

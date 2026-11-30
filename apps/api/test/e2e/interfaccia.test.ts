@@ -11,7 +11,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildFiscalCode } from '@mmg/domain';
 import { generatePatients } from '@mmg/fixtures';
-import { EMPTY_AURA_REGISTRY, SimulatedAura } from '@mmg/integrations';
+import { EMPTY_DEMOGRAPHICS } from '@mmg/integrations';
+import { AURA_NAMES, SimulatedAura } from '@mmg/regions/piemonte';
 import { loadMappings } from '@mmg/reference';
 import { and, eq } from 'drizzle-orm';
 import {
@@ -27,7 +28,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   accountLock,
   appointment,
-  auraLink,
+  registryLink,
   clinicalEntry,
   doctorProfile,
   labResultDetail,
@@ -570,7 +571,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
         // pagine guardate dopo restano sullo stesso giorno anche se il giro passa dalla mezzanotte
         // (prove su GitHub del 19/11/2026). Le date qui sotto vengono da questo orologio.
         clockAt: middayOf(new Date()),
-        aura: { gateway: aura },
+        registry: { gateway: aura, names: AURA_NAMES },
         referenceUpdates: (now) => {
           updates = new ReferenceUpdates(
             t.db,
@@ -2973,7 +2974,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
   it('AURA (D197): «Aggiorna da AURA» porta l’esenzione con la sua fonte; la variazione è in Oggi', async () => {
     const [rich] = await t.db.select().from(patient).where(eq(patient.id, s.richPatient));
     // 013, diabete mellito (allegato 8 del DPCM LEA), su un assistito inventato del simulatore.
-    const auraId = aura.register({
+    const registryId = aura.register({
       fiscalCode: rich!.fiscalCode,
       lastName: rich!.lastName,
       firstName: rich!.firstName,
@@ -2981,8 +2982,8 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       exemptions: [{ code: '013', prescriptionCode: null, validFrom: '2026-01-01', validTo: null }],
       choices: [],
     });
-    // Una sezione alla volta (D244): «#aura» apre quella di AURA.
-    await page.goto(`${base}/pazienti/${s.richPatient}/amministrazione#aura`);
+    // Una sezione alla volta (D244): «#anagrafe» apre quella dell'anagrafe regionale, AURA.
+    await page.goto(`${base}/pazienti/${s.richPatient}/amministrazione#anagrafe`);
     const section = page.getByRole('region', { name: 'AURA, anagrafe regionale' });
     await section.getByText('Collegamento simulato', { exact: false }).waitFor();
     await section.getByRole('button', { name: 'Aggiorna da AURA' }).click();
@@ -3002,16 +3003,16 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await check(page, 'variazioni da AURA in Oggi');
 
     // Anagrafica (D198): una ASL diversa in AURA si vede nel pannello e si usa con un clic.
-    aura.setRegistry(auraId, { asl: 'ASL DIMOSTRATIVA NUOVA' });
+    aura.setDemographics(registryId, { asl: 'ASL DIMOSTRATIVA NUOVA' });
     for (let i = 0; i < 100; i++) {
       const [link] = await t.db
         .select()
-        .from(auraLink)
-        .where(eq(auraLink.patientId, s.richPatient));
-      if (link?.registry) break;
+        .from(registryLink)
+        .where(eq(registryLink.patientId, s.richPatient));
+      if (link?.demographics) break;
       await new Promise((r) => setTimeout(r, 50));
     }
-    await page.goto(`${base}/pazienti/${s.richPatient}/amministrazione#aura`);
+    await page.goto(`${base}/pazienti/${s.richPatient}/amministrazione#anagrafe`);
     await section
       .getByRole('heading', { name: 'Anagrafica diversa in AURA, da confermare' })
       .waitFor();
@@ -3033,7 +3034,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       count: 1,
       minAge: 18,
     });
-    const auraId = aura.register({
+    const registryId = aura.register({
       fiscalCode: nuovo!.fiscalCode,
       lastName: nuovo!.lastName,
       firstName: nuovo!.firstName,
@@ -3041,7 +3042,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       exemptions: [{ code: '013', prescriptionCode: null, validFrom: '2026-01-01', validTo: null }],
       choices: [],
     });
-    aura.setChoice(auraId, {
+    aura.setChoice(registryId, {
       doctorFiscalCode: owner!.cf!,
       chosenOn: studioDate(s.clock.now()),
       expiresOn: null,
@@ -3109,9 +3110,9 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       birthDate: dead!.birthDate,
       exemptions: [],
       choices: [],
-      registry: { ...EMPTY_AURA_REGISTRY, deceasedOn: died },
+      demographics: { ...EMPTY_DEMOGRAPHICS, deceasedOn: died },
     });
-    await page.goto(`${base}/pazienti/${deadId}/amministrazione#aura`);
+    await page.goto(`${base}/pazienti/${deadId}/amministrazione#anagrafe`);
     const section = page.getByRole('region', { name: 'AURA, anagrafe regionale' });
     await section.getByRole('button', { name: 'Aggiorna da AURA' }).click();
     await section.getByText(/^Aggiornato da AURA/).waitFor();
@@ -3275,7 +3276,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
         },
       ],
     });
-    await page.goto(`${base}/pazienti/${movingId}/amministrazione#aura`);
+    await page.goto(`${base}/pazienti/${movingId}/amministrazione#anagrafe`);
     const section = page.getByRole('region', { name: 'AURA, anagrafe regionale' });
     await section.getByRole('button', { name: 'Aggiorna da AURA' }).click();
     await section.getByText(/^Aggiornato da AURA/).waitFor();

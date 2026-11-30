@@ -29,7 +29,7 @@ import { withActor } from '../../../api/src/db/tx';
 import { studioDate } from '../../../api/src/prescriptions/rules-check';
 import { archiveRegion } from '../../../api/src/regions/region';
 import type { InterruptedHints } from '../protocol';
-import { withOpenItems } from './aura';
+import { withOpenItems } from '../regions/piemonte/aura';
 
 /** Da quanto sono «in invio»: oltre i 15 minuti dopo i quali si segna l'esito (D233). */
 const STUCK_FOR_MINUTES = 20;

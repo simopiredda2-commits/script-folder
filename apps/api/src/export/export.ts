@@ -9,7 +9,13 @@ import { appUser, archive, doctorProfile, studio } from '../db/schema';
  * delle colonne: nulla si perde in una traduzione.
  */
 export const EXPORT_FORMAT = 'mmg-esportazione';
-export const EXPORT_VERSION = 1;
+/**
+ * Versione del formato: la 2 dal D302, con i nomi nazionali delle tabelle dell'anagrafe regionale
+ * (`registry_*`; prima avevano il nome dell'anagrafe di una regione), della provenienza
+ * «registry» e delle colonne dell'anagrafica (`demographics`). Il resto è come nella 1
+ * (docs/esportazione.md).
+ */
+export const EXPORT_VERSION = 2;
 
 /** Tabelle esportate e come si collegano ai pazienti dell'archivio. */
 export const PATIENT_TABLES = [
@@ -30,9 +36,9 @@ export const PATIENT_TABLES = [
   'template_certificate',
   'aft_activity',
   'historical_prescription',
-  'aura_link',
-  'aura_change',
-  'aura_doctor_change',
+  'registry_link',
+  'registry_change',
+  'registry_doctor_change',
 ] as const;
 
 export const ENTRY_TABLES = [
@@ -84,8 +90,8 @@ export const HANDLED_SEPARATELY: Record<string, string> = {
     'i file degli allegati: sezione allegati del JSON, cartella allegati/ nello ZIP',
   pss_file:
     'i PDF del Profilo Sanitario Sintetico: sezione documenti_profilo del JSON, cartella profilo-sanitario/ nello ZIP',
-  aura_new_patient:
-    'esportata per archivio: i nuovi assistiti segnalati da AURA, anche quelli non registrati',
+  registry_new_patient:
+    'esportata per archivio: i nuovi assistiti segnalati dall’anagrafe regionale, anche quelli non registrati',
   // Per paziente e per archivio (D240).
   ppip_record:
     'le prestazioni aggiuntive dei pazienti dell’archivio e quelle nella sua distinta di pazienti passati poi a un altro archivio',
@@ -192,10 +198,11 @@ export async function buildExport(db: Database, archiveId: string, generatedAt: 
     db,
     sql`select * from archive_grant where archive_id = ${archiveId} order by valid_from, id`,
   );
-  // Nuovi assistiti segnalati da AURA per questo archivio (D199), con l'esito di ognuno.
-  tables.aura_new_patient = await rows(
+  // Nuovi assistiti segnalati dall'anagrafe regionale per questo archivio (D199), con l'esito di
+  // ognuno.
+  tables.registry_new_patient = await rows(
     db,
-    sql`select * from aura_new_patient where archive_id = ${archiveId} order by id`,
+    sql`select * from registry_new_patient where archive_id = ${archiveId} order by id`,
   );
   // Prestazioni aggiuntive dei pazienti dell'archivio e quelle nella sua distinta, anche di pazienti
   // passati poi a un altro medico (D240): il compenso è del medico che le ha eseguite (regola 4).

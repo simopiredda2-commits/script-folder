@@ -5,6 +5,7 @@ import type {
   SimulatedFseGateway,
 } from '@mmg/integrations';
 import { REGIONAL_PACKAGES, type RegionalIntegrations, type RegionalPackage } from '@mmg/regions';
+import type { RegistryRuntime } from '../regional-registry/service';
 
 /**
  * Le integrazioni con i servizi della regione (D297), una per pacchetto: il servizio le sceglie
@@ -91,3 +92,25 @@ export const prescriptionChoice = (
     override,
     packages,
   );
+
+/**
+ * L'anagrafe regionale degli assistiti (D197, D302): il simulatore del pacchetto, con il nome della
+ * sua anagrafe. Data qui (le prove, o un adattatore dalla configurazione), vale per ogni regione.
+ */
+export const registryChoice = (
+  override: RegistryRuntime | undefined,
+  options: { now?: () => Date } = {},
+  packages?: readonly RegionalPackage[],
+) =>
+  regionalChoice<RegistryRuntime>(
+    (pkg) => {
+      const registry = pkg.integrations?.registry;
+      return registry ? { gateway: registry.gateway(options), names: registry.names } : null;
+    },
+    override,
+    packages,
+  );
+
+/** Le regioni con l'anagrafe regionale nel loro pacchetto (D302). */
+export const registryRegions = (packages: readonly RegionalPackage[] = REGIONAL_PACKAGES) =>
+  packages.filter((p) => p.integrations?.registry).map((p) => p.key);

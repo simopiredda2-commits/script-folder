@@ -310,7 +310,7 @@ export function exemptionsHandler(
           validFrom: b.dal,
           validTo: b.al ?? null,
           prescriptionCode: b.codiceRicetta ?? null,
-          // data_source non ha un valore «importato»: «manual» (inserito nello studio, non da AURA).
+          // data_source non ha un valore «importato»: «manual» (inserito nello studio, non dall'anagrafe regionale).
           source: 'manual',
         })
         .returning({ id: exemption.id });
@@ -380,7 +380,7 @@ export const choicesHandler: EntryHandler<DoctorChoicePeriodInput> = {
         expiresOn: b.scadenza ?? null,
         endedOn: b.cessataIl ?? null,
         endReason: b.motivoCessazione ?? null,
-        // data_source non ha un valore «importato»: «manual» (inserita nello studio, non da AURA).
+        // data_source non ha un valore «importato»: «manual» (inserita nello studio, non dall'anagrafe regionale).
         source: 'manual',
       })
       .returning({ id: patientChoice.id });

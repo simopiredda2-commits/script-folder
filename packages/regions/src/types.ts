@@ -4,6 +4,7 @@ import type {
   RegionalCredentials,
   RegionalFsePublication,
   RegionalPrescription,
+  RegionalRegistry,
   SimulatedFseGateway,
   SimulatedValidity,
   SimulatorOptions,
@@ -111,6 +112,12 @@ export interface RegionalIntegrations {
    * secondo fattore e dell'accesso si creano con il servizio.
    */
   credentials?: RegionalCredentials;
+  /**
+   * L'anagrafe regionale degli assistiti (D302): il nome con le sue parole, la variabile del giro di
+   * notte e il servizio. Il servizio dell'anagrafe, che usa il database, resta nel nucleo e la
+   * sceglie dalla regione dello studio di ogni paziente.
+   */
+  registry?: RegionalRegistry;
 }
 
 export interface RegionalPackage {

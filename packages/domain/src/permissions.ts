@@ -79,7 +79,7 @@ export const ACTIONS = [
   /** Autorizzazioni sull'archivio: sostituto e colleghi di medicina di gruppo (tappa 14). */
   'archive.grants',
   /**
-   * Spostare un paziente nell'archivio del medico dello studio che ha scelto in AURA (D200): lo
+   * Spostare un paziente nell'archivio del medico dello studio che ha scelto nell'anagrafe regionale (D200): lo
    * decide il titolare dell'archivio dove il paziente sta.
    */
   'archive.transfer',
@@ -137,7 +137,8 @@ export const ACTION_LABELS: Record<Action, string> = {
   'archive.settings':
     'Decidere che cosa vede la segreteria dell’archivio e quali sono le medicazioni avanzate',
   'archive.grants': 'Autorizzare un sostituto o un collega di gruppo sull’archivio',
-  'archive.transfer': 'Spostare un paziente nell’archivio del medico scelto in AURA',
+  'archive.transfer':
+    'Spostare un paziente nell’archivio del medico scelto nell’anagrafe regionale',
   'admin.studio': 'Modificare i dati e le impostazioni dello studio',
   'admin.users': 'Gestire gli utenti dello studio',
   'admin.printers': 'Gestire le stampanti',

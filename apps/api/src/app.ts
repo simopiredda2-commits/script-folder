@@ -21,11 +21,11 @@ import { createCredentialService, type RegionalCredentialRuntime } from './crede
 import { isPoolTimeout, type Database } from './db/client';
 import { registerAuthRoutes, SESSION_COOKIE } from './http/auth-routes';
 import { registerIdentityRoutes } from './http/identity-routes';
-import { registerAuraRoutes } from './http/aura-routes';
+import { registerRegistryRoutes } from './http/regional-registry-routes';
 import { registerReportRoutes } from './http/report-routes';
 import { registerPpipRoutes } from './http/ppip-routes';
 import { registerSiapRoutes } from './http/siap-routes';
-import { createAuraService } from './aura/service';
+import { createRegistryService, type RegistryRuntime } from './regional-registry/service';
 import { ReferenceUpdateScheduler } from './reference/scheduler';
 import { registerIdentitySimulatorRoutes } from './http/identity-simulator-routes';
 import { registerLockRoutes } from './http/lock-routes';
@@ -91,8 +91,6 @@ import {
   type SecondFactorGateway,
   type SimulatedValidity,
   type SickLeaveGateway,
-  SimulatedAura,
-  type AuraGateway,
   SimulatedAdditionalServicesPortal,
   type AdditionalServicesPortal,
   type FseCredentials,
@@ -105,6 +103,8 @@ import {
   contextCallChoice,
   fsePublicationChoice,
   prescriptionChoice,
+  registryChoice,
+  registryRegions,
 } from './regions/integrations';
 import { studioRegion, studioRegionCode } from './regions/region';
 import { loadMappings } from '@mmg/reference';
@@ -239,11 +239,17 @@ export interface AppDeps {
    */
   identity?: { gateway: DigitalIdentityGateway; clientId: string };
   /**
-   * AURA, l'anagrafe regionale degli assistiti (D197): esenzioni e scelte del medico. Per difetto il
-   * simulatore, senza assistiti; `time` («02:30») accende il controllo di ogni notte. Con il
-   * simulatore, in produzione, AURA è spenta.
+   * L'anagrafe regionale degli assistiti (D197, D302): esenzioni e scelte del medico. Per difetto
+   * quella del pacchetto della regione dello studio, oggi il simulatore, senza assistiti; data qui
+   * (le prove, o un adattatore dalla configurazione) vale per ogni regione, con il suo nome. Con il
+   * simulatore, in produzione, l'anagrafe è spenta.
    */
-  aura?: { gateway?: AuraGateway; time?: string | null };
+  registry?: RegistryRuntime;
+  /**
+   * L'ora del controllo di ogni notte sull'anagrafe, per regione (chiave del pacchetto, «02:30»):
+   * per difetto nessuna.
+   */
+  registryTimes?: Readonly<Record<string, string>>;
   /**
    * Portale regionale per la distinta delle prestazioni aggiuntive (D212). Per difetto il
    * simulatore: il collegamento vero si scrive quando Regione e ASL diranno come; con il
@@ -280,7 +286,8 @@ export function buildApp({
   referenceUpdates = new ReferenceUpdates(db, null, now ? { now } : {}),
   loginSources,
   identity = { gateway: new SimulatedDigitalIdentity({ now }), clientId: 'SIMULATORE_IDENTITA' },
-  aura = {},
+  registry: registryOverride,
+  registryTimes = {},
   ppipPortal = new SimulatedAdditionalServicesPortal(),
   contextCalls,
 }: AppDeps): FastifyInstance {
@@ -474,12 +481,48 @@ export function buildApp({
       oauth: simulatedValidity(rc?.strongAccess?.gateway),
     };
   });
+  // L'anagrafe regionale degli assistiti (D197, D302): quella della regione dello studio di ogni
+  // paziente. Variazioni ascoltate subito; controllo di ogni notte per le regioni con l'ora.
+  const regionsWithRegistry = registryRegions();
+  const registryService = createRegistryService({
+    db,
+    registries: registryChoice(registryOverride, now ? { now } : {}),
+    regions: regionsWithRegistry,
+    environment: config.environment ?? 'prova',
+    now: now ?? (() => new Date()),
+  });
+  const stopRegistryListener = registryService.listen((err) =>
+    app.log.error({ err }, 'Variazione dell’anagrafe regionale non applicata'),
+  );
+  const registrySchedulers = new Map(
+    Object.entries(registryTimes)
+      .filter(([region]) => regionsWithRegistry.includes(region))
+      .map(([region, time]) => [
+        region,
+        new ReferenceUpdateScheduler({
+          time,
+          now: now ?? (() => new Date()),
+          run: () => registryService.syncAll('notte', region),
+          lastStartedAt: async () => (await registryService.lastRun(region))?.startedAt ?? null,
+          log: (message, err) => app.log.error({ err }, message),
+        }),
+      ]),
+  );
+  if (registrySchedulers.size)
+    app.addHook('onReady', async () => {
+      for (const scheduler of registrySchedulers.values()) await scheduler.start();
+    });
+  app.addHook('onClose', async () => {
+    stopRegistryListener();
+    for (const scheduler of registrySchedulers.values()) await scheduler.stop();
+  });
   const prescriptionOfStudio = async (studioId: string) =>
     prescriptions.for(await studioRegion(db, studioId));
   registerPatientRoutes(app, db, {
     reference,
     now: now ?? (() => new Date()),
     prescriptionOf: prescriptionOfStudio,
+    registryNamesOf: async (studioId: string) => (await registryService.forStudio(studioId)).names,
   });
   registerDoctorProfileRoutes(app, db, now ?? (() => new Date()));
   registerTodayRoutes(app, db, now ?? (() => new Date()), reference);
@@ -487,32 +530,8 @@ export function buildApp({
   registerClinicalRoutes(app, db, now ?? (() => new Date()));
   registerPrivacyRoutes(app, db, now ?? (() => new Date()));
   registerAftRoutes(app, createAftService({ db, now: now ?? (() => new Date()) }));
-  // AURA, l'anagrafe regionale (D197): variazioni ascoltate subito, controllo di ogni notte se c'è l'ora.
-  const auraService = createAuraService({
-    db,
-    gateway: aura.gateway ?? new SimulatedAura(now ? { now } : {}),
-    environment: config.environment ?? 'prova',
-    now: now ?? (() => new Date()),
-  });
-  const stopAuraListener = auraService.listen((err) =>
-    app.log.error({ err }, 'Variazione di AURA non applicata'),
-  );
-  const auraScheduler = aura.time
-    ? new ReferenceUpdateScheduler({
-        time: aura.time,
-        now: now ?? (() => new Date()),
-        run: () => auraService.syncAll('notte'),
-        lastStartedAt: async () => (await auraService.lastRun())?.startedAt ?? null,
-        log: (message, err) => app.log.error({ err }, message),
-      })
-    : null;
-  if (auraScheduler) app.addHook('onReady', async () => auraScheduler.start());
-  app.addHook('onClose', async () => {
-    stopAuraListener();
-    await auraScheduler?.stop();
-  });
-  // Ricetta con esenzione: prima dei controlli, esenzioni rilette da AURA se non sono di adesso.
-  const withAuraRefresh =
+  // Ricetta con esenzione: prima dei controlli, esenzioni rilette dall'anagrafe se non sono di adesso.
+  const withRegistryRefresh =
     (check: NonNullable<PrescriptionDeps['preSendChecks']>): PrescriptionDeps['preSendChecks'] =>
     async (id, actor, input) => {
       const [row] = await db
@@ -520,10 +539,13 @@ export function buildApp({
         .from(prescription)
         .where(eq(prescription.id, id));
       if (row?.exemptionCode)
-        await auraService
+        await registryService
           .refreshIfStale(row.patientId, actor.userId)
           .catch((err: unknown) =>
-            app.log.error({ err }, 'Controllo su AURA prima della ricetta non riuscito'),
+            app.log.error(
+              { err },
+              'Controllo sull’anagrafe regionale prima della ricetta non riuscito',
+            ),
           );
       return check(id, actor, input);
     };
@@ -534,8 +556,11 @@ export function buildApp({
     sessionMaxHours: config.sessionMaxHours,
     referenceUpdates,
     environment: config.environment ?? 'prova',
-    aura: auraService,
-    auraNextRun: () => auraScheduler?.next ?? null,
+    registry: registryService,
+    registryNextRun: async (studioId: string) => {
+      const region = await studioRegion(db, studioId);
+      return (region ? registrySchedulers.get(region)?.next : null) ?? null;
+    },
     prescriptionServiceName: async (studioId: string) =>
       (await prescriptionOfStudio(studioId))?.texts.service.name ?? null,
   };
@@ -566,8 +591,14 @@ export function buildApp({
     includeUnchecked: (config.environment ?? 'prova') === 'prova',
   };
   registerRaoRoutes(app, { db, reference, now: now ?? (() => new Date()), rao });
-  // AURA (D197–D199): con le banche dati, per il nome del luogo di nascita dei nuovi assistiti.
-  registerAuraRoutes(app, { db, aura: auraService, now: now ?? (() => new Date()), reference });
+  // L'anagrafe regionale (D197–D199, D302): con le banche dati, per il nome del luogo di nascita dei
+  // nuovi assistiti.
+  registerRegistryRoutes(app, {
+    db,
+    registry: registryService,
+    now: now ?? (() => new Date()),
+    reference,
+  });
   registerReferenceUpdateRoutes(app, db, referenceUpdates);
   // Alla chiusura si ferma l'orologio e il download in corso (il giro resta «interrotto»).
   app.addHook('onClose', async () => referenceUpdates.stop());
@@ -615,7 +646,7 @@ export function buildApp({
       credentials,
       now,
       // Per difetto le regole di prescrizione vere (tappa 4), con le banche dati (tappa 5).
-      preSendChecks: withAuraRefresh(preSendChecks ?? createRulesCheck({ db, now, reference })),
+      preSendChecks: withRegistryRefresh(preSendChecks ?? createRulesCheck({ db, now, reference })),
       sendTimeoutMs,
       ...(buildPromemoria ? { buildPromemoria } : {}),
       serviceCatalog: (date) => reference.serviceLookup(date),

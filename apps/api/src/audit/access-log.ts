@@ -143,10 +143,14 @@ export type AccessAction =
   | 'ripristino_rifiutato'
   | 'ripristino_riconosciuto'
   | 'ripristino_credenziali'
-  /** Esenzioni e scelte lette da AURA, e lettura delle variazioni (D197). */
-  | 'aggiornamento_aura'
-  | 'lettura_variazioni_aura'
-  | 'lettura_nuovi_assistiti_aura'
+  /**
+   * Esenzioni e scelte lette dall'anagrafe regionale, e lettura delle variazioni (D197). Dal D302
+   * i nomi sono nazionali; le righe scritte prima tengono quelli di allora (il registro non si
+   * modifica).
+   */
+  | 'aggiornamento_anagrafe_regionale'
+  | 'lettura_variazioni_anagrafe_regionale'
+  | 'lettura_nuovi_assistiti_anagrafe_regionale'
   | 'nuovo_assistito_non_registrato'
   | 'lettura_cambi_medico'
   | 'spostamento_archivio'

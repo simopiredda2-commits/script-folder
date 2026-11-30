@@ -19,7 +19,7 @@ import type { ImportMapping } from './mapping';
 import { columnLetter, FileRejected, type ImportTable } from './table';
 
 /**
- * La nostra esportazione completa (`mmg-esportazione`, versione 1, docs/esportazione.md) come
+ * La nostra esportazione completa (`mmg-esportazione`, versioni 1 e 2, docs/esportazione.md) come
  * file da importare in un altro studio che usa il programma (tappa 15). Le righe del database
  * diventano tabelle già smistate, una per menu, con il codice fiscale del paziente al posto degli
  * identificativi interni, e la mappatura è proposta già fatta. Gli identificativi d'origine delle

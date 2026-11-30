@@ -17,23 +17,24 @@
  * dello studio dimostrativo, non quelli dell'altro studio dell'AFT.
  */
 import { generatePatients } from '@mmg/fixtures';
-import { SimulatedAura } from '@mmg/integrations';
+import { AURA_NAMES, SimulatedAura } from '@mmg/regions/piemonte';
 import { and, count, eq, inArray, like } from 'drizzle-orm';
-import { createAuraService } from '../../../api/src/aura/service';
-import type { Database } from '../../../api/src/db/client';
+import type { Database } from '../../../../api/src/db/client';
 import {
   appUser,
-  auraNewPatient,
+  registryNewPatient,
   clinicalEntry,
   doctorProfile,
   patient,
   prescription,
   problemDetail,
   sickLeaveCertificate,
-} from '../../../api/src/db/schema';
-import { studioDate } from '../../../api/src/prescriptions/rules-check';
-import type { AuraHints } from '../protocol';
-import type { Colleagues } from './colleghi';
+} from '../../../../api/src/db/schema';
+import { studioDate } from '../../../../api/src/prescriptions/rules-check';
+import { createRegistryService } from '../../../../api/src/regional-registry/service';
+import { registryChoice, registryRegions } from '../../../../api/src/regions/integrations';
+import type { AuraHints } from '../../protocol';
+import type { Colleagues } from '../../worker/colleghi';
 
 /** ASL diversa da quella dei pazienti dimostrativi: mostra l'anagrafica da confermare. */
 export const AURA_DEMO_ASL = 'ASL dimostrativa est';
@@ -43,6 +44,8 @@ const NEW_PATIENT_SEED = 'nuovo-assistito-della-dimostrazione';
 
 export interface AuraDemo {
   gateway: SimulatedAura;
+  /** L'anagrafe per il servizio: il simulatore con il nome di AURA (D302). */
+  registry: { gateway: SimulatedAura; names: typeof AURA_NAMES };
   /** Prima di buildApp: iscrive e collega i pazienti, poi applica le loro variazioni. */
   beforeStart(
     db: Database,
@@ -79,6 +82,7 @@ export async function withOpenItems(db: Database): Promise<Set<string>> {
 export function createAuraDemo(): AuraDemo {
   const gateway = new SimulatedAura();
   return {
+    registry: { gateway, names: AURA_NAMES },
     gateway,
 
     async beforeStart(db, colleagues) {
@@ -118,9 +122,10 @@ export function createAuraDemo(): AuraDemo {
             choices: [],
           }),
         );
-      const setup = createAuraService({
+      const setup = createRegistryService({
         db,
-        gateway,
+        registries: registryChoice({ gateway, names: AURA_NAMES }),
+        regions: registryRegions(),
         environment: 'prova',
         now: () => new Date(),
       });
@@ -160,7 +165,7 @@ export function createAuraDemo(): AuraDemo {
       // Gli altri dal più anziano: il decesso al più anziano, poi revoca e anagrafica.
       const byAge = rows.map((r) => r.id);
       const deceased = pick(byAge);
-      if (deceased) gateway.setRegistry(auraIds.get(deceased)!, { deceasedOn: day(-1) });
+      if (deceased) gateway.setDemographics(auraIds.get(deceased)!, { deceasedOn: day(-1) });
       // La revoca automatica vale per i pazienti in carico (D198): un temporaneo con la scelta
       // cessata resta temporaneo, e il riquadro annuncerebbe una revoca che non c'è (audit 28).
       const revoked = pick(rows.filter((r) => r.status === 'active').map((r) => r.id));
@@ -173,7 +178,7 @@ export function createAuraDemo(): AuraDemo {
           endReason: 'Scelta di un altro medico',
         });
       const registry = pick(byAge);
-      if (registry) gateway.setRegistry(auraIds.get(registry)!, { asl: AURA_DEMO_ASL });
+      if (registry) gateway.setDemographics(auraIds.get(registry)!, { asl: AURA_DEMO_ASL });
 
       // I due più giovani senza ricette né certificati aperti scelgono la collega dello studio: uno
       // da spostare e uno da lasciare nell'archivio (D229).
@@ -222,7 +227,7 @@ export function createAuraDemo(): AuraDemo {
       // La notifica si applica da sola, un momento dopo: «Oggi» si apre quando è dentro.
       for (let i = 0; i < 400; i++) {
         await idle();
-        const [news] = await db.select({ n: count() }).from(auraNewPatient);
+        const [news] = await db.select({ n: count() }).from(registryNewPatient);
         if (news!.n >= 1) break;
         await new Promise((r) => setTimeout(r, 10));
       }

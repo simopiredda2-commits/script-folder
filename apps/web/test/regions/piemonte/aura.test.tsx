@@ -1,19 +1,40 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { ReactNode } from 'react';
+import { SessionProvider } from '../../../src/lib/session';
 import {
-  AuraChangesToday,
-  AuraDoctorChangesToday,
-  AuraNewPatientsToday,
-  AuraSection,
-} from '../src/pages/AuraSection';
-import { ServiceSection } from '../src/pages/admin/ServiceSection';
+  RegionalRegistrySection as AuraSection,
+  RegistryChangesToday as AuraChangesToday,
+  RegistryDoctorChangesToday as AuraDoctorChangesToday,
+  RegistryNewPatientsToday as AuraNewPatientsToday,
+} from '../../../src/pages/RegionalRegistrySection';
+import { ServiceSection } from '../../../src/pages/admin/ServiceSection';
+
+/** L'utente di uno studio del Piemonte: le parole di AURA arrivano con i suoi dati (D302). */
+const ME = {
+  id: 'u1',
+  nome: 'Dott.ssa Titolare Inventata',
+  ruoli: [{ codice: 'owner_doctor', nome: 'Medico titolare' }],
+  postazione: 'Studio',
+  archivio: { id: 'a1', nome: 'Archivio di prova' },
+  // Le parole di AURA, come le dà il pacchetto del Piemonte (packages/regions/piemonte).
+  anagrafeRegionale: {
+    nome: 'AURA',
+    il: 'AURA',
+    in: 'in AURA',
+    da: 'da AURA',
+    con: 'con AURA',
+    di: 'di AURA',
+    su: 'su AURA',
+  },
+};
 
 /** Risposte finte del servizio: per ogni percorso, un corpo (o una funzione per i POST). */
 function stub(routes: Record<string, unknown>) {
   const fetchMock = vi.fn((url: string, init?: RequestInit) => {
     const key = `${init?.method ?? 'GET'} ${url}`;
-    const body = key in routes ? routes[key] : {};
+    const body = key === 'GET /api/io' ? ME : key in routes ? routes[key] : {};
     return Promise.resolve(
       new Response(JSON.stringify(body), {
         status: 200,
@@ -28,7 +49,7 @@ function stub(routes: Record<string, unknown>) {
 const state = (over: object = {}) => ({
   disponibile: true,
   ambiente: 'simulator',
-  idAura: 'SIM000000001',
+  idAnagrafe: 'SIM000000001',
   controllatoIl: '2026-11-19T08:00:00Z',
   esito: 'aggiornato',
   messaggio: null,
@@ -46,6 +67,9 @@ const state = (over: object = {}) => ({
   ...over,
 });
 
+/** Dentro la sessione, come nel programma: le parole di AURA arrivano con i dati dell'utente. */
+const renderInSession = (ui: ReactNode) => render(<SessionProvider>{ui}</SessionProvider>);
+
 describe('AURA nell’interfaccia (D197)', () => {
   afterEach(() => {
     cleanup();
@@ -53,8 +77,8 @@ describe('AURA nell’interfaccia (D197)', () => {
   });
 
   it('pannello: stato con simbolo e parola, simulatore dichiarato, variazioni con l’avvio', async () => {
-    stub({ 'GET /api/pazienti/p1/aura': state() });
-    render(<AuraSection patientId="p1" canWrite onUpdated={() => undefined} />);
+    stub({ 'GET /api/pazienti/p1/anagrafe': state() });
+    renderInSession(<AuraSection patientId="p1" canWrite onUpdated={() => undefined} />);
     expect(await screen.findByText('Allineato con AURA')).toBeTruthy();
     expect(screen.getByText(/Collegamento simulato/)).toBeTruthy();
     expect(screen.getByText('SIM000000001')).toBeTruthy();
@@ -65,8 +89,8 @@ describe('AURA nell’interfaccia (D197)', () => {
 
   it('«Aggiorna da AURA»: il risultato si legge, e con variazioni il pannello si ricarica', async () => {
     const fetchMock = stub({
-      'GET /api/pazienti/p1/aura': state(),
-      'POST /api/pazienti/p1/aura': {
+      'GET /api/pazienti/p1/anagrafe': state(),
+      'POST /api/pazienti/p1/anagrafe': {
         esito: 'aggiornato',
         messaggio: null,
         variazioni: 2,
@@ -74,26 +98,26 @@ describe('AURA nell’interfaccia (D197)', () => {
       },
     });
     const onUpdated = vi.fn();
-    render(<AuraSection patientId="p1" canWrite onUpdated={onUpdated} />);
+    renderInSession(<AuraSection patientId="p1" canWrite onUpdated={onUpdated} />);
     fireEvent.click(await screen.findByRole('button', { name: /Aggiorna da AURA/ }));
     expect(await screen.findByText('Aggiornato da AURA: 2 variazioni.')).toBeTruthy();
     expect(onUpdated).toHaveBeenCalledTimes(1);
     expect(
       fetchMock.mock.calls.some(
-        ([u, init]) => u === '/api/pazienti/p1/aura' && init?.method === 'POST',
+        ([u, init]) => u === '/api/pazienti/p1/anagrafe' && init?.method === 'POST',
       ),
     ).toBe(true);
   });
 
   it('senza rete: il motivo si legge; chi non scrive nell’archivio non ha il pulsante', async () => {
     stub({
-      'GET /api/pazienti/p1/aura': state({
+      'GET /api/pazienti/p1/anagrafe': state({
         esito: 'non_raggiungibile',
         messaggio: 'AURA non raggiungibile (simulatore)',
         variazioni: [],
       }),
     });
-    render(<AuraSection patientId="p1" canWrite={false} onUpdated={() => undefined} />);
+    renderInSession(<AuraSection patientId="p1" canWrite={false} onUpdated={() => undefined} />);
     expect(await screen.findByText('AURA non raggiungibile')).toBeTruthy();
     expect(screen.getByText('AURA non raggiungibile (simulatore)')).toBeTruthy();
     expect(screen.getByText('Nessuna variazione arrivata da AURA.')).toBeTruthy();
@@ -102,14 +126,17 @@ describe('AURA nell’interfaccia (D197)', () => {
 
   it('in produzione con il simulatore: AURA spenta, detto, e niente pulsante', async () => {
     stub({
-      'GET /api/pazienti/p1/aura': state({
+      'GET /api/pazienti/p1/anagrafe': state({
         disponibile: false,
+        // Il motivo lo dà il servizio, con il nome dell'anagrafe della regione (D302).
+        motivo:
+          'AURA non è ancora collegata al servizio vero: esenzioni e scelte si inseriscono a mano',
         esito: null,
-        idAura: null,
+        idAnagrafe: null,
         variazioni: [],
       }),
     });
-    render(<AuraSection patientId="p1" canWrite onUpdated={() => undefined} />);
+    renderInSession(<AuraSection patientId="p1" canWrite onUpdated={() => undefined} />);
     expect(await screen.findByText(/non è ancora collegata al servizio vero/)).toBeTruthy();
     expect(screen.queryByText(/Collegamento simulato/)).toBeNull();
     expect(screen.queryByRole('button', { name: /Aggiorna da AURA/ })).toBeNull();
@@ -117,21 +144,21 @@ describe('AURA nell’interfaccia (D197)', () => {
 
   it('anagrafica di AURA: le differenze si confermano una alla volta, con il dato visto', async () => {
     const fetchMock = stub({
-      'GET /api/pazienti/p1/aura': state({
+      'GET /api/pazienti/p1/anagrafe': state({
         differenze: [
           {
             campo: 'asl',
             etichetta: 'ASL di assistenza',
             nellaCartella: 'ASL TO1',
-            inAura: 'ASL TO5',
+            inAnagrafe: 'ASL TO5',
           },
-          { campo: 'decesso', etichetta: 'Decesso', nellaCartella: null, inAura: '2026-11-17' },
+          { campo: 'decesso', etichetta: 'Decesso', nellaCartella: null, inAnagrafe: '2026-11-17' },
         ],
       }),
-      'POST /api/pazienti/p1/aura/differenze': { campi: ['asl'], nonUsati: [], stato: state() },
+      'POST /api/pazienti/p1/anagrafe/differenze': { campi: ['asl'], nonUsati: [], stato: state() },
     });
     const onUpdated = vi.fn();
-    render(<AuraSection patientId="p1" canWrite onUpdated={onUpdated} />);
+    renderInSession(<AuraSection patientId="p1" canWrite onUpdated={onUpdated} />);
     expect(await screen.findByText('Anagrafica diversa in AURA, da confermare')).toBeTruthy();
     expect(screen.getByText('ASL TO1')).toBeTruthy();
     expect(screen.getByText('Deceduto il 17/11/2026')).toBeTruthy();
@@ -139,11 +166,11 @@ describe('AURA nell’interfaccia (D197)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Usa il dato di AURA: ASL di assistenza' }));
     expect(await screen.findByText('ASL di assistenza: ora c’è il dato di AURA.')).toBeTruthy();
     const posted = fetchMock.mock.calls.find(
-      ([u, init]) => u === '/api/pazienti/p1/aura/differenze' && init?.method === 'POST',
+      ([u, init]) => u === '/api/pazienti/p1/anagrafe/differenze' && init?.method === 'POST',
     );
     // Il client manda il corpo come testo JSON.
     expect(JSON.parse(posted![1]!.body as string)).toEqual({
-      scelte: [{ campo: 'asl', inAura: 'ASL TO5', usa: true }],
+      scelte: [{ campo: 'asl', inAnagrafe: 'ASL TO5', usa: true }],
     });
     expect(onUpdated).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: 'Conferma il decesso' })).toBeTruthy();
@@ -152,17 +179,21 @@ describe('AURA nell’interfaccia (D197)', () => {
 
   it('il decesso, confermato o no, passa da una domanda: non si cambia dopo (audit D259)', async () => {
     const fetchMock = stub({
-      'GET /api/pazienti/p1/aura': state({
+      'GET /api/pazienti/p1/anagrafe': state({
         differenze: [
-          { campo: 'decesso', etichetta: 'Decesso', nellaCartella: null, inAura: '2026-11-17' },
+          { campo: 'decesso', etichetta: 'Decesso', nellaCartella: null, inAnagrafe: '2026-11-17' },
         ],
       }),
-      'POST /api/pazienti/p1/aura/differenze': { campi: ['decesso'], nonUsati: [], stato: state() },
+      'POST /api/pazienti/p1/anagrafe/differenze': {
+        campi: ['decesso'],
+        nonUsati: [],
+        stato: state(),
+      },
     });
-    render(<AuraSection patientId="p1" canWrite onUpdated={() => undefined} />);
+    renderInSession(<AuraSection patientId="p1" canWrite onUpdated={() => undefined} />);
     const posts = () =>
       fetchMock.mock.calls.filter(
-        ([u, init]) => u === '/api/pazienti/p1/aura/differenze' && init?.method === 'POST',
+        ([u, init]) => u === '/api/pazienti/p1/anagrafe/differenze' && init?.method === 'POST',
       );
     fireEvent.click(await screen.findByRole('button', { name: 'Conferma il decesso' }));
     const ask = screen.getByRole('group', { name: 'Conferma della scelta sul decesso' });
@@ -177,7 +208,7 @@ describe('AURA nell’interfaccia (D197)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sì, conferma il decesso' }));
     expect(await screen.findByText('Decesso confermato.')).toBeTruthy();
     expect(JSON.parse(posts()[0]![1]!.body as string)).toEqual({
-      scelte: [{ campo: 'decesso', inAura: '2026-11-17', usa: true }],
+      scelte: [{ campo: 'decesso', inAnagrafe: '2026-11-17', usa: true }],
     });
     await waitFor(() => {
       const focused = document.activeElement as HTMLElement;
@@ -189,13 +220,18 @@ describe('AURA nell’interfaccia (D197)', () => {
 
   it('anagrafica di AURA: chi non scrive nell’archivio vede le differenze ma non i pulsanti', async () => {
     stub({
-      'GET /api/pazienti/p1/aura': state({
+      'GET /api/pazienti/p1/anagrafe': state({
         differenze: [
-          { campo: 'asl', etichetta: 'ASL di assistenza', nellaCartella: null, inAura: 'ASL TO5' },
+          {
+            campo: 'asl',
+            etichetta: 'ASL di assistenza',
+            nellaCartella: null,
+            inAnagrafe: 'ASL TO5',
+          },
         ],
       }),
     });
-    render(<AuraSection patientId="p1" canWrite={false} onUpdated={() => undefined} />);
+    renderInSession(<AuraSection patientId="p1" canWrite={false} onUpdated={() => undefined} />);
     expect(await screen.findByText('ASL TO5')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Usa il dato di AURA/ })).toBeNull();
     expect(screen.queryByRole('columnheader', { name: 'Azioni' })).toBeNull();
@@ -203,7 +239,7 @@ describe('AURA nell’interfaccia (D197)', () => {
 
   it('pagina Oggi: il decesso segnalato da AURA in evidenza, con il collegamento al pannello', async () => {
     stub({
-      'GET /api/aura/variazioni?giorni=7': {
+      'GET /api/anagrafe/variazioni?giorni=7': {
         disponibile: true,
         giorni: 7,
         variazioni: [],
@@ -221,14 +257,14 @@ describe('AURA nell’interfaccia (D197)', () => {
         ],
       },
     });
-    render(
+    renderInSession(
       <MemoryRouter>
         <AuraChangesToday />
       </MemoryRouter>,
     );
     expect(await screen.findByText(/AURA segnala il decesso di/)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Paziente Inventata' }).getAttribute('href')).toBe(
-      '/pazienti/p2/amministrazione#aura',
+      '/pazienti/p2/amministrazione#anagrafe',
     );
     expect(screen.getByText(/il 17\/11\/2026: da confermare/)).toBeTruthy();
     expect(
@@ -238,7 +274,7 @@ describe('AURA nell’interfaccia (D197)', () => {
 
   it('pagina Oggi: le variazioni con il paziente; senza variazioni, o con una risposta strana, niente', async () => {
     stub({
-      'GET /api/aura/variazioni?giorni=7': {
+      'GET /api/anagrafe/variazioni?giorni=7': {
         disponibile: true,
         giorni: 7,
         variazioni: [
@@ -252,20 +288,20 @@ describe('AURA nell’interfaccia (D197)', () => {
         ],
       },
     });
-    const first = render(
+    const first = renderInSession(
       <MemoryRouter>
         <AuraChangesToday />
       </MemoryRouter>,
     );
     const link = await screen.findByRole('link', { name: 'Paziente Inventato' });
-    expect(link.getAttribute('href')).toBe('/pazienti/p1/amministrazione#aura');
+    expect(link.getAttribute('href')).toBe('/pazienti/p1/amministrazione#anagrafe');
     // «nuova» accanto all'esenzione, non dopo il nome (audit D259).
     expect(screen.getByText('– Esenzione 013 dal 01/01/2025, senza scadenza')).toBeTruthy();
     expect(screen.getByText(/^\(nuova, 19\/11\/2026 alle \d{2}:\d{2}\)$/)).toBeTruthy();
     first.unmount();
     vi.unstubAllGlobals();
-    stub({ 'GET /api/aura/variazioni?giorni=7': { variazioni: 'non un elenco' } });
-    const second = render(
+    stub({ 'GET /api/anagrafe/variazioni?giorni=7': { variazioni: 'non un elenco' } });
+    const second = renderInSession(
       <MemoryRouter>
         <AuraChangesToday />
       </MemoryRouter>,
@@ -278,7 +314,7 @@ describe('AURA nell’interfaccia (D197)', () => {
     const who = { id: 'p1', cognome: 'Inventato', nome: 'Paziente' };
     const at = '2026-11-19T08:00:00Z';
     stub({
-      'GET /api/aura/variazioni?giorni=7': {
+      'GET /api/anagrafe/variazioni?giorni=7': {
         disponibile: true,
         giorni: 7,
         variazioni: [
@@ -315,7 +351,7 @@ describe('AURA nell’interfaccia (D197)', () => {
         ],
       },
     });
-    render(
+    renderInSession(
       <MemoryRouter>
         <AuraChangesToday />
       </MemoryRouter>,
@@ -340,10 +376,14 @@ describe('AURA nell’interfaccia (D197)', () => {
       segnalatoIl: '2026-11-19T08:00:00Z',
     };
     const fetchMock = stub({
-      'GET /api/aura/nuovi': { disponibile: true, nuovi: [one] },
-      'POST /api/aura/nuovi/n1/registra': { id: 'p9', avvisi: [], aura: { esito: 'aggiornato' } },
+      'GET /api/anagrafe/nuovi': { disponibile: true, nuovi: [one] },
+      'POST /api/anagrafe/nuovi/n1/registra': {
+        id: 'p9',
+        avvisi: [],
+        anagrafe: { esito: 'aggiornato' },
+      },
     });
-    render(
+    renderInSession(
       <MemoryRouter>
         <AuraNewPatientsToday />
       </MemoryRouter>,
@@ -364,7 +404,7 @@ describe('AURA nell’interfaccia (D197)', () => {
     // L'elenco si ricarica dopo il clic: la lettura nuova parte dopo che il messaggio si vede, e
     // la prova l'aspetta (con un controllo subito, prima era rossa 1 volta su 25).
     await waitFor(() =>
-      expect(fetchMock.mock.calls.filter(([u]) => u === '/api/aura/nuovi').length).toBe(2),
+      expect(fetchMock.mock.calls.filter(([u]) => u === '/api/anagrafe/nuovi').length).toBe(2),
     );
     expect(screen.getByRole('button', { name: 'Non registrare PAZIENTE INVENTATO' })).toBeTruthy();
   });
@@ -400,6 +440,7 @@ describe('AURA nell’interfaccia (D197)', () => {
         );
       }),
     );
+    // Il servizio finto qui risponde a ogni GET con l'elenco: senza la sessione, parole generiche.
     const first = render(
       <MemoryRouter>
         <AuraNewPatientsToday />
@@ -414,8 +455,8 @@ describe('AURA nell’interfaccia (D197)', () => {
     ).toBe('/pazienti/p7');
     first.unmount();
     vi.unstubAllGlobals();
-    stub({ 'GET /api/aura/nuovi': { disponibile: true, nuovi: [] } });
-    const second = render(
+    stub({ 'GET /api/anagrafe/nuovi': { disponibile: true, nuovi: [] } });
+    const second = renderInSession(
       <MemoryRouter>
         <AuraNewPatientsToday />
       </MemoryRouter>,
@@ -433,11 +474,11 @@ describe('AURA nell’interfaccia (D197)', () => {
       sceltaDal: '2026-11-18',
     };
     const fetchMock = stub({
-      'GET /api/aura/cambi-medico': { disponibile: true, daDecidere: [one], inArrivo: [] },
-      'POST /api/aura/cambi-medico/c1/sposta': { id: 'c1', stato: 'spostato' },
-      'POST /api/aura/cambi-medico/c1/non-spostare': { id: 'c1', stato: 'non_spostato' },
+      'GET /api/anagrafe/cambi-medico': { disponibile: true, daDecidere: [one], inArrivo: [] },
+      'POST /api/anagrafe/cambi-medico/c1/sposta': { id: 'c1', stato: 'spostato' },
+      'POST /api/anagrafe/cambi-medico/c1/non-spostare': { id: 'c1', stato: 'non_spostato' },
     });
-    render(
+    renderInSession(
       <MemoryRouter>
         <AuraDoctorChangesToday />
       </MemoryRouter>,
@@ -456,7 +497,7 @@ describe('AURA nell’interfaccia (D197)', () => {
     const ask = screen.getByRole('group', { name: 'Conferma dello spostamento' });
     expect(document.activeElement).toBe(ask);
     expect(ask.textContent).toMatch(/Confermi lo spostamento di PAZIENTE INVENTATO/);
-    expect(fetchMock.mock.calls.some(([u]) => u === '/api/aura/cambi-medico/c1/sposta')).toBe(
+    expect(fetchMock.mock.calls.some(([u]) => u === '/api/anagrafe/cambi-medico/c1/sposta')).toBe(
       false,
     );
     // «Torna indietro» non manda niente.
@@ -479,7 +520,7 @@ describe('AURA nell’interfaccia (D197)', () => {
       expect(focused.textContent).toMatch(/spostato nell’archivio/);
     });
     // Il cambio come si vede: medico scelto e data, perché il servizio controlli che sia quello.
-    const sent = fetchMock.mock.calls.find(([u]) => u === '/api/aura/cambi-medico/c1/sposta');
+    const sent = fetchMock.mock.calls.find(([u]) => u === '/api/anagrafe/cambi-medico/c1/sposta');
     expect(sent?.[1]?.method).toBe('POST');
     expect(JSON.parse(sent?.[1]?.body as string)).toEqual({
       medico: 'u2',
@@ -488,7 +529,9 @@ describe('AURA nell’interfaccia (D197)', () => {
     // L'elenco si ricarica dopo il clic: la lettura nuova parte dopo che il messaggio si vede, e
     // la prova l'aspetta (con un controllo subito, prima era rossa 2 volte su 25).
     await waitFor(() =>
-      expect(fetchMock.mock.calls.filter(([u]) => u === '/api/aura/cambi-medico').length).toBe(2),
+      expect(fetchMock.mock.calls.filter(([u]) => u === '/api/anagrafe/cambi-medico').length).toBe(
+        2,
+      ),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Non spostare PAZIENTE INVENTATO' }));
     fireEvent.click(screen.getByRole('button', { name: 'Sì, non spostare' }));
@@ -504,29 +547,31 @@ describe('AURA nell’interfaccia (D197)', () => {
       'Prima dello spostamento vanno chiuse nell’archivio: 1 ricetta da firmare, 1 certificato in bozza';
     vi.stubGlobal(
       'fetch',
-      vi.fn((_url: string, init?: RequestInit) => {
+      vi.fn((url: string, init?: RequestInit) => {
         const conflict = init?.method === 'POST';
         const body = conflict
           ? { errore: message }
-          : {
-              disponibile: true,
-              daDecidere: [
-                {
-                  id: 'c2',
-                  paziente: { id: 'p4', cognome: 'ALTRO', nome: 'PAZIENTE' },
-                  medico: 'Medico Collega',
-                  sceltaDal: '2026-11-18',
-                },
-              ],
-              inArrivo: [
-                {
-                  id: 'c3',
-                  paziente: { cognome: 'TERZO', nome: 'PAZIENTE' },
-                  daMedico: 'Medico Titolare',
-                  sceltaDal: '2026-11-17',
-                },
-              ],
-            };
+          : url === '/api/io'
+            ? ME
+            : {
+                disponibile: true,
+                daDecidere: [
+                  {
+                    id: 'c2',
+                    paziente: { id: 'p4', cognome: 'ALTRO', nome: 'PAZIENTE' },
+                    medico: 'Medico Collega',
+                    sceltaDal: '2026-11-18',
+                  },
+                ],
+                inArrivo: [
+                  {
+                    id: 'c3',
+                    paziente: { cognome: 'TERZO', nome: 'PAZIENTE' },
+                    daMedico: 'Medico Titolare',
+                    sceltaDal: '2026-11-17',
+                  },
+                ],
+              };
         return Promise.resolve(
           new Response(JSON.stringify(body), {
             status: conflict ? 409 : 200,
@@ -535,7 +580,7 @@ describe('AURA nell’interfaccia (D197)', () => {
         );
       }),
     );
-    const first = render(
+    const first = renderInSession(
       <MemoryRouter>
         <AuraDoctorChangesToday />
       </MemoryRouter>,
@@ -553,8 +598,8 @@ describe('AURA nell’interfaccia (D197)', () => {
     expect(incoming.closest('li')!.querySelectorAll('a, button')).toHaveLength(0);
     first.unmount();
     vi.unstubAllGlobals();
-    stub({ 'GET /api/aura/cambi-medico': { disponibile: true, daDecidere: [], inArrivo: [] } });
-    const second = render(
+    stub({ 'GET /api/anagrafe/cambi-medico': { disponibile: true, daDecidere: [], inArrivo: [] } });
+    const second = renderInSession(
       <MemoryRouter>
         <AuraDoctorChangesToday />
       </MemoryRouter>,
@@ -576,8 +621,10 @@ describe('AURA nell’interfaccia (D197)', () => {
           dimenticaDopoOre: 24,
         },
         bancheDati: { configurato: false, ora: null, prossimoGiro: null },
-        aura: {
+        anagrafe: {
+          nome: 'AURA',
           disponibile: true,
+          motivo: null,
           prossimoGiro: null,
           ultimoGiro: {
             iniziato: '2026-11-19T01:30:00Z',
@@ -591,7 +638,7 @@ describe('AURA nell’interfaccia (D197)', () => {
         salvataggi: { nelProgramma: false },
       },
     });
-    render(
+    renderInSession(
       <MemoryRouter>
         <ServiceSection />
       </MemoryRouter>,
