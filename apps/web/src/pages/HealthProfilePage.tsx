@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
 import { Icon } from '../components/Icon';
@@ -224,7 +224,11 @@ export function HealthProfilePage() {
   // ha rifiutato torna com'era (come nell'archivio, D84).
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const [pickedAbsence, setPickedAbsence] = useState<Record<string, string>>({});
+  // Le scelte in salvataggio: una ricarica partita prima, che arriva dopo un altro clic, non le
+  // cancella. Le cancella la ricarica dopo l'ultimo salvataggio (caduta 592 su main, D304).
+  const pendingChoices = useRef(0);
   useEffect(() => {
+    if (pendingChoices.current > 0) return;
     setPicked({});
     setPickedAbsence({});
   }, [overview.data]);
@@ -250,8 +254,14 @@ export function HealthProfilePage() {
       overview.reload();
     }
   }
-  const choose = (body: object) =>
-    run(() => api(`${base}/${open!.id}`, { method: 'PATCH', body }), 'Scelta salvata.');
+  async function choose(body: object) {
+    pendingChoices.current += 1;
+    try {
+      await run(() => api(`${base}/${open!.id}`, { method: 'PATCH', body }), 'Scelta salvata.');
+    } finally {
+      pendingChoices.current -= 1;
+    }
+  }
 
   return (
     <>

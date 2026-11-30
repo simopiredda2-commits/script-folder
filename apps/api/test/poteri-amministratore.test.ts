@@ -259,14 +259,23 @@ describe('poteri dell’amministratore: gli attacchi della revisione falliscono 
     });
 
   /** Servizio d'accesso sullo stesso database e con la stessa chiave del servizio delle prove. */
-  const authService = () =>
+  const authService = (options: { accessLockTimeout?: string } = {}) =>
     createAuthService({
       db: t.db,
       encryptionKey: s.encryptionKey,
       sessionMaxHours: 12,
       issuer: 'emittente-di-prova',
       now: s.clock.now,
+      ...options,
     });
+
+  /**
+   * Per le prove di due richieste insieme: la seconda aspetta che la prima finisca, dopo lo sblocco
+   * del registro. Sul server di GitHub, sotto carico, è capitato che ci volesse più del secondo
+   * dell'accesso (esecuzione 546 su main, 26/11/2026): la seconda aveva il 503 invece del passaggio
+   * già usato. Qui si guarda l'ordine, non il tempo; il 503 dopo un secondo ha la sua prova (D304).
+   */
+  const LONG_WAIT = { accessLockTimeout: '30s' };
 
   async function freshStudio(tag: string) {
     const fresh = await createFirstStudio(t.db, {
@@ -659,7 +668,7 @@ describe('poteri dell’amministratore: gli attacchi della revisione falliscono 
   });
 
   it('C: il passaggio si consuma una volta sola, anche con due codici giusti insieme', async () => {
-    const auth = authService();
+    const auth = authService(LONG_WAIT);
     const u = await createUser(cookies.amministratore, {
       nomeUtente: `amm.c.${sfx}`,
       nome: 'Amministratore del Passaggio',
@@ -696,7 +705,7 @@ describe('poteri dell’amministratore: gli attacchi della revisione falliscono 
   });
 
   it('C: lo stesso codice giusto su due passaggi insieme apre una sola sessione', async () => {
-    const auth = authService();
+    const auth = authService(LONG_WAIT);
     const u = await createUser(cookies.amministratore, {
       nomeUtente: `amm.d.${sfx}`,
       nome: 'Amministratore del Codice Doppio',

@@ -29,7 +29,7 @@
       "apps/api/test/controllo-transazioni-tipi.test.ts": 1,
       "apps/api/test/destinazioni.test.ts": 1,
       "apps/api/test/e2e/interfaccia.test.ts": 55,
-      "apps/api/test/e2e/schermate.ts": 47,
+      "apps/api/test/e2e/schermate.ts": 45,
       "apps/api/test/helpers/scenario.ts": 1,
       "apps/api/test/invio-interrotto.test.ts": 7,
       "apps/api/test/modelli-certificati.test.ts": 1,

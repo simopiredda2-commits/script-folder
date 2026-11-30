@@ -22,6 +22,7 @@ import {
   type Browser,
   type BrowserContext,
   type Page,
+  type Request,
   type Response as PlaywrightResponse,
 } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -437,15 +438,31 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
    * (giri 405, 408 e 411); il meccanismo è riprodotto in Chromium, WebKit e Firefox (D242).
    */
   async function settle(p: Page) {
-    await p.waitForLoadState('networkidle');
+    // Se la pagina non si ferma, l'errore dice quali richieste sono rimaste aperte (caduta 574 su
+    // main: la prova dell'accesso ha aspettato 30 secondi senza dire perché, D304).
+    await p.waitForLoadState('networkidle').catch((err: unknown) => {
+      const open = [...(inFlight.get(p) ?? [])].map((r) => `${r.method()} ${r.url()}`);
+      throw new Error(
+        `La pagina non si è fermata: richieste ancora aperte: ${open.join(', ') || 'nessuna'}`,
+        { cause: err },
+      );
+    });
     await p.evaluate(async () => {
       await document.fonts.ready;
       await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     });
   }
 
+  /** Le richieste di ogni pagina ancora senza risposta, per dire perché una pagina non si ferma. */
+  const inFlight = new WeakMap<Page, Set<Request>>();
+
   /** Ogni pagina della prova aspetta la pagina ferma dopo goto e reload (vedi settle). */
   function settling(p: Page): Page {
+    const open = new Set<Request>();
+    inFlight.set(p, open);
+    p.on('request', (r) => open.add(r));
+    p.on('requestfinished', (r) => open.delete(r));
+    p.on('requestfailed', (r) => open.delete(r));
     const goto = p.goto.bind(p);
     const reload = p.reload.bind(p);
     p.goto = async (url, options) => {

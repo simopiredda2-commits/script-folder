@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OpenRecordsProvider } from '../src/lib/openRecords';
@@ -262,5 +262,96 @@ describe('Profilo nel Fascicolo regionale (D280)', () => {
     expect(screen.queryByRole('button', { name: 'Riprova adesso' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Oscura nel Fascicolo' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Cancella dal Fascicolo' })).toBeNull();
+  });
+});
+
+/**
+ * Due clic vicini sulla stessa voce (caduta 592 su main, D304): la ricarica dopo il primo
+ * salvataggio arriva quando il secondo è ancora in corso, con la scelta di prima. La casella resta
+ * com'è dopo il secondo clic; la ricarica dopo il secondo salvataggio dice quello che è salvato.
+ */
+describe('Profilo: scelta di una voce mentre si ricarica (D304)', () => {
+  it('una ricarica partita prima del secondo clic non rimette la casella com’era', async () => {
+    const draft = (included: boolean) => ({
+      versioni: [],
+      inLavorazione: {
+        ...DRAFT,
+        contenuto: {
+          ...DRAFT.contenuto,
+          sezioni: {
+            ...DRAFT.contenuto.sezioni,
+            problemi: [
+              { id: 'pr1', etichetta: 'Ipertensione inventata', incluso: included, manca: [] },
+            ],
+          },
+        },
+      },
+      mancano: [],
+      puoFirmare: true,
+    });
+    const deferred = () => {
+      let resolve!: (r: Response) => void;
+      const promise = new Promise<Response>((r) => (resolve = r));
+      return { promise, resolve };
+    };
+    const staleReload = deferred();
+    const secondSave = deferred();
+    let reloads = 0;
+    let saves = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        const path = url.split('?')[0]!;
+        if (path === '/api/io') return Promise.resolve(json(200, doctor));
+        if (path === '/api/pazienti/p1') return Promise.resolve(json(200, RECORD));
+        if (path === '/api/pazienti/p1/profilo-sanitario/d1' && init?.method === 'PATCH') {
+          saves += 1;
+          return saves === 1 ? Promise.resolve(json(200, {})) : secondSave.promise;
+        }
+        if (path === '/api/pazienti/p1/profilo-sanitario') {
+          reloads += 1;
+          // La prima lettura e quella dopo il secondo salvataggio: inclusa. Quella dopo il primo
+          // salvataggio arriva tardi, con la voce tolta.
+          return reloads === 2 ? staleReload.promise : Promise.resolve(json(200, draft(true)));
+        }
+        if (path === '/api/stampa/preferenze')
+          return Promise.resolve(json(200, { preferenze: [] }));
+        return Promise.resolve(json(200, {}));
+      }),
+    );
+    render(
+      <SessionProvider>
+        <OpenRecordsProvider>
+          <MemoryRouter initialEntries={['/pazienti/p1/profilo-sanitario']}>
+            <Routes>
+              <Route path="/pazienti/:id/profilo-sanitario" element={<HealthProfilePage />} />
+            </Routes>
+          </MemoryRouter>
+        </OpenRecordsProvider>
+      </SessionProvider>,
+    );
+    const box = () => screen.getByLabelText<HTMLInputElement>(/Ipertensione inventata/);
+    await screen.findByLabelText(/Ipertensione inventata/);
+    expect(box().checked).toBe(true);
+    // Si toglie: salvata subito; la ricarica resta in viaggio.
+    fireEvent.click(box());
+    await screen.findByText('Scelta salvata.');
+    expect(box().checked).toBe(false);
+    // Si rimette, mentre la ricarica di prima è in viaggio e il secondo salvataggio pure.
+    fireEvent.click(box());
+    expect(box().checked).toBe(true);
+    // Arriva la ricarica di prima, con la voce tolta: la casella resta rimessa.
+    await act(async () => {
+      staleReload.resolve(json(200, draft(false)));
+      await Promise.resolve();
+    });
+    expect(box().checked).toBe(true);
+    // Il secondo salvataggio finisce; la ricarica dopo dice inclusa.
+    await act(async () => {
+      secondSave.resolve(json(200, {}));
+      await Promise.resolve();
+    });
+    await vi.waitFor(() => expect(reloads).toBe(3));
+    expect(box().checked).toBe(true);
   });
 });
