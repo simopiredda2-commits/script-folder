@@ -194,7 +194,7 @@ Un pacchetto, quello del Piemonte (`packages/regions/piemonte/`), con dieci part
 
 Mancano, anche per il Piemonte: l'invio del SIAP (viene con il modulo del CSI), la rendicontazione dell'AIR (D287), le esenzioni regionali.
 
-L'inventario: 4 file e 5 righe fuori dal pacchetto, tutte del nome dell'organizzazione del Fascicolo (con lo scheletro erano 235 e 2298; dopo i dati 219 e 2250, le regole 204 e 2160, il Fascicolo 190 e 2063, la ricetta 164 e 1803, le credenziali 150 e 1603, l'anagrafe 118 e 496).
+L'inventario: 4 file e 5 righe fuori dal pacchetto, tutte del nome dell'organizzazione del Fascicolo (con lo scheletro erano 235 e 2298; dopo i dati 219 e 2250, le regole 204 e 2160, il Fascicolo 190 e 2063, la ricetta 164 e 1803, le credenziali 150 e 1603, l'anagrafe 118 e 496, la correzione delle prove su GitHub 118 e 494).
 
 | Area                                     | File | Righe |
 | ---------------------------------------- | ---: | ----: |
