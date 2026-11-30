@@ -754,7 +754,17 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     for (let i = 0; i < 6; i += 1) {
       await sentOrAccepted.first().waitFor({ timeout: 30_000 }).catch(explain);
       if ((await accepted.count()) || !(await sendNow.count())) break;
-      await sendNow.click({ timeout: 10_000 });
+      // Il giro della coda legge l'esito anche da solo: se arriva fra il controllo qui sopra e il
+      // clic, la ricetta è accolta e il pulsante sparisce, perché non c'è più niente da mandare.
+      // Non è un errore: si ricontrolla (caduta con WebKit sull'unione della #51, D303).
+      const clicked = await sendNow.click({ timeout: 10_000 }).then(
+        () => true,
+        async (err: unknown) => {
+          if ((await accepted.count()) || !(await sendNow.count())) return false;
+          throw err;
+        },
+      );
+      if (!clicked) continue;
       await f.waitForFunction(
         () => {
           const b = [...document.querySelectorAll('button')].find((x) =>
