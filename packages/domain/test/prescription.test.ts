@@ -89,7 +89,7 @@ describe('ciclo della ricetta', () => {
     if (!uncertain.ok) expect(uncertain.reason).toMatch(/incerto/);
   });
 
-  it('ricetta SSN al SAR senza esito: si stampa la ricetta rossa, non si rimanda (V06, 4.3.1; D270)', () => {
+  it('ricetta SSN al servizio della regione senza esito: si stampa la ricetta rossa, non si rimanda (D270)', () => {
     const region = { regionFlow: true } as const;
     for (const lastErrorKind of ['unreachable', 'timeout'] as const) {
       expect(transition('error', 'print_paper', { ...region, lastErrorKind }).ok).toBe(true);

@@ -1,5 +1,6 @@
 import {
   SimulatedGateway,
+  SimulatedRegionalRegistry,
   SimulatedSecondFactor,
   isSimulatedAuthorizationPage,
   type RegionalAuthorizationGateway,
@@ -7,6 +8,7 @@ import {
   type RegionalPrescriptionGateway,
   type RegionalPrescriptionTexts,
   type RegionalSendTimeout,
+  type RegistryNames,
   type SimulatedAuthorizationPage,
   type SimulatedValidity,
   type SimulatorOptions,
@@ -73,6 +75,22 @@ export function regionalCredentials(): RegionalCredentials {
   const c = scenarioPackage()?.integrations?.credentials;
   if (!c) throw new Error('La regione degli studi delle prove non ha le credenziali regionali');
   return c;
+}
+
+/**
+ * L'anagrafe regionale degli assistiti della regione degli studi delle prove, dal suo pacchetto
+ * (D302): il simulatore e le parole con cui le pagine la nominano, senza nominare la regione.
+ */
+export function regionalRegistry(now?: () => Date): {
+  gateway: SimulatedRegionalRegistry;
+  names: RegistryNames;
+} {
+  const r = scenarioPackage()?.integrations?.registry;
+  if (!r) throw new Error('La regione degli studi delle prove non ha l’anagrafe regionale');
+  const gateway = r.gateway(now ? { now } : {});
+  if (!(gateway instanceof SimulatedRegionalRegistry))
+    throw new Error('La regione degli studi delle prove non ha l’anagrafe simulata');
+  return { gateway, names: r.names };
 }
 
 /** Il secondo fattore simulato della regione degli studi delle prove. */

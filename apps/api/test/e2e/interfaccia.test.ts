@@ -12,7 +12,6 @@ import { join } from 'node:path';
 import { buildFiscalCode } from '@mmg/domain';
 import { generatePatients } from '@mmg/fixtures';
 import { EMPTY_DEMOGRAPHICS } from '@mmg/integrations';
-import { AURA_NAMES, SimulatedAura } from '@mmg/regions/piemonte';
 import { loadMappings } from '@mmg/reference';
 import { and, eq } from 'drizzle-orm';
 import {
@@ -53,7 +52,8 @@ import { importReferenceData } from '../../src/reference/importer';
 import { ReferenceUpdates, sourceNamesOf } from '../../src/reference/updates-service';
 import { base32Decode } from '../../src/security/base32';
 import { totp } from '../../src/security/totp';
-import { createScenario, PASSWORD, type Scenario } from '../helpers/scenario';
+import { regionalCredentials, regionalRegistry } from '../helpers/regional-gateway';
+import { createScenario, PASSWORD, SCENARIO_REGION, type Scenario } from '../helpers/scenario';
 import { createTestDatabase, type TestDatabase } from '../helpers/test-db';
 import { buildWeb, serveWeb } from './serve-web';
 import { middayOf, studioDayFrom } from '../helpers/dates';
@@ -93,8 +93,15 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
   let lastName: string;
   let firstName: string;
   let newTherapyUrl: string;
-  /** AURA simulata (D197): l'anagrafe con cui la prova allinea il paziente di esempio. */
-  const aura = new SimulatedAura();
+  /**
+   * L'anagrafe regionale simulata della regione dello studio (D197, D302): la prova ci allinea il
+   * paziente di esempio. Le scritte delle pagine si costruiscono con le sue parole.
+   */
+  const { gateway: registrySim, names: registryNames } = regionalRegistry();
+  const registrySection = `${registryNames.name}, anagrafe regionale`;
+  const updatedFrom = new RegExp(
+    `^Aggiornato ${registryNames.from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`,
+  );
 
   /** Codice a 6 cifre: ogni accesso usa l'intervallo di 30 secondi successivo. */
   const nextCode = (secret: string) => {
@@ -588,7 +595,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
         // pagine guardate dopo restano sullo stesso giorno anche se il giro passa dalla mezzanotte
         // (prove su GitHub del 19/11/2026). Le date qui sotto vengono da questo orologio.
         clockAt: middayOf(new Date()),
-        registry: { gateway: aura, names: AURA_NAMES },
+        registry: { gateway: registrySim, names: registryNames },
         referenceUpdates: (now) => {
           updates = new ReferenceUpdates(
             t.db,
@@ -1807,16 +1814,18 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await page.locator('.utente-apri').click();
     await page.locator('.utente').getByRole('link', { name: 'Credenziali' }).click();
     await page.getByRole('heading', { level: 1, name: 'Credenziali dei servizi' }).waitFor();
-    const rupar = page.getByRole('region', { name: 'RUPAR Piemonte' });
-    await rupar.getByText(/Impostate: utente/).waitFor();
+    const regionalCreds = page.getByRole('region', { name: regionalCredentials().name });
+    await regionalCreds.getByText(/Impostate: utente/).waitFor();
     // Le credenziali salvate non tornano nei campi.
-    await expect(rupar.getByLabel('Password', { exact: true }).inputValue()).resolves.toBe('');
-    await expect(rupar.getByLabel('PIN', { exact: true }).inputValue()).resolves.toBe('');
+    await expect(regionalCreds.getByLabel('Password', { exact: true }).inputValue()).resolves.toBe(
+      '',
+    );
+    await expect(regionalCreds.getByLabel('PIN', { exact: true }).inputValue()).resolves.toBe('');
     await check(page, 'credenziali dei servizi', true);
-    const byEmail = rupar.getByRole('group', {
+    const byEmail = regionalCreds.getByRole('group', {
       name: 'In alternativa: codice di sessione via email',
     });
-    const regional = rupar.getByRole('group', { name: 'Accesso regionale con SPID o CIE' });
+    const regional = regionalCreds.getByRole('group', { name: 'Accesso regionale con SPID o CIE' });
     await byEmail.getByRole('button', { name: 'Revoca il codice' }).click();
     await byEmail.getByText(/^Non attivo/).waitFor();
     // La pagina Oggi avvisa e porta alla pagina giusta.
@@ -2174,10 +2183,10 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       await admin.getByRole('button', { name: 'Salva le impostazioni' }).click();
       await admin.getByText('Impostazioni salvate.').waitFor();
       await check(admin, 'strumenti dello studio', true);
-      // Invii al Fascicolo sospesi su richiesta del CSI, poi ripresi (FSE-INT-SRS-01-V02, 3.4).
-      await admin.getByLabel('Motivo (facoltativo)').fill('Richiesta del supporto del CSI');
+      // Invii al Fascicolo sospesi su richiesta del supporto della regione, poi ripresi.
+      await admin.getByLabel('Motivo (facoltativo)').fill('Richiesta del supporto della regione');
       await admin.getByRole('button', { name: 'Sospendi gli invii' }).click();
-      await admin.getByText(/Invii sospesi dal .*: Richiesta del supporto del CSI/).waitFor();
+      await admin.getByText(/Invii sospesi dal .*: Richiesta del supporto della regione/).waitFor();
       await admin.getByRole('button', { name: 'Riprendi gli invii' }).click();
       await admin.getByRole('button', { name: 'Sospendi gli invii' }).waitFor();
     } finally {
@@ -2321,7 +2330,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       .check();
     await page.getByLabel('Professione').fill('Impiegata di prova');
     await page.getByLabel('Unità sanitaria locale n.').fill('ASL di prova');
-    await page.getByLabel('Regione').fill('Piemonte');
+    await page.getByLabel('Regione').fill('Regione di prova');
     await page.getByLabel('Luogo del rilascio').fill('Comune di prova');
     await check(page, 'altri certificati, porto d’armi', true);
     await page.getByRole('button', { name: 'Rilascia il certificato' }).click();
@@ -2431,7 +2440,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       await admin
         .getByRole('heading', { level: 2, name: 'Dati e impostazioni dello studio' })
         .waitFor();
-      await admin.getByLabel('Regione').fill('PIEMONTE');
+      await admin.getByLabel('Regione').fill(SCENARIO_REGION);
       await admin.getByLabel('Telefono').fill('000 0000002');
       await admin.getByRole('button', { name: 'Salva i dati dello studio' }).click();
       await admin.getByText('Dati e impostazioni dello studio salvati.').waitFor();
@@ -2988,10 +2997,10 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await expect(page.getByLabel('Testo', { exact: true }).inputValue()).resolves.toBe('');
   });
 
-  it('AURA (D197): «Aggiorna da AURA» porta l’esenzione con la sua fonte; la variazione è in Oggi', async () => {
+  it('anagrafe regionale (D197): «Aggiorna» porta l’esenzione con la sua fonte; la variazione è in Oggi', async () => {
     const [rich] = await t.db.select().from(patient).where(eq(patient.id, s.richPatient));
     // 013, diabete mellito (allegato 8 del DPCM LEA), su un assistito inventato del simulatore.
-    const registryId = aura.register({
+    const registryId = registrySim.register({
       fiscalCode: rich!.fiscalCode,
       lastName: rich!.lastName,
       firstName: rich!.firstName,
@@ -2999,28 +3008,28 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       exemptions: [{ code: '013', prescriptionCode: null, validFrom: '2026-01-01', validTo: null }],
       choices: [],
     });
-    // Una sezione alla volta (D244): «#anagrafe» apre quella dell'anagrafe regionale, AURA.
+    // Una sezione alla volta (D244): «#anagrafe» apre quella dell'anagrafe regionale.
     await page.goto(`${base}/pazienti/${s.richPatient}/amministrazione#anagrafe`);
-    const section = page.getByRole('region', { name: 'AURA, anagrafe regionale' });
+    const section = page.getByRole('region', { name: registrySection });
     await section.getByText('Collegamento simulato', { exact: false }).waitFor();
-    await section.getByRole('button', { name: 'Aggiorna da AURA' }).click();
-    await section.getByText('Aggiornato da AURA: 1 variazione.').waitFor();
-    await section.getByText('Allineato con AURA').waitFor();
+    await section.getByRole('button', { name: `Aggiorna ${registryNames.from}` }).click();
+    await section.getByText(`Aggiornato ${registryNames.from}: 1 variazione.`).waitFor();
+    await section.getByText(`Allineato ${registryNames.with}`).waitFor();
     await section.getByRole('rowheader', { name: /Esenzione 013 dal 01\/01\/2026/ }).waitFor();
-    await check(page, 'AURA nei dati amministrativi', true);
+    await check(page, 'anagrafe regionale nei dati amministrativi', true);
     await adminSection(page, 'Esenzioni');
     const exemptions = page.getByRole('region', { name: 'Esenzioni' });
     const row = exemptions.getByRole('row', { name: /013/ });
-    await row.getByText('AURA').waitFor();
-    // L'esenzione arrivata da AURA non si modifica dal pannello.
+    await row.getByText(registryNames.name).waitFor();
+    // L'esenzione arrivata dall'anagrafe regionale non si modifica dal pannello.
     await expect(row.getByRole('button', { name: /Modifica/ }).count()).resolves.toBe(0);
     await page.goto(`${base}/`);
-    const today = page.getByRole('region', { name: 'Variazioni da AURA' });
+    const today = page.getByRole('region', { name: `Variazioni ${registryNames.from}` });
     await today.getByRole('link', { name: `${rich!.firstName} ${rich!.lastName}` }).waitFor();
-    await check(page, 'variazioni da AURA in Oggi');
+    await check(page, 'variazioni dell’anagrafe regionale in Oggi');
 
-    // Anagrafica (D198): una ASL diversa in AURA si vede nel pannello e si usa con un clic.
-    aura.setDemographics(registryId, { asl: 'ASL DIMOSTRATIVA NUOVA' });
+    // Anagrafica (D198): una ASL diversa nell'anagrafe si vede nel pannello e si usa con un clic.
+    registrySim.setDemographics(registryId, { asl: 'ASL DIMOSTRATIVA NUOVA' });
     for (let i = 0; i < 100; i++) {
       const [link] = await t.db
         .select()
@@ -3031,27 +3040,29 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     }
     await page.goto(`${base}/pazienti/${s.richPatient}/amministrazione#anagrafe`);
     await section
-      .getByRole('heading', { name: 'Anagrafica diversa in AURA, da confermare' })
+      .getByRole('heading', { name: `Anagrafica diversa ${registryNames.in}, da confermare` })
       .waitFor();
-    await check(page, 'differenze con AURA', true);
-    await section.getByRole('button', { name: 'Usa il dato di AURA: ASL di assistenza' }).click();
-    await section.getByText('ASL di assistenza: ora c’è il dato di AURA.').waitFor();
+    await check(page, 'differenze con l’anagrafe regionale', true);
+    await section
+      .getByRole('button', { name: `Usa il dato ${registryNames.of}: ASL di assistenza` })
+      .click();
+    await section.getByText(`ASL di assistenza: ora c’è il dato ${registryNames.of}.`).waitFor();
     const [after] = await t.db.select().from(patient).where(eq(patient.id, s.richPatient));
     expect(after!.asl).toBe('ASL DIMOSTRATIVA NUOVA');
   });
 
-  it('nuovi assistiti da AURA (D199): in Oggi, registrati con un clic, con la cartella pronta', async () => {
+  it('nuovi assistiti dall’anagrafe regionale (D199): in Oggi, registrati con un clic, con la cartella pronta', async () => {
     const [owner] = await t.db
       .select({ cf: doctorProfile.fiscalCode })
       .from(doctorProfile)
       .where(eq(doctorProfile.userId, s.users.titolare.id));
-    // Un assistito inventato (D12) che sceglie il titolare in AURA: la notifica lo porta in Oggi.
+    // Un assistito inventato (D12) che sceglie il titolare nell'anagrafe: la notifica lo porta in Oggi.
     const [nuovo] = generatePatients({
-      seed: `nuovo-aura-e2e-${s.studioId}`,
+      seed: `nuovo-anagrafe-e2e-${s.studioId}`,
       count: 1,
       minAge: 18,
     });
-    const registryId = aura.register({
+    const registryId = registrySim.register({
       fiscalCode: nuovo!.fiscalCode,
       lastName: nuovo!.lastName,
       firstName: nuovo!.firstName,
@@ -3059,7 +3070,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       exemptions: [{ code: '013', prescriptionCode: null, validFrom: '2026-01-01', validTo: null }],
       choices: [],
     });
-    aura.setChoice(registryId, {
+    registrySim.setChoice(registryId, {
       doctorFiscalCode: owner!.cf!,
       chosenOn: studioDate(s.clock.now()),
       expiresOn: null,
@@ -3067,7 +3078,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       endReason: null,
     });
     await page.goto(`${base}/`);
-    const region = page.getByRole('region', { name: 'Nuovi assistiti in AURA' });
+    const region = page.getByRole('region', { name: `Nuovi assistiti ${registryNames.in}` });
     const name = `${nuovo!.firstName} ${nuovo!.lastName}`;
     // La notifica arriva senza aspettare: se la pagina è stata più veloce, si ricarica.
     for (let i = 0; i < 20 && !(await region.isVisible()); i++) {
@@ -3077,17 +3088,17 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await region.getByRole('rowheader', { name }).waitFor();
     await check(page, 'nuovi assistiti in Oggi', true);
     await region.getByRole('button', { name: `Registra ${name}` }).click();
-    await region.getByText(`${name}: registrato con i dati di AURA.`).waitFor();
+    await region.getByText(`${name}: registrato con i dati ${registryNames.of}.`).waitFor();
     await region.getByRole('link', { name: 'Apri la cartella' }).click();
     // Il nome sta nella fascia della cartella; il titolo è la voce aperta (D244).
     await page.getByRole('region', { name: `Paziente: ${name}` }).waitFor();
     await page.getByRole('heading', { level: 1, name: 'Riepilogo' }).waitFor();
     await page.getByRole('heading', { name: 'Terapia in corso' }).waitFor();
-    // Esenzione e scelta sono arrivate da AURA.
+    // Esenzione e scelta sono arrivate dall'anagrafe regionale.
     await page.locator('.testata-avvisi').getByText('Esenzione 013').waitFor();
   });
 
-  it('paziente deceduto (D198, D199): AURA segnala il decesso, il medico lo conferma, la ricetta non si fa', async () => {
+  it('paziente deceduto (D198, D199): l’anagrafe regionale segnala il decesso, il medico lo conferma, la ricetta non si fa', async () => {
     // Un paziente inventato dell'archivio del titolare che le altre prove nel browser non usano.
     const deadId = s.patients.titolare.at(-1)!;
     await t.db
@@ -3117,10 +3128,10 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       });
       return rx!.id;
     });
-    // AURA, il simulatore con dati inventati, segnala il decesso.
+    // L'anagrafe simulata, con dati inventati, segnala il decesso.
     const died = studioDayFrom(s.clock.now(), -3);
     const diedIt = died.split('-').reverse().join('/');
-    aura.register({
+    registrySim.register({
       fiscalCode: dead!.fiscalCode,
       lastName: dead!.lastName,
       firstName: dead!.firstName,
@@ -3130,17 +3141,17 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       demographics: { ...EMPTY_DEMOGRAPHICS, deceasedOn: died },
     });
     await page.goto(`${base}/pazienti/${deadId}/amministrazione#anagrafe`);
-    const section = page.getByRole('region', { name: 'AURA, anagrafe regionale' });
-    await section.getByRole('button', { name: 'Aggiorna da AURA' }).click();
-    await section.getByText(/^Aggiornato da AURA/).waitFor();
+    const section = page.getByRole('region', { name: registrySection });
+    await section.getByRole('button', { name: `Aggiorna ${registryNames.from}` }).click();
+    await section.getByText(updatedFrom).waitFor();
 
     // In Oggi il decesso è in evidenza, da confermare, con il collegamento al pannello.
     await page.goto(`${base}/`);
-    const today = page.getByRole('region', { name: 'Variazioni da AURA' });
+    const today = page.getByRole('region', { name: `Variazioni ${registryNames.from}` });
     await today
       .getByText(`il ${diedIt}: da confermare nei dati amministrativi.`, { exact: false })
       .waitFor();
-    await check(page, 'decesso segnalato da AURA in Oggi');
+    await check(page, 'decesso segnalato dall’anagrafe regionale in Oggi');
     await today.getByRole('link', { name }).first().click();
     await section.getByRole('button', { name: 'Conferma il decesso' }).click();
     // Il decesso non si cambia dopo: prima la domanda (audit D259).
@@ -3255,7 +3266,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     }
   });
 
-  it('cambio di medico dentro lo studio (D200): AURA dice il collega, il titolare di prima sposta il paziente con un clic', async () => {
+  it('cambio di medico dentro lo studio (D200): l’anagrafe regionale dice il collega, il titolare di prima sposta il paziente con un clic', async () => {
     // Un paziente inventato dell'archivio del titolare che le altre prove nel browser non usano.
     const movingId = s.patients.titolare.at(-2)!;
     await t.db.update(patient).set({ status: 'active' }).where(eq(patient.id, movingId));
@@ -3268,9 +3279,9 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
           .from(doctorProfile)
           .where(eq(doctorProfile.userId, userId))
       )[0]!.cf!;
-    // In AURA, il simulatore con dati inventati: da ieri ha scelto il collega dello studio.
+    // Nell'anagrafe simulata, con dati inventati: da ieri ha scelto il collega dello studio.
     const yesterday = studioDate(new Date(s.clock.now().getTime() - 86_400_000));
-    aura.register({
+    registrySim.register({
       fiscalCode: moving!.fiscalCode,
       lastName: moving!.lastName,
       firstName: moving!.firstName,
@@ -3294,9 +3305,9 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       ],
     });
     await page.goto(`${base}/pazienti/${movingId}/amministrazione#anagrafe`);
-    const section = page.getByRole('region', { name: 'AURA, anagrafe regionale' });
-    await section.getByRole('button', { name: 'Aggiorna da AURA' }).click();
-    await section.getByText(/^Aggiornato da AURA/).waitFor();
+    const section = page.getByRole('region', { name: registrySection });
+    await section.getByRole('button', { name: `Aggiorna ${registryNames.from}` }).click();
+    await section.getByText(updatedFrom).waitFor();
 
     // In Oggi lo decide il titolare di prima: chi, il medico scelto e da quando, con un clic.
     await page.goto(`${base}/`);
