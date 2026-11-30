@@ -28,7 +28,11 @@ describe('primo avvio: studio e primo amministratore', () => {
   it('crea lo studio e l’amministratore con una password temporanea da cambiare', async () => {
     const r = await createFirstStudio(t.db, input);
     const [st] = await t.db.select().from(studio).where(eq(studio.id, r.studioId));
-    expect(st).toMatchObject({ name: 'Studio di prova', kind: 'single', regionName: SCENARIO_REGION });
+    expect(st).toMatchObject({
+      name: 'Studio di prova',
+      kind: 'single',
+      regionName: SCENARIO_REGION,
+    });
     const [u] = await t.db.select().from(appUser).where(eq(appUser.id, r.userId));
     expect(u).toMatchObject({
       studioId: r.studioId,
