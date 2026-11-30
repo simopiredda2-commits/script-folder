@@ -1337,12 +1337,20 @@ export function createRegistryService(deps: RegistryDeps) {
       };
     },
 
-    /** L'ultimo giro di una regione (o di tutte), per il controllo di ogni notte. */
+    /**
+     * L'ultimo giro che vale per una regione, per l'orologio del controllo di ogni notte: della
+     * regione o di tutte le regioni, come quelli di prima del D302, senza regione. Così il primo
+     * avvio dopo l'aggiornamento non rifà il giro della notte. Senza regione, l'ultimo di tutti.
+     */
     async lastRun(region: string | null = null) {
       const [row] = await db
         .select()
         .from(registrySyncRun)
-        .where(region ? eq(registrySyncRun.region, region) : undefined)
+        .where(
+          region
+            ? or(isNull(registrySyncRun.region), eq(registrySyncRun.region, region))
+            : undefined,
+        )
         .orderBy(desc(registrySyncRun.startedAt))
         .limit(1);
       return row ?? null;

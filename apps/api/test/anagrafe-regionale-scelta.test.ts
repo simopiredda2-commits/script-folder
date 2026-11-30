@@ -371,7 +371,10 @@ describe('anagrafi di regioni diverse (D302)', () => {
     // Lo studio della regione lo vede; quello dell'altra regione no: per lui non c'è un giro.
     expect((await svc.lastRunForStudio(s.studioId))?.startedAt).toEqual(run.startedAt);
     expect(await svc.lastRunForStudio(other.studioId)).toBeNull();
+    // Per l'orologio della notte vale l'ultimo giro della regione.
+    expect((await svc.lastRun(region))?.id).toBe(run.id);
     // Senza regione, il giro è di tutte quelle con un'anagrafe; per una regione senza, lo dice.
+    s.clock.advance(60_000);
     const none = await createRegistryService({
       db: t.db,
       registries: regionalChoice<RegistryRuntime>(() => null),
@@ -380,6 +383,13 @@ describe('anagrafi di regioni diverse (D302)', () => {
       now: s.clock.now,
     }).syncAll('notte');
     expect(none).toMatchObject({ patients: 0, message: NO_REGIONAL_REGISTRY, region: null });
+    // Un giro di tutte le regioni, come quelli di prima del D302, vale anche per la regione:
+    // l'orologio non lo rifà al primo avvio. Il giro di un'altra regione no.
+    expect((await svc.lastRun(region))?.id).toBe(none.id);
+    s.clock.advance(60_000);
+    const elsewhere = await svc.syncAll('notte', 'regione-senza-anagrafe');
+    expect((await svc.lastRun(region))?.id).toBe(none.id);
+    expect((await svc.lastRun('regione-senza-anagrafe'))?.id).toBe(elsewhere.id);
   });
 
   it('le regioni con l’anagrafe sono quelle dei pacchetti che la danno', () => {

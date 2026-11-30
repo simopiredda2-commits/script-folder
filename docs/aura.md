@@ -34,7 +34,7 @@ Collegamento del programma con AURA, l'anagrafe regionale degli assistiti del Pi
 **Quando si controlla.**
 
 1. A ogni notifica di variazione da AURA.
-2. Ogni notte, all'ora di `AURA_AGGIORNAMENTO`, se c'è: tutti i pazienti in carico e i temporanei degli studi del Piemonte (D199), e i revocati già collegati ad AURA (così un ritorno si vede anche senza notifica). Il giro è uno per regione, all'ora della variabile del suo pacchetto (D302).
+2. Ogni notte, all'ora di `AURA_AGGIORNAMENTO`, se c'è: tutti i pazienti in carico e i temporanei degli studi del Piemonte (D199), e i revocati già collegati ad AURA (così un ritorno si vede anche senza notifica). Il giro è uno per regione, all'ora della variabile del suo pacchetto (D302); i giri di prima valevano per tutte le regioni, e il primo avvio dopo l'aggiornamento non rifà quello della notte.
 3. Dal pannello dei dati amministrativi, con «Aggiorna da AURA». Il pulsante lo ha chi scrive nell'archivio, cioè medico e segreteria.
 4. Prima dei controlli di una ricetta con esenzione, se l'ultimo allineamento ha più di dieci minuti. Si aspetta al massimo tre secondi: se AURA non risponde valgono i dati che ci sono, e il SAR controlla comunque all'invio.
 
