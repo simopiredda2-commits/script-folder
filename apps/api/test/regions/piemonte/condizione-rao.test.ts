@@ -4,11 +4,11 @@ import { join } from 'node:path';
 import { loadMappings } from '@mmg/reference';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { prescription } from '../src/db/schema';
-import { EXAMPLE_TRANSCRIPTIONS } from '../src/reference/example-site';
-import { importReferenceData } from '../src/reference/importer';
-import { createScenario, login, type Scenario } from './helpers/scenario';
-import { createTestDatabase, type TestDatabase } from './helpers/test-db';
+import { prescription } from '../../../src/db/schema';
+import { EXAMPLE_TRANSCRIPTIONS } from '../../../src/reference/example-site';
+import { importReferenceData } from '../../../src/reference/importer';
+import { createScenario, login, type Scenario } from '../../helpers/scenario';
+import { createTestDatabase, type TestDatabase } from '../../helpers/test-db';
 
 /**
  * La condizione RAO nella ricetta specialistica (D285): le tabelle delle prestazioni della ricetta,

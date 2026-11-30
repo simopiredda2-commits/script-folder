@@ -4,15 +4,15 @@ import { join } from 'node:path';
 import { loadMappings } from '@mmg/reference';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { referenceDataset } from '../src/db/schema';
+import { referenceDataset } from '../../../src/db/schema';
 import {
   EXAMPLE_TRANSCRIPTIONS,
   runSyncOnExample,
   serveExampleSite,
-} from '../src/reference/example-site';
-import { importReferenceData, type ImportLine } from '../src/reference/importer';
-import { ReferenceData } from '../src/reference/lookup';
-import { createTestDatabase, type TestDatabase } from './helpers/test-db';
+} from '../../../src/reference/example-site';
+import { importReferenceData, type ImportLine } from '../../../src/reference/importer';
+import { ReferenceData } from '../../../src/reference/lookup';
+import { createTestDatabase, type TestDatabase } from '../../helpers/test-db';
 
 /**
  * Atti che modificano il catalogo (D157), nel database: la versione intera si ricostruisce dalla

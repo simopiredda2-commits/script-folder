@@ -35,6 +35,11 @@ export function regionalTexts(): RegionalPrescriptionTexts {
   return regionalPrescription().texts;
 }
 
+/** Se la regione degli studi delle prove vuole il codice regionale del medico nel promemoria. */
+export function regionalReminderDoctorCode(): boolean {
+  return regionalPrescription().reminderDoctorCode;
+}
+
 /**
  * Il tempo di attesa della risposta che indica la regione degli studi delle prove (D303), con la
  * frase che lo dice nella pagina dello studio; null se non lo indica.
