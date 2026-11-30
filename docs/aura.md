@@ -2,6 +2,8 @@
 
 Collegamento del programma con AURA, l'anagrafe regionale degli assistiti del Piemonte (CSI Piemonte), per le esenzioni, le scelte del medico (D197), lo stato del paziente e l'anagrafica (D198). Oggi è un **simulatore**: il programma non chiama AURA (regola 7).
 
+**Dove sta** (D302). Il nucleo conosce solo l'anagrafe regionale degli assistiti, come contratto nazionale (`packages/integrations/src/regional-registry.ts`): trovare l'assistito dal codice fiscale, leggere il profilo, ricevere le variazioni. AURA è l'anagrafe del pacchetto del Piemonte (`packages/regions/piemonte/integrations/aura.ts`): il nome con le sue parole («da AURA», «in AURA»), la variabile del giro di notte e il simulatore. Il programma sceglie l'anagrafe dalla regione dello studio di ogni paziente; una regione senza anagrafe nel programma ha le parole generiche e il motivo, e esenzioni e scelte si inseriscono a mano (`docs/pacchetti-regionali.md`).
+
 ## Fonti
 
 - **Requisiti** (`docs/requisiti.md`): «Scelte e revoche, esenzioni: sincronizzate con l'anagrafe regionale (AURA)». Nella tabella dei collegamenti, AURA è un web service SOAP/XML, previsto nella prima versione. I servizi in tempo reale «si interrogano al momento».
@@ -32,7 +34,7 @@ Collegamento del programma con AURA, l'anagrafe regionale degli assistiti del Pi
 **Quando si controlla.**
 
 1. A ogni notifica di variazione da AURA.
-2. Ogni notte, all'ora di `AURA_AGGIORNAMENTO`, se c'è: tutti i pazienti in carico e i temporanei del servizio (D199), e i revocati già collegati ad AURA (così un ritorno si vede anche senza notifica).
+2. Ogni notte, all'ora di `AURA_AGGIORNAMENTO`, se c'è: tutti i pazienti in carico e i temporanei degli studi del Piemonte (D199), e i revocati già collegati ad AURA (così un ritorno si vede anche senza notifica). Il giro è uno per regione, all'ora della variabile del suo pacchetto (D302).
 3. Dal pannello dei dati amministrativi, con «Aggiorna da AURA». Il pulsante lo ha chi scrive nell'archivio, cioè medico e segreteria.
 4. Prima dei controlli di una ricetta con esenzione, se l'ultimo allineamento ha più di dieci minuti. Si aspetta al massimo tre secondi: se AURA non risponde valgono i dati che ci sono, e il SAR controlla comunque all'invio.
 
@@ -130,19 +132,19 @@ Ogni cambio di stato è una variazione in parole.
 
 | Tabella                       | Contenuto                                                                                                                                                                                                                              |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `aura_link`                   | Una riga per paziente: identificativo AURA, ultimo controllo, esito e motivo, ultimo allineamento; anagrafica ricevuta e valori tenuti dalla cartella (D198)                                                                           |
-| `aura_change`                 | Variazioni arrivate: esenzione, scelta, anagrafica o stato; nuova, cambiata o tolta, in parole; non si modificano                                                                                                                      |
-| `aura_sync_run`               | Giri di controllo di tutti i pazienti: quando, quanti, con quale messaggio                                                                                                                                                             |
-| `aura_sync_run_studio`        | Gli stessi giri, studio per studio: lo stato del servizio di uno studio mostra solo i suoi numeri                                                                                                                                      |
-| `exemption`, `patient_choice` | In più: annullamento con data, autore e motivo (vincolo: data e motivo insieme), riga annullata ferma                                                                                                                                  |
-| `aura_new_patient`            | Nuovi assistiti (D199): una riga per studio e assistito, con l'archivio del medico, la scelta, l'anagrafica di AURA e lo stato; storico, nessuna cancellazione                                                                         |
-| `aura_doctor_change`          | Cambi di medico dentro lo studio (D200): una riga per paziente, con l'archivio di prima, quello del medico scelto, la scelta, lo stato (da decidere, spostato, non spostato, superato) e chi ha deciso; storico, nessuna cancellazione |
+| `registry_link`               | Una riga per paziente: identificativo AURA (`registry_id`), ultimo controllo, esito e motivo, ultimo allineamento; anagrafica ricevuta (`demographics`) e valori tenuti dalla cartella (`demographics_dismissed`, D198)                |
+| `registry_change`             | Variazioni arrivate: esenzione, scelta, anagrafica o stato; nuova, cambiata o tolta, in parole; non si modificano                                                                                                                      |
+| `registry_sync_run`           | Giri di controllo di tutti i pazienti: quando, quanti, con quale messaggio, e la regione del giro (D302; vuota nei giri di prima)                                                                                                      |
+| `registry_sync_run_studio`    | Gli stessi giri, studio per studio: lo stato del servizio di uno studio mostra solo i suoi numeri                                                                                                                                      |
+| `exemption`, `patient_choice` | In più: annullamento con data, autore e motivo (vincolo: data e motivo insieme), riga annullata ferma; la provenienza è `registry` (dall'anagrafe della regione) o `manual`                                                            |
+| `registry_new_patient`        | Nuovi assistiti (D199): una riga per studio e assistito, con l'archivio del medico, la scelta, l'anagrafica di AURA e lo stato; storico, nessuna cancellazione                                                                         |
+| `registry_doctor_change`      | Cambi di medico dentro lo studio (D200): una riga per paziente, con l'archivio di prima, quello del medico scelto, la scelta, lo stato (da decidere, spostato, non spostato, superato) e chi ha deciso; storico, nessuna cancellazione |
 
-Migrazioni 0032, 0033, 0034, 0035 e 0036. `aura_link`, `aura_change` e `aura_doctor_change` entrano nell'esportazione dei dati del medico con i pazienti, `aura_new_patient` con l'archivio.
+Migrazioni 0032, 0033, 0034, 0035 e 0036; la 0063 (D302) dà alle tabelle i nomi nazionali (prima `aura_link`, `aura_change`, `aura_sync_run`, `aura_sync_run_studio`, `aura_new_patient`, `aura_doctor_change`) e la provenienza `registry` (prima `aura`). Righe, storico e divieti di modifica restano; lo storico scritto prima tiene i nomi di allora. `registry_link`, `registry_change` e `registry_doctor_change` entrano nell'esportazione dei dati del medico con i pazienti, `registry_new_patient` con l'archivio (versione 2 del formato, `docs/esportazione.md`).
 
 ## Configurazione
 
-- `AURA_AGGIORNAMENTO=02:30`: ora del controllo di ogni notte, ora di Roma. Senza, nessun giro notturno: restano le notifiche, il pulsante e il controllo prima della ricetta.
+- `AURA_AGGIORNAMENTO=02:30`: ora del controllo di ogni notte degli studi del Piemonte, ora di Roma. Senza, nessun giro notturno: restano le notifiche, il pulsante e il controllo prima della ricetta. Il nome della variabile lo dà il pacchetto (D302): un'altra regione avrà la sua, con il suo giro.
 
 ## Il simulatore
 
@@ -154,7 +156,9 @@ Migrazioni 0032, 0033, 0034, 0035 e 0036. `aura_link`, `aura_change` e `aura_doc
 ## Come provarlo
 
 ```sh
-pnpm exec vitest run apps/api/test/aura.test.ts apps/api/test/aura-anagrafica.test.ts apps/api/test/aura-nuovi-assistiti.test.ts apps/api/test/aura-cambio-medico.test.ts apps/web/test/aura.test.tsx
+pnpm exec vitest run apps/api/test/regions/piemonte/aura.test.ts apps/api/test/regions/piemonte/aura-anagrafica.test.ts apps/api/test/regions/piemonte/aura-nuovi-assistiti.test.ts apps/api/test/regions/piemonte/aura-cambio-medico.test.ts apps/web/test/regions/piemonte/aura.test.tsx
+# il contratto nazionale: scelta dalla regione dello studio, parole generiche, giro per regione, migrazione 0063
+pnpm exec vitest run apps/api/test/anagrafe-regionale-scelta.test.ts apps/api/test/migrazione-anagrafe-regionale.test.ts apps/web/test/anagrafe-regionale.test.tsx packages/regions/test/anagrafe.test.ts
 pnpm exec vitest run apps/api/test/e2e/interfaccia.test.ts   # nel browser, con l'accessibilità
 ```
 

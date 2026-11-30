@@ -98,8 +98,8 @@ export function objectsToTable(
 export function readJsonFile(bytes: Uint8Array, deadline: Deadline): ReadFile {
   const doc = parse(bytes);
   if (isPlainObject(doc) && doc.formato === 'mmg-esportazione') {
-    // La 2 (D302) cambia solo i nomi delle tabelle dell'anagrafe regionale, che l'importazione non
-    // legge: le due si leggono allo stesso modo.
+    // La 2 (D302) cambia solo i nomi dell'anagrafe regionale (tabelle, colonne e provenienza delle
+    // righe), che l'importazione non legge: le due si leggono allo stesso modo.
     if (doc.versione !== 1 && doc.versione !== 2)
       throw new FileRejected(
         'Esportazione di una versione del programma che questa installazione non conosce.',

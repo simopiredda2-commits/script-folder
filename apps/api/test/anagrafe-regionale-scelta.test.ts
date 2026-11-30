@@ -9,6 +9,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { registryTimesOf } from '../src/config';
 import {
+  appUser,
   archive,
   doctorProfile,
   exemption,
@@ -311,26 +312,43 @@ describe('anagrafi di regioni diverse (D302)', () => {
 
   it('un nuovo assistito si propone solo negli studi che usano quell’anagrafe', async () => {
     const svc = service();
-    // Sceglie un medico dello studio della regione: il suo codice fiscale è dello scenario.
+    // Un medico titolare nello studio dell'altra regione, con il suo archivio.
+    const [elsewhere] = await t.db
+      .insert(appUser)
+      .values({
+        studioId: other.studioId,
+        username: 'medico-altra-regione',
+        displayName: 'Medico di un’altra regione',
+        passwordHash: 'x',
+        roles: ['owner_doctor'],
+      })
+      .returning();
+    await t.db
+      .insert(doctorProfile)
+      .values({ userId: elsewhere!.id, fiscalCode: 'LTRMDC70A01X000Z' });
+    await t.db
+      .insert(archive)
+      .values({ studioId: other.studioId, ownerUserId: elsewhere!.id, name: 'Archivio altro' });
+    // L'assistito ha una scelta valida per un medico di ognuno dei due studi: si propone solo nello
+    // studio che usa quell'anagrafe.
     const [doc] = await t.db
       .select({ cf: doctorProfile.fiscalCode })
       .from(doctorProfile)
       .where(eq(doctorProfile.userId, s.users.collega.id));
+    const choice = (doctorFiscalCode: string) => ({
+      doctorFiscalCode,
+      chosenOn: '2026-01-01',
+      expiresOn: null,
+      endedOn: null,
+      endReason: null,
+    });
     const id = registry.register({
       fiscalCode: 'RSSNTN80A01X000Y',
       lastName: 'NUOVO',
       firstName: 'ASSISTITO',
       birthDate: '1980-01-01',
       exemptions: [],
-      choices: [
-        {
-          doctorFiscalCode: doc!.cf!,
-          chosenOn: '2026-01-01',
-          expiresOn: null,
-          endedOn: null,
-          endReason: null,
-        },
-      ],
+      choices: [choice(doc!.cf!), choice('LTRMDC70A01X000Z')],
     });
     await svc.discover(runtime, id);
     const rows = await t.db

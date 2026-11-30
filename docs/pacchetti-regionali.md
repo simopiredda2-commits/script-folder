@@ -108,7 +108,30 @@ Le integrazioni con i servizi della regione che non usano il database stanno nel
   - della regola 7 nel codice delle integrazioni di ogni pacchetto, con gli spazi dei nomi XML che il pacchetto elenca in `integrations/xml-namespaces.ts` (`packages/regions/test/regola-7.test.ts`, D300).
 - **Le prove del ciclo della ricetta** prendono il simulatore della regione degli studi di prova dal suo pacchetto, senza nominarla (`apps/api/test/helpers/regional-gateway.ts`).
 
-Il pezzo 3 è finito con le credenziali (D301). Poi i servizi con il database (AURA).
+Il pezzo 3 è finito con le credenziali (D301). Poi i servizi con il database: l'anagrafe (D302).
+
+## L'anagrafe regionale degli assistiti (D302)
+
+Il quarto pezzo: un servizio della regione con le sue tabelle e i suoi giri. Il nucleo tiene tabelle, servizio, rotte e pagine, nazionali; il pacchetto dà l'anagrafe.
+
+- **Contratto nazionale** (`RegionalRegistry`, `packages/integrations/src/regional-registry.ts`):
+  - il nome dell'anagrafe con l'articolo e le preposizioni che vuole («da AURA», «in AURA»): i messaggi li compongono così, senza scegliere l'articolo per la regione;
+  - la variabile della configurazione con l'ora del giro di notte;
+  - il servizio: trovare l'assistito dal codice fiscale, leggere il profilo, ricevere le variazioni. Il simulatore nazionale (`SimulatedRegionalRegistry`) il pacchetto lo estende con il suo nome e i suoi identificativi.
+- **Per il Piemonte** è AURA, in `integrations/aura.ts`, con `AURA_AGGIORNAMENTO` (D197) e il simulatore.
+- **Scelta**: il servizio (`apps/api/src/regional-registry/`) prende l'anagrafe dalla regione dello studio di ogni paziente (`registryChoice`): pulsante, variazioni notificate, giro di notte, controllo prima della ricetta, nuovi assistiti, cambio di medico.
+  - Una regione senza anagrafe nel programma: le parole generiche («anagrafe regionale») e il motivo; esenzioni e scelte si inseriscono a mano.
+  - In produzione con il simulatore l'anagrafe è spenta, con il suo nome nel motivo.
+- **Giro di notte**: uno per regione, all'ora della variabile del suo pacchetto. Il giro scrive la regione (`registry_sync_run.region`); lo stato del servizio di uno studio mostra i giri della sua regione e quelli di prima, senza regione.
+- **Database** (migrazione 0063): tabelle con i nomi nazionali (`registry_*`), provenienza `registry`, colonne `registry_id` e `demographics`. Righe, storico e divieti di modifica restano; i messaggi dei divieti sono nazionali. L'esportazione passa alla versione 2 e l'importazione legge anche la 1 (`docs/esportazione.md`).
+- **Registro degli accessi**: le azioni nuove hanno nomi nazionali (`aggiornamento_anagrafe_regionale`, …); le righe scritte prima tengono quelli di allora.
+- **Rotte e pagine**: `/api/anagrafe/…` e `/api/pazienti/:id/anagrafe`. Le pagine prendono il nome dell'anagrafe dai dati dell'utente (`anagrafeRegionale` in `/api/io`), come il servizio della ricetta (D300): nessuna pagina nomina una regione.
+- **Dimostrazione**: la simulazione di AURA sta in `apps/demo/src/regions/piemonte/aura.ts`.
+- **Prove**:
+  - del meccanismo, con una regione e un'anagrafe inventate: `anagrafe-regionale-scelta`, `migrazione-anagrafe-regionale` (la 0063 su un database con dati), `apps/web/test/anagrafe-regionale.test.tsx`, `packages/regions/test/anagrafe.test.ts`;
+  - del Piemonte: `apps/api/test/regions/piemonte/aura*.test.ts`, `apps/web/test/regions/piemonte/aura.test.tsx`.
+
+Il pezzo 4 è finito (D302). Restano le pagine, i testi, la dimostrazione, le prove e le fonti di `sync/`.
 
 ## La Lombardia: che cosa servirà al pacchetto
 
@@ -142,7 +165,7 @@ Quando c'è l'elenco di che cosa serve dalla regione e dai suoi enti:
 2. il pacchetto nell'elenco di `packages/regions/src/registry.ts`;
 3. le parti, ognuna con il suo simulatore (regola 7), nelle cartelle del pacchetto.
 
-## Lo stato al 26/11/2026
+## Lo stato al 30/11/2026
 
 Un pacchetto, quello del Piemonte (`packages/regions/piemonte/`), con nove parti.
 
@@ -150,6 +173,7 @@ Un pacchetto, quello del Piemonte (`packages/regions/piemonte/`), con nove parti
   - il Fascicolo regionale (D297): la pubblicazione V09 con le politiche di invio e l'accesso dalla cartella con il modulo LCCE, in `integrations/`;
   - la ricetta SSN con il SAR (D300): ricetta dematerializzata, lotti di NRE del tipo 1, ricetta rossa in DPCM, codice regionale nel promemoria, con il simulatore, in `integrations/`;
   - le credenziali RUPAR, il loro secondo fattore, l'accesso con SPID o CIE della V08 e il codice del gestionale con il codice ASL del medico (D301), in `integrations/`;
+  - l'anagrafe degli assistiti, AURA, con il giro di notte e il simulatore (D302), in `integrations/`;
   - le tabelle RAO regionali (`data/rao`, D295);
   - le aggiunte alle regole di prescrizione (`data/regole`, D296): i termini della ricetta specialistica in R1, le fonti della Regione per R5, R9 e R17, il SAR in R18;
   - le scadenze regionali delle ricette: la validità della ricetta specialistica, nelle stesse aggiunte (D296).
@@ -158,27 +182,28 @@ Un pacchetto, quello del Piemonte (`packages/regions/piemonte/`), con nove parti
   - prestazioni aggiuntive dell'AIR, con la corrispondenza per il SIAP: restano i testi delle pagine.
 - **Nel nucleo**:
   - della ricetta: il tempo di attesa degli invii consigliato dalla V06 e le regole di compilazione della ricetta rossa in DPCM, citate dalla V06;
-  - anagrafe (AURA, con un simulatore);
   - distribuzione per conto: la fonte di `sync/` e i dati d'esempio; la mappatura della trascrizione è già senza nomi regionali.
 
 Mancano, anche per il Piemonte: l'invio del SIAP (viene con il modulo del CSI), la rendicontazione dell'AIR (D287), le esenzioni regionali.
 
-L'inventario: 150 file e 1603 righe fuori dal pacchetto (con lo scheletro erano 235 e 2298, dopo i dati 219 e 2250, dopo le regole 204 e 2160, dopo il Fascicolo 190 e 2063, dopo la ricetta 164 e 1803).
+L'inventario: 118 file e 496 righe fuori dal pacchetto (con lo scheletro erano 235 e 2298, dopo i dati 219 e 2250, dopo le regole 204 e 2160, dopo il Fascicolo 190 e 2063, dopo la ricetta 164 e 1803, dopo le credenziali 150 e 1603).
 
 | Area                                        | File | Righe |
 | ------------------------------------------- | ---: | ----: |
-| `apps/api/src`                              |   33 |   452 |
-| `apps/api/test`                             |   34 |   576 |
+| `apps/api/src`                              |   18 |    25 |
+| `apps/api/test`                             |   27 |   231 |
 | `apps/api/modelli`                          |    1 |     1 |
-| `apps/web/src`                              |    9 |   139 |
-| `apps/web/test`                             |   10 |   123 |
-| `apps/demo` (codice, prove e script)        |   11 |    96 |
-| `packages/integrations` (codice e prove)    |    7 |    76 |
-| `packages/domain` (codice, prove e script)  |   16 |    41 |
+| `apps/web/src`                              |    5 |     6 |
+| `apps/web/test`                             |    9 |    25 |
+| `apps/demo` (codice, prove e script)        |   10 |    67 |
+| `packages/integrations` (codice e prove)    |    5 |     5 |
+| `packages/domain` (codice, prove e script)  |   14 |    37 |
 | `packages/reference` (dati, codice e prove) |    8 |    17 |
 | `packages/rules` (dati, codice e prove)     |    0 |     0 |
 | `fixtures`                                  |   19 |    61 |
 | `sync`                                      |    2 |    21 |
+
+Quello che resta è quasi tutto nelle prove: nel browser (interfaccia, schermate e dimostrazione, con i passaggi di AURA e della RUPAR) e nelle prove nazionali che usano gli studi di prova del Piemonte (catalogo, RAO, prestazioni aggiuntive). Il resto è nella dimostrazione, nei dati inventati e in commenti e testi che citano atti della Regione: il quinto pezzo.
 
 ## L'ordine dello spostamento (proposta)
 
@@ -188,14 +213,14 @@ Un pezzo per pull request, con le prove sempre verdi:
    - le **fonti di `sync/`** (catalogo e distribuzione per conto, in Python) restano per un pezzo a sé, che insegna a `sync/` a leggere le fonti dei pacchetti;
 2. **regole** (fatto, D296): le aggiunte della regione alle regole nazionali, nel pacchetto, con la regione dello studio nel controllo e nel promemoria;
 3. **integrazioni senza il database**: Fascicolo regionale (fatto, D297), con il meccanismo delle chiamate di contesto e i certificati del Gateway per regione (D298); la ricetta SSN con il SAR e il suo simulatore (fatto, D300); le credenziali, l'accesso con SPID o CIE e il codice del gestionale (fatto, D301);
-4. **servizi con il database**: AURA e i suoi giri;
+4. **servizi con il database** (fatto, D302): l'anagrafe degli assistiti, con AURA e il giro di notte nel pacchetto;
 5. **pagine e testi**, poi la **dimostrazione** e le **prove**.
 
 Dopo, nel pacchetto del Piemonte: il modulo del SIAP con il CSI, la rendicontazione dell'AIR (D287) e AURA vera (D268).
 
 ## Che cosa non è fatto, che cosa non è provato
 
-- Spostati i dati (D295), le regole (D296), il Fascicolo regionale (D297), la ricetta SSN con il SAR (D300) e le credenziali con l'accesso con SPID o CIE (D301); il resto, nell'ordine qui sopra. Le prove regionali stanno ancora nelle cartelle nazionali: si spostano per ultime.
+- Spostati i dati (D295), le regole (D296), il Fascicolo regionale (D297), la ricetta SSN con il SAR (D300), le credenziali con l'accesso con SPID o CIE (D301) e l'anagrafe degli assistiti (D302); il resto, nell'ordine qui sopra. Le prove regionali stanno ancora nelle cartelle nazionali: si spostano per ultime.
 - Per una regione senza pacchetto il programma oggi non ha le parti nazionali al posto di quelle regionali: per esempio la ricetta SSN va solo con il SAR (la ricetta bianca va già al Sistema TS). Le alternative nazionali (per esempio l'invio al Sistema TS senza un servizio regionale) si scrivono quando servono.
 - Le varianti delle ASL ci sono nel contratto, nessuna nel pacchetto del Piemonte.
 - Le parole del pacchetto sono quelle di oggi; con lo spostamento se ne aggiungono, se servono.
