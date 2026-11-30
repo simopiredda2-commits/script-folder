@@ -80,8 +80,9 @@ export const supplyStatus = pgEnum('supply_status', ['active', 'ended', 'annulle
 
 /**
  * Presidi e assistenza integrativa (tappa 10): che cosa, quanto al mese, per quanti mesi, chi l'ha
- * prescritto per primo. Categorie dal DPCM 12/1/2017 (art. 10–14) e dalla guida della Regione
- * Piemonte (medicazioni). Non si cancella: si conclude, si rinnova o si annulla con un motivo.
+ * prescritto per primo. Categorie dal DPCM 12/1/2017 (art. 10–14); per le medicazioni, le regole
+ * della regione dello studio (D303). Non si cancella: si conclude, si rinnova o si annulla con un
+ * motivo.
  */
 export const supplyPrescription = pgTable(
   'supply_prescription',

@@ -1,10 +1,10 @@
 /**
  * Invio all'ASL della distinta mensile delle prestazioni aggiuntive (PPIP): ACN della medicina
  * generale 2022-2024, allegato 6, comma 4 («entro il giorno 15 di ciascun mese il riepilogo delle
- * prestazioni eseguite nel corso del mese precedente»). In Piemonte la rendicontazione passa dal
- * portale regionale, con lo strumento digitale che predispone l'ASL (AIR 2024, art. 30 e art. 36,
- * comma 6). Le specifiche del portale non sono pubbliche: qui l'interfaccia e il simulatore
- * (regola 7). Il collegamento vero si scrive quando Regione e ASL dicono come (D212).
+ * prestazioni eseguite nel corso del mese precedente»). Dove l'accordo integrativo regionale lo
+ * prevede, la rendicontazione passa da un portale della regione, con lo strumento digitale che
+ * predispone l'ASL (le fonti in docs/ppip.md). Le specifiche non sono pubbliche: qui l'interfaccia
+ * e il simulatore (regola 7). Il collegamento vero si scrive quando Regione e ASL dicono come (D212).
  */
 
 /** Una prestazione della distinta, con i campi che chiede il comma 4. */

@@ -6,6 +6,7 @@ import {
   type RegionalCredentials,
   type RegionalPrescriptionGateway,
   type RegionalPrescriptionTexts,
+  type RegionalSendTimeout,
   type SimulatedAuthorizationPage,
   type SimulatedValidity,
   type SimulatorOptions,
@@ -32,6 +33,17 @@ export function regionalGateway(
 /** Le parole della ricetta della regione degli studi delle prove: il nome del servizio e il resto. */
 export function regionalTexts(): RegionalPrescriptionTexts {
   return regionalPrescription().texts;
+}
+
+/**
+ * Il tempo di attesa della risposta che indica la regione degli studi delle prove (D303), con la
+ * frase che lo dice nella pagina dello studio; null se non lo indica.
+ */
+export function regionalSendTimeout(): (RegionalSendTimeout & { text: string }) | null {
+  const t = regionalPrescription().sendTimeout;
+  if (!t) return null;
+  const range = t.min === t.max ? `${t.min} secondi` : `da ${t.min} a ${t.max} secondi`;
+  return { ...t, text: `${t.indicatedBy} indica ${range} (${t.source})` };
 }
 
 function scenarioPackage() {

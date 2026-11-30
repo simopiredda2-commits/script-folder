@@ -4,6 +4,7 @@ import {
   type PrescriptionGateway,
   type RegionalPrescriptionGateway,
   type RegionalPrescriptionTexts,
+  type RegionalSendTimeout,
   type ServiceAuth,
 } from '@mmg/integrations';
 import { REGIONAL_SOFTWARE_ID } from './gestionale';
@@ -35,6 +36,18 @@ export const SAR_TEXTS: RegionalPrescriptionTexts = {
 };
 
 /**
+ * Il tempo di attesa della risposta del SAR (SIRPED, «Cartelle cliniche MMG e PLS», V06 del
+ * 10/04/2026, 3.5.2): «al momento definiti in 8 secondi», contati dalla richiesta di stampa del
+ * promemoria (D94, D265; la V05 diceva «6-8 secondi»).
+ */
+export const SAR_SEND_TIMEOUT: RegionalSendTimeout = {
+  min: 8,
+  max: 8,
+  indicatedBy: 'La Regione Piemonte',
+  source: 'SIRPED, «Cartelle cliniche MMG e PLS», V06, 3.5.2',
+};
+
+/**
  * Il SAR come servizio delle ricette della regione: il simulatore, finché non c'è l'adattatore
  * vero (regola 7), o il servizio dato. I lotti di NRE e la ricetta rossa in DPCM ci sono se il
  * servizio li sa dare.
@@ -48,6 +61,7 @@ export function sarPrescription(gateway: PrescriptionGateway): RegionalPrescript
     reminderDoctorCode: true,
     credentialService: RUPAR_CREDENTIALS.slug,
     texts: SAR_TEXTS,
+    sendTimeout: SAR_SEND_TIMEOUT,
   };
 }
 

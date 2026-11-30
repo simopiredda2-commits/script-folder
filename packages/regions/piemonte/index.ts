@@ -4,6 +4,7 @@ import { SimulatedRegionalFseAccess } from './integrations/fse-access';
 import { simulatedFsePublication } from './integrations/fse-publication-simulator';
 import { RUPAR_CREDENTIALS } from './integrations/rupar';
 import { simulatedSarPrescription } from './integrations/sar-simulator';
+import { PIEMONTE_SUPPLY_RULES } from './supplies';
 
 export * from './integrations/aura';
 export * from './integrations/fse-access';
@@ -14,6 +15,7 @@ export * from './integrations/rupar';
 export * from './integrations/sar';
 export * from './integrations/sar-simulator';
 export * from './integrations/sirped-access';
+export * from './supplies';
 
 /**
  * Il pacchetto della Regione Piemonte (D288, D292): il primo. Il manifesto dice che cosa dà la
@@ -31,7 +33,7 @@ export const piemonte: RegionalPackage = {
     {
       part: 'prescription',
       where: 'core',
-      what: 'SAR del CSI Piemonte (SIRPED): ricetta dematerializzata, lotti di NRE, ricetta rossa in DPCM e codice regionale nel promemoria (D300), codice del gestionale, accesso con SPID o CIE e credenziali RUPAR (D301), in `integrations/`; nel nucleo restano il tempo di attesa degli invii e le regole di compilazione della ricetta rossa in DPCM della V06 (D264–D270)',
+      what: 'SAR del CSI Piemonte (SIRPED): ricetta dematerializzata, lotti di NRE, ricetta rossa in DPCM e codice regionale nel promemoria (D300), codice del gestionale, accesso con SPID o CIE e credenziali RUPAR (D301), tempo di attesa della V06 (D303), in `integrations/`; nel nucleo restano le regole di compilazione della ricetta rossa in DPCM della V06 (D264–D270)',
     },
     {
       part: 'registry',
@@ -73,8 +75,14 @@ export const piemonte: RegionalPackage = {
       where: 'package',
       what: 'Aggiunte alle regole di prescrizione nazionali (D296), in `data/regole`: i termini della specialistica in R1, le fonti della Regione per R5, R9 e R17, il SAR in R18',
     },
+    {
+      part: 'supplies',
+      where: 'package',
+      what: 'Vademecum per i malati cronici (2023), cap. 6: fonti delle categorie dei presidi e medicazioni avanzate, la prima volta dallo specialista e poi dal medico di famiglia per al massimo 6 mesi (D2, D238), in `supplies.ts` (D303)',
+    },
   ],
   asl: [],
+  supplies: PIEMONTE_SUPPLY_RULES,
   integrations: {
     contextCalls: (options) => [new SimulatedRegionalFseAccess(options)],
     fsePublication: (options) => simulatedFsePublication(options),
