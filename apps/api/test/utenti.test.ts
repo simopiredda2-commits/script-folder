@@ -1,4 +1,4 @@
-import { buildFiscalCode, type Role } from '@mmg/domain';
+import { ASL_LIST, buildFiscalCode, healthUnitsOfRegion, type Role } from '@mmg/domain';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CLINICAL_UNLOCK_REFUSAL, createUserAdminService } from '../src/admin/user-service';
@@ -6,7 +6,14 @@ import type { Actor } from '../src/auth/service';
 import { accessLog, appUser, archive, doctorProfile, serviceSession } from '../src/db/schema';
 import { base32Decode } from '../src/security/base32';
 import { totp } from '../src/security/totp';
-import { createScenario, login, PASSWORD, type Scenario } from './helpers/scenario';
+import {
+  createScenario,
+  login,
+  PASSWORD,
+  SCENARIO_ASL,
+  SCENARIO_REGION,
+  type Scenario,
+} from './helpers/scenario';
 import { regionalCredentials } from './helpers/regional-gateway';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
 
@@ -521,24 +528,15 @@ describe('utenti e ruoli dello studio (tappa 14)', () => {
     });
   });
 
-  it('codice ASL del medico: solo dall’elenco del Ministero per la regione dello studio; cambiarlo chiude la sessione RUPAR (D267)', async () => {
+  it('codice ASL del medico: solo dall’elenco del Ministero per la regione dello studio; cambiarlo chiude la sessione della regione (D267)', async () => {
     const list = await admin('GET', '/api/studio/utenti');
     const units = list.json().aziendeSanitarie;
-    expect(units.regione).toBe('PIEMONTE');
-    expect(units.elenco.map((a: { codice: string }) => a.codice)).toEqual([
-      '203',
-      '204',
-      '205',
-      '206',
-      '207',
-      '208',
-      '209',
-      '210',
-      '211',
-      '212',
-      '213',
-      '301',
-    ]);
+    // Le aziende della regione dello studio; il medico ne ha una (SCENARIO_ASL), un'altra è libera.
+    const regionCodes = healthUnitsOfRegion(SCENARIO_REGION)!.map((a) => a.code);
+    const otherOfRegion = regionCodes.find((c) => c !== SCENARIO_ASL)!;
+    const elsewhere = ASL_LIST.find((a) => !regionCodes.includes(a.code))!.code;
+    expect(units.regione).toBe(SCENARIO_REGION);
+    expect(units.elenco.map((a: { codice: string }) => a.codice)).toEqual(regionCodes);
     const collega = s.users.collega;
     const sessions = () =>
       t.db
@@ -568,19 +566,20 @@ describe('utenti e ruoli dello studio (tappa 14)', () => {
     });
     const patch = (payload: object) => admin('PATCH', `/api/studio/utenti/${collega.id}`, payload);
     // Prima nome e cognome, che lo scenario non ha, con l'ASL di adesso: le sessioni restano.
-    expect((await patch(medico('301'))).statusCode).toBe(200);
+    expect((await patch(medico(SCENARIO_ASL))).statusCode).toBe(200);
     expect((await sessions()).length).toBe(2);
-    // 321 è un'ATS della Lombardia, non un'ASL del Piemonte; 30 non ha tre cifre.
-    const wrong = await patch(medico('321'));
+    // Un'azienda di un'altra regione non vale; 30 non ha tre cifre.
+    const wrong = await patch(medico(elsewhere));
     expect(wrong.statusCode).toBe(400);
     expect(wrong.json().errore).toBe(
-      "Codice ASL 321: non è nell'elenco delle ASL del Ministero della Salute per la regione PIEMONTE",
+      `Codice ASL ${elsewhere}: non è nell'elenco delle ASL del Ministero della Salute per la regione ${SCENARIO_REGION}`,
     );
     expect((await patch(medico('30'))).statusCode).toBe(400);
-    const ok = await patch(medico('203'));
+    const ok = await patch(medico(otherOfRegion));
     expect(ok.statusCode, ok.body).toBe(200);
-    expect(ok.json().utente.medico.codiceAsl).toBe('203');
-    // La sessione RUPAR era del client_id con l'ASL di prima: si chiude; quella del Sistema TS no.
+    expect(ok.json().utente.medico.codiceAsl).toBe(otherOfRegion);
+    // La sessione della regione era del client_id con l'ASL di prima: si chiude; quella del
+    // Sistema TS no.
     expect((await sessions()).map((r) => r.service)).toEqual(['sistema_ts']);
     expect(ok.json().avvisi.join(' ')).toMatch(/Codice ASL/);
     const last = (await adminLog()).filter((e) => e.utente === collega.username).at(-1);
@@ -590,7 +589,7 @@ describe('utenti e ruoli dello studio (tappa 14)', () => {
     // Vuoto lo toglie: torna «da completare».
     const cleared = await patch(medico(''));
     expect(cleared.json().utente.medico.codiceAsl).toBeNull();
-    expect((await patch(medico('301'))).statusCode).toBe(200);
+    expect((await patch(medico(SCENARIO_ASL))).statusCode).toBe(200);
   });
 
   it('nessuno cambia i propri ruoli; il proprio nome sì', async () => {

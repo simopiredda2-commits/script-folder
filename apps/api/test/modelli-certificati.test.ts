@@ -273,7 +273,7 @@ describe('modelli dei certificati (tappa 13)', () => {
         a_epilessia_ultima_crisi: '2019-05-04',
         professione: 'Impiegata di prova',
         usl: 'ASL di prova',
-        regione: 'Piemonte',
+        regione: 'Regione di prova',
       },
       luogo: 'Comune di prova',
     };

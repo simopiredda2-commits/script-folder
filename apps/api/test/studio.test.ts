@@ -104,7 +104,7 @@ describe('dati e impostazioni dello studio (tappa 14)', () => {
   let t: TestDatabase;
   let s: Scenario;
   const c: Record<string, string> = {};
-  // Il SAR risponde dopo 1,5 secondi: con un'attesa di 1 secondo l'esito è incerto, con 3 arriva.
+  // Il servizio della regione risponde dopo 1,5 secondi: con un'attesa di 1 secondo l'esito è incerto, con 3 arriva.
   const sar = regionalGateway({ delayMs: 1500 });
   let inps: SlowInps;
 

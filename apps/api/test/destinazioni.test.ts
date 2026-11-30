@@ -524,7 +524,7 @@ describe('destinazioni nuove: vaccinazioni, esami, ricette passate, terapie conc
         expect((await timeline(tipo)).map((x) => x.id)).not.toContain(ids.chronic);
     });
 
-    it('non entrano mai tra le ricette di questo programma: non si firmano, non si inviano, non si annullano verso il SAR', async () => {
+    it('non entrano mai tra le ricette di questo programma: non si firmano, non si inviano, non si annullano verso il servizio della regione', async () => {
       const ours = (await req('GET', patientUrl('/ricette'), doctor)).json<{
         ricette: { id: string }[];
       }>();

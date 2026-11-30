@@ -38,6 +38,7 @@ import {
   createScenario,
   login,
   PASSWORD,
+  SCENARIO_REGION,
   type Scenario,
   type ScenarioUser,
 } from './helpers/scenario';
@@ -471,7 +472,7 @@ describe('conferma dei titolari e poteri dell’amministratore (tappa 14)', () =
     const fresh = await createFirstStudio(t.db, {
       nome: 'Studio nuovo di prova',
       tipo: 'singolo',
-      regione: 'piemonte',
+      regione: SCENARIO_REGION,
       amministratore: 'amministratore.nuovo',
       nomeAmministratore: 'Amministratore Nuovo',
     });
@@ -614,7 +615,7 @@ describe('conferma dei titolari e poteri dell’amministratore (tappa 14)', () =
     const fresh = await createFirstStudio(t.db, {
       nome: 'Studio delle richieste insieme',
       tipo: 'gruppo',
-      regione: 'piemonte',
+      regione: SCENARIO_REGION,
       amministratore: 'amministratore.insieme',
       nomeAmministratore: 'Amministratore Insieme',
     });
@@ -1131,7 +1132,7 @@ describe('conferma dei titolari e poteri dell’amministratore (tappa 14)', () =
     const alone = await createFirstStudio(t.db, {
       nome: 'Studio con un solo amministratore',
       tipo: 'singolo',
-      regione: 'piemonte',
+      regione: SCENARIO_REGION,
       amministratore: 'amministratore.solo',
       nomeAmministratore: 'Amministratore Solo',
     });

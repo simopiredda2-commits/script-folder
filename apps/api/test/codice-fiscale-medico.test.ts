@@ -69,7 +69,7 @@ describe('codice fiscale del medico corretto dall’amministratore (tappa 16)', 
       codiceFiscale: before,
       correzioneCodiceFiscale: { proposto: corrected, da: 'Andrea Conti' },
     });
-    // Nel database, e quindi per promemoria, SAR e Sistema TS, resta il codice di prima.
+    // Nel database, e quindi per promemoria, servizio della regione e Sistema TS, resta il codice di prima.
     expect(await profile(doctor.id)).toMatchObject({
       fiscalCode: before,
       pendingFiscalCode: corrected,

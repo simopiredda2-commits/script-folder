@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
  *
  * Guarda anche i percorsi che le prove non percorrono, e completa il controllo che gira nelle prove
  * (transaction-guard.ts). Non segue i servizi fatti di funzioni che tengono `db` dentro di sé
- * (`createAuraService({ db })`): quelli li vede il controllo nelle prove, dove passano.
+ * (`createRegistryService({ db })`): quelli li vede il controllo nelle prove, dove passano.
  */
 
 const ROOT = join(import.meta.dirname, '..');
