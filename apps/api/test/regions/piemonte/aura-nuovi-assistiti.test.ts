@@ -1,23 +1,24 @@
 import { generatePatients } from '@mmg/fixtures';
-import { EMPTY_AURA_REGISTRY, SimulatedAura, type AuraChoice } from '@mmg/integrations';
+import { EMPTY_DEMOGRAPHICS, type RegistryChoice } from '@mmg/integrations';
+import { AURA_NAMES, SimulatedAura } from '@mmg/regions/piemonte';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   accessLog,
   appUser,
-  auraLink,
-  auraNewPatient,
+  registryLink,
+  registryNewPatient,
   doctorProfile,
   exemption,
   patient,
   patientChoice,
-} from '../src/db/schema';
-import { studioDate } from '../src/prescriptions/rules-check';
-import { ReferenceData } from '../src/reference/lookup';
-import { inOrderAtTheGate } from './helpers/cancello';
-import { createScenario, login, type Scenario } from './helpers/scenario';
-import { createTestDatabase, type TestDatabase } from './helpers/test-db';
+} from '../../../src/db/schema';
+import { studioDate } from '../../../src/prescriptions/rules-check';
+import { ReferenceData } from '../../../src/reference/lookup';
+import { inOrderAtTheGate } from '../../helpers/cancello';
+import { createScenario, login, type Scenario } from '../../helpers/scenario';
+import { createTestDatabase, type TestDatabase } from '../../helpers/test-db';
 
 interface NewOne {
   id: string;
@@ -49,7 +50,7 @@ describe('AURA: nuovi assistiti (D199)', () => {
 
   beforeAll(async () => {
     t = await createTestDatabase();
-    s = await createScenario(t.db, {}, { aura: { gateway: aura } });
+    s = await createScenario(t.db, {}, { registry: { gateway: aura, names: AURA_NAMES } });
     for (const who of ['titolare', 'collega', 'segreteria'] as const)
       cookies[who] = await login(s, who);
     const cf = async (userId: string) =>
@@ -78,7 +79,7 @@ describe('AURA: nuovi assistiti (D199)', () => {
   const list = async (who: Who = 'titolare') => {
     const res = await s.app.inject({
       method: 'GET',
-      url: '/api/aura/nuovi',
+      url: '/api/anagrafe/nuovi',
       headers: { cookie: cookies[who] },
     });
     expect(res.statusCode, res.body).toBe(200);
@@ -94,9 +95,12 @@ describe('AURA: nuovi assistiti (D199)', () => {
     }
     throw new Error('La notifica di AURA non è arrivata');
   }
-  const rowsOf = (auraId: string) =>
-    t.db.select().from(auraNewPatient).where(eq(auraNewPatient.auraId, auraId));
-  const choice = (doctorFiscalCode: string, over: Partial<AuraChoice> = {}): AuraChoice => ({
+  const rowsOf = (registryId: string) =>
+    t.db.select().from(registryNewPatient).where(eq(registryNewPatient.registryId, registryId));
+  const choice = (
+    doctorFiscalCode: string,
+    over: Partial<RegistryChoice> = {},
+  ): RegistryChoice => ({
     doctorFiscalCode,
     chosenOn: today(),
     expiresOn: null,
@@ -108,15 +112,15 @@ describe('AURA: nuovi assistiti (D199)', () => {
   /** Un assistito inventato in AURA, senza scelte: la scelta la manda poi l'ASL (notifica). */
   function person(seed: string) {
     const [p] = generatePatients({ seed: `nuovi-assistiti-${seed}`, count: 1, minAge: 18 });
-    const auraId = aura.register({
+    const registryId = aura.register({
       fiscalCode: p!.fiscalCode,
       lastName: p!.lastName.toUpperCase(),
       firstName: p!.firstName.toUpperCase(),
       birthDate: p!.birthDate,
       exemptions: [{ code: '013', prescriptionCode: null, validFrom: '2025-01-01', validTo: null }],
       choices: [],
-      registry: {
-        ...EMPTY_AURA_REGISTRY,
+      demographics: {
+        ...EMPTY_DEMOGRAPHICS,
         residenceStreet: 'VIA IMMAGINARIA',
         residenceNumber: '3',
         residencePostalCode: '00000',
@@ -127,14 +131,14 @@ describe('AURA: nuovi assistiti (D199)', () => {
         district: null,
       },
     });
-    return { p: p!, auraId };
+    return { p: p!, registryId };
   }
   /** Sceglie il medico in AURA e aspetta il nuovo assistito nell'elenco. */
-  async function chooses(seed: string, c: (cf: string) => AuraChoice = (cf) => choice(cf)) {
+  async function chooses(seed: string, c: (cf: string) => RegistryChoice = (cf) => choice(cf)) {
     const who = person(seed);
-    aura.setChoice(who.auraId, c(ownerCf));
-    await until(async () => (await rowsOf(who.auraId)).length === 1);
-    const [row] = await rowsOf(who.auraId);
+    aura.setChoice(who.registryId, c(ownerCf));
+    await until(async () => (await rowsOf(who.registryId)).length === 1);
+    const [row] = await rowsOf(who.registryId);
     return { ...who, candidateId: row!.id };
   }
 
@@ -159,7 +163,7 @@ describe('AURA: nuovi assistiti (D199)', () => {
       .from(accessLog)
       .where(
         and(
-          eq(accessLog.action, 'lettura_nuovi_assistiti_aura'),
+          eq(accessLog.action, 'lettura_nuovi_assistiti_anagrafe_regionale'),
           eq(accessLog.userId, s.users.titolare.id),
         ),
       )
@@ -169,10 +173,10 @@ describe('AURA: nuovi assistiti (D199)', () => {
   });
 
   it('«Registra»: nell’archivio del medico con i dati di AURA, collegato, con esenzione e scelta di AURA', async () => {
-    const { p, auraId, candidateId } = await chooses('b');
-    const res = await post(`/api/aura/nuovi/${candidateId}/registra`, 'segreteria');
+    const { p, registryId, candidateId } = await chooses('b');
+    const res = await post(`/api/anagrafe/nuovi/${candidateId}/registra`, 'segreteria');
     expect(res.statusCode, res.body).toBe(201);
-    expect(res.json()).toMatchObject({ aura: { esito: 'aggiornato' } });
+    expect(res.json()).toMatchObject({ anagrafe: { esito: 'aggiornato' } });
     const id = res.json<{ id: string }>().id;
     const [row] = await t.db.select().from(patient).where(eq(patient.id, id));
     expect(row).toMatchObject({
@@ -191,15 +195,18 @@ describe('AURA: nuovi assistiti (D199)', () => {
       asl: 'ASL DI PROVA',
       status: 'active',
     });
-    const [link] = await t.db.select().from(auraLink).where(eq(auraLink.patientId, id));
-    expect(link).toMatchObject({ auraId, outcome: 'aggiornato' });
+    const [link] = await t.db.select().from(registryLink).where(eq(registryLink.patientId, id));
+    expect(link).toMatchObject({ registryId, outcome: 'aggiornato' });
     const ex = await t.db.select().from(exemption).where(eq(exemption.patientId, id));
-    expect(ex.map((e) => [e.code, e.source])).toEqual([['013', 'aura']]);
+    expect(ex.map((e) => [e.code, e.source])).toEqual([['013', 'registry']]);
     const ch = await t.db.select().from(patientChoice).where(eq(patientChoice.patientId, id));
     expect(ch.map((c) => [c.doctorUserId, c.source, c.expiresOn])).toEqual([
-      [s.users.titolare.id, 'aura', null],
+      [s.users.titolare.id, 'registry', null],
     ]);
-    const [c] = await t.db.select().from(auraNewPatient).where(eq(auraNewPatient.id, candidateId));
+    const [c] = await t.db
+      .select()
+      .from(registryNewPatient)
+      .where(eq(registryNewPatient.id, candidateId));
     expect(c).toMatchObject({
       status: 'registrato',
       patientId: id,
@@ -214,25 +221,25 @@ describe('AURA: nuovi assistiti (D199)', () => {
     // Lo storico ha ogni cambio dell'assistito, e la riga non si cancella.
     const history = await t.db.execute<{ operation: string; status: string }>(sql`
       select operation, new_row ->> 'status' as status from change_history
-      where table_name = 'aura_new_patient' and row_id = ${candidateId} order by id`);
+      where table_name = 'registry_new_patient' and row_id = ${candidateId} order by id`);
     expect(history.rows.map((h) => [h.operation, h.status])).toEqual([
       ['INSERT', 'da_registrare'],
       ['UPDATE', 'registrato'],
     ]);
     await expect(
-      t.db.delete(auraNewPatient).where(eq(auraNewPatient.id, candidateId)),
+      t.db.delete(registryNewPatient).where(eq(registryNewPatient.id, candidateId)),
     ).rejects.toThrow();
-    await expect(t.db.execute(sql`truncate aura_new_patient`)).rejects.toThrow();
+    await expect(t.db.execute(sql`truncate registry_new_patient`)).rejects.toThrow();
     // «Registrato» vuol dire con il paziente: il database non accetta l'uno senza l'altro.
     await expect(
       t.db
-        .update(auraNewPatient)
+        .update(registryNewPatient)
         .set({ patientId: null })
-        .where(eq(auraNewPatient.id, candidateId)),
+        .where(eq(registryNewPatient.id, candidateId)),
     ).rejects.toThrow();
     // Esce dall'elenco; un secondo clic lo dice.
     expect((await list('segreteria')).map((x) => x.id)).not.toContain(candidateId);
-    const again = await post(`/api/aura/nuovi/${candidateId}/registra`, 'segreteria');
+    const again = await post(`/api/anagrafe/nuovi/${candidateId}/registra`, 'segreteria');
     expect(again.statusCode).toBe(409);
     expect(again.json().errore).toBe('Già registrato');
   });
@@ -241,7 +248,7 @@ describe('AURA: nuovi assistiti (D199)', () => {
     const until90 = day(90);
     const { candidateId } = await chooses('c', (cf) => choice(cf, { expiresOn: until90 }));
     expect((await list()).find((x) => x.id === candidateId)!.scadenza).toBe(until90);
-    const res = await post(`/api/aura/nuovi/${candidateId}/registra`);
+    const res = await post(`/api/anagrafe/nuovi/${candidateId}/registra`);
     expect(res.statusCode, res.body).toBe(201);
     const id = res.json<{ id: string }>().id;
     const [row] = await t.db.select().from(patient).where(eq(patient.id, id));
@@ -249,34 +256,34 @@ describe('AURA: nuovi assistiti (D199)', () => {
     const ch = await t.db.select().from(patientChoice).where(eq(patientChoice.patientId, id));
     // Una scelta sola, quella di AURA: nessuna copia a mano.
     expect(ch.map((c) => [c.source, c.chosenOn, c.expiresOn])).toEqual([
-      ['aura', today(), until90],
+      ['registry', today(), until90],
     ]);
   });
 
   it('un dato di AURA che non passa i controlli del pannello resta fuori, e si vede come differenza', async () => {
     const who = person('l');
-    aura.setRegistry(who.auraId, { residenceProvince: 'TORINO' });
-    aura.setChoice(who.auraId, choice(ownerCf));
-    await until(async () => (await rowsOf(who.auraId)).length === 1);
-    const [row] = await rowsOf(who.auraId);
-    const res = await post(`/api/aura/nuovi/${row!.id}/registra`);
+    aura.setDemographics(who.registryId, { residenceProvince: 'TORINO' });
+    aura.setChoice(who.registryId, choice(ownerCf));
+    await until(async () => (await rowsOf(who.registryId)).length === 1);
+    const [row] = await rowsOf(who.registryId);
+    const res = await post(`/api/anagrafe/nuovi/${row!.id}/registra`);
     expect(res.statusCode, res.body).toBe(201);
     const id = res.json<{ id: string }>().id;
     const [p] = await t.db.select().from(patient).where(eq(patient.id, id));
     expect(p).toMatchObject({ residenceTown: 'COMUNE IMMAGINARIO', residenceProvince: null });
     const state = await s.app.inject({
       method: 'GET',
-      url: `/api/pazienti/${id}/aura`,
+      url: `/api/pazienti/${id}/anagrafe`,
       headers: { cookie: cookies.titolare },
     });
-    expect(state.json<{ differenze: { campo: string; inAura: string }[] }>().differenze).toEqual([
-      expect.objectContaining({ campo: 'residenzaProvincia', inAura: 'TORINO' }),
-    ]);
+    expect(
+      state.json<{ differenze: { campo: string; inAnagrafe: string }[] }>().differenze,
+    ).toEqual([expect.objectContaining({ campo: 'residenzaProvincia', inAnagrafe: 'TORINO' })]);
   });
 
   it('«Non registrare»: esce dall’elenco e non torna con la stessa scelta; torna con una scelta nuova', async () => {
-    const { auraId, candidateId } = await chooses('d');
-    const res = await post(`/api/aura/nuovi/${candidateId}/non-registrare`);
+    const { registryId, candidateId } = await chooses('d');
+    const res = await post(`/api/anagrafe/nuovi/${candidateId}/non-registrare`);
     expect(res.statusCode, res.body).toBe(200);
     expect((await list()).map((x) => x.id)).not.toContain(candidateId);
     const [log] = await t.db
@@ -287,39 +294,39 @@ describe('AURA: nuovi assistiti (D199)', () => {
       .limit(1);
     expect(log).toMatchObject({ outcome: 'riuscito', userId: s.users.titolare.id });
     // AURA rimanda la stessa scelta (per esempio con l'anagrafica cambiata): resta fuori.
-    aura.setRegistry(auraId, { residenceNumber: '5' });
-    await until(async () => (await rowsOf(auraId))[0]!.registry?.residenceNumber === '5');
-    expect((await rowsOf(auraId))[0]!.status).toBe('non_registrato');
+    aura.setDemographics(registryId, { residenceNumber: '5' });
+    await until(async () => (await rowsOf(registryId))[0]!.demographics?.residenceNumber === '5');
+    expect((await rowsOf(registryId))[0]!.status).toBe('non_registrato');
     // Una scelta nuova, con un'altra data: si ripropone.
-    aura.setChoice(auraId, choice(ownerCf, { chosenOn: day(1) }));
-    await until(async () => (await rowsOf(auraId))[0]!.status === 'da_registrare');
+    aura.setChoice(registryId, choice(ownerCf, { chosenOn: day(1) }));
+    await until(async () => (await rowsOf(registryId))[0]!.status === 'da_registrare');
     expect((await list()).map((x) => x.id)).toContain(candidateId);
-    expect((await post(`/api/aura/nuovi/${candidateId}/non-registrare`)).statusCode).toBe(200);
-    expect((await post(`/api/aura/nuovi/${candidateId}/non-registrare`)).statusCode).toBe(409);
+    expect((await post(`/api/anagrafe/nuovi/${candidateId}/non-registrare`)).statusCode).toBe(200);
+    expect((await post(`/api/anagrafe/nuovi/${candidateId}/non-registrare`)).statusCode).toBe(409);
   });
 
   it('la scelta cessata prima della registrazione, o il decesso, toglie l’assistito dall’elenco', async () => {
     const ended = await chooses('e');
-    aura.setChoice(ended.auraId, choice(ownerCf, { endedOn: today(), endReason: 'revoca' }));
-    await until(async () => (await rowsOf(ended.auraId))[0]!.status === 'superato');
+    aura.setChoice(ended.registryId, choice(ownerCf, { endedOn: today(), endReason: 'revoca' }));
+    await until(async () => (await rowsOf(ended.registryId))[0]!.status === 'superato');
     expect((await list()).map((x) => x.id)).not.toContain(ended.candidateId);
-    const registerLate = await post(`/api/aura/nuovi/${ended.candidateId}/registra`);
+    const registerLate = await post(`/api/anagrafe/nuovi/${ended.candidateId}/registra`);
     expect(registerLate.statusCode).toBe(409);
     expect(registerLate.json().errore).toMatch(/ricarica/);
 
     const died = await chooses('f');
-    aura.setRegistry(died.auraId, { deceasedOn: day(-1) });
-    await until(async () => (await rowsOf(died.auraId))[0]!.status === 'superato');
+    aura.setDemographics(died.registryId, { deceasedOn: day(-1) });
+    await until(async () => (await rowsOf(died.registryId))[0]!.status === 'superato');
   });
 
   it('una scelta di un medico che non è dello studio non entra; quella del collega va nel suo archivio', async () => {
     const other = person('g');
-    aura.setChoice(other.auraId, choice('MDCLTR70A01X000Z'));
+    aura.setChoice(other.registryId, choice('MDCLTR70A01X000Z'));
     const colleague = person('h');
-    aura.setChoice(colleague.auraId, choice(colleagueCf));
-    await until(async () => (await rowsOf(colleague.auraId)).length === 1);
-    expect(await rowsOf(other.auraId)).toEqual([]);
-    const [row] = await rowsOf(colleague.auraId);
+    aura.setChoice(colleague.registryId, choice(colleagueCf));
+    await until(async () => (await rowsOf(colleague.registryId)).length === 1);
+    expect(await rowsOf(other.registryId)).toEqual([]);
+    const [row] = await rowsOf(colleague.registryId);
     expect(row).toMatchObject({ archiveId: s.archives.collega, doctorUserId: s.users.collega.id });
     expect((await list('collega')).map((x) => x.id)).toContain(row!.id);
     expect((await list('titolare')).map((x) => x.id)).not.toContain(row!.id);
@@ -328,7 +335,7 @@ describe('AURA: nuovi assistiti (D199)', () => {
   it('se il paziente c’è già nello studio non entra fra i nuovi: si collega e si allinea', async () => {
     const existing = s.patients.titolare[1]!;
     const [p] = await t.db.select().from(patient).where(eq(patient.id, existing));
-    const auraId = aura.register({
+    const registryId = aura.register({
       fiscalCode: p!.fiscalCode,
       lastName: p!.lastName,
       firstName: p!.firstName,
@@ -336,20 +343,20 @@ describe('AURA: nuovi assistiti (D199)', () => {
       exemptions: [],
       choices: [],
     });
-    aura.setChoice(auraId, choice(ownerCf));
+    aura.setChoice(registryId, choice(ownerCf));
     await until(
       async () =>
-        (await t.db.select().from(auraLink).where(eq(auraLink.patientId, existing)))[0]?.auraId ===
-        auraId,
+        (await t.db.select().from(registryLink).where(eq(registryLink.patientId, existing)))[0]
+          ?.registryId === registryId,
     );
-    expect(await rowsOf(auraId)).toEqual([]);
+    expect(await rowsOf(registryId)).toEqual([]);
   });
 
   it('permessi: il collega non registra né scarta nell’archivio del titolare (403, nel registro); un assistito che non c’è: 404', async () => {
     const { candidateId } = await chooses('i');
-    const reg = await post(`/api/aura/nuovi/${candidateId}/registra`, 'collega');
+    const reg = await post(`/api/anagrafe/nuovi/${candidateId}/registra`, 'collega');
     expect(reg.statusCode, reg.body).toBe(403);
-    const skip = await post(`/api/aura/nuovi/${candidateId}/non-registrare`, 'collega');
+    const skip = await post(`/api/anagrafe/nuovi/${candidateId}/non-registrare`, 'collega');
     expect(skip.statusCode, skip.body).toBe(403);
     const denied = await t.db
       .select()
@@ -363,20 +370,24 @@ describe('AURA: nuovi assistiti (D199)', () => {
     expect(
       (
         await rowsOf(
-          (await t.db.select().from(auraNewPatient).where(eq(auraNewPatient.id, candidateId)))[0]!
-            .auraId,
+          (
+            await t.db
+              .select()
+              .from(registryNewPatient)
+              .where(eq(registryNewPatient.id, candidateId))
+          )[0]!.registryId,
         )
       )[0]!.status,
     ).toBe('da_registrare');
-    const missing = await post(`/api/aura/nuovi/00000000-0000-4000-8000-000000000000/registra`);
+    const missing = await post(`/api/anagrafe/nuovi/00000000-0000-4000-8000-000000000000/registra`);
     expect(missing.statusCode).toBe(404);
   });
 
   it('due «Registra» insieme: un paziente solo', async () => {
     const { p, candidateId } = await chooses('j');
     const both = await Promise.all([
-      post(`/api/aura/nuovi/${candidateId}/registra`, 'titolare'),
-      post(`/api/aura/nuovi/${candidateId}/registra`, 'segreteria'),
+      post(`/api/anagrafe/nuovi/${candidateId}/registra`, 'titolare'),
+      post(`/api/anagrafe/nuovi/${candidateId}/registra`, 'segreteria'),
     ]);
     expect(both.map((r) => r.statusCode).sort()).toEqual([201, 409]);
     const rows = await t.db.select().from(patient).where(eq(patient.fiscalCode, p.fiscalCode));
@@ -415,10 +426,10 @@ describe('AURA: nuovi assistiti (D199)', () => {
         `create trigger cancello_registra before insert on patient for each row
            when (new.fiscal_code = '${code}') execute function cancello_registra()`,
       );
-      const registering = post(`/api/aura/nuovi/${candidateId}/registra`, 'titolare');
+      const registering = post(`/api/anagrafe/nuovi/${candidateId}/registra`, 'titolare');
       await until(async () => (await waiting('advisory')) === 1);
       let refusedAt = 0;
-      const refusing = post(`/api/aura/nuovi/${candidateId}/non-registrare`, 'segreteria').then(
+      const refusing = post(`/api/anagrafe/nuovi/${candidateId}/non-registrare`, 'segreteria').then(
         (r) => {
           refusedAt = Date.now();
           return r;
@@ -439,7 +450,10 @@ describe('AURA: nuovi assistiti (D199)', () => {
       await monitor.query('drop function if exists cancello_registra()');
       await monitor.end();
     }
-    const [c] = await t.db.select().from(auraNewPatient).where(eq(auraNewPatient.id, candidateId));
+    const [c] = await t.db
+      .select()
+      .from(registryNewPatient)
+      .where(eq(registryNewPatient.id, candidateId));
     expect(c!.status).toBe('registrato');
     // Nel registro nessun «non registrato» riuscito per questo assistito.
     const logged = await t.db
@@ -471,10 +485,13 @@ describe('AURA: nuovi assistiti (D199)', () => {
       },
     });
     expect(manual.statusCode, manual.body).toBe(201);
-    const res = await post(`/api/aura/nuovi/${candidateId}/registra`);
+    const res = await post(`/api/anagrafe/nuovi/${candidateId}/registra`);
     expect(res.statusCode).toBe(409);
     expect(res.json().dettagli.paziente.id).toBe(manual.json().id);
-    const [c] = await t.db.select().from(auraNewPatient).where(eq(auraNewPatient.id, candidateId));
+    const [c] = await t.db
+      .select()
+      .from(registryNewPatient)
+      .where(eq(registryNewPatient.id, candidateId));
     expect(c!.status).toBe('superato');
     // Il tentativo resta nel registro di quel paziente, anche se la transazione è tornata indietro.
     const tried = await t.db
@@ -500,13 +517,13 @@ describe('AURA: nuovi assistiti (D199)', () => {
       .spyOn(ReferenceData.prototype, 'municipality')
       .mockImplementationOnce(async () => {
         await t.db
-          .update(auraNewPatient)
+          .update(registryNewPatient)
           .set({ fiscalCode: changed })
-          .where(eq(auraNewPatient.id, candidateId));
+          .where(eq(registryNewPatient.id, candidateId));
         return null;
       });
     try {
-      const res = await post(`/api/aura/nuovi/${candidateId}/registra`);
+      const res = await post(`/api/anagrafe/nuovi/${candidateId}/registra`);
       expect(res.statusCode, res.body).toBe(409);
       expect(res.json().errore).toBe('AURA ha cambiato il codice fiscale: ricarica la pagina');
       expect(lookup).toHaveBeenCalledTimes(1);
@@ -519,7 +536,10 @@ describe('AURA: nuovi assistiti (D199)', () => {
         .from(patient)
         .where(inArray(patient.fiscalCode, [p.fiscalCode, changed])),
     ).toEqual([]);
-    const [c] = await t.db.select().from(auraNewPatient).where(eq(auraNewPatient.id, candidateId));
+    const [c] = await t.db
+      .select()
+      .from(registryNewPatient)
+      .where(eq(registryNewPatient.id, candidateId));
     expect(c!.status).toBe('da_registrare');
   });
 
@@ -530,21 +550,24 @@ describe('AURA: nuovi assistiti (D199)', () => {
       `create function guasto_di_prova() returns trigger language plpgsql as $$ begin raise exception 'guasto di prova'; end $$`,
     );
     await t.pool.query(
-      `create trigger guasto_di_prova before update on aura_new_patient for each row when (new.status = 'registrato') execute function guasto_di_prova()`,
+      `create trigger guasto_di_prova before update on registry_new_patient for each row when (new.status = 'registrato') execute function guasto_di_prova()`,
     );
     try {
-      const failed = await post(`/api/aura/nuovi/${candidateId}/registra`);
+      const failed = await post(`/api/anagrafe/nuovi/${candidateId}/registra`);
       expect(failed.statusCode, failed.body).toBe(500);
     } finally {
-      await t.pool.query('drop trigger guasto_di_prova on aura_new_patient');
+      await t.pool.query('drop trigger guasto_di_prova on registry_new_patient');
       await t.pool.query('drop function guasto_di_prova()');
     }
     expect(await t.db.select().from(patient).where(eq(patient.fiscalCode, p.fiscalCode))).toEqual(
       [],
     );
-    const [c] = await t.db.select().from(auraNewPatient).where(eq(auraNewPatient.id, candidateId));
+    const [c] = await t.db
+      .select()
+      .from(registryNewPatient)
+      .where(eq(registryNewPatient.id, candidateId));
     expect(c!.status).toBe('da_registrare');
-    const again = await post(`/api/aura/nuovi/${candidateId}/registra`);
+    const again = await post(`/api/anagrafe/nuovi/${candidateId}/registra`);
     expect(again.statusCode, again.body).toBe(201);
     expect(
       await t.db.select().from(patient).where(eq(patient.fiscalCode, p.fiscalCode)),
@@ -577,7 +600,7 @@ describe('AURA: nuovi assistiti (D199)', () => {
         },
         {
           userId: s.users.titolare.id,
-          send: () => post(`/api/aura/nuovi/${candidateId}/registra`),
+          send: () => post(`/api/anagrafe/nuovi/${candidateId}/registra`),
         },
       ])) as [typeof manual, typeof res];
     } finally {
@@ -587,7 +610,10 @@ describe('AURA: nuovi assistiti (D199)', () => {
     const id = manual.json<{ id: string }>().id;
     expect(res.statusCode, res.body).toBe(409);
     expect(res.json().dettagli.paziente.id).toBe(id);
-    const [c] = await t.db.select().from(auraNewPatient).where(eq(auraNewPatient.id, candidateId));
+    const [c] = await t.db
+      .select()
+      .from(registryNewPatient)
+      .where(eq(registryNewPatient.id, candidateId));
     expect(c!.status).toBe('superato');
     expect(
       (await t.db.select().from(patient).where(eq(patient.fiscalCode, p.fiscalCode))).map(
@@ -617,13 +643,16 @@ describe('AURA: nuovi assistiti (D199)', () => {
       // Una notifica di AURA in corso tiene la riga dell'assistito: «Non registrare» ha già
       // controllato il permesso sull'archivio del titolare, e aspetta lì.
       await holder.query('begin');
-      await holder.query('select 1 from aura_new_patient where id = $1 for update', [candidateId]);
+      await holder.query('select 1 from registry_new_patient where id = $1 for update', [
+        candidateId,
+      ]);
       let done = false;
-      const refusing = post(`/api/aura/nuovi/${candidateId}/non-registrare`, 'segreteria').finally(
-        () => {
-          done = true;
-        },
-      );
+      const refusing = post(
+        `/api/anagrafe/nuovi/${candidateId}/non-registrare`,
+        'segreteria',
+      ).finally(() => {
+        done = true;
+      });
       for (let i = 0; !done && i < 500; i++) {
         const { rows } = await holder.query<{ n: number }>(
           "select count(*)::int as n from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'",
@@ -634,7 +663,7 @@ describe('AURA: nuovi assistiti (D199)', () => {
       expect(done).toBe(false);
       // La scelta passa al collega: l'assistito è suo, nel suo archivio.
       await holder.query(
-        'update aura_new_patient set archive_id = $1, doctor_user_id = $2 where id = $3',
+        'update registry_new_patient set archive_id = $1, doctor_user_id = $2 where id = $3',
         [s.archives.collega, s.users.collega.id, candidateId],
       );
       await holder.query('commit');
@@ -647,8 +676,8 @@ describe('AURA: nuovi assistiti (D199)', () => {
     }
     const [row] = await t.db
       .select()
-      .from(auraNewPatient)
-      .where(eq(auraNewPatient.id, candidateId));
+      .from(registryNewPatient)
+      .where(eq(registryNewPatient.id, candidateId));
     expect(row).toMatchObject({ status: 'da_registrare', archiveId: s.archives.collega });
   });
 });

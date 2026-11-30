@@ -18,6 +18,6 @@ export * from './studio-admin';
 export * from './imports';
 export * from './login-protection';
 export * from './identity';
-export * from './aura';
+export * from './regional-registry';
 export * from './ppip';
 export * from './siap';

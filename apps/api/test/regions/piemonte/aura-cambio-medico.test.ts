@@ -1,19 +1,20 @@
-import { SimulatedAura, type AuraChoice } from '@mmg/integrations';
+import type { RegistryChoice } from '@mmg/integrations';
+import { AURA_NAMES, SimulatedAura } from '@mmg/regions/piemonte';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   accessLog,
-  auraChange,
-  auraDoctorChange,
+  registryChange,
+  registryDoctorChange,
   doctorProfile,
   patient,
   prescription,
   sickLeaveCertificate,
-} from '../src/db/schema';
-import { buildExport } from '../src/export/export';
-import { studioDate } from '../src/prescriptions/rules-check';
-import { createScenario, login, type Scenario } from './helpers/scenario';
-import { createTestDatabase, type TestDatabase } from './helpers/test-db';
+} from '../../../src/db/schema';
+import { buildExport } from '../../../src/export/export';
+import { studioDate } from '../../../src/prescriptions/rules-check';
+import { createScenario, login, type Scenario } from '../../helpers/scenario';
+import { createTestDatabase, type TestDatabase } from '../../helpers/test-db';
 
 interface ToDecide {
   id: string;
@@ -44,7 +45,7 @@ describe('AURA: cambio di medico dentro lo studio (D200)', () => {
 
   beforeAll(async () => {
     t = await createTestDatabase();
-    s = await createScenario(t.db, {}, { aura: { gateway: aura } });
+    s = await createScenario(t.db, {}, { registry: { gateway: aura, names: AURA_NAMES } });
     for (const who of Object.keys(cookies) as Who[]) cookies[who] = await login(s, who);
     const cf = async (userId: string) =>
       (
@@ -69,27 +70,38 @@ describe('AURA: cambio di medico dentro lo studio (D200)', () => {
       ...(payload ? { payload } : {}),
     });
   const list = async (who: Who) => {
-    const res = await inject('GET', '/api/aura/cambi-medico', who);
+    const res = await inject('GET', '/api/anagrafe/cambi-medico', who);
     expect(res.statusCode, res.body).toBe(200);
     return res.json<{ daDecidere: ToDecide[]; inArrivo: Incoming[] }>();
   };
   /** Il cambio come lo vede chi decide: medico scelto e data della scelta. */
   const seenOf = async (id: string) => {
-    const [c] = await t.db.select().from(auraDoctorChange).where(eq(auraDoctorChange.id, id));
+    const [c] = await t.db
+      .select()
+      .from(registryDoctorChange)
+      .where(eq(registryDoctorChange.id, id));
     return { medico: c!.toDoctorUserId, sceltaDal: c!.chosenOn };
   };
   const move = async (id: string, who: Who = 'titolare', seen?: object) =>
-    inject('POST', `/api/aura/cambi-medico/${id}/sposta`, who, seen ?? (await seenOf(id)));
+    inject('POST', `/api/anagrafe/cambi-medico/${id}/sposta`, who, seen ?? (await seenOf(id)));
   const keep = async (id: string, who: Who = 'titolare', seen?: object) =>
-    inject('POST', `/api/aura/cambi-medico/${id}/non-spostare`, who, seen ?? (await seenOf(id)));
+    inject(
+      'POST',
+      `/api/anagrafe/cambi-medico/${id}/non-spostare`,
+      who,
+      seen ?? (await seenOf(id)),
+    );
   const sync = async (patientId: string) => {
-    const res = await inject('POST', `/api/pazienti/${patientId}/aura`, 'titolare');
+    const res = await inject('POST', `/api/pazienti/${patientId}/anagrafe`, 'titolare');
     expect(res.statusCode, res.body).toBe(200);
     return res.json<{ esito: string }>();
   };
   const today = () => studioDate(s.clock.now());
   const day = (n: number) => studioDate(new Date(s.clock.now().getTime() + n * 86_400_000));
-  const choice = (doctorFiscalCode: string, over: Partial<AuraChoice> = {}): AuraChoice => ({
+  const choice = (
+    doctorFiscalCode: string,
+    over: Partial<RegistryChoice> = {},
+  ): RegistryChoice => ({
     doctorFiscalCode,
     chosenOn: today(),
     expiresOn: null,
@@ -99,16 +111,19 @@ describe('AURA: cambio di medico dentro lo studio (D200)', () => {
   });
   const rowOf = async (patientId: string) =>
     (
-      await t.db.select().from(auraDoctorChange).where(eq(auraDoctorChange.patientId, patientId))
+      await t.db
+        .select()
+        .from(registryDoctorChange)
+        .where(eq(registryDoctorChange.patientId, patientId))
     )[0];
   const patientRow = async (id: string) =>
     (await t.db.select().from(patient).where(eq(patient.id, id)))[0]!;
   const changesOf = (patientId: string, kind: string) =>
     t.db
       .select()
-      .from(auraChange)
-      .where(and(eq(auraChange.patientId, patientId), eq(auraChange.kind, kind)))
-      .orderBy(auraChange.at);
+      .from(registryChange)
+      .where(and(eq(registryChange.patientId, patientId), eq(registryChange.kind, kind)))
+      .orderBy(registryChange.at);
   const lastLog = async (userId: string, action: string) =>
     (
       await t.db
@@ -138,7 +153,7 @@ describe('AURA: cambio di medico dentro lo studio (D200)', () => {
       .set({ status: 'active' })
       .where(eq(patient.id, id))
       .returning();
-    const auraId = aura.register({
+    const registryId = aura.register({
       fiscalCode: p!.fiscalCode,
       lastName: p!.lastName.toUpperCase(),
       firstName: p!.firstName.toUpperCase(),
@@ -154,7 +169,7 @@ describe('AURA: cambio di medico dentro lo studio (D200)', () => {
       ],
     });
     expect((await sync(id)).esito).toBe('aggiornato');
-    return { id, auraId, p: p! };
+    return { id, registryId, p: p! };
   }
 
   let moved: { id: string; rowId: string };
@@ -307,7 +322,7 @@ describe('AURA: cambio di medico dentro lo studio (D200)', () => {
   });
 
   it('D: «Non spostare» resta finché AURA non manda una scelta nuova', async () => {
-    const { id, auraId } = await switches(2);
+    const { id, registryId } = await switches(2);
     const row = await rowOf(id);
     // Visto per un altro medico: si ricarica, e resta da decidere.
     const stale = await keep(row!.id, 'titolare', {
@@ -335,21 +350,21 @@ describe('AURA: cambio di medico dentro lo studio (D200)', () => {
     expect((await patientRow(id)).archiveId).toBe(s.archives.titolare);
 
     // Una scelta nuova, con un'altra data: di nuovo da decidere.
-    aura.setChoice(auraId, choice(colleagueCf, { chosenOn: today() }));
+    aura.setChoice(registryId, choice(colleagueCf, { chosenOn: today() }));
     await until(async () => (await rowOf(id))!.status === 'da_decidere');
     expect(await rowOf(id)).toMatchObject({ chosenOn: today(), decidedBy: null, decidedAt: null });
     expect(await changesOf(id, 'archivio')).toHaveLength(2);
   });
 
   it('E: la proposta decade quando non vale più: il paziente torna dal titolare, o è deceduto', async () => {
-    const { id, auraId } = await switches(3);
+    const { id, registryId } = await switches(3);
     expect((await rowOf(id))!.status).toBe('da_decidere');
     // Torna dal titolare: la scelta del collega cessa, quella nuova del titolare vale.
     aura.setChoice(
-      auraId,
+      registryId,
       choice(colleagueCf, { chosenOn: day(-1), endedOn: today(), endReason: 'Revoca' }),
     );
-    aura.setChoice(auraId, choice(ownerCf, { chosenOn: today() }));
+    aura.setChoice(registryId, choice(ownerCf, { chosenOn: today() }));
     await until(async () => (await rowOf(id))!.status === 'superato');
     await until(async () => (await patientRow(id)).status === 'active');
     expect((await patientRow(id)).archiveId).toBe(s.archives.titolare);
@@ -374,7 +389,9 @@ describe('AURA: cambio di medico dentro lo studio (D200)', () => {
     const holder = await t.pool.connect();
     try {
       await holder.query('begin');
-      await holder.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [`aura:${id}`]);
+      await holder.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [
+        `anagrafe:${id}`,
+      ]);
       const res = await move(row!.id);
       expect(res.statusCode, res.body).toBe(409);
       expect(res.json<{ errore: string }>().errore).toBe(
@@ -390,17 +407,17 @@ describe('AURA: cambio di medico dentro lo studio (D200)', () => {
 
   it('G: il cambio va nell’esportazione dell’archivio dove sta il paziente, con lo storico, e non si cancella', async () => {
     const ids = async (archiveId: string) =>
-      ((await buildExport(t.db, archiveId, s.clock.now())).tabelle.aura_doctor_change ?? []).map(
-        (r) => r.id,
-      );
+      (
+        (await buildExport(t.db, archiveId, s.clock.now())).tabelle.registry_doctor_change ?? []
+      ).map((r) => r.id);
     expect(await ids(s.archives.collega)).toContain(moved.rowId);
     expect(await ids(s.archives.titolare)).not.toContain(moved.rowId);
     const history = await t.db.execute<{ n: string }>(
-      sql`select count(*) as n from change_history where table_name = 'aura_doctor_change' and row_id = ${moved.rowId}`,
+      sql`select count(*) as n from change_history where table_name = 'registry_doctor_change' and row_id = ${moved.rowId}`,
     );
     expect(Number(history.rows[0]!.n)).toBeGreaterThanOrEqual(2);
     await expect(
-      t.db.delete(auraDoctorChange).where(eq(auraDoctorChange.id, moved.rowId)),
+      t.db.delete(registryDoctorChange).where(eq(registryDoctorChange.id, moved.rowId)),
     ).rejects.toThrow();
   });
 });

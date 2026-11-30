@@ -93,9 +93,9 @@ export const patient = pgTable(
   ],
 );
 
-export const dataSource = pgEnum('data_source', ['aura', 'manual']);
+export const dataSource = pgEnum('data_source', ['registry', 'manual']);
 
-/** Scelta e revoca del medico (sincronizzate con AURA). */
+/** Scelta e revoca del medico (sincronizzate con l'anagrafe regionale, D302). */
 export const patientChoice = pgTable('patient_choice', {
   id: uuid().primaryKey().defaultRandom(),
   patientId: uuid()
@@ -110,8 +110,9 @@ export const patientChoice = pgTable('patient_choice', {
   endReason: text(),
   source: dataSource().notNull(),
   /**
-   * Annullamento (D197): i dati dei pazienti non si cancellano. Una scelta che non c'è più in AURA
-   * resta, annullata con il motivo; autore vuoto se l'ha annullata il controllo su AURA.
+   * Annullamento (D197): i dati dei pazienti non si cancellano. Una scelta che non c'è più
+   * nell'anagrafe resta, annullata con il motivo; autore vuoto se l'ha annullata il controllo
+   * sull'anagrafe.
    */
   annulledAt: timestamp({ withTimezone: true }),
   annulledBy: uuid().references(() => appUser.id),

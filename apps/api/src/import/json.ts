@@ -8,7 +8,7 @@ import { type Deadline, FileRejected, type ImportTable, type ReadFile } from './
  * Testo in UTF-8 (RFC 8259, par. 8.1). Le chiavi «__proto__», «constructor» e «prototype» si
  * scartano: un oggetto del file non deve poter cambiare gli oggetti del programma.
  *
- * La nostra esportazione completa (`mmg-esportazione`, versione 1) si riconosce: le sue righe
+ * La nostra esportazione completa (`mmg-esportazione`, versioni 1 e 2) si riconosce: le sue righe
  * diventano una tabella per menu, con la mappatura già proposta (export-format.ts).
  */
 
@@ -98,7 +98,9 @@ export function objectsToTable(
 export function readJsonFile(bytes: Uint8Array, deadline: Deadline): ReadFile {
   const doc = parse(bytes);
   if (isPlainObject(doc) && doc.formato === 'mmg-esportazione') {
-    if (doc.versione !== 1)
+    // La 2 (D302) cambia solo i nomi dell'anagrafe regionale (tabelle, colonne e provenienza delle
+    // righe), che l'importazione non legge: le due si leggono allo stesso modo.
+    if (doc.versione !== 1 && doc.versione !== 2)
       throw new FileRejected(
         'Esportazione di una versione del programma che questa installazione non conosce.',
       );
@@ -117,7 +119,7 @@ export function readJsonFile(bytes: Uint8Array, deadline: Deadline): ReadFile {
       encoding: 'utf-8',
       proposed: read.mapping,
       notes: [
-        'Esportazione completa di questo programma (formato mmg-esportazione, versione 1): impronte verificate, destinazioni e colonne già proposte',
+        `Esportazione completa di questo programma (formato mmg-esportazione, versione ${String(doc.versione)}): impronte verificate, destinazioni e colonne già proposte`,
         ...read.notes,
       ],
     };

@@ -2,7 +2,7 @@ import { unseenLockCount } from '../auth/account-locks';
 import { ADVANCED_DRESSING_CODE, can, ROLE_LABELS } from '@mmg/domain';
 import { painTherapyCodes, substitutionReasons } from '@mmg/rules';
 import { and, desc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
-import type { RegionalPrescription } from '@mmg/integrations';
+import type { RegionalPrescription, RegistryNames } from '@mmg/integrations';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { logAccess } from '../audit/access-log';
@@ -60,6 +60,11 @@ export interface PatientRouteDeps {
    * con l'articolo e le preposizioni. Senza, le parole generiche dell'interfaccia.
    */
   prescriptionOf?: (studioId: string) => Promise<RegionalPrescription | null>;
+  /**
+   * Il nome dell'anagrafe regionale della regione dello studio (D302), con l'articolo e le
+   * preposizioni. Senza, o se la regione non ce l'ha, le parole generiche dell'interfaccia.
+   */
+  registryNamesOf?: (studioId: string) => Promise<RegistryNames | null>;
 }
 
 export function registerPatientRoutes(
@@ -144,6 +149,12 @@ export function registerPatientRoutes(
           del: w.of,
           ricettaRossaDpcm: r.route === 'gateway' && !!r.dpcm && !!r.nreLots,
         };
+      })(),
+      // L'anagrafe regionale degli assistiti della regione dello studio, con le sue parole (D302).
+      anagrafeRegionale: await (async () => {
+        const n = (await deps.registryNamesOf?.(actor.studioId)) ?? null;
+        if (!n) return null;
+        return { nome: n.name, il: n.the, in: n.in, da: n.from, con: n.with, di: n.of, su: n.on };
       })(),
     };
   });

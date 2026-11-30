@@ -5,6 +5,9 @@ import { DiagnosisCodeInfo, DiagnosisSearch } from '../components/DiagnosisSearc
 import { Icon, type IconName } from '../components/Icon';
 import { api, query, type ApiError } from '../lib/api';
 import { date, dateTime } from '../lib/format';
+import { useRegionalRegistry } from '../lib/regional-registry';
+import { capitalized } from '../lib/regional-service';
+import type { RegistryWords } from '../lib/session';
 import { useApi } from '../lib/useApi';
 import {
   failure,
@@ -15,7 +18,7 @@ import {
   type IdentityValues,
   type Option,
 } from './NewPatientPage';
-import { AuraSection } from './AuraSection';
+import { RegionalRegistrySection } from './RegionalRegistrySection';
 import { PatientBanner, type Patient, type Summary } from './RecordPage';
 
 type AdminKey =
@@ -54,7 +57,8 @@ interface Exemption {
   al: string | null;
   codiceRicetta: string | null;
   fonte: string;
-  daAura: boolean;
+  /** Arrivata dall'anagrafe regionale (D197): non si modifica qui. */
+  daAnagrafe: boolean;
   importata: Imported | null;
   stato: 'valida' | 'scaduta' | 'futura';
   nelCatalogo: boolean | null;
@@ -69,7 +73,8 @@ interface Choice {
   cessataIl: string | null;
   motivoCessazione: string | null;
   fonte: string;
-  daAura: boolean;
+  /** Arrivata dall'anagrafe regionale (D197): non si cessa qui. */
+  daAnagrafe: boolean;
   importata: Imported | null;
   stato: 'in_corso' | 'cessata' | 'scaduta' | 'futura';
 }
@@ -458,7 +463,7 @@ const toValues = (i: AdminView['paziente']['identita']): IdentityValues => ({
 });
 
 /**
- * Identità. D86 la lasciava fuori dalla cartella, da allineare con AURA; finché AURA non c'è si
+ * Identità. D86 la lasciava fuori dalla cartella, da allineare con l'anagrafe regionale; finché l'anagrafe non c'è si
  * corregge qui con un motivo, che resta nel registro con i campi corretti e chi li ha corretti.
  */
 function IdentitySection({ view, onSaved }: { view: AdminView; onSaved: () => void }) {
@@ -594,8 +599,8 @@ function IdentitySection({ view, onSaved }: { view: AdminView; onSaved: () => vo
               <p className="aiuto" id="correzione-motivo-aiuto">
                 Una frase: per esempio da quale documento viene il dato giusto. Il motivo resta nel
                 registro con i campi corretti e chi li ha corretti; i valori di prima restano nello
-                storico delle modifiche. Quando ci sarà il collegamento con AURA, l’identità
-                arriverà dall’anagrafe regionale.
+                storico delle modifiche. Quando ci sarà il collegamento con l’anagrafe regionale,
+                l’identità arriverà da lì.
               </p>
             </div>
             <FormError
@@ -813,6 +818,7 @@ function FamilySection({ view, onSaved }: { view: AdminView; onSaved: () => void
 
 /** Esenzioni: codice, validità, codice da riportare in ricetta. Non si cancellano. */
 function ExemptionsSection({ view, onSaved }: { view: AdminView; onSaved: () => void }) {
+  const registry = useRegionalRegistry();
   const empty = { codice: '', dal: view.oggi, al: '', codiceRicetta: '' };
   const [form, setForm] = useState(empty);
   const [editing, setEditing] = useState<Exemption | null>(null);
@@ -851,8 +857,8 @@ function ExemptionsSection({ view, onSaved }: { view: AdminView; onSaved: () => 
         {view.catalogoEsenzioni
           ? 'Il codice si confronta con il catalogo delle esenzioni importato tra le banche dati.'
           : 'Il catalogo delle esenzioni non è tra le banche dati importate: il codice non si confronta con il catalogo.'}{' '}
-        Un’esenzione non si cancella: se non vale più, si chiude la sua validità. Quelle arrivate da
-        AURA si aggiornano dall’anagrafe regionale e qui non si modificano.
+        Un’esenzione non si cancella: se non vale più, si chiude la sua validità. Quelle arrivate{' '}
+        {registry.da} si aggiornano da lì e qui non si modificano.
       </p>
       {view.esenzioni.length === 0 ? (
         <p className="tenue">Nessuna esenzione registrata.</p>
@@ -890,12 +896,13 @@ function ExemptionsSection({ view, onSaved }: { view: AdminView; onSaved: () => 
                     )}
                   </td>
                   <td>
-                    {e.fonte}
+                    {/* La provenienza con il nome dell'anagrafe della regione dello studio (D302). */}
+                    {e.daAnagrafe ? capitalized(registry.nome) : e.fonte}
                     {importedText(e.importata)}
                   </td>
                   {view.puoScrivere && (
                     <td>
-                      {!e.daAura && (
+                      {!e.daAnagrafe && (
                         <button
                           type="button"
                           className="pulsante pulsante-piatto"
@@ -1085,8 +1092,9 @@ function ExemptionsSection({ view, onSaved }: { view: AdminView; onSaved: () => 
   );
 }
 
-/** Scelta del medico: da AURA (D197) o registrata a mano; si cessa con data e motivo. */
+/** Scelta del medico: dall'anagrafe regionale (D197) o registrata a mano; si cessa con data e motivo. */
 function ChoicesSection({ view, onSaved }: { view: AdminView; onSaved: () => void }) {
+  const registry = useRegionalRegistry();
   // Il medico proposto è il titolare dell'archivio del paziente, se è tra i medici dello studio.
   const owner = view.medici.find((m) => m.id === view.paziente.archivio.titolareId);
   const empty = { medicoId: owner?.id ?? '', dal: view.oggi, scadenza: '' };
@@ -1125,8 +1133,8 @@ function ChoicesSection({ view, onSaved }: { view: AdminView; onSaved: () => voi
         <Icon name="firma" /> Scelta del medico
       </h2>
       <p className="aiuto">
-        Scelte e revoche arrivano dall’anagrafe regionale (AURA) e qui non si modificano; quelle
-        registrate a mano restano. Una scelta non si cancella: si registra la sua cessazione.
+        Scelte e revoche arrivano {registry.da} e qui non si modificano; quelle registrate a mano
+        restano. Una scelta non si cancella: si registra la sua cessazione.
       </p>
       {view.scelte.length === 0 ? (
         <p className="tenue">Nessuna scelta registrata.</p>
@@ -1158,12 +1166,12 @@ function ChoicesSection({ view, onSaved }: { view: AdminView; onSaved: () => voi
                   </td>
                   <td>{CHOICE_STATE[c.stato]}</td>
                   <td>
-                    {c.fonte}
+                    {c.daAnagrafe ? capitalized(registry.nome) : c.fonte}
                     {importedText(c.importata)}
                   </td>
                   {view.puoScrivere && (
                     <td>
-                      {!c.cessataIl && !c.daAura && (
+                      {!c.cessataIl && !c.daAnagrafe && (
                         <button
                           type="button"
                           className="pulsante pulsante-piatto"
@@ -1334,11 +1342,15 @@ function ChoicesSection({ view, onSaved }: { view: AdminView; onSaved: () => voi
 /** Gruppi che cambiano la testata della cartella (lo stato del paziente). */
 const BANNER_GROUPS = new Set(['stato']);
 
-const SECTIONS: { id: string; title: string }[] = [
+/** Le sezioni del sottomenu: quella dell'anagrafe regionale con il suo nome (D302). */
+const sectionsFor = (registry: RegistryWords): { id: string; title: string }[] => [
   { id: 'identita', title: 'Identità' },
   ...GROUPS.map((g) => ({ id: g.id, title: g.title })),
   { id: 'nucleo', title: 'Nucleo familiare' },
-  { id: 'aura', title: 'AURA' },
+  {
+    id: 'anagrafe',
+    title: registry.nome === 'anagrafe regionale' ? 'Anagrafe regionale' : registry.nome,
+  },
   { id: 'esenzioni', title: 'Esenzioni' },
   { id: 'scelta', title: 'Scelta del medico' },
 ];
@@ -1350,10 +1362,12 @@ const SECTIONS: { id: string; title: string }[] = [
  *
  * Si apre una sezione alla volta, scelta dal sottomenu (richiesta di Simone del 22/11/2026:
  * «preferirei si aprissero solo i relativi sottomenu cliccati e non tutti»). La sezione aperta sta
- * nell'indirizzo, dopo il cancelletto: «…/amministrazione#aura» apre AURA (D244).
+ * nell'indirizzo, dopo il cancelletto: «…/amministrazione#anagrafe» apre l'anagrafe regionale
+ * (D244, D302).
  */
 export function PatientAdminPage() {
   const { id } = useParams<{ id: string }>();
+  const SECTIONS = sectionsFor(useRegionalRegistry());
   const { hash } = useLocation();
   const navigate = useNavigate();
   const record = useApi<{ paziente: Patient; riepilogo: Summary | null }>(`/api/pazienti/${id}`);
@@ -1414,8 +1428,8 @@ export function PatientAdminPage() {
             />
           )}
           {open === 'nucleo' && <FamilySection view={admin.data} onSaved={admin.reload} />}
-          {open === 'aura' && (
-            <AuraSection
+          {open === 'anagrafe' && (
+            <RegionalRegistrySection
               patientId={admin.data.paziente.id}
               canWrite={admin.data.puoScrivere}
               onUpdated={reload}

@@ -121,7 +121,7 @@ function decodeOmocodia(code: string): string {
 /**
  * Sesso e codice del luogo di nascita scritti nel codice fiscale, con le cifre al posto delle
  * lettere dell'omocodia (DM 23/12/1976): per le donne il giorno aumenta di 40. Null se il codice
- * non è formalmente corretto. Serve a registrare un assistito arrivato da AURA (D199).
+ * non è formalmente corretto. Serve a registrare un assistito arrivato dall'anagrafe regionale (D199).
  */
 export function fiscalCodeFacts(raw: string): { sex: Sex; placeCode: string } | null {
   const code = raw.trim().toUpperCase();

@@ -539,8 +539,8 @@ const INTEGRATIONS = [
   },
   { codice: 'email_sms', nome: 'Email e SMS', uso: 'Promemoria e copie dei certificati' },
   {
-    codice: 'aura',
-    nome: 'AURA (anagrafe regionale)',
+    codice: 'anagrafe',
+    nome: 'Anagrafe regionale degli assistiti',
     uso: 'Esenzioni e scelte del medico',
   },
 ] as const;
@@ -914,9 +914,17 @@ export function createStudioAdminService(deps: AdminDeps) {
       return {
         collegamenti: await (async () => {
           const regionalName = (await deps.prescriptionServiceName?.(actor.studioId)) ?? null;
+          // Il nome dell'anagrafe della regione dello studio (D302), con «anagrafe regionale» fra
+          // parentesi.
+          const registryName = deps.registry
+            ? ((await deps.registry.forStudio(actor.studioId)).names?.name ?? null)
+            : null;
           return INTEGRATIONS.map((i) => ({
             ...i,
             ...(i.codice === 'regional' && regionalName ? { nome: regionalName } : {}),
+            ...(i.codice === 'anagrafe' && registryName
+              ? { nome: `${registryName} (anagrafe regionale)` }
+              : {}),
             ambiente: 'simulatore',
             ultimoUso: last[i.codice] ?? null,
           }));
@@ -938,13 +946,18 @@ export function createStudioAdminService(deps: AdminDeps) {
           ora: updates.time,
           prossimoGiro: updates.nextRun()?.toISOString() ?? null,
         },
-        // AURA (D197): spenta in produzione con il simulatore; l'ultimo controllo di ogni notte.
-        aura: deps.aura
+        // L'anagrafe regionale della regione dello studio (D197, D302): spenta in produzione con il
+        // simulatore, o assente nella regione; l'ultimo controllo di ogni notte.
+        anagrafe: deps.registry
           ? await (async () => {
-              const run = await deps.aura!.lastRunForStudio(actor.studioId);
+              const registry = deps.registry!;
+              const run = await registry.lastRunForStudio(actor.studioId);
+              const here = await registry.forStudio(actor.studioId);
               return {
-                disponibile: deps.aura!.available(),
-                prossimoGiro: deps.auraNextRun?.()?.toISOString() ?? null,
+                nome: here.names?.name ?? null,
+                disponibile: here.off === null,
+                motivo: here.off,
+                prossimoGiro: (await deps.registryNextRun?.(actor.studioId))?.toISOString() ?? null,
                 ultimoGiro: run
                   ? {
                       iniziato: run.startedAt.toISOString(),

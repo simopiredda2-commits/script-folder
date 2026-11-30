@@ -78,7 +78,8 @@ describe('esportazione completa dei dati del medico', () => {
 
   it('è JSON con formato e versione dichiarati', () => {
     expect(doc.formato).toBe('mmg-esportazione');
-    expect(doc.versione).toBe(1);
+    // La 2 dal D302: i nomi nazionali delle tabelle dell'anagrafe regionale.
+    expect(doc.versione).toBe(2);
   });
 
   it('contiene le impostazioni dell’archivio scelte dal titolare (D30, D238)', () => {
@@ -151,7 +152,7 @@ describe('esportazione completa dei dati del medico', () => {
       'patient',
       'family',
       // Esportata per archivio, non per paziente (D199).
-      'aura_new_patient',
+      'registry_new_patient',
       // Per paziente e per archivio (D240).
       'ppip_record',
       'patient_archive_move',

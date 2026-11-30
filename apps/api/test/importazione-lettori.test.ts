@@ -325,7 +325,11 @@ describe('JSON', () => {
     // Un valore cambiato dopo l'esportazione: l'impronta non torna e il file non entra.
     const tampered = JSON.stringify(doc).replace('"Rossi"', '"Rosso"');
     rejects(enc(tampered), /modificata dopo essere stata creata/);
-    rejects(enc(JSON.stringify({ ...doc, versione: 2 })), /versione/);
+    // La 1 e la 2 (D302) si leggono allo stesso modo; una versione che non c'è ancora no.
+    const v2 = readImportFile(enc(JSON.stringify({ ...doc, versione: 2 })));
+    expect(v2.tables.map((t) => t.name)).toEqual(['Pazienti']);
+    expect(v2.notes[0]).toMatch(/formato mmg-esportazione, versione 2\)/);
+    rejects(enc(JSON.stringify({ ...doc, versione: 3 })), /versione/);
     rejects(enc('[{"a":1}'), /non è un JSON valido/);
   });
 });

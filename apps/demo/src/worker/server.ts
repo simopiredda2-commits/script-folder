@@ -13,7 +13,7 @@ import { DEMO_USERS, seedDemo } from '../../../api/src/db/demo-seed';
 import * as schema from '../../../api/src/db/schema';
 import { base32Decode } from '../../../api/src/security/base32';
 import { totp, TOTP_STEP_SECONDS } from '../../../api/src/security/totp';
-import { createAuraDemo } from './aura';
+import { createAuraDemo } from '../regions/piemonte/aura';
 import { COLLEAGUE_USERS, prepareColleagues } from './colleghi';
 import { singleSession, type SingleSession } from './database';
 import { prepareInterruptedSends } from './invii';
@@ -135,7 +135,7 @@ export async function start(
   const app = buildApp({
     db,
     config: { encryptionKey, sessionMaxHours: 12, cookieSecure: false, environment: 'prova' },
-    aura: { gateway: auraDemo.gateway },
+    registry: auraDemo.registry,
   });
   await app.ready();
   const after = await auraDemo.afterStart(db, () => session!.idle());

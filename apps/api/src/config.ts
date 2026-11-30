@@ -37,8 +37,12 @@ export interface Config {
   cookieSecure: boolean;
   /** Aggiornamento delle banche dati; null = il servizio non le aggiorna (sviluppo, prove). */
   referenceUpdate: ReferenceUpdateConfig | null;
-  /** Ora del controllo di ogni notte su AURA («02:30»); assente = nessun controllo notturno (D197). */
-  auraTime?: string | null;
+  /**
+   * L'ora del controllo di ogni notte sull'anagrafe regionale di ogni regione che ce l'ha («02:30»),
+   * per chiave del pacchetto, dalla variabile che il pacchetto dice (D197, D302). Senza una regione,
+   * nessun controllo notturno per quella regione.
+   */
+  registryTimes?: Readonly<Record<string, string>>;
   /** Ambiente dell'installazione, da APP_AMBIENTE (D170). */
   environment: AppEnvironment;
   /**
@@ -137,12 +141,28 @@ function referenceUpdateConfig(env: NodeJS.ProcessEnv): ReferenceUpdateConfig | 
   };
 }
 
-/** AURA_AGGIORNAMENTO («02:30»): l'ora del controllo di ogni notte su AURA (D197). */
-function auraTimeOf(value: string | undefined): string | null {
-  const time = value?.trim();
-  if (!time) return null;
-  parseTime(time);
-  return time;
+/**
+ * L'ora del controllo di ogni notte sull'anagrafe di ogni regione che ce l'ha («02:30», ora di
+ * Roma), dalla variabile del suo pacchetto (D197, D302). Vuota: niente giro di notte per quella
+ * regione. Un'ora sbagliata ferma l'avvio.
+ */
+export function registryTimesOf(
+  env: NodeJS.ProcessEnv,
+  packages: readonly RegionalPackage[] = REGIONAL_PACKAGES,
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const pkg of packages) {
+    const variable = pkg.integrations?.registry?.nightRunVariable;
+    const time = variable ? env[variable]?.trim() : undefined;
+    if (!variable || !time) continue;
+    try {
+      parseTime(time);
+    } catch (err) {
+      throw new Error(`${variable}=${time}: ${(err as Error).message}`, { cause: err });
+    }
+    out[pkg.key] = time;
+  }
+  return out;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -166,7 +186,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     sessionMaxHours: Number(env.SESSION_MAX_HOURS ?? 12),
     cookieSecure: env.COOKIE_SECURE !== 'false',
     referenceUpdate: referenceUpdateConfig(env),
-    auraTime: auraTimeOf(env.AURA_AGGIORNAMENTO),
+    registryTimes: registryTimesOf(env),
     environment: environmentOf(env.APP_AMBIENTE),
     trustedProxies: trustedProxiesOf(env.APP_PROXY_FIDATI),
     regionalSoftwareCodes: regionalSoftwareCodesOf(env),

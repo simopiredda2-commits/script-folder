@@ -457,7 +457,7 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
         .returning();
       const pid = row!.id;
       pids.push(pid);
-      // Scelta del medico registrata a mano, in attesa di AURA (tappa 15).
+      // Scelta del medico registrata a mano, in attesa dell'anagrafe regionale (tappa 15).
       await tx.insert(patientChoice).values({
         patientId: pid,
         doctorUserId: doctorId,

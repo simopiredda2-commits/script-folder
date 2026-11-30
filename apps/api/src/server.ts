@@ -10,13 +10,14 @@ const db = createDatabase(pool);
 const referenceUpdates = referenceUpdatesFromConfig(db, config.referenceUpdate, {
   log: (message, err) => console.error(message, err),
 });
-// AURA (D197): il simulatore finché non ci sono le credenziali del CSI; AURA_AGGIORNAMENTO accende la notte.
+// L'anagrafe regionale (D197, D302): il simulatore del pacchetto della regione finché non ci sono
+// le credenziali dell'ente; la variabile del pacchetto accende il controllo di ogni notte.
 const app = buildApp({
   db,
   config,
   logger: true,
   referenceUpdates,
-  aura: { time: config.auraTime ?? null },
+  registryTimes: config.registryTimes ?? {},
 });
 
 const shutdown = async () => {

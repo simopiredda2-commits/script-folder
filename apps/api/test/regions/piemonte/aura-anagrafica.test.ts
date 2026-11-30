@@ -1,11 +1,18 @@
-import { SimulatedAura } from '@mmg/integrations';
+import { AURA_NAMES, SimulatedAura } from '@mmg/regions/piemonte';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createAuraService } from '../src/aura/service';
-import { accessLog, auraChange, doctorProfile, exemption, patient } from '../src/db/schema';
-import { studioDate } from '../src/prescriptions/rules-check';
-import { createScenario, login, type Scenario } from './helpers/scenario';
-import { createTestDatabase, type TestDatabase } from './helpers/test-db';
+import { createRegistryService } from '../../../src/regional-registry/service';
+import {
+  accessLog,
+  registryChange,
+  doctorProfile,
+  exemption,
+  patient,
+} from '../../../src/db/schema';
+import { studioDate } from '../../../src/prescriptions/rules-check';
+import { registryChoice, registryRegions } from '../../../src/regions/integrations';
+import { createScenario, login, type Scenario } from '../../helpers/scenario';
+import { createTestDatabase, type TestDatabase } from '../../helpers/test-db';
 
 /**
  * Risposte della fermata dopo l'unione della #11 (D198): il paziente passa a «revocato» da solo
@@ -17,14 +24,14 @@ describe('AURA: revoca e anagrafica da confermare (D198)', () => {
   let t: TestDatabase;
   let s: Scenario;
   let cookie: string;
-  let auraId: string;
+  let registryId: string;
   let ownerCf: string;
   let colleagueCf: string;
   const aura = new SimulatedAura();
 
   beforeAll(async () => {
     t = await createTestDatabase();
-    s = await createScenario(t.db, {}, { aura: { gateway: aura } });
+    s = await createScenario(t.db, {}, { registry: { gateway: aura, names: AURA_NAMES } });
     cookie = await login(s, 'titolare');
     const cf = async (userId: string) =>
       (
@@ -41,7 +48,7 @@ describe('AURA: revoca e anagrafica da confermare (D198)', () => {
       .set({ status: 'active', deceasedOn: null, deathCauseIcd: null })
       .where(eq(patient.id, s.richPatient));
     const [rich] = await t.db.select().from(patient).where(eq(patient.id, s.richPatient));
-    auraId = aura.register({
+    registryId = aura.register({
       fiscalCode: rich!.fiscalCode,
       lastName: rich!.lastName,
       firstName: rich!.firstName,
@@ -57,7 +64,7 @@ describe('AURA: revoca e anagrafica da confermare (D198)', () => {
         },
       ],
     });
-    const res = await post(`/api/pazienti/${s.richPatient}/aura`);
+    const res = await post(`/api/pazienti/${s.richPatient}/anagrafe`);
     expect(res.json()).toMatchObject({ esito: 'aggiornato' });
   });
   afterAll(async () => {
@@ -76,10 +83,10 @@ describe('AURA: revoca e anagrafica da confermare (D198)', () => {
     (
       await s.app.inject({
         method: 'GET',
-        url: `/api/pazienti/${s.richPatient}/aura`,
+        url: `/api/pazienti/${s.richPatient}/anagrafe`,
         headers: { cookie },
       })
-    ).json<{ differenze: { campo: string; nellaCartella: string | null; inAura: string }[] }>();
+    ).json<{ differenze: { campo: string; nellaCartella: string | null; inAnagrafe: string }[] }>();
   const rich = async () =>
     (await t.db.select().from(patient).where(eq(patient.id, s.richPatient)))[0]!;
   const daysAgo = (n: number) => studioDate(new Date(s.clock.now().getTime() - n * 86_400_000));
@@ -95,12 +102,12 @@ describe('AURA: revoca e anagrafica da confermare (D198)', () => {
     (
       await t.db
         .select()
-        .from(auraChange)
-        .where(and(eq(auraChange.patientId, s.richPatient), eq(auraChange.kind, 'stato')))
+        .from(registryChange)
+        .where(and(eq(registryChange.patientId, s.richPatient), eq(registryChange.kind, 'stato')))
     ).map((c) => c.description);
 
   it('la scelta di un altro medico cessata non cambia lo stato', async () => {
-    aura.setChoice(auraId, {
+    aura.setChoice(registryId, {
       doctorFiscalCode: colleagueCf,
       chosenOn: '2020-01-01',
       expiresOn: null,
@@ -109,9 +116,9 @@ describe('AURA: revoca e anagrafica da confermare (D198)', () => {
     });
     // Si aspetta la scelta del collega: quella del titolare c'era già.
     await until(async () =>
-      (await t.db.select().from(auraChange).where(eq(auraChange.patientId, s.richPatient))).some(
-        (c) => c.kind === 'scelta' && c.description.includes('01/01/2020'),
-      ),
+      (
+        await t.db.select().from(registryChange).where(eq(registryChange.patientId, s.richPatient))
+      ).some((c) => c.kind === 'scelta' && c.description.includes('01/01/2020')),
     );
     expect((await rich()).status).toBe('active');
 
@@ -138,7 +145,7 @@ describe('AURA: revoca e anagrafica da confermare (D198)', () => {
         },
       ],
     });
-    expect((await post(`/api/pazienti/${otherId}/aura`)).json()).toMatchObject({
+    expect((await post(`/api/pazienti/${otherId}/anagrafe`)).json()).toMatchObject({
       esito: 'aggiornato',
       variazioni: 1,
     });
@@ -148,7 +155,7 @@ describe('AURA: revoca e anagrafica da confermare (D198)', () => {
   });
 
   it('scelta del titolare cessata in AURA: il paziente è revocato da solo, e torna con una scelta nuova', async () => {
-    aura.setChoice(auraId, {
+    aura.setChoice(registryId, {
       doctorFiscalCode: ownerCf,
       chosenOn: '2024-03-01',
       expiresOn: null,
@@ -160,7 +167,7 @@ describe('AURA: revoca e anagrafica da confermare (D198)', () => {
       expect.stringMatching(/^Paziente revocato: Scelta di .+ cessata il .+ \(revoca\)$/),
     ]);
     // Torna dallo stesso medico: di nuovo in carico, da solo.
-    aura.setChoice(auraId, {
+    aura.setChoice(registryId, {
       doctorFiscalCode: ownerCf,
       chosenOn: daysAgo(1),
       expiresOn: null,
@@ -175,7 +182,7 @@ describe('AURA: revoca e anagrafica da confermare (D198)', () => {
   /** Cessa in AURA le scelte del titolare: quella di partenza e quella della prova di prima. */
   const endOwnerChoices = (expiresOn: string | null) => {
     for (const chosenOn of ['2024-03-01', daysAgo(1)])
-      aura.setChoice(auraId, {
+      aura.setChoice(registryId, {
         doctorFiscalCode: ownerCf,
         chosenOn,
         expiresOn,
@@ -193,7 +200,7 @@ describe('AURA: revoca e anagrafica da confermare (D198)', () => {
       expect.stringMatching(/^Paziente revocato: Scelta di .+ cessata il .+ \(revoca\)$/),
     ]);
     // Una scelta nuova con la scadenza: torna temporaneo, come alla registrazione da AURA (D199).
-    aura.setChoice(auraId, {
+    aura.setChoice(registryId, {
       doctorFiscalCode: ownerCf,
       chosenOn: daysAgo(0),
       expiresOn: daysAgo(-90),
@@ -206,14 +213,14 @@ describe('AURA: revoca e anagrafica da confermare (D198)', () => {
       expect.stringMatching(/^Paziente di nuovo temporaneo: Scelta di .+, in scadenza il /),
     ]);
     // Come prima, per le prove che seguono: in carico, con una scelta senza scadenza.
-    aura.setChoice(auraId, {
+    aura.setChoice(registryId, {
       doctorFiscalCode: ownerCf,
       chosenOn: daysAgo(0),
       expiresOn: null,
       endedOn: null,
       endReason: null,
     });
-    expect((await post(`/api/pazienti/${s.richPatient}/aura`)).json()).toMatchObject({
+    expect((await post(`/api/pazienti/${s.richPatient}/anagrafe`)).json()).toMatchObject({
       esito: 'aggiornato',
     });
     await t.db.update(patient).set({ status: 'active' }).where(eq(patient.id, s.richPatient));
@@ -223,34 +230,34 @@ describe('AURA: revoca e anagrafica da confermare (D198)', () => {
     await t.db.update(patient).set({ status: 'temporary' }).where(eq(patient.id, s.richPatient));
     const before = (await statusChanges()).length;
     // La scelta della prova di prima cessa; resta una scelta temporanea scaduta tre giorni fa.
-    aura.setChoice(auraId, {
+    aura.setChoice(registryId, {
       doctorFiscalCode: ownerCf,
       chosenOn: daysAgo(0),
       expiresOn: null,
       endedOn: daysAgo(0),
       endReason: 'revoca',
     });
-    aura.setChoice(auraId, {
+    aura.setChoice(registryId, {
       doctorFiscalCode: ownerCf,
       chosenOn: daysAgo(100),
       expiresOn: daysAgo(3),
       endedOn: null,
       endReason: null,
     });
-    expect((await post(`/api/pazienti/${s.richPatient}/aura`)).json()).toMatchObject({
+    expect((await post(`/api/pazienti/${s.richPatient}/anagrafe`)).json()).toMatchObject({
       esito: 'aggiornato',
     });
     expect((await rich()).status).toBe('temporary');
     expect((await statusChanges()).slice(before)).toEqual([]);
     // Come prima, per le prove che seguono.
-    aura.setChoice(auraId, {
+    aura.setChoice(registryId, {
       doctorFiscalCode: ownerCf,
       chosenOn: daysAgo(0),
       expiresOn: null,
       endedOn: null,
       endReason: null,
     });
-    expect((await post(`/api/pazienti/${s.richPatient}/aura`)).json()).toMatchObject({
+    expect((await post(`/api/pazienti/${s.richPatient}/anagrafe`)).json()).toMatchObject({
       esito: 'aggiornato',
     });
     await t.db.update(patient).set({ status: 'active' }).where(eq(patient.id, s.richPatient));
@@ -259,7 +266,7 @@ describe('AURA: revoca e anagrafica da confermare (D198)', () => {
   it('anagrafica diversa in AURA: si vede come differenza e non entra da sola', async () => {
     const before = await rich();
     expect(before.residenceProvince).toBeTruthy();
-    aura.setRegistry(auraId, {
+    aura.setDemographics(registryId, {
       asl: 'ASL TO5',
       residenceTown: 'MONCALIERI',
       // Lo stesso indirizzo, scritto in un altro modo: non è una differenza.
@@ -269,26 +276,28 @@ describe('AURA: revoca e anagrafica da confermare (D198)', () => {
     });
     await until(async () => (await state()).differenze.length > 0);
     const diffs = (await state()).differenze;
-    expect(diffs.map((d) => [d.campo, d.inAura])).toEqual([
+    expect(diffs.map((d) => [d.campo, d.inAnagrafe])).toEqual([
       ['residenzaComune', 'MONCALIERI'],
       ['asl', 'ASL TO5'],
     ]);
     expect(await rich()).toMatchObject({ asl: before.asl, residenceTown: before.residenceTown });
     const [arrived] = await t.db
       .select()
-      .from(auraChange)
-      .where(and(eq(auraChange.patientId, s.richPatient), eq(auraChange.kind, 'anagrafica')));
+      .from(registryChange)
+      .where(
+        and(eq(registryChange.patientId, s.richPatient), eq(registryChange.kind, 'anagrafica')),
+      );
     expect(arrived!.description).toMatch(/da confermare: .*«MONCALIERI».*«ASL TO5»/);
   });
 
   it('usare il dato di AURA: con i controlli del pannello e il registro; un valore vecchio no', async () => {
-    const stale = await post(`/api/pazienti/${s.richPatient}/aura/differenze`, {
-      scelte: [{ campo: 'asl', inAura: 'ASL TO1', usa: true }],
+    const stale = await post(`/api/pazienti/${s.richPatient}/anagrafe/differenze`, {
+      scelte: [{ campo: 'asl', inAnagrafe: 'ASL TO1', usa: true }],
     });
     expect(stale.statusCode).toBe(409);
     const res = await post(
-      `/api/pazienti/${s.richPatient}/aura/differenze`,
-      { scelte: [{ campo: 'asl', inAura: 'ASL TO5', usa: true }] },
+      `/api/pazienti/${s.richPatient}/anagrafe/differenze`,
+      { scelte: [{ campo: 'asl', inAnagrafe: 'ASL TO5', usa: true }] },
       await login(s, 'segreteria'),
     );
     expect(res.statusCode, res.body).toBe(200);
@@ -309,15 +318,15 @@ describe('AURA: revoca e anagrafica da confermare (D198)', () => {
   });
 
   it('non usare un dato: non si ripropone, finché AURA non ne manda un altro', async () => {
-    const res = await post(`/api/pazienti/${s.richPatient}/aura/differenze`, {
-      scelte: [{ campo: 'residenzaComune', inAura: 'MONCALIERI', usa: false }],
+    const res = await post(`/api/pazienti/${s.richPatient}/anagrafe/differenze`, {
+      scelte: [{ campo: 'residenzaComune', inAnagrafe: 'MONCALIERI', usa: false }],
     });
     expect(res.json()).toMatchObject({ campi: [], nonUsati: ['residenzaComune'] });
     expect((await state()).differenze).toEqual([]);
     expect((await rich()).residenceTown).not.toBe('MONCALIERI');
-    aura.setRegistry(auraId, { residenceTown: 'TRUFFARELLO' });
+    aura.setDemographics(registryId, { residenceTown: 'TRUFFARELLO' });
     await until(async () => (await state()).differenze.length > 0);
-    expect((await state()).differenze.map((d) => [d.campo, d.inAura])).toEqual([
+    expect((await state()).differenze.map((d) => [d.campo, d.inAnagrafe])).toEqual([
       ['residenzaComune', 'TRUFFARELLO'],
     ]);
   });
@@ -325,8 +334,8 @@ describe('AURA: revoca e anagrafica da confermare (D198)', () => {
   it('solo chi scrive nell’archivio conferma le differenze', async () => {
     for (const who of ['collega', 'amministratore'] as const) {
       const res = await post(
-        `/api/pazienti/${s.richPatient}/aura/differenze`,
-        { scelte: [{ campo: 'residenzaComune', inAura: 'TRUFFARELLO', usa: true }] },
+        `/api/pazienti/${s.richPatient}/anagrafe/differenze`,
+        { scelte: [{ campo: 'residenzaComune', inAnagrafe: 'TRUFFARELLO', usa: true }] },
         await login(s, who),
       );
       expect(res.statusCode, who).toBe(403);
@@ -336,21 +345,21 @@ describe('AURA: revoca e anagrafica da confermare (D198)', () => {
 
   it('decesso: segnalato in Oggi, confermato dal pannello con i suoi controlli', async () => {
     const tomorrow = studioDate(new Date(s.clock.now().getTime() + 86_400_000));
-    aura.setRegistry(auraId, { deceasedOn: tomorrow });
+    aura.setDemographics(registryId, { deceasedOn: tomorrow });
     await until(async () => (await state()).differenze.some((d) => d.campo === 'decesso'));
-    const future = await post(`/api/pazienti/${s.richPatient}/aura/differenze`, {
-      scelte: [{ campo: 'decesso', inAura: tomorrow, usa: true }],
+    const future = await post(`/api/pazienti/${s.richPatient}/anagrafe/differenze`, {
+      scelte: [{ campo: 'decesso', inAnagrafe: tomorrow, usa: true }],
     });
     expect(future.statusCode).toBe(400);
     expect((await rich()).status).toBe('active');
 
     const died = daysAgo(2);
-    aura.setRegistry(auraId, { deceasedOn: died });
+    aura.setDemographics(registryId, { deceasedOn: died });
     await until(async () =>
-      (await state()).differenze.some((d) => d.campo === 'decesso' && d.inAura === died),
+      (await state()).differenze.some((d) => d.campo === 'decesso' && d.inAnagrafe === died),
     );
     const today = (
-      await s.app.inject({ method: 'GET', url: '/api/aura/variazioni', headers: { cookie } })
+      await s.app.inject({ method: 'GET', url: '/api/anagrafe/variazioni', headers: { cookie } })
     ).json<{ daConfermare: { paziente: { id: string }; decesso: string | null }[] }>();
     expect(today.daConfermare[0]).toMatchObject({
       paziente: { id: s.richPatient },
@@ -360,14 +369,14 @@ describe('AURA: revoca e anagrafica da confermare (D198)', () => {
     const other = (
       await s.app.inject({
         method: 'GET',
-        url: '/api/aura/variazioni',
+        url: '/api/anagrafe/variazioni',
         headers: { cookie: await login(s, 'collega') },
       })
     ).json<{ daConfermare: unknown[] }>();
     expect(other.daConfermare).toEqual([]);
 
-    const res = await post(`/api/pazienti/${s.richPatient}/aura/differenze`, {
-      scelte: [{ campo: 'decesso', inAura: died, usa: true }],
+    const res = await post(`/api/pazienti/${s.richPatient}/anagrafe/differenze`, {
+      scelte: [{ campo: 'decesso', inAnagrafe: died, usa: true }],
     });
     expect(res.statusCode, res.body).toBe(200);
     expect(await rich()).toMatchObject({ status: 'deceased', deceasedOn: died });
@@ -375,7 +384,7 @@ describe('AURA: revoca e anagrafica da confermare (D198)', () => {
   });
 
   it('un paziente deceduto non torna «in carico» né «revocato» per AURA', async () => {
-    aura.setChoice(auraId, {
+    aura.setChoice(registryId, {
       doctorFiscalCode: ownerCf,
       chosenOn: daysAgo(1),
       expiresOn: null,
@@ -383,9 +392,9 @@ describe('AURA: revoca e anagrafica da confermare (D198)', () => {
       endReason: 'decesso',
     });
     await until(async () =>
-      (await t.db.select().from(auraChange).where(eq(auraChange.patientId, s.richPatient))).some(
-        (c) => c.description.includes('(decesso)'),
-      ),
+      (
+        await t.db.select().from(registryChange).where(eq(registryChange.patientId, s.richPatient))
+      ).some((c) => c.description.includes('(decesso)')),
     );
     expect((await rich()).status).toBe('deceased');
   });
@@ -402,7 +411,7 @@ describe('AURA di notte: anche i revocati collegati, per tornare in carico (D198
   it('revocato da un giro, di nuovo in carico dal giro dopo', async () => {
     const t = await createTestDatabase();
     const aura = new SilentAura();
-    const s = await createScenario(t.db, {}, { aura: { gateway: aura } });
+    const s = await createScenario(t.db, {}, { registry: { gateway: aura, names: AURA_NAMES } });
     try {
       await t.db
         .update(patient)
@@ -414,7 +423,7 @@ describe('AURA di notte: anche i revocati collegati, per tornare in carico (D198
         .from(doctorProfile)
         .where(eq(doctorProfile.userId, s.users.titolare.id));
       const day = (n: number) => studioDate(new Date(s.clock.now().getTime() - n * 86_400_000));
-      const auraId = aura.register({
+      const registryId = aura.register({
         fiscalCode: p!.fiscalCode,
         lastName: p!.lastName,
         firstName: p!.firstName,
@@ -430,9 +439,10 @@ describe('AURA di notte: anche i revocati collegati, per tornare in carico (D198
           },
         ],
       });
-      const service = createAuraService({
+      const service = createRegistryService({
         db: t.db,
-        gateway: aura,
+        registries: registryChoice({ gateway: aura, names: AURA_NAMES }),
+        regions: registryRegions(),
         environment: 'prova',
         now: s.clock.now,
       });
@@ -440,7 +450,7 @@ describe('AURA di notte: anche i revocati collegati, per tornare in carico (D198
       const status = async () =>
         (await t.db.select().from(patient).where(eq(patient.id, s.richPatient)))[0]!.status;
       expect(await status()).toBe('revoked');
-      aura.setChoice(auraId, {
+      aura.setChoice(registryId, {
         doctorFiscalCode: doc!.cf!,
         chosenOn: day(1),
         expiresOn: null,
@@ -458,9 +468,9 @@ describe('AURA di notte: anche i revocati collegati, per tornare in carico (D198
 
 /** Un'anagrafe lenta a rispondere: i controlli insieme si sovrappongono davvero. */
 class SlowAura extends SilentAura {
-  override async getProfile(auraId: string) {
+  override async getProfile(registryId: string) {
     await new Promise((r) => setTimeout(r, 50));
-    return super.getProfile(auraId);
+    return super.getProfile(registryId);
   }
 }
 
@@ -468,7 +478,7 @@ describe('AURA: un controllo alla volta per paziente (D198)', () => {
   it('tre controlli insieme: la stessa esenzione entra una volta sola', async () => {
     const t = await createTestDatabase();
     const aura = new SlowAura();
-    const s = await createScenario(t.db, {}, { aura: { gateway: aura } });
+    const s = await createScenario(t.db, {}, { registry: { gateway: aura, names: AURA_NAMES } });
     try {
       await t.db
         .update(patient)
@@ -485,9 +495,10 @@ describe('AURA: un controllo alla volta per paziente (D198)', () => {
         ],
         choices: [],
       });
-      const service = createAuraService({
+      const service = createRegistryService({
         db: t.db,
-        gateway: aura,
+        registries: registryChoice({ gateway: aura, names: AURA_NAMES }),
+        regions: registryRegions(),
         environment: 'prova',
         now: s.clock.now,
       });
@@ -499,10 +510,10 @@ describe('AURA: un controllo alla volta per paziente (D198)', () => {
       const rows = await t.db
         .select()
         .from(exemption)
-        .where(and(eq(exemption.patientId, s.richPatient), eq(exemption.source, 'aura')));
+        .where(and(eq(exemption.patientId, s.richPatient), eq(exemption.source, 'registry')));
       expect(rows).toHaveLength(1);
       expect(
-        await t.db.select().from(auraChange).where(eq(auraChange.patientId, s.richPatient)),
+        await t.db.select().from(registryChange).where(eq(registryChange.patientId, s.richPatient)),
       ).toHaveLength(1);
     } finally {
       await s.app.close();

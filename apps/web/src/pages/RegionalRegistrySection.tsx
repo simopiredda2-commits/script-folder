@@ -4,14 +4,17 @@ import { ConfirmQuestion, ErrorMessage, Loading, Notice, ResultNotice } from '..
 import { Icon } from '../components/Icon';
 import { api, type ApiError } from '../lib/api';
 import { date, dateTime, maskedFiscalCode, plural } from '../lib/format';
+import { useRegionalRegistry } from '../lib/regional-registry';
+import { capitalized } from '../lib/regional-service';
+import type { RegistryWords } from '../lib/session';
 import { useApi } from '../lib/useApi';
 import { failure } from './NewPatientPage';
 
-/** Com'è andato l'ultimo controllo su AURA (D197). */
-export type AuraOutcome =
+/** Com'è andato l'ultimo controllo sull'anagrafe regionale (D197). */
+export type RegistryOutcome =
   'aggiornato' | 'non_trovato' | 'ambiguo' | 'non_raggiungibile' | 'rifiutato' | 'spento';
 
-export interface AuraChange {
+export interface RegistryChange {
   quando: string;
   tipo: 'esenzione' | 'scelta' | 'anagrafica' | 'stato' | 'archivio';
   variazione: 'nuova' | 'cambiata' | 'tolta';
@@ -19,44 +22,47 @@ export interface AuraChange {
   avvio?: 'notte' | 'notifica' | 'manuale' | 'ricetta';
 }
 
-interface AuraState {
+interface RegistryState {
   disponibile: boolean;
-  ambiente: 'simulator' | 'test' | 'production';
-  idAura: string | null;
+  /** Perché non si usa: la regione senza anagrafe, o il simulatore in produzione (D302). */
+  motivo?: string | null;
+  ambiente: 'simulator' | 'test' | 'production' | null;
+  idAnagrafe: string | null;
   controllatoIl: string | null;
-  esito: AuraOutcome | null;
+  esito: RegistryOutcome | null;
   messaggio: string | null;
   aggiornatoIl: string | null;
-  /** Anagrafica di AURA diversa dalla cartella, da confermare (D198). */
+  /** Anagrafica dell'anagrafe diversa dalla cartella, da confermare (D198). */
   differenze: Difference[];
-  variazioni: AuraChange[];
+  variazioni: RegistryChange[];
 }
 
 interface Difference {
   campo: string;
   etichetta: string;
   nellaCartella: string | null;
-  inAura: string;
+  inAnagrafe: string;
 }
 
 /** Ogni esito con un simbolo e una parola, non solo con il colore. */
-const OUTCOME: Record<AuraOutcome, { text: string; kind: 'fatto' | 'avviso' | 'errore' | 'info' }> =
-  {
-    aggiornato: { text: 'Allineato con AURA', kind: 'fatto' },
-    non_trovato: { text: 'Non trovato in AURA', kind: 'avviso' },
-    ambiguo: { text: 'Più assistiti in AURA con lo stesso codice fiscale', kind: 'avviso' },
-    non_raggiungibile: { text: 'AURA non raggiungibile', kind: 'avviso' },
-    rifiutato: { text: 'Risposta di AURA non accettata', kind: 'errore' },
-    spento: { text: 'AURA non collegata', kind: 'info' },
-  };
+const outcomeOf = (
+  w: RegistryWords,
+): Record<RegistryOutcome, { text: string; kind: 'fatto' | 'avviso' | 'errore' | 'info' }> => ({
+  aggiornato: { text: `Allineato ${w.con}`, kind: 'fatto' },
+  non_trovato: { text: `Non trovato ${w.in}`, kind: 'avviso' },
+  ambiguo: { text: `Più assistiti ${w.in} con lo stesso codice fiscale`, kind: 'avviso' },
+  non_raggiungibile: { text: `${capitalized(w.il)} non raggiungibile`, kind: 'avviso' },
+  rifiutato: { text: `Risposta ${w.di} non accettata`, kind: 'errore' },
+  spento: { text: `${capitalized(w.il)} non collegata`, kind: 'info' },
+});
 
-export const CHANGE_LABEL: Record<AuraChange['variazione'], string> = {
+export const CHANGE_LABEL: Record<RegistryChange['variazione'], string> = {
   nuova: 'Nuova',
   cambiata: 'Cambiata',
   tolta: 'Tolta',
 };
 
-const KIND_LABEL: Record<AuraChange['tipo'], string> = {
+const KIND_LABEL: Record<RegistryChange['tipo'], string> = {
   esenzione: 'Esenzione',
   scelta: 'Scelta del medico',
   anagrafica: 'Anagrafica',
@@ -72,22 +78,19 @@ const shown = (d: Difference, value: string | null) =>
       : 'Non risulta deceduto'
     : (value ?? '—');
 
-const TRIGGER_LABEL: Record<NonNullable<AuraChange['avvio']>, string> = {
+const triggerLabel = (w: RegistryWords): Record<NonNullable<RegistryChange['avvio']>, string> => ({
   notte: 'controllo di ogni notte',
-  notifica: 'notifica di AURA',
+  notifica: `notifica ${w.di}`,
   manuale: 'aggiornamento dal pannello',
   ricetta: 'prima di una ricetta',
-};
-
-const UNAVAILABLE =
-  'AURA non è ancora collegata al servizio vero: esenzioni e scelte si inseriscono a mano.';
+});
 
 /**
- * AURA, l'anagrafe regionale degli assistiti (D197): com'è andato l'ultimo controllo, il pulsante
- * «Aggiorna da AURA» per chi scrive nell'archivio, l'anagrafica di AURA da confermare (D198), le
- * ultime variazioni arrivate.
+ * L'anagrafe regionale degli assistiti della regione dello studio (D197, D302), con il suo nome:
+ * com'è andato l'ultimo controllo, il pulsante «Aggiorna» per chi scrive nell'archivio,
+ * l'anagrafica da confermare (D198), le ultime variazioni arrivate.
  */
-export function AuraSection({
+export function RegionalRegistrySection({
   patientId,
   canWrite,
   onUpdated,
@@ -97,7 +100,10 @@ export function AuraSection({
   /** Esenzioni o scelte cambiate: il pannello e la testata si ricaricano. */
   onUpdated: () => void;
 }) {
-  const st = useApi<AuraState>(`/api/pazienti/${patientId}/aura`);
+  const w = useRegionalRegistry();
+  const OUTCOME = outcomeOf(w);
+  const TRIGGER_LABEL = triggerLabel(w);
+  const st = useApi<RegistryState>(`/api/pazienti/${patientId}/anagrafe`);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [done, setDone] = useState<{
@@ -112,8 +118,8 @@ export function AuraSection({
     setError(null);
     setDone(null);
     try {
-      const r = await api<{ esito: AuraOutcome; messaggio: string | null; variazioni: number }>(
-        `/api/pazienti/${patientId}/aura`,
+      const r = await api<{ esito: RegistryOutcome; messaggio: string | null; variazioni: number }>(
+        `/api/pazienti/${patientId}/anagrafe`,
         { method: 'POST' },
       );
       const o = OUTCOME[r.esito];
@@ -122,8 +128,8 @@ export function AuraSection({
           ? {
               kind: 'fatto',
               text: r.variazioni
-                ? `Aggiornato da AURA: ${plural(r.variazioni, 'variazione', 'variazioni')}.`
-                : 'Aggiornato da AURA: nessuna variazione.',
+                ? `Aggiornato ${w.da}: ${plural(r.variazioni, 'variazione', 'variazioni')}.`
+                : `Aggiornato ${w.da}: nessuna variazione.`,
             }
           : { kind: o.kind, text: `${o.text}${r.messaggio ? `: ${r.messaggio}` : ''}.` },
       );
@@ -136,15 +142,15 @@ export function AuraSection({
     }
   }
 
-  /** Usa il dato di AURA, o tieni quello della cartella: una differenza alla volta. */
+  /** Usa il dato dell'anagrafe, o tieni quello della cartella: una differenza alla volta. */
   async function choose(d: Difference, usa: boolean) {
     setBusy(true);
     setError(null);
     setDone(null);
     try {
-      await api(`/api/pazienti/${patientId}/aura/differenze`, {
+      await api(`/api/pazienti/${patientId}/anagrafe/differenze`, {
         method: 'POST',
-        body: { scelte: [{ campo: d.campo, inAura: d.inAura, usa }] },
+        body: { scelte: [{ campo: d.campo, inAnagrafe: d.inAnagrafe, usa }] },
       });
       setDone({
         kind: 'fatto',
@@ -152,9 +158,9 @@ export function AuraSection({
           d.campo === 'decesso'
             ? usa
               ? 'Decesso confermato.'
-              : 'Decesso non confermato: non si ripropone finché AURA non manda un’altra data.'
+              : `Decesso non confermato: non si ripropone finché ${w.il} non manda un’altra data.`
             : usa
-              ? `${d.etichetta}: ora c’è il dato di AURA.`
+              ? `${d.etichetta}: ora c’è il dato ${w.di}.`
               : `${d.etichetta}: resta il dato della cartella.`,
       });
       st.reload();
@@ -170,25 +176,30 @@ export function AuraSection({
   // Un servizio di prima, senza le differenze, non deve far cadere il pannello.
   const diffs = s && Array.isArray(s.differenze) ? s.differenze : [];
   return (
-    <section className="riquadro" id="aura" aria-labelledby="titolo-aura">
-      <h2 id="titolo-aura">
-        <Icon name="ripeti" /> AURA, anagrafe regionale
+    <section className="riquadro" id="anagrafe" aria-labelledby="titolo-anagrafe">
+      <h2 id="titolo-anagrafe">
+        <Icon name="ripeti" />{' '}
+        {w.nome === 'anagrafe regionale' ? 'Anagrafe regionale' : `${w.nome}, anagrafe regionale`}
       </h2>
       <p className="aiuto">
-        Esenzioni e scelte del medico arrivano da AURA: a ogni variazione, ogni notte e prima di una
-        ricetta con esenzione. Quelle arrivate da AURA non si modificano qui; quelle inserite a mano
-        restano come sono. Se AURA dice che la scelta del medico è cessata, il paziente passa a
-        «revocato» da solo. L’anagrafica di AURA entra nella cartella solo se la confermi.
+        Esenzioni e scelte del medico arrivano {w.da}: a ogni variazione, ogni notte e prima di una
+        ricetta con esenzione. Quelle arrivate {w.da} non si modificano qui; quelle inserite a mano
+        restano come sono. Se {w.il} dice che la scelta del medico è cessata, il paziente passa a
+        «revocato» da solo. L’anagrafica {w.di} entra nella cartella solo se la confermi.
       </p>
-      {st.loading && !s && <Loading what="stato di AURA" />}
+      {st.loading && !s && <Loading what={`stato ${w.di}`} />}
       <ErrorMessage error={st.error} />
       {s && (
         <>
-          {!s.disponibile && <Notice kind="info">{UNAVAILABLE}</Notice>}
+          {/* Il motivo lo dice il servizio: la regione senza anagrafe, o il simulatore in produzione. */}
+          {!s.disponibile && (
+            <Notice kind="info">
+              {s.motivo ?? `${capitalized(w.il)} non è ancora collegata al servizio vero.`}
+            </Notice>
+          )}
           {s.disponibile && s.ambiente === 'simulator' && (
             <Notice kind="info">
-              Collegamento simulato: i dati arrivano dal simulatore di AURA, con assistiti
-              inventati.
+              Collegamento simulato: i dati arrivano dal simulatore {w.di}, con assistiti inventati.
             </Notice>
           )}
           <dl className="dati">
@@ -209,8 +220,8 @@ export function AuraSection({
                 <dd>{s.messaggio}</dd>
               </>
             )}
-            <dt>Identificativo AURA</dt>
-            <dd className="codice">{s.idAura ?? '—'}</dd>
+            <dt>Identificativo {w.di}</dt>
+            <dd className="codice">{s.idAnagrafe ?? '—'}</dd>
             <dt>Ultimo controllo</dt>
             <dd>{s.controllatoIl ? dateTime(s.controllatoIl) : '—'}</dd>
             <dt>Allineato l’ultima volta</dt>
@@ -224,22 +235,22 @@ export function AuraSection({
               onClick={() => void update()}
             >
               <Icon name="ripeti" />{' '}
-              <span>{busy ? 'Controllo in corso…' : 'Aggiorna da AURA'}</span>
+              <span>{busy ? 'Controllo in corso…' : `Aggiorna ${w.da}`}</span>
             </button>
           )}
           {diffs.length > 0 && (
             <>
-              <h3 id="titolo-differenze-aura">Anagrafica diversa in AURA, da confermare</h3>
+              <h3 id="titolo-differenze-anagrafe">Anagrafica diversa {w.in}, da confermare</h3>
               <p className="aiuto">
-                Un dato che non usi non si ripropone, finché AURA non ne manda un altro.
+                Un dato che non usi non si ripropone, finché {w.il} non ne manda un altro.
               </p>
               <div className="tabella-scorrevole">
-                <table className="tabella" aria-labelledby="titolo-differenze-aura">
+                <table className="tabella" aria-labelledby="titolo-differenze-anagrafe">
                   <thead>
                     <tr>
                       <th scope="col">Dato</th>
                       <th scope="col">Nella cartella</th>
-                      <th scope="col">In AURA</th>
+                      <th scope="col">{capitalized(w.in)}</th>
                       {canWrite && <th scope="col">Azioni</th>}
                     </tr>
                   </thead>
@@ -249,7 +260,7 @@ export function AuraSection({
                         <th scope="row">{d.etichetta}</th>
                         <td>{shown(d, d.nellaCartella)}</td>
                         <td>
-                          <strong>{shown(d, d.inAura)}</strong>
+                          <strong>{shown(d, d.inAnagrafe)}</strong>
                         </td>
                         {canWrite && (
                           <td>
@@ -262,7 +273,7 @@ export function AuraSection({
                                 aria-label={
                                   d.campo === 'decesso'
                                     ? undefined
-                                    : `Usa il dato di AURA: ${d.etichetta}`
+                                    : `Usa il dato ${w.di}: ${d.etichetta}`
                                 }
                                 onClick={() =>
                                   d.campo === 'decesso'
@@ -274,7 +285,7 @@ export function AuraSection({
                                 <span>
                                   {d.campo === 'decesso'
                                     ? 'Conferma il decesso'
-                                    : 'Usa il dato di AURA'}
+                                    : `Usa il dato ${w.di}`}
                                 </span>
                               </button>
                               <button
@@ -324,36 +335,37 @@ export function AuraSection({
               {pendingDeath.usa ? (
                 <>
                   Confermi il decesso del paziente
-                  {pendingDeath.d.inAura ? (
+                  {pendingDeath.d.inAnagrafe ? (
                     <>
                       {' '}
-                      il <strong>{date(pendingDeath.d.inAura)}</strong>
+                      il <strong>{date(pendingDeath.d.inAnagrafe)}</strong>
                     </>
                   ) : null}
-                  , come dice AURA? Le ricette per lui si bloccano, e la scelta non si cambia dopo.
+                  , come dice {w.il}? Le ricette per lui si bloccano, e la scelta non si cambia
+                  dopo.
                 </>
               ) : (
                 <>
-                  Confermi di non registrare il decesso che dice AURA? Non si ripropone finché AURA
-                  non manda un’altra data.
+                  Confermi di non registrare il decesso che dice {w.il}? Non si ripropone finché{' '}
+                  {w.il} non manda un’altra data.
                 </>
               )}
             </ConfirmQuestion>
           )}
           {done && <ResultNotice kind={done.kind}>{done.text}</ResultNotice>}
           <ErrorMessage error={error} />
-          <h3 id="titolo-variazioni-aura">Ultime variazioni da AURA</h3>
+          <h3 id="titolo-variazioni-anagrafe">Ultime variazioni {w.da}</h3>
           {s.variazioni.length === 0 ? (
-            <p className="tenue">Nessuna variazione arrivata da AURA.</p>
+            <p className="tenue">Nessuna variazione arrivata {w.da}.</p>
           ) : (
             <div className="tabella-scorrevole">
-              <table className="tabella" aria-labelledby="titolo-variazioni-aura">
+              <table className="tabella" aria-labelledby="titolo-variazioni-anagrafe">
                 <thead>
                   <tr>
                     <th scope="col">Quando</th>
                     <th scope="col">Che cosa</th>
                     <th scope="col">Variazione</th>
-                    <th scope="col">Che cosa dice AURA</th>
+                    <th scope="col">Che cosa dice {w.il}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -383,28 +395,30 @@ type Who = { id: string; cognome: string; nome: string };
 interface StudioChanges {
   disponibile: boolean;
   giorni: number;
-  variazioni: (AuraChange & { paziente: Who })[];
-  /** Anagrafiche di AURA da confermare, il decesso per primo (D198). */
+  variazioni: (RegistryChange & { paziente: Who })[];
+  /** Anagrafiche dell'anagrafe da confermare, il decesso per primo (D198). */
   daConfermare?: { paziente: Who; campi: string[]; decesso: string | null }[];
 }
 
-const toPanel = (p: Who) => `/pazienti/${p.id}/amministrazione#aura`;
+const toPanel = (p: Who) => `/pazienti/${p.id}/amministrazione#anagrafe`;
 
 /**
  * «nuova» o «cambiata» per esenzione, scelta e anagrafica, che aprono la descrizione; la voce tolta
- * lo dice già («non c'è più in AURA»), e stato e archivio sono frasi intere.
+ * lo dice già («non c'è più» nell'anagrafe), e stato e archivio sono frasi intere.
  */
-const changeWord = (v: AuraChange) =>
+const changeWord = (v: RegistryChange) =>
   ['esenzione', 'scelta', 'anagrafica'].includes(v.tipo) && v.variazione !== 'tolta'
     ? CHANGE_LABEL[v.variazione].toLowerCase()
     : null;
 
 /**
- * Pagina Oggi: le anagrafiche di AURA da confermare (il decesso in evidenza) e le variazioni
- * arrivate negli ultimi giorni, dei pazienti che l'utente vede. Senza nulla da mostrare non c'è.
+ * Pagina Oggi: le anagrafiche dell'anagrafe regionale da confermare (il decesso in evidenza) e le
+ * variazioni arrivate negli ultimi giorni, dei pazienti che l'utente vede. Senza nulla da mostrare
+ * non c'è.
  */
-export function AuraChangesToday() {
-  const r = useApi<StudioChanges>('/api/aura/variazioni?giorni=7');
+export function RegistryChangesToday() {
+  const w = useRegionalRegistry();
+  const r = useApi<StudioChanges>('/api/anagrafe/variazioni?giorni=7');
   // Una risposta inattesa non deve far cadere la pagina Oggi.
   const list = Array.isArray(r.data?.variazioni) ? r.data.variazioni : [];
   const pending = Array.isArray(r.data?.daConfermare) ? r.data.daConfermare : [];
@@ -420,9 +434,9 @@ export function AuraChangesToday() {
     (v) => !(v.tipo === 'scelta' && moves.has(`${v.paziente.id}|${v.quando}`)),
   );
   return (
-    <section aria-labelledby="titolo-aura-oggi" className="riquadro">
-      <h2 id="titolo-aura-oggi">
-        <Icon name="ripeti" /> Variazioni da AURA
+    <section aria-labelledby="titolo-anagrafe-oggi" className="riquadro">
+      <h2 id="titolo-anagrafe-oggi">
+        <Icon name="ripeti" /> Variazioni {w.da}
       </h2>
       {pending.length > 0 && (
         <>
@@ -430,7 +444,7 @@ export function AuraChangesToday() {
           {deaths.map((p) => (
             <Notice key={`decesso-${p.paziente.id}`} kind="avviso">
               <p>
-                AURA segnala il decesso di{' '}
+                {capitalized(w.il)} segnala il decesso di{' '}
                 <Link to={toPanel(p.paziente)}>
                   {p.paziente.nome} {p.paziente.cognome}
                 </Link>{' '}
@@ -445,7 +459,7 @@ export function AuraChangesToday() {
                   <Link to={toPanel(p.paziente)}>
                     {p.paziente.nome} {p.paziente.cognome}
                   </Link>
-                  : anagrafica diversa in AURA ({p.campi.join(', ')})
+                  : anagrafica diversa {w.in} ({p.campi.join(', ')})
                 </li>
               ))}
             </ul>
@@ -481,7 +495,7 @@ export function AuraChangesToday() {
   );
 }
 
-/** Un nuovo assistito segnalato da AURA (D199). */
+/** Un nuovo assistito segnalato dall'anagrafe regionale (D199). */
 export interface NewPatient {
   id: string;
   cognome: string;
@@ -495,12 +509,14 @@ export interface NewPatient {
 }
 
 /**
- * Nuovi assistiti in AURA (D199), nella pagina Oggi: chi ha scelto un medico dello studio e non è
- * ancora nel suo archivio. Medico o segreteria lo registrano con un clic dai dati di AURA, o
- * scelgono di non registrarlo. Lo vede solo chi può registrare pazienti in quell'archivio.
+ * Nuovi assistiti nell'anagrafe regionale (D199), nella pagina Oggi: chi ha scelto un medico dello
+ * studio e non è ancora nel suo archivio. Medico o segreteria lo registrano con un clic dai dati
+ * dell'anagrafe, o scelgono di non registrarlo. Lo vede solo chi può registrare pazienti in
+ * quell'archivio.
  */
-export function AuraNewPatientsToday() {
-  const r = useApi<{ disponibile: boolean; nuovi: NewPatient[] }>('/api/aura/nuovi');
+export function RegistryNewPatientsToday() {
+  const w = useRegionalRegistry();
+  const r = useApi<{ disponibile: boolean; nuovi: NewPatient[] }>('/api/anagrafe/nuovi');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ patientId?: string; text: string } | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
@@ -516,14 +532,14 @@ export function AuraNewPatientsToday() {
     const name = `${n.nome} ${n.cognome}`;
     try {
       if (register) {
-        const res = await api<{ id: string }>(`/api/aura/nuovi/${n.id}/registra`, {
+        const res = await api<{ id: string }>(`/api/anagrafe/nuovi/${n.id}/registra`, {
           method: 'POST',
         });
-        setDone({ patientId: res.id, text: `${name}: registrato con i dati di AURA.` });
+        setDone({ patientId: res.id, text: `${name}: registrato con i dati ${w.di}.` });
       } else {
-        await api(`/api/aura/nuovi/${n.id}/non-registrare`, { method: 'POST' });
+        await api(`/api/anagrafe/nuovi/${n.id}/non-registrare`, { method: 'POST' });
         setDone({
-          text: `${name}: non registrato. Non si ripropone finché AURA non manda una scelta nuova.`,
+          text: `${name}: non registrato. Non si ripropone finché ${w.il} non manda una scelta nuova.`,
         });
       }
     } catch (e) {
@@ -535,13 +551,13 @@ export function AuraNewPatientsToday() {
   }
 
   return (
-    <section aria-labelledby="titolo-nuovi-aura" className="riquadro">
-      <h2 id="titolo-nuovi-aura">
-        <Icon name="aggiungi" /> Nuovi assistiti in AURA
+    <section aria-labelledby="titolo-nuovi-anagrafe" className="riquadro">
+      <h2 id="titolo-nuovi-anagrafe">
+        <Icon name="aggiungi" /> Nuovi assistiti {w.in}
       </h2>
       <p className="tenue">
         Hanno scelto un medico dello studio e non sono ancora nel suo archivio. «Registra» li porta
-        nell’archivio con i dati di AURA; esenzioni e scelta arrivano subito dopo.
+        nell’archivio con i dati {w.di}; esenzioni e scelta arrivano subito dopo.
       </p>
       {list.length > 0 && (
         <div className="tabella-scorrevole">
@@ -643,13 +659,14 @@ export interface IncomingDoctorChange {
 
 /**
  * Cambi di medico dentro lo studio (D200), nella pagina Oggi. Il titolare dell'archivio dove il
- * paziente sta decide con un clic: «Sposta» nell'archivio del medico scelto in AURA, o «Non
- * spostare». Il medico scelto sa chi l'ha scelto e chi decide; la cartella non è nel suo archivio,
- * quindi niente collegamento.
+ * paziente sta decide con un clic: «Sposta» nell'archivio del medico scelto nell'anagrafe
+ * regionale, o «Non spostare». Il medico scelto sa chi l'ha scelto e chi decide; la cartella non è
+ * nel suo archivio, quindi niente collegamento.
  */
-export function AuraDoctorChangesToday() {
+export function RegistryDoctorChangesToday() {
+  const w = useRegionalRegistry();
   const r = useApi<{ daDecidere: DoctorChange[]; inArrivo: IncomingDoctorChange[] }>(
-    '/api/aura/cambi-medico',
+    '/api/anagrafe/cambi-medico',
   );
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
@@ -666,16 +683,16 @@ export function AuraDoctorChangesToday() {
     setError(null);
     setDone(null);
     const name = `${c.paziente.nome} ${c.paziente.cognome}`;
-    // Il cambio come si vede qui: se AURA nel frattempo cambia la scelta, il servizio lo dice.
+    // Il cambio come si vede qui: se l'anagrafe nel frattempo cambia la scelta, il servizio lo dice.
     const body = { medico: c.medicoId, sceltaDal: c.sceltaDal };
     try {
       if (move) {
-        await api(`/api/aura/cambi-medico/${c.id}/sposta`, { method: 'POST', body });
+        await api(`/api/anagrafe/cambi-medico/${c.id}/sposta`, { method: 'POST', body });
         setDone(`${name}: spostato nell’archivio di ${c.medico}.`);
       } else {
-        await api(`/api/aura/cambi-medico/${c.id}/non-spostare`, { method: 'POST', body });
+        await api(`/api/anagrafe/cambi-medico/${c.id}/non-spostare`, { method: 'POST', body });
         setDone(
-          `${name}: resta nel tuo archivio. Non si ripropone finché AURA non manda una scelta nuova.`,
+          `${name}: resta nel tuo archivio. Non si ripropone finché ${w.il} non manda una scelta nuova.`,
         );
       }
     } catch (e) {
@@ -695,7 +712,7 @@ export function AuraDoctorChangesToday() {
         <>
           <h3>Da decidere</h3>
           <p className="tenue">
-            Hanno scelto in AURA un altro medico dello studio. Lo spostamento nel suo archivio lo
+            Hanno scelto {w.in} un altro medico dello studio. Lo spostamento nel suo archivio lo
             decidi tu: la cartella passa intera, con lo storico.
           </p>
           <div className="tabella-scorrevole">
@@ -704,7 +721,7 @@ export function AuraDoctorChangesToday() {
               <thead>
                 <tr>
                   <th scope="col">Paziente</th>
-                  <th scope="col">Scelta in AURA</th>
+                  <th scope="col">Scelta {w.in}</th>
                   <th scope="col">Azioni</th>
                 </tr>
               </thead>
@@ -754,7 +771,7 @@ export function AuraDoctorChangesToday() {
           <ul className="elenco-semplice">
             {incoming.map((c) => (
               <li key={c.id}>
-                {c.paziente.nome} {c.paziente.cognome} ti ha scelto in AURA dal {date(c.sceltaDal)}:
+                {c.paziente.nome} {c.paziente.cognome} ti ha scelto {w.in} dal {date(c.sceltaDal)}:
                 è ancora nell’archivio di {c.daMedico}, che decide lo spostamento.
               </li>
             ))}
@@ -788,7 +805,7 @@ export function AuraDoctorChangesToday() {
               <strong>
                 {pending.c.paziente.nome} {pending.c.paziente.cognome}
               </strong>{' '}
-              resta nel tuo archivio? Non si ripropone finché AURA non manda una scelta nuova.
+              resta nel tuo archivio? Non si ripropone finché {w.il} non manda una scelta nuova.
             </>
           )}
         </ConfirmQuestion>

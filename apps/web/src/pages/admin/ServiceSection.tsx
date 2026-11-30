@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { ErrorMessage, Loading, Notice } from '../../components/common';
 import { Icon } from '../../components/Icon';
 import { dateTime } from '../../lib/format';
+import { useRegionalRegistry } from '../../lib/regional-registry';
 import { useApi } from '../../lib/useApi';
 
 interface ServiceStatus {
@@ -22,9 +23,16 @@ interface ServiceStatus {
     dimenticaDopoOre: number;
   };
   bancheDati: { configurato: boolean; ora: string | null; prossimoGiro: string | null };
-  /** AURA (D197): i numeri dell'ultimo giro sono solo quelli dei pazienti di questo studio. */
-  aura: {
+  /**
+   * L'anagrafe regionale della regione dello studio (D197, D302): i numeri dell'ultimo giro sono
+   * solo quelli dei pazienti di questo studio.
+   */
+  anagrafe: {
+    /** Il nome dell'anagrafe della regione; null se la regione non ce l'ha. */
+    nome: string | null;
     disponibile: boolean;
+    /** Perché non si usa: la regione senza anagrafe, o il simulatore in produzione. */
+    motivo: string | null;
     prossimoGiro: string | null;
     ultimoGiro: {
       iniziato: string;
@@ -47,6 +55,7 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * cose le decide chi gestisce il server: qui l'amministratore dello studio le vede.
  */
 export function ServiceSection() {
+  const registry = useRegionalRegistry();
   const status = useApi<ServiceStatus>('/api/studio/servizio');
   if (status.loading && !status.data) return <Loading what="stato del servizio" />;
   if (!status.data) return <ErrorMessage error={status.error} />;
@@ -148,45 +157,47 @@ export function ServiceSection() {
         <Link to="/strumenti?sezione=banche-dati">Versioni in uso e ultimi giri</Link>
       </p>
 
-      {s.aura && (
+      {s.anagrafe && (
         <>
-          <h3>AURA, anagrafe regionale</h3>
-          {!s.aura.disponibile ? (
+          <h3>
+            {s.anagrafe.nome ? `${s.anagrafe.nome}, anagrafe regionale` : 'Anagrafe regionale'}
+          </h3>
+          {!s.anagrafe.disponibile ? (
             <Notice kind="info">
-              AURA non è ancora collegata al servizio vero: esenzioni e scelte si inseriscono a
-              mano.
+              {s.anagrafe.motivo ??
+                'L’anagrafe regionale non è ancora collegata: esenzioni e scelte si inseriscono a mano.'}
             </Notice>
           ) : (
             <p>
-              Esenzioni e scelte del medico si allineano a ogni variazione di AURA e prima di una
-              ricetta con esenzione.{' '}
-              {s.aura.prossimoGiro ? (
-                <>Controllo di tutti i pazienti: prossimo {dateTime(s.aura.prossimoGiro)}.</>
+              Esenzioni e scelte del medico si allineano a ogni variazione {registry.di} e prima di
+              una ricetta con esenzione.{' '}
+              {s.anagrafe.prossimoGiro ? (
+                <>Controllo di tutti i pazienti: prossimo {dateTime(s.anagrafe.prossimoGiro)}.</>
               ) : (
                 <>Il controllo di ogni notte non è attivo in questa installazione.</>
               )}
             </p>
           )}
-          {s.aura.ultimoGiro && (
+          {s.anagrafe.ultimoGiro && (
             <dl className="dati-fissi">
               <div>
                 <dt>Ultimo controllo di tutti i pazienti</dt>
                 <dd>
-                  {dateTime(s.aura.ultimoGiro.iniziato)}
-                  {s.aura.ultimoGiro.finito ? '' : ', ancora in corso'}
+                  {dateTime(s.anagrafe.ultimoGiro.iniziato)}
+                  {s.anagrafe.ultimoGiro.finito ? '' : ', ancora in corso'}
                 </dd>
               </div>
               <div>
                 <dt>Pazienti dello studio controllati</dt>
                 <dd>
-                  {s.aura.ultimoGiro.pazienti}, di cui {s.aura.ultimoGiro.conVariazioni} con
-                  variazioni e {s.aura.ultimoGiro.nonRiusciti} non riusciti
+                  {s.anagrafe.ultimoGiro.pazienti}, di cui {s.anagrafe.ultimoGiro.conVariazioni} con
+                  variazioni e {s.anagrafe.ultimoGiro.nonRiusciti} non riusciti
                 </dd>
               </div>
-              {s.aura.ultimoGiro.messaggio && (
+              {s.anagrafe.ultimoGiro.messaggio && (
                 <div>
                   <dt>Nota</dt>
-                  <dd>{s.aura.ultimoGiro.messaggio}</dd>
+                  <dd>{s.anagrafe.ultimoGiro.messaggio}</dd>
                 </div>
               )}
             </dl>

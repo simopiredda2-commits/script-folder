@@ -19,7 +19,8 @@ import { join, resolve } from 'node:path';
 import { sql } from 'drizzle-orm';
 import { buildFiscalCode } from '@mmg/domain';
 import { generatePatients } from '@mmg/fixtures';
-import { EMPTY_AURA_REGISTRY, SimulatedAura } from '@mmg/integrations';
+import { EMPTY_DEMOGRAPHICS } from '@mmg/integrations';
+import { AURA_NAMES, SimulatedAura } from '@mmg/regions/piemonte';
 import { chromium, type Browser, type Page } from 'playwright';
 import { buildApp } from '../../src/app';
 import { loadConfig } from '../../src/config';
@@ -55,7 +56,7 @@ const app = buildApp({
   db,
   config: { ...config, cookieSecure: false },
   referenceUpdates,
-  aura: { gateway: aura },
+  registry: { gateway: aura, names: AURA_NAMES },
   // SCHERMATE_REGISTRO=1: il servizio scrive le sue richieste e i suoi errori.
   logger: process.env.SCHERMATE_REGISTRO === '1',
 });
@@ -816,7 +817,7 @@ try {
     exemptions: [{ code: '013', prescriptionCode: null, validFrom: '2026-01-01', validTo: null }],
     choices: [],
   });
-  await page.goto(`${base}/pazienti/${diabetic.id}/amministrazione#aura`);
+  await page.goto(`${base}/pazienti/${diabetic.id}/amministrazione#anagrafe`);
   const auraSection = page.getByRole('region', { name: 'AURA, anagrafe regionale' });
   await auraSection.getByRole('button', { name: 'Aggiorna da AURA' }).click();
   await auraSection.getByText('Aggiornato da AURA: 1 variazione.').waitFor();
@@ -824,7 +825,7 @@ try {
   await shot(page, '60-aura-nei-dati-amministrativi');
 
   // D198: AURA manda un'anagrafica diversa (dati inventati): differenze da confermare.
-  aura.setRegistry(diabeticAura, {
+  aura.setDemographics(diabeticAura, {
     residenceStreet: 'Via dei Dati Inventati',
     residenceNumber: '12',
     asl: 'ASL dimostrativa nuova',
@@ -838,7 +839,7 @@ try {
     ).rows[0]?.ok === true;
   for (let i = 0; i < 100 && !(await arrived()); i++) await new Promise((r) => setTimeout(r, 50));
   console.log(`  notifica di AURA ${(await arrived()) ? 'arrivata' : 'non arrivata'}`);
-  await page.goto(`${base}/pazienti/${diabetic.id}/amministrazione#aura`);
+  await page.goto(`${base}/pazienti/${diabetic.id}/amministrazione#anagrafe`);
   await auraSection.getByRole('button', { name: 'Aggiorna da AURA' }).click();
   await auraSection.getByText(/^Aggiornato da AURA/).waitFor();
   const pending = auraSection.getByRole('heading', {
@@ -865,12 +866,12 @@ try {
     birthDate: other.bd,
     exemptions: [],
     choices: [],
-    registry: {
-      ...EMPTY_AURA_REGISTRY,
+    demographics: {
+      ...EMPTY_DEMOGRAPHICS,
       deceasedOn: studioDate(new Date(Date.now() - 2 * 86_400_000)),
     },
   });
-  await page.goto(`${base}/pazienti/${other.id}/amministrazione#aura`);
+  await page.goto(`${base}/pazienti/${other.id}/amministrazione#anagrafe`);
   await auraSection.getByRole('button', { name: 'Aggiorna da AURA' }).click();
   await auraSection.getByText('Aggiornato da AURA: 1 variazione.').waitFor();
   await page.goto(base);
@@ -901,8 +902,8 @@ try {
       birthDate: n.birthDate,
       exemptions: [],
       choices: [],
-      registry: {
-        ...EMPTY_AURA_REGISTRY,
+      demographics: {
+        ...EMPTY_DEMOGRAPHICS,
         residenceTown: 'COMUNE DIMOSTRATIVO',
         asl: 'ASL DIMOSTRATIVA',
       },
@@ -954,7 +955,7 @@ try {
   await shot(page, '64-nuovo-paziente-temporaneo');
 
   // D199: confermato il decesso segnalato da AURA, la ricetta non si fa (R19).
-  await page.goto(`${base}/pazienti/${other.id}/amministrazione#aura`);
+  await page.goto(`${base}/pazienti/${other.id}/amministrazione#anagrafe`);
   await auraSection.getByRole('button', { name: 'Conferma il decesso' }).click();
   await auraSection.getByRole('button', { name: 'Sì, conferma il decesso' }).click();
   await auraSection
@@ -1016,7 +1017,7 @@ try {
       { doctorFiscalCode: colleagueCf, chosenOn, expiresOn: null, endedOn: null, endReason: null },
     ],
   });
-  await page.goto(`${base}/pazienti/${moving.id}/amministrazione#aura`);
+  await page.goto(`${base}/pazienti/${moving.id}/amministrazione#anagrafe`);
   await auraSection.getByRole('button', { name: 'Aggiorna da AURA' }).click();
   await auraSection.getByText(/^Aggiornato da AURA/).waitFor();
   await page.goto(base);

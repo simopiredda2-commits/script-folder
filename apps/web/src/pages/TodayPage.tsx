@@ -6,7 +6,11 @@ import { credentialAlerts, CREDENTIALS_PATH, type CredentialsStatus } from '../l
 import { age, APPOINTMENT_KIND, date, longDate, plural, time } from '../lib/format';
 import { useSession } from '../lib/session';
 import { useApi } from '../lib/useApi';
-import { AuraChangesToday, AuraDoctorChangesToday, AuraNewPatientsToday } from './AuraSection';
+import {
+  RegistryChangesToday,
+  RegistryDoctorChangesToday,
+  RegistryNewPatientsToday,
+} from './RegionalRegistrySection';
 
 interface Today {
   data: string;
@@ -234,9 +238,9 @@ export function TodayPage() {
           )}
         </section>
       </div>
-      <AuraNewPatientsToday />
-      <AuraDoctorChangesToday />
-      <AuraChangesToday />
+      <RegistryNewPatientsToday />
+      <RegistryDoctorChangesToday />
+      <RegistryChangesToday />
     </>
   );
 }

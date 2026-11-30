@@ -29,6 +29,20 @@ export interface Me {
   minutiInattivita?: number | null;
   /** Il servizio delle ricette SSN della regione dello studio, con le sue parole (D300). */
   servizioRicette?: RegionalServiceWords | null;
+  /** L'anagrafe regionale degli assistiti della regione dello studio, con le sue parole (D302). */
+  anagrafeRegionale?: RegistryWords | null;
+}
+
+/** L'anagrafe regionale degli assistiti: nome, articolo e preposizioni (D302). */
+export interface RegistryWords {
+  nome: string;
+  /** Con l'articolo, se lo vuole. */
+  il: string;
+  in: string;
+  da: string;
+  con: string;
+  di: string;
+  su: string;
 }
 
 /** Il servizio delle ricette SSN della regione dello studio: nome, articolo e preposizioni. */
@@ -146,4 +160,12 @@ export function useSession(): Session {
   const s = useContext(SessionContext);
   if (!s) throw new Error('useSession fuori da SessionProvider');
   return s;
+}
+
+/**
+ * La sessione se c'è, null fuori da SessionProvider: per le parti che, senza utente, usano parole
+ * generiche (D302).
+ */
+export function useOptionalSession(): Session | null {
+  return useContext(SessionContext);
 }

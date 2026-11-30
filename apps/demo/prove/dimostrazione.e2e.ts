@@ -308,7 +308,7 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
   async function pendingChanges() {
     return f.evaluate(async () => {
       type Change = { paziente: { nome: string; cognome: string } };
-      const r = (await (await fetch('/api/aura/cambi-medico')).json()) as {
+      const r = (await (await fetch('/api/anagrafe/cambi-medico')).json()) as {
         daDecidere: Change[];
         inArrivo: Change[];
       };
@@ -540,8 +540,8 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await news.getByText(`${newPatient}: registrato con i dati di AURA.`).waitFor();
 
     // L'anagrafica diversa: l'ASL di AURA si usa con un clic, dai dati amministrativi.
-    // Una sezione alla volta (D244): «#aura» apre quella di AURA.
-    await go(`/pazienti/${await patientId(registry)}/amministrazione#aura`);
+    // Una sezione alla volta (D244): «#anagrafe» apre quella dell'anagrafe regionale, AURA.
+    await go(`/pazienti/${await patientId(registry)}/amministrazione#anagrafe`);
     const section = f.getByRole('region', { name: 'AURA, anagrafe regionale' });
     await section
       .getByRole('heading', { name: 'Anagrafica diversa in AURA, da confermare' })
