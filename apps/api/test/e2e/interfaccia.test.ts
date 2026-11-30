@@ -281,6 +281,20 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
   }
 
   /**
+   * Misura finché la misura è come deve essere, al più per 5 secondi, e restituisce l'ultima: se
+   * non ci arriva, le attese dopo cadono con il loro messaggio. Dopo un cambio di misura la testata
+   * passa a due righe con un giro dell'interfaccia dopo il ResizeObserver; con WebKit, sotto
+   * carico, una volta è arrivato dopo i due fotogrammi che la prova aspettava (D304).
+   */
+  async function measureUntil<T>(measure: () => Promise<T>, ok: (m: T) => boolean): Promise<T> {
+    const until = Date.now() + 5_000;
+    for (;;) {
+      const m = await measure();
+      if (ok(m) || Date.now() > until) return m;
+    }
+  }
+
+  /**
    * La cartella in una schermata (D244): sul computer e sul tablet in orizzontale la pagina non
    * scorre; restano in vista il nome del paziente nella fascia, il menu della cartella con la voce
    * aperta evidenziata e il titolo della pagina; scorre, se serve, solo il contenuto.
@@ -291,23 +305,35 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       { width: 1024, height: 768 },
     ]) {
       await p.setViewportSize(v);
-      const m = await p.evaluate(() => {
-        const inView = (selector: string) => {
-          const r = document.querySelector(selector)?.getBoundingClientRect();
-          return !!r && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight;
-        };
-        const menu = 'nav[aria-label="Sezioni della cartella"]';
-        return {
-          height: document.scrollingElement!.scrollHeight,
-          view: innerHeight,
-          name: inView('.cartella-fascia .testata-nome'),
-          menu: inView(menu),
-          title: inView('.cartella-contenuto h1'),
-          open: [...document.querySelectorAll(`${menu} [aria-current="page"]`)].map((e) =>
-            e.textContent?.trim(),
-          ),
-        };
-      });
+      const measure = () =>
+        p.evaluate(async () => {
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          const inView = (selector: string) => {
+            const r = document.querySelector(selector)?.getBoundingClientRect();
+            return !!r && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight;
+          };
+          const menu = 'nav[aria-label="Sezioni della cartella"]';
+          return {
+            height: document.scrollingElement!.scrollHeight,
+            view: innerHeight,
+            name: inView('.cartella-fascia .testata-nome'),
+            menu: inView(menu),
+            title: inView('.cartella-contenuto h1'),
+            open: [...document.querySelectorAll(`${menu} [aria-current="page"]`)].map((e) =>
+              e.textContent?.trim(),
+            ),
+          };
+        });
+      const m = await measureUntil(
+        measure,
+        (x) =>
+          x.height <= x.view &&
+          x.name &&
+          x.menu &&
+          x.title &&
+          x.open.length === 1 &&
+          x.open[0] === open,
+      );
       const at = `${where} a ${v.width}×${v.height}`;
       expect(m.height, `${at}: la pagina scorre`).toBeLessThanOrEqual(m.view);
       expect(m.name, `${at}: il nome del paziente fuori vista`).toBe(true);
@@ -325,7 +351,8 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
   async function expectHeaderRows(p: Page) {
     const rows = async () =>
       p.evaluate(async () => {
-        // La cornice misura dopo il cambio di misura (ResizeObserver): due fotogrammi.
+        // La cornice misura dopo il cambio di misura (ResizeObserver): due fotogrammi, poi si
+        // rimisura finché serve (measureUntil).
         await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
         const box = (selector: string) =>
           document.querySelector(`.app-header ${selector}`)!.getBoundingClientRect();
@@ -340,12 +367,12 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
         };
       });
     await p.setViewportSize({ width: 1280, height: 800 });
-    const wide = await rows();
+    const wide = await measureUntil(rows, (r) => r.userBeside && r.menuBeside && r.rightEdge < 40);
     expect(wide.userBeside, 'a 1280 px il nome sta sulla riga del marchio').toBe(true);
     expect(wide.menuBeside, 'a 1280 px il menu sta sulla riga del marchio').toBe(true);
     expect(wide.rightEdge, 'a 1280 px il nome sta a destra').toBeLessThan(40);
     await p.setViewportSize({ width: 1024, height: 768 });
-    const narrow = await rows();
+    const narrow = await measureUntil(rows, (r) => r.userBeside && r.menuBelow && r.rightEdge < 40);
     expect(narrow.userBeside, 'a 1024 px il nome sta sulla riga del marchio').toBe(true);
     expect(narrow.menuBelow, 'a 1024 px il menu va sotto').toBe(true);
     expect(narrow.rightEdge, 'a 1024 px il nome sta a destra').toBeLessThan(40);
