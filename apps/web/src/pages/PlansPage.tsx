@@ -368,7 +368,7 @@ function PlanEditor({
             onChange={(e) => setF((x) => ({ ...x, cartaceo: e.target.checked }))}
           />
           <label htmlFor="piano-cartaceo">
-            Piano cartaceo (in Piemonte, per esempio la Nota 85)
+            Piano cartaceo (dove non c’è ancora quello elettronico, per esempio la Nota 85)
           </label>
         </div>
         <div className="casella">

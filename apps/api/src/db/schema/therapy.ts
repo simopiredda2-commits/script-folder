@@ -27,7 +27,7 @@ export const therapeuticPlan = pgTable('therapeutic_plan', {
   specialist: text(),
   packsAuthorized: integer(),
   posologyText: text(),
-  /** In Piemonte alcuni piani sono ancora cartacei (es. Nota 85). */
+  /** Piano su carta, dove la regione non ha ancora quello elettronico (es. Nota 85). */
   paperOnly: boolean().notNull().default(false),
   /** Come la terapia riservata: visibile solo al medico (tappa 9). */
   reserved: boolean().notNull().default(false),

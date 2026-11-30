@@ -17,7 +17,7 @@ import { studioDate } from '../prescriptions/rules-check';
 /**
  * Riepiloghi dell'archivio per periodo (requisiti, «La giornata di lavoro»: «Riepiloghi. Visite,
  * prescrizioni, vaccinazioni, PPIP e fatture per periodo, con esportazione»; D201). PPIP e fatture
- * non ci sono ancora: servono le regole del Piemonte e la fattura (fase 2).
+ * non ci sono ancora: servono le regole della regione e la fattura (fase 2).
  *
  * - Visite e contatti: le note del diario, per tipo di contatto, dei pazienti dell'archivio.
  * - Ricette: inviate, cartacee e annullate nel periodo, fatte nell'archivio.

@@ -594,7 +594,7 @@ export function createAftService({ db, now }: { db: Database; now: () => Date })
 
   /**
    * Attività svolta da un collega dell'AFT per un paziente di un altro medico, nel registro di
-   * AFT e nella cronologia della cartella del medico curante (DGR Piemonte 31-8647/2024, art. 22).
+   * AFT e nella cronologia della cartella del medico curante (D161; la fonte in docs/aft.md).
    * Valgono le stesse condizioni della consultazione.
    */
   async function recordActivity(actor: Actor, body: z.infer<typeof activityBody>) {

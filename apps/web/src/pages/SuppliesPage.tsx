@@ -18,6 +18,15 @@ interface Category {
   allegato?: string | null;
 }
 
+/**
+ * La regola della regione dello studio per le medicazioni avanzate (D303): la prima prescrizione è
+ * dello specialista, poi il medico di famiglia prescrive per al massimo questi mesi. Null se la
+ * regione non la dà.
+ */
+interface AdvancedDressingRule {
+  mesiMassimi: number;
+}
+
 /** Una voce del nomenclatore dei presidi del DPCM LEA (D218). */
 interface CatalogItem {
   codice: string;
@@ -91,7 +100,10 @@ export function SuppliesPage() {
     /** Le voci dell'allegato 2 che il titolare considera medicazioni avanzate (D237). */
     medicazioniAvanzate?: string[];
   }>(`/api/pazienti/${id}/presidi`);
-  const categories = useApi<{ categorie: Category[] }>('/api/presidi/categorie');
+  const categories = useApi<{
+    categorie: Category[];
+    medicazioniAvanzate?: AdvancedDressingRule | null;
+  }>('/api/presidi/categorie');
   const catalog = useApi<Catalog>('/api/presidi/nomenclatore');
   const problems = useApi<EntryList>(
     isDoctor ? `/api/pazienti/${id}/voci?tipo=problema&annullate=no` : null,
@@ -124,6 +136,7 @@ export function SuppliesPage() {
         <SupplyForm
           patientId={id!}
           categories={categories.data.categorie}
+          advancedRule={categories.data.medicazioniAvanzate ?? null}
           catalog={catalog.data ?? { presidi: [], malattieRare: [] }}
           advancedCodes={supplies.data?.medicazioniAvanzate ?? []}
           problems={(problems.data?.voci ?? []).map((v) => ({
@@ -278,8 +291,10 @@ function SupplyItem({
         >
           <p className="aiuto" id={`rinnovo-aiuto-${s.id}`}>
             {needs.categoria
-              ? 'La voce è fra le medicazioni avanzate scelte dal titolare: il rinnovo passa nella categoria «Medicazioni avanzate», dove la prima prescrizione è dello specialista e il medico di famiglia prescrive per al massimo 6 mesi.'
-              : 'Fra le medicazioni avanzate la prima prescrizione è dello specialista e il medico di famiglia prescrive per al massimo 6 mesi.'}
+              ? 'La voce è fra le medicazioni avanzate scelte dal titolare: il rinnovo passa nella categoria «Medicazioni avanzate».'
+              : 'Il rinnovo è fra le medicazioni avanzate.'}
+            {maxMonths !== null &&
+              ` Lì la prima prescrizione è dello specialista e il medico di famiglia prescrive per al massimo ${maxMonths} mesi.`}
           </p>
           {needs.chiedeSpecialista && (
             <>
@@ -359,6 +374,7 @@ function SupplyItem({
 function SupplyForm({
   patientId,
   categories,
+  advancedRule,
   catalog,
   advancedCodes,
   problems,
@@ -366,6 +382,7 @@ function SupplyForm({
 }: {
   patientId: string;
   categories: Category[];
+  advancedRule: AdvancedDressingRule | null;
   catalog: Catalog;
   advancedCodes: string[];
   problems: { id: string; nome: string }[];
@@ -399,6 +416,8 @@ function SupplyForm({
     setF((x) => ({ ...x, [k]: e.target.value }));
   const category = categories.find((c) => c.chiave === f.categoria);
   const advanced = f.categoria === 'medicazione_avanzata';
+  // Dove la regione lo dice, la prima prescrizione delle medicazioni avanzate è dello specialista.
+  const specialistFirst = advanced && !!advancedRule && f.prescrittore === 'mmg';
   // Il nomenclatore dell'allegato della categoria, se trascritto e controllato (D218). Le voci
   // dell'allegato 2 che il titolare considera medicazioni avanzate stanno solo in quella categoria,
   // dove vale la regola dello specialista (D237).
@@ -630,20 +649,20 @@ function SupplyForm({
           <div className="campi-in-riga">
             {field('primoSpecialista', 'Prima prescrizione: specialista', {
               maxLength: 200,
-              required: advanced && f.prescrittore === 'mmg',
+              required: specialistFirst,
             })}
             {field(
               'primoSpecialistaIl',
               'Prima prescrizione: data',
-              { type: 'date', max: today, required: advanced && f.prescrittore === 'mmg' },
+              { type: 'date', max: today, required: specialistFirst },
               true,
             )}
           </div>
         )}
-        {advanced && (
+        {advanced && advancedRule && (
           <p className="aiuto">
             Medicazioni avanzate: la prima volta le prescrive lo specialista; il medico di famiglia
-            le prescrive dopo, per al massimo 6 mesi.
+            le prescrive dopo, per al massimo {advancedRule.mesiMassimi} mesi.
           </p>
         )}
         <div className="campi-in-riga">

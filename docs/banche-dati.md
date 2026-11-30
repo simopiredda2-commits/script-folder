@@ -135,7 +135,7 @@ Che cosa c'è nella trascrizione dell'allegato 8:
 - HIV-2 (p. 6) non è un codice a parte: è 020.042 con il codice aggiuntivo 079.53;
 - il testo è come stampato (anche «cretinina» nella condizione 061), tranne gli spazi dopo una parentesi aperta e il punto e virgola alla fine delle malattie in elenco.
 
-Che cosa controllare: un campione di codici e descrizioni contro il PDF, in particolare le righe ricomposte (colonna `origine`: «prima parte, su più righe»; le malattie di 006, 016, 052, 061 e 068); la data di inizio, oggi il 30/10/2026, da cui in Piemonte valgono le esenzioni 068, 069 e 070.
+Che cosa controllare: un campione di codici e descrizioni contro il PDF, in particolare le righe ricomposte (colonna `origine`: «prima parte, su più righe»; le malattie di 006, 016, 052, 061 e 068); la data di inizio, oggi il 30/10/2026, da cui in Piemonte valgono le esenzioni 068, 069 e 070. Per l'allegato 7 la data è la stessa: gli aggiornamenti delle malattie rare del 2026 valgono in Piemonte dal 30/10/2026 (D.D. 710/2026, punto 7). Le note dei due file non nominano la regione (D303): la data e la sua fonte stanno qui.
 
 **Un catalogo parziale non rende «inesistenti» le altre esenzioni.** Il catalogo dice che un codice non esiste solo per le famiglie di codici che contiene: con le sole malattie croniche, un'esenzione per reddito (E…) o per gravidanza (M…) non è inesistente, è non nota, e R9 non la blocca per questo (la blocca solo se non è registrata per il paziente o è scaduta). Le famiglie: i codici che cominciano con una cifra (malattie croniche), quelli con R e una lettera (malattie rare), gli altri per le lettere iniziali.
 

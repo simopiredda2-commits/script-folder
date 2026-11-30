@@ -158,6 +158,13 @@ Per informazione. Tra le voci che i due cataloghi hanno in comune, sono le sole 
 - 93.39.9 (Medicina Fisica E Riabilitazione, p. 131): «PRECISAZIONI: Trattamento medio di 10 minuti per distretto» → «Ultrasuone terapia per seduta PRECISAZIONI: Trattamento medio di 10 minuti per distretto.».
 - 34.23 (Pneumologia, p. 155): «(vuota)» → «Da intendersi anche biopsia del polmone».
 
+## Verifiche sul catalogo usate dal codice
+
+Fatti letti sul catalogo e usati dal codice nazionale, che non nomina la regione (D303):
+
+- **Visite** (`packages/domain/src/prescribed.ts`): sui cataloghi interi della D.D. 868/2024 e della D.D. 990/2024 le visite sono 349 e 356, verificate il 18/11/2026 senza eccezioni. Le due che non cominciano con «VISITA» sono le rivalutazioni presso il centro demenze (8901.85 e 9412.85).
+- **Lunghezze** (`STUDIO_LIST_LIMITS` in `packages/domain/src/studio-lists.ts`): nella D.D. 590/2026, allegato A, i codici arrivano a 10 caratteri e le descrizioni a 248.
+
 ## Come è stata fatta
 
 Estrazione automatica delle tabelle dei PDF (pdfplumber), poi i passi sopra; i programmi sono fuori dal repository, come i PDF. Le prove `packages/reference/test/catalogo-regionale.test.ts` e `apps/api/test/catalogo-regionale.test.ts` controllano i file: righe, branche, chiavi uniche, le voci citate qui, le modifiche della D.D. 710 applicate per data.

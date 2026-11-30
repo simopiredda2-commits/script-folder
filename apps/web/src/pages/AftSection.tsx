@@ -642,7 +642,7 @@ function ConsultForm({
 
 /**
  * L'attività svolta per il paziente del collega, con orario, tipologia ed esito: va nel registro di
- * AFT e nella cronologia della cartella del medico curante (DGR Piemonte 31-8647/2024, art. 22).
+ * AFT e nella cronologia della cartella del medico curante (D161; la fonte in docs/aft.md).
  */
 function ActivityForm({
   fiscalCode,
