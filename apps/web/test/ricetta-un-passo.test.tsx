@@ -89,7 +89,7 @@ function service(opts: { blocked?: boolean; refused?: boolean; timeout?: boolean
                       ? {
                           esito: 'timeout',
                           nre: null,
-                          messaggio: 'Il SAR non ha risposto in tempo',
+                          messaggio: 'Il servizio della regione non ha risposto in tempo',
                         }
                       : { esito: 'accepted', nre: '0101A0000000009', messaggio: null }
                     : path === '/api/ricette/r1/ricetta-rossa' && method === 'POST'
@@ -212,7 +212,7 @@ describe('dopo l’arresto si corregge la ricetta, senza rifarla (audit, D259)',
     fireEvent.click(screen.getByRole('button', { name: 'Ricomincia' }));
     await waitFor(() => expect(screen.queryByText('Azione riservata al medico')).toBeNull());
   });
-  it('senza esito dal SAR la ricetta rossa: dopo la stampa il PDF resta nella pagina (D270)', async () => {
+  it('senza esito dal servizio della regione la ricetta rossa: dopo la stampa il PDF resta nella pagina (D270)', async () => {
     const calls = service({ timeout: true });
     editor();
     fireEvent.click(await screen.findByRole('button', { name: 'Firma e invia' }));

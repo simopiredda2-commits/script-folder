@@ -10,19 +10,17 @@ Lo script scarica le banche dati pubbliche che servono all'ambiente di test dell
 |---|---|---|
 | `aifa_liste` | AIFA: anagrafica dei farmaci, classe A e H, liste di trasparenza, carenze, registri e piani (18 CSV) | verificata |
 | `aifa_note_pt` | AIFA: piani terapeutici che sostituiscono alcune note (PDF) | verificata |
-| `piemonte_dpc` | Regione Piemonte: farmaci PHT in distribuzione per conto (PDF) | verificata |
-| `piemonte_catalogo` | Regione Piemonte: catalogo delle prestazioni, D.D. 710/2026 (PDF) | da confermare al primo giro |
-| `piemonte_esenzioni_prestazioni` | Regione Piemonte: esenzioni e prestazioni associate, D.D. 1167/2022 (PDF) | verificata |
-| `piemonte_bur_osserva` | Bollettino regionale: segnala gli atti nuovi su catalogo, esenzioni, DPC e ricette, senza scaricarli | da confermare al primo giro |
 | `salute_icd9cm` | Ministero della Salute: manuale ICD-9-CM 2007 (PDF) e tabella sintetica dei codici; i dati entrano da una trascrizione controllata (D186) | da confermare al primo giro |
 | `salute_nsis_class` | Ministero della Salute: ICD-10-IM, CIPI e tabelle di transcodifica da ICD-9-CM | da confermare al primo giro |
 | `istat_comuni` | ISTAT: elenco dei comuni (link permanente) | verificata |
+
+Le fonti di una regione (DPC, catalogo delle prestazioni, esenzioni, bollettino) stanno nel suo pacchetto, in `regions/<chiave>/fonti.json`, con il suo `LEGGIMI.md` (D292): lo script le legge insieme a `fonti.json`.
 
 "Da confermare" vuol dire che ho trovato la pagina ma non ho potuto controllare i link: dal mio ambiente i siti ufficiali sono bloccati. Se un indirizzo non torna, il rapporto lo segna come errore e lo correggiamo in `fonti.json`.
 
 Restano fuori, perché non sono file da scaricare:
 - la banca dati Farmadati, che è a licenza;
-- AURA, SAR/SAC, Fascicolo sanitario e INPS, che sono servizi con credenziali;
+- i servizi delle regioni (anagrafe degli assistiti, ricette), SAC, Fascicolo sanitario e INPS, che sono servizi con credenziali;
 - le esenzioni, per cui non ho trovato un file strutturato ufficiale (l'ICD-9-CM è nel PDF del manuale: si trascrive, D186).
 
 I dettagli sono in `fonti.json`, alla voce `non_scaricabili`.

@@ -1,0 +1,79 @@
+{
+  "versione": 1,
+  "verificate_il": "2026-11-17",
+  "legenda": "verificata=true: pagina e link controllati il 17/11/2026. verificata=false: indirizzo o link da confermare al primo giro; se non tornano, il rapporto lo segnala come errore.",
+  "fonti": [
+    {
+      "id": "piemonte_dpc",
+      "ente": "Regione Piemonte",
+      "titolo": "Farmaci PHT in distribuzione per conto (DPC)",
+      "tipo": "pagina",
+      "url": "https://www.regione.piemonte.it/web/node/964",
+      "filtro": "/media/\\d+/download",
+      "chiave": "farmaci_pht_dpc.pdf",
+      "licenza": "da verificare",
+      "cadenza_alla_fonte": "quando la Regione aggiorna l'elenco (ultimo aggiornamento 9/7/2026)",
+      "alimenta": "R5, R7, R8",
+      "verificata": true,
+      "nota": "Un PDF con principio attivo, ATC, nota AIFA e obbligo di piano terapeutico o scheda. Se la pagina mostra più di un file, il rapporto dà errore."
+    },
+    {
+      "id": "piemonte_catalogo",
+      "ente": "Regione Piemonte",
+      "titolo": "Catalogo regionale delle prestazioni di specialistica (D.D. 710 del 30/10/2026)",
+      "tipo": "pagina",
+      "url": "https://www.regione.piemonte.it/governo/bollettino/abbonati/2026/44/siste/00000074.htm",
+      "filtro": "\\.pdf(?:$|[/?#])",
+      "licenza": "da verificare",
+      "cadenza_alla_fonte": "con ogni nuova determina sul Bollettino ufficiale",
+      "alimenta": "R14, ricerca prestazioni ed esami",
+      "verificata": false,
+      "nota": "Pagina dell'atto presa dall'indice del BUR n. 44 del 5/11/2026; non ho visto i link agli allegati A, B, C, D in PDF. Il nuovo catalogo (allegato C) vale per le ricette dal 30/10/2026.",
+      "max_file": 10
+    },
+    {
+      "id": "piemonte_esenzioni_prestazioni",
+      "ente": "Regione Piemonte",
+      "titolo": "Esenzioni e prestazioni associate per il controllo bloccante del SAR (D.D. 1167/2022, allegato 1)",
+      "tipo": "file",
+      "url": "https://www.regione.piemonte.it/governo/bollettino/abbonati/2022/28/attach/dda1410001167_10100.pdf",
+      "licenza": "da verificare",
+      "cadenza_alla_fonte": "con gli atti regionali e nazionali sulle esenzioni (per esempio 068, 069 e 070 dal 30/10/2026)",
+      "alimenta": "R9, R17",
+      "verificata": true,
+      "nota": "PDF con ogni esenzione e le prestazioni associate (codici del catalogo regionale e del nomenclatore). È del 2022: gli aggiornamenti vanno cercati negli atti successivi (fonte piemonte_bur_osserva)."
+    },
+    {
+      "id": "piemonte_bur_osserva",
+      "ente": "Regione Piemonte",
+      "titolo": "Bollettino ufficiale: atti nuovi su catalogo, esenzioni, DPC e ricette",
+      "tipo": "osserva",
+      "url": "https://www.regione.piemonte.it/governo/bollettino/abbonati/{anno}/corrente/siste/index.htm",
+      "parole": [
+        "catalogo regionale",
+        "nomenclatore",
+        "esenzion",
+        "distribuzione per conto",
+        "PHT",
+        "ricetta",
+        "prescrizion",
+        "piano terapeutico",
+        "nota AIFA",
+        "specialistica ambulatoriale",
+        "fascicolo sanitario"
+      ],
+      "licenza": "da verificare",
+      "cadenza_alla_fonte": "un numero ogni settimana",
+      "alimenta": "avviso: nuove regole regionali da recepire",
+      "verificata": false,
+      "nota": "Indirizzo del numero corrente da verificare. Non scarica nulla: segnala gli atti nuovi da leggere."
+    }
+  ],
+  "non_scaricabili": [
+    {
+      "nome": "AURA e SAR della Regione Piemonte",
+      "perche": "servizi in tempo reale con credenziali e accreditamento; non sono banche dati da scaricare",
+      "serve_per": "assistiti, esenzioni in corso, invio e controllo delle ricette"
+    }
+  ]
+}

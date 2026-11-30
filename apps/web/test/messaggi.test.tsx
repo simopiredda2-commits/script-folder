@@ -25,7 +25,7 @@ describe('messaggi seguiti da un collegamento (audit D259)', () => {
   it('errore di credenziali: il punto, poi «Apri «Credenziali dei servizi»»', () => {
     const error = new ApiError(
       409,
-      'Codice di sessione RUPAR Piemonte non attivo: attivalo in «Credenziali dei servizi»',
+      'Codice di sessione del servizio di prova non attivo: attivalo in «Credenziali dei servizi»',
       { codice: 'SESSIONE_MANCANTE' },
     );
     render(
@@ -34,7 +34,7 @@ describe('messaggi seguiti da un collegamento (audit D259)', () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole('alert').textContent).toBe(
-      'Codice di sessione RUPAR Piemonte non attivo: attivalo in «Credenziali dei servizi». Apri «Credenziali dei servizi»',
+      'Codice di sessione del servizio di prova non attivo: attivalo in «Credenziali dei servizi». Apri «Credenziali dei servizi»',
     );
   });
 

@@ -59,6 +59,8 @@ export const EXCEPTIONS: Record<string, string> = {
     'le migrazioni sono la storia del database: si aggiungono, non si cambiano',
   'packages/domain/src/asl-elenco.ts':
     'l’elenco nazionale delle aziende sanitarie, generato dai dati del Ministero, nomina tutte le regioni',
+  'fixtures/banche-dati/istat-comuni-esempio.json':
+    'le due righe d’esempio del file nazionale dei comuni dell’ISTAT, copiate senza cambiarle: la regione dei comuni è un dato del file',
   'packages/reference/data/trascrizioni/icd9cm/':
     'nell’elenco delle diagnosi ICD-9-CM il nome dell’anagrafe regionale è anche un sintomo dell’emicrania',
   'packages/regions/inventario.json':

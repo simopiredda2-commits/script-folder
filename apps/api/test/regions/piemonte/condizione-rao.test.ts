@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadMappings } from '@mmg/reference';
@@ -9,6 +9,7 @@ import { EXAMPLE_TRANSCRIPTIONS } from '../../../src/reference/example-site';
 import { importReferenceData } from '../../../src/reference/importer';
 import { createScenario, login, type Scenario } from '../../helpers/scenario';
 import { createTestDatabase, type TestDatabase } from '../../helpers/test-db';
+import { copyTranscriptions, subdirsOf } from '../../helpers/transcriptions';
 
 /**
  * La condizione RAO nella ricetta specialistica (D285): le tabelle delle prestazioni della ricetta,
@@ -26,10 +27,10 @@ describe('condizione RAO nella ricetta specialistica (D285)', () => {
     t = await createTestDatabase();
     work = mkdtempSync(join(tmpdir(), 'mmg-rao-'));
     writeFileSync(join(work, 'stato.json'), JSON.stringify({ versione: 1, file: {} }));
-    const dir = join(work, 'trascrizioni');
-    cpSync(EXAMPLE_TRANSCRIPTIONS, dir, { recursive: true });
+    // Le trascrizioni d'esempio, nazionali e del pacchetto, ognuna nella sua cartella.
+    const dirs = copyTranscriptions(join(work, 'trascrizioni'), undefined, EXAMPLE_TRANSCRIPTIONS);
     writeFileSync(
-      join(dir, 'piemonte_catalogo', 'catalogo-precedente.csv'),
+      join(subdirsOf(dirs, 'piemonte_catalogo')[0]!, 'catalogo-precedente.csv'),
       [
         'codice_regionale;codice_nomenclatore;descrizione;branca;tariffa;note;ciclo;sedute',
         '897.67;89.7A.3;PRIMA VISITA CARDIOLOGICA CON ECG;Cardiologia;30,00;;;',
@@ -41,7 +42,7 @@ describe('condizione RAO nella ricetta specialistica (D285)', () => {
     await importReferenceData({
       db: t.db,
       syncDir: work,
-      transcriptionsDir: dir,
+      transcriptionsDir: dirs,
       mappings: loadMappings(),
       importedBy: 'prova',
     });

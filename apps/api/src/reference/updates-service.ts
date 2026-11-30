@@ -1,11 +1,16 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { loadMappings, TRANSCRIPTION_DIRS } from '@mmg/reference';
 import { desc } from 'drizzle-orm';
 import type { ReferenceUpdateConfig } from '../config';
 import type { Database } from '../db/client';
 import { referenceUpdateRun } from '../db/schema';
-import { EXAMPLE_TRANSCRIPTIONS, EXAMPLES_DIR, exampleSourcesSync } from './example-site';
+import {
+  EXAMPLE_SOURCE_FILES,
+  EXAMPLE_TRANSCRIPTIONS,
+  exampleSourcesSync,
+  regionalDirsUnder,
+} from './example-site';
 import { nextRunAt, previousRunAt, ReferenceUpdateScheduler, STUDIO_TIME_ZONE } from './scheduler';
 import {
   beginReferenceUpdate,
@@ -128,13 +133,29 @@ export class ReferenceUpdates {
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..');
 
-/** Nome di ogni fonte di un file delle fonti di sync: «ente · titolo». */
-export function sourceNamesOf(file: string): Record<string, string> {
-  const raw = JSON.parse(readFileSync(file, 'utf-8')) as {
-    fonti: { id: string; ente: string; titolo: string }[];
-  };
-  return Object.fromEntries(raw.fonti.map((f) => [f.id, `${f.ente} · ${f.titolo}`]));
+/** Nome di ogni fonte di uno o più file delle fonti di sync: «ente · titolo». */
+export function sourceNamesOf(files: string | readonly string[]): Record<string, string> {
+  return Object.fromEntries(
+    (typeof files === 'string' ? [files] : files).flatMap((file) =>
+      (
+        JSON.parse(readFileSync(file, 'utf-8')) as {
+          fonti: { id: string; ente: string; titolo: string }[];
+        }
+      ).fonti.map((f) => [f.id, `${f.ente} · ${f.titolo}`]),
+    ),
+  );
 }
+
+/**
+ * Le fonti pubbliche che sync legge per difetto: quelle nazionali e quelle dei pacchetti regionali
+ * (sync/regions/<chiave>/fonti.json, D303).
+ */
+export const PUBLIC_SOURCE_FILES: readonly string[] = [
+  join(ROOT, 'sync', 'fonti.json'),
+  ...regionalDirsUnder(join(ROOT, 'sync'))
+    .map((d) => join(d, 'fonti.json'))
+    .filter((f) => existsSync(f)),
+];
 
 /** Gli aggiornamenti come li vuole la configurazione del servizio. */
 export function referenceUpdatesFromConfig(
@@ -155,14 +176,14 @@ export function referenceUpdatesFromConfig(
   // (D159, D295), o quelle d'esempio.
   setup.transcriptionsDir =
     config.transcriptionsDir ?? (example ? EXAMPLE_TRANSCRIPTIONS : TRANSCRIPTION_DIRS);
-  const sourcesFile = example
-    ? join(EXAMPLES_DIR, 'fonti-prova.json')
+  const sourceFiles = example
+    ? EXAMPLE_SOURCE_FILES
     : config.sources === 'pubbliche'
-      ? join(ROOT, 'sync', 'fonti.json')
-      : config.sources;
+      ? PUBLIC_SOURCE_FILES
+      : [config.sources];
   return new ReferenceUpdates(db, setup, {
     ...opts,
-    sourceNames: sourceNamesOf(sourcesFile),
+    sourceNames: sourceNamesOf(sourceFiles),
     ...(config.time ? { time: config.time } : {}),
   });
 }

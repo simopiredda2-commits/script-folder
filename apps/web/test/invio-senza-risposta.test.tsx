@@ -237,7 +237,7 @@ describe('invii senza risposta nella pagina Ricette (D233)', () => {
     expect(s.getByRole('button', { name: 'Stampa la ricetta rossa' })).toBeTruthy();
   });
 
-  it('ricetta SSN al SAR: «Stampa la ricetta rossa» con il numero del modulo; il PDF resta in vista (D270)', async () => {
+  it('ricetta SSN al servizio della regione: «Stampa la ricetta rossa» con il numero del modulo; il PDF resta in vista (D270)', async () => {
     const { bodies, calls, red } = service(() => ({ stato: 'error', nre: null, messaggio: null }));
     page();
     const s = await section();
@@ -268,7 +268,7 @@ describe('invii senza risposta nella pagina Ricette (D233)', () => {
     expect((document.activeElement as HTMLElement).className).toBe('esito-segnato');
   });
 
-  it('ricetta SSN al SAR: «Annulla» chiude il modulo senza stampare (D270)', async () => {
+  it('ricetta SSN al servizio della regione: «Annulla» chiude il modulo senza stampare (D270)', async () => {
     const { red } = service(() => ({ stato: 'error', nre: null, messaggio: null }));
     page();
     const s = await section();
@@ -400,7 +400,7 @@ describe('invii non riusciti: la ricetta rossa stampata esce dalla coda, il PDF 
                   preparataIl: '2026-11-20T09:00:00Z',
                   preparataDa: 'Medico inventato',
                   righe: 1,
-                  errore: 'Il SAR non ha risposto in tempo',
+                  errore: 'Il servizio della regione non ha risposto in tempo',
                   tipoErrore: 'timeout',
                 },
               ],

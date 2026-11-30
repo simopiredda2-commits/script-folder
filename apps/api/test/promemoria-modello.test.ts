@@ -166,7 +166,7 @@ async function pageMm(bytes: Uint8Array) {
 
 describe('promemoria: versioni del modello (D217)', () => {
   // Che un promemoria della versione 1 fissato prima si ristampi uguale, byte per byte, lo prova il
-  // pacchetto del Piemonte, dove erano gli studi prima del 20/11/2026 (regions/piemonte).
+  // pacchetto della regione dove erano gli studi prima del 20/11/2026.
 
   it('versione 2: l’NRE in due codici, Regione e lotto poi il resto, tra asterischi', async () => {
     expect(nreParts('010A01234567890')).toEqual(['010A0', '1234567890']);
