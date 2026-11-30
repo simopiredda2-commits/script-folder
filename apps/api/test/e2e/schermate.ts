@@ -834,7 +834,7 @@ try {
   const arrived = async () =>
     (
       await db.execute<{ ok: boolean }>(
-        sql`select registry is not null as ok from aura_link where patient_id = ${diabetic.id}`,
+        sql`select demographics is not null as ok from registry_link where patient_id = ${diabetic.id}`,
       )
     ).rows[0]?.ok === true;
   for (let i = 0; i < 100 && !(await arrived()); i++) await new Promise((r) => setTimeout(r, 50));
@@ -920,7 +920,7 @@ try {
     Number(
       (
         await db.execute<{ n: string }>(
-          sql`select count(*)::text as n from aura_new_patient where status = 'da_registrare'`,
+          sql`select count(*)::text as n from registry_new_patient where status = 'da_registrare'`,
         )
       ).rows[0]!.n,
     );

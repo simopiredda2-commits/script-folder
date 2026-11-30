@@ -38,6 +38,11 @@ export interface AuthDeps {
    * LOGIN_SOURCE_LIMITS. `null` le spegne: solo per le prove che guardano il conto dell'utente.
    */
   loginSources?: LoginSourceLimits | null;
+  /**
+   * Attesa massima del blocco della riga dell'utente: per difetto ACCESS_LOCK_TIMEOUT. Più lunga
+   * solo nelle prove che guardano l'ordine di due richieste insieme, non il tempo (D303).
+   */
+  accessLockTimeout?: string;
 }
 
 /** Durata del passo intermedio fra password e secondo fattore (decisione D19). */
@@ -164,6 +169,7 @@ export function createAuthService(deps: AuthDeps) {
   const { db, encryptionKey } = deps;
   const now = deps.now ?? (() => new Date());
   const sourceLimits = deps.loginSources === undefined ? LOGIN_SOURCE_LIMITS : deps.loginSources;
+  const accessLockTimeout = deps.accessLockTimeout ?? ACCESS_LOCK_TIMEOUT;
 
   async function loadUser(username: string) {
     const rows = await db
@@ -178,7 +184,7 @@ export function createAuthService(deps: AuthDeps) {
 
   /**
    * Una transazione breve sulla riga dell'utente. Se un'altra transazione la tiene oltre
-   * ACCESS_LOCK_TIMEOUT, 503 e niente di fatto: nessun tentativo contato, nessuna sessione. Dopo la
+   * l'attesa massima (ACCESS_LOCK_TIMEOUT per difetto), 503 e niente di fatto: nessun tentativo contato, nessuna sessione. Dopo la
    * verifica del codice o della password tutte e due le strade, giusta e sbagliata, passano di qui:
    * un'attesa risponde 503 in tutti e due i casi e non dice a chi prova se aveva indovinato.
    */
@@ -193,7 +199,7 @@ export function createAuthService(deps: AuthDeps) {
 
   /** L'utente com'è adesso, con la sua riga bloccata fino alla fine della transazione. */
   async function lockUserRow(tx: Tx, userId: string) {
-    const [fresh] = await withLockTimeout(tx, ACCESS_LOCK_TIMEOUT, () =>
+    const [fresh] = await withLockTimeout(tx, accessLockTimeout, () =>
       tx.select().from(appUser).where(eq(appUser.id, userId)).for('no key update'),
     );
     return fresh;
@@ -268,7 +274,7 @@ export function createAuthService(deps: AuthDeps) {
   async function reserveSources(sources: Source[]): Promise<Reservation> {
     if (!sourceLimits) return { ok: true, wait: 0 };
     try {
-      return await reserveAttempt(db, sources, now(), sourceLimits, ACCESS_LOCK_TIMEOUT);
+      return await reserveAttempt(db, sources, now(), sourceLimits, accessLockTimeout);
     } catch (e) {
       if (isLockTimeout(e)) throw new HttpError(503, SERVICE_BUSY_ERROR);
       throw e;
@@ -291,7 +297,7 @@ export function createAuthService(deps: AuthDeps) {
    */
   async function reserveCode(id: string, max: number): Promise<number | null> {
     const [row] = await onUserRow((tx) =>
-      withLockTimeout(tx, ACCESS_LOCK_TIMEOUT, () =>
+      withLockTimeout(tx, accessLockTimeout, () =>
         tx
           .update(authChallenge)
           .set({ triedCodes: sql`${authChallenge.triedCodes} + 1` })
@@ -543,7 +549,7 @@ export function createAuthService(deps: AuthDeps) {
       // L'utente com'è adesso, bloccato fino alla fine: una sospensione, un'attesa o un blocco
       // arrivati dopo la prima lettura fermano la sessione. Chi tiene la riga oltre l'attesa
       // massima fa rispondere 503, come al codice sbagliato.
-      const state = await withLockTimeout(tx, ACCESS_LOCK_TIMEOUT, async () => {
+      const state = await withLockTimeout(tx, accessLockTimeout, async () => {
         const [fresh] = await tx
           .select({
             status: appUser.status,
