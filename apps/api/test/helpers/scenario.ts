@@ -1,7 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { ASL_LIST, buildFiscalCode, type Role } from '@mmg/domain';
+import { buildFiscalCode, type Role } from '@mmg/domain';
 import { generatePatients } from '@mmg/fixtures';
-import { REGIONAL_PACKAGES } from '@mmg/regions';
 import { SimulatedSecondFactor } from '@mmg/integrations';
 import {
   regionalCredentialRuntime,
@@ -60,9 +59,7 @@ export const PASSWORD = 'password-di-prova-lunga';
  * l'amministratore. Le prove del ciclo della ricetta prendono da qui il simulatore della regione,
  * senza nominarla (D300).
  */
-export const SCENARIO_REGION = ASL_LIST.find(
-  (a) => a.regionCode === REGIONAL_PACKAGES[0]!.regionCode,
-)!.regionName;
+export const SCENARIO_REGION = 'PIEMONTE';
 
 export interface ScenarioUser {
   id: string;

@@ -3,8 +3,8 @@
  * persona e restituisce al programma il suo codice fiscale. Serve a medici e segreteria per
  * ripristinare da soli le proprie credenziali, e alla segreteria per collegare la sua identità.
  *
- * Non è l'accesso con SPID o CIE della regione (D109, D111, D301): quello rilascia l'Id-Sessione
- * delle ricette solo al medico prescrittore. Qui il programma stesso si fa riconoscere la persona: per farlo
+ * Non è l'accesso regionale del SIRPED (D109, D111): quello rilascia l'Id-Sessione delle ricette
+ * solo al medico prescrittore. Qui il programma stesso si fa riconoscere la persona: per farlo
  * davvero deve essere accreditato come fornitore di servizi per SPID e per CIE, con il protocollo e
  * i parametri che l'accreditamento assegna. Quali, è da completare sulle specifiche ufficiali.
  *

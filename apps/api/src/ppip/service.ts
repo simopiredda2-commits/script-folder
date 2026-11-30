@@ -30,9 +30,9 @@ import type { AdditionalServiceItem, ReferenceData, ReferenceScope } from '../re
 
 /**
  * Prestazioni aggiuntive (PPIP, D212). Fonti: ACN della medicina generale 2022-2024, allegato 6
- * (prestazioni, compensi, distinta del comma 4, autorizzazione del comma 5); accordo integrativo
- * della regione, nel catalogo del suo pacchetto, con la rendicontazione su supporto digitale il cui
- * modo diranno Regione e ASL (D212, D295; le fonti in docs/ppip.md). I controlli sono solo formali (regola 3): la voce deve
+ * (prestazioni, compensi, distinta del comma 4, autorizzazione del comma 5); AIR del Piemonte 2024
+ * (art. 35, comma 4: trasfusioni in ADI; artt. 30 e 36: rendicontazione su supporto digitale, il
+ * cui modo diranno Regione e ASL). I controlli sono solo formali (regola 3): la voce deve
  * essere nel catalogo in vigore il giorno dell'esecuzione, la sezione B vuole gli estremi
  * dell'autorizzazione, la data non è futura né dopo il decesso.
  */

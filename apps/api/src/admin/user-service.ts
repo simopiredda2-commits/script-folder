@@ -207,9 +207,8 @@ const email = z.union([z.literal(''), z.email().max(200)]);
 
 /**
  * Dati del medico: nome e cognome come nel codice fiscale; codice regionale e ASL se noti. Il
- * codice ASL (tre cifre dell'elenco del Ministero, D267) serve ai servizi della regione, come il
- * pacchetto della regione lo chiede (`client_id`, `X-Gestionale`, D266, D301); `asl` resta il nome,
- * come lo scrive lo studio.
+ * codice ASL (tre cifre dell'elenco del Ministero, D267) serve ai servizi della Regione Piemonte
+ * (`client_id`, `X-Gestionale`, D266); `asl` resta il nome, come lo scrive lo studio.
  */
 export const doctorBody = z
   .object({

@@ -1048,7 +1048,7 @@ export const IMPORT_DESTINATIONS: readonly ImportDestination[] = [
       'nre',
     ],
     notes:
-      'Ricette fatte con un altro programma: si vedono nello storico, non si firmano, non si inviano e non si annullano verso il servizio della regione.',
+      'Ricette fatte con un altro programma: si vedono nello storico, non si firmano, non si inviano e non si annullano verso il SAR.',
     fields: [
       patientKey,
       {

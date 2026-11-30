@@ -266,11 +266,11 @@ describe('Profilo nel Fascicolo regionale (D280)', () => {
 });
 
 /**
- * Due clic vicini sulla stessa voce (caduta 592 su main, D303): la ricarica dopo il primo
+ * Due clic vicini sulla stessa voce (caduta 592 su main, D304): la ricarica dopo il primo
  * salvataggio arriva quando il secondo è ancora in corso, con la scelta di prima. La casella resta
  * com'è dopo il secondo clic; la ricarica dopo il secondo salvataggio dice quello che è salvato.
  */
-describe('Profilo: scelta di una voce mentre si ricarica (D303)', () => {
+describe('Profilo: scelta di una voce mentre si ricarica (D304)', () => {
   it('una ricarica partita prima del secondo clic non rimette la casella com’era', async () => {
     const draft = (included: boolean) => ({
       versioni: [],
@@ -330,7 +330,7 @@ describe('Profilo: scelta di una voce mentre si ricarica (D303)', () => {
         </OpenRecordsProvider>
       </SessionProvider>,
     );
-    const box = () => screen.getByLabelText(/Ipertensione inventata/) as HTMLInputElement;
+    const box = () => screen.getByLabelText<HTMLInputElement>(/Ipertensione inventata/);
     await screen.findByLabelText(/Ipertensione inventata/);
     expect(box().checked).toBe(true);
     // Si toglie: salvata subito; la ricarica resta in viaggio.
@@ -341,10 +341,16 @@ describe('Profilo: scelta di una voce mentre si ricarica (D303)', () => {
     fireEvent.click(box());
     expect(box().checked).toBe(true);
     // Arriva la ricarica di prima, con la voce tolta: la casella resta rimessa.
-    await act(async () => staleReload.resolve(json(200, draft(false))));
+    await act(async () => {
+      staleReload.resolve(json(200, draft(false)));
+      await Promise.resolve();
+    });
     expect(box().checked).toBe(true);
     // Il secondo salvataggio finisce; la ricarica dopo dice inclusa.
-    await act(async () => secondSave.resolve(json(200, {})));
+    await act(async () => {
+      secondSave.resolve(json(200, {}));
+      await Promise.resolve();
+    });
     await vi.waitFor(() => expect(reloads).toBe(3));
     expect(box().checked).toBe(true);
   });

@@ -223,7 +223,7 @@ export const NOT_SUBSTITUTABLE_TEXT = 'NON SOSTITUIBILE';
 /** Codice del messaggio della ricevuta con la frase sui farmaci in DPC. */
 export const DPC_MESSAGE_CODE = '0196';
 
-/** Campo 1: «REGIONE» e il nome; una Provincia autonoma resta com'è scritta. */
+/** Campo 1: «REGIONE PIEMONTE»; una Provincia autonoma resta com'è scritta. */
 export function regionHeading(regionName: string): string {
   const name = regionName.trim().toUpperCase();
   return /^(REGIONE|PROVINCIA)\b/.test(name) ? name : `REGIONE ${name}`;

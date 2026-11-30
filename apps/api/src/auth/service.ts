@@ -40,7 +40,7 @@ export interface AuthDeps {
   loginSources?: LoginSourceLimits | null;
   /**
    * Attesa massima del blocco della riga dell'utente: per difetto ACCESS_LOCK_TIMEOUT. Più lunga
-   * solo nelle prove che guardano l'ordine di due richieste insieme, non il tempo (D303).
+   * solo nelle prove che guardano l'ordine di due richieste insieme, non il tempo (D304).
    */
   accessLockTimeout?: string;
 }

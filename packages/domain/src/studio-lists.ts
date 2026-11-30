@@ -36,7 +36,7 @@ export const CONTACT_KIND_KEYS = CONTACT_KINDS.map((k) => k.key) as [ContactKind
 /**
  * Lunghezze massime e numero di prestazioni di un pacchetto: controlli di buon senso contro gli
  * errori di battitura e i testi incollati per sbaglio, non valori di una norma. I codici del catalogo
- * regionale letto arrivano a 10 caratteri e le descrizioni a 248 (docs/catalogo-regionale.md).
+ * regionale arrivano a 10 caratteri e le descrizioni a 248 (D.D. 590/2026, allegato A).
  */
 export const STUDIO_LIST_LIMITS = {
   name: 120,

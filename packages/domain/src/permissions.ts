@@ -45,8 +45,8 @@ export const ACTIONS = [
   /** Profilo Sanitario Sintetico: validarlo, firmarlo e pubblicarlo nel Fascicolo (tappa 11). */
   'fse.publish',
   /**
-   * Aprire il Fascicolo regionale del paziente dalla cartella, con il modulo di accesso della
-   * regione (D220, D297): il Fascicolo controlla poi il consenso del paziente alla consultazione.
+   * Aprire il Fascicolo regionale del paziente dalla cartella, con il modulo di accesso del CSI
+   * (D220): il Fascicolo controlla poi il consenso del paziente alla consultazione.
    */
   'fse.consult',
   'reminder.print',

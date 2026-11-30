@@ -225,7 +225,7 @@ export function HealthProfilePage() {
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const [pickedAbsence, setPickedAbsence] = useState<Record<string, string>>({});
   // Le scelte in salvataggio: una ricarica partita prima, che arriva dopo un altro clic, non le
-  // cancella. Le cancella la ricarica dopo l'ultimo salvataggio (caduta 592 su main, D303).
+  // cancella. Le cancella la ricarica dopo l'ultimo salvataggio (caduta 592 su main, D304).
   const pendingChoices = useRef(0);
   useEffect(() => {
     if (pendingChoices.current > 0) return;

@@ -30,7 +30,7 @@ export const studio = pgTable(
     address: text(),
     /**
      * Regione o provincia autonoma per l'intestazione del promemoria («SERVIZIO SANITARIO
-     * NAZIONALE – REGIONE …», DM 2 novembre 2011, allegato 2, campo 1): il nome, senza «REGIONE».
+     * NAZIONALE – REGIONE …», DM 2 novembre 2011, allegato 2, campo 1), es. «PIEMONTE».
      */
     regionName: text(),
     kind: studioKind().notNull().default('single'),

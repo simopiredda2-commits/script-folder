@@ -116,8 +116,7 @@ export const streets = [
 ] as const;
 
 /**
- * Capoluoghi di provincia, della regione degli studi di prova, con la sigla. Niente CAP: non erano
- * in una fonte letta.
+ * Capoluoghi di provincia del Piemonte con la sigla. Niente CAP: non erano in una fonte letta.
  * Nomi e sigle da riscontrare con il file ISTAT dei comuni alla tappa 5.
  */
 export const residenceTowns = [

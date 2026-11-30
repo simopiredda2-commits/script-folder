@@ -563,10 +563,6 @@ export function buildApp({
     },
     prescriptionServiceName: async (studioId: string) =>
       (await prescriptionOfStudio(studioId))?.texts.service.name ?? null,
-    regionalSendTimeout: async (studioId: string) => {
-      const r = await prescriptionOfStudio(studioId);
-      return r?.route === 'gateway' ? (r.sendTimeout ?? null) : null;
-    },
   };
   registerStudioAdminRoutes(app, adminDeps);
   registerUserAdminRoutes(app, adminDeps);

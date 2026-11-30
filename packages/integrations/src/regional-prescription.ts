@@ -45,20 +45,6 @@ export interface RegionalPrescriptionTexts {
   reportTo: string;
 }
 
-/**
- * Il tempo di attesa della risposta che la regione indica per gli invii al suo servizio, in secondi
- * (D94, D303). Lo studio sceglie il suo: fuori da qui il valore si salva, con un avviso che dice chi
- * lo indica e dove.
- */
-export interface RegionalSendTimeout {
-  readonly min: number;
-  readonly max: number;
-  /** Chi lo indica, come comincia la frase: «La Regione …». */
-  readonly indicatedBy: string;
-  /** Documento, versione e paragrafo. */
-  readonly source: string;
-}
-
 export interface RegionalPrescriptionGateway {
   readonly route: 'gateway';
   /** Invio, annullamento e stato delle ricette SSN. */
@@ -85,8 +71,6 @@ export interface RegionalPrescriptionGateway {
    */
   readonly credentialService: string;
   readonly texts: RegionalPrescriptionTexts;
-  /** Il tempo di attesa della risposta che la regione indica, se lo indica. */
-  readonly sendTimeout?: RegionalSendTimeout;
 }
 
 export interface RegionalExternalPrescriber {

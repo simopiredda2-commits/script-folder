@@ -1,46 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import {
   ADVANCED_DRESSING_CODE,
+  ADVANCED_DRESSING_MAX_MONTHS,
   advancedDressingIssues,
   SUPPLY_CATEGORIES,
   sniffAttachmentType,
-  supplyCategoriesFor,
   supplyEndOn,
   supplyIssues,
   supplyState,
-  type RegionalSupplyRules,
 } from '../src/supplies';
 
-/** Le regole di una regione inventata per i presidi (D303): fonti sue e un limite di 4 mesi. */
-const INVENTED: RegionalSupplyRules = {
-  sources: {
-    diabetici: 'Delibera inventata, piano glicemico',
-    medicazione_avanzata: 'Delibera inventata, medicazioni',
-  },
-  advancedDressing: { maxMonthsForGp: 4 },
-};
-
 describe('presidi e assistenza integrativa', () => {
-  it('le categorie del decreto hanno la fonte nazionale; le medicazioni e «altro» no (D303)', () => {
-    const national = SUPPLY_CATEGORIES.filter((x) => x.source !== null).map((x) => x.key);
-    expect(national).toEqual(['monouso', 'diabetici', 'dietetici']);
-    for (const k of national)
-      expect(SUPPLY_CATEGORIES.find((c) => c.key === k)!.source, k).toMatch(/^DPCM 12\/1\/2017/);
-  });
-
-  it('le fonti della regione vengono dopo quella nazionale, o da sole (D303)', () => {
-    const of = (key: string, rules?: RegionalSupplyRules) =>
-      supplyCategoriesFor(rules).find((c) => c.key === key)!.source;
-    expect(of('diabetici', INVENTED)).toBe(
-      'DPCM 12/1/2017 (LEA), art. 13 e allegato 3; Delibera inventata, piano glicemico',
-    );
-    expect(of('medicazione_avanzata', INVENTED)).toBe('Delibera inventata, medicazioni');
-    expect(of('medicazione_avanzata')).toBeNull();
-    expect(of('altro', INVENTED)).toBeNull();
-    // Le categorie restano le stesse, nello stesso ordine.
-    expect(supplyCategoriesFor(INVENTED).map((c) => c.key)).toEqual(
-      SUPPLY_CATEGORIES.map((c) => c.key),
-    );
+  it('ogni categoria del decreto ha la sua fonte; «altro» no', () => {
+    for (const c of SUPPLY_CATEGORIES.filter((x) => x.key !== 'altro'))
+      expect(c.source, c.key).toBeTruthy();
+    expect(SUPPLY_CATEGORIES.find((c) => c.key === 'altro')!.source).toBeNull();
   });
 
   it('fine della prescrizione: il giorno prima dello stesso giorno di N mesi dopo', () => {
@@ -51,32 +25,26 @@ describe('presidi e assistenza integrativa', () => {
     expect(supplyEndOn('2026-12-15', 3)).toBe('2027-03-14');
   });
 
-  it('medicazioni avanzate del medico di famiglia: specialista prima e i mesi della regione (D303)', () => {
+  it('medicazioni avanzate del medico di famiglia: specialista prima, al massimo 6 mesi', () => {
     const base = {
       category: 'medicazione_avanzata' as const,
       prescriber: 'mmg' as const,
       startOn: '2026-11-18',
     };
-    expect(supplyIssues({ ...base, months: 3 }, INVENTED)).toEqual([
+    expect(ADVANCED_DRESSING_MAX_MONTHS).toBe(6);
+    expect(supplyIssues({ ...base, months: 3 })).toEqual([
       'Medicazioni avanzate: la prima prescrizione è dello specialista; indica chi e quando',
     ]);
     const withSpecialist = { ...base, firstSpecialist: 'X', firstSpecialistOn: '2026-10-01' };
-    expect(supplyIssues({ ...withSpecialist, months: 4 }, INVENTED)).toEqual([]);
-    expect(supplyIssues({ ...withSpecialist, months: 5 }, INVENTED)).toEqual([
-      'Medicazioni avanzate: il medico di famiglia le prescrive per al massimo 4 mesi',
+    expect(supplyIssues({ ...withSpecialist, months: 6 })).toEqual([]);
+    expect(supplyIssues({ ...withSpecialist, months: 7 })).toEqual([
+      'Medicazioni avanzate: il medico di famiglia le prescrive per al massimo 6 mesi',
     ]);
-    expect(supplyIssues({ ...base, prescriber: 'specialista', months: 12 }, INVENTED)).toEqual([]);
-    expect(
-      supplyIssues({ ...withSpecialist, firstSpecialistOn: '2026-12-01', months: 1 }, INVENTED),
-    ).toEqual(['La prima prescrizione dello specialista non può venire dopo l’inizio']);
-    expect(supplyIssues({ ...base, category: 'diabetici', months: 12 }, INVENTED)).toEqual([]);
-    // Senza le regole della regione: niente limite di mesi né specialista obbligatorio; la data
-    // della prima prescrizione si controlla sempre.
-    expect(supplyIssues({ ...base, months: 12 })).toEqual([]);
-    expect(supplyIssues({ ...base, months: 12 }, { sources: {} })).toEqual([]);
+    expect(supplyIssues({ ...base, prescriber: 'specialista', months: 12 })).toEqual([]);
     expect(supplyIssues({ ...withSpecialist, firstSpecialistOn: '2026-12-01', months: 1 })).toEqual(
       ['La prima prescrizione dello specialista non può venire dopo l’inizio'],
     );
+    expect(supplyIssues({ ...base, category: 'diabetici', months: 12 })).toEqual([]);
   });
 
   it('stato alla data', () => {

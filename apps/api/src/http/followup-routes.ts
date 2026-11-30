@@ -1,4 +1,4 @@
-import { advancedDressingIssues, can, supplyCategoriesFor } from '@mmg/domain';
+import { SUPPLY_CATEGORIES, advancedDressingIssues, can } from '@mmg/domain';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { annulBody, assertNoIssues } from '../clinical/entries';
@@ -17,7 +17,6 @@ import {
   advancedCodesOf,
   annulSupply,
   bodyIssues,
-  supplyRulesOf,
   checkIndication,
   insertSupply,
   listSupplies,
@@ -108,22 +107,14 @@ export function registerFollowUpRoutes(app: FastifyInstance, db: Database, now: 
       .send(c.content);
   });
 
-  // Le categorie con le fonti nazionali e, dopo, quelle della regione dello studio; la regola della
-  // regione per le medicazioni avanzate, se la dà (D303).
-  app.get('/api/presidi/categorie', async (req) => {
-    const rules = req.actor ? await supplyRulesOf(db, req.actor.studioId) : null;
-    return {
-      categorie: supplyCategoriesFor(rules).map((c) => ({
-        chiave: c.key,
-        nome: c.label,
-        fonte: c.source,
-        allegato: c.annex ?? null,
-      })),
-      medicazioniAvanzate: rules?.advancedDressing
-        ? { mesiMassimi: rules.advancedDressing.maxMonthsForGp }
-        : null,
-    };
-  });
+  app.get('/api/presidi/categorie', () => ({
+    categorie: SUPPLY_CATEGORIES.map((c) => ({
+      chiave: c.key,
+      nome: c.label,
+      fonte: c.source,
+      allegato: 'annex' in c ? c.annex : null,
+    })),
+  }));
 
   /**
    * Il nomenclatore dei presidi del DPCM LEA in vigore oggi (D218): dati pubblici, come le
@@ -166,7 +157,6 @@ export function registerFollowUpRoutes(app: FastifyInstance, db: Database, now: 
         can(actor, 'reserved.read', at).allowed,
         studioDate(now()),
         advanced,
-        await supplyRulesOf(db, p.studioId),
       ),
       puoScrivere: can(actor, 'therapy.write', at).allowed,
       medicazioniAvanzate: advanced,
@@ -179,7 +169,7 @@ export function registerFollowUpRoutes(app: FastifyInstance, db: Database, now: 
     const { patient: p } = await guardPatient(db, actor, id, 'therapy.write', 'nuovo_presidio');
     const body = supplyBody.parse(req.body);
     assertNoIssues([
-      ...bodyIssues(body, await supplyRulesOf(db, p.studioId)),
+      ...bodyIssues(body),
       ...advancedDressingIssues(
         { category: body.categoria, code: body.codice },
         await advancedCodesOf(db, p.archiveId),
@@ -211,7 +201,7 @@ export function registerFollowUpRoutes(app: FastifyInstance, db: Database, now: 
       // Anche il rinnovo: una voce scelta come medicazione avanzata dopo la prima prescrizione si
       // prescrive di nuovo in quella categoria (D237).
       assertNoIssues([
-        ...bodyIssues(body, await supplyRulesOf(tx, p.studioId)),
+        ...bodyIssues(body),
         ...advancedDressingIssues(
           { category: body.categoria, code: body.codice },
           await advancedCodesOf(tx, p.archiveId),

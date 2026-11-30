@@ -5,8 +5,8 @@ import { appUser } from './users';
 
 /**
  * Registro di AFT (tappa 12, D161): l'attività che un collega dell'AFT svolge per un paziente di un
- * altro medico, con orario, tipologia ed esito (la fonte in docs/aft.md). Il medico curante la
- * trova nella cronologia della cartella.
+ * altro medico, con orario, tipologia ed esito (DGR Piemonte 27/5/2024, n. 31-8647, accordo
+ * integrativo, art. 22, c. 2, 3 e 5). Il medico curante la trova nella cronologia della cartella.
  * Non si modifica e non si cancella: una correzione è una riga nuova.
  */
 export const aftActivity = pgTable(

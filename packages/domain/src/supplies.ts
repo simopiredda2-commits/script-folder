@@ -4,9 +4,10 @@
  * - DPCM 12 gennaio 2017 sui LEA (GU n. 65 del 18/3/2017, S.O. n. 15), art. 10–14: dispositivi
  *   medici monouso (allegato 2), presidi per diabetici (allegato 3), prodotti dietetici. Le
  *   Regioni decidono modalità di fornitura e quantità massime (art. 13, c. 2; art. 14, c. 5).
- * - le regole della regione dello studio, dal suo pacchetto (D303): le fonti regionali delle
- *   categorie e, per le medicazioni avanzate, chi fa la prima prescrizione e per quanti mesi le
- *   prescrive poi il medico di famiglia (D2, D238).
+ * - Vademecum per i malati cronici sul sito della Regione Piemonte (gennaio 2023, rivisto dalla
+ *   Direzione Sanità), cap. 6: la prescrizione contiene il fabbisogno mensile; medicazioni
+ *   avanzate e bendaggio specialistico: la prima volta lo specialista, poi il medico di famiglia
+ *   per al massimo 6 mesi; per i diabetici il piano di automonitoraggio glicemico (PAG).
  *
  * Solo controlli formali. I nomenclatori degli allegati 3 (D218) e 2 (D236) sono banche dati
  * trascritte, in uso dopo il controllo.
@@ -21,6 +22,7 @@ export interface SupplyCategoryInfo {
 }
 
 const LEA = 'DPCM 12/1/2017 (LEA)';
+const VADEMECUM = 'Regione Piemonte, vademecum per i malati cronici (2023), cap. 6';
 
 export const SUPPLY_CATEGORIES = [
   {
@@ -32,18 +34,18 @@ export const SUPPLY_CATEGORIES = [
   {
     key: 'diabetici',
     label: 'Presidi per diabetici (autocontrollo della glicemia, somministrazione di insulina)',
-    source: `${LEA}, art. 13 e allegato 3`,
+    source: `${LEA}, art. 13 e allegato 3; ${VADEMECUM}: piano di automonitoraggio glicemico`,
     annex: '3',
   },
   {
     key: 'medicazione_tradizionale',
     label: 'Medicazioni tradizionali e bendaggio semplice',
-    source: null,
+    source: `${VADEMECUM}.5`,
   },
   {
     key: 'medicazione_avanzata',
     label: 'Medicazioni avanzate e bendaggio specialistico',
-    source: null,
+    source: `${VADEMECUM}.5: la prima volta lo specialista, poi il medico di famiglia per al massimo 6 mesi`,
   },
   {
     key: 'dietetici',
@@ -58,35 +60,12 @@ export const SUPPLY_CATEGORY_KEYS = SUPPLY_CATEGORIES.map((c) => c.key) as [
   ...SupplyCategory[],
 ];
 
-/**
- * Le regole della regione per i presidi (D303), dal suo pacchetto: le sue fonti in più e le
- * medicazioni avanzate. Senza, valgono solo le categorie e le fonti nazionali.
- */
-export interface RegionalSupplyRules {
-  /** La fonte della regione per una categoria, dopo quella nazionale. */
-  readonly sources: Readonly<Partial<Record<SupplyCategory, string>>>;
-  /**
-   * Medicazioni avanzate: la prima prescrizione è dello specialista; poi il medico di famiglia le
-   * prescrive per al massimo `maxMonthsForGp` mesi.
-   */
-  readonly advancedDressing?: { readonly maxMonthsForGp: number };
+export function supplyCategory(key: string): SupplyCategoryInfo | undefined {
+  return SUPPLY_CATEGORIES.find((c) => c.key === key);
 }
 
-/** Le categorie con le fonti: quella nazionale e, dopo, quella della regione dello studio. */
-export function supplyCategoriesFor(rules?: RegionalSupplyRules | null): SupplyCategoryInfo[] {
-  return SUPPLY_CATEGORIES.map((c) => {
-    const regional = rules?.sources[c.key] ?? null;
-    const source = [c.source, regional].filter(Boolean).join('; ') || null;
-    return { ...c, source };
-  });
-}
-
-export function supplyCategory(
-  key: string,
-  rules?: RegionalSupplyRules | null,
-): SupplyCategoryInfo | undefined {
-  return supplyCategoriesFor(rules).find((c) => c.key === key);
-}
+/** Medicazioni avanzate: massimo di mesi per la prescrizione del medico di famiglia (vademecum). */
+export const ADVANCED_DRESSING_MAX_MONTHS = 6;
 
 /**
  * Le voci fra cui il titolare sceglie le sue medicazioni avanzate: il gruppo 04.49 dell'allegato 2
@@ -149,23 +128,19 @@ export interface SupplyInput {
   startOn: string;
 }
 
-/**
- * Controlli formali di una prescrizione di presidi; vuoto se va bene. Le medicazioni avanzate si
- * controllano con le regole della regione dello studio, se le dà (D303).
- */
-export function supplyIssues(p: SupplyInput, rules?: RegionalSupplyRules | null): string[] {
+/** Controlli formali di una prescrizione di presidi; vuoto se va bene. */
+export function supplyIssues(p: SupplyInput): string[] {
   const out: string[] = [];
   if (p.firstSpecialistOn && p.firstSpecialistOn > p.startOn)
     out.push('La prima prescrizione dello specialista non può venire dopo l’inizio');
-  const advanced = rules?.advancedDressing;
-  if (advanced && p.category === 'medicazione_avanzata' && p.prescriber === 'mmg') {
+  if (p.category === 'medicazione_avanzata' && p.prescriber === 'mmg') {
     if (!p.firstSpecialist || !p.firstSpecialistOn)
       out.push(
         'Medicazioni avanzate: la prima prescrizione è dello specialista; indica chi e quando',
       );
-    if (p.months > advanced.maxMonthsForGp)
+    if (p.months > ADVANCED_DRESSING_MAX_MONTHS)
       out.push(
-        `Medicazioni avanzate: il medico di famiglia le prescrive per al massimo ${advanced.maxMonthsForGp} mesi`,
+        `Medicazioni avanzate: il medico di famiglia le prescrive per al massimo ${ADVANCED_DRESSING_MAX_MONTHS} mesi`,
       );
   }
   return out;

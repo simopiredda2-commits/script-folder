@@ -1,4 +1,3 @@
-import type { RegionalSupplyRules } from '@mmg/domain';
 import type {
   PrescriptionGateway,
   RegionalContextCall,
@@ -31,7 +30,6 @@ export const REGIONAL_PARTS = [
   'exemptions',
   'deadlines',
   'rules',
-  'supplies',
 ] as const;
 export type RegionalPart = (typeof REGIONAL_PARTS)[number];
 
@@ -49,7 +47,6 @@ export const REGIONAL_PART_LABELS: Record<RegionalPart, string> = {
   exemptions: 'Esenzioni regionali',
   deadlines: 'Scadenze regionali delle ricette',
   rules: 'Valori regionali delle regole di prescrizione',
-  supplies: 'Regole regionali dei presidi e dell’assistenza integrativa',
 };
 
 /**
@@ -139,9 +136,4 @@ export interface RegionalPackage {
   terms: readonly RegExp[];
   /** Le integrazioni con i servizi della regione (D297), se il pacchetto ne ha. */
   integrations?: RegionalIntegrations;
-  /**
-   * Le regole della regione per i presidi (D303): fonti delle categorie e medicazioni avanzate. Il
-   * controllo resta nazionale; senza, valgono solo le categorie e le fonti nazionali.
-   */
-  supplies?: RegionalSupplyRules;
 }

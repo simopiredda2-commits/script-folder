@@ -106,8 +106,7 @@ export const importOrigin = pgTable(
 /**
  * Ricette fatte con un altro programma, per lo storico dei farmaci e delle prestazioni prescritti
  * (tappa 15). Non sono ricette di questo programma: non si firmano, non si inviano, non si
- * annullano verso il servizio della regione. Si annullano qui con un motivo, se importate per
- * errore.
+ * annullano verso il SAR. Si annullano qui con un motivo, se importate per errore.
  */
 export const historicalPrescription = pgTable(
   'historical_prescription',

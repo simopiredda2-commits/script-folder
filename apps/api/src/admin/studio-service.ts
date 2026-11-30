@@ -6,7 +6,6 @@ import {
   type Action,
   type StructureType,
 } from '@mmg/domain';
-import type { RegionalSendTimeout } from '@mmg/integrations';
 import { REGIONAL_PART_LABELS, selectRegionalPackage } from '@mmg/regions';
 import { and, arrayContains, asc, count, desc, eq, isNull, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -69,6 +68,16 @@ export const STUDIO_LIMITS = {
   headerLineLength: PRINT_LIMITS.headerLineLength,
 } as const;
 
+/**
+ * Tempo di attesa indicato dalla Regione Piemonte (SIRPED, «Cartelle cliniche MMG e PLS», V06 del
+ * 10/04/2026, 3.5.2): «al momento definiti in 8 secondi», contati dalla richiesta di stampa del
+ * promemoria (D94, D265; la V05 diceva «6-8 secondi»). Fuori da qui il valore si salva, con un avviso.
+ */
+export const REGIONAL_SEND_TIMEOUT_SECONDS: { readonly min: number; readonly max: number } = {
+  min: 8,
+  max: 8,
+};
+
 /** Fonte degli avvisi sugli accessi anomali (numero, tipologia, orari degli accessi). */
 export const ALERT_SOURCE =
   'Garante per la protezione dei dati personali, Linee guida sul dossier sanitario, provvedimento del 4/6/2015, n. 331 (G.U. n. 164 del 17/7/2015), par. 7, lett. c';
@@ -102,15 +111,11 @@ export function formatStudioAddress(s: {
   return [s.address?.trim(), place].filter(Boolean).join(', ') || null;
 }
 
-/**
- * Tempo massimo di attesa per difetto: 8 secondi (D94). Il tempo che la regione dello studio indica,
- * se lo indica, lo dà il suo servizio delle ricette (D303).
- */
+/** Tempo massimo di attesa per difetto: il limite alto dei 6–8 secondi del Piemonte (D94). */
 export const DEFAULT_SEND_TIMEOUT_SECONDS = 8;
 
 /**
- * Il tempo massimo di attesa degli invii al servizio della regione, al Sistema TS e all'INPS, in
- * millisecondi (D94, D105):
+ * Il tempo massimo di attesa degli invii a SAR, Sistema TS e INPS, in millisecondi (D94, D105):
  * l'impostazione dello studio com'è al momento dell'invio.
  */
 export async function studioSendTimeoutMs(db: Database, studioId: string): Promise<number> {
@@ -483,16 +488,12 @@ function alertGaps(v: StudioValues): string[] {
   return out;
 }
 
-/** Il tempo di attesa che la regione dello studio indica, a parole, o null se non lo indica. */
-function timeoutIndication(t: RegionalSendTimeout | null): string | null {
-  if (!t) return null;
-  const range = t.min === t.max ? `${t.min} secondi` : `da ${t.min} a ${t.max} secondi`;
-  return `${t.indicatedBy} indica ${range} (${t.source})`;
-}
-
-/** L'avviso quando il tempo dello studio è fuori da quello che la regione indica (D94, D303). */
-function timeoutNotice(seconds: number, t: RegionalSendTimeout | null): string | null {
-  return t && (seconds < t.min || seconds > t.max) ? timeoutIndication(t) : null;
+function timeoutNotice(seconds: number): string | null {
+  const { min, max } = REGIONAL_SEND_TIMEOUT_SECONDS;
+  const range = min === max ? `${min} secondi` : `da ${min} a ${max} secondi`;
+  return seconds < min || seconds > max
+    ? `La Regione Piemonte indica ${range} (SIRPED, «Cartelle cliniche MMG e PLS», V06, 3.5.2)`
+    : null;
 }
 
 const ENVIRONMENT_LABELS: Record<string, string> = {
@@ -606,9 +607,8 @@ export function createStudioAdminService(deps: AdminDeps) {
     });
   }
 
-  async function view(s: StudioRow, actor: Actor) {
+  function view(s: StudioRow, actor: Actor) {
     const v = valuesOf(s);
-    const indicated = (await deps.regionalSendTimeout?.(s.id)) ?? null;
     return {
       dati: {
         nome: v.nome,
@@ -641,12 +641,7 @@ export function createStudioAdminService(deps: AdminDeps) {
         codiciSbagliati: v.codiciSbagliati,
         minutiBlocco: v.minutiBlocco,
       },
-      invii: {
-        secondiAttesa: v.secondiAttesa,
-        avviso: timeoutNotice(v.secondiAttesa, indicated),
-        /** Quanto indica la regione dello studio, con la fonte; null se non lo indica. */
-        indicazione: timeoutIndication(indicated),
-      },
+      invii: { secondiAttesa: v.secondiAttesa, avviso: timeoutNotice(v.secondiAttesa) },
       avvisi: {
         cartelleAlGiorno: v.cartelleAlGiorno,
         fasciaDalle: v.fasciaDalle,
@@ -671,7 +666,9 @@ export function createStudioAdminService(deps: AdminDeps) {
       else if (!/^\p{L}[\p{L} '’./-]+$/u.test(region))
         problems.push('Regione: solo lettere, spazi, apostrofo, punto e trattino');
       else if (/^REGIONE\b/u.test(region))
-        problems.push('Regione: scrivi solo il nome, senza «REGIONE»: lo aggiunge il promemoria');
+        problems.push(
+          'Regione: scrivi solo il nome, per esempio PIEMONTE: «REGIONE» lo aggiunge il promemoria',
+        );
       if (next.tipo === 'single') {
         const [{ n } = { n: 0 }] = await db
           .select({ n: count() })

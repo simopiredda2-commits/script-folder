@@ -1,11 +1,11 @@
 import {
+  ADVANCED_DRESSING_MAX_MONTHS,
   chosenAdvancedDressing,
   SUPPLY_CATEGORY_KEYS,
   supplyCategory,
   supplyEndOn,
   supplyIssues,
   supplyState,
-  type RegionalSupplyRules,
 } from '@mmg/domain';
 import { and, desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -13,7 +13,6 @@ import type { Database } from '../db/client';
 import { appUser, archive, clinicalEntry, problemDetail, supplyPrescription } from '../db/schema';
 import type { Tx } from '../db/tx';
 import { HttpError } from '../http/errors';
-import { studioPackage } from '../regions/region';
 
 const isoDate = z.iso.date();
 const optionalText = (max: number) => z.string().trim().max(max).optional();
@@ -62,26 +61,15 @@ export const renewBody = z
   })
   .strict();
 
-export function bodyIssues(b: SupplyBody, rules: RegionalSupplyRules | null): string[] {
-  return supplyIssues(
-    {
-      category: b.categoria,
-      months: b.mesi,
-      prescriber: b.prescrittore,
-      firstSpecialist: b.primoSpecialista,
-      firstSpecialistOn: b.primoSpecialistaIl,
-      startOn: b.dal,
-    },
-    rules,
-  );
-}
-
-/** Le regole della regione dello studio per i presidi (D303), o null se non ne dà. */
-export async function supplyRulesOf(
-  db: Database | Tx,
-  studioId: string,
-): Promise<RegionalSupplyRules | null> {
-  return (await studioPackage(db, studioId))?.supplies ?? null;
+export function bodyIssues(b: SupplyBody): string[] {
+  return supplyIssues({
+    category: b.categoria,
+    months: b.mesi,
+    prescriber: b.prescrittore,
+    firstSpecialist: b.primoSpecialista,
+    firstSpecialistOn: b.primoSpecialistaIl,
+    startOn: b.dal,
+  });
 }
 
 /** Le voci dell'allegato 2 che il titolare dell'archivio considera medicazioni avanzate (D237). */
@@ -208,9 +196,8 @@ export async function annulSupply(
 
 /**
  * Che cosa chiede il rinnovo di una prescrizione (D239): se la voce è ora fra le medicazioni
- * avanzate del titolare passa in quella categoria; fra le medicazioni avanzate, dove la regione lo
- * dice (D303), il medico di famiglia rinnova con la prima prescrizione dello specialista e per al
- * massimo i mesi della regione.
+ * avanzate del titolare passa in quella categoria; fra le medicazioni avanzate il medico di
+ * famiglia rinnova con la prima prescrizione dello specialista e per al massimo 6 mesi.
  */
 export function renewalNeeds(
   s: Pick<
@@ -218,16 +205,14 @@ export function renewalNeeds(
     'category' | 'code' | 'months' | 'firstSpecialist' | 'firstSpecialistOn'
   >,
   advancedCodes: readonly string[],
-  rules: RegionalSupplyRules | null,
 ) {
   const move =
     s.category !== 'medicazione_avanzata' && chosenAdvancedDressing(s.code, advancedCodes) !== null;
   const advanced = move || s.category === 'medicazione_avanzata';
-  const regional = advanced ? (rules?.advancedDressing ?? null) : null;
   return {
     categoria: move ? ('medicazione_avanzata' as const) : null,
-    chiedeSpecialista: !!regional && !(s.firstSpecialist && s.firstSpecialistOn),
-    mesiMassimi: regional?.maxMonthsForGp ?? null,
+    chiedeSpecialista: advanced && !(s.firstSpecialist && s.firstSpecialistOn),
+    mesiMassimi: advanced ? ADVANCED_DRESSING_MAX_MONTHS : null,
   };
 }
 
@@ -237,7 +222,6 @@ export async function listSupplies(
   reservedAllowed: boolean,
   today: string,
   advancedCodes: readonly string[] = [],
-  rules: RegionalSupplyRules | null = null,
 ) {
   const rows = await db
     .select({ s: supplyPrescription, by: appUser.displayName })
@@ -253,8 +237,8 @@ export async function listSupplies(
   return rows.map(({ s, by }) => ({
     id: s.id,
     categoria: s.category,
-    nomeCategoria: supplyCategory(s.category, rules)?.label ?? s.category,
-    fonte: supplyCategory(s.category, rules)?.source ?? null,
+    nomeCategoria: supplyCategory(s.category)?.label ?? s.category,
+    fonte: supplyCategory(s.category)?.source ?? null,
     prodotto: s.product,
     codice: s.code,
     quantitaMensile: s.monthlyQuantity,
@@ -272,6 +256,6 @@ export async function listSupplies(
     stato: supplyState(s, today),
     motivoAnnullamento: s.annulReason,
     registrataDa: by,
-    rinnovo: renewalNeeds(s, advancedCodes, rules),
+    rinnovo: renewalNeeds(s, advancedCodes),
   }));
 }

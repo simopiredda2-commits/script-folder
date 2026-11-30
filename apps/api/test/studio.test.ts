@@ -19,10 +19,10 @@ import {
 import { withActor } from '../src/db/tx';
 import { studioDate } from '../src/prescriptions/rules-check';
 import { pdfText } from './helpers/pdf-text';
-import { createScenario, login, SCENARIO_REGION, type Scenario } from './helpers/scenario';
+import { createScenario, login, type Scenario } from './helpers/scenario';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
 import { studioDayFrom } from './helpers/dates';
-import { regionalGateway, regionalSendTimeout, regionalTexts } from './helpers/regional-gateway';
+import { regionalGateway, regionalTexts } from './helpers/regional-gateway';
 
 const noRules = () => Promise.resolve({ rulesVersion: null, issues: [] });
 
@@ -80,7 +80,7 @@ interface StudioView {
     codiciSbagliati: number;
     minutiBlocco: number;
   };
-  invii: { secondiAttesa: number; avviso: string | null; indicazione: string | null };
+  invii: { secondiAttesa: number; avviso: string | null };
   avvisi: {
     cartelleAlGiorno: number | null;
     fasciaDalle: number | null;
@@ -154,7 +154,7 @@ describe('dati e impostazioni dello studio (tappa 14)', () => {
   const dati = (over: Record<string, unknown> = {}) => ({
     nome: 'Studio di prova',
     tipo: 'group',
-    regione: SCENARIO_REGION,
+    regione: 'PIEMONTE',
     indirizzo: 'Via di Prova 1',
     cap: '10100',
     comune: 'Comune di prova',
@@ -167,11 +167,6 @@ describe('dati e impostazioni dello studio (tappa 14)', () => {
   const put = (body: object, who: Who = 'amministratore') => req(who, 'PUT', '/api/studio', body);
   const problems = (res: { json: <T>() => T }) =>
     res.json<{ dettagli: { problemi: string[] } }>().dettagli.problemi;
-  /** L'avviso atteso per un tempo di attesa: la frase della regione se è fuori dal suo tempo (D303). */
-  const timeoutNotice = (seconds: number) => {
-    const t = regionalSendTimeout();
-    return t && (seconds < t.min || seconds > t.max) ? t.text : null;
-  };
   const adminLog = () =>
     t.db
       .select()
@@ -183,19 +178,14 @@ describe('dati e impostazioni dello studio (tappa 14)', () => {
     for (const who of ['titolare', 'segreteria', 'sostituto'] as const) {
       const v = await read(who);
       expect(v.dati.nome).toBe('Studio di prova');
-      expect(v.dati.regione).toBe(SCENARIO_REGION);
+      expect(v.dati.regione).toBe('PIEMONTE');
       expect(v.sicurezza).toEqual({
         minutiInattivita: 5,
         tentativiFalliti: 50,
         codiciSbagliati: 5,
         minutiBlocco: 15,
       });
-      // Il tempo che indica la regione dello studio, con la fonte, dal suo servizio (D303).
-      expect(v.invii).toEqual({
-        secondiAttesa: 8,
-        avviso: timeoutNotice(8),
-        indicazione: regionalSendTimeout()?.text ?? null,
-      });
+      expect(v.invii).toEqual({ secondiAttesa: 8, avviso: null });
       expect([v.puoModificare, v.puoModificareIntestazione]).toEqual([false, false]);
     }
     const admin = await read();
@@ -250,9 +240,7 @@ describe('dati e impostazioni dello studio (tappa 14)', () => {
     ]);
     // Campi sconosciuti e gruppi a metà non passano: ogni gruppo si manda intero.
     expect((await put({ dati: { ...dati(), sitoWeb: 'x' } })).statusCode).toBe(400);
-    const half = await put({
-      dati: { nome: 'Solo il nome', tipo: 'group', regione: SCENARIO_REGION },
-    });
+    const half = await put({ dati: { nome: 'Solo il nome', tipo: 'group', regione: 'PIEMONTE' } });
     expect(problems(half)).toEqual([
       'Indirizzo (via e numero civico): manca',
       'CAP: manca',
@@ -299,8 +287,8 @@ describe('dati e impostazioni dello studio (tappa 14)', () => {
         'Regione: obbligatoria, perché va nell’intestazione del promemoria della ricetta SSN (DM 2/11/2011, allegato 2, campo 1): senza, nessuna ricetta SSN si può inviare',
       ]);
     }
-    expect(problems(await put({ dati: dati({ regione: `Regione ${SCENARIO_REGION}` }) }))).toEqual([
-      'Regione: scrivi solo il nome, senza «REGIONE»: lo aggiunge il promemoria',
+    expect(problems(await put({ dati: dati({ regione: 'Regione Piemonte' }) }))).toEqual([
+      'Regione: scrivi solo il nome, per esempio PIEMONTE: «REGIONE» lo aggiunge il promemoria',
     ]);
     expect(problems(await put({ dati: dati({ regione: 'P1emonte' }) }))).toEqual([
       'Regione: solo lettere, spazi, apostrofo, punto e trattino',
@@ -371,8 +359,7 @@ describe('dati e impostazioni dello studio (tappa 14)', () => {
     expect(problems(await put({ invii: { secondiAttesa: 7.5 } }))).toEqual([
       'Tempo massimo di attesa degli invii: un numero intero da 1 a 60 secondi',
     ]);
-    // Ai limiti si salva; fuori dal tempo che indica la regione dello studio resta un avviso, con
-    // la fonte (D303; il tempo della regione si prova nel suo pacchetto).
+    // Ai limiti si salva; diverso dagli 8 secondi della Regione (V06, 3.5.2) resta un avviso.
     const edge = await put({
       sicurezza: {
         minutiInattivita: 30,
@@ -383,7 +370,9 @@ describe('dati e impostazioni dello studio (tappa 14)', () => {
       invii: { secondiAttesa: 60 },
     });
     expect(edge.statusCode, edge.body).toBe(200);
-    expect(edge.json<StudioView>().invii.avviso).toBe(timeoutNotice(60));
+    expect(edge.json<StudioView>().invii.avviso).toBe(
+      'La Regione Piemonte indica 8 secondi (SIRPED, «Cartelle cliniche MMG e PLS», V06, 3.5.2)',
+    );
     const back = await put({
       sicurezza: {
         minutiInattivita: 5,
@@ -393,13 +382,12 @@ describe('dati e impostazioni dello studio (tappa 14)', () => {
       },
       invii: { secondiAttesa: 8 },
     });
-    expect(back.json<StudioView>().invii.avviso).toBe(timeoutNotice(8));
+    expect(back.json<StudioView>().invii.avviso).toBeNull();
+    // La V05 diceva «6-8 secondi»; con la V06 anche 7 secondi hanno l'avviso (D265).
     const seven = await put({ invii: { secondiAttesa: 7 } });
     expect(seven.statusCode, seven.body).toBe(200);
-    expect(seven.json<StudioView>().invii.avviso).toBe(timeoutNotice(7));
-    expect((await put({ invii: { secondiAttesa: 8 } })).json<StudioView>().invii.avviso).toBe(
-      timeoutNotice(8),
-    );
+    expect(seven.json<StudioView>().invii.avviso).toMatch(/indica 8 secondi/);
+    expect((await put({ invii: { secondiAttesa: 8 } })).json<StudioView>().invii.avviso).toBeNull();
     // Il blocco per password sbagliate usa i valori nuovi: con 20, alla ventesima l'utente è
     // fermo. Ognuna da un indirizzo diverso, perché le attese per provenienza non la fermino prima.
     await put({

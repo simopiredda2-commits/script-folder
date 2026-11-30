@@ -616,10 +616,7 @@ class Writer {
   }
 }
 
-/**
- * Piede comune: data, medico (con la riga del codice regionale sotto il codice fiscale, dove la
- * regione lo chiede, D300), codice, dicitura.
- */
+/** Piede comune: data, medico (riga piemontese sotto il codice fiscale), codice, dicitura. */
 function footerV1(w: Writer, d: PromemoriaDataV1) {
   w.section('MEDICO');
   w.field('Data', ddmmyyyy(d.data));

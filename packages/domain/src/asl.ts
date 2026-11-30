@@ -15,9 +15,9 @@ function regionKey(name: string): string {
 }
 
 /**
- * Le aziende della regione dello studio, riconosciuta dal nome scritto nei dati dello studio, come
- * nell'elenco del Ministero. `null` se il nome manca o non è una regione dell'elenco: allora vale
- * l'elenco intero.
+ * Le aziende della regione dello studio, riconosciuta dal nome scritto nei dati dello studio
+ * («PIEMONTE»). `null` se il nome manca o non è una regione dell'elenco: allora vale l'elenco
+ * intero.
  */
 export function healthUnitsOfRegion(regionName: string | null | undefined): HealthUnit[] | null {
   const key = regionName ? regionKey(regionName) : '';

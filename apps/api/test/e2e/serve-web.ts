@@ -15,7 +15,12 @@ const TYPES: Record<string, string> = {
   '.woff': 'font/woff',
 };
 
-/** Serve dist/ e passa /api al servizio, come farà il dominio dello studio. */
+/**
+ * Serve dist/ e passa /api al servizio, come farà il dominio dello studio. Una richiesta al
+ * servizio che non riesce, o che il browser abbandona, si chiude con un errore detto: non resta
+ * aperta. Una richiesta aperta tiene la pagina «in caricamento» e la prova aspetta per sempre
+ * (caduta 574 su main, D304).
+ */
 export function serveWeb(dist: string, apiPort: number): Promise<Server> {
   const server = createServer((req, res) => {
     if (req.url?.startsWith('/api/')) {
@@ -26,12 +31,26 @@ export function serveWeb(dist: string, apiPort: number): Promise<Server> {
           path: req.url,
           method: req.method,
           headers: req.headers,
+          // Una connessione nuova per ogni richiesta: niente connessioni tenute aperte da riusare,
+          // che il servizio può chiudere nel momento in cui la prova le riprende.
+          agent: false,
         },
         (r) => {
           res.writeHead(r.statusCode ?? 502, r.headers);
           r.pipe(res);
         },
       );
+      upstream.on('error', (err) => {
+        console.error(
+          `Richiesta al servizio non riuscita: ${req.method} ${req.url}: ${err.message}`,
+        );
+        if (!res.headersSent) res.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end(`Servizio non raggiungibile: ${err.message}`);
+      });
+      // Il browser chiude prima della risposta: si chiude anche la richiesta al servizio.
+      res.on('close', () => {
+        if (!res.writableFinished) upstream.destroy();
+      });
       req.pipe(upstream);
       return;
     }

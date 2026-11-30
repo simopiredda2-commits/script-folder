@@ -273,7 +273,7 @@ describe('poteri dell’amministratore: gli attacchi della revisione falliscono 
    * Per le prove di due richieste insieme: la seconda aspetta che la prima finisca, dopo lo sblocco
    * del registro. Sul server di GitHub, sotto carico, è capitato che ci volesse più del secondo
    * dell'accesso (esecuzione 546 su main, 26/11/2026): la seconda aveva il 503 invece del passaggio
-   * già usato. Qui si guarda l'ordine, non il tempo; il 503 dopo un secondo ha la sua prova (D303).
+   * già usato. Qui si guarda l'ordine, non il tempo; il 503 dopo un secondo ha la sua prova (D304).
    */
   const LONG_WAIT = { accessLockTimeout: '30s' };
 

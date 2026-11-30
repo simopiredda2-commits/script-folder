@@ -27,7 +27,7 @@ export const planBody = z
     specialista: optionalText(200),
     confezioniAutorizzate: z.number().int().min(1).max(999).optional(),
     posologia: optionalText(500),
-    /** Piano su carta, dove la regione non ha ancora quello elettronico (es. Nota 85). */
+    /** In Piemonte alcuni piani sono ancora cartacei (es. Nota 85). */
     cartaceo: z.boolean().optional(),
     riservato: z.boolean().optional(),
     note: optionalText(1000),

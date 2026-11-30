@@ -161,8 +161,7 @@ export async function buildExport(db: Database, archiveId: string, generatedAt: 
     );
   }
 
-  // Lotti di NRE da cui vengono i numeri delle ricette dell'archivio (D269), con la ricevuta del
-  // servizio della regione.
+  // Lotti di NRE da cui vengono i numeri delle ricette dell'archivio (D269), con la ricevuta del SAR.
   const lotIds = [
     ...new Set(tables.prescription!.map((p) => p.nre_lot_id).filter(Boolean)),
   ] as string[];

@@ -25,9 +25,9 @@ const VISIT =
  * colloqui, consulenze e valutazioni (le fonti non le chiamano visite), interventi.
  *
  * Verificata il 18/11/2026, senza eccezioni, su tre elenchi interi:
- * - due versioni intere del catalogo regionale letto (docs/catalogo-regionale.md): 349 e 356
- *   visite; le due che non cominciano con «VISITA» sono le rivalutazioni presso il centro demenze
- *   (codici 8901.85 e 9412.85, «… - VISITA NEUROLOGICA», «… - VISITA PSCHIATRICA»);
+ * - cataloghi regionali delle D.D. 868/2024 e 990/2024: 349 e 356 visite; le due che non
+ *   cominciano con «VISITA» sono le rivalutazioni presso il centro demenze (codici 8901.85 e
+ *   9412.85, «… - VISITA NEUROLOGICA», «… - VISITA PSCHIATRICA»);
  * - nomenclatore nazionale (allegato 4 del DPCM LEA, PDF del Ministero in 5 parti): 61 visite
  *   su 2113 prestazioni.
  * Cercare la parola in qualunque punto non basta: nel nomenclatore le descrizioni la usano nelle

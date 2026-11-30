@@ -1,4 +1,3 @@
-import type { RegionalSendTimeout } from '@mmg/integrations';
 import type { AppEnvironment } from '../config';
 import type { Database } from '../db/client';
 import type { ReferenceUpdates } from '../reference/updates-service';
@@ -23,9 +22,4 @@ export interface AdminDeps {
   registryNextRun?: (studioId: string) => Promise<Date | null>;
   /** Il nome del servizio delle ricette SSN della regione dello studio (D300), se c'è. */
   prescriptionServiceName?: (studioId: string) => Promise<string | null>;
-  /**
-   * Il tempo di attesa della risposta che indica la regione dello studio, con chi lo indica e la
-   * fonte (D94, D303); null se non lo indica.
-   */
-  regionalSendTimeout?: (studioId: string) => Promise<RegionalSendTimeout | null>;
 }

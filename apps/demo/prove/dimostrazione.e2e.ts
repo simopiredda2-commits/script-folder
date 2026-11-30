@@ -756,7 +756,7 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       if ((await accepted.count()) || !(await sendNow.count())) break;
       // Il giro della coda legge l'esito anche da solo: se arriva fra il controllo qui sopra e il
       // clic, la ricetta è accolta e il pulsante sparisce, perché non c'è più niente da mandare.
-      // Non è un errore: si ricontrolla (caduta con WebKit sull'unione della #51, D303).
+      // Non è un errore: si ricontrolla (caduta con WebKit sull’unione della #51, D304).
       const clicked = await sendNow.click({ timeout: 10_000 }).then(
         () => true,
         async (err: unknown) => {
