@@ -8,7 +8,7 @@ import {
   type RefObject,
 } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
-import { age } from '../lib/format';
+import { ageText } from '../lib/format';
 import { patientIdOf, recordLabel, useOpenRecords, MAX_OPEN_RECORDS } from '../lib/openRecords';
 import { useApi } from '../lib/useApi';
 import { useSession } from '../lib/session';
@@ -76,7 +76,7 @@ function OpenRecordsBar() {
               <li key={r.id} className={active ? 'scheda-aperta attiva' : 'scheda-aperta'}>
                 <Link to={r.lastPath} aria-current={active ? 'page' : undefined}>
                   <span>{label}</span>
-                  <span className="tenue">· {age(r.birthDate)} anni</span>
+                  <span className="tenue">· {ageText(r.birthDate)}</span>
                 </Link>
                 <button
                   type="button"

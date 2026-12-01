@@ -4,7 +4,7 @@ import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common'
 import { Icon } from '../components/Icon';
 import { PATIENT_STATUS } from '../components/PatientFacts';
 import { query } from '../lib/api';
-import { age, date, maskedFiscalCode } from '../lib/format';
+import { ageText, date, maskedFiscalCode } from '../lib/format';
 import { useApi } from '../lib/useApi';
 import { useDebounced } from './PrescriptionEditor';
 
@@ -87,7 +87,7 @@ export function PatientsPage() {
                     {p.cognome} {p.nome}
                   </span>
                   <span>
-                    {date(p.dataNascita)} · {age(p.dataNascita)} anni
+                    {date(p.dataNascita)} · {ageText(p.dataNascita)}
                   </span>
                   <span className="codice">{maskedFiscalCode(p.codiceFiscale)}</span>
                   {/* Lo stato in parole, come nella fascia della cartella (audit D259). */}

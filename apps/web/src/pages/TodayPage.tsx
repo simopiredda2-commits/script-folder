@@ -3,7 +3,7 @@ import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common'
 import { Icon } from '../components/Icon';
 import { AIFA_CHANGE_LABEL, type AifaChange } from '../components/Shortage';
 import { credentialAlerts, CREDENTIALS_PATH, type CredentialsStatus } from '../lib/credentials';
-import { age, APPOINTMENT_KIND, date, longDate, plural, time } from '../lib/format';
+import { ageText, APPOINTMENT_KIND, date, longDate, plural, time } from '../lib/format';
 import { useSession } from '../lib/session';
 import { useApi } from '../lib/useApi';
 import {
@@ -96,7 +96,7 @@ export function TodayPage() {
                     ) : (
                       <span>Senza paziente</span>
                     )}
-                    {a.dataNascita && <span className="tenue"> · {age(a.dataNascita)} anni</span>}
+                    {a.dataNascita && <span className="tenue"> · {ageText(a.dataNascita)}</span>}
                     {a.note && <span className="agenda-nota">{a.note}</span>}
                   </span>
                   <span className="etichetta">{APPOINTMENT_KIND[a.tipo] ?? a.tipo}</span>
