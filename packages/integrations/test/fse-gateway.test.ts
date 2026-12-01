@@ -303,6 +303,20 @@ describe('Gateway del Fascicolo: cliente e simulatore', () => {
     const badRoute = buildPssCda(input).replace('code="PO"', 'code="XX"');
     const v = await client.validate(caller, PATIENT, await pdfOf(input, badRoute));
     expect(v.outcome === 'problem' && [v.status, v.problem.type]).toEqual([400, '/msg/vocabulary']);
+    // Il LOINC intero e le unità UCUM del Ministero (D310): un esame con un codice che non c'è, o
+    // un valore con un'unità che non è UCUM, non passano.
+    for (const [from, to] of [
+      ['code="2345-7"', 'code="2345-0"'],
+      ['unit="mg/dL"', 'unit="mg/dl"'],
+    ] as const) {
+      const xml = buildPssCda(input);
+      expect(xml).toContain(from);
+      const bad = await client.validate(caller, PATIENT, await pdfOf(input, xml.replace(from, to)));
+      expect(bad.outcome === 'problem' && [bad.status, bad.problem.type], to).toEqual([
+        400,
+        '/msg/vocabulary',
+      ]);
+    }
     expect(
       problemType(await client.validate(caller, PATIENT, new TextEncoder().encode('testo'))),
     ).toBe('/msg/document-type');

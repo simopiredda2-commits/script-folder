@@ -127,19 +127,28 @@ export interface CdaExemption {
 /** Vaccinazione (sezione Vaccinazioni, 11369-6). */
 export interface CdaVaccination {
   id: string;
-  /** Il vaccino in AIC o ATC; altrimenti il nome scritto in cartella. */
-  vaccine: { code: string; system: 'AIC' | 'ATC'; display: string } | { text: string };
+  /**
+   * Il vaccino in AIC (con l'ATC come traduzione, b124) o in ATC; altrimenti il nome scritto in
+   * cartella (D310).
+   */
+  vaccine:
+    | { code: string; system: 'AIC' | 'ATC'; display: string; atc?: string | null }
+    | { text: string };
   givenOn: string | null;
   lot: string | null;
   doseNumber: number | null;
   comment: string | null;
 }
 
-/** Gravidanze e parto (10162-6): una voce dell'anamnesi, scritta come testo. */
+/**
+ * Gravidanze e parto (10162-6): una voce dell'anamnesi, il testo e i numeri della storia ostetrica
+ * con i codici LOINC del value set della guida (D310).
+ */
 export interface CdaPregnancyNote {
   id: string;
   text: string;
   recordedOn: string;
+  counts?: { code: string; display: string; value: number }[];
 }
 
 /** Un valore di un esame di laboratorio (sezione Indagini diagnostiche e esami, 30954-2). */
@@ -152,6 +161,10 @@ export interface CdaLabResult {
   referenceHigh: string | null;
   referenceText: string | null;
   performedOn: string;
+  /** L'esame nel dizionario LOINC del Ministero (D310). */
+  loinc?: { code: string; display: string } | null;
+  /** L'unità, se è un codice UCUM del Ministero: con un valore numerico va come PQ (D310). */
+  ucum?: boolean;
 }
 
 export interface PssCdaInput {
@@ -247,6 +260,8 @@ export type CdaCarePlanActivity = {
   | { kind: 'medication'; drug: { aic: string; atc: string | null; name: string } }
   | { kind: 'encounter'; type: { code: string; display: string } }
   | { kind: 'procedure'; code: { code: string; display: string } | null }
+  // L'esame da fare, con il codice LOINC (D310).
+  | { kind: 'exam'; loinc: { code: string; display: string } }
 );
 
 /** La dichiarazione sulla donazione degli organi: la sezione ha solo il testo. */
@@ -1465,7 +1480,15 @@ function vaccinationsSection(input: CdaVaccination[]): string {
                 codeSystemName: v.vaccine.system,
                 displayName: v.vaccine.display,
               },
-              el('originalText', {}, ref(refId)),
+              el('originalText', {}, ref(refId)) +
+                // L'ATC del vaccino come traduzione dell'AIC (b124), come nel piano di cura.
+                (v.vaccine.system === 'AIC' && v.vaccine.atc
+                  ? el('translation', {
+                      code: v.vaccine.atc,
+                      codeSystem: OID.atc,
+                      codeSystemName: 'WHO ATC',
+                    })
+                  : ''),
             );
       return el(
         'entry',
@@ -1540,29 +1563,67 @@ function vaccinationsSection(input: CdaVaccination[]): string {
 
 function pregnanciesSection(input: CdaPregnancyNote[]): string {
   if (!input.length) return '';
-  const rows = input.map((g, i) => ({
-    id: `grv-${i + 1}`,
-    cells: [g.text, itDate(g.recordedOn)],
-  }));
-  const entries = input
-    .map((g, i) =>
+  const rows = input.flatMap((g, i) => [
+    ...(g.text ? [{ id: `grv-${i + 1}`, cells: [g.text, itDate(g.recordedOn)] }] : []),
+    ...(g.counts ?? []).map((c, j) => ({
+      id: `grv-${i + 1}-${j + 1}`,
+      cells: [`${c.display}: ${c.value}`, itDate(g.recordedOn)],
+    })),
+  ]);
+  const observation = (
+    id: string,
+    code: string,
+    refId: string,
+    recordedOn: string,
+    value: string,
+  ) =>
+    el(
+      'entry',
+      {},
       el(
-        'entry',
-        {},
-        el(
-          'observation',
-          { classCode: 'OBS', moodCode: 'EVN' },
-          tid(TPL.pregnancyObservation) +
-            entryId(g.id) +
-            // L'anamnesi della cartella è un testo, senza un codice del gruppo
-            // PregnancyObservation_PSSIT: lo schematron 4.0 ammette UNK (b196).
-            el('code', { nullFlavor: 'UNK' }) +
-            el('text', {}, ref(`grv-${i + 1}`)) +
-            el('statusCode', { code: 'completed' }) +
-            el('effectiveTime', { value: hl7Date(g.recordedOn) }) +
-            el('value', { 'xsi:type': 'ST' }, xmlText(g.text)),
-        ),
+        'observation',
+        { classCode: 'OBS', moodCode: 'EVN' },
+        tid(TPL.pregnancyObservation) +
+          id +
+          code +
+          el('text', {}, ref(refId)) +
+          el('statusCode', { code: 'completed' }) +
+          el('effectiveTime', { value: hl7Date(recordedOn) }) +
+          value,
       ),
+    );
+  const entries = input
+    .map(
+      (g, i) =>
+        (g.text
+          ? observation(
+              entryId(g.id),
+              // Il testo dell'anamnesi non ha un codice del gruppo PregnancyObservation_PSSIT:
+              // lo schematron 4.0 ammette UNK (b196).
+              el('code', { nullFlavor: 'UNK' }),
+              `grv-${i + 1}`,
+              g.recordedOn,
+              el('value', { 'xsi:type': 'ST' }, xmlText(g.text)),
+            )
+          : '') +
+        (g.counts ?? [])
+          .map((c, j) =>
+            observation(
+              el('id', { root: derivedUuid(`${g.id}/${c.code}`) }),
+              // Un numero della storia ostetrica con il suo codice LOINC, come nell'esempio del
+              // Ministero (11614-5 con un valore intero).
+              el('code', {
+                code: c.code,
+                codeSystem: OID.loinc,
+                codeSystemName: 'LOINC',
+                displayName: c.display,
+              }),
+              `grv-${i + 1}-${j + 1}`,
+              g.recordedOn,
+              el('value', { 'xsi:type': 'INT', value: c.value }),
+            ),
+          )
+          .join(''),
     )
     .join('');
   return section(
@@ -1578,6 +1639,52 @@ function pregnanciesSection(input: CdaPregnancyNote[]): string {
 
 /** Il valore come lo scrive la cartella, con l'unità: le unità non sono sempre UCUM. */
 const labValueText = (r: CdaLabResult) => [r.value, r.unit].filter(Boolean).join(' ');
+
+/** Un numero scritto in cartella («5,6» o «5.6») come lo vuole il CDA2; altrimenti null. */
+export function labNumber(text: string | null): string | null {
+  const t = text?.trim() ?? '';
+  return /^-?\d+(?:[.,]\d+)?$/.test(t) ? t.replace(',', '.') : null;
+}
+
+/** Il valore come PQ, se è un numero con un'unità UCUM (D310); altrimenti il testo. */
+function labValue(r: CdaLabResult): string {
+  const n = labNumber(r.value);
+  return n && r.ucum && r.unit
+    ? el('value', { 'xsi:type': 'PQ', value: n, unit: r.unit })
+    : el('value', { 'xsi:type': 'ST' }, xmlText(labValueText(r)));
+}
+
+/** L'intervallo di riferimento: IVL_PQ con minimo e massimo numerici e UCUM (b288), o il testo. */
+function labReference(r: CdaLabResult): string {
+  const low = labNumber(r.referenceLow);
+  const high = labNumber(r.referenceHigh);
+  if (low && high && r.ucum && r.unit)
+    return el(
+      'referenceRange',
+      { typeCode: 'REFV' },
+      el(
+        'observationRange',
+        { classCode: 'OBS', moodCode: 'EVN.CRT' },
+        el(
+          'value',
+          { 'xsi:type': 'IVL_PQ' },
+          el('low', { value: low, unit: r.unit }) + el('high', { value: high, unit: r.unit }),
+        ),
+      ),
+    );
+  const range = labRange(r);
+  return range
+    ? el(
+        'referenceRange',
+        { typeCode: 'REFV' },
+        el(
+          'observationRange',
+          { classCode: 'OBS', moodCode: 'EVN.CRT' },
+          el('text', {}, xmlText(range)),
+        ),
+      )
+    : '';
+}
 
 function labRange(r: CdaLabResult): string {
   if (r.referenceLow && r.referenceHigh)
@@ -1610,7 +1717,6 @@ function labResultsSection(input: CdaLabResult[]): string {
               .map((i) => {
                 const r = input[i]!;
                 const refId = `esa-${i + 1}`;
-                const range = labRange(r);
                 return el(
                   'component',
                   {},
@@ -1619,23 +1725,26 @@ function labResultsSection(input: CdaLabResult[]): string {
                     { classCode: 'OBS', moodCode: 'EVN' },
                     tid(TPL.labObservation) +
                       entryId(r.id) +
-                      el('code', { nullFlavor: 'OTH' }, el('originalText', {}, ref(refId))) +
+                      // L'esame con il codice LOINC se il medico l'ha scelto (D310), altrimenti
+                      // «altro» con il nome scritto in cartella (b285).
+                      (r.loinc
+                        ? el(
+                            'code',
+                            {
+                              code: r.loinc.code,
+                              codeSystem: OID.loinc,
+                              codeSystemName: 'LOINC',
+                              displayName: r.loinc.display,
+                            },
+                            el('originalText', {}, ref(refId)),
+                          )
+                        : el('code', { nullFlavor: 'OTH' }, el('originalText', {}, ref(refId)))) +
                       el('statusCode', { code: 'completed' }) +
                       el('effectiveTime', { value: hl7Date(r.performedOn) }) +
-                      el('value', { 'xsi:type': 'ST' }, xmlText(labValueText(r))) +
+                      labValue(r) +
                       // L'intervallo di riferimento è quello del laboratorio; nessun giudizio
                       // sul valore (regola 3): niente interpretationCode.
-                      (range
-                        ? el(
-                            'referenceRange',
-                            { typeCode: 'REFV' },
-                            el(
-                              'observationRange',
-                              { classCode: 'OBS', moodCode: 'EVN.CRT' },
-                              el('text', {}, xmlText(range)),
-                            ),
-                          )
-                        : ''),
+                      labReference(r),
                   ),
                 );
               })
@@ -1739,6 +1848,7 @@ function carePlanSection(input: CdaCarePlanActivity[]): string {
     medication: 'Terapia o vaccinazione',
     encounter: 'Visita o ricovero',
     procedure: 'Intervento o procedura',
+    exam: 'Esame',
   };
   const rows = input.map((a, i) => ({
     id: `pdc-${i + 1}`,
@@ -1801,6 +1911,31 @@ function carePlanSection(input: CdaCarePlanActivity[]): string {
                     ),
                 ),
               ),
+          ),
+        );
+      // L'esame da fare (D310): osservazione richiesta, con il codice LOINC (b213–b216).
+      if (a.kind === 'exam')
+        return el(
+          'entry',
+          {},
+          el(
+            'observation',
+            { classCode: 'OBS', moodCode: 'RQO' },
+            tid(TPL.carePlanObservation) +
+              entryId(a.id) +
+              el(
+                'code',
+                {
+                  code: a.loinc.code,
+                  codeSystem: OID.loinc,
+                  codeSystemName: 'LOINC',
+                  displayName: a.loinc.display,
+                },
+                el('originalText', {}, ref(refId)),
+              ) +
+              el('text', {}, ref(refId)) +
+              el('statusCode', { code: 'active' }) +
+              period(a.fromOn, a.toOn),
           ),
         );
       if (a.kind === 'encounter')

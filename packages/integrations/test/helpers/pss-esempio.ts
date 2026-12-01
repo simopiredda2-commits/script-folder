@@ -184,12 +184,33 @@ export function sampleInput(over: Partial<PssCdaInput> = {}): PssCdaInput {
         doseNumber: null,
         comment: null,
       },
+      {
+        // Il vaccino dalla banca dati (D310): AIC di una confezione dell'anagrafica AIFA pubblica,
+        // con l'ATC come traduzione.
+        id: '00000000-0000-4000-8000-000000000073',
+        vaccine: { code: '043132036', system: 'AIC', display: 'FLUARIX TETRA', atc: 'J07BB02' },
+        givenOn: '2026-10-20',
+        lot: 'LOTTO-PROVA-2',
+        doseNumber: 1,
+        comment: null,
+      },
     ],
     pregnancies: [
       {
         id: '00000000-0000-4000-8000-000000000081',
         text: 'Due gravidanze, due parti a termine',
         recordedOn: '2026-09-01',
+        // I numeri della storia ostetrica (D310).
+        counts: [
+          { code: '11996-6', display: 'Gravidanze', value: 2 },
+          { code: '11639-2', display: 'Nascite nei termini', value: 2 },
+        ],
+      },
+      {
+        id: '00000000-0000-4000-8000-000000000082',
+        text: '',
+        recordedOn: '2026-09-01',
+        counts: [{ code: '11614-5', display: 'Aborti spontanei', value: 0 }],
       },
     ],
     labResults: [
@@ -202,6 +223,9 @@ export function sampleInput(over: Partial<PssCdaInput> = {}): PssCdaInput {
         referenceHigh: '100',
         referenceText: null,
         performedOn: '2026-10-15',
+        // Con il codice LOINC e l'unità UCUM: valore PQ e intervallo IVL_PQ (D310).
+        loinc: { code: '2345-7', display: 'Glucose [Mass/Vol]' },
+        ucum: true,
       },
       {
         id: '00000000-0000-4000-8000-000000000092',
@@ -212,6 +236,8 @@ export function sampleInput(over: Partial<PssCdaInput> = {}): PssCdaInput {
         referenceHigh: null,
         referenceText: 'fino a 6,0',
         performedOn: '2026-10-15',
+        loinc: { code: '4548-4', display: 'HbA1c (Bld) [Mass fraction]' },
+        ucum: true,
       },
       {
         id: '00000000-0000-4000-8000-000000000093',
@@ -272,6 +298,15 @@ export function sampleInput(over: Partial<PssCdaInput> = {}): PssCdaInput {
         text: 'Procedura di prova senza codice',
         fromOn: '2027-03-10',
         toOn: '2027-03-12',
+      },
+      {
+        // L'esame da fare, con il codice LOINC (D310).
+        id: '00000000-0000-4000-8000-0000000000b5',
+        kind: 'exam',
+        loinc: { code: '4548-4', display: 'HbA1c (Bld) [Mass fraction]' },
+        text: 'Emoglobina glicata di controllo di prova',
+        fromOn: '2027-04-01',
+        toOn: null,
       },
     ],
     procedures: [
