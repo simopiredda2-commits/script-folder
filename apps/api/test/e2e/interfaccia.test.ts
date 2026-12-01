@@ -2074,7 +2074,17 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       .getByLabel(/^Problema di prova/)
       .check();
     await page.getByRole('button', { name: 'Registra', exact: true }).click();
-    await page.getByText('Registrati 2 parametri.').waitFor();
+    // Il messaggio del salvataggio o l'errore del servizio, che la prova riporta: senza né l'uno né
+    // l'altro, il clic non è arrivato (giro 707).
+    const measuresForm = page.locator('form', {
+      has: page.getByRole('heading', { name: 'Nuovi parametri' }),
+    });
+    const measuresSaved = measuresForm.getByText('Registrati 2 parametri.');
+    await measuresSaved.or(measuresForm.getByRole('alert')).first().waitFor();
+    await expect(
+      measuresSaved.count(),
+      (await measuresForm.getByRole('alert').allInnerTexts()).join(' | '),
+    ).resolves.toBe(1);
     await page.getByRole('table', { name: /Pressione arteriosa: valori/ }).waitFor();
     await page.getByRole('group', { name: /Pressione arteriosa: grafico/ }).focus();
     await page.locator('.grafico-suggerimento').getByText('135 mmHg').waitFor();
