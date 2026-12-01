@@ -35,6 +35,7 @@ import { advancedCodesOf } from '../clinical/supplies';
 import { buildCsvZip } from '../export/csv';
 import { buildExport } from '../export/export';
 import { guardPatient, loadArchiveContext, visibleArchives } from '../patients/access';
+import { patientNoteBody, readPatientNote, savePatientNote } from '../patients/note';
 import { labResults, latestMeasurements, timeline } from '../patients/timeline';
 import { studioDate } from '../prescriptions/rules-check';
 import { ReferenceData, type AifaChange, type DrugShortage } from '../reference/lookup';
@@ -327,6 +328,29 @@ export function registerPatientRoutes(
   app.get('/api/pazienti/:id/cronologia', { config: { patientScoped: true } }, async (req) => {
     const { id } = idParams.parse(req.params);
     return timeline(db, req.actor!, id, req.query);
+  });
+
+  /** La nota del paziente (D315): l'ultima versione e quelle di prima, con chi e quando. */
+  app.get('/api/pazienti/:id/nota', { config: { patientScoped: true } }, async (req) => {
+    const actor = req.actor!;
+    const { id } = idParams.parse(req.params);
+    const { context } = await guardPatient(db, actor, id, 'clinical.diary.read', 'lettura_nota');
+    return {
+      ...(await readPatientNote(db, id)),
+      puoScrivere: can(actor, 'clinical.write', { ...context, now: new Date() }).allowed,
+    };
+  });
+
+  /** Una versione nuova della nota; si ferma se qualcuno l'ha cambiata nel frattempo (D315). */
+  app.put('/api/pazienti/:id/nota', { config: { patientScoped: true } }, async (req) => {
+    const actor = req.actor!;
+    const { id } = idParams.parse(req.params);
+    await guardPatient(db, actor, id, 'clinical.write', 'modifica_nota');
+    const body = patientNoteBody.parse(req.body);
+    const saved = await withActor(db, actor.userId, (tx) =>
+      savePatientNote(tx, id, actor.userId, body),
+    );
+    return { id: saved?.id ?? null };
   });
 
   app.get('/api/pazienti/:id/esami', { config: { patientScoped: true } }, async (req) => {

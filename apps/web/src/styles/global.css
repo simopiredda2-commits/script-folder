@@ -3002,3 +3002,91 @@ textarea[aria-invalid='true'] {
 .modulo-contatto fieldset {
   margin-top: 0.75rem;
 }
+
+/*
+ * L'evidenza nel testo (D315): il grassetto e l'evidenziatore giallo con il testo scuro (D69),
+ * con una riga sotto, così l'evidenziato si vede anche senza i colori e in stampa.
+ */
+mark.evidenza {
+  padding: 0 0.15em;
+  border-bottom: 2px solid var(--color-on-mark);
+  background: var(--color-mark);
+  color: var(--color-on-mark);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.testo-evidenza p,
+.testo-evidenza ul {
+  margin: 0 0 0.5rem;
+}
+
+.testo-evidenza ul {
+  padding-left: 1.25rem;
+}
+
+.testo-evidenza > :last-child {
+  margin-bottom: 0;
+}
+
+.strumenti-testo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.anteprima-evidenza {
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid var(--color-primary);
+  background: var(--color-surface-muted);
+}
+
+.anteprima-evidenza > .tenue {
+  margin: 0 0 0.25rem;
+  font-size: 0.875rem;
+}
+
+/* I problemi collegati a una voce (D315): piccole etichette sotto la voce. */
+.problemi-collegati {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+}
+
+/* I filtri della cronologia (D315): periodo, problema, diagnosi, ordine. */
+.filtri-cronologia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 1rem;
+  margin: 0.75rem 0;
+}
+
+.filtri-cronologia .campo {
+  margin: 0;
+}
+
+.cronologia-gruppo {
+  margin: 1rem 0 0.25rem;
+  font-size: 1.0625rem;
+}
+
+/* La nota del paziente (D315): le versioni di prima, una sotto l'altra. */
+.versioni-nota ol {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.versioni-nota li + li {
+  margin-top: 0.75rem;
+}
+
+.versioni-nota li > .tenue {
+  margin: 0;
+}

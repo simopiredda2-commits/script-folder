@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
+import { EmphasisText } from '../components/Emphasis';
 import { Icon } from '../components/Icon';
 import { api, ApiError } from '../lib/api';
 import { AIFA_CHANGE_LABEL, type AifaChange } from '../components/Shortage';
@@ -414,9 +415,18 @@ function Deadlines({
                 </Link>
                 <span className="agenda-nota">
                   <span className="etichetta">{r.etichetta}</span> {r.titolo}
-                  {r.testo && ` · ${r.testo}`}
+                  {r.testo && (
+                    <>
+                      {' · '}
+                      <EmphasisText text={r.testo} inline />
+                    </>
+                  )}
                 </span>
-                {r.note && <span className="agenda-nota">Note: {r.note}</span>}
+                {r.note && (
+                  <span className="agenda-nota">
+                    Note: <EmphasisText text={r.note} inline />
+                  </span>
+                )}
               </span>
               {r.puoSegnare && (
                 <button

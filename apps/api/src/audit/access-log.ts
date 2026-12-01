@@ -67,6 +67,9 @@ export type AccessAction =
   | 'nuova_voce'
   | 'modifica_voce'
   | 'annullamento_voce'
+  /** La nota del paziente (D315). */
+  | 'lettura_nota'
+  | 'modifica_nota'
   | 'nuovi_parametri'
   | 'lettura_parametri'
   | 'lettura_privacy'

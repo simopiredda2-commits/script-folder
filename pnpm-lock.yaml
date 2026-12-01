@@ -192,6 +192,9 @@ importers:
       '@mmg/brand':
         specifier: workspace:*
         version: link:../../packages/brand
+      '@mmg/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       react:
         specifier: ^19.3.1
         version: 19.3.1

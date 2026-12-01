@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ErrorMessage, Loading, Notice } from '../components/common';
+import { EmphasisText } from '../components/Emphasis';
 import { Icon } from '../components/Icon';
 import { api, ApiError } from '../lib/api';
 import { date, dateTime } from '../lib/format';
@@ -627,7 +628,12 @@ function ConsultForm({
                     <span className="etichetta">{v.etichetta}</span>
                     <span>
                       <strong>{v.titolo}</strong>
-                      {v.testo && <span> · {v.testo}</span>}
+                      {v.testo && (
+                        <span>
+                          {' · '}
+                          <EmphasisText text={v.testo} inline />
+                        </span>
+                      )}
                       {v.autore && <span className="tenue"> · {v.autore}</span>}
                     </span>
                   </li>

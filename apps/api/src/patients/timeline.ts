@@ -1,4 +1,4 @@
-import { AFT_ACTIVITY_KINDS, can, MOTOR_CAPACITIES } from '@mmg/domain';
+import { AFT_ACTIVITY_KINDS, can, MOTOR_CAPACITIES, problemStatusFromKind } from '@mmg/domain';
 import { and, desc, eq, gte, inArray, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Actor } from '../auth/service';
@@ -29,13 +29,32 @@ import {
   organDonationDetail,
   procedureDetail,
 } from '../db/schema';
+import { linkedOf, problemsById, type LinkedProblem } from '../clinical/entries';
 import { historicalSummary, visibleHistorical } from '../prescriptions/historical';
 import { guardPatient } from './access';
 
-/** Filtri della cronologia, come nella cartella dei requisiti: tutto, visite, ricette, esami. */
+/**
+ * Filtri della cronologia: il tipo, come nella cartella dei requisiti (tutto, visite, ricette,
+ * esami), e dal D315 il periodo, il problema e la diagnosi (requisito lombardo F3.2).
+ */
 export const timelineQuery = z
-  .object({ tipo: z.enum(['tutto', 'visite', 'ricette', 'esami']).default('tutto') })
-  .strict();
+  .object({
+    tipo: z.enum(['tutto', 'visite', 'ricette', 'esami']).default('tutto'),
+    dal: z.iso.date().optional(),
+    al: z.iso.date().optional(),
+    /** Un problema del paziente: le voci collegate e il problema stesso. */
+    problema: z.uuid().optional(),
+    /** Una diagnosi, con la chiave delle opzioni dei filtri: classificazione e codice. */
+    diagnosi: z.string().trim().min(1).max(80).optional(),
+  })
+  .strict()
+  .refine((q) => !q.dal || !q.al || q.dal <= q.al, {
+    message: 'Periodo: «dal» viene dopo «al»',
+  });
+
+/** La chiave di una diagnosi nei filtri: la classificazione e il codice (D315). */
+export const diagnosisKey = (p: Pick<LinkedProblem, 'classificazione' | 'codice'>) =>
+  p.codice ? `${p.classificazione} ${p.codice}` : null;
 
 const VISIT_KINDS = ['diary', 'examination', 'measurement'] as const;
 const EXAM_KINDS = ['lab_result', 'report'] as const;
@@ -50,6 +69,11 @@ export interface TimelineItem {
   testo: string | null;
   annullata: boolean;
   autore: string | null;
+  /**
+   * I problemi a cui la voce si riferisce (D315): quelli collegati dal medico; per un problema, sé
+   * stesso; per una ricetta, le indicazioni delle terapie delle sue righe.
+   */
+  problemi: LinkedProblem[];
 }
 
 /**
@@ -205,6 +229,8 @@ export async function entryTexts(db: Database, ids: string[]) {
 /** Che cosa entra nella cronologia: per chi la legge, e per la scheda condivisa nell'AFT. */
 export interface ChronologyScope {
   tipo: z.infer<typeof timelineQuery>['tipo'];
+  /** Il periodo, il problema e la diagnosi scelti (D315). */
+  filters?: Pick<z.infer<typeof timelineQuery>, 'dal' | 'al' | 'problema' | 'diagnosi'>;
   /** Le voci e le terapie riservate: solo per chi le può leggere. */
   reservedAllowed: boolean;
   /** Le ricette: solo per chi legge le terapie. */
@@ -226,10 +252,12 @@ export async function chronology(
   patientId: string,
   scope: ChronologyScope,
 ): Promise<TimelineItem[]> {
-  const { tipo, reservedAllowed, therapyAllowed, shared } = scope;
+  const { tipo, reservedAllowed, therapyAllowed, shared, filters } = scope;
   const since = shared?.since ?? null;
   const recent = (day: string) => !since || day >= since;
   const items: TimelineItem[] = [];
+  // I problemi del paziente che chi legge può vedere: per i collegamenti delle voci (D315).
+  const problems = await visibleProblems(db, patientId, { reservedAllowed, shared: !!shared });
 
   if (tipo !== 'ricette') {
     const kinds: SQL | undefined =
@@ -267,13 +295,19 @@ export async function chronology(
         testo: d?.testo ?? e.notes,
         annullata: e.status === 'annulled',
         autore: author,
+        problemi: linkedOf(e.kind === 'problem' ? [e.id] : e.linkedProblemIds, problems),
       });
     }
   }
 
   if ((tipo === 'tutto' || tipo === 'ricette') && therapyAllowed) {
     const rows = await db
-      .select({ p: prescription, line: prescriptionLine, reservedTherapy: therapy.reserved })
+      .select({
+        p: prescription,
+        line: prescriptionLine,
+        reservedTherapy: therapy.reserved,
+        indication: therapy.indicationEntryId,
+      })
       .from(prescription)
       .innerJoin(prescriptionLine, eq(prescriptionLine.prescriptionId, prescription.id))
       .leftJoin(therapy, eq(therapy.id, prescriptionLine.therapyId))
@@ -285,17 +319,22 @@ export async function chronology(
           shared ? eq(prescription.obscured, false) : undefined,
         ),
       );
-    const byId = new Map<string, { p: (typeof rows)[number]['p']; lines: string[] }>();
-    for (const { p, line, reservedTherapy } of rows) {
+    const byId = new Map<
+      string,
+      { p: (typeof rows)[number]['p']; lines: string[]; indications: string[] }
+    >();
+    for (const { p, line, reservedTherapy, indication } of rows) {
       // Le righe di una terapia riservata solo per chi legge le riservate.
       if (reservedTherapy && !reservedAllowed) continue;
-      const g = byId.get(p.id) ?? { p, lines: [] };
+      const g = byId.get(p.id) ?? { p, lines: [], indications: [] };
       g.lines.push(
         `${line.drugName ?? line.serviceDescription ?? line.serviceCode ?? ''} × ${line.quantity}`,
       );
+      // Il problema della ricetta è l'indicazione della terapia della riga (D315).
+      if (indication && !g.indications.includes(indication)) g.indications.push(indication);
       byId.set(p.id, g);
     }
-    for (const { p, lines } of byId.values()) {
+    for (const { p, lines, indications } of byId.values()) {
       const day = isoDay(p.sentAt ?? p.paperPrintedAt ?? p.preparedAt);
       if (!recent(day)) continue;
       items.push({
@@ -307,6 +346,7 @@ export async function chronology(
         testo: lines.join('; '),
         annullata: false,
         autore: null,
+        problemi: linkedOf(indications, problems),
       });
     }
     // Ricette fatte con un altro programma (tappa 15): un tipo a sé, mai confuse con le nostre.
@@ -322,6 +362,7 @@ export async function chronology(
         testo: historicalSummary(h) || h.notes,
         annullata: !!h.annulledAt,
         autore: null,
+        problemi: [],
       });
     }
   }
@@ -345,11 +386,100 @@ export async function chronology(
         testo: [a.outcome, a.notes].filter(Boolean).join('. '),
         annullata: false,
         autore: doctor,
+        problemi: [],
       });
     }
   }
   items.sort((a, b) => b.data.localeCompare(a.data));
-  return items;
+  return filterChronology(items, filters);
+}
+
+/**
+ * I filtri del D315 sulle voci già pronte: il periodo (i giorni compresi), il problema e la
+ * diagnosi. Le voci senza problemi collegati non hanno né problema né diagnosi.
+ */
+export function filterChronology(
+  items: TimelineItem[],
+  filters: ChronologyScope['filters'],
+): TimelineItem[] {
+  if (!filters) return items;
+  const { dal, al, problema, diagnosi } = filters;
+  return items.filter(
+    (v) =>
+      (!dal || v.data >= dal) &&
+      (!al || v.data <= al) &&
+      (!problema || v.problemi.some((p) => p.id === problema)) &&
+      (!diagnosi || v.problemi.some((p) => diagnosisKey(p) === diagnosi)),
+  );
+}
+
+/** I problemi del paziente che chi legge può vedere, con lo stato e la data (D315). */
+async function visibleProblems(
+  db: Database,
+  patientId: string,
+  opts: { reservedAllowed: boolean; shared: boolean },
+) {
+  const rows = await db
+    .select({ id: clinicalEntry.id })
+    .from(clinicalEntry)
+    .where(and(eq(clinicalEntry.patientId, patientId), eq(clinicalEntry.kind, 'problem')));
+  return problemsById(
+    db,
+    rows.map((r) => r.id),
+    opts,
+  );
+}
+
+/**
+ * Le scelte dei filtri della cronologia (D315): i problemi del paziente, in corso prima, e le
+ * diagnosi codificate, una per codice, con la descrizione del problema più recente.
+ */
+export async function chronologyFilters(
+  db: Database,
+  patientId: string,
+  opts: { reservedAllowed: boolean },
+) {
+  const rows = await db
+    .select({ id: clinicalEntry.id, data: clinicalEntry.occurredOn, d: problemDetail })
+    .from(clinicalEntry)
+    .innerJoin(problemDetail, eq(problemDetail.entryId, clinicalEntry.id))
+    .where(
+      and(
+        eq(clinicalEntry.patientId, patientId),
+        eq(clinicalEntry.status, 'active'),
+        opts.reservedAllowed ? undefined : eq(clinicalEntry.reserved, false),
+      ),
+    )
+    .orderBy(desc(clinicalEntry.occurredOn));
+  const ended = (state: string) => state === 'resolved' || state === 'inactive';
+  const problemi = [...rows]
+    .sort((a, b) => Number(ended(a.d.state)) - Number(ended(b.d.state)))
+    .map((r) => ({
+      id: r.id,
+      descrizione: r.d.description,
+      codice: r.d.icdCode,
+      classificazione: r.d.icdCode ? r.d.icdSystem : null,
+      stato: problemStatusFromKind(r.d.state),
+      dal: r.d.onsetOn ?? r.data,
+    }));
+  const diagnosi = new Map<
+    string,
+    { chiave: string; codice: string; classificazione: string; descrizione: string }
+  >();
+  for (const p of rows) {
+    const key = p.d.icdCode ? `${p.d.icdSystem} ${p.d.icdCode}` : null;
+    if (key && !diagnosi.has(key))
+      diagnosi.set(key, {
+        chiave: key,
+        codice: p.d.icdCode!,
+        classificazione: p.d.icdSystem,
+        descrizione: p.d.description,
+      });
+  }
+  return {
+    problemi,
+    diagnosi: [...diagnosi.values()].sort((a, b) => a.codice.localeCompare(b.codice)),
+  };
 }
 
 /** Cronologia unica della cartella: voci cliniche e ricette in ordine di data. */
@@ -361,14 +491,17 @@ export async function timeline(db: Database, actor: Actor, patientId: string, ra
     'clinical.diary.read',
     'lettura_cronologia',
   );
-  const { tipo } = timelineQuery.parse(rawQuery ?? {});
+  const { tipo, ...filters } = timelineQuery.parse(rawQuery ?? {});
   const at = { ...context, now: new Date() };
+  const reservedAllowed = can(actor, 'reserved.read', at).allowed;
   return {
     cronologia: await chronology(db, patientId, {
       tipo,
-      reservedAllowed: can(actor, 'reserved.read', at).allowed,
+      filters,
+      reservedAllowed,
       therapyAllowed: can(actor, 'therapy.read', at).allowed,
     }),
+    filtri: await chronologyFilters(db, patientId, { reservedAllowed }),
   };
 }
 

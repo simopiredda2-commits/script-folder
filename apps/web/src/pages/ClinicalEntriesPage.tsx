@@ -1,3 +1,4 @@
+import { plainText } from '@mmg/domain/emphasis';
 import { Fragment, useState, type FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import {
@@ -14,6 +15,7 @@ import {
   Icd10imCodeInfo,
   type Classification,
 } from '../components/DiagnosisSearch';
+import { EmphasisArea, EmphasisText } from '../components/Emphasis';
 import { Icon } from '../components/Icon';
 import { api, ApiError, query } from '../lib/api';
 import {
@@ -146,7 +148,8 @@ export function entrySummary(e: Entry, catalog: Catalog | null): string {
         .filter(Boolean)
         .join(' ');
     case 'diario':
-      return `${nameOf(catalog?.contatti, text(d.contatto))}: ${text(d.testo)}`;
+      // Nei riassunti di una riga il testo va senza i segni dell'evidenza (D315).
+      return `${nameOf(catalog?.contatti, text(d.contatto))}: ${plainText(text(d.testo))}`;
     case 'anamnesi': {
       const family = [
         d.parente ? nameOf(catalog?.parenti, text(d.parente)) : '',
@@ -286,13 +289,17 @@ export function ClinicalEntriesPage() {
   const record = useApi<{ paziente: Patient; riepilogo: Summary | null }>(`/api/pazienti/${id}`);
   const catalog = useCatalog();
   const list = useApi<EntryList>(`/api/pazienti/${id}/voci?tipo=${tipo}`);
+  // I problemi del paziente, da collegare alle voci (D315).
+  const problems = useApi<EntryList>(`/api/pazienti/${id}/voci?tipo=problema&annullate=no`);
   if (record.loading && !record.data) return <Loading what="dati della cartella" />;
   if (!record.data) return <ErrorMessage error={record.error} />;
   const p = record.data.paziente;
   const refresh = () => {
     list.reload();
     record.reload();
+    problems.reload();
   };
+  const problemList = problems.data?.voci ?? [];
 
   return (
     <>
@@ -340,6 +347,7 @@ export function ClinicalEntriesPage() {
           patientId={id!}
           tipo={tipo}
           catalog={catalog.data}
+          problems={problemList}
           onSaved={refresh}
         />
       )}
@@ -360,6 +368,7 @@ export function ClinicalEntriesPage() {
                 entry={e}
                 patientId={id!}
                 catalog={catalog.data}
+                problems={problemList}
                 canWrite={list.data!.puoScrivere}
                 onChanged={refresh}
               />
@@ -371,15 +380,69 @@ export function ClinicalEntriesPage() {
   );
 }
 
+/** Gli stati di un problema che non è più in corso (D313): nella scelta vengono dopo. */
+const ENDED_PROBLEM = ['risolto', 'non_attivo'];
+
+/**
+ * I problemi del paziente da collegare a una voce (D315), con le caselle: quelli in corso prima,
+ * poi gli altri, con lo stato. Il problema è collegato se la casella è scelta.
+ */
+export function ProblemChoice({
+  idPrefix,
+  problems,
+  catalog,
+  value,
+  onChange,
+}: {
+  idPrefix: string;
+  problems: Entry[];
+  catalog: Catalog | null;
+  value: string[];
+  onChange: (ids: string[]) => void;
+}) {
+  const state = (e: Entry) => (typeof e.dettaglio?.stato === 'string' ? e.dettaglio.stato : '');
+  const sorted = [...problems].sort(
+    (a, b) => Number(ENDED_PROBLEM.includes(state(a))) - Number(ENDED_PROBLEM.includes(state(b))),
+  );
+  return (
+    <fieldset className="scelta-problemi">
+      <legend>Riguarda i problemi</legend>
+      {sorted.map((e) => {
+        const code = typeof e.dettaglio?.codice === 'string' ? e.dettaglio.codice : '';
+        const st = state(e);
+        return (
+          <div className="casella" key={e.id}>
+            <input
+              id={`${idPrefix}-${e.id}`}
+              type="checkbox"
+              checked={value.includes(e.id)}
+              onChange={(ev) =>
+                onChange(ev.target.checked ? [...value, e.id] : value.filter((x) => x !== e.id))
+              }
+            />
+            <label htmlFor={`${idPrefix}-${e.id}`}>
+              {text(e.dettaglio?.descrizione)}
+              {code && ` (${code})`}
+              {st && st !== 'attivo' && `, ${nameOf(catalog?.statiProblema, st).toLowerCase()}`}
+            </label>
+          </div>
+        );
+      })}
+    </fieldset>
+  );
+}
+
 function NewEntryForm({
   patientId,
   tipo,
   catalog,
+  problems,
   onSaved,
 }: {
   patientId: string;
   tipo: EntryType;
   catalog: Catalog;
+  problems: Entry[];
   onSaved: () => void;
 }) {
   const today = studioToday();
@@ -419,6 +482,10 @@ function NewEntryForm({
     const v = f[k];
     return typeof v === 'string' ? v : '';
   };
+  // I problemi scelti (D315): solo quelli che il paziente ha ancora, se la bozza è vecchia.
+  const linked = str('problemi')
+    .split(',')
+    .filter((x) => x && problems.some((p) => p.id === x));
   // ICD-10-IM (D311): l'elenco in uso alla data della voce; per difetto dal giorno del decreto.
   const entryDate = str('data') || today;
   const datasets = useApi<{ versioni: DatasetVersion[] }>(
@@ -456,6 +523,8 @@ function NewEntryForm({
       riservata: f.riservata === true || undefined,
       oscurata: f.oscurata === true || undefined,
       promemoria: value('promemoria'),
+      // I problemi collegati, scelti fra quelli del paziente (D315).
+      problemi: tipo !== 'problema' && linked.length ? linked : undefined,
     };
     switch (tipo) {
       case 'problema': {
@@ -836,7 +905,16 @@ function NewEntryForm({
             {check('cronico', 'Patologia cronica: va nel Profilo sanitario sintetico')}
           </>
         )}
-        {(tipo === 'diario' || tipo === 'anamnesi') && area('testo', 'Testo')}
+        {tipo === 'diario' && (
+          <EmphasisArea
+            id={fid('testo')}
+            label="Testo"
+            required
+            value={str('testo')}
+            onChange={(v) => set('testo', v)}
+          />
+        )}
+        {tipo === 'anamnesi' && area('testo', 'Testo')}
         {tipo === 'anamnesi' && str('sezione') === 'gravidanze' && (
           <fieldset>
             <legend>Numeri della storia ostetrica (facoltativi)</legend>
@@ -1353,8 +1431,25 @@ function NewEntryForm({
             )}
           </>
         )}
+        {tipo !== 'problema' && problems.length > 0 && (
+          <ProblemChoice
+            idPrefix={fid('problema')}
+            problems={problems}
+            catalog={catalog}
+            value={linked}
+            onChange={(ids) => set('problemi', ids.join(','))}
+          />
+        )}
+        {/* Le note con l'evidenza (D315). */}
+        <EmphasisArea
+          id={fid('note')}
+          label="Note"
+          rows={2}
+          maxLength={2000}
+          value={str('note')}
+          onChange={(v) => set('note', v)}
+        />
         <div className="campi-in-riga">
-          {input('note', 'Note', { maxLength: 2000 })}
           {input('promemoria', 'Promemoria il', { type: 'date', min: str('data'), stretto: true })}
         </div>
         {check('riservata', 'Riservata: la vede solo il medico')}
@@ -1380,18 +1475,23 @@ export function EntryItem({
   entry: e,
   patientId,
   catalog,
+  problems = [],
   canWrite,
   onChanged,
 }: {
   entry: Entry;
   patientId: string;
   catalog: Catalog | null;
+  /** I problemi del paziente, per cambiare quelli collegati (D315). */
+  problems?: Entry[];
   canWrite: boolean;
   onChanged: () => void;
 }) {
-  const [mode, setMode] = useState<'none' | 'annul' | 'state' | 'done' | 'network' | 'reminder'>(
-    'none',
-  );
+  const [mode, setMode] = useState<
+    'none' | 'annul' | 'state' | 'done' | 'network' | 'reminder' | 'problems'
+  >('none');
+  // I problemi collegati, cambiati dalla scheda (D315).
+  const [linked, setLinked] = useState<string[]>((e.problemi ?? []).map((p) => p.id));
   // La data del promemoria, cambiata dalla scheda (D314).
   const [reminderOn, setReminderOn] = useState(e.promemoria ?? '');
   const [reason, setReason] = useState('');
@@ -1429,12 +1529,45 @@ export function EntryItem({
   }
   const patch = (body: object) => run(() => api(base, { method: 'PATCH', body }));
 
+  // Il diario con l'evidenza (D315): su una riga accanto al contatto, o a blocchi sotto.
+  const diaryText = e.tipo === 'diario' ? text(e.dettaglio?.testo) : '';
+  const diaryBlock = diaryText.includes('\n');
   return (
     <li className={`voce${annulled ? ' voce-annullata' : ''}`}>
       <p className="voce-testo">
         <span className="cronologia-data">{date(e.data)}</span>{' '}
-        <span className={annulled ? 'testo-annullato' : undefined}>{entrySummary(e, catalog)}</span>
+        <span className={annulled ? 'testo-annullato' : undefined}>
+          {e.tipo === 'diario' ? (
+            <>
+              {nameOf(catalog?.contatti, text(e.dettaglio?.contatto))}:
+              {!diaryBlock && (
+                <>
+                  {' '}
+                  <EmphasisText text={diaryText} inline />
+                </>
+              )}
+            </>
+          ) : (
+            entrySummary(e, catalog)
+          )}
+        </span>
       </p>
+      {diaryBlock && (
+        <div className={annulled ? 'testo-annullato' : undefined}>
+          <EmphasisText text={diaryText} />
+        </div>
+      )}
+      {(e.problemi ?? []).length > 0 && (
+        <p className="problemi-collegati">
+          <span className="tenue">Riguarda:</span>
+          {e.problemi!.map((p) => (
+            <span key={p.id} className="etichetta">
+              {p.descrizione}
+              {p.codice && ` (${p.codice})`}
+            </span>
+          ))}
+        </p>
+      )}
       <p className="voce-dati">
         {annulled && <span className="etichetta">Annullata</span>}
         {problemStateKey && problemStateKey !== 'attivo' && (
@@ -1466,7 +1599,17 @@ export function EntryItem({
         )}
         <span className="tenue">{e.autore}</span>
       </p>
-      {e.note && <p className="tenue">Note: {e.note}</p>}
+      {e.note &&
+        (e.note.includes('\n') ? (
+          <div className="tenue">
+            <p>Note:</p>
+            <EmphasisText text={e.note} />
+          </div>
+        ) : (
+          <p className="tenue">
+            Note: <EmphasisText text={e.note} inline />
+          </p>
+        ))}
       {annulled && e.motivoAnnullamento && (
         <p className="tenue">Motivo dell’annullamento: {e.motivoAnnullamento}</p>
       )}
@@ -1574,6 +1717,20 @@ export function EntryItem({
             <span>{e.promemoria ? 'Cambia il promemoria' : 'Aggiungi un promemoria'}</span>
             <span className="visivamente-nascosto"> per la voce {when}</span>
           </button>
+          {!problem && problems.length > 0 && (
+            <button
+              type="button"
+              className="pulsante pulsante-piatto"
+              aria-expanded={mode === 'problems'}
+              onClick={() => {
+                setLinked((e.problemi ?? []).map((p) => p.id));
+                setMode(mode === 'problems' ? 'none' : 'problems');
+              }}
+            >
+              <Icon name="terapia" /> <span>Problemi collegati</span>
+              <span className="visivamente-nascosto"> alla voce {when}</span>
+            </button>
+          )}
           <button
             type="button"
             className="pulsante pulsante-piatto"
@@ -1742,6 +1899,27 @@ export function EntryItem({
               <Icon name="annulla" /> <span>Togli il promemoria</span>
             </button>
           )}
+        </form>
+      )}
+      {mode === 'problems' && (
+        <form
+          className="modulo-in-riga"
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            void patch({ problemi: linked });
+          }}
+        >
+          <ProblemChoice
+            idPrefix={`collega-${e.id}`}
+            problems={problems}
+            catalog={catalog}
+            value={linked}
+            onChange={setLinked}
+          />
+          <button type="submit" className="pulsante pulsante-primario">
+            <Icon name="fatto" /> <span>Conferma</span>
+            <span className="visivamente-nascosto"> i problemi della voce {when}</span>
+          </button>
         </form>
       )}
       {mode === 'annul' && (

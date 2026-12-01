@@ -4,6 +4,8 @@ import { useOpenRecords } from '../lib/openRecords';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
 import { useBandPublisher } from '../components/PatientLayout';
 import { PatientFacts } from '../components/PatientFacts';
+import { ChronologySection } from '../components/Chronology';
+import { PatientNoteSection } from '../components/PatientNote';
 import { ColourLegend, drugRowClass, originOf, OriginTag } from '../components/DrugColours';
 import { ServicesSection, type PrescribedService } from '../components/Prescribed';
 import { Icon } from '../components/Icon';
@@ -13,7 +15,7 @@ import {
   type AifaChange,
   type DrugShortage,
 } from '../components/Shortage';
-import { api, ApiError, query } from '../lib/api';
+import { api, ApiError } from '../lib/api';
 import { date, THERAPY_KIND } from '../lib/format';
 import { useSession } from '../lib/session';
 import { useApi } from '../lib/useApi';
@@ -164,15 +166,9 @@ function Forbidden({ error, what }: { error: ApiError | null; what: string }) {
   return <ErrorMessage error={error} />;
 }
 
-const FILTERS = [
-  ['tutto', 'Tutto'],
-  ['visite', 'Visite'],
-  ['ricette', 'Ricette'],
-  ['esami', 'Esami'],
-] as const;
-
 export function RecordPage() {
   const { id } = useParams<{ id: string }>();
+  const location = useLocation();
   const navigate = useNavigate();
   const { isDoctor } = useSession();
   const record = useApi<{ paziente: Patient & Partial<Registry>; riepilogo: Summary | null }>(
@@ -182,20 +178,6 @@ export function RecordPage() {
   const services = useApi<{ prestazioni: PrescribedService[] }>(
     `/api/pazienti/${id}/prestazioni-prescritte`,
   );
-  const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>('tutto');
-  const timeline = useApi<{
-    cronologia: {
-      id: string;
-      data: string;
-      tipo: string;
-      /** Il tipo in una parola, dal servizio (D314). */
-      etichetta: string;
-      titolo: string;
-      testo: string | null;
-      annullata: boolean;
-      autore: string | null;
-    }[];
-  }>(`/api/pazienti/${id}/cronologia${query({ tipo: filter })}`);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [repeatError, setRepeatError] = useState<ApiError | null>(null);
   const [repeatDone, setRepeatDone] = useState<string | null>(null);
@@ -280,6 +262,7 @@ export function RecordPage() {
         }
       />
       <PatientBanner patient={p} summary={riepilogo} />
+      <PatientNoteSection patientId={id!} />
 
       <div className="griglia-cartella">
         {riepilogo ? (
@@ -482,59 +465,33 @@ export function RecordPage() {
 
       <RegistrySection patient={p} onSaved={record.reload} />
 
-      <section className="riquadro" aria-labelledby="titolo-cronologia">
-        <h2 id="titolo-cronologia">
-          <Icon name="storico" /> Cronologia
-        </h2>
-        <div className="schede" role="group" aria-label="Filtra la cronologia">
-          {FILTERS.map(([k, label]) => (
+      <ChronologySection
+        patientId={id!}
+        initialProblem={new URLSearchParams(location.search).get('problema')}
+        notices={
+          <>
+            <ErrorMessage error={renewError} />
+            {renewNotice && <Notice kind="avviso">{renewNotice}</Notice>}
+          </>
+        }
+        action={(v) =>
+          isDoctor &&
+          v.tipo === 'prescription' && (
             <button
-              key={k}
               type="button"
-              className="scheda"
-              aria-pressed={filter === k}
-              onClick={() => setFilter(k)}
+              className="pulsante pulsante-piatto"
+              disabled={renewing !== null}
+              onClick={() => void renew(v.id)}
             >
-              {label}
+              <Icon name="ripeti" /> <span>Rinnova</span>
+              <span className="visivamente-nascosto">
+                {' '}
+                la ricetta del {date(v.data)}: {v.titolo}
+              </span>
             </button>
-          ))}
-        </div>
-        <Forbidden error={timeline.error} what="Cronologia clinica" />
-        <ErrorMessage error={renewError} />
-        {renewNotice && <Notice kind="avviso">{renewNotice}</Notice>}
-        {timeline.loading && !timeline.data && <Loading what="voci" />}
-        {timeline.data && (
-          <ol className="cronologia" aria-live="polite">
-            {timeline.data.cronologia.length === 0 && <li className="tenue">Nessuna voce.</li>}
-            {timeline.data.cronologia.map((v) => (
-              <li key={`${v.tipo}-${v.id}`} className={v.annullata ? 'annullata' : undefined}>
-                <span className="cronologia-data">{date(v.data)}</span>
-                <span className="etichetta">{v.etichetta}</span>
-                <span>
-                  <strong>{v.titolo}</strong>
-                  {v.testo && <span> · {v.testo}</span>}
-                  {v.annullata && <span> (annullata)</span>}
-                  {v.autore && <span className="tenue"> · {v.autore}</span>}
-                </span>
-                {isDoctor && v.tipo === 'prescription' && (
-                  <button
-                    type="button"
-                    className="pulsante pulsante-piatto"
-                    disabled={renewing !== null}
-                    onClick={() => void renew(v.id)}
-                  >
-                    <Icon name="ripeti" /> <span>Rinnova</span>
-                    <span className="visivamente-nascosto">
-                      {' '}
-                      la ricetta del {date(v.data)}: {v.titolo}
-                    </span>
-                  </button>
-                )}
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
+          )
+        }
+      />
     </>
   );
 }

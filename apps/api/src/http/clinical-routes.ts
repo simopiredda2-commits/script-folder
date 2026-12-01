@@ -303,6 +303,7 @@ export function registerClinicalRoutes(
       data: body.data,
       note: body.note,
       riservata: body.riservata,
+      problemi: body.problemi,
       parametro: m.parametro,
       valore: m.valore,
       unita: m.unita,

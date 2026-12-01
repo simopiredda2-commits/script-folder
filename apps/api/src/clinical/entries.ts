@@ -94,6 +94,8 @@ const isoDate = z.iso.date();
 const studioDay = (at: Date) =>
   new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(at);
 const longText = (max: number) => z.string().trim().min(1).max(max);
+/** Quanti problemi si collegano a una voce, al massimo (D315): un limite tecnico. */
+export const PROBLEM_LINKS_MAX = 20;
 const optionalText = (max: number) => z.string().trim().max(max).optional();
 
 /** Campi comuni a ogni voce: data, note, riservata, oscurata, promemoria. */
@@ -106,6 +108,8 @@ const common = {
   oscurata: z.boolean().optional(),
   /** Promemoria collegato alla voce, tra le scadenze della cartella. */
   promemoria: isoDate.optional(),
+  /** I problemi del paziente a cui la voce si riferisce (D315): non per i problemi. */
+  problemi: z.array(z.uuid()).max(PROBLEM_LINKS_MAX).optional(),
 };
 
 const problem = z
@@ -388,6 +392,7 @@ export const newLabResultsBody = z
     note: optionalText(2000),
     riservata: z.boolean().optional(),
     oscurata: z.boolean().optional(),
+    problemi: common.problemi,
     risultati: z.array(z.object(labFields).strict()).min(1).max(LAB_RESULTS_MAX),
   })
   .strict();
@@ -400,6 +405,7 @@ export function labResultEntries(body: z.infer<typeof newLabResultsBody>): NewEn
     note: body.note,
     riservata: body.riservata,
     oscurata: body.oscurata,
+    problemi: body.problemi,
     ...r,
   }));
 }
@@ -410,6 +416,7 @@ export const newMeasurementsBody = z
     data: isoDate,
     note: optionalText(2000),
     riservata: z.boolean().optional(),
+    problemi: common.problemi,
     misure: z
       .array(
         z
@@ -448,6 +455,8 @@ export const entryPatchBody = z
     /** Rete di patologia: stato dell'appartenenza e fine (D309). */
     statoRete: z.enum(ACT_STATES).optional(),
     reteAl: isoDate.nullable().optional(),
+    /** I problemi collegati, tutti: quelli che mancano si staccano (D315). */
+    problemi: common.problemi,
   })
   .strict()
   .refine((p) => Object.keys(p).length > 0, { message: 'Nessun campo da modificare' })
@@ -482,6 +491,9 @@ export function entryIssues(
   if (e.data > today) out.push('Data della voce: è nel futuro');
   if (e.promemoria && e.promemoria < e.data)
     out.push('Promemoria: la data viene prima di quella della voce');
+  // I problemi si collegano alle voci che li riguardano, non fra loro (D315).
+  if (e.tipo === 'problema' && e.problemi?.length)
+    out.push('Problemi collegati: un problema non si collega ad altri problemi');
   if (e.tipo === 'problema') {
     if (e.categoria === 'organo_mancante') {
       if (!e.codice) out.push('Organo mancante: scegli il codice dall’elenco ufficiale');
@@ -606,6 +618,39 @@ export function assertNoIssues(issues: string[]): void {
   if (issues.length) throw new HttpError(400, issues.join('. '), { problemi: issues });
 }
 
+/**
+ * I problemi da collegare a una voce (D315), senza doppioni: devono essere problemi dello stesso
+ * paziente, non annullati, e non la voce stessa. Altrimenti 400, con il motivo.
+ */
+export async function linkedProblems(
+  tx: Database | Tx,
+  patientId: string,
+  ids: readonly string[] | undefined,
+  self?: string,
+): Promise<string[]> {
+  const wanted = [...new Set(ids ?? [])];
+  if (!wanted.length) return [];
+  if (self && wanted.includes(self))
+    throw new HttpError(400, 'Problemi collegati: una voce non si collega a sé stessa');
+  const found = await tx
+    .select({ id: clinicalEntry.id })
+    .from(clinicalEntry)
+    .where(
+      and(
+        inArray(clinicalEntry.id, wanted),
+        eq(clinicalEntry.patientId, patientId),
+        eq(clinicalEntry.kind, 'problem'),
+        eq(clinicalEntry.status, 'active'),
+      ),
+    );
+  if (found.length !== wanted.length)
+    throw new HttpError(
+      400,
+      'Problemi collegati: si scelgono fra i problemi del paziente non annullati',
+    );
+  return wanted;
+}
+
 /** Scrive la voce e il suo dettaglio, nella transazione dell'utente (storico). */
 export async function insertEntry(
   tx: Tx,
@@ -613,6 +658,8 @@ export async function insertEntry(
   authorUserId: string,
   e: NewEntry,
 ): Promise<string> {
+  const linkedProblemIds =
+    e.tipo === 'problema' ? [] : await linkedProblems(tx, patientId, e.problemi);
   const [row] = await tx
     .insert(clinicalEntry)
     .values({
@@ -624,6 +671,7 @@ export async function insertEntry(
       reserved: e.riservata ?? false,
       obscured: e.oscurata ?? false,
       reminderOn: e.promemoria ?? null,
+      linkedProblemIds,
     })
     .returning({ id: clinicalEntry.id });
   const entryId = row!.id;
@@ -1122,7 +1170,58 @@ export interface EntryView {
   annullataIl: Date | null;
   motivoAnnullamento: string | null;
   dettaglio: EntryDetail | null;
+  /** I problemi collegati che chi legge può vedere (D315). */
+  problemi: LinkedProblem[];
 }
+
+/** Un problema collegato a una voce, come lo vede chi legge (D315). */
+export interface LinkedProblem {
+  id: string;
+  descrizione: string;
+  codice: string | null;
+  classificazione: string | null;
+}
+
+/**
+ * I problemi con quegli identificativi, per i collegamenti delle voci (D315): non annullati, i
+ * riservati solo per chi li legge, e per un collega dell'AFT né riservati né oscurati.
+ */
+export async function problemsById(
+  db: Database | Tx,
+  ids: Iterable<string>,
+  opts: { reservedAllowed: boolean; shared?: boolean },
+): Promise<Map<string, LinkedProblem>> {
+  const wanted = [...new Set(ids)];
+  const out = new Map<string, LinkedProblem>();
+  if (!wanted.length) return out;
+  const rows = await db
+    .select({ id: clinicalEntry.id, d: problemDetail })
+    .from(clinicalEntry)
+    .innerJoin(problemDetail, eq(problemDetail.entryId, clinicalEntry.id))
+    .where(
+      and(
+        inArray(clinicalEntry.id, wanted),
+        eq(clinicalEntry.status, 'active'),
+        opts.reservedAllowed ? undefined : eq(clinicalEntry.reserved, false),
+        opts.shared ? eq(clinicalEntry.obscured, false) : undefined,
+      ),
+    );
+  for (const { id, d } of rows)
+    out.set(id, {
+      id,
+      descrizione: d.description,
+      codice: d.icdCode,
+      classificazione: d.icdCode ? d.icdSystem : null,
+    });
+  return out;
+}
+
+/** I problemi collegati di una voce, nell'ordine in cui il medico li ha scelti (D315). */
+export const linkedOf = (ids: readonly string[], problems: Map<string, LinkedProblem>) =>
+  ids.flatMap((id) => {
+    const p = problems.get(id);
+    return p ? [p] : [];
+  });
 
 /** Le voci scritte dalla cartella, dalla più recente; le riservate solo a chi può leggerle. */
 export async function listEntries(
@@ -1148,6 +1247,11 @@ export async function listEntries(
     db,
     rows.map((r) => r.e.id),
   );
+  const problems = await problemsById(
+    db,
+    rows.flatMap((r) => r.e.linkedProblemIds),
+    { reservedAllowed: opts.reservedAllowed },
+  );
   return rows.map(({ e, autore }) => ({
     id: e.id,
     tipo: entryTypeOf(e.kind)!,
@@ -1162,6 +1266,7 @@ export async function listEntries(
     annullataIl: e.annulledAt,
     motivoAnnullamento: e.annulReason,
     dettaglio: details.get(e.id) ?? null,
+    problemi: linkedOf(e.linkedProblemIds, problems),
   }));
 }
 
@@ -1274,6 +1379,12 @@ export async function patchEntry(
   if (patch.promemoria && patch.promemoria < entry.occurredOn)
     throw new HttpError(400, 'Promemoria: la data viene prima di quella della voce');
   const common: Partial<typeof clinicalEntry.$inferInsert> = {};
+  // I problemi collegati, scelti di nuovo tutti insieme (D315).
+  if (patch.problemi !== undefined) {
+    if (entry.kind === 'problem')
+      throw new HttpError(400, 'Problemi collegati: un problema non si collega ad altri problemi');
+    common.linkedProblemIds = await linkedProblems(tx, entry.patientId, patch.problemi, entry.id);
+  }
   if (patch.riservata !== undefined) common.reserved = patch.riservata;
   if (patch.oscurata !== undefined) common.obscured = patch.oscurata;
   // Una data nuova, o nessuna, riapre il promemoria: il «fatto» valeva per la data di prima (D314).

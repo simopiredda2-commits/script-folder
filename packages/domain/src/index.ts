@@ -23,3 +23,4 @@ export * from './poligrafico';
 export * from './siap';
 export * from './siap-contact';
 export * from './release';
+export * from './emphasis';

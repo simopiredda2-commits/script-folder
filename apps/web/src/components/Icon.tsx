@@ -35,6 +35,10 @@ const PATHS = {
   annulla: ['M6 6l12 12', 'M18 6L6 18'],
   archivio: ['M4 4h16v5H4z', 'M5 9v11h14V9', 'M10 13h4'],
   strumenti: ['M4 7h9', 'M17 7h3', 'M15 5v4', 'M4 17h3', 'M11 17h9', 'M9 15v4'],
+  /** L'evidenza nel testo (D315): grassetto, evidenziatore, elenco. */
+  grassetto: ['M7 4h6a4 4 0 0 1 0 8H7z', 'M7 12h7a4 4 0 0 1 0 8H7z'],
+  evidenzia: ['M14 5l5 5-8 8H6v-5z', 'M12 7l5 5', 'M4 21h16'],
+  elenco: ['M9 6h11', 'M9 12h11', 'M9 18h11', 'M4 6h.01', 'M4 12h.01', 'M4 18h.01'],
 } as const;
 
 export type IconName = keyof typeof PATHS;
