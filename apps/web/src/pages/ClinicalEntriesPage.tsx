@@ -972,10 +972,11 @@ function NewEntryForm({
                 className: 'codice',
                 maxLength: 40,
               })}
+              {/* Largo come il codice della prestazione: l'etichetta resta su una riga e i due
+                  campi stanno alla stessa altezza. */}
               {input('codiceLoinc', 'Codice LOINC (facoltativo)', {
                 className: 'codice',
                 maxLength: 12,
-                stretto: true,
                 'aria-describedby': fid('loinc-aiuto'),
               })}
             </div>
