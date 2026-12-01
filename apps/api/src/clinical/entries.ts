@@ -34,6 +34,7 @@ import {
   measureByKey,
   motorCapacityByKey,
   parseMeasureValue,
+  type MeasureLimits,
   relativeByCode,
   relativeByKey,
   type EntryType,
@@ -143,6 +144,8 @@ const measure = z
     ...common,
     parametro: z.enum(MEASURE_KEYS),
     valore: z.string().max(20),
+    /** L'unità fra quelle del parametro (D312); senza, la principale. */
+    unita: z.string().trim().max(20).optional(),
   })
   .strict();
 
@@ -400,7 +403,15 @@ export const newMeasurementsBody = z
     note: optionalText(2000),
     riservata: z.boolean().optional(),
     misure: z
-      .array(z.object({ parametro: z.enum(MEASURE_KEYS), valore: z.string().max(20) }).strict())
+      .array(
+        z
+          .object({
+            parametro: z.enum(MEASURE_KEYS),
+            valore: z.string().max(20),
+            unita: z.string().trim().max(20).optional(),
+          })
+          .strict(),
+      )
       .min(1)
       .max(MEASURE_KEYS.length)
       .refine((m) => new Set(m.map((x) => x.parametro)).size === m.length, {
@@ -447,7 +458,11 @@ export const listQuery = z
 export function entryIssues(
   e: NewEntry,
   today: string,
-  opts: { smokingCode: 'required' | 'optional' } = { smokingCode: 'required' },
+  opts: {
+    smokingCode: 'required' | 'optional';
+    /** I limiti dei parametri scritti dallo studio (D312), per chiave. */
+    measureLimits?: Partial<Record<string, MeasureLimits>>;
+  } = { smokingCode: 'required' },
 ): string[] {
   const out: string[] = [];
   if (e.data > today) out.push('Data della voce: è nel futuro');
@@ -511,7 +526,10 @@ export function entryIssues(
     }
   }
   if (e.tipo === 'misura') {
-    const r = parseMeasureValue(e.valore, measureByKey(e.parametro)!);
+    const r = parseMeasureValue(e.valore, measureByKey(e.parametro)!, {
+      unit: e.unita,
+      limits: opts.measureLimits?.[e.parametro],
+    });
     if ('error' in r) out.push(r.error);
   }
   if (e.tipo === 'esame_laboratorio') {
@@ -621,11 +639,12 @@ export async function insertEntry(
       break;
     case 'misura': {
       const def = measureByKey(e.parametro)!;
-      const parsed = parseMeasureValue(e.valore, def);
+      // I limiti dello studio li ha già guardati entryIssues: qui forma e unità (D312).
+      const parsed = parseMeasureValue(e.valore, def, { unit: e.unita });
       if ('error' in parsed) throw new HttpError(400, parsed.error);
       await tx
         .insert(measurementDetail)
-        .values({ entryId, measure: def.label, value: parsed.value, unit: def.unit });
+        .values({ entryId, measure: def.label, value: parsed.value, unit: parsed.unit });
       break;
     }
     case 'anamnesi':

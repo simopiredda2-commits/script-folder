@@ -20,6 +20,7 @@ import {
 import { DOSE_UNITS, FREQUENCIES, patientReading, ROUTES, TIMES_OF_DAY } from '../../lib/therapy';
 import { useApi } from '../../lib/useApi';
 import { useDebounced } from '../PrescriptionEditor';
+import { MeasureSettingsPanel } from './MeasureSettingsPanel';
 
 interface KindInfo {
   key: StudioListKind;
@@ -89,8 +90,10 @@ function choices(list: readonly string[], current: string): string[] {
  */
 export function ListsSection() {
   const [params, setParams] = useSearchParams();
+  // «Parametri»: unità e limiti dei parametri dello studio (D312), accanto agli elenchi.
+  const measures = params.get('elenco') === 'parametri';
   const current = KINDS.find((k) => k.key === params.get('elenco')) ?? KINDS[0]!;
-  const choose = (kind: StudioListKind) =>
+  const choose = (kind: StudioListKind | 'parametri') =>
     setParams(
       (p) => {
         const next = new URLSearchParams(p);
@@ -115,14 +118,22 @@ export function ListsSection() {
             key={k.key}
             type="button"
             className="scheda"
-            aria-pressed={current.key === k.key}
+            aria-pressed={!measures && current.key === k.key}
             onClick={() => choose(k.key)}
           >
             {k.label}
           </button>
         ))}
+        <button
+          type="button"
+          className="scheda"
+          aria-pressed={measures}
+          onClick={() => choose('parametri')}
+        >
+          Parametri
+        </button>
       </div>
-      <KindPanel key={current.key} kind={current} />
+      {measures ? <MeasureSettingsPanel /> : <KindPanel key={current.key} kind={current} />}
     </section>
   );
 }

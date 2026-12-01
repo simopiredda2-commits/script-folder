@@ -42,17 +42,40 @@ export function longDate(isoDate: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** Età in anni compiuti alla data di oggi. */
 /** La data di oggi per lo studio (ora italiana), come AAAA-MM-GG. */
 export function studioToday(now = new Date()): string {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(now);
 }
 
+/** Età in anni compiuti alla data di oggi. */
 export function age(birthDate: string, today = new Date()): number {
   const [y, m, d] = birthDate.split('-').map(Number) as [number, number, number];
   let years = today.getFullYear() - y;
   if (today.getMonth() + 1 < m || (today.getMonth() + 1 === m && today.getDate() < d)) years--;
   return years;
+}
+
+/**
+ * L'età in parole (D312): in giorni nel primo mese, in mesi fino ai due anni, poi in anni compiuti,
+ * come si scrive per i bambini piccoli. Solo un modo di scrivere l'età: nessun calcolo clinico.
+ */
+export function ageText(birthDate: string, today = new Date()): string {
+  const [y, m, d] = birthDate.split('-').map(Number) as [number, number, number];
+  const ty = today.getFullYear();
+  const tm = today.getMonth() + 1;
+  const td = today.getDate();
+  let months = (ty - y) * 12 + (tm - m);
+  if (td < d) months--;
+  if (months >= 24) {
+    const years = age(birthDate, today);
+    return years === 1 ? '1 anno' : `${years} anni`;
+  }
+  if (months >= 1) return months === 1 ? '1 mese' : `${months} mesi`;
+  const days = Math.max(
+    0,
+    Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(y, m - 1, d)) / 86_400_000),
+  );
+  return days === 1 ? '1 giorno' : `${days} giorni`;
 }
 
 /** Codice fiscale con le ultime cifre coperte, finché non si chiede di mostrarlo. */

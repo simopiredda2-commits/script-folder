@@ -95,6 +95,31 @@ export interface Series {
   valori: { id: string; data: string; valore: string }[];
 }
 
+/**
+ * Un parametro dello studio (D312): l'unità proposta nel modulo, le unità ammesse e i limiti
+ * contro l'errore di battitura, nell'unità principale (vuoti: nessun limite).
+ */
+export interface MeasureSetting {
+  chiave: string;
+  nome: string;
+  unitaPrincipale: string;
+  unita: string;
+  unitaPossibili: string[];
+  minimo: number | null;
+  massimo: number | null;
+  massimoFisico: number | null;
+}
+
+/** I limiti in parole, come nel servizio: «da 0,3 a 400 kg», «fino a 400 kg», «da 1 kg in su». */
+export function limitsText(s: MeasureSetting): string | null {
+  const n = (v: number) => String(v).replace('.', ',');
+  if (s.minimo !== null && s.massimo !== null)
+    return `da ${n(s.minimo)} a ${n(s.massimo)} ${s.unitaPrincipale}`;
+  if (s.massimo !== null) return `fino a ${n(s.massimo)} ${s.unitaPrincipale}`;
+  if (s.minimo !== null) return `da ${n(s.minimo)} ${s.unitaPrincipale} in su`;
+  return null;
+}
+
 export interface Consent {
   id: string;
   tipo: string;

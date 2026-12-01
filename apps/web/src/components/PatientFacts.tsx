@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { age, date, maskedFiscalCode } from '../lib/format';
+import { ageText, date, maskedFiscalCode } from '../lib/format';
 import type { Patient, Summary } from '../pages/RecordPage';
 
 /** Lo stato del paziente in parole, come nella fascia della cartella e nell'elenco dei pazienti. */
@@ -38,7 +38,7 @@ export function PatientFacts({
             {patient.firstName} {patient.lastName}
           </strong>
         )}
-        <span>{age(patient.birthDate)} anni</span>
+        <span>{ageText(patient.birthDate)}</span>
         <span>{patient.sex === 'F' ? 'donna' : 'uomo'}</span>
         <span>
           {patient.sex === 'F' ? 'Nata' : 'Nato'} il {date(patient.birthDate)}

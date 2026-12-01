@@ -2516,6 +2516,11 @@ textarea[aria-invalid='true'] {
   flex: 0 1 9rem;
 }
 
+/* Un parametro con la scelta dell'unità accanto al valore (D312). */
+.campi-in-riga .campo-con-unita {
+  flex: 0 1 14rem;
+}
+
 .elenco-certificati {
   list-style: none;
   margin: 0;
@@ -2644,6 +2649,50 @@ textarea[aria-invalid='true'] {
 
 .grafico-con-tabella .tabella-scorrevole {
   margin-top: 0.5rem;
+}
+
+/* Scelta dei parametri e del periodo, in una riga sopra i grafici (D312). */
+.filtri-grafici {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: flex-start;
+  margin-bottom: 1rem;
+}
+
+.filtri-grafici fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+
+.filtri-grafici legend {
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 0.25rem;
+}
+
+.filtri-grafici .campo-periodo {
+  flex: 0 0 13rem;
+}
+
+/* Il valore di un parametro con la sua unità accanto, quando ce n'è più di una (D312). */
+.valore-con-unita {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.valore-con-unita select {
+  flex: 0 0 auto;
+  width: auto;
+}
+
+/* Numeri brevi in una tabella: i limiti dei parametri dello studio (D312). */
+.numero-breve {
+  max-width: 7rem;
 }
 
 .grafico {

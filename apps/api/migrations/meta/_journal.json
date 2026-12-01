@@ -470,6 +470,13 @@
       "when": 1796126526321,
       "tag": "0066_icd10im",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1796131758272,
+      "tag": "0067_parametri_dello_studio",
+      "breakpoints": true
     }
   ]
 }

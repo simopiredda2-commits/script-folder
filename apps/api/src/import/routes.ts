@@ -17,6 +17,7 @@ import { z, ZodError } from 'zod';
 import type { AdminDeps } from '../admin/deps';
 import { logAccess, logAccessForPatients, type AccessAction } from '../audit/access-log';
 import type { Actor } from '../auth/service';
+import { measureLimitsOf } from '../clinical/measure-settings';
 import { appUser, archive, importBatch, importProfile } from '../db/schema';
 import { withActor } from '../db/tx';
 import { HttpError } from '../http/errors';
@@ -380,7 +381,8 @@ export function registerImportRoutes(app: FastifyInstance, deps: AdminDeps): voi
     const { mappatura } = mappingBody.parse(req.body);
     const parts = resolveMapping(u.file.tables, mappatura);
     const today = studioDate(deps.now());
-    const handlers = entryHandlers();
+    // I limiti dei parametri dello studio anche nell'anteprima, come nell'importazione (D312).
+    const handlers = entryHandlers(undefined, await measureLimitsOf(db, actor.studioId));
     return {
       parti: parts.map((p) => {
         const matching = p.rows.filter((r) => rowMatches(p, r.cells));
@@ -460,6 +462,7 @@ export function registerImportRoutes(app: FastifyInstance, deps: AdminDeps): voi
             sourceProgram: mapping.programma ?? null,
             date1904: !!u.file.date1904,
             exemptionExists: lookups.exemptionExists,
+            measureLimits: await measureLimitsOf(tx, actor.studioId),
             onlyFictitious,
           },
           parts,

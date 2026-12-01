@@ -56,6 +56,27 @@ describe('esportazione completa dei dati del medico', () => {
       payload: { tipo: 'contatto', dati: { nome: 'Laboratorio di prova', tipo: 'laboratorio' } },
     });
     expect(voce.statusCode, voce.body).toBe(201);
+    // I parametri dello studio (D312): il peso proposto in grammi, con un massimo.
+    const parametri = await s.app.inject({
+      method: 'GET',
+      url: '/api/studio/parametri',
+      headers: { cookie },
+    });
+    const salvati = await s.app.inject({
+      method: 'PUT',
+      url: '/api/studio/parametri',
+      headers: { cookie },
+      payload: {
+        parametri: parametri
+          .json<{ parametri: { chiave: string; unita: string }[] }>()
+          .parametri.map((x) =>
+            x.chiave === 'peso'
+              ? { chiave: x.chiave, unita: 'g', minimo: null, massimo: 400 }
+              : { chiave: x.chiave, unita: x.unita, minimo: null, massimo: null },
+          ),
+      },
+    });
+    expect(salvati.statusCode, salvati.body).toBe(200);
     // Le scelte del titolare sull'archivio (D30, D238), scritte qui come le avrebbe salvate.
     await t.db
       .update(archive)
@@ -125,6 +146,12 @@ describe('esportazione completa dei dati del medico', () => {
   it('contiene gli elenchi dello studio (tappa 14)', () => {
     expect(doc.tabelle.studio_list_item).toHaveLength(1);
     expect(JSON.stringify(doc.tabelle.studio_list_item)).toContain('Laboratorio di prova');
+  });
+
+  it('contiene unità e limiti dei parametri scritti dallo studio (D312)', () => {
+    expect(doc.tabelle.studio_measure_setting).toEqual([
+      expect.objectContaining({ measure: 'peso', unit: 'g', min_value: null, max_value: '400.00' }),
+    ]);
   });
 
   it('ogni tabella del database con dati dei pazienti è esportata', async () => {

@@ -120,25 +120,55 @@ export function keyOf<K extends string, V extends string>(
   return (Object.keys(map) as K[]).find((k) => map[k] === value);
 }
 
+/**
+ * Un'altra unità in cui si può scrivere un parametro (D312): quanto vale rispetto all'unità
+ * principale, come potenza di dieci, così il confronto con i limiti dello studio è esatto (1 g è
+ * 10⁻³ kg, 1 m è 10² cm). È un cambio d'unità, non un calcolo clinico.
+ */
+export interface MeasureAlternativeUnit {
+  unit: string;
+  /** Esponente della potenza di dieci: 1 unità = 10^exponent unità principali. */
+  exponent: number;
+  /** Cifre intere al più, se non sono 4: 5 per i grammi di un bambino, 1 per i metri. */
+  digits?: number;
+}
+
 export interface MeasureDefinition {
   key: string;
   label: string;
+  /** L'unità principale: quella dei limiti dello studio e quella proposta per difetto. */
   unit: string;
   /** Limite fisico del valore, se c'è (una percentuale non supera 100). */
   max?: number;
+  /** Le altre unità ammesse (D312): grammi per i neonati, metri. */
+  alternatives?: readonly MeasureAlternativeUnit[];
 }
 
 /**
  * I parametri dei requisiti («Parametri e misure»: pressione, peso, altezza, BMI, glicemia,
- * saturazione), con l'unità in cui si scrivono. La pressione ha due valori. Il BMI si scrive
- * come valore misurato: il programma non lo calcola, perché i calcoli clinici restano fuori dalla
- * prima versione (requisiti, R12; scelta di oggi confermata alla fermata dopo la tappa 15, D181).
+ * saturazione), con l'unità in cui si scrivono; dal D312 anche la frequenza cardiaca (il polso) e la
+ * frequenza respiratoria, che il confronto con la Lombardia aveva trovato mancanti, e le altre unità
+ * di peso e altezza. La pressione ha due valori. Il BMI si scrive come valore misurato: il programma
+ * non lo calcola, perché i calcoli clinici restano fuori dalla prima versione (requisiti, R12;
+ * scelta confermata alla fermata dopo la tappa 15, D181, e all'1/12/2026, D306).
  */
 export const MEASURES = [
   { key: 'pressione_sistolica', label: 'Pressione sistolica', unit: 'mmHg' },
   { key: 'pressione_diastolica', label: 'Pressione diastolica', unit: 'mmHg' },
-  { key: 'peso', label: 'Peso', unit: 'kg' },
-  { key: 'altezza', label: 'Altezza', unit: 'cm' },
+  { key: 'frequenza_cardiaca', label: 'Frequenza cardiaca', unit: 'battiti/min' },
+  { key: 'frequenza_respiratoria', label: 'Frequenza respiratoria', unit: 'atti/min' },
+  {
+    key: 'peso',
+    label: 'Peso',
+    unit: 'kg',
+    alternatives: [{ unit: 'g', exponent: -3, digits: 5 }],
+  },
+  {
+    key: 'altezza',
+    label: 'Altezza',
+    unit: 'cm',
+    alternatives: [{ unit: 'm', exponent: 2, digits: 1 }],
+  },
   { key: 'bmi', label: 'BMI', unit: 'kg/m²' },
   { key: 'glicemia', label: 'Glicemia', unit: 'mg/dL' },
   { key: 'saturazione', label: 'Saturazione', unit: '%', max: 100 },
@@ -150,28 +180,117 @@ export function measureByKey(key: string): MeasureDefinition | undefined {
   return MEASURES.find((m) => m.key === key);
 }
 
+/** Le unità ammesse di un parametro, la principale per prima (D312). */
+export function measureUnits(def: MeasureDefinition): MeasureAlternativeUnit[] {
+  return [{ unit: def.unit, exponent: 0 }, ...(def.alternatives ?? [])];
+}
+
+/**
+ * I limiti di un parametro scelti dallo studio, nell'unità principale (D312): contro l'errore di
+ * battitura, non valori normali. Vuoti: nessun limite, finché lo studio non li scrive.
+ */
+export interface MeasureLimits {
+  min?: number | null;
+  max?: number | null;
+}
+
+/** I centesimi di un numero con al più due decimali, come intero: il confronto resta esatto. */
+const hundredths = (n: number) => Math.round(n * 100);
+
+/**
+ * Confronta un valore scritto in un'unità con un limite nell'unità principale, senza decimali
+ * binari: tutti e due in centesimi, moltiplicati per la potenza di dieci che manca. Negativo se il
+ * valore è minore, zero se uguale, positivo se maggiore.
+ */
+export function compareWithLimit(value: number, exponent: number, limit: number): number {
+  const v = hundredths(value) * 10 ** Math.max(exponent, 0);
+  const l = hundredths(limit) * 10 ** Math.max(-exponent, 0);
+  return v - l;
+}
+
+/** Un numero come lo scrive l'interfaccia: la virgola, senza zeri in fondo. */
+const italian = (n: number) => String(n).replace('.', ',');
+
 /** Fattori proposti dai requisiti («Stili di vita e fattori di rischio»); si può scriverne altri. */
 export const LIFESTYLE_FACTORS = ['Fumo', 'Alcol', 'Attività fisica'] as const;
 
 /** Il fattore è il fumo: allora serve anche il valore codificato del SIAP (D284). */
 export const isSmokingFactor = (factor: string) => factor.trim().toLowerCase() === 'fumo';
 
+/** I limiti dello studio in parole: «da 1 a 400 kg», «fino a 400 kg», «da 1 kg in su». */
+export function measureLimitsText(def: MeasureDefinition, limits: MeasureLimits): string {
+  const { min, max } = limits;
+  if (min != null && max != null) return `da ${italian(min)} a ${italian(max)} ${def.unit}`;
+  if (max != null) return `fino a ${italian(max)} ${def.unit}`;
+  if (min != null) return `da ${italian(min)} ${def.unit} in su`;
+  return 'nessun limite';
+}
+
 /**
- * Valore di un parametro scritto a mano: numero positivo, con la virgola o il punto, al più
- * due decimali. Restituisce il numero come testo con il punto, o un messaggio d'errore.
+ * Valore di un parametro scritto a mano: numero positivo, con la virgola o il punto, al più due
+ * decimali, nell'unità scelta fra quelle ammesse (la principale, se non si dice). Con i limiti dello
+ * studio (D312) un valore fuori dai limiti si rifiuta: è un controllo contro l'errore di battitura,
+ * non un giudizio sul valore (regola 3). Restituisce il numero come testo con il punto e l'unità, o
+ * un messaggio d'errore.
  */
 export function parseMeasureValue(
   raw: string,
   def: MeasureDefinition,
-): { value: string } | { error: string } {
+  opts: { unit?: string | null; limits?: MeasureLimits | null } = {},
+): { value: string; unit: string } | { error: string } {
+  const units = measureUnits(def);
+  const unit = opts.unit?.trim() || def.unit;
+  const u = units.find((x) => x.unit === unit);
+  if (!u)
+    return {
+      error: `${def.label}: l’unità ${unit} non è fra quelle del parametro (${units.map((x) => x.unit).join(', ')})`,
+    };
   const text = raw.trim().replace(',', '.');
-  if (!/^\d{1,4}(?:\.\d{1,2})?$/.test(text))
+  if (!new RegExp(`^\\d{1,${u.digits ?? 4}}(?:\\.\\d{1,2})?$`).test(text))
     return { error: `${def.label}: scrivi un numero, al più con due decimali` };
   const n = Number(text);
   if (n <= 0) return { error: `${def.label}: il valore dev’essere maggiore di zero` };
-  if (def.max !== undefined && n > def.max)
+  if (def.max !== undefined && compareWithLimit(n, u.exponent, def.max) > 0)
     return { error: `${def.label}: il valore non può superare ${def.max} ${def.unit}` };
-  return { value: String(n) };
+  const limits = opts.limits ?? {};
+  if (
+    (limits.min != null && compareWithLimit(n, u.exponent, limits.min) < 0) ||
+    (limits.max != null && compareWithLimit(n, u.exponent, limits.max) > 0)
+  )
+    return {
+      // Senza il valore: lo stesso messaggio va nel rapporto dell'importazione, che non ripete i
+      // valori del file (D173).
+      error: `${def.label}: il valore è fuori dai limiti dello studio (${measureLimitsText(def, limits)}): controlla che non sia un errore di battitura`,
+    };
+  return { value: String(n), unit };
+}
+
+/**
+ * I limiti che lo studio scrive per un parametro (D312): numeri positivi con al più due decimali,
+ * nell'unità principale, il minimo sotto il massimo, e non oltre il limite fisico del parametro
+ * (la saturazione arriva a 100). Messaggi vuoti se vanno bene.
+ */
+export function checkMeasureLimits(def: MeasureDefinition, limits: MeasureLimits): string[] {
+  const out: string[] = [];
+  const { min, max } = limits;
+  for (const [name, v] of [
+    ['minimo', min],
+    ['massimo', max],
+  ] as const) {
+    if (v == null) continue;
+    if (!Number.isFinite(v) || v <= 0 || !/^\d{1,5}(?:\.\d{1,2})?$/.test(String(v)))
+      out.push(
+        `${def.label}: il ${name} dev’essere un numero maggiore di zero, al più con due decimali`,
+      );
+  }
+  if (out.length) return out;
+  if (min != null && max != null && min >= max)
+    out.push(`${def.label}: il minimo dev’essere minore del massimo`);
+  if (def.max !== undefined && max != null && max > def.max)
+    out.push(`${def.label}: il massimo non può superare ${def.max} ${def.unit}`);
+  if (def.max !== undefined && min != null && min > def.max)
+    out.push(`${def.label}: il minimo non può superare ${def.max} ${def.unit}`);
+  return out;
 }
 
 /** Problema: stato con le date, come nei requisiti («attivi o risolti, con date»). */

@@ -84,6 +84,13 @@ describe('importazione della nostra esportazione in un altro studio', () => {
         value: '70.5',
         unit: 'kg',
       });
+      // Un peso in grammi (D312): torna con la sua unità.
+      await tx.insert(measurementDetail).values({
+        entryId: await entry('measurement'),
+        measure: 'Peso',
+        value: '3450',
+        unit: 'g',
+      });
       await tx.insert(vaccinationDetail).values({
         entryId: await entry('vaccination'),
         vaccine: 'Vaccino inventato',
@@ -216,6 +223,7 @@ describe('importazione della nostra esportazione in un altro studio', () => {
         'diary',
         'lab_result',
         'measurement',
+        'measurement',
         'problem',
         'problem',
         'vaccination',
@@ -250,11 +258,16 @@ describe('importazione della nostra esportazione in un altro studio', () => {
     expect(
       (await t.db.select().from(allergyDetail).where(inArray(allergyDetail.entryId, ids)))[0],
     ).toMatchObject({ substance: 'Sostanza di prova', drugRelated: true });
-    expect(
-      (
-        await t.db.select().from(measurementDetail).where(inArray(measurementDetail.entryId, ids))
-      )[0],
-    ).toMatchObject({ measure: 'Peso', value: '70.5', unit: 'kg' });
+    const weights = await t.db
+      .select()
+      .from(measurementDetail)
+      .where(inArray(measurementDetail.entryId, ids));
+    expect(weights.map((w) => [w.measure, w.value, w.unit]).sort()).toEqual(
+      [
+        ['Peso', '3450', 'g'],
+        ['Peso', '70.5', 'kg'],
+      ].sort(),
+    );
     expect(
       (
         await t.db.select().from(vaccinationDetail).where(inArray(vaccinationDetail.entryId, ids))

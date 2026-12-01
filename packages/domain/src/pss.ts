@@ -226,6 +226,20 @@ export const PSS_VITALS = {
   'Pressione diastolica': { loinc: '8462-4', unit: 'mm[Hg]' },
 } as const satisfies Record<string, { loinc: string; unit: string }>;
 
+/**
+ * Il codice UCUM delle unità in cui la cartella scrive i parametri del Profilo (D312): oltre alle
+ * principali, i grammi e i metri. Tutti nel dizionario UCUM del Ministero (2.16.840.1.113883.1.11.12839).
+ * Il valore va nel Profilo com'è scritto, con la sua unità: nessuna conversione.
+ */
+export const PSS_UCUM: Readonly<Record<string, string>> = {
+  kg: 'kg',
+  g: 'g',
+  cm: 'cm',
+  m: 'm',
+  'kg/m²': 'kg/m2',
+  mmHg: 'mm[Hg]',
+};
+
 /** Fattori di rischio del Profilo (fumo, alcol, attività fisica), con il codice LOINC. */
 export const PSS_LIFESTYLE = [
   { factor: 'fumo', loinc: '72166-2', label: 'Fumo' },

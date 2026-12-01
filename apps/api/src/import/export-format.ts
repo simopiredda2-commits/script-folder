@@ -276,6 +276,8 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     ...common(e),
     parametro: MEASURES.find((m) => m.label === d.measure)?.key ?? '',
     valore: text(d.value),
+    // L'unità scritta (D312): grammi e metri tornano come erano.
+    unita: text(d.unit),
   }));
   const vaccinations = of('vaccination').map(({ e, d }) => ({
     ...common(e),
