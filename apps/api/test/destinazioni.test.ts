@@ -151,6 +151,9 @@ describe('destinazioni nuove: vaccinazioni, esami, ricette passate, terapie conc
         lotto: 'LOT-PROVA-01',
         dose: 2,
         campagna: 'Campagna di prova 2026/2027',
+        // Senza la scelta dalla banca dati dei farmaci il vaccino non ha codici (D310).
+        aic: null,
+        atc: null,
       });
       const item = (await timeline()).find((x) => x.id === id)!;
       expect(item).toMatchObject({
@@ -169,6 +172,8 @@ describe('destinazioni nuove: vaccinazioni, esami, ricette passate, terapie conc
         lotto: null,
         dose: null,
         campagna: null,
+        aic: null,
+        atc: null,
       });
     });
 
@@ -231,6 +236,10 @@ describe('destinazioni nuove: vaccinazioni, esami, ricette passate, terapie conc
         massimo: null,
         intervallo: '4,0–6,0 %',
         codicePrestazione: 'PR.LAB.1',
+        // Senza il codice LOINC; «%» è anche un'unità UCUM del Ministero (D310).
+        codiceLoinc: null,
+        descrizioneLoinc: null,
+        unitaUcum: true,
       });
     });
 
