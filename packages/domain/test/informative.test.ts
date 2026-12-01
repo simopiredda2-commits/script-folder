@@ -46,9 +46,9 @@ describe('Informative per i pazienti (D317)', () => {
     expect(
       noticeBody.safeParse({ ...ok, titolo: 'x'.repeat(NOTICE_LIMITS.title + 1) }).success,
     ).toBe(false);
-    expect(
-      noticeBody.safeParse({ ...ok, testo: 'x'.repeat(NOTICE_LIMITS.text + 1) }).success,
-    ).toBe(false);
+    expect(noticeBody.safeParse({ ...ok, testo: 'x'.repeat(NOTICE_LIMITS.text + 1) }).success).toBe(
+      false,
+    );
   });
 
   it('i paragrafi da stampare: la riga vuota li separa, gli a capo dentro restano', () => {

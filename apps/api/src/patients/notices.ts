@@ -213,7 +213,8 @@ export async function consentPdf(
       : c.status === 'refused'
         ? `Scelta: negato${on(c.givenOn)}`
         : `Scelta: dato${on(c.givenOn)}, revocato${on(c.revokedOn)}`;
-  const notice = kind && c.recordedAt ? await noticeAt(db, args.studioId, kind.notice, c.recordedAt) : null;
+  const notice =
+    kind && c.recordedAt ? await noticeAt(db, args.studioId, kind.notice, c.recordedAt) : null;
   const lines = [
     patientLine(args.patient),
     kind?.key === 'altro' || !kind

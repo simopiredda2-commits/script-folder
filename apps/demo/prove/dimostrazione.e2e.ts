@@ -625,6 +625,32 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await ads.getByText('Provvedimento: Decreto di nomina dimostrativo').waitFor();
   });
 
+  it('privacy: l’informativa dello studio e il modulo del consenso, nel visore (D317)', async () => {
+    const id = (await patients())[0]!.id;
+    await go(`/pazienti/${id}/privacy`);
+    const notices = f.getByRole('list', { name: 'Informative da consegnare' });
+    // I testi d'esempio della dimostrazione; quella sull'AFT non è scritta.
+    await notices.getByText(/«Informativa dello studio \(esempio\)», versione del/).waitFor();
+    await notices.getByText(/non ancora scritta dallo studio/).waitFor();
+    await notices.getByRole('button', { name: /Stampa\s*Informativa dello studio/ }).click();
+    await viewer().locator('canvas').first().waitFor({ timeout: 30_000 });
+    await closeViewer();
+    // Un consenso registrato, poi il suo modulo.
+    await f
+      .getByLabel('Consenso', { exact: true })
+      .selectOption({ label: 'Fascicolo: consultazione per finalità di cura' });
+    await f.getByRole('button', { name: 'Registra il consenso' }).click();
+    await f.getByText('Consenso registrato.').waitFor();
+    await f
+      .getByRole('table', { name: 'Consensi del Fascicolo in vigore' })
+      .getByRole('button', {
+        name: /Stampa il modulo\s*Fascicolo: consultazione per finalità di cura/,
+      })
+      .click();
+    await viewer().locator('canvas').first().waitFor({ timeout: 30_000 });
+    await closeViewer();
+  });
+
   it('cartella: la nota del paziente, l’evidenza nel diario, la cronologia per problema (D315)', async () => {
     // Dal promemoria della telefonata, in Oggi, alle voci del paziente.
     await go('/');

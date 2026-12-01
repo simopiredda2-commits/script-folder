@@ -166,7 +166,7 @@ _C. Decisioni o materiali di Simone_
      - ICD-10-IM, che sostituisce ICD-9-CM dal 1/1/2027 (DM 23/10/2025). **Fatto l'1/12/2026** (D311): elenco e transcodifica come banche dati, il problema in ICD-10-IM con il codice ICD-9-CM per le uscite; i dati veri aspettano la risposta sulla licenza (sezione «ICD-10-IM»).
    - Dalle verifiche nel codice:
      - i problemi attivi nella fascia del paziente. **Fatto l'1/12/2026** (D313), con i sei stati del problema, risposta della Lombardia (sezione «Problemi»);
-     - la stampa dell'informativa e del modulo del consenso;
+     - la stampa dell'informativa e del modulo del consenso. **Fatto il 2/12/2026** (D317): tre informative dello studio a versioni, la stampa per il paziente e il modulo di ogni consenso (sezione «Informative per i pazienti e modulo del consenso»);
      - i filtri della cronologia per data, diagnosi e problema. **Fatto l'1/12/2026** (D315), con i problemi collegati alle voci e l'ordine a gruppi (sezione «Cronologia, nota ed evidenza»);
      - un campo unico di note del paziente. **Fatto l'1/12/2026** (D315): la nota del paziente, a versioni;
      - l'evidenza nel testo del diario. **Fatto l'1/12/2026** (D315), anche nelle note delle voci e nella nota del paziente;
@@ -2206,6 +2206,41 @@ Richiesta di Simone: il confronto fra i documenti della qualificazione della car
 - i controlli del Gateway oltre XSD, schematron e dizionari;
 - il paziente di prova con il comune di nascita vero dei codici fiscali della lista (qui il comune inventato delle prove);
 - la versione del programma: «0.0.0» finché non si decide la numerazione dei rilasci.
+
+## Informative per i pazienti e modulo del consenso (2/12/2026, D317)
+
+La settima delle lacune del nucleo (C8), seconda parte del gruppo dell'anagrafica, dal confronto con la Lombardia: F2.1 (tipi di consenso, con la stampa dell'informativa o del modulo). La PIC dei cronici resta fuori: è un consenso della Lombardia.
+
+**Fatto**:
+
+- **tre informative dello studio** in Strumenti › Informative per i pazienti: l'informativa dello studio, quella sul Fascicolo sanitario elettronico, quella sulla condivisione con i medici dell'AFT (migrazione 0072, `studio_notice`). Titolo e testo li scrive lo studio; il programma non ne propone e, finché non c'è il testo, la stampa non c'è. Ogni salvataggio è una versione, che non si cambia e non si cancella; il salvataggio si ferma se qualcuno ha salvato nel frattempo. Le scrivono i titolari e l'amministratore (`studio.notices`, permesso nuovo), le leggono tutti, segreteria compresa; ogni salvataggio va nel registro di amministrazione;
+- **stampa dell'informativa** dalla pagina Privacy, sotto «Informative da consegnare»: con l'impaginazione del titolare dell'archivio anche se stampa la segreteria, la versione con la data, il paziente, il testo, luogo e data, la firma di chi rappresenta il paziente (D316) o del paziente; senza la firma del medico;
+- **modulo del consenso**, per ogni consenso registrato, dalla tabella e dall'elenco dei consensi: i dati in righe, la fonte del catalogo, la scelta con le date anche della revoca, chi l'ha espresso, le note, l'informativa in vigore quando il consenso è stato registrato; la firma di chi l'ha espresso e quella del medico;
+- **carta**: «Informative e moduli del consenso» fra i documenti delle preferenze di stampa, A4 per difetto oppure A5;
+- **registro degli accessi**: le due stampe, con il paziente;
+- **esportazione** con tutte le versioni delle informative;
+- **dimostrazione**: due testi d'esempio dichiarati come tali; quella sull'AFT da scrivere;
+- **rilascio 0.10.0**: i moduli del Gateway non cambiano.
+
+**Come si prova**:
+
+- `packages/domain/test/informative.test.ts`: le tre informative, quale va con quale consenso, il titolo che serve con il testo, lo schema, i paragrafi da stampare;
+- `apps/api/test/informative.test.ts`: vuote per difetto e senza stampa (404 che dice dove si scrivono); chi scrive e chi no, con il registro; le versioni, il conflitto (409) e lo stesso testo che non fa una versione nuova; titolo e tipo controllati; il database che rifiuta modifica e cancellazione; la stampa dell'informativa con il testo, la versione, il paziente, la firma del paziente e senza quella del medico; per un minorenne le firme di madre e padre; la segreteria che stampa con l'intestazione del titolare, collega e amministratore di no; la pagina Privacy che dice che cosa si stampa; il modulo del consenso con la fonte, la scelta, «il paziente», l'informativa di quando è stato registrato anche dopo una versione nuova; espresso da un rappresentante e revocato; «Altro consenso»; il consenso di un altro paziente (404); la carta A5; l'esportazione;
+- `apps/web/test/informative.test.tsx`: la sezione di Strumenti in lettura, «Scrivi il testo» con il titolo proposto, «Modifica il testo» con la versione di partenza e il conflitto detto in chiaro;
+- la prova nel browser (`apps/api/test/e2e/interfaccia.test.ts`): il titolare scrive l'informativa dello studio, poi dalla pagina Privacy stampa l'informativa, registra un consenso e ne stampa il modulo; axe e bersagli;
+- la schermata 90 in `docs/interfaccia.md`, e la 26 con le informative da consegnare.
+
+**Scelte** (D317):
+
+- tre testi per lo studio, non uno per medico (domanda per la fermata);
+- l'informativa la firma il paziente, o chi lo rappresenta; il modulo anche il medico;
+- il modulo dice l'informativa in vigore quando il consenso è stato registrato, non quella di oggi.
+
+**Non fatto**: un testo per ogni medico dello studio; la consegna dell'informativa registrata in cartella; la firma su tavoletta o elettronica; il consenso alla PIC dei cronici della Lombardia.
+
+**Non provato**:
+
+- con i testi veri dello studio, lunghi e con gli elenchi, come vengono le pagine stampate.
 
 ## Genitori, tutori e familiari; anamnesi patologica prossima (1/12/2026, D316)
 

@@ -645,6 +645,13 @@ try {
   await page.goto(`${base}/strumenti?sezione=modelli`);
   await page.getByRole('heading', { level: 2, name: 'Modelli ufficiali e proposti' }).waitFor();
   await shot(page, '36-modelli', true);
+
+  // Informative per i pazienti (D317): i testi d'esempio della dimostrazione, quella dell'AFT
+  // ancora da scrivere.
+  await page.goto(`${base}/strumenti?sezione=informative`);
+  await page.getByRole('heading', { level: 2, name: 'Informativa dello studio' }).waitFor();
+  await page.getByText(/Non ancora scritta/).waitFor();
+  await shot(page, '90-informative-per-i-pazienti', true);
   await page.goto(`${base}/pazienti/${patientId}/certificati-modelli`);
   await page.getByRole('heading', { level: 1, name: 'Altri certificati' }).waitFor();
   await page.getByLabel('Modello').selectOption('patente-anamnestico');

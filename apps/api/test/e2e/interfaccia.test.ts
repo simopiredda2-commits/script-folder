@@ -3027,6 +3027,58 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await expect(page.getByText(/^Rappresentante: Maria Esempio/).count()).resolves.toBe(0);
   });
 
+  it('informative per i pazienti (D317): il testo dello studio in Strumenti, informativa e modulo dalla pagina Privacy', async () => {
+    // Strumenti › Informative per i pazienti: il titolare scrive quella dello studio.
+    await page.goto(`${base}/strumenti?sezione=informative`);
+    const studio = page.getByRole('region', { name: 'Informativa dello studio' });
+    await studio.getByText(/Non ancora scritta/).waitFor();
+    await studio.getByRole('button', { name: /Scrivi il testo/ }).click();
+    expect(await studio.getByLabel('Titolo').inputValue()).toBe('Informativa dello studio');
+    await studio
+      .getByLabel('Testo')
+      .fill('Testo di prova dello studio, scritto nel browser.\n\nSecondo paragrafo di prova.');
+    await check(page, 'informativa dello studio da scrivere', true);
+    await studio.getByRole('button', { name: 'Salva la versione nuova' }).click();
+    await studio.getByText('Informativa salvata: è la versione in vigore.').waitFor();
+    await studio.getByText(/Secondo paragrafo di prova/).waitFor();
+    await check(page, 'informative per i pazienti', true);
+
+    // La pagina Privacy del paziente: l'informativa si stampa; poi un consenso e il suo modulo.
+    const pid = s.patients.titolare[4]!;
+    await page.goto(`${base}/pazienti/${pid}/privacy`);
+    const notices = page.getByRole('list', { name: 'Informative da consegnare' });
+    await notices.getByText(/«Informativa dello studio», versione del/).waitFor();
+    await notices
+      .getByText(/non ancora scritta dallo studio/)
+      .first()
+      .waitFor();
+    const [notice] = await Promise.all([
+      page.waitForResponse((r) => r.url().endsWith('/informative/studio/pdf')),
+      notices.getByRole('button', { name: /Stampa\s*Informativa dello studio/ }).click(),
+    ]);
+    expect(notice.status()).toBe(200);
+    expect(notice.headers()['content-type']).toBe('application/pdf');
+    for (const other of doctor.pages()) if (other !== page) await other.close();
+    await page
+      .getByLabel('Consenso', { exact: true })
+      .selectOption({ label: 'Fascicolo: consultazione per finalità di cura' });
+    await page.getByRole('button', { name: 'Registra il consenso' }).click();
+    await page.getByText('Consenso registrato.').waitFor();
+    const table = page.getByRole('table', { name: 'Consensi del Fascicolo in vigore' });
+    const [form] = await Promise.all([
+      page.waitForResponse((r) => /\/consensi\/[^/]+\/modulo$/.test(new URL(r.url()).pathname)),
+      table
+        .getByRole('button', {
+          name: /Stampa il modulo\s*Fascicolo: consultazione per finalità di cura/,
+        })
+        .click(),
+    ]);
+    expect(form.status()).toBe(200);
+    expect(form.headers()['content-type']).toBe('application/pdf');
+    for (const other of doctor.pages()) if (other !== page) await other.close();
+    await check(page, 'privacy con le informative e il modulo del consenso', true);
+  });
+
   it('nuovo paziente temporaneo: stato e scadenza della scelta in un passo solo (D199)', async () => {
     const [nuovo] = generatePatients({ seed: `temporaneo-e2e-${s.studioId}`, count: 1 });
     const scadenza = studioDayFrom(s.clock.now(), 120);

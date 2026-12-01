@@ -40,9 +40,12 @@ export const NOTICE_LIMITS = { title: 200, text: 30000 } as const;
  */
 export const noticeBody = z
   .object({
-    titolo: z.string().trim().max(NOTICE_LIMITS.title, {
-      error: `Titolo: al massimo ${NOTICE_LIMITS.title} caratteri`,
-    }),
+    titolo: z
+      .string()
+      .trim()
+      .max(NOTICE_LIMITS.title, {
+        error: `Titolo: al massimo ${NOTICE_LIMITS.title} caratteri`,
+      }),
     testo: z.string().max(NOTICE_LIMITS.text, {
       error: `Testo: al massimo ${NOTICE_LIMITS.text} caratteri`,
     }),

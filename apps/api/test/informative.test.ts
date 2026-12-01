@@ -154,7 +154,11 @@ describe('Informative per i pazienti e modulo del consenso (D317)', () => {
       expect(n.versioniPrecedenti.map((v) => v.id)).toEqual([v1.id]);
       const ok = await lastLog('amministrazione');
       expect(ok).toMatchObject({ outcome: 'riuscito' });
-      expect(ok!.details).toMatchObject({ area: 'informative', azione: 'modifica', tipo: 'studio' });
+      expect(ok!.details).toMatchObject({
+        area: 'informative',
+        azione: 'modifica',
+        tipo: 'studio',
+      });
     });
 
     it('il titolo serve se c’è il testo; il tipo deve essere uno dei tre', async () => {
@@ -361,9 +365,7 @@ describe('Informative per i pazienti e modulo del consenso (D317)', () => {
         variante: null,
       });
       expect(set.statusCode, set.body).toBe(200);
-      const doc = await PDFDocument.load(
-        await pdf(`/api/pazienti/${pid}/informative/studio/pdf`),
-      );
+      const doc = await PDFDocument.load(await pdf(`/api/pazienti/${pid}/informative/studio/pdf`));
       const { width, height } = doc.getPages()[0]!.getSize();
       expect([Math.round(width), Math.round(height)]).toEqual([420, 595]);
     });

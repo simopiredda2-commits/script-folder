@@ -278,8 +278,8 @@ function ConsentsSection({
       </p>
       <h3 id="titolo-informative">Informative da consegnare</h3>
       <p className="aiuto">
-        Si stampano con il nome del paziente e la riga per la firma, sua o di chi lo rappresenta.
-        I testi li scrive lo studio, in Strumenti › Informative per i pazienti; il modulo di ogni
+        Si stampano con il nome del paziente e la riga per la firma, sua o di chi lo rappresenta. I
+        testi li scrive lo studio, in Strumenti › Informative per i pazienti; il modulo di ogni
         consenso si stampa dalla tabella e dall’elenco dei consensi.
       </p>
       <ul className="elenco-informative" aria-labelledby="titolo-informative">
@@ -478,7 +478,9 @@ function ConsentsSection({
               {CONSENT_STATUS_LABEL[c.stato]}
               {c.revocatoIl ? ` il ${date(c.revocatoIl)}` : ''}
               {c.espressoDa ? ` · espresso da ${c.espressoDa}` : ''}
-              {c.registratoDa && <span className="tenue"> · registrato da {c.registratoDa}</span>}{' '}
+              {c.registratoDa && (
+                <span className="tenue"> · registrato da {c.registratoDa}</span>
+              )}{' '}
               <button
                 type="button"
                 className="pulsante pulsante-piatto"
