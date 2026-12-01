@@ -21,7 +21,7 @@ import {
   therapy,
   vaccinationDetail,
   carePlanDetail,
-  clinicalEntryKind,
+  type clinicalEntryKind,
   deviceDetail,
   diseaseNetworkDetail,
   encounterDetail,

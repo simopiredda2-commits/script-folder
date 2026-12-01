@@ -129,6 +129,9 @@ try {
   await page.getByRole('button', { name: 'Entra' }).click();
   await page.getByRole('heading', { level: 1, name: 'Oggi' }).waitFor();
   await shot(page, '02-oggi');
+  // Oggi intera (D314): lo scadenzario del medico sotto gli appuntamenti, presidi ed esenzioni in
+  // scadenza fra le cose da fare.
+  await shot(page, '85-oggi-con-lo-scadenzario', true);
 
   // Tappa 8: credenziali dei servizi; il codice di sessione serve prima di mandare le ricette.
   await page.locator('.utente-apri').click();

@@ -366,6 +366,9 @@ function Deadlines({
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
 
+  // Per il nome del pulsante: di chi e di quale giorno è il promemoria.
+  const who = (r: Reminder) => `${r.nome} ${r.cognome} del ${date(r.data)}`;
+
   async function done(r: Reminder) {
     setBusy(r.voceId);
     setError(null);
@@ -423,10 +426,7 @@ function Deadlines({
                   onClick={() => void done(r)}
                 >
                   <Icon name="fatto" /> <span>Fatto</span>
-                  <span className="visivamente-nascosto">
-                    {' '}
-                    il promemoria di {r.nome} {r.cognome} del {date(r.data)}
-                  </span>
+                  <span className="visivamente-nascosto">{` il promemoria di ${who(r)}`}</span>
                 </button>
               )}
             </li>

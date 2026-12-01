@@ -1375,7 +1375,8 @@ function NewEntryForm({
   );
 }
 
-function EntryItem({
+/** Una voce della pagina, con le sue azioni. */
+export function EntryItem({
   entry: e,
   patientId,
   catalog,

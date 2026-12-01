@@ -1968,6 +1968,24 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await page.reload();
     await facts.waitFor();
     await expect(facts.getByText('Asma della prova nel browser').count()).resolves.toBe(0);
+    // Lo scadenzario del medico (D314): la data «Promemoria il» di una voce compare in Oggi dal
+    // suo giorno; «Fatto» la toglie da Oggi e la voce dice quando.
+    await asthma.getByRole('button', { name: /^Aggiungi un promemoria/ }).click();
+    await asthma.getByLabel('Promemoria il').fill(studioDate(s.clock.now()));
+    await asthma.getByRole('button', { name: 'Conferma' }).click();
+    await asthma.getByText(/^Promemoria il \d{2}\/\d{2}\/\d{4}$/).waitFor();
+    const records = page.url();
+    await page.goto(`${base}/`);
+    const deadlines = page.getByRole('region', { name: 'Scadenzario' });
+    const reminder = deadlines
+      .locator('.agenda-voce')
+      .filter({ hasText: 'Asma della prova nel browser' });
+    await reminder.locator('.agenda-ora', { hasText: 'Oggi' }).waitFor();
+    await check(page, 'scadenzario in Oggi');
+    await reminder.getByRole('button', { name: /^Fatto il promemoria di / }).click();
+    await reminder.waitFor({ state: 'detached' });
+    await page.goto(records);
+    await asthma.getByText(/^Promemoria il \d{2}\/\d{2}\/\d{4}, fatto il /).waitFor();
     // Una nota del diario per telefono.
     await page.getByRole('button', { name: 'Diario clinico' }).click();
     await page.getByLabel('Tipo di contatto').selectOption('telefono');

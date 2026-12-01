@@ -143,7 +143,7 @@ describe('Oggi: scadenzario, presidi ed esenzioni in scadenza (D314)', () => {
           valore: '70',
           promemoria: day(0),
         },
-        s.patients.collega[0]!,
+        s.patients.collega[0],
         colleague,
       );
     });
