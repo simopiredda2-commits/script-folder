@@ -11,7 +11,7 @@ import {
 } from '@mmg/domain';
 import { and, desc, eq, lte, sql } from 'drizzle-orm';
 import type { Database } from '../db/client';
-import { appUser, consent, patient, studioNotice } from '../db/schema';
+import { appUser, consent, studioNotice, type patient } from '../db/schema';
 import type { Tx } from '../db/tx';
 import { HttpError } from '../http/errors';
 import { studioDate } from '../prescriptions/rules-check';

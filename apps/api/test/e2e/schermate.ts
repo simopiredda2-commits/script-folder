@@ -465,6 +465,11 @@ try {
   await page.getByLabel('Per che cosa vale').fill('Ritiro di ricette e promemoria');
   await page.getByRole('button', { name: 'Registra la delega' }).click();
   await page.getByText('Delega registrata.').waitFor();
+  // L'inizio della pagina: informative da consegnare (D317) e consensi con il modulo da stampare.
+  // La pagina scorre dentro la cartella, non la finestra: si porta in vista il titolo.
+  await page
+    .getByRole('heading', { level: 1, name: 'Privacy' })
+    .evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await page.evaluate(() => window.scrollTo(0, 0));
   await shot(page, '26-privacy');
 

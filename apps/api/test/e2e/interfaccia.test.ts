@@ -1464,8 +1464,8 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       await check(sec, 'cartella vista dalla segreteria');
       // La segreteria non scrive le terapie e non ha un archivio suo.
       await expect(sec.getByRole('link', { name: 'Nuova terapia' }).count()).resolves.toBe(0);
-      // Degli strumenti dello studio solo gli elenchi, in sola lettura (D175): niente modelli,
-      // impaginazione né Fascicolo.
+      // Degli strumenti dello studio solo gli elenchi, in sola lettura (D175), e le informative per
+      // i pazienti, da leggere (D317): niente modelli, impaginazione né Fascicolo.
       await sec
         .getByRole('navigation', { name: 'Sezioni' })
         .getByRole('link', { name: 'Strumenti' })
@@ -1476,7 +1476,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
           .getByRole('group', { name: 'Sezione degli strumenti' })
           .getByRole('button')
           .allInnerTexts(),
-      ).resolves.toEqual(['Elenchi dello studio']);
+      ).resolves.toEqual(['Elenchi dello studio', 'Informative per i pazienti']);
       await sec.getByText('qui si consultano', { exact: false }).waitFor();
       await expect(sec.getByRole('button', { name: 'Aggiungi all’elenco' }).count()).resolves.toBe(
         0,

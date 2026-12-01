@@ -55,6 +55,7 @@ export function registerNoticeRoutes(app: FastifyInstance, db: Database, now: ()
     // Il permesso viene prima dei valori: chi non può scrivere non sa se andavano bene.
     const decision = can(actor, 'studio.notices', { now: now() });
     if (!decision.allowed) {
+      const rawKind = (req.params as { tipo?: unknown }).tipo;
       await logAccess(db, {
         studioId: actor.studioId,
         userId: actor.userId,
@@ -65,7 +66,7 @@ export function registerNoticeRoutes(app: FastifyInstance, db: Database, now: ()
         details: {
           area: 'informative',
           azione: 'modifica',
-          tipo: String((req.params as { tipo?: unknown }).tipo ?? ''),
+          tipo: typeof rawKind === 'string' ? rawKind : '',
           permesso: 'studio.notices',
           motivo: decision.reason,
         },
