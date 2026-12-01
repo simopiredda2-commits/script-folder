@@ -1388,7 +1388,11 @@ function EntryItem({
   canWrite: boolean;
   onChanged: () => void;
 }) {
-  const [mode, setMode] = useState<'none' | 'annul' | 'state' | 'done' | 'network'>('none');
+  const [mode, setMode] = useState<'none' | 'annul' | 'state' | 'done' | 'network' | 'reminder'>(
+    'none',
+  );
+  // La data del promemoria, cambiata dalla scheda (D314).
+  const [reminderOn, setReminderOn] = useState(e.promemoria ?? '');
   const [reason, setReason] = useState('');
   const [resolvedOn, setResolvedOn] = useState(studioToday());
   // Lo stato nuovo del problema, scelto nella scheda (D313).
@@ -1453,7 +1457,12 @@ function EntryItem({
         {done && <span className="etichetta">Fatta</span>}
         {e.riservata && <span className="etichetta">Riservata</span>}
         {e.oscurata && <span className="etichetta">Oscurata</span>}
-        {e.promemoria && <span className="etichetta">Promemoria il {date(e.promemoria)}</span>}
+        {e.promemoria && (
+          <span className="etichetta">
+            Promemoria il {date(e.promemoria)}
+            {e.promemoriaFattoIl && `, fatto il ${date(e.promemoriaFattoIl)}`}
+          </span>
+        )}
         <span className="tenue">{e.autore}</span>
       </p>
       {e.note && <p className="tenue">Note: {e.note}</p>}
@@ -1530,6 +1539,40 @@ function EntryItem({
               <span className="visivamente-nascosto"> alla rete {when}</span>
             </button>
           )}
+          {/* Il promemoria della voce: fatto, di nuovo da fare, o con un'altra data (D314). */}
+          {e.promemoria &&
+            (e.promemoriaFattoIl ? (
+              <button
+                type="button"
+                className="pulsante pulsante-piatto"
+                onClick={() => void patch({ promemoriaFatto: false })}
+              >
+                <Icon name="ripeti" /> <span>Promemoria di nuovo da fare</span>
+                <span className="visivamente-nascosto"> per la voce {when}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="pulsante pulsante-piatto"
+                onClick={() => void patch({ promemoriaFatto: true })}
+              >
+                <Icon name="fatto" /> <span>Promemoria fatto</span>
+                <span className="visivamente-nascosto"> per la voce {when}</span>
+              </button>
+            ))}
+          <button
+            type="button"
+            className="pulsante pulsante-piatto"
+            aria-expanded={mode === 'reminder'}
+            onClick={() => {
+              setReminderOn(e.promemoria ?? '');
+              setMode(mode === 'reminder' ? 'none' : 'reminder');
+            }}
+          >
+            <Icon name="storico" />{' '}
+            <span>{e.promemoria ? 'Cambia il promemoria' : 'Aggiungi un promemoria'}</span>
+            <span className="visivamente-nascosto"> per la voce {when}</span>
+          </button>
           <button
             type="button"
             className="pulsante pulsante-piatto"
@@ -1665,6 +1708,39 @@ function EntryItem({
           <button type="submit" className="pulsante pulsante-primario">
             <Icon name="fatto" /> <span>Conferma</span>
           </button>
+        </form>
+      )}
+      {mode === 'reminder' && (
+        <form
+          className="modulo-in-riga"
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            void patch({ promemoria: reminderOn });
+          }}
+        >
+          <div className="campo">
+            <label htmlFor={`promemoria-${e.id}`}>Promemoria il</label>
+            <input
+              id={`promemoria-${e.id}`}
+              type="date"
+              required
+              min={e.data}
+              value={reminderOn}
+              onChange={(ev) => setReminderOn(ev.target.value)}
+            />
+          </div>
+          <button type="submit" className="pulsante pulsante-primario">
+            <Icon name="fatto" /> <span>Conferma</span>
+          </button>
+          {e.promemoria && (
+            <button
+              type="button"
+              className="pulsante pulsante-piatto"
+              onClick={() => void patch({ promemoria: null })}
+            >
+              <Icon name="annulla" /> <span>Togli il promemoria</span>
+            </button>
+          )}
         </form>
       )}
       {mode === 'annul' && (

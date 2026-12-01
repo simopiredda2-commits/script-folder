@@ -90,6 +90,9 @@ import type { Tx } from '../db/tx';
 import { HttpError } from '../http/errors';
 
 const isoDate = z.iso.date();
+/** Il giorno di un istante nel fuso dello studio. */
+const studioDay = (at: Date) =>
+  new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(at);
 const longText = (max: number) => z.string().trim().min(1).max(max);
 const optionalText = (max: number) => z.string().trim().max(max).optional();
 
@@ -429,7 +432,10 @@ export const entryPatchBody = z
   .object({
     riservata: z.boolean().optional(),
     oscurata: z.boolean().optional(),
+    /** La data del promemoria, o vuota per toglierlo: una data nuova lo riapre (D314). */
     promemoria: isoDate.nullable().optional(),
+    /** Promemoria fatto, o di nuovo da fare: esce dallo scadenzario di Oggi o ci torna (D314). */
+    promemoriaFatto: z.boolean().optional(),
     stato: z.enum(PROBLEM_STATUS_KEYS).optional(),
     risoltoIl: isoDate.nullable().optional(),
     quesitoAperto: z.boolean().optional(),
@@ -444,7 +450,10 @@ export const entryPatchBody = z
     reteAl: isoDate.nullable().optional(),
   })
   .strict()
-  .refine((p) => Object.keys(p).length > 0, { message: 'Nessun campo da modificare' });
+  .refine((p) => Object.keys(p).length > 0, { message: 'Nessun campo da modificare' })
+  .refine((p) => p.promemoria === undefined || p.promemoriaFatto === undefined, {
+    message: 'Promemoria: o una data nuova o «fatto», non tutte e due',
+  });
 
 export const annulBody = z.object({ motivo: longText(500) }).strict();
 
@@ -1107,6 +1116,8 @@ export interface EntryView {
   riservata: boolean;
   oscurata: boolean;
   promemoria: string | null;
+  /** Il giorno in cui il medico ha segnato il promemoria come fatto (D314). */
+  promemoriaFattoIl: string | null;
   stato: 'attiva' | 'annullata';
   annullataIl: Date | null;
   motivoAnnullamento: string | null;
@@ -1146,6 +1157,7 @@ export async function listEntries(
     riservata: e.reserved,
     oscurata: e.obscured,
     promemoria: e.reminderOn,
+    promemoriaFattoIl: e.reminderDoneAt ? studioDay(e.reminderDoneAt) : null,
     stato: e.status === 'annulled' ? 'annullata' : 'attiva',
     annullataIl: e.annulledAt,
     motivoAnnullamento: e.annulReason,
@@ -1208,6 +1220,8 @@ export async function patchEntry(
   entry: typeof clinicalEntry.$inferSelect,
   patch: z.infer<typeof entryPatchBody>,
   today: string,
+  /** Chi modifica e quando: per il promemoria fatto (D314). */
+  by: { userId: string; at: Date },
 ): Promise<void> {
   if (entry.status === 'annulled') throw new HttpError(409, 'La voce è annullata: non si modifica');
   const problemFields =
@@ -1262,7 +1276,24 @@ export async function patchEntry(
   const common: Partial<typeof clinicalEntry.$inferInsert> = {};
   if (patch.riservata !== undefined) common.reserved = patch.riservata;
   if (patch.oscurata !== undefined) common.obscured = patch.oscurata;
-  if (patch.promemoria !== undefined) common.reminderOn = patch.promemoria;
+  // Una data nuova, o nessuna, riapre il promemoria: il «fatto» valeva per la data di prima (D314).
+  if (patch.promemoria !== undefined)
+    Object.assign(common, {
+      reminderOn: patch.promemoria,
+      reminderDoneAt: null,
+      reminderDoneBy: null,
+    });
+  if (patch.promemoriaFatto !== undefined) {
+    if (!entry.reminderOn) throw new HttpError(409, 'La voce non ha un promemoria');
+    if (patch.promemoriaFatto && entry.reminderDoneAt)
+      throw new HttpError(409, 'Il promemoria è già segnato come fatto');
+    Object.assign(
+      common,
+      patch.promemoriaFatto
+        ? { reminderDoneAt: by.at, reminderDoneBy: by.userId }
+        : { reminderDoneAt: null, reminderDoneBy: null },
+    );
+  }
   if (Object.keys(common).length)
     await tx.update(clinicalEntry).set(common).where(eq(clinicalEntry.id, entry.id));
   if (!problemFields) return;

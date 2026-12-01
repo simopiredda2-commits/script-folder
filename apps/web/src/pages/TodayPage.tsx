@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
 import { Icon } from '../components/Icon';
+import { api, ApiError } from '../lib/api';
 import { AIFA_CHANGE_LABEL, type AifaChange } from '../components/Shortage';
 import { credentialAlerts, CREDENTIALS_PATH, type CredentialsStatus } from '../lib/credentials';
 import { ageText, APPOINTMENT_KIND, date, longDate, plural, time } from '../lib/format';
@@ -25,6 +27,11 @@ interface Today {
     cognome: string | null;
     dataNascita: string | null;
   }[];
+  /**
+   * Le date «Promemoria il» del medico, dal loro giorno finché non sono fatte (D314); null a chi
+   * non legge le voci della cartella.
+   */
+  scadenzario?: Reminder[] | null;
   code: {
     daFirmare: number | null;
     /** Le bozze di chi guarda, non ancora mandate (audit, D259). */
@@ -43,6 +50,32 @@ interface Today {
       scadenza: string;
     }[];
     giorniAvvisoPiani: number | null;
+    /** Presidi in corso finiti o vicini alla fine; null a chi non legge le terapie (D314). */
+    presidiInScadenza?:
+      | {
+          id: string;
+          pazienteId: string;
+          nome: string;
+          cognome: string;
+          prodotto: string;
+          al: string;
+          finito: boolean;
+        }[]
+      | null;
+    giorniPreavvisoPresidi?: number | null;
+    /** Esenzioni vicine alla fine; null a chi non legge l'anagrafica (D314). */
+    esenzioniInScadenza?:
+      | {
+          id: string;
+          pazienteId: string;
+          nome: string;
+          cognome: string;
+          codice: string;
+          descrizione: string | null;
+          scadenza: string;
+        }[]
+      | null;
+    giorniPreavvisoEsenzioni?: number | null;
     /** Farmaci delle terapie in corso nell'elenco AIFA dei carenti, con i pazienti (A7, D202). */
     farmaciCarenti?: {
       aic: string;
@@ -61,9 +94,25 @@ interface Today {
   };
 }
 
+/** Un promemoria dello scadenzario (D314). */
+interface Reminder {
+  voceId: string;
+  pazienteId: string;
+  nome: string;
+  cognome: string;
+  data: string;
+  /** Il tipo della voce nella pagina delle voci; null per i referti. */
+  tipo: string | null;
+  etichetta: string;
+  titolo: string;
+  testo: string | null;
+  note: string | null;
+  puoSegnare: boolean;
+}
+
 export function TodayPage() {
   const { isDoctor } = useSession();
-  const { data, error, loading } = useApi<Today>('/api/oggi');
+  const { data, error, loading, reload } = useApi<Today>('/api/oggi');
   // Gli avvisi dei servizi stanno sopra la griglia: la pagina si mostra quando sono arrivati anche
   // loro. Se arrivassero dopo, il riquadro sposterebbe «Da fare» sotto il clic (D304).
   const credentials = useApi<CredentialsStatus>(isDoctor ? '/api/profilo/credenziali' : null);
@@ -77,34 +126,40 @@ export function TodayPage() {
       <p className="sottotitolo">{longDate(data.data)}</p>
       <CredentialAlerts status={credentials.data} />
       <div className="griglia-oggi">
-        <section aria-labelledby="titolo-agenda" className="riquadro">
-          <h2 id="titolo-agenda">
-            <Icon name="oggi" /> Appuntamenti
-          </h2>
-          {data.appuntamenti.length === 0 ? (
-            <p>Nessun appuntamento oggi.</p>
-          ) : (
-            <ol className="agenda">
-              {data.appuntamenti.map((a) => (
-                <li key={a.id} className="agenda-voce">
-                  <span className="agenda-ora">{time(a.inizio)}</span>
-                  <span className="agenda-chi">
-                    {a.pazienteId ? (
-                      <Link to={`/pazienti/${a.pazienteId}`}>
-                        {a.nome} {a.cognome}
-                      </Link>
-                    ) : (
-                      <span>Senza paziente</span>
-                    )}
-                    {a.dataNascita && <span className="tenue"> · {ageText(a.dataNascita)}</span>}
-                    {a.note && <span className="agenda-nota">{a.note}</span>}
-                  </span>
-                  <span className="etichetta">{APPOINTMENT_KIND[a.tipo] ?? a.tipo}</span>
-                </li>
-              ))}
-            </ol>
+        {/* A sinistra l'agenda del giorno: appuntamenti e scadenzario del medico (D314). */}
+        <div className="colonna-oggi">
+          <section aria-labelledby="titolo-agenda" className="riquadro">
+            <h2 id="titolo-agenda">
+              <Icon name="oggi" /> Appuntamenti
+            </h2>
+            {data.appuntamenti.length === 0 ? (
+              <p>Nessun appuntamento oggi.</p>
+            ) : (
+              <ol className="agenda">
+                {data.appuntamenti.map((a) => (
+                  <li key={a.id} className="agenda-voce">
+                    <span className="agenda-ora">{time(a.inizio)}</span>
+                    <span className="agenda-chi">
+                      {a.pazienteId ? (
+                        <Link to={`/pazienti/${a.pazienteId}`}>
+                          {a.nome} {a.cognome}
+                        </Link>
+                      ) : (
+                        <span>Senza paziente</span>
+                      )}
+                      {a.dataNascita && <span className="tenue"> · {ageText(a.dataNascita)}</span>}
+                      {a.note && <span className="agenda-nota">{a.note}</span>}
+                    </span>
+                    <span className="etichetta">{APPOINTMENT_KIND[a.tipo] ?? a.tipo}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+          {data.scadenzario && (
+            <Deadlines today={data.data} reminders={data.scadenzario} onChanged={reload} />
           )}
-        </section>
+        </div>
         <section aria-labelledby="titolo-da-fare" className="riquadro">
           <h2 id="titolo-da-fare">Da fare</h2>
           <ul className="code-lavoro">
@@ -179,6 +234,49 @@ export function TodayPage() {
               </ul>
             </>
           )}
+          {(code.presidiInScadenza ?? []).length > 0 && (
+            <>
+              <h3>Presidi in scadenza</h3>
+              <p className="tenue">
+                {code.giorniPreavvisoPresidi
+                  ? `Finiti, da rinnovare, o che finiscono entro ${plural(code.giorniPreavvisoPresidi, 'giorno', 'giorni')}, come ha scelto lo studio.`
+                  : 'Finiti, da rinnovare. Quelli vicini alla fine si vedono quando lo studio sceglie i giorni di preavviso (Strumenti › Studio).'}
+              </p>
+              <ul className="elenco-semplice">
+                {code.presidiInScadenza!.map((s) => (
+                  <li key={s.id}>
+                    <Link to={`/pazienti/${s.pazienteId}/presidi`}>
+                      {s.nome} {s.cognome}
+                    </Link>
+                    : {s.prodotto},{' '}
+                    {s.finito
+                      ? `finito il ${date(s.al)}, da rinnovare`
+                      : `finisce il ${date(s.al)}`}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {(code.esenzioniInScadenza ?? []).length > 0 && (
+            <>
+              <h3>Esenzioni in scadenza</h3>
+              <p className="tenue">
+                Entro {plural(code.giorniPreavvisoEsenzioni ?? 0, 'giorno', 'giorni')}, come ha
+                scelto lo studio; non ci sono quelle già rinnovate.
+              </p>
+              <ul className="elenco-semplice">
+                {code.esenzioniInScadenza!.map((e) => (
+                  <li key={e.id}>
+                    <Link to={`/pazienti/${e.pazienteId}/amministrazione`}>
+                      {e.nome} {e.cognome}
+                    </Link>
+                    : <span className="codice">{e.codice}</span>
+                    {e.descrizione && ` ${e.descrizione}`}, scade il {date(e.scadenza)}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           {(code.farmaciCarenti ?? []).length > 0 && (
             <>
               <h3>Farmaci in terapia carenti</h3>
@@ -247,6 +345,95 @@ export function TodayPage() {
       <RegistryDoctorChangesToday />
       <RegistryChangesToday />
     </>
+  );
+}
+
+/**
+ * Lo scadenzario del medico (F6.4.5, D306, D314): le date «Promemoria il» scritte sulle voci della
+ * cartella, dal loro giorno finché il medico non le segna come fatte. Il programma non ne propone
+ * da sé (D294). Ogni riga ha i dati di una richiesta di appuntamento (paziente, data, motivo): con
+ * l'agenda di Ready! potrà diventare una prenotazione (D78).
+ */
+function Deadlines({
+  today,
+  reminders,
+  onChanged,
+}: {
+  today: string;
+  reminders: Reminder[];
+  onChanged: () => void;
+}) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<ApiError | null>(null);
+
+  async function done(r: Reminder) {
+    setBusy(r.voceId);
+    setError(null);
+    try {
+      await api(`/api/pazienti/${r.pazienteId}/voci/${r.voceId}`, {
+        method: 'PATCH',
+        body: { promemoriaFatto: true },
+      });
+      onChanged();
+    } catch (err) {
+      setError(err instanceof ApiError ? err : new ApiError(0, 'Servizio non raggiungibile'));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <section aria-labelledby="titolo-scadenzario" className="riquadro scadenzario">
+      <h2 id="titolo-scadenzario">
+        <Icon name="storico" /> Scadenzario
+      </h2>
+      <p className="tenue">
+        Le date «Promemoria il» scritte sulle voci della cartella, dal loro giorno finché non sono
+        segnate come fatte.
+      </p>
+      <ErrorMessage error={error} />
+      {reminders.length === 0 ? (
+        <p>Nessun promemoria per oggi.</p>
+      ) : (
+        <ol className="agenda">
+          {reminders.map((r) => (
+            <li key={r.voceId} className="agenda-voce">
+              <span className="agenda-ora">{r.data === today ? 'Oggi' : date(r.data)}</span>
+              <span className="agenda-chi">
+                <Link
+                  to={
+                    r.tipo
+                      ? `/pazienti/${r.pazienteId}/voci?tipo=${r.tipo}`
+                      : `/pazienti/${r.pazienteId}`
+                  }
+                >
+                  {r.nome} {r.cognome}
+                </Link>
+                <span className="agenda-nota">
+                  <span className="etichetta">{r.etichetta}</span> {r.titolo}
+                  {r.testo && ` · ${r.testo}`}
+                </span>
+                {r.note && <span className="agenda-nota">Note: {r.note}</span>}
+              </span>
+              {r.puoSegnare && (
+                <button
+                  type="button"
+                  className="pulsante pulsante-piatto"
+                  disabled={busy !== null}
+                  onClick={() => void done(r)}
+                >
+                  <Icon name="fatto" /> <span>Fatto</span>
+                  <span className="visivamente-nascosto">
+                    {' '}
+                    il promemoria di {r.nome} {r.cognome} del {date(r.data)}
+                  </span>
+                </button>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
   );
 }
 

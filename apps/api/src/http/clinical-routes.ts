@@ -365,7 +365,7 @@ export function registerClinicalRoutes(
     const reservedAllowed = can(actor, 'reserved.read', { ...context, now: now() }).allowed;
     await withActor(db, actor.userId, async (tx) => {
       const entry = await loadEntry(tx, id, voceId, reservedAllowed);
-      await patchEntry(tx, entry, patch, studioDate(now()));
+      await patchEntry(tx, entry, patch, studioDate(now()), { userId: actor.userId, at: now() });
     });
     return { id: voceId };
   });

@@ -64,6 +64,8 @@ export const STUDIO_LIMITS = {
   sendTimeoutSeconds: { min: 1, max: 60 },
   alertDailyRecords: { min: 1, max: 10000 },
   alertAftDaily: { min: 1, max: 1000 },
+  /** Giorni di preavviso delle scadenze in Oggi (D314): fino a un anno. */
+  warningDays: { min: 1, max: 365 },
   hour: { min: 0, max: 23 },
   headerLines: PRINT_LIMITS.headerLines,
   headerLineLength: PRINT_LIMITS.headerLineLength,
@@ -264,6 +266,25 @@ const alertsBody = z
   })
   .strict();
 
+/**
+ * Scadenze in Oggi (D314): i giorni di preavviso per i presidi e per le esenzioni, oppure vuoti.
+ * Non sono valori clinici: dicono quanto prima lo studio vuole vedere la scadenza.
+ */
+const deadlinesBody = z
+  .object({
+    giorniPresidi: integer(
+      'Giorni di preavviso dei presidi',
+      STUDIO_LIMITS.warningDays,
+      ' giorni',
+    ).nullable(),
+    giorniEsenzioni: integer(
+      'Giorni di preavviso delle esenzioni',
+      STUDIO_LIMITS.warningDays,
+      ' giorni',
+    ).nullable(),
+  })
+  .strict();
+
 const updateBody = z
   .object({
     dati: dataBody.optional(),
@@ -277,6 +298,7 @@ const updateBody = z
     struttura: structureBody.optional(),
     invii: sendingBody.optional(),
     avvisi: alertsBody.optional(),
+    scadenze: deadlinesBody.optional(),
   })
   .strict()
   .refine((b) => Object.values(b).some((v) => v !== undefined), 'Niente da salvare');
@@ -346,6 +368,8 @@ interface StudioValues {
   fasciaDalle: number | null;
   fasciaAlle: number | null;
   consultazioniAftAlGiorno: number | null;
+  giorniPresidi: number | null;
+  giorniEsenzioni: number | null;
 }
 
 function valuesOf(s: StudioRow): StudioValues {
@@ -372,6 +396,8 @@ function valuesOf(s: StudioRow): StudioValues {
     fasciaDalle: s.alertNightFromHour,
     fasciaAlle: s.alertNightToHour,
     consultazioniAftAlGiorno: s.alertAftDaily,
+    giorniPresidi: s.supplyWarningDays,
+    giorniEsenzioni: s.exemptionWarningDays,
   };
 }
 
@@ -399,6 +425,8 @@ const COLUMNS = {
   fasciaDalle: 'alertNightFromHour',
   fasciaAlle: 'alertNightToHour',
   consultazioniAftAlGiorno: 'alertAftDaily',
+  giorniPresidi: 'supplyWarningDays',
+  giorniEsenzioni: 'exemptionWarningDays',
 } as const satisfies Record<keyof StudioValues, keyof typeof studio.$inferInsert>;
 
 /**
@@ -480,6 +508,16 @@ function alertGaps(v: StudioValues): string[] {
   if (v.fasciaDalle == null || v.fasciaAlle == null) out.push('Fascia oraria degli accessi');
   if (v.consultazioniAftAlGiorno == null)
     out.push('Consultazioni dell’AFT di un collega in un giorno');
+  return out;
+}
+
+/** I giorni di preavviso ancora vuoti, con che cosa vuol dire in Oggi (D314). */
+function deadlineGaps(v: StudioValues): string[] {
+  const out: string[] = [];
+  if (v.giorniPresidi == null)
+    out.push('Giorni di preavviso dei presidi: in Oggi si vedono solo i presidi già finiti');
+  if (v.giorniEsenzioni == null)
+    out.push('Giorni di preavviso delle esenzioni: in Oggi le esenzioni in scadenza non si vedono');
   return out;
 }
 
@@ -655,6 +693,11 @@ export function createStudioAdminService(deps: AdminDeps) {
         daCompletare: alertGaps(v),
         fonte: ALERT_SOURCE,
       },
+      scadenze: {
+        giorniPresidi: v.giorniPresidi,
+        giorniEsenzioni: v.giorniEsenzioni,
+        daCompletare: deadlineGaps(v),
+      },
       daCompletare: studioGaps(v),
       limiti: STUDIO_LIMITS,
       puoModificare: can(actor, 'admin.studio').allowed,
@@ -765,6 +808,7 @@ export function createStudioAdminService(deps: AdminDeps) {
           : {}),
         ...(b.invii ?? {}),
         ...(b.avvisi ?? {}),
+        ...(b.scadenze ?? {}),
       };
       await crossChecks(s, next, b);
       const changes = diff(before, next);

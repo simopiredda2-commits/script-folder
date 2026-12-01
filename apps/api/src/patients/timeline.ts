@@ -1,4 +1,4 @@
-import { AFT_ACTIVITY_KINDS, can } from '@mmg/domain';
+import { AFT_ACTIVITY_KINDS, can, MOTOR_CAPACITIES } from '@mmg/domain';
 import { and, desc, eq, gte, inArray, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Actor } from '../auth/service';
@@ -21,9 +21,11 @@ import {
   therapy,
   vaccinationDetail,
   carePlanDetail,
+  clinicalEntryKind,
   deviceDetail,
   diseaseNetworkDetail,
   encounterDetail,
+  functionalStatusDetail,
   organDonationDetail,
   procedureDetail,
 } from '../db/schema';
@@ -42,11 +44,49 @@ export interface TimelineItem {
   id: string;
   data: string;
   tipo: string;
+  /** Il tipo in una parola (D314). */
+  etichetta: string;
   titolo: string;
   testo: string | null;
   annullata: boolean;
   autore: string | null;
 }
+
+/**
+ * Il tipo di ogni voce in una parola, nella cronologia e nello scadenzario di Oggi (D314). Ogni
+ * tipo del database ha la sua: prima i tipi aggiunti dopo la tappa 9 comparivano con il nome
+ * interno (per esempio «care_plan»).
+ */
+const ENTRY_KIND_LABELS: Record<(typeof clinicalEntryKind.enumValues)[number], string> = {
+  problem: 'Problema',
+  diary: 'Visita',
+  measurement: 'Parametro',
+  anamnesis: 'Anamnesi',
+  allergy: 'Allergia',
+  risk_factor: 'Stile di vita',
+  examination: 'Esame obiettivo',
+  vaccination: 'Vaccinazione',
+  lab_result: 'Esame di laboratorio',
+  report: 'Referto',
+  functional_status: 'Capacità motoria',
+  device: 'Protesi o impianto',
+  procedure: 'Intervento o procedura',
+  encounter: 'Visita o ricovero',
+  care_plan: 'Piano di cura',
+  organ_donation: 'Donazione degli organi',
+  disease_network: 'Rete di patologia',
+};
+
+/** Le altre righe della cronologia: ricette e attività dei colleghi dell'AFT. */
+const OTHER_LABELS = {
+  prescription: 'Ricetta',
+  historical_prescription: 'Ricetta di un altro programma',
+  aft_activity: 'AFT',
+} as const;
+
+/** Il tipo di una voce clinica in una parola (D314). */
+export const entryKindLabel = (kind: (typeof clinicalEntryKind.enumValues)[number]): string =>
+  ENTRY_KIND_LABELS[kind];
 
 const PRESCRIPTION_LABELS: Record<string, string> = {
   pharma_ssn: 'Ricetta farmaceutica SSN',
@@ -61,8 +101,8 @@ const HISTORICAL_LABELS: Record<string, string> = {
   prestazione: 'Prestazione, ricetta fatta con un altro programma',
 };
 
-/** Testo breve di ogni voce, dal suo dettaglio. */
-async function details(db: Database, ids: string[]) {
+/** Testo breve di ogni voce, dal suo dettaglio: nella cronologia e nello scadenzario (D314). */
+export async function entryTexts(db: Database, ids: string[]) {
   const out = new Map<string, { titolo: string; testo: string | null }>();
   if (!ids.length) return out;
   const set = (id: string, titolo: string, testo: string | null = null) =>
@@ -149,6 +189,16 @@ async function details(db: Database, ids: string[]) {
     .from(diseaseNetworkDetail)
     .where(inArray(diseaseNetworkDetail.entryId, ids)))
     set(r.entryId, `Rete di patologia: ${r.networkName}`);
+  // La capacità motoria: nel database c'è il codice del dizionario del Profilo; si mostra la sua
+  // parola (D314).
+  for (const r of await db
+    .select()
+    .from(functionalStatusDetail)
+    .where(inArray(functionalStatusDetail.entryId, ids)))
+    set(
+      r.entryId,
+      `Capacità motoria: ${MOTOR_CAPACITIES.find((m) => m.code === r.motorCapacity)?.label ?? r.motorCapacity}`,
+    );
   return out;
 }
 
@@ -202,7 +252,7 @@ export async function chronology(
           kinds,
         ),
       );
-    const text = await details(
+    const text = await entryTexts(
       db,
       entries.map((x) => x.e.id),
     );
@@ -212,7 +262,8 @@ export async function chronology(
         id: e.id,
         data: e.occurredOn,
         tipo: e.kind,
-        titolo: d?.titolo ?? e.kind,
+        etichetta: ENTRY_KIND_LABELS[e.kind],
+        titolo: d?.titolo ?? ENTRY_KIND_LABELS[e.kind],
         testo: d?.testo ?? e.notes,
         annullata: e.status === 'annulled',
         autore: author,
@@ -251,6 +302,7 @@ export async function chronology(
         id: p.id,
         data: day,
         tipo: 'prescription',
+        etichetta: OTHER_LABELS.prescription,
         titolo: PRESCRIPTION_LABELS[p.kind] ?? p.kind,
         testo: lines.join('; '),
         annullata: false,
@@ -265,6 +317,7 @@ export async function chronology(
         id: h.id,
         data: h.prescribedOn,
         tipo: 'historical_prescription',
+        etichetta: OTHER_LABELS.historical_prescription,
         titolo: HISTORICAL_LABELS[h.kind] ?? 'Ricetta fatta con un altro programma',
         testo: historicalSummary(h) || h.notes,
         annullata: !!h.annulledAt,
@@ -287,6 +340,7 @@ export async function chronology(
         id: a.id,
         data: day,
         tipo: 'aft_activity',
+        etichetta: OTHER_LABELS.aft_activity,
         titolo: `Collega dell’AFT: ${kind}`,
         testo: [a.outcome, a.notes].filter(Boolean).join('. '),
         annullata: false,

@@ -14,7 +14,7 @@ import {
   type DrugShortage,
 } from '../components/Shortage';
 import { api, ApiError, query } from '../lib/api';
-import { date, THERAPY_KIND, TIMELINE_KIND } from '../lib/format';
+import { date, THERAPY_KIND } from '../lib/format';
 import { useSession } from '../lib/session';
 import { useApi } from '../lib/useApi';
 import { renewIntoCurrentPrescription, type PastPrescription } from './PrescriptionEditor';
@@ -188,6 +188,8 @@ export function RecordPage() {
       id: string;
       data: string;
       tipo: string;
+      /** Il tipo in una parola, dal servizio (D314). */
+      etichetta: string;
       titolo: string;
       testo: string | null;
       annullata: boolean;
@@ -507,7 +509,7 @@ export function RecordPage() {
             {timeline.data.cronologia.map((v) => (
               <li key={`${v.tipo}-${v.id}`} className={v.annullata ? 'annullata' : undefined}>
                 <span className="cronologia-data">{date(v.data)}</span>
-                <span className="etichetta">{TIMELINE_KIND[v.tipo] ?? v.tipo}</span>
+                <span className="etichetta">{v.etichetta}</span>
                 <span>
                   <strong>{v.titolo}</strong>
                   {v.testo && <span> · {v.testo}</span>}

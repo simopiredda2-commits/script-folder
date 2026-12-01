@@ -1042,6 +1042,19 @@ legend {
   color: var(--color-text-muted);
 }
 
+/* La colonna di sinistra di Oggi: appuntamenti e scadenzario del medico, uno sotto l'altro (D314). */
+.colonna-oggi {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+/* Nello scadenzario la data intera al posto dell'ora: una colonna più larga. */
+.scadenzario .agenda-voce {
+  grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+}
+
 .code-lavoro {
   list-style: none;
   margin: 0 0 1rem;
