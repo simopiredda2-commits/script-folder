@@ -181,6 +181,7 @@ Condividere la cartella tra i medici dell'AFT che usano il programma: le voci os
 - **In Piemonte**: la Regione usa il Gateway nazionale centralizzato (DGR 19-1912/2025). Le specifiche ammettono un nodo regionale tra il programma e il Gateway, con le stesse interfacce: l'indirizzo del servizio è un'impostazione, non un valore scritto nel codice.
 - **Codifiche** (dallo schematron 4.0 e dai dizionari ufficiali):
   - problemi in ICD-9-CM; un problema codificato in ICD-10-IM va con il codice ICD-9-CM che il medico ha scelto, e senza quel codice non entra (D311, `docs/icd10im.md`);
+  - stato clinico del problema con i due codici del Ministero, attivo (LA16666-2) e non attivo (LA18632-2). Dei sei stati della cartella (D313): attivo, ricorrente e intermittente vanno come attivi; non attivo come non attivo, con il problema aperto e senza fine; risolto come non attivo, chiuso con la data di risoluzione; il sospetto non entra, perché il Profilo non ha lo stato di verifica e lo leggerebbe come una diagnosi. Nella tabella leggibile la parola dello stato in cartella;
   - organi mancanti con il dizionario ICD-10 «Organi mancanti»;
   - farmaci in AIC con l'ATC come traduzione;
   - allergeni non farmaci con il dizionario «Allergeni (No Farmaci)», dove ci sono anche i veleni di vespa e d'api;

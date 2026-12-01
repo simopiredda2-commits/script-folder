@@ -416,6 +416,62 @@ describe('voci cliniche dalla cartella (tappa 9)', () => {
     expect(res.json().errore).toMatch(/solo per i problemi/);
   });
 
+  it('stati del problema (D313): sei, la data di risoluzione solo sul risolto, i problemi in corso nel riepilogo', async () => {
+    const id = await create({
+      tipo: 'problema',
+      data: day(0),
+      descrizione: 'Problema che cambia stato',
+      dal: day(-30),
+      stato: 'sospetto',
+    });
+    const url = `${voci()}/${id}`;
+    const patch = (body: object) => req('PATCH', url, doctor, body);
+    const detail = async () =>
+      (await list('?tipo=problema')).voci.find((x) => x.id === id)!.dettaglio;
+    const active = async () =>
+      (await req('GET', `/api/pazienti/${s.richPatient}`, doctor))
+        .json()
+        .riepilogo.problemiAttivi.find((p: { id: string }) => p.id === id);
+    expect(await detail()).toMatchObject({ stato: 'sospetto', risoltoIl: null });
+    // In corso: nel riepilogo, con la parola dello stato.
+    expect(await active()).toMatchObject({ stato: 'sospetto', statoNome: 'Sospetto' });
+    for (const [stato, nome] of [
+      ['ricorrente', 'Ricorrente'],
+      ['intermittente', 'Intermittente'],
+      ['attivo', 'Attivo'],
+    ] as const) {
+      const res = await patch({ stato });
+      expect(res.statusCode, res.body).toBe(200);
+      expect(await active()).toMatchObject({ stato, statoNome: nome });
+    }
+    // Non attivo: fuori dal riepilogo; la data di risoluzione no.
+    const wrong = await patch({ stato: 'non_attivo', risoltoIl: day(-1) });
+    expect(wrong.statusCode).toBe(400);
+    expect(wrong.json().errore).toMatch(
+      /Problema non attivo: la data di risoluzione va solo sui problemi risolti/,
+    );
+    expect((await patch({ stato: 'non_attivo' })).statusCode).toBe(200);
+    expect(await detail()).toMatchObject({ stato: 'non_attivo', risoltoIl: null });
+    expect(await active()).toBeUndefined();
+    // Risolto con la data; lasciando «risolto» la data si toglie, qualunque sia lo stato nuovo.
+    expect((await patch({ stato: 'risolto', risoltoIl: day(-1) })).statusCode).toBe(200);
+    expect(await active()).toBeUndefined();
+    expect((await patch({ stato: 'ricorrente' })).statusCode).toBe(200);
+    expect(await detail()).toMatchObject({ stato: 'ricorrente', risoltoIl: null });
+    // Uno stato che non c'è non passa.
+    expect((await patch({ stato: 'chiuso' })).statusCode).toBe(400);
+    // Il catalogo dà i sei stati, nell'ordine, con le parole del dominio.
+    const catalog = (await req('GET', '/api/voci-cliniche/catalogo', doctor)).json();
+    expect(catalog.statiProblema.map((x: { chiave: string }) => x.chiave)).toEqual([
+      'attivo',
+      'sospetto',
+      'ricorrente',
+      'intermittente',
+      'non_attivo',
+      'risolto',
+    ]);
+  });
+
   it('riservata e oscurata: la riservata la vede solo il medico', async () => {
     const settings = `/api/archivi/${s.archives.titolare}/impostazioni`;
     expect(

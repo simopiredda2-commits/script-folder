@@ -11,6 +11,7 @@ import {
   MOTOR_CAPACITIES,
   PATIENT_STATUSES,
   PROBLEM_CATEGORY_KIND,
+  PROBLEM_STATUS_KIND,
   relativeByCode,
   REMINDER_CHANNELS,
   type ImportDestinationKey,
@@ -226,7 +227,8 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     ...(d.icd_system === 'ICD-10-IM'
       ? { classificazione: 'ICD-10-IM', codiceIcd9: text(d.icd9_output_code) }
       : {}),
-    stato: d.state === 'resolved' ? 'risolto' : 'attivo',
+    // Tutti gli stati del problema (D313); uno sconosciuto resta vuoto e il rapporto lo dice.
+    stato: keyOf(PROBLEM_STATUS_KIND, text(d.state)) ?? '',
     dal: day(d.onset_on),
     risoltoIl: day(d.resolved_on),
     quesitoAperto: yes(d.open_question),

@@ -74,11 +74,23 @@ export interface CdaProblem {
   /** ICD-9-CM, oppure dizionario «Organi mancanti» (ICD-10). */
   code: { code: string; system: 'ICD9CM' | 'ORGANI_MANCANTI'; display: string };
   text: string;
-  state: 'active' | 'resolved';
+  /**
+   * Stato clinico nel Profilo: il Ministero ha due codici, attivo e non attivo (dizionario
+   * 2.16.840.1.113883.2.9.77.22.11.11); «resolved» è un problema non attivo chiuso, con la data di
+   * risoluzione (D313).
+   */
+  state: 'active' | 'inactive' | 'resolved';
+  /** La parola dello stato in cartella, per la tabella leggibile (Ricorrente, Non attivo…). */
+  stateLabel?: string;
   chronic: boolean;
   onsetOn?: string | null;
   resolvedOn?: string | null;
 }
+
+/** La parola dello stato del problema nella tabella leggibile. */
+const problemStateText = (p: CdaProblem) =>
+  p.stateLabel ??
+  (p.state === 'active' ? 'Attivo' : p.state === 'inactive' ? 'Non attivo' : 'Risolto');
 
 export interface CdaFamilyCondition {
   id: string;
@@ -998,7 +1010,7 @@ function problemsSection(input: PssCdaInput['problems'], doc: string): string {
     cells: [
       p.text,
       p.code.code,
-      p.state === 'active' ? 'Attivo' : 'Risolto',
+      problemStateText(p),
       p.chronic ? 'Cronico' : 'Acuto',
       p.onsetOn ? itDate(p.onsetOn) : '',
     ],
@@ -1049,7 +1061,7 @@ function problemsSection(input: PssCdaInput['problems'], doc: string): string {
                     },
                     el('originalText', {}, ref(refId)),
                   ) +
-                  statusObservation(refId, !resolved) +
+                  statusObservation(refId, p.state === 'active') +
                   el(
                     'entryRelationship',
                     { typeCode: 'REFR', inversionInd: 'false' },

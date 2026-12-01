@@ -27,6 +27,8 @@ Le righe sono quelle del database, con i nomi delle colonne (in inglese, `snake_
 
 **Versioni del formato.** La 2 dal 30/11/2026 (D302): l'anagrafe regionale degli assistiti è un contratto nazionale, e le sue tabelle hanno i nomi nazionali (`registry_link`, `registry_change`, `registry_new_patient`, `registry_doctor_change`; nella 1 `aura_link`, `aura_change`, `aura_new_patient`, `aura_doctor_change`), con l'identificativo dell'anagrafe in `registry_id` (prima `aura_id`), l'anagrafica ricevuta in `demographics` e `demographics_dismissed` (prima `registry` e `registry_dismissed`) e la provenienza di esenzioni e scelte `registry` (prima `aura`). Il resto è come nella 1. L'importazione legge le due versioni allo stesso modo, perché queste tabelle e la provenienza non le legge; lo storico delle modifiche scritto prima tiene i nomi di allora.
 
+Valori nuovi negli stessi campi non cambiano la versione: dal D313 lo stato del problema (`problem_detail.state`) è uno di `active`, `suspected`, `recurrent`, `intermittent`, `inactive`, `resolved`, e la reimportazione lo riporta com'era.
+
 ## CSV
 
 Chiesto da Simone alla prima fermata. Un archivio `esportazione-AAAA-MM-GG-csv.zip` con:

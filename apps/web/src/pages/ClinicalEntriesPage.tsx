@@ -808,16 +808,17 @@ function NewEntryForm({
             )}
             <fieldset className="scelta-in-riga">
               <legend>Stato</legend>
-              {(['attivo', 'risolto'] as const).map((s) => (
-                <div className="casella" key={s}>
+              {/* Sei stati, scelti dal medico (D313). */}
+              {(catalog?.statiProblema ?? []).map((s) => (
+                <div className="casella" key={s.chiave}>
                   <input
-                    id={fid(`stato-${s}`)}
+                    id={fid(`stato-${s.chiave}`)}
                     type="radio"
                     name="stato"
-                    checked={str('stato') === s}
-                    onChange={() => set('stato', s)}
+                    checked={str('stato') === s.chiave}
+                    onChange={() => set('stato', s.chiave)}
                   />
-                  <label htmlFor={fid(`stato-${s}`)}>{s === 'attivo' ? 'Attivo' : 'Risolto'}</label>
+                  <label htmlFor={fid(`stato-${s.chiave}`)}>{s.nome}</label>
                 </div>
               ))}
             </fieldset>
@@ -1387,9 +1388,13 @@ function EntryItem({
   canWrite: boolean;
   onChanged: () => void;
 }) {
-  const [mode, setMode] = useState<'none' | 'annul' | 'resolve' | 'done' | 'network'>('none');
+  const [mode, setMode] = useState<'none' | 'annul' | 'state' | 'done' | 'network'>('none');
   const [reason, setReason] = useState('');
   const [resolvedOn, setResolvedOn] = useState(studioToday());
+  // Lo stato nuovo del problema, scelto nella scheda (D313).
+  const [problemState, setProblemState] = useState(
+    typeof e.dettaglio?.stato === 'string' ? e.dettaglio.stato : 'attivo',
+  );
   const [networkState, setNetworkState] = useState('conclusa');
   // Il piano di cura e le reti di patologia (D309).
   const plan = e.tipo === 'piano_di_cura';
@@ -1403,7 +1408,8 @@ function EntryItem({
   const annulled = e.stato === 'annullata';
   const problem = e.tipo === 'problema';
   const allergy = e.tipo === 'allergia';
-  const resolved = problem && e.dettaglio?.stato === 'risolto';
+  const problemStateKey =
+    problem && typeof e.dettaglio?.stato === 'string' ? e.dettaglio.stato : '';
 
   async function run(fn: () => Promise<unknown>) {
     setError(null);
@@ -1426,7 +1432,9 @@ function EntryItem({
       </p>
       <p className="voce-dati">
         {annulled && <span className="etichetta">Annullata</span>}
-        {resolved && <span className="etichetta">Risolto</span>}
+        {problemStateKey && problemStateKey !== 'attivo' && (
+          <span className="etichetta">{nameOf(catalog?.statiProblema, problemStateKey)}</span>
+        )}
         {problem && e.dettaglio?.quesitoAperto === true && (
           <span className="etichetta">Quesito aperto</span>
         )}
@@ -1454,27 +1462,20 @@ function EntryItem({
       )}
       {canWrite && !annulled && (
         <div className="azioni">
-          {problem &&
-            (resolved ? (
-              <button
-                type="button"
-                className="pulsante pulsante-piatto"
-                onClick={() => void patch({ stato: 'attivo' })}
-              >
-                <Icon name="ripeti" /> <span>Di nuovo attivo</span>
-                <span className="visivamente-nascosto"> il problema {when}</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="pulsante pulsante-piatto"
-                aria-expanded={mode === 'resolve'}
-                onClick={() => setMode(mode === 'resolve' ? 'none' : 'resolve')}
-              >
-                <Icon name="fatto" /> <span>Segna come risolto</span>
-                <span className="visivamente-nascosto"> il problema {when}</span>
-              </button>
-            ))}
+          {problem && (
+            <button
+              type="button"
+              className="pulsante pulsante-piatto"
+              aria-expanded={mode === 'state'}
+              onClick={() => {
+                setProblemState(problemStateKey || 'attivo');
+                setMode(mode === 'state' ? 'none' : 'state');
+              }}
+            >
+              <Icon name="ripeti" /> <span>Cambia lo stato</span>
+              <span className="visivamente-nascosto"> del problema {when}</span>
+            </button>
+          )}
           {problem && (
             <button
               type="button"
@@ -1558,25 +1559,45 @@ function EntryItem({
           </button>
         </div>
       )}
-      {mode === 'resolve' && (
+      {mode === 'state' && (
         <form
           className="modulo-in-riga"
           onSubmit={(ev) => {
             ev.preventDefault();
-            void patch({ stato: 'risolto', risoltoIl: resolvedOn });
+            void patch(
+              problemState === 'risolto'
+                ? { stato: 'risolto', risoltoIl: resolvedOn }
+                : { stato: problemState },
+            );
           }}
         >
           <div className="campo">
-            <label htmlFor={`risolto-${e.id}`}>Risolto il</label>
-            <input
-              id={`risolto-${e.id}`}
-              type="date"
-              required
-              max={studioToday()}
-              value={resolvedOn}
-              onChange={(ev) => setResolvedOn(ev.target.value)}
-            />
+            <label htmlFor={`stato-${e.id}`}>Stato</label>
+            <select
+              id={`stato-${e.id}`}
+              value={problemState}
+              onChange={(ev) => setProblemState(ev.target.value)}
+            >
+              {(catalog?.statiProblema ?? []).map((s) => (
+                <option key={s.chiave} value={s.chiave}>
+                  {s.nome}
+                </option>
+              ))}
+            </select>
           </div>
+          {problemState === 'risolto' && (
+            <div className="campo">
+              <label htmlFor={`risolto-${e.id}`}>Risolto il</label>
+              <input
+                id={`risolto-${e.id}`}
+                type="date"
+                required
+                max={studioToday()}
+                value={resolvedOn}
+                onChange={(ev) => setResolvedOn(ev.target.value)}
+              />
+            </div>
+          )}
           <button type="submit" className="pulsante pulsante-primario">
             <Icon name="fatto" /> <span>Conferma</span>
           </button>

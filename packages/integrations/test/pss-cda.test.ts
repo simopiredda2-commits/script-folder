@@ -6,6 +6,7 @@ import {
   hl7Time,
   itDate,
   unitLabel,
+  type CdaProblem,
   type PssCdaInput,
 } from '../src/fse/cda';
 import { sampleInput } from './helpers/pss-esempio';
@@ -18,6 +19,67 @@ describe('documento CDA2 del Profilo Sanitario Sintetico', () => {
     const r = check(sampleInput());
     expect(r.errors.map((e) => e.message)).toEqual([]);
     expect(r.warnings.map((w) => w.message)).toEqual([]);
+  });
+
+  it('stati del problema (D313): ricorrente attivo, non attivo aperto, risolto chiuso', () => {
+    const problems: CdaProblem[] = [
+      {
+        id: '00000000-0000-4000-8000-000000000041',
+        code: { code: '493.90', system: 'ICD9CM', display: 'Asma, tipo non specificato' },
+        text: 'Asma',
+        state: 'active',
+        stateLabel: 'Ricorrente',
+        chronic: true,
+        onsetOn: '2015-03-01',
+      },
+      {
+        id: '00000000-0000-4000-8000-000000000042',
+        code: { code: '401.9', system: 'ICD9CM', display: 'Ipertensione essenziale' },
+        text: 'Ipertensione',
+        state: 'inactive',
+        stateLabel: 'Non attivo',
+        chronic: true,
+        onsetOn: '2010-05-01',
+      },
+      {
+        id: '00000000-0000-4000-8000-000000000043',
+        code: { code: '250.00', system: 'ICD9CM', display: 'Diabete mellito tipo II' },
+        text: 'Diabete',
+        state: 'resolved',
+        stateLabel: 'Risolto',
+        chronic: false,
+        onsetOn: '2019-06-01',
+        resolvedOn: '2020-06-01',
+      },
+    ];
+    const input = sampleInput({ problems });
+    const r = check(input);
+    expect(r.errors.map((e) => e.message)).toEqual([]);
+    const xml = buildPssCda(input);
+    const entryOf = (id: string) => {
+      const at = xml.indexOf(id);
+      return xml.slice(xml.lastIndexOf('<entry>', at), xml.indexOf('</entry>', at));
+    };
+    // Ricorrente: stato clinico attivo (LA16666-2), problema aperto, senza fine.
+    const recurrent = entryOf('00000000-0000-4000-8000-000000000041');
+    expect(recurrent).toContain('code="LA16666-2"');
+    expect(recurrent).toMatch(/<statusCode code="active"\/>/);
+    expect(recurrent).not.toContain('<high');
+    // Non attivo: stato clinico non attivo (LA18632-2), ma il problema resta aperto, senza fine.
+    const inactive = entryOf('00000000-0000-4000-8000-000000000042');
+    expect(inactive).toContain('code="LA18632-2"');
+    expect(inactive).toMatch(
+      /<act classCode="ACT" moodCode="EVN">[\s\S]*?<statusCode code="active"\/>/,
+    );
+    expect(inactive).not.toContain('<high');
+    // Risolto: non attivo, chiuso con la data di risoluzione.
+    const resolved = entryOf('00000000-0000-4000-8000-000000000043');
+    expect(resolved).toContain('code="LA18632-2"');
+    expect(resolved).toContain('<statusCode code="completed"/>');
+    expect(resolved).toContain('<high value="20200601"/>');
+    // Nella tabella leggibile, la parola dello stato in cartella.
+    for (const word of ['Ricorrente', 'Non attivo', 'Risolto'])
+      expect(xml).toContain(`<td>${word}</td>`);
   });
 
   it('senza dati nelle sezioni obbligatorie: l’assenza scritta con i codici ufficiali', () => {

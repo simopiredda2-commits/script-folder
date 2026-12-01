@@ -2215,6 +2215,17 @@ textarea[aria-invalid='true'] {
   font-size: 0.875rem;
 }
 
+/* I problemi attivi nella fascia (D313): con il contorno, per distinguerli dalle esenzioni; una
+   descrizione lunga non allarga la fascia e si legge per intero nel riepilogo. */
+.pillola-problema {
+  background: var(--color-surface);
+  border: 1px solid currentColor;
+  max-width: 24rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Una descrizione lunga dell'esenzione non allarga la fascia: si legge per intero nei dati
    amministrativi. */
 .pillola-esenzione {

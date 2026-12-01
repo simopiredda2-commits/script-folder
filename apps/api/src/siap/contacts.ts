@@ -6,6 +6,7 @@ import {
   CONTACT_TYPES,
   makesContact,
   problemStateOf,
+  ACTIVE_PROBLEM_KINDS,
   proposeContact,
   servicesOf,
   SIAP_GENERIC_PROBLEM,
@@ -659,6 +660,7 @@ export async function activeProblems(db: Database, patientIds: readonly string[]
       descrizione: problemDetail.description,
       cronico: problemDetail.chronic,
       quesito: problemDetail.openQuestion,
+      sospetto: sql<boolean>`(${problemDetail.state} = 'suspected')`,
       inizio: sql<string>`coalesce(${problemDetail.onsetOn}, ${clinicalEntry.occurredOn})::text`,
     })
     .from(clinicalEntry)
@@ -671,15 +673,16 @@ export async function activeProblems(db: Database, patientIds: readonly string[]
 }
 
 /**
- * Un problema che il contatto può avere: attivo, diagnosi, con il codice ICD-9-CM (anche quello
- * scelto per le uscite di un problema in ICD-10-IM, D311).
+ * Un problema che il contatto può avere: attivo (anche sospetto, ricorrente o intermittente, D313),
+ * diagnosi, con il codice ICD-9-CM (anche quello scelto per le uscite di un problema in ICD-10-IM,
+ * D311).
  */
 const problemFilter = (extra: SQL) =>
   and(
     extra,
     eq(clinicalEntry.kind, 'problem'),
     eq(clinicalEntry.status, 'active'),
-    eq(problemDetail.state, 'active'),
+    inArray(problemDetail.state, ACTIVE_PROBLEM_KINDS),
     eq(problemDetail.category, 'diagnosis'),
     sql`${problemIcd9} is not null`,
   );
@@ -746,6 +749,7 @@ async function problemOf(tx: Tx, patientId: string, entryId: string | null) {
       code: problemIcd9,
       chronic: problemDetail.chronic,
       openQuestion: problemDetail.openQuestion,
+      suspected: sql<boolean>`(${problemDetail.state} = 'suspected')`,
       openedOn: sql<string>`coalesce(${problemDetail.onsetOn}, ${clinicalEntry.occurredOn})::text`,
     })
     .from(clinicalEntry)
