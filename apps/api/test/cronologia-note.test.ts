@@ -88,10 +88,11 @@ describe('Cronologia per problema e diagnosi, nota del paziente (D315)', () => {
     doctor = await login(s, 'titolare');
     secretary = await login(s, 'segreteria');
     colleague = await login(s, 'collega');
-    [{ id: scenarioProblem }] = await t.db
+    const [found] = await t.db
       .select({ id: clinicalEntry.id })
       .from(clinicalEntry)
       .where(and(eq(clinicalEntry.patientId, s.richPatient), eq(clinicalEntry.kind, 'problem')));
+    scenarioProblem = found!.id;
     const problem = (descrizione: string, data: string, extra: object = {}) =>
       entry({
         tipo: 'problema',
@@ -240,7 +241,7 @@ describe('Cronologia per problema e diagnosi, nota del paziente (D315)', () => {
         .select({ id: therapy.id })
         .from(therapy)
         .where(and(eq(therapy.patientId, s.richPatient), eq(therapy.reserved, false)));
-      [{ id: sent }] = await withActor(t.db, s.users.titolare.id, async (tx) => {
+      const [rx] = await withActor(t.db, s.users.titolare.id, async (tx) => {
         const rows = await tx
           .insert(prescription)
           .values({
@@ -262,6 +263,7 @@ describe('Cronologia per problema e diagnosi, nota del paziente (D315)', () => {
         });
         return rows;
       });
+      sent = rx!.id;
     });
 
     it('ogni voce dice i suoi problemi: le ricette dalle indicazioni delle terapie', async () => {

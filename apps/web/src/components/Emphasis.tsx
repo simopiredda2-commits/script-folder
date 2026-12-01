@@ -161,7 +161,7 @@ export function EmphasisArea({
       onClick={() => use(tool)}
     >
       <Icon name={icon} /> <span>{text}</span>
-      <span className="visivamente-nascosto"> in «{label}»</span>
+      <span className="visivamente-nascosto">{` in «${label}»`}</span>
     </button>
   );
   return (

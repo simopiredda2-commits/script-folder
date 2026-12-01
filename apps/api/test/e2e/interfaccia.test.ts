@@ -707,6 +707,43 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await expect(
       page.getByRole('button', { name: 'Ricette', exact: true }).getAttribute('aria-pressed'),
     ).resolves.toBe('true');
+    // La cronologia per problema e per periodo, e a gruppi per problema (D315).
+    await page.getByRole('button', { name: 'Tutto', exact: true }).click();
+    const chronology = page.getByRole('region', { name: 'Cronologia' });
+    await chronology.getByLabel('Problema').selectOption({ label: 'Problema di prova (000.0)' });
+    await chronology
+      .locator('.cronologia li')
+      .filter({ hasText: 'Problema di prova' })
+      .first()
+      .waitFor();
+    await expect(
+      chronology.locator('.cronologia li').filter({ hasText: 'Visita di controllo' }).count(),
+    ).resolves.toBe(0);
+    await chronology.getByLabel('Ordina').selectOption('problema');
+    await chronology
+      .getByRole('heading', { level: 3, name: /^Problema di prova \(000\.0\)/ })
+      .waitFor();
+    await check(page, 'cronologia per problema');
+    await chronology.getByLabel('Dal', { exact: true }).fill('2026-11-20');
+    await chronology.getByLabel('Al', { exact: true }).fill('2026-11-01');
+    await chronology.getByText('Periodo: «dal» viene dopo «al».').waitFor();
+    await chronology.getByRole('button', { name: 'Togli i filtri' }).click();
+    await chronology.getByLabel('Ordina').selectOption('recenti');
+    await chronology.locator('.cronologia li').filter({ hasText: 'Visita di controllo' }).waitFor();
+    // La nota del paziente con l'evidenza (D315): si scrive, si salva, resta la versione.
+    const note = page.getByRole('region', { name: 'Nota sul paziente' });
+    await note.getByRole('button', { name: 'Scrivi la nota' }).click();
+    const noteText = note.getByLabel('Nota', { exact: true });
+    await noteText.fill('Preferisce essere chiamato dopo le 18.');
+    await noteText.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(27, 37));
+    await note.getByRole('button', { name: /^Evidenzia in «Nota»/ }).click();
+    await expect(noteText.inputValue()).resolves.toBe('Preferisce essere chiamato ==dopo le 18==.');
+    await note.locator('.anteprima-evidenza mark', { hasText: 'dopo le 18' }).waitFor();
+    await check(page, 'nota del paziente in scrittura');
+    await note.getByRole('button', { name: 'Salva la nota' }).click();
+    await note.getByText('Nota salvata.').waitFor();
+    await note.locator('mark.evidenza', { hasText: 'dopo le 18' }).waitFor();
+    await note.getByText(/^Scritta da /).waitFor();
   });
 
   it('ogni voce della cartella in una schermata, con il menu sempre in vista (D244)', async () => {
@@ -1986,12 +2023,25 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await reminder.waitFor({ state: 'detached' });
     await page.goto(records);
     await asthma.getByText(/^Promemoria il \d{2}\/\d{2}\/\d{4}, fatto il /).waitFor();
-    // Una nota del diario per telefono.
+    // Una nota del diario per telefono, con l'evidenza e il problema collegato (D315).
     await page.getByRole('button', { name: 'Diario clinico' }).click();
     await page.getByLabel('Tipo di contatto').selectOption('telefono');
-    await page.getByLabel('Testo', { exact: true }).fill('Telefonata di prova.');
+    const diaryText = page.getByLabel('Testo', { exact: true });
+    await diaryText.fill('Telefonata di prova: da richiamare.');
+    await diaryText.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(21, 34));
+    await page.getByRole('button', { name: /^Evidenzia in «Testo»/ }).click();
+    await expect(diaryText.inputValue()).resolves.toBe('Telefonata di prova: ==da richiamare==.');
+    await page
+      .getByRole('group', { name: 'Riguarda i problemi' })
+      .getByLabel(/^Asma della prova nel browser/)
+      .check();
+    await check(page, 'diario con l’evidenza e i problemi collegati');
     await page.getByRole('button', { name: 'Registra', exact: true }).click();
-    await page.locator('.voce').filter({ hasText: 'Al telefono: Telefonata di prova.' }).waitFor();
+    const call = page.locator('.voce').filter({ hasText: 'Al telefono: Telefonata di prova:' });
+    await call.locator('mark.evidenza', { hasText: 'da richiamare' }).waitFor();
+    await call
+      .locator('.problemi-collegati', { hasText: 'Asma della prova nel browser' })
+      .waitFor();
     // Il fumo codificato per il SIAP (D284): «Fuma adesso» è obbligatorio, il testo facoltativo.
     await page.getByRole('button', { name: 'Stili di vita' }).click();
     await page.getByLabel('Fattore', { exact: true }).selectOption('Fumo');
@@ -2009,6 +2059,11 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await page.getByRole('heading', { level: 1, name: 'Parametri' }).waitFor();
     await page.getByLabel(/Pressione sistolica/).fill('135');
     await page.getByLabel(/Pressione diastolica/).fill('85');
+    // I parametri della visita riguardano un problema (D315).
+    await page
+      .getByRole('group', { name: 'Riguarda i problemi' })
+      .getByLabel(/^Problema di prova/)
+      .check();
     await page.getByRole('button', { name: 'Registra', exact: true }).click();
     await page.getByText('Registrati 2 parametri.').waitFor();
     await page.getByRole('table', { name: /Pressione arteriosa: valori/ }).waitFor();

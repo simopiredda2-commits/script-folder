@@ -769,9 +769,7 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
       const [firstProblem] = await tx
         .select({ id: clinicalEntry.id })
         .from(clinicalEntry)
-        .where(
-          and(eq(clinicalEntry.patientId, first.patientId), eq(clinicalEntry.kind, 'problem')),
-        )
+        .where(and(eq(clinicalEntry.patientId, first.patientId), eq(clinicalEntry.kind, 'problem')))
         .orderBy(clinicalEntry.createdAt)
         .limit(1);
       // Un promemoria di oggi, uno di tre giorni fa non ancora fatto, uno fra una settimana.

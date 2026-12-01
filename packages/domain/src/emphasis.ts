@@ -17,13 +17,11 @@
 export type EmphasisKind = 'bold' | 'mark';
 
 export type EmphasisSpan =
-  | { kind: 'text'; text: string }
-  | { kind: EmphasisKind; children: EmphasisSpan[] };
+  { kind: 'text'; text: string } | { kind: EmphasisKind; children: EmphasisSpan[] };
 
 /** Un paragrafo (righe che vanno a capo) o un elenco (una voce per riga). */
 export type EmphasisBlock =
-  | { kind: 'paragraph'; lines: EmphasisSpan[][] }
-  | { kind: 'list'; items: EmphasisSpan[][] };
+  { kind: 'paragraph'; lines: EmphasisSpan[][] } | { kind: 'list'; items: EmphasisSpan[][] };
 
 const MARKERS: Readonly<Record<string, EmphasisKind>> = { '**': 'bold', '==': 'mark' };
 

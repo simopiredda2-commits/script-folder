@@ -597,6 +597,35 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       .waitFor();
   });
 
+  it('cartella: la nota del paziente, l’evidenza nel diario, la cronologia per problema (D315)', async () => {
+    // Dal promemoria della telefonata, in Oggi, alle voci del paziente.
+    await go('/');
+    const call = f
+      .getByRole('region', { name: 'Scadenzario' })
+      .locator('.agenda-voce')
+      .filter({ hasText: 'da richiamare per l’esito degli esami' });
+    // Il testo breve di Oggi ha l'evidenza del diario.
+    await call.locator('mark.evidenza', { hasText: 'da richiamare' }).waitFor();
+    await call.getByRole('link').first().click();
+    const entry = f.locator('.voce').filter({ hasText: 'Telefonata dimostrativa' });
+    await entry.locator('mark.evidenza', { hasText: 'da richiamare' }).waitFor();
+    await entry.locator('strong', { hasText: 'esami' }).waitFor();
+    await entry.locator('.problemi-collegati').waitFor();
+    const id = /\/pazienti\/([^/]+)\//.exec(await f.evaluate(() => location.pathname))![1]!;
+    // La nota del paziente, con l'evidenza e la versione di prima.
+    await go(`/pazienti/${id}`);
+    const note = f.getByRole('region', { name: 'Nota sul paziente' });
+    await note.locator('mark.evidenza', { hasText: 'dopo le 18' }).waitFor();
+    await note.getByText('Versioni precedenti (1)').waitFor();
+    // La cronologia a gruppi per problema: la telefonata sta sotto il suo problema.
+    const chronology = f.getByRole('region', { name: 'Cronologia' });
+    await chronology.getByLabel('Ordina').selectOption('problema');
+    const groups = chronology.locator('section').filter({ hasText: 'Telefonata dimostrativa' });
+    await groups.first().waitFor();
+    const names = await groups.locator('h3').allInnerTexts();
+    expect(names.some((n) => !n.startsWith('Senza problema collegato'))).toBe(true);
+  });
+
   it('ricetta: accesso regionale con SPID simulato, firma e invio, promemoria su A5 nel visore', async () => {
     await go('/profilo/credenziali');
     await f.getByRole('button', { name: 'Entra con SPID o CIE' }).click();

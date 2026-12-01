@@ -1379,7 +1379,9 @@ export async function patchEntry(
   if (patch.promemoria && patch.promemoria < entry.occurredOn)
     throw new HttpError(400, 'Promemoria: la data viene prima di quella della voce');
   const common: Partial<typeof clinicalEntry.$inferInsert> = {};
-  // I problemi collegati, scelti di nuovo tutti insieme (D315).
+  // I problemi collegati, scelti di nuovo tutti insieme (D315). Chi scrive le voci legge anche le
+  // riservate (permessi del dominio, medico titolare o autorizzato): vede tutti i problemi
+  // collegati, e non ne stacca uno che non vede.
   if (patch.problemi !== undefined) {
     if (entry.kind === 'problem')
       throw new HttpError(400, 'Problemi collegati: un problema non si collega ad altri problemi');
