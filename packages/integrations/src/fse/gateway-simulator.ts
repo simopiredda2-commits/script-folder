@@ -100,7 +100,8 @@ const ROLES = [
   'GTW',
   'DAP',
 ];
-const ORGANIZATIONS: Record<string, string> = {
+/** Codici e nomi delle organizzazioni che il simulatore accetta nel token (subject_organization). */
+export const SIMULATED_FSE_ORGANIZATIONS: Readonly<Record<string, string>> = {
   '010': 'Regione Piemonte',
   '020': "Regione Valle d'Aosta",
   '030': 'Regione Lombardia',
@@ -349,7 +350,10 @@ export class SimulatedFseGateway implements FseTransport {
       );
     if (!ROLES.includes(String(auth.subject_role)))
       return fail('Ruolo (subject_role) non nella tabella');
-    if (ORGANIZATIONS[String(auth.subject_organization_id)] !== auth.subject_organization)
+    if (
+      SIMULATED_FSE_ORGANIZATIONS[String(auth.subject_organization_id)] !==
+      auth.subject_organization
+    )
       return fail('Organizzazione (subject_organization_id) non coerente');
     if (!XON.test(String(auth.locality))) return fail('Il campo locality non è nel formato XON');
     if (!CF_CLAIM.test(String(auth.person_id)))

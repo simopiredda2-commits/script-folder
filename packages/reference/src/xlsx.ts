@@ -67,7 +67,10 @@ function sheetPath(
  * Righe di un foglio, come testi; le celle vuote sono stringhe vuote. Per difetto il primo foglio;
  * con `sheet`, quello con quel nome (la checklist dell'accreditamento FSE ha i casi nel terzo, D305).
  */
-export function readXlsx(bytes: Uint8Array, options: { sheet?: string } = {}): { rows: string[][] } {
+export function readXlsx(
+  bytes: Uint8Array,
+  options: { sheet?: string } = {},
+): { rows: string[][] } {
   let files: Record<string, Uint8Array>;
   try {
     files = unzipSync(bytes);

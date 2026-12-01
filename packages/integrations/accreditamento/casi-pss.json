@@ -1,0 +1,346 @@
+{
+  "source": {
+    "repository": "ministero-salute/it-fse-accreditamento-v2",
+    "commit": "0e7b35bd585c9ce801afe1c2e649952789000a42",
+    "checklist": {
+      "file": "Test Case/accreditamento-checklist_V9.1.1.xlsx",
+      "sha256": "17bd323f70821d98e37e286ced9b1d7204c8798237571f746d8392559fdb9c2d",
+      "bytes": 86860,
+      "version": "9.1.1"
+    },
+    "okCases": {
+      "file": "Test Case/Validazione/8-Profilo Sanitario Sintetico/CDA2_Profilo_Sanitario_Sintetico_OK.xlsx",
+      "sha256": "64b6897e3de13d3ee848baea9a7f6987f5f6272bfaa2c34e9829762838b984ee",
+      "bytes": 150918
+    },
+    "whitelist": {
+      "file": "Test Case/CF WHITELIST.txt",
+      "sha256": "16db76e1ca2b543aaec8693aa6f5d116bdad63c092b68235785d9e10161323d6",
+      "bytes": 194
+    }
+  },
+  "fiscalCodes": [
+    "PRVPRM00A41H501N",
+    "PRVSND00A42H501Y",
+    "PRVTRZ00A43H501L",
+    "PRVQRT00A44H501E",
+    "PRVQNT00A45H501U",
+    "TSTNUO00A06H501W",
+    "TSTDUE00A07H501E",
+    "TSTTRE00A08H501O",
+    "TSTQTR00A09H501G",
+    "TSTCNQ00A10H501E"
+  ],
+  "cases": [
+    {
+      "id": 30,
+      "service": "VALIDAZIONE",
+      "documentType": "PSS",
+      "name": "VALIDAZIONE_TOKEN_JWT_PSS_KO",
+      "description": "Precondizioni:\r\nIl fornitore utilizza un token jwt mancante di campi obbligatori, quindi non valido.\r\n\r\nDescrizione di Business del caso di test: \r\nViene richiamato il servizio di validazione \"https://<HOST>:<PORT>/v<major>/documents/validation\" con un token jwt non valido a causa della mancanza di uno o più campi obbligatori al fine di testare la gestione dell'errore sul token (status code 403), secondo quanto descritto in https://github.com/ministero-salute/it-fse-support/tree/main/doc/integrazione-gateway.\r\n\r\nAl fine di rendere non valido il token è necessario non valorizzare nel JWT il campo \"purpose_of_use\".",
+      "expected": "KO"
+    },
+    {
+      "id": 38,
+      "service": "VALIDAZIONE",
+      "documentType": "PSS",
+      "name": "VALIDAZIONE_TOKEN_JWT_CAMPO_PSS_KO",
+      "description": "Precondizioni:\r\nIl fornitore utilizza un token jwt con dei campi valorizzati in maniera errata.\r\n\r\nDescrizione di Business del caso di test: \r\nViene richiamato il servizio di validazione \"https://<HOST>:<PORT>/v<major>/documents/validation\" con un token jwt avente dei campi valorizzati in maniera errata al fine di testare la gestione dell'errore sul token (status code 403), secondo quanto descritto in https://github.com/ministero-salute/it-fse-support/tree/main/doc/integrazione-gateway.\r\n \r\nAl fine di rendere non valido il token è necessario valorizzare il campo \"action_id\" con la stringa \"TEST\" (valore non ammesso).",
+      "expected": "KO"
+    },
+    {
+      "id": 46,
+      "service": "VALIDAZIONE",
+      "documentType": "PSS",
+      "name": "VALIDAZIONE_PSS_TIMEOUT",
+      "description": "Per questo caso di test è richiesta la sola descrizione del comportamento a fronte di un timeout, da inserire nelle colonne relative a:\r\n\"ERRORE BLOCCANTE (SI/NO)\", \"ERRORE VISIBILE A UTENTE (SI/NO)\", \"MESSAGGIO DI ERRORE\", \"GESTITO IN BACKOFFICE (SI/NO)\", \" PRESENTE CODA DI RETRY AUTOMATICA PER L'INVIO DEL DOCUMENTO AL FSE SERVIZIO DI VALIDAZIONE DEL GATEWAY A SEGUITO DELLA RISOLUZIONE DELL'ERRORE (SI/NO)\",  \"INVIO MANUALE DEL DOCUMENTO AL FSE A SEGUITO DELLA RISOLUZIONE DELL'ERRORE (SI/NO)\", \"GESTIONE ERRORE\".",
+      "expected": "KO"
+    },
+    {
+      "id": 175,
+      "service": "VALIDAZIONE",
+      "documentType": "PSS",
+      "name": "VALIDAZIONE_CDA2_PSS_CT6_KO",
+      "description": "Viene richiamato il servizio di validazione \"https://<HOST>:<PORT>/v<major>/documents/validation\" al fine di testare la gestione degli errori semantici sui Dati (status code 422), secondo quanto descritto in https://github.com/ministero-salute/it-fse-support/tree/main/doc/integrazione-gateway. \r\n\r\nI dati utilizzati per comporre il CDA2 dovranno essere conformi alle section e le entry secondo quanto espresso nella sezione \"CASO DI TEST 6\" riportata nei documenti \"casi di test PSS\" e \"CDA2_Profilo_Sanitario_Sintetico_KO\" presenti al path https://github.com/ministero-salute/it-fse-accreditamento.",
+      "expected": "KO"
+    },
+    {
+      "id": 177,
+      "service": "VALIDAZIONE",
+      "documentType": "PSS",
+      "name": "VALIDAZIONE_CDA2_PSS_CT8_KO",
+      "description": "Viene richiamato il servizio di validazione \"https://<HOST>:<PORT>/v<major>/documents/validation\" al fine di testare la gestione degli errori semantici sui Dati (status code 422), secondo quanto descritto in https://github.com/ministero-salute/it-fse-support/tree/main/doc/integrazione-gateway. \r\n\r\nI dati utilizzati per comporre il CDA2 dovranno essere conformi alle section e le entry secondo quanto espresso nella sezione \"CASO DI TEST 8\" riportata nei documenti \"casi di test PSS\" e \"CDA2_Profilo_Sanitario_Sintetico_KO\" presenti al path https://github.com/ministero-salute/it-fse-accreditamento.",
+      "expected": "KO"
+    },
+    {
+      "id": 178,
+      "service": "VALIDAZIONE",
+      "documentType": "PSS",
+      "name": "VALIDAZIONE_CDA2_PSS_CT9_KO",
+      "description": "Viene richiamato il servizio di validazione \"https://<HOST>:<PORT>/v<major>/documents/validation\" al fine di testare la gestione degli errori semantici sui Dati (status code 422), secondo quanto descritto in https://github.com/ministero-salute/it-fse-support/tree/main/doc/integrazione-gateway. \r\n\r\nI dati utilizzati per comporre il CDA2 dovranno essere conformi alle section e le entry secondo quanto espresso nella sezione \"CASO DI TEST 9\" riportata nei documenti \"casi di test PSS\" e \"CDA2_Profilo_Sanitario_Sintetico_KO\" presenti al path https://github.com/ministero-salute/it-fse-accreditamento.",
+      "expected": "KO"
+    },
+    {
+      "id": 179,
+      "service": "VALIDAZIONE",
+      "documentType": "PSS",
+      "name": "VALIDAZIONE_CDA2_PSS_CT10_KO",
+      "description": "Viene richiamato il servizio di validazione \"https://<HOST>:<PORT>/v<major>/documents/validation\" al fine di testare la gestione degli errori terminologici sui Dati (status code 400), secondo quanto descritto in https://github.com/ministero-salute/it-fse-support/tree/main/doc/integrazione-gateway.\r\n\r\nI dati utilizzati per comporre il CDA2 dovranno essere conformi alle section e le entry secondo quanto espresso nella sezione \"CASO DI TEST 10\" riportata nei documenti \"casi di test PSS\" e \"CDA2_Profilo_Sanitario_Sintetico_KO\" presenti al path https://github.com/ministero-salute/it-fse-accreditamento.",
+      "expected": "KO"
+    },
+    {
+      "id": 180,
+      "service": "VALIDAZIONE",
+      "documentType": "PSS",
+      "name": "VALIDAZIONE_CDA2_PSS_CT11_KO",
+      "description": "Viene richiamato il servizio di validazione \"https://<HOST>:<PORT>/v<major>/documents/validation\" al fine di testare la gestione degli errori terminologici sui Dati (status code 400), secondo quanto descritto in https://github.com/ministero-salute/it-fse-support/tree/main/doc/integrazione-gateway.\r\n\r\nI dati utilizzati per comporre il CDA2 dovranno essere conformi alle section e le entry secondo quanto espresso nella sezione \"CASO DI TEST 11\" riportata nei documenti \"casi di test PSS\" e \"CDA2_Profilo_Sanitario_Sintetico_KO\" presenti al path https://github.com/ministero-salute/it-fse-accreditamento.",
+      "expected": "KO"
+    },
+    {
+      "id": 181,
+      "service": "VALIDAZIONE",
+      "documentType": "PSS",
+      "name": "VALIDAZIONE_CDA2_PSS_CT12_KO",
+      "description": "Viene richiamato il servizio di validazione \"https://<HOST>:<PORT>/v<major>/documents/validation\" al fine di testare la gestione degli errori sintattici sui Dati (status code 400), secondo quanto descritto in https://github.com/ministero-salute/it-fse-support/tree/main/doc/integrazione-gateway.\r\n \r\nI dati utilizzati per comporre il CDA2 dovranno essere conformi alle section e le entry secondo quanto espresso nella sezione \"CASO DI TEST 12\" riportata nei documenti \"casi di test PSS\" e \"CDA2_Profilo_Sanitario_Sintetico_KO\" presenti al path https://github.com/ministero-salute/it-fse-accreditamento.",
+      "expected": "KO"
+    },
+    {
+      "id": 182,
+      "service": "VALIDAZIONE",
+      "documentType": "PSS",
+      "name": "VALIDAZIONE_CDA2_PSS_CT13_KO",
+      "description": "Viene richiamato il servizio di validazione \"https://<HOST>:<PORT>/v<major>/documents/validation\" al fine di testare la gestione degli errori semantici sui Dati (status code 422), secondo quanto descritto in https://github.com/ministero-salute/it-fse-support/tree/main/doc/integrazione-gateway. \r\n\r\nI dati utilizzati per comporre il CDA2 dovranno essere conformi alle section e le entry secondo quanto espresso nella sezione \"CASO DI TEST 13\" riportata nei documenti \"casi di test PSS\" e \"CDA2_Profilo_Sanitario_Sintetico_KO\" presenti al path https://github.com/ministero-salute/it-fse-accreditamento.",
+      "expected": "KO"
+    },
+    {
+      "id": 183,
+      "service": "VALIDAZIONE",
+      "documentType": "PSS",
+      "name": "VALIDAZIONE_CDA2_PSS_CT14_KO",
+      "description": "Viene richiamato il servizio di validazione \"https://<HOST>:<PORT>/v<major>/documents/validation\" al fine di testare la gestione degli errori semantici sui Dati (status code 422), secondo quanto descritto in https://github.com/ministero-salute/it-fse-support/tree/main/doc/integrazione-gateway. \r\n\r\nI dati utilizzati per comporre il CDA2 dovranno essere conformi alle section e le entry secondo quanto espresso nella sezione \"CASO DI TEST 14\" riportata nei documenti \"casi di test PSS\" e \"CDA2_Profilo_Sanitario_Sintetico_KO\" presenti al path https://github.com/ministero-salute/it-fse-accreditamento.",
+      "expected": "KO"
+    },
+    {
+      "id": 184,
+      "service": "VALIDAZIONE",
+      "documentType": "PSS",
+      "name": "VALIDAZIONE_CDA2_PSS_CT15_KO",
+      "description": "Viene richiamato il servizio di validazione \"https://<HOST>:<PORT>/v<major>/documents/validation\" al fine di testare la gestione degli errori semantici sui Dati (status code 422), secondo quanto descritto in https://github.com/ministero-salute/it-fse-support/tree/main/doc/integrazione-gateway. \r\n\r\nI dati utilizzati per comporre il CDA2 dovranno essere conformi alle section e le entry secondo quanto espresso nella sezione \"CASO DI TEST 15\" riportata nei documenti \"casi di test PSS\" e \"CDA2_Profilo_Sanitario_Sintetico_KO\" presenti al path https://github.com/ministero-salute/it-fse-accreditamento.",
+      "expected": "KO"
+    },
+    {
+      "id": 185,
+      "service": "VALIDAZIONE",
+      "documentType": "PSS",
+      "name": "VALIDAZIONE_CDA2_PSS_CT16_KO",
+      "description": "Viene richiamato il servizio di validazione \"https://<HOST>:<PORT>/v<major>/documents/validation\" al fine di testare la gestione degli errori semantici sui Dati (status code 422), secondo quanto descritto in https://github.com/ministero-salute/it-fse-support/tree/main/doc/integrazione-gateway. \r\n\r\nI dati utilizzati per comporre il CDA2 dovranno essere conformi alle section e le entry secondo quanto espresso nella sezione \"CASO DI TEST 16\" riportata nei documenti \"casi di test PSS\" e \"CDA2_Profilo_Sanitario_Sintetico_KO\" presenti al path https://github.com/ministero-salute/it-fse-accreditamento.",
+      "expected": "KO"
+    },
+    {
+      "id": 186,
+      "service": "VALIDAZIONE",
+      "documentType": "PSS",
+      "name": "VALIDAZIONE_CDA2_PSS_CT17_KO",
+      "description": "Viene richiamato il servizio di validazione \"https://<HOST>:<PORT>/v<major>/documents/validation\" al fine di testare la gestione degli errori semantici sui Dati (status code 422), secondo quanto descritto in https://github.com/ministero-salute/it-fse-support/tree/main/doc/integrazione-gateway. \r\n\r\nI dati utilizzati per comporre il CDA2 dovranno essere conformi alle section e le entry secondo quanto espresso nella sezione \"CASO DI TEST 17\" riportata nei documenti \"casi di test PSS\" e \"CDA2_Profilo_Sanitario_Sintetico_KO\" presenti al path https://github.com/ministero-salute/it-fse-accreditamento.",
+      "expected": "KO"
+    },
+    {
+      "id": 187,
+      "service": "VALIDAZIONE",
+      "documentType": "PSS",
+      "name": "VALIDAZIONE_CDA2_PSS_CT18_KO",
+      "description": "Viene richiamato il servizio di validazione \"https://<HOST>:<PORT>/v<major>/documents/validation\" al fine di testare la gestione degli errori semantici sui Dati (status code 422), secondo quanto descritto in https://github.com/ministero-salute/it-fse-support/tree/main/doc/integrazione-gateway. \r\n\r\nI dati utilizzati per comporre il CDA2 dovranno essere conformi alle section e le entry secondo quanto espresso nella sezione \"CASO DI TEST 18\" riportata nei documenti \"casi di test PSS\" e \"CDA2_Profilo_Sanitario_Sintetico_KO\" presenti al path https://github.com/ministero-salute/it-fse-accreditamento.",
+      "expected": "KO"
+    },
+    {
+      "id": 188,
+      "service": "VALIDAZIONE",
+      "documentType": "PSS",
+      "name": "VALIDAZIONE_CDA2_PSS_CT19_KO",
+      "description": "Viene richiamato il servizio di validazione \"https://<HOST>:<PORT>/v<major>/documents/validation\" al fine di testare la gestione degli errori semantici sui Dati (status code 422), secondo quanto descritto in https://github.com/ministero-salute/it-fse-support/tree/main/doc/integrazione-gateway. \r\n\r\nI dati utilizzati per comporre il CDA2 dovranno essere conformi alle section e le entry secondo quanto espresso nella sezione \"CASO DI TEST 19\" riportata nei documenti \"casi di test PSS\" e \"CDA2_Profilo_Sanitario_Sintetico_KO\" presenti al path https://github.com/ministero-salute/it-fse-accreditamento.",
+      "expected": "KO"
+    },
+    {
+      "id": 189,
+      "service": "VALIDAZIONE",
+      "documentType": "PSS",
+      "name": "VALIDAZIONE_CDA2_PSS_CT20_KO",
+      "description": "Viene richiamato il servizio di validazione \"https://<HOST>:<PORT>/v<major>/documents/validation\" al fine di testare la gestione degli errori terminologici sui Dati (status code 400), secondo quanto descritto in https://github.com/ministero-salute/it-fse-support/tree/main/doc/integrazione-gateway.\r\n\r\nI dati utilizzati per comporre il CDA2 dovranno essere conformi alle section e le entry secondo quanto espresso nella sezione \"CASO DI TEST 20\" riportata nei documenti \"casi di test PSS\" e \"CDA2_Profilo_Sanitario_Sintetico_KO\" presenti al path https://github.com/ministero-salute/it-fse-accreditamento.",
+      "expected": "KO"
+    },
+    {
+      "id": 190,
+      "service": "VALIDAZIONE",
+      "documentType": "PSS",
+      "name": "VALIDAZIONE_CDA2_PSS_CT21_KO",
+      "description": "Viene richiamato il servizio di validazione \"https://<HOST>:<PORT>/v<major>/documents/validation\" al fine di testare la gestione degli errori semantici sui Dati (status code 422), secondo quanto descritto in https://github.com/ministero-salute/it-fse-support/tree/main/doc/integrazione-gateway. \r\n\r\nI dati utilizzati per comporre il CDA2 dovranno essere conformi alle section e le entry secondo quanto espresso nella sezione \"CASO DI TEST 21\" riportata nei documenti \"casi di test PSS\" e \"CDA2_Profilo_Sanitario_Sintetico_KO\" presenti al path https://github.com/ministero-salute/it-fse-accreditamento.",
+      "expected": "KO"
+    },
+    {
+      "id": 469,
+      "service": "VALIDAZIONE",
+      "documentType": "PSS",
+      "name": "VALIDAZIONE_CDA2_PSS_CT22_KO",
+      "description": "Viene richiamato il servizio di validazione \"https://<HOST>:<PORT>/v<major>/documents/validation\" al fine di testare la gestione degli errori sintattici sui Dati (status code 400), secondo quanto descritto in https://github.com/ministero-salute/it-fse-support/tree/main/doc/integrazione-gateway.\r\n \r\nI dati utilizzati per comporre il CDA2 dovranno essere conformi alle section e le entry secondo quanto espresso nella sezione \"CASO DI TEST 22\" riportata nei documenti \"casi di test PSS\" e \"CDA2_Profilo_Sanitario_Sintetico_KO\" presenti al path https://github.com/ministero-salute/it-fse-accreditamento.",
+      "expected": "KO"
+    },
+    {
+      "id": 476,
+      "service": "VALIDAZIONE",
+      "documentType": "PSS",
+      "name": "VALIDAZIONE_CDA2_PSS_CT23",
+      "description": "Viene richiamato il servizio di validazione \"https://<HOST>:<PORT>/v<major>/documents/validation\", al fine di una futura pubblicazione, con esito positivo (status code 201), secondo quanto descritto in https://github.com/ministero-salute/it-fse-support/tree/main/doc/integrazione-gateway.\r\n\r\nIl Documento CDA2 Profilo Sanitario Sintetico dovrà essere composto in modo da risultare valido dal punto di vista sintattico, semantico, terminologico. I dati utilizzati per comporre il CDA2 dovranno essere conformi alle section e le entry secondo quanto espresso dalla sezione \"CASO DI TEST 23\" riportata nei documenti \"casi di test PSS\" e \"CDA2_Profilo_Sanitario_Sintetico_OK\" presenti al path https://github.com/ministero-salute/it-fse-accreditamento.",
+      "expected": "OK"
+    },
+    {
+      "id": 477,
+      "service": "VALIDAZIONE",
+      "documentType": "PSS",
+      "name": "VALIDAZIONE_CDA2_PSS_CT24",
+      "description": "Viene richiamato il servizio di validazione \"https://<HOST>:<PORT>/v<major>/documents/validation\", al fine di una futura pubblicazione, con esito positivo (status code 201), secondo quanto descritto in https://github.com/ministero-salute/it-fse-support/tree/main/doc/integrazione-gateway.\r\n\r\nIl Documento CDA2 Profilo Sanitario Sintetico dovrà essere composto in modo da risultare valido dal punto di vista sintattico, semantico, terminologico. I dati utilizzati per comporre il CDA2 dovranno essere conformi alle section e le entry secondo quanto espresso dalla sezione \"CASO DI TEST 24\" riportata nei documenti \"casi di test PSS\" e \"CDA2_Profilo_Sanitario_Sintetico_OK\" presenti al path https://github.com/ministero-salute/it-fse-accreditamento.",
+      "expected": "OK"
+    },
+    {
+      "id": 478,
+      "service": "VALIDAZIONE",
+      "documentType": "PSS",
+      "name": "VALIDAZIONE_CDA2_PSS_CT25",
+      "description": "Viene richiamato il servizio di validazione \"https://<HOST>:<PORT>/v<major>/documents/validation\", al fine di una futura pubblicazione, con esito positivo (status code 201), secondo quanto descritto in https://github.com/ministero-salute/it-fse-support/tree/main/doc/integrazione-gateway.\r\n\r\nIl Documento CDA2 Profilo Sanitario Sintetico dovrà essere composto in modo da risultare valido dal punto di vista sintattico, semantico, terminologico. Il \"CASO DI TEST 25\" si riferisce a un esempio di CDA2 semplice, contenente esclusivamente sezioni ed elementi obbligatori previsti dalle specifiche nazionali (IG HL7 Italia)",
+      "expected": "OK"
+    }
+  ],
+  "requiredSections": {
+    "476": [
+      {
+        "label": "Allergie_Intolleranze",
+        "code": "48765-2"
+      },
+      {
+        "label": "Terapie_Farmacologiche",
+        "code": "10160-0"
+      },
+      {
+        "label": "Vaccinazioni",
+        "code": "11369-6"
+      },
+      {
+        "label": "Lista_Problemi",
+        "code": "11450-4"
+      },
+      {
+        "label": "Anamnesi_Familiare",
+        "code": "10157-6"
+      },
+      {
+        "label": "Stile_di_Vita",
+        "code": "29762-2"
+      },
+      {
+        "label": "Gravidanze_e_Parto",
+        "code": "10162-6"
+      },
+      {
+        "label": "Protesi_impianti_e_ausili",
+        "code": "46264-8"
+      },
+      {
+        "label": "Piani_di_cura",
+        "code": "18776-5"
+      },
+      {
+        "label": "Trattamenti_procedure_terapeutiche_chirurgiche_diagnostiche",
+        "code": "47519-4"
+      },
+      {
+        "label": "Visite_e_Ricoveri",
+        "code": "46240-8"
+      },
+      {
+        "label": "Stato_funzionale_del_Paziente",
+        "code": "47420-5"
+      },
+      {
+        "label": "Assenso_Dissenso_Donazione_Organi",
+        "code": "42348-3"
+      },
+      {
+        "label": "Esenzioni",
+        "code": "57827-8"
+      },
+      {
+        "label": "Reti_di_Patologia",
+        "code": "PSSIT99"
+      }
+    ],
+    "477": [
+      {
+        "label": "Allergie_Intolleranze",
+        "code": "48765-2"
+      },
+      {
+        "label": "Terapie_Farmacologiche",
+        "code": "10160-0"
+      },
+      {
+        "label": "Vaccinazioni",
+        "code": "11369-6"
+      },
+      {
+        "label": "Lista_Problemi",
+        "code": "11450-4"
+      },
+      {
+        "label": "Anamnesi_Familiare",
+        "code": "10157-6"
+      },
+      {
+        "label": "Stile_di_Vita",
+        "code": "29762-2"
+      },
+      {
+        "label": "Gravidanze_e_Parto",
+        "code": "10162-6"
+      },
+      {
+        "label": "Parametri_Vitali",
+        "code": "8716-3"
+      },
+      {
+        "label": "Protesi_impianti_e_ausili",
+        "code": "46264-8"
+      },
+      {
+        "label": "Piani_di_cura",
+        "code": "18776-5"
+      },
+      {
+        "label": "Trattamenti_procedure_terapeutiche_chirurgiche_diagnostiche",
+        "code": "47519-4"
+      },
+      {
+        "label": "Visite_e_Ricoveri",
+        "code": "46240-8"
+      },
+      {
+        "label": "Stato_funzionale_del_Paziente",
+        "code": "47420-5"
+      },
+      {
+        "label": "Indagini_diagnostiche_e_esami_di_laboratorio",
+        "code": "30954-2"
+      },
+      {
+        "label": "Assenso_Dissenso_Donazione_Organi",
+        "code": "42348-3"
+      },
+      {
+        "label": "Esenzioni",
+        "code": "57827-8"
+      },
+      {
+        "label": "Reti_di_Patologia",
+        "code": "PSSIT99"
+      }
+    ]
+  }
+}
