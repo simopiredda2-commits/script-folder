@@ -7,7 +7,7 @@
  * testo del catalogo ICD-9-CM 2007 (packages/reference/data/trascrizioni/icd9cm).
  */
 
-import type { PssCdaInput } from '@mmg/integrations';
+import { EXEMPTION_CATALOG, type PssCdaInput } from '@mmg/integrations';
 
 const PLACE = { istatCode: '999999', city: 'Comune di prova', province: 'XX' };
 
@@ -117,5 +117,46 @@ export function accreditationInput(patientCf: string, doctorCf: string, at: Date
       },
     ],
     motorCapacity: { code: 'LA21285-4', display: 'Autonomo', since: '2026-01-10' },
+    // Le sezioni con i dati già in cartella (D307).
+    exemptions: [
+      {
+        id: '00000000-0000-4000-8000-000000000101',
+        code: '031',
+        codeSystem: EXEMPTION_CATALOG,
+        display: null,
+        fromOn: '2024-02-01',
+        toOn: null,
+        active: true,
+      },
+    ],
+    vaccinations: [
+      {
+        id: '00000000-0000-4000-8000-000000000111',
+        vaccine: { text: 'Vaccino antinfluenzale di prova' },
+        givenOn: '2025-10-20',
+        lot: 'LOTTO-PROVA-1',
+        doseNumber: 1,
+        comment: null,
+      },
+    ],
+    pregnancies: [
+      {
+        id: '00000000-0000-4000-8000-000000000121',
+        text: 'Nessuna gravidanza',
+        recordedOn: '2026-09-01',
+      },
+    ],
+    labResults: [
+      {
+        id: '00000000-0000-4000-8000-000000000131',
+        analyte: 'Glicemia',
+        value: '98',
+        unit: 'mg/dL',
+        referenceLow: '70',
+        referenceHigh: '100',
+        referenceText: null,
+        performedOn: '2026-10-15',
+      },
+    ],
   };
 }

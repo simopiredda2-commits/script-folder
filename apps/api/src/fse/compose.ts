@@ -17,25 +17,33 @@ import {
   FSE_DICTIONARIES,
   fseDictionaryEntry,
   itDate,
+  EXEMPTION_CATALOG,
   type CdaAddress,
   type CdaAllergy,
+  type CdaExemption,
   type CdaFamilyCondition,
+  type CdaLabResult,
   type CdaLifestyle,
+  type CdaPregnancyNote,
   type CdaProblem,
   type CdaTherapy,
+  type CdaVaccination,
   type CdaVital,
 } from '@mmg/integrations';
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 import type { Database } from '../db/client';
 import {
   allergyDetail,
   anamnesisDetail,
   clinicalEntry,
+  exemption,
   functionalStatusDetail,
+  labResultDetail,
   measurementDetail,
   problemDetail,
   riskFactorDetail,
   therapy,
+  vaccinationDetail,
 } from '../db/schema';
 
 /**
@@ -70,6 +78,11 @@ export interface PssSections {
   parametri: PssItem<CdaVital>[];
   stiliDiVita: PssItem<CdaLifestyle>[];
   capacitaMotoria: PssItem<PssMotorCapacity>[];
+  /** Sezioni con i dati già in cartella, dal 1/12/2026 (D307). */
+  esenzioni: PssItem<CdaExemption>[];
+  vaccinazioni: PssItem<CdaVaccination>[];
+  gravidanze: PssItem<CdaPregnancyNote>[];
+  esami: PssItem<CdaLabResult>[];
 }
 
 export const PSS_SECTION_KEYS = [
@@ -80,6 +93,10 @@ export const PSS_SECTION_KEYS = [
   'parametri',
   'stiliDiVita',
   'capacitaMotoria',
+  'esenzioni',
+  'vaccinazioni',
+  'gravidanze',
+  'esami',
 ] as const satisfies readonly (keyof PssSections)[];
 export type PssSectionKey = (typeof PSS_SECTION_KEYS)[number];
 
@@ -110,6 +127,17 @@ export interface PssContent {
    * (la sezione dalle bozze dell'audit D259 in poi).
    */
   nonInseribili: { etichetta: string; motivo: string; sezione?: PssSectionKey }[];
+}
+
+/**
+ * Il contenuto salvato di un Profilo: un Profilo composto prima delle sezioni nuove (D307) non
+ * le ha, e le ha vuote.
+ */
+export function readContent(raw: unknown): PssContent {
+  const c = raw as PssContent;
+  const missing = PSS_SECTION_KEYS.filter((k) => !Array.isArray(c.sezioni[k]));
+  if (!missing.length) return c;
+  return { ...c, sezioni: { ...c.sezioni, ...Object.fromEntries(missing.map((k) => [k, []])) } };
 }
 
 export const DEFAULT_ABSENCES: PssAbsences = {
@@ -180,6 +208,13 @@ export async function composePss(
   db: Database,
   patientId: string,
   today: string,
+  options: {
+    /** Le descrizioni delle esenzioni dal catalogo in vigore (D244); senza, restano i codici. */
+    exemptionDescriptions?: (
+      codes: readonly string[],
+      date: string,
+    ) => Promise<Map<string, string>>;
+  } = {},
 ): Promise<Omit<PssContent, 'paziente' | 'composto'>> {
   const entries = await db
     .select()
@@ -202,19 +237,22 @@ export async function composePss(
   const ids = [...byId.keys()];
   const of = <T extends { entryId: string }>(rows: T[]) =>
     rows.filter((r) => byId.has(r.entryId)).map((r) => ({ e: byId.get(r.entryId)!, d: r }));
-  const [problems, allergies, anamnesis, measures, risks, functional] = ids.length
-    ? await Promise.all([
-        db.select().from(problemDetail).where(inArray(problemDetail.entryId, ids)),
-        db.select().from(allergyDetail).where(inArray(allergyDetail.entryId, ids)),
-        db.select().from(anamnesisDetail).where(inArray(anamnesisDetail.entryId, ids)),
-        db.select().from(measurementDetail).where(inArray(measurementDetail.entryId, ids)),
-        db.select().from(riskFactorDetail).where(inArray(riskFactorDetail.entryId, ids)),
-        db
-          .select()
-          .from(functionalStatusDetail)
-          .where(inArray(functionalStatusDetail.entryId, ids)),
-      ])
-    : [[], [], [], [], [], []];
+  const [problems, allergies, anamnesis, measures, risks, functional, vaccinations, labResults] =
+    ids.length
+      ? await Promise.all([
+          db.select().from(problemDetail).where(inArray(problemDetail.entryId, ids)),
+          db.select().from(allergyDetail).where(inArray(allergyDetail.entryId, ids)),
+          db.select().from(anamnesisDetail).where(inArray(anamnesisDetail.entryId, ids)),
+          db.select().from(measurementDetail).where(inArray(measurementDetail.entryId, ids)),
+          db.select().from(riskFactorDetail).where(inArray(riskFactorDetail.entryId, ids)),
+          db
+            .select()
+            .from(functionalStatusDetail)
+            .where(inArray(functionalStatusDetail.entryId, ids)),
+          db.select().from(vaccinationDetail).where(inArray(vaccinationDetail.entryId, ids)),
+          db.select().from(labResultDetail).where(inArray(labResultDetail.entryId, ids)),
+        ])
+      : [[], [], [], [], [], [], [], []];
   const order = (a: { e: { occurredOn: string } }, b: { e: { occurredOn: string } }) =>
     b.e.occurredOn.localeCompare(a.e.occurredOn);
   const notInsertable: PssContent['nonInseribili'] = [];
@@ -429,6 +467,89 @@ export async function composePss(
     });
   }
 
+  // Esenzioni (D307): quelle registrate e non annullate; le valide alla data proposte, le scadute a
+  // scelta. Il codice va nel catalogo nazionale: un catalogo della regione lo darà il suo pacchetto.
+  const exemptionRows = await db
+    .select()
+    .from(exemption)
+    .where(and(eq(exemption.patientId, patientId), isNull(exemption.annulledAt)))
+    .orderBy(desc(exemption.validFrom));
+  const descriptions = options.exemptionDescriptions
+    ? await options.exemptionDescriptions(
+        exemptionRows.map((x) => x.code),
+        today,
+      )
+    : new Map<string, string>();
+  const esenzioni: PssItem<CdaExemption>[] = exemptionRows.map((x) => {
+    const active = !x.validTo || x.validTo >= today;
+    const display = descriptions.get(x.code.trim()) ?? null;
+    return {
+      id: x.id,
+      etichetta: `${x.code}${display ? ` – ${display}` : ''}${x.validTo ? ` (fino al ${itDate(x.validTo)})` : ''}`,
+      incluso: active,
+      manca: [],
+      dati: {
+        id: x.id,
+        code: x.code.trim(),
+        codeSystem: EXEMPTION_CATALOG,
+        display,
+        fromOn: x.validFrom,
+        toOn: x.validTo,
+        active,
+      },
+    };
+  });
+
+  // Vaccinazioni (D307): tutte proposte, con il nome scritto in cartella.
+  const vaccinazioni: PssItem<CdaVaccination>[] = of(vaccinations)
+    .sort(order)
+    .map(({ e, d }) => ({
+      id: e.id,
+      etichetta: `${d.vaccine} (${itDate(e.occurredOn)})`,
+      incluso: true,
+      manca: [],
+      dati: {
+        id: e.id,
+        vaccine: { text: d.vaccine },
+        givenOn: e.occurredOn,
+        lot: d.lot,
+        doseNumber: d.doseNumber,
+        comment: e.notes,
+      },
+    }));
+
+  // Gravidanze e parto (D307): le voci dell'anamnesi delle gravidanze, come testo.
+  const gravidanze: PssItem<CdaPregnancyNote>[] = of(anamnesis)
+    .sort(order)
+    .filter(({ d }) => d.section === 'pregnancies')
+    .map(({ e, d }) => ({
+      id: e.id,
+      etichetta: d.text.length > 120 ? `${d.text.slice(0, 117)}…` : d.text,
+      incluso: true,
+      manca: [],
+      dati: { id: e.id, text: d.text, recordedOn: e.occurredOn },
+    }));
+
+  // Esami (D307): i risultati di laboratorio, a scelta del medico; nessuno proposto da sé.
+  const esami: PssItem<CdaLabResult>[] = of(labResults)
+    .sort(order)
+    .map(({ e, d }) => ({
+      id: e.id,
+      etichetta: `${d.analyte}: ${d.value}${d.unit ? ` ${d.unit}` : ''} (${itDate(e.occurredOn)})`,
+      incluso: false,
+      manca: [],
+      dati: {
+        id: e.id,
+        analyte: d.analyte,
+        value: d.value,
+        unit: d.unit,
+        referenceLow: d.referenceLow,
+        referenceHigh: d.referenceHigh,
+        referenceText: d.referenceText,
+        performedOn: e.occurredOn,
+      },
+    }));
+
   return {
     sezioni: {
       allergie,
@@ -438,6 +559,10 @@ export async function composePss(
       parametri,
       stiliDiVita,
       capacitaMotoria,
+      esenzioni,
+      vaccinazioni,
+      gravidanze,
+      esami,
     },
     assenze: { ...DEFAULT_ABSENCES },
     esclusi: excluded,
@@ -451,7 +576,7 @@ export function keepChoices(fresh: PssContent, previous: PssContent | null): Pss
   const out = structuredClone(fresh);
   for (const key of PSS_SECTION_KEYS) {
     const before = new Map(
-      (previous.sezioni[key] as PssItem<unknown>[]).map((i) => [i.id, i.incluso]),
+      ((previous.sezioni[key] ?? []) as PssItem<unknown>[]).map((i) => [i.id, i.incluso]),
     );
     for (const item of out.sezioni[key] as PssItem<unknown>[]) {
       const was = before.get(item.id);

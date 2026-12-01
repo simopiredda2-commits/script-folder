@@ -115,7 +115,8 @@ export interface CdaExemption {
   code: string;
   /** OID del catalogo: quello nazionale (EXEMPTION_CATALOG) o quello della regione. */
   codeSystem: string;
-  display: string;
+  /** Descrizione del catalogo in vigore; senza, il codice va da solo (non se ne inventa una). */
+  display: string | null;
   fromOn: string | null;
   /** Fine della validità: nel codice solo per un'esenzione chiusa (schematron 4.0, b294). */
   toOn: string | null;
@@ -1290,7 +1291,7 @@ function exemptionsSection(input: CdaExemption[]): string {
   const rows = input.map((x, i) => ({
     id: `ese-${i + 1}`,
     cells: [
-      x.display,
+      x.display ?? 'Descrizione non nel catalogo',
       x.code,
       x.fromOn ? itDate(x.fromOn) : 'non nota',
       x.toOn ? itDate(x.toOn) : x.active ? 'in corso' : 'non nota',

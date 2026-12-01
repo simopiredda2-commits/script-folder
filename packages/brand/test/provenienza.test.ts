@@ -130,17 +130,25 @@ function otherSoftwareMentions(files: string[]): string[] {
 }
 
 describe('provenienza dei file (regola 2)', () => {
-  it('nel codice nessun riferimento al programma di cartella usato oggi dallo studio', () => {
-    const code = repositoryFiles().filter(
-      (f) => CODE_ROOTS.some((r) => f.startsWith(r)) && !MEDIA.test(f),
-    );
-    expect(code.length).toBeGreaterThan(100);
-    expect(otherSoftwareMentions(code)).toEqual([]);
-    // La ricerca funziona: trova il nome scritto in qualunque modo.
-    expect(OTHER_SOFTWARE.test(['Evo', 'lus Next', '\u00b2'].join(''))).toBe(true);
-    expect(OTHER_SOFTWARE.test(['ne', 'xt2'].join(''))).toBe(true);
-    expect(OTHER_SOFTWARE.test('const next = 3;')).toBe(false);
-  });
+  // Legge tutti i file del repository: da sola dura meno di un secondo, ma con le prove pesanti in
+  // parallelo (chiavi RSA, firme, XSD) ha superato i 5 secondi di difetto due volte, l'1/12/2026.
+  it(
+    'nel codice nessun riferimento al programma di cartella usato oggi dallo studio',
+    {
+      timeout: 30_000,
+    },
+    () => {
+      const code = repositoryFiles().filter(
+        (f) => CODE_ROOTS.some((r) => f.startsWith(r)) && !MEDIA.test(f),
+      );
+      expect(code.length).toBeGreaterThan(100);
+      expect(otherSoftwareMentions(code)).toEqual([]);
+      // La ricerca funziona: trova il nome scritto in qualunque modo.
+      expect(OTHER_SOFTWARE.test(['Evo', 'lus Next', '\u00b2'].join(''))).toBe(true);
+      expect(OTHER_SOFTWARE.test(['ne', 'xt2'].join(''))).toBe(true);
+      expect(OTHER_SOFTWARE.test('const next = 3;')).toBe(false);
+    },
+  );
 
   it('immagini, documenti e archivi: solo con una provenienza dichiarata', () => {
     const shots = screenshotNames();

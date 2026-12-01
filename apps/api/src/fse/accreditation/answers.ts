@@ -102,8 +102,8 @@ export const CHECKLIST_ANSWERS: Readonly<Record<number, ChecklistAnswer>> = {
   },
   183: {
     applicable: false,
-    rationale: 'Campo/sezione non gestito/a in modo strutturato dall’applicativo',
-    note: 'Il Profilo del programma oggi non ha la sezione delle vaccinazioni.',
+    rationale: 'Campo valorizzato di default',
+    note: `Dal 1/12/2026 il Profilo scrive le vaccinazioni (D307): lo stato della somministrazione lo scrive il programma, sempre «completed». ${SCHEMATRON}`,
   },
   184: {
     applicable: false,
