@@ -2,10 +2,14 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 
-/** Servizio simulato: utente medico, pagina Oggi vuota, credenziali come indicato. */
-function stubFetch(credentials: unknown) {
-  const fetchMock = vi.fn((url: string) => {
+/**
+ * Servizio simulato: utente medico, pagina Oggi vuota, credenziali come indicato; con `held`, la
+ * risposta delle credenziali arriva quando la promessa si risolve.
+ */
+function stubFetch(credentials: unknown, held?: Promise<void>) {
+  const fetchMock = vi.fn(async (url: string) => {
     const path = url.split('?')[0]!;
+    if (held && path === '/api/profilo/credenziali') await held;
     const body =
       path === '/api/io'
         ? {
@@ -29,7 +33,7 @@ function stubFetch(credentials: unknown) {
           : path === '/api/profilo/credenziali'
             ? credentials
             : { stato: 'ok' };
-    return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+    return new Response(JSON.stringify(body), { status: 200 });
   });
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
@@ -54,6 +58,51 @@ describe('pagina Oggi: avvisi dei servizi (D100–D102)', () => {
     await new Promise((ok) => setTimeout(ok, 50));
     expect(screen.getByRole('heading', { level: 1, name: 'Oggi' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Servizi' })).toBeNull();
+  });
+
+  it('la pagina si mostra quando ci sono anche gli avvisi dei servizi: dopo, niente si sposta (D304)', async () => {
+    let release!: () => void;
+    const held = new Promise<void>((ok) => (release = ok));
+    const fetchMock = stubFetch(
+      {
+        servizi: [
+          {
+            servizio: 'sistema-ts',
+            nome: 'Sistema TS',
+            uso: 'Certificati di malattia INPS e ricetta bianca elettronica',
+            inUso: true,
+            impostate: false,
+            utente: null,
+            passwordCambiataIl: null,
+            scadenzaPassword: null,
+            statoPassword: null,
+            aggiornateIl: null,
+            secondoFattore: true,
+            sessione: { attiva: false, scadeIl: null },
+            ambiente: 'simulator',
+          },
+        ],
+      },
+      held,
+    );
+    render(<App />);
+    // I dati di Oggi sono arrivati, gli avvisi dei servizi no: la pagina aspetta. Se mostrasse
+    // «Da fare», il riquadro dei servizi, arrivando dopo sopra la griglia, sposterebbe i
+    // collegamenti sotto il clic (la prova della dimostrazione con WebKit sulla #53).
+    await waitFor(() => expect(asked(fetchMock)).toBe(true));
+    await new Promise((ok) => setTimeout(ok, 50));
+    expect(fetchMock.mock.calls.some(([u]) => String(u) === '/api/oggi')).toBe(true);
+    expect(screen.getByText('Caricamento dei dati di oggi…')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Da fare' })).toBeNull();
+    // Arrivati gli avvisi, la pagina c'è tutta insieme.
+    release();
+    await screen.findByRole('heading', { name: 'Servizi' });
+    expect(screen.getByRole('heading', { name: 'Da fare' })).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Mancano le credenziali Sistema TS (certificati di malattia INPS e ricetta bianca elettronica).',
+      ),
+    ).toBeTruthy();
   });
 
   it('con credenziali mancanti e codice di sessione spento, gli avvisi ci sono', async () => {

@@ -8,7 +8,7 @@ import { TodayPage } from '../src/pages/TodayPage';
 
 /**
  * Ricette rosse in DPCM nella pagina Ricette e in Oggi (D270): stato con simbolo e parola, messaggi
- * del SAR, annullamento della ricetta dematerializzata, «Invia adesso». Servizio finto, dati
+ * del servizio della regione, annullamento della ricetta dematerializzata, «Invia adesso». Servizio finto, dati
  * inventati.
  */
 
@@ -94,7 +94,7 @@ const ROWS = [
     annullamentoDematerializzata: {
       nre: '010ZZ4000000097',
       stato: 'failed',
-      errore: 'Il SAR non ha annullato la ricetta dematerializzata (simulato)',
+      errore: 'Il servizio della regione non ha annullato la ricetta dematerializzata (simulato)',
       annullataIl: null,
     },
     pdf: '/api/ricette/r4/ricetta-rossa.pdf',
@@ -158,7 +158,7 @@ describe('ricette rosse in DPCM nella pagina Ricette (D270)', () => {
     discarded!.getByText('Scartata');
     discarded!.getByText(/Errore scartante \(simulato\)/);
     discarded!.getByText('Non annullata');
-    discarded!.getByText(/Il SAR non ha annullato/);
+    discarded!.getByText(/Il servizio della regione non ha annullato/);
     // Il PDF si ristampa da qui.
     expect(
       toSend!.getByRole('link', { name: 'Stampa di nuovo sul modulo (PDF)' }).getAttribute('href'),

@@ -8,7 +8,7 @@ import { base32Decode } from '../src/security/base32';
 import { totp } from '../src/security/totp';
 import { renderTemplatePdf } from '../src/templates/pdf';
 import { pdfText } from './helpers/pdf-text';
-import { createScenario, PASSWORD, type Scenario } from './helpers/scenario';
+import { createScenario, PASSWORD, SCENARIO_REGION, type Scenario } from './helpers/scenario';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
 
 type Who = keyof Scenario['users'];
@@ -114,7 +114,7 @@ describe('preferenze di stampa (tappa 14)', () => {
     ws.archiviata = rows[2]!.id;
     const [other] = await t.db
       .insert(studio)
-      .values({ name: 'Altro studio di prova', kind: 'single', regionName: 'PIEMONTE' })
+      .values({ name: 'Altro studio di prova', kind: 'single', regionName: SCENARIO_REGION })
       .returning();
     const [foreign] = await t.db
       .insert(workstation)

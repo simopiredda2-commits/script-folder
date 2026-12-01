@@ -134,22 +134,26 @@ export function DemoPanel({ ready, seconds }: { ready: Ready; seconds: number })
           L’amministratore dello studio non apre le cartelle.
         </p>
       </section>
-      <section aria-labelledby="dimo-aura">
-        <h3 id="dimo-aura">AURA simulata</h3>
+      <section aria-labelledby="dimo-anagrafe">
+        <h3 id="dimo-anagrafe">{ready.registry.name} simulata</h3>
         <p>All’avvio l’anagrafe regionale simulata ha mandato, da vedere in «Oggi»:</p>
         <ul>
-          {ready.aura.exemption && <li>un’esenzione nuova per {ready.aura.exemption};</li>}
-          {ready.aura.registry && <li>un’ASL diversa per {ready.aura.registry}, da confermare;</li>}
-          {ready.aura.deceased && <li>il decesso di {ready.aura.deceased}, da confermare;</li>}
-          {ready.aura.revoked && <li>la revoca di {ready.aura.revoked};</li>}
-          {ready.aura.doctorChanges.length > 0 && (
+          {ready.registry.exemption && <li>un’esenzione nuova per {ready.registry.exemption};</li>}
+          {ready.registry.demographics && (
+            <li>un’ASL diversa per {ready.registry.demographics}, da confermare;</li>
+          )}
+          {ready.registry.deceased && (
+            <li>il decesso di {ready.registry.deceased}, da confermare;</li>
+          )}
+          {ready.registry.revoked && <li>la revoca di {ready.registry.revoked};</li>}
+          {ready.registry.doctorChanges.length > 0 && (
             <li>
-              la scelta di {ready.aura.doctorChanges.join(' e di ')} per la collega{' '}
-              {ready.aura.colleague}: il cambio di medico, da decidere con «Sposta» o «Non
+              la scelta di {ready.registry.doctorChanges.join(' e di ')} per la collega{' '}
+              {ready.registry.colleague}: il cambio di medico, da decidere con «Sposta» o «Non
               spostare»;
             </li>
           )}
-          <li>un nuovo assistito, {ready.aura.newPatient}, da registrare.</li>
+          <li>un nuovo assistito, {ready.registry.newPatient}, da registrare.</li>
         </ul>
       </section>
       <section aria-labelledby="dimo-aft">
@@ -197,10 +201,11 @@ export function DemoPanel({ ready, seconds }: { ready: Ready; seconds: number })
         <h3 id="dimo-catalogo">Visite ed esami da prescrivere</h3>
         <p>
           Nella cartella, in <strong>Visite ed esami da prescrivere</strong>, si sceglie dal
-          catalogo regionale del Piemonte: la D.D. 590/2026 con le modifiche della D.D. 710/2026.
-          Anche qui si vede prima che una persona abbia controllato la trascrizione; nel programma
-          entra dopo il controllo. Lo stesso vale per le note del nomenclatore (allegati 4 e 4D del
-          DPCM LEA) e per le sedute dei cicli, per esempio cercando «rieducazione».
+          catalogo regionale delle prestazioni della regione dello studio, trascritto dagli atti
+          della regione. Anche qui si vede prima che una persona abbia controllato la trascrizione;
+          nel programma entra dopo il controllo. Lo stesso vale per le note del nomenclatore
+          (allegati 4 e 4D del DPCM LEA) e per le sedute dei cicli, per esempio cercando
+          «rieducazione».
         </p>
       </section>
       <section aria-labelledby="dimo-codice">

@@ -290,9 +290,8 @@ export function PpipReportPage() {
           prima, con data, nome, cognome, indirizzo e codice fiscale dell’assistito (ACN della
           medicina generale 2022-2024, allegato 6, comma 4). Per le prestazioni soggette ad
           autorizzazione vanno con la distinta anche l’autorizzazione e il modulo regionale delle
-          prestazioni multiple autorizzate (comma 5). In Piemonte l’accordo regionale prevede la
-          rendicontazione su supporto digitale (AIR 2024, artt. 30 e 36): come, lo diranno Regione e
-          ASL.
+          prestazioni multiple autorizzate (comma 5). Se l’accordo integrativo della regione prevede
+          la rendicontazione su supporto digitale, come farla lo dicono Regione e ASL.
         </p>
       </form>
 

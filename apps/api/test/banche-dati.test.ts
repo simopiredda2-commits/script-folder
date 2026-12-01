@@ -15,6 +15,7 @@ import {
 } from '../src/db/schema';
 import { studioDate } from '../src/prescriptions/rules-check';
 import {
+  EXAMPLES_DIR,
   EXAMPLE_TRANSCRIPTIONS,
   runSyncOnExample,
   serveExampleSite,
@@ -99,7 +100,17 @@ describe('banche dati pubbliche: dall’output di sync al database', () => {
   });
 
   it('sync, lanciato davvero sul sito d’esempio, registra i file nello stato che si importa', () => {
-    const keys = readSyncState(syncDir).map((e) => `${e.fonte}/${e.chiave}`);
+    // Le fonti nazionali; quelle dei pacchetti regionali si provano nei pacchetti.
+    const national = new Set(
+      (
+        JSON.parse(readFileSync(join(EXAMPLES_DIR, 'fonti-prova.json'), 'utf-8')) as {
+          fonti: { id: string }[];
+        }
+      ).fonti.map((f) => f.id),
+    );
+    const keys = readSyncState(syncDir)
+      .filter((e) => national.has(e.fonte))
+      .map((e) => `${e.fonte}/${e.chiave}`);
     expect(keys.sort()).toEqual([
       'aifa_liste/3258518_Elenco_Registri_PT_attivi.csv',
       'aifa_liste/3815901_Classe-A_per_principio-attivo.csv',
@@ -108,9 +119,6 @@ describe('banche dati pubbliche: dall’output di sync al database', () => {
       'aifa_liste/847339_elenco_medicinali_carenti.csv',
       'aifa_liste/confezioni_fornitura.csv',
       'istat_comuni/Elenco-comuni-italiani.xlsx',
-      'piemonte_catalogo/catalogo_prova_allegato_c.pdf',
-      'piemonte_dpc/farmaci_pht_dpc.pdf',
-      'piemonte_esenzioni_prestazioni/esenzioni_prestazioni_prova.pdf',
     ]);
   });
 
@@ -134,7 +142,10 @@ describe('banche dati pubbliche: dall’output di sync al database', () => {
     expect(h.notes.join('\n')).toMatch(
       /price: 2 celle senza valore secondo la mappatura aifa-classe-h/,
     );
-    expect(r['piemonte_dpc/farmaci_pht_dpc.pdf']!.outcome).toBe('serve_trascrizione');
+    // I PDF delle fonti (quelle d'esempio dei pacchetti regionali ne hanno) chiedono una trascrizione.
+    const pdfs = Object.entries(r).filter(([f]) => f.endsWith('.pdf'));
+    expect(pdfs.length).toBeGreaterThan(0);
+    for (const [f, line] of pdfs) expect(line.outcome, f).toBe('serve_trascrizione');
     // Lista di trasparenza (D202): l'AIC senza gli zeri davanti, rimessi dalla mappatura.
     const tr = r['aifa_liste/825643_Lista_farmaci_equivalenti.csv']!;
     expect(tr).toMatchObject({ outcome: 'importato', rows: 8 });
@@ -178,34 +189,11 @@ describe('banche dati pubbliche: dall’output di sync al database', () => {
     expect(r['aifa_liste/3815901_Classe-A_per_principio-attivo.csv']!.outcome).toBe(
       'gia_importato',
     );
-    expect(r['piemonte_dpc/farmaci_pht_dpc.json']).toMatchObject({ outcome: 'importato', rows: 1 });
-    // Un PDF trascritto non chiede più la trascrizione.
-    expect(r['piemonte_dpc/farmaci_pht_dpc.pdf']).toBeUndefined();
+    // Un PDF trascritto non chiede più la trascrizione: i dettagli nei pacchetti regionali.
+    expect(Object.values(r).filter((l) => l.outcome === 'serve_trascrizione')).toEqual([]);
     expect(r['esenzioni/catalogo-esenzioni.json']!.notes.join()).toMatch(
       /origine non verificabile/,
     );
-    // D152: a ogni catalogo nuovo il rapporto ripete la prova della regola delle visite.
-    expect(r['piemonte_catalogo/catalogo_prova_allegato_c.json']!.notes).toContain(
-      'visite secondo la regola di D152: 1 su 2 voci',
-    );
-    const [dpc] = await t.db
-      .select()
-      .from(referenceDataset)
-      .where(eq(referenceDataset.kind, 'farmaci_dpc'));
-    expect(dpc).toMatchObject({
-      origin: 'trascrizione',
-      validFrom: '2026-07-09',
-      validFromBasis: 'atto',
-      checkedBy: 'Seconda persona di prova',
-      source: 'piemonte_dpc',
-    });
-    expect(dpc!.originSha256).toMatch(/^[0-9a-f]{64}$/);
-    // L'AIR d'esempio vale solo in Piemonte, come la trascrizione vera (D232, D239).
-    const air = await t.db
-      .select({ region: referenceDataset.scopeRegion, asl: referenceDataset.scopeAsl })
-      .from(referenceDataset)
-      .where(eq(referenceDataset.series, 'piemonte-prestazioni-aggiuntive'));
-    expect(air).toEqual([{ region: 'Piemonte', asl: null }]);
   });
 
   it('diagnosi ICD-9-CM (D186): il catalogo e poi le aggiunte COVID-19 del DM 28/10/2020', async () => {
@@ -461,10 +449,6 @@ describe('banche dati pubbliche: dall’output di sync al database', () => {
       staleAfterDays: null,
       stale: null,
     });
-    expect(versions.find((v) => v.series === 'catalogo-piemonte')).toMatchObject({
-      validFrom: '2026-10-30',
-      act: 'Catalogo di prova delle prestazioni',
-    });
     const thirty = {
       ...repo,
       mappings: repo.mappings.map((m) =>
@@ -617,9 +601,9 @@ describe('banche dati pubbliche: dall’output di sync al database', () => {
       write(
         'origine',
         'principio_attivo\nx\n',
-        sheet({ fonte: 'piemonte_dpc', chiave: 'altro.pdf', sha256_origine: 'a'.repeat(64) }),
+        sheet({ fonte: 'aifa_liste', chiave: 'altro.pdf', sha256_origine: 'a'.repeat(64) }),
       );
-      write('mezza', 'principio_attivo\nx\n', sheet({ fonte: 'piemonte_dpc' }));
+      write('mezza', 'principio_attivo\nx\n', sheet({ fonte: 'aifa_liste' }));
       const r = byFile(await imp({ transcriptionsDir: dir }));
       expect(r['senza-controllo.json']!.outcome).toBe('trascrizione_non_valida');
       expect(r['colonne.json']).toMatchObject({ outcome: 'colonne_mancanti' });
@@ -657,19 +641,6 @@ describe('banche dati pubbliche: dall’output di sync al database', () => {
     const line = r['istat_comuni/Elenco-comuni-italiani.xlsx']!;
     expect(line.outcome).toBe('importato');
     expect(line.warnings?.join()).toMatch(/lettera riservata ai luoghi di nascita inventati/);
-  });
-
-  it('PDF cambiato dopo la trascrizione: la trascrizione è superata e non entra', async () => {
-    const copy = join(work, 'pdf-nuovo');
-    cpSync(syncDir, copy, { recursive: true });
-    site.override(
-      'piemonte/media/57684/download.pdf',
-      strToU8('%PDF-1.4\nversione nuova di prova\n%%EOF\n'),
-    );
-    const run = await runSyncOnExample(site, copy, ['--solo', 'piemonte_dpc', '--forza']);
-    expect(run.code, run.output).toBe(0);
-    const r = byFile(await imp({ syncDir: copy }));
-    expect(r['piemonte_dpc/farmaci_pht_dpc.json']!.outcome).toBe('trascrizione_superata');
   });
 
   // Ultima del gruppo: aggiunge righe alle versioni importate (si possono aggiungere, non cambiare).

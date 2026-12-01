@@ -62,15 +62,20 @@ interface Today {
 }
 
 export function TodayPage() {
+  const { isDoctor } = useSession();
   const { data, error, loading } = useApi<Today>('/api/oggi');
-  if (loading && !data) return <Loading what="dati di oggi" />;
+  // Gli avvisi dei servizi stanno sopra la griglia: la pagina si mostra quando sono arrivati anche
+  // loro. Se arrivassero dopo, il riquadro sposterebbe «Da fare» sotto il clic (D304).
+  const credentials = useApi<CredentialsStatus>(isDoctor ? '/api/profilo/credenziali' : null);
+  if ((loading && !data) || (credentials.loading && !credentials.data))
+    return <Loading what="dati di oggi" />;
   if (!data) return <ErrorMessage error={error} />;
   const { code } = data;
   return (
     <>
       <PageHeader title="Oggi" />
       <p className="sottotitolo">{longDate(data.data)}</p>
-      <CredentialAlerts />
+      <CredentialAlerts status={credentials.data} />
       <div className="griglia-oggi">
         <section aria-labelledby="titolo-agenda" className="riquadro">
           <h2 id="titolo-agenda">
@@ -245,12 +250,13 @@ export function TodayPage() {
   );
 }
 
-/** Credenziali mancanti, password in scadenza, codice di sessione da attivare (D100–D102). */
-function CredentialAlerts() {
-  const { isDoctor } = useSession();
-  const st = useApi<CredentialsStatus>(isDoctor ? '/api/profilo/credenziali' : null);
+/**
+ * Credenziali mancanti, password in scadenza, codice di sessione da attivare (D100–D102). Lo stato
+ * lo carica la pagina, che si mostra quando c'è (D304).
+ */
+function CredentialAlerts({ status }: { status: CredentialsStatus | null }) {
   // Una risposta inattesa non deve far cadere la pagina Oggi: niente avvisi.
-  const servizi = st.data?.servizi;
+  const servizi = status?.servizi;
   const alerts = Array.isArray(servizi) ? credentialAlerts(servizi) : [];
   if (alerts.length === 0) return null;
   return (

@@ -51,6 +51,7 @@ import {
   credentialServiceOf,
   login,
   PASSWORD,
+  SCENARIO_REGION,
   type Scenario,
 } from './helpers/scenario';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
@@ -589,7 +590,7 @@ describe('attese sui blocchi (seconda revisione, problema nuovo 2)', () => {
     const other = await createFirstStudio(t.db, {
       nome: 'Altro studio delle attese',
       tipo: 'singolo',
-      regione: 'piemonte',
+      regione: SCENARIO_REGION,
       amministratore: `adm.attese.${sfx}`,
       nomeAmministratore: 'Amministratore delle attese',
     });
@@ -762,7 +763,7 @@ describe('attese sui blocchi (seconda revisione, problema nuovo 2)', () => {
     const other = await createFirstStudio(t.db, {
       nome: 'Studio dell’attesa sul registro',
       tipo: 'singolo',
-      regione: 'piemonte',
+      regione: SCENARIO_REGION,
       amministratore: `adm.registro.${sfx}`,
       nomeAmministratore: 'Amministratore del registro',
     });

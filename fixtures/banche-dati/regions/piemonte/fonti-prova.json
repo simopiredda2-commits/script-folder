@@ -1,0 +1,31 @@
+{
+  "versione": 1,
+  "legenda": "Le fonti del pacchetto del Piemonte in sync/regions/piemonte/fonti.json, con gli stessi id, puntate al sito d'esempio (sito/regions/piemonte/). __BASE__ diventa l'indirizzo del server di prova.",
+  "fonti": [
+    {
+      "id": "piemonte_dpc",
+      "ente": "Regione Piemonte (prova)",
+      "titolo": "Farmaci PHT in DPC di prova",
+      "tipo": "pagina",
+      "url": "__BASE__/regions/piemonte/dpc",
+      "filtro": "/media/\\d+/download",
+      "chiave": "farmaci_pht_dpc.pdf"
+    },
+    {
+      "id": "piemonte_catalogo",
+      "ente": "Regione Piemonte (prova)",
+      "titolo": "Catalogo delle prestazioni di prova",
+      "tipo": "pagina",
+      "url": "__BASE__/regions/piemonte/catalogo",
+      "filtro": "\\.pdf(?:$|[/?#])",
+      "max_file": 10
+    },
+    {
+      "id": "piemonte_esenzioni_prestazioni",
+      "ente": "Regione Piemonte (prova)",
+      "titolo": "Esenzioni e prestazioni associate di prova",
+      "tipo": "file",
+      "url": "__BASE__/regions/piemonte/esenzioni_prestazioni_prova.pdf"
+    }
+  ]
+}

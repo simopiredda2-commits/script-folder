@@ -138,8 +138,9 @@ export function DoctorContactsPage() {
           In uso: <span className="codice">{current.data.codiceFiscale ?? '—'}</span>
         </p>
         <p className="aiuto">
-          Va sul promemoria e ti identifica presso il SAR e il Sistema TS. Lo corregge
-          l’amministratore dello studio; una sua correzione vale solo quando la confermi tu.
+          Va sul promemoria e ti identifica presso il servizio della regione e il Sistema TS. Lo
+          corregge l’amministratore dello studio; una sua correzione vale solo quando la confermi
+          tu.
         </p>
         {correction && (
           <Notice kind="avviso">

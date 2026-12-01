@@ -2,7 +2,7 @@
  * Colleghi nella dimostrazione (D227).
  *
  * - **Una collega titolare nello stesso studio**, che così è una medicina di gruppo. Un paziente
- *   della Dott.ssa Marchi la sceglie in AURA (aura.ts): il cambio di medico dentro lo studio (D200)
+ *   della Dott.ssa Marchi la sceglie nell'anagrafe regionale (anagrafe.ts): il cambio di medico dentro lo studio (D200)
  *   si decide in «Oggi».
  * - **Un altro studio, nella stessa AFT** della Dott.ssa Marchi, con il suo medico e un paziente che
  *   ha dato il consenso alla condivisione. La Dott.ssa Marchi consulta la sua scheda in Strumenti ›
@@ -19,6 +19,7 @@ import { createAftService } from '../../../api/src/aft/service';
 import type { Actor } from '../../../api/src/auth/service';
 import { insertEntry } from '../../../api/src/clinical/entries';
 import type { Database } from '../../../api/src/db/client';
+import { DEMO_REGION } from '../../../api/src/db/demo-seed';
 import {
   aftMember,
   appUser,
@@ -76,13 +77,13 @@ function actorOf(u: typeof appUser.$inferSelect): Actor {
 }
 
 export interface Colleagues {
-  /** Codice fiscale della collega: AURA lo usa per la scelta del paziente che cambia medico. */
+  /** Codice fiscale della collega: l'anagrafe lo usa per la scelta del paziente che cambia medico. */
   colleagueFiscalCode: string;
   colleagueName: string;
   aft: AftHints;
 }
 
-/** Dopo i dati dimostrativi e prima di AURA: colleghi, altro studio, paziente con il consenso, AFT. */
+/** Dopo i dati dimostrativi e prima dell'anagrafe: colleghi, altro studio, paziente con il consenso, AFT. */
 export async function prepareColleagues(db: Database, password: string): Promise<Colleagues> {
   const [owner] = await db.select().from(appUser).where(eq(appUser.username, 'medico'));
   const demoStudio = owner!.studioId;
@@ -134,7 +135,7 @@ export async function prepareColleagues(db: Database, password: string): Promise
     .values({
       name: OTHER_STUDIO,
       kind: 'single',
-      regionName: 'PIEMONTE',
+      regionName: DEMO_REGION,
       address: 'Via dell’Esempio 2',
       postalCode: '00000',
       municipality: 'Comune di prova',

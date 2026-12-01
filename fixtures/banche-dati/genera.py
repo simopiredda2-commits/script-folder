@@ -13,20 +13,24 @@ Che cosa è vero e che cosa è inventato (docs/provenienze.md):
   trasparenza del 16 novembre 2026, farmaci carenti aggiornati al 17/11/2026) e il 20/11/2026 (due
   confezioni dell'anagrafica e l'elenco dei registri e piani terapeutici attivi del 19/11/2026). Fonte: AIFA, dati aperti con licenza CC BY 4.0
   (https://www.aifa.gov.it/open-data). Le pagine HTML sono nostre.
-- Regione Piemonte, DPC: la riga di DULAGLUTIDE è quella dell'elenco «Farmaci PHT - oggetto di
-  DPC» aggiornato al 9/7/2026; il PDF del sito d'esempio è un estratto di prova scritto qui.
-- ISTAT: le intestazioni e le due righe di Agliè e Airasca, lette il 18/11/2026 dal file ISTAT
-  aggiornato al 21/02/2026.
-- Tutto il resto (catalogo delle prestazioni, esenzioni) è inventato.
+- ISTAT: le intestazioni e le prime due righe del file dei comuni, lette il 18/11/2026 dal file
+  ISTAT aggiornato al 21/02/2026 (istat-comuni-esempio.json).
+- Tutto il resto delle esenzioni è inventato.
+
+I dati d'esempio di una regione stanno nel suo pacchetto, in regions/<chiave>/ con il loro genera.py
+(sito d'esempio in sito/regions/<chiave>/): questo script li genera dopo quelli nazionali (D303).
 """
 
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 from openpyxl import Workbook
 
 QUI = Path(__file__).resolve().parent
+RADICE = QUI.parent.parent
 SITO = QUI / "sito"
 TRASCRIZIONI = QUI / "trascrizioni"
 
@@ -64,52 +68,17 @@ def pdf_di_prova(titolo: str, *righe: str) -> bytes:
 
 # --------------------------------------------------------------------------- ISTAT
 
-INTESTAZIONE_ISTAT = [
-    "Codice Regione",
-    "Codice dell'Unità territoriale sovracomunale  (valida a fini statistici)",
-    "Codice Provincia (Storico)(1)",
-    "Progressivo del Comune (2)",
-    "Codice Comune formato alfanumerico",
-    "Denominazione (Italiana e straniera)",
-    "Denominazione in italiano",
-    "Denominazione altra lingua",
-    "Codice Ripartizione Geografica",
-    "Ripartizione geografica",
-    "Denominazione Regione",
-    "Denominazione dell'Unità territoriale sovracomunale  (valida a fini statistici)",
-    "Tipologia di Unità territoriale sovracomunale",
-    "Flag Comune capoluogo di Provincia/Città metropolitana/libero consorzio",
-    "Sigla automobilistica",
-    "Codice Comune formato numerico",
-    "Codice Comune numerico con 107 Province (dal 2017 al 2025)",
-    "Codice Comune numerico con 110 Province (dal 2010 al 2016)",
-    "Codice Comune numerico con 107 Province (dal 2006 al 2009)",
-    "Codice Comune numerico con 103 Province (dal 1995 al 2005)",
-    "Codice Catastale del Comune",
-    "Codice NUTS1 2021",
-    "Codice NUTS2 2021 (3)",
-    "Codice NUTS3 2021",
-    "Codice NUTS1 2024",
-    "Codice NUTS2 2024 (3)",
-    "Codice NUTS3 2024",
-]
-
-
-def riga_istat(progressivo: str, nome: str, numerico: int, catastale: str) -> list:
-    return [
-        "01", "201", "001", progressivo, f"001{progressivo}", nome, nome, None, 1, "Nord-ovest",
-        "Piemonte", "Torino", 3, 0, "TO", numerico, numerico, numerico, numerico, numerico,
-        catastale, "ITC", "ITC1", "ITC11", "ITC", "ITC1", "ITC11",
-    ]
+# Le righe vere del file ISTAT: la regione dei comuni è un dato del file nazionale.
+ISTAT = json.loads((QUI / "istat-comuni-esempio.json").read_text("utf-8"))
 
 
 def genera_istat() -> None:
     wb = Workbook()
     ws = wb.active
-    ws.title = "CODICI al 21_02_2026"
-    ws.append(INTESTAZIONE_ISTAT)
-    ws.append(riga_istat("001", "Agliè", 1001, "A074"))
-    ws.append(riga_istat("002", "Airasca", 1002, "A109"))
+    ws.title = ISTAT["foglio"]
+    ws.append(ISTAT["intestazione"])
+    for riga in ISTAT["righe"]:
+        ws.append(riga)
     percorso = SITO / "istat" / "Elenco-comuni-italiani.xlsx"
     percorso.parent.mkdir(parents=True, exist_ok=True)
     wb.save(percorso)
@@ -226,66 +195,37 @@ def genera_aifa() -> None:
     scrivi(documenti / "3258518" / "Elenco_Registri_PT_attivi_19.11.2026.csv", ("\r\n".join(REGISTRI) + "\r\n").encode("utf-8"))
 
 
-# --------------------------------------------------------------------------- Regione Piemonte (PDF di prova)
+# --------------------------------------------------------------------------- pagine con un link
 
 def pagina_con_link(titolo: str, href: str) -> bytes:
     return (f'<!doctype html><html lang="it"><head><meta charset="utf-8"><title>{titolo}</title></head>'
             f'<body><h1>{titolo}</h1><p><a href="{href}">Scarica il documento di prova</a></p></body></html>\n').encode("utf-8")
 
 
-def genera_piemonte() -> dict[str, str]:
-    pdf = {
-        "farmaci_pht_dpc.pdf": pdf_di_prova(
-            "Farmaci PHT - oggetto di DPC (estratto di prova)",
-            "Regione Piemonte, ultimo aggiornamento 9 luglio 2026",
-            "PRINCIPIO ATTIVO | ATC | NOTA AIFA | PRESCRIZIONE CON PT/SCHEDA",
-            "DULAGLUTIDE (14) | A10BJ05 | 100 | PT elettronico - Sistema TS",
-        ),
-        "catalogo_prova_allegato_c.pdf": pdf_di_prova("Catalogo di prova delle prestazioni"),
-        "esenzioni_prestazioni_prova.pdf": pdf_di_prova("Esenzioni e prestazioni di prova"),
-    }
-    scrivi(SITO / "piemonte" / "dpc.html", pagina_con_link("DPC di prova", "/piemonte/media/57684/download"))
-    scrivi(SITO / "piemonte" / "media" / "57684" / "download.pdf", pdf["farmaci_pht_dpc.pdf"])
-    scrivi(SITO / "piemonte" / "catalogo.html", pagina_con_link("Catalogo di prova", "/piemonte/attach/catalogo_prova_allegato_c.pdf"))
-    scrivi(SITO / "piemonte" / "attach" / "catalogo_prova_allegato_c.pdf", pdf["catalogo_prova_allegato_c.pdf"])
-    scrivi(SITO / "piemonte" / "esenzioni_prestazioni_prova.pdf", pdf["esenzioni_prestazioni_prova.pdf"])
-    return {k: hashlib.sha256(v).hexdigest() for k, v in pdf.items()}
-
-
 # --------------------------------------------------------------------------- trascrizioni
 
-def trascrizione(nome: str, righe: list[str], scheda: dict) -> None:
-    scrivi(TRASCRIZIONI / f"{nome}.csv", ("\n".join(righe) + "\n").encode("utf-8"))
+def trascrizione(nome: str, righe: list[str], scheda: dict, cartella: Path = TRASCRIZIONI) -> None:
+    scrivi(cartella / f"{nome}.csv", ("\n".join(righe) + "\n").encode("utf-8"))
     base = {"trascritto_da": "Persona di prova", "trascritto_il": "2026-11-18",
             "controllato_da": "Seconda persona di prova"}
-    (TRASCRIZIONI / f"{nome}.json").write_text(
+    (cartella / f"{nome}.json").write_text(
         json.dumps({**scheda, **base}, ensure_ascii=False, indent=2) + "\n", "utf-8")
 
 
-def genera_trascrizioni(impronte: dict[str, str]) -> None:
-    trascrizione("piemonte_dpc/farmaci_pht_dpc", [
-        "principio_attivo;atc;nota_aifa;piano_terapeutico",
-        "DULAGLUTIDE;A10BJ05;100;sì",
-    ], {"tipo": "farmaci_dpc", "fonte": "piemonte_dpc", "chiave": "farmaci_pht_dpc.pdf",
-        "sha256_origine": impronte["farmaci_pht_dpc.pdf"],
-        "atto": "Farmaci PHT - oggetto di DPC, aggiornamento del 9/7/2026, estratto di prova",
-        "in_vigore_dal": "2026-07-09",
-        "nota": ("Riga dell'elenco della Regione Piemonte letto il 18/11/2026 (PDF di 13 pagine, SHA-256 "
-                 "8c7d006876a2b953cf09dd4738a1f7198cdc87d7b392eb55a05512c60d9e1fed): «DULAGLUTIDE (14)», "
-                 "A10BJ05, nota 100, «PT elettronico - Sistema TS», qui «sì». La nota (14) dell'elenco "
-                 "riguarda le associazioni con gli SGLT2i.")})
-    trascrizione("piemonte_catalogo/catalogo-precedente", [
-        "codice_regionale;codice_nomenclatore;descrizione;branca;tariffa;note;ciclo;sedute",
-        "89.7;89.7;Visita di prova (catalogo precedente);Branca di prova;;;;",
-    ], {"tipo": "prestazioni", "serie": "catalogo-piemonte", "fonte": None, "chiave": None,
-        "sha256_origine": None, "atto": "Catalogo di prova precedente", "in_vigore_dal": "2024-12-30"})
-    trascrizione("piemonte_catalogo/catalogo_prova_allegato_c", [
-        "codice_regionale;codice_nomenclatore;descrizione;branca;tariffa;note;ciclo;sedute",
-        "89.7;89.7;Visita di prova;Branca di prova;20,66;;;",
-        "PROVA.02;;Esame di prova;Laboratorio di prova;;Nota di prova;;",
-    ], {"tipo": "prestazioni", "serie": "catalogo-piemonte", "fonte": "piemonte_catalogo",
-        "chiave": "catalogo_prova_allegato_c.pdf", "sha256_origine": impronte["catalogo_prova_allegato_c.pdf"],
-        "atto": "Catalogo di prova delle prestazioni", "in_vigore_dal": "2026-10-30"})
+def trascrizione_ppip(nome: str, serie: str, vere: Path, cartella: Path = TRASCRIZIONI) -> None:
+    """Prestazioni aggiuntive (D212): le righe vere di una trascrizione del repository, copiate senza
+    cambiarle; nell'esempio la scheda dice persone di prova come le altre. Anche l'ambito: senza, un
+    accordo regionale varrebbe in tutta Italia (D232, D239)."""
+    scheda = json.loads((vere / f"{nome}.json").read_text("utf-8"))
+    righe = (vere / f"{nome}.csv").read_text("utf-8").splitlines()
+    ambito = {"ambito": scheda["ambito"]} if "ambito" in scheda else {}
+    trascrizione(f"ppip/{nome}", righe, {
+        "tipo": "prestazioni_aggiuntive", "serie": serie, "fonte": None, "chiave": None,
+        "sha256_origine": None, "atto": scheda["atto"], "in_vigore_dal": scheda["in_vigore_dal"],
+        **ambito}, cartella)
+
+
+def genera_trascrizioni() -> None:
     trascrizione("esenzioni/catalogo-esenzioni", [
         "codice;descrizione",
         "DEMO;Esenzione dimostrativa",
@@ -293,29 +233,30 @@ def genera_trascrizioni(impronte: dict[str, str]) -> None:
         "T02;Altra esenzione di prova",
     ], {"tipo": "esenzioni", "fonte": None, "chiave": None, "sha256_origine": None,
         "atto": "Elenco di prova delle esenzioni", "in_vigore_dal": "2026-01-01"})
-    # Prestazioni aggiuntive (D212): le righe vere delle trascrizioni dell'ACN e dell'AIR, copiate
-    # senza cambiarle; nell'esempio la scheda dice persone di prova come le altre.
-    vere = QUI.parent.parent / "packages" / "reference" / "data" / "trascrizioni" / "ppip"
-    for nome, serie in (("acn-2022-2024-allegato-6", "acn-prestazioni-aggiuntive"),
-                        ("air-piemonte-2024", "piemonte-prestazioni-aggiuntive")):
-        scheda = json.loads((vere / f"{nome}.json").read_text("utf-8"))
-        righe = (vere / f"{nome}.csv").read_text("utf-8").splitlines()
-        # Anche l'ambito: senza, l'AIR del Piemonte varrebbe in tutta Italia (D232, D239).
-        ambito = {"ambito": scheda["ambito"]} if "ambito" in scheda else {}
-        trascrizione(f"ppip/{nome}", righe, {
-            "tipo": "prestazioni_aggiuntive", "serie": serie, "fonte": None, "chiave": None,
-            "sha256_origine": None, "atto": scheda["atto"], "in_vigore_dal": scheda["in_vigore_dal"],
-            **ambito})
-    trascrizione("piemonte_esenzioni_prestazioni/esenzioni_prestazioni_prova", [
-        "esenzione;prestazione",
-        "T01;89.7",
-    ], {"tipo": "esenzioni_prestazioni", "fonte": "piemonte_esenzioni_prestazioni",
-        "chiave": "esenzioni_prestazioni_prova.pdf", "sha256_origine": impronte["esenzioni_prestazioni_prova.pdf"],
-        "atto": "Esenzioni e prestazioni di prova", "in_vigore_dal": "2026-01-01"})
+    trascrizione_ppip("acn-2022-2024-allegato-6", "acn-prestazioni-aggiuntive",
+                      RADICE / "packages" / "reference" / "data" / "trascrizioni" / "ppip")
+
+
+# --------------------------------------------------------------------------- pacchetti regionali
+
+def genera_regioni() -> list[Path]:
+    """I dati d'esempio dei pacchetti regionali: regions/<chiave>/genera.py, con gli strumenti di qui."""
+    strumenti = SimpleNamespace(
+        RADICE=RADICE, SITO=SITO, scrivi=scrivi, pdf_di_prova=pdf_di_prova,
+        pagina_con_link=pagina_con_link, trascrizione=trascrizione, trascrizione_ppip=trascrizione_ppip)
+    fatti = []
+    for script in sorted(QUI.glob("regions/*/genera.py")):
+        spec = importlib.util.spec_from_file_location(f"esempio_{script.parent.name}", script)
+        modulo = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(modulo)
+        modulo.genera(strumenti)
+        fatti.append(script.parent)
+    return fatti
 
 
 if __name__ == "__main__":
     genera_istat()
     genera_aifa()
-    genera_trascrizioni(genera_piemonte())
-    print(f"File d'esempio scritti in {SITO} e {TRASCRIZIONI}")
+    genera_trascrizioni()
+    regioni = genera_regioni()
+    print(f"File d'esempio scritti in {SITO} e {TRASCRIZIONI}, e per {len(regioni)} pacchetti regionali")

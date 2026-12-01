@@ -13,7 +13,7 @@ import { DEMO_USERS, seedDemo } from '../../../api/src/db/demo-seed';
 import * as schema from '../../../api/src/db/schema';
 import { base32Decode } from '../../../api/src/security/base32';
 import { totp, TOTP_STEP_SECONDS } from '../../../api/src/security/totp';
-import { createAuraDemo } from '../regions/piemonte/aura';
+import { createRegistryDemo } from './anagrafe';
 import { COLLEAGUE_USERS, prepareColleagues } from './colleghi';
 import { singleSession, type SingleSession } from './database';
 import { prepareInterruptedSends } from './invii';
@@ -21,7 +21,7 @@ import { prepareSentPrescriptions } from './ricette-inviate';
 import { getRequestHandler, IncomingMessage, ServerResponse } from './shims/http';
 import type {
   AftHints,
-  AuraHints,
+  RegistryHints,
   DemoUser,
   InterruptedHints,
   WireRequest,
@@ -82,7 +82,7 @@ export async function start(
   progress: (message: string) => void,
 ): Promise<{
   users: DemoUser[];
-  aura: AuraHints;
+  registry: RegistryHints;
   aft: AftHints;
   interrupted: InterruptedHints;
 }> {
@@ -114,32 +114,32 @@ export async function start(
   progress('Creo lo studio dimostrativo e i pazienti inventati…');
   const encryptionKey = randomBytes(32);
   await seedDemo(db, { encryptionKey, passwordFor: () => DEMO_PASSWORD });
-  // Una collega nello studio e un altro studio dell'AFT (D227), prima di AURA: la collega serve
-  // al cambio di medico che AURA manda.
+  // Una collega nello studio e un altro studio dell'AFT (D227), prima dell'anagrafe regionale: la
+  // collega serve al cambio di medico che l'anagrafe manda.
   progress('Preparo la collega dello studio e l’AFT…');
   const colleagues = await prepareColleagues(db, DEMO_PASSWORD);
-  // Una ricetta e un certificato rimasti «in invio» (D233), prima di AURA: il loro paziente non
-  // riceve il cambio di medico.
+  // Una ricetta e un certificato rimasti «in invio» (D233), prima dell'anagrafe: il loro paziente
+  // non riceve il cambio di medico.
   progress('Preparo gli invii rimasti senza risposta…');
   const interrupted = await prepareInterruptedSends(db);
   // Ricette già inviate e archiviate (D256): i farmaci prescritti con l'ultima ricetta.
   progress('Preparo le ricette già inviate…');
   await prepareSentPrescriptions(db);
 
-  // AURA simulata con i pazienti dimostrativi (D223): collegati e con le loro variazioni prima che
-  // il servizio la ascolti; il nuovo assistito arriva dopo, come una notifica.
-  progress('Collego i pazienti con AURA simulata…');
-  const auraDemo = createAuraDemo();
-  const before = await auraDemo.beforeStart(db, colleagues);
+  // L'anagrafe regionale simulata con i pazienti dimostrativi (D223, D302): collegati e con le loro
+  // variazioni prima che il servizio la ascolti; il nuovo assistito arriva dopo, come una notifica.
+  const registryDemo = createRegistryDemo();
+  progress(`Collego i pazienti con ${registryDemo.names.the} simulata…`);
+  const before = await registryDemo.beforeStart(db, colleagues);
   progress('Avvio il servizio…');
   const app = buildApp({
     db,
     config: { encryptionKey, sessionMaxHours: 12, cookieSecure: false, environment: 'prova' },
-    registry: auraDemo.registry,
+    registry: registryDemo.registry,
   });
   await app.ready();
-  const after = await auraDemo.afterStart(db, () => session!.idle());
-  const aura: AuraHints = { ...before, ...after };
+  const after = await registryDemo.afterStart(db, () => session!.idle());
+  const registry: RegistryHints = { name: registryDemo.names.name, ...before, ...after };
   const users: DemoUser[] = [
     ...DEMO_USERS.map((u) => ({
       username: u.username,
@@ -153,7 +153,7 @@ export async function start(
       note: u.note,
     })),
   ];
-  return { users, aura, aft: colleagues.aft, interrupted };
+  return { users, registry, aft: colleagues.aft, interrupted };
 }
 
 function remember(setCookie: string) {

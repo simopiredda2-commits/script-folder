@@ -10,7 +10,7 @@ import {
   parseChanges,
   readTable,
   TRANSCRIPTION_DIRS,
-} from '../src';
+} from '../../../src';
 
 /**
  * Il catalogo regionale che il programma porta con sé (D159): l'allegato A della D.D. 590/2026,

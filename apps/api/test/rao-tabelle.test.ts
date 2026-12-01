@@ -1,4 +1,3 @@
-import { parseCsv } from '@mmg/reference';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -12,10 +11,10 @@ import {
 } from '../src/rao/tables';
 
 /**
- * Le tabelle RAO (D285): il manuale di AGENAS (77 tabelle) e le determine della Regione Piemonte
- * per la cardiologia (D.D. 973/2019) e la gastroenterologia (D.D. 259/2019). La prova controlla la
- * forma, alcuni valori letti sulle pagine e il legame con il catalogo; il controllo voce per voce
- * resta da fare (controllato_da vuoto).
+ * Le tabelle RAO (D285): il manuale di AGENAS (77 tabelle) e la tabella di una regione al posto di
+ * quella nazionale, con una fonte regionale inventata. La prova controlla la forma e alcuni valori
+ * letti sulle pagine; il controllo voce per voce resta da fare (controllato_da vuoto). Le tabelle
+ * delle regioni e il legame con il loro catalogo si provano nei loro pacchetti.
  */
 describe('tabelle RAO (D285)', () => {
   const sources = raoSources();
@@ -25,7 +24,18 @@ describe('tabelle RAO (D285)', () => {
     table(fonte, id)
       .righe.filter((r) => r.classe === classe && r.pediatria === pediatria)
       .flatMap((r) => r.indicazioni.map((v) => v.testo));
-  const all = { region: 'PIEMONTE', includeUnchecked: true };
+  const all = { region: null, includeUnchecked: true };
+  /** Una fonte regionale inventata, con la tabella della prima visita cardiologica di AGENAS. */
+  const INVENTED_REGION = 'ISOLA DI PROVA';
+  const invented: RaoSource = {
+    ...of('agenas-2020'),
+    fonte: 'regione-di-prova-2026',
+    ambito: 'regionale',
+    regione: INVENTED_REGION,
+    atto: 'Atto di prova',
+    tabelle: [{ ...table('agenas-2020', '028'), id: 'prova-1' }],
+  };
+  const withInvented = [...sources, invented];
 
   it('il manuale di AGENAS: 77 tabelle, come dice l’introduzione', () => {
     const agenas = of('agenas-2020');
@@ -82,44 +92,21 @@ describe('tabelle RAO (D285)', () => {
     expect(table('agenas-2020', '019').nota_legame).toMatch(/45\.16\.2.*020/);
   });
 
-  it('le determine del Piemonte: le righe delle note e la classe P a 180 giorni', () => {
-    const visita = table('piemonte-dd973-2019', 'dd973-1');
-    expect(visita.righe.slice(0, 3).map((r) => [r.classe, r.attesa, r.da_nota ?? false])).toEqual([
-      ['emergenza', 'PS', true],
-      ['U', '48 ore', true],
-      ['U', '72 ore', false],
-    ]);
-    expect(texts('piemonte-dd973-2019', 'dd973-1', 'U')).toEqual([
-      'Angina di recente insorgenza (<1mese)',
-      'Dispnea con presenza di segni di congestione',
-      'Scarica isolata di defibrillatore automatico impiantato',
-    ]);
-    expect(visita.righe.find((r) => r.classe === 'P' && !r.pediatria)!.attesa).toBe('180 gg');
-    expect(visita.righe.find((r) => r.classe === 'P' && r.pediatria)!.attesa).toBe('120 gg');
-    expect(texts('piemonte-dd973-2019', 'dd973-2', 'B')[0]).toBe(
-      'Recente insorgenza, di: Scadimento funzionale; Dispnea; Sincope; Fibrillazione atriale; Aritmie maggiori (es: tachicardia ventricolare non sostenuta)',
-    );
-    expect(texts('piemonte-dd259-2019', 'dd259-2', 'B')[2]).toBe(
-      'Sintomi d’allarme: vomito ricorrente (presenti da almeno 5-7 giorni) con esclusione di cause di natura infettiva, metabolica, neurologica e psicogena; disfagia/odinofagia (presenti da almeno 5-7 giorni); calo ponderale significativo con sintomi digestivi (> 10% in 3 mesi)',
-    );
-    expect(table('piemonte-dd259-2019', 'dd259-3').class_rao).toBeNull();
-  });
-
   it('la tabella della regione vale al posto di quella nazionale, solo nella sua regione', () => {
     const ids = (entry: { nationalCode: string; description: string }, region: string | null) =>
-      raoTablesFor(sources, entry, { region, includeUnchecked: true }).map(
+      raoTablesFor(withInvented, entry, { region, includeUnchecked: true }).map(
         (m) => `${m.source.fonte}/${m.table.id}`,
       );
     const cardio = { nationalCode: '89.7A.3', description: 'PRIMA VISITA CARDIOLOGICA CON ECG' };
-    expect(ids(cardio, 'PIEMONTE')).toEqual(['piemonte-dd973-2019/dd973-1']);
-    expect(ids(cardio, 'LOMBARDIA')).toEqual(['agenas-2020/028']);
+    expect(ids(cardio, INVENTED_REGION)).toEqual(['regione-di-prova-2026/prova-1']);
+    expect(ids(cardio, 'ALTRA REGIONE DI PROVA')).toEqual(['agenas-2020/028']);
     expect(ids(cardio, null)).toEqual(['agenas-2020/028']);
     // Lo stesso codice per un'altra disciplina: nessuna tabella.
     const cardiochirurgica = {
       nationalCode: '89.7A.3',
       description: 'PRIMA VISITA CARDIOCHIRURGICA CON ECG',
     };
-    expect(ids(cardiochirurgica, 'PIEMONTE')).toEqual([]);
+    expect(ids(cardiochirurgica, INVENTED_REGION)).toEqual([]);
     expect(ids({ nationalCode: '89.7', description: 'PRIMA VISITA GERIATRICA' }, null)).toEqual([
       'agenas-2020/035',
     ]);
@@ -137,39 +124,9 @@ describe('tabelle RAO (D285)', () => {
       ),
     ).toEqual(['agenas-2020/026', 'agenas-2020/027']);
     // Fuori dalla prova, le trascrizioni non controllate non si usano.
-    expect(raoTablesFor(sources, cardio, { region: 'PIEMONTE', includeUnchecked: false })).toEqual(
-      [],
-    );
-  });
-
-  it('ogni codice del legame è nel catalogo regionale, ogni prefisso trova almeno una voce', () => {
-    const dir = join(
-      import.meta.dirname,
-      '../../../packages/regions/piemonte/data/trascrizioni/piemonte_catalogo',
-    );
-    const read = (f: string) => {
-      const [head, ...rows] = parseCsv(readFileSync(join(dir, f), 'utf8'), ';');
-      const at = (name: string) => head!.indexOf(name);
-      return rows
-        .filter((r) => at('operazione') < 0 || r[at('operazione')] === 'aggiunge')
-        .map((r) => ({
-          national: r[at('codice_nomenclatore')]!,
-          description: r[at('descrizione')]!,
-        }));
-    };
-    const entries = ['dd590-2026-allegato-a.csv', 'dd710-2026-dal-2026-10-30.csv'].flatMap(read);
-    expect(entries.length).toBeGreaterThan(5000);
-    const missing: string[] = [];
-    for (const s of sources)
-      for (const t of s.tabelle)
-        for (const l of t.legame) {
-          const hits = entries.filter((e) => e.national === l.codice);
-          const ok = l.prefissi
-            ? hits.some((e) => l.prefissi!.some((p) => e.description.toUpperCase().startsWith(p)))
-            : hits.length > 0;
-          if (!ok) missing.push(`${s.fonte}/${t.id} ${l.codice}`);
-        }
-    expect(missing).toEqual([]);
+    expect(
+      raoTablesFor(withInvented, cardio, { region: INVENTED_REGION, includeUnchecked: false }),
+    ).toEqual([]);
   });
 
   it('la condizione si legge dalla chiave; le righe d’emergenza non danno una classe', () => {
@@ -184,18 +141,15 @@ describe('tabelle RAO (D285)', () => {
   });
 
   it('una fonte regionale senza regione, o due tabelle con lo stesso nome: il file non vale', () => {
-    const dd973 = of('piemonte-dd973-2019');
-    expect(() => raoSourceSchema.parse({ ...dd973, regione: null })).toThrow(/regione/);
-    const twice: RaoSource = { ...dd973, tabelle: [dd973.tabelle[0]!, dd973.tabelle[0]!] };
+    expect(() => raoSourceSchema.parse(invented)).not.toThrow();
+    expect(() => raoSourceSchema.parse({ ...invented, regione: null })).toThrow(/regione/);
+    const twice: RaoSource = { ...invented, tabelle: [invented.tabelle[0]!, invented.tabelle[0]!] };
     expect(() => raoSourceSchema.parse(twice)).toThrow(/Tabelle ripetute/);
+    const first = invented.tabelle[0]!;
+    const withRow = first.righe.findIndex((r) => r.non_previste);
     const empty = {
-      ...dd973,
-      tabelle: [
-        {
-          ...dd973.tabelle[0]!,
-          righe: [{ ...dd973.tabelle[0]!.righe[2]!, non_previste: undefined }],
-        },
-      ],
+      ...invented,
+      tabelle: [{ ...first, righe: [{ ...first.righe[withRow]!, non_previste: undefined }] }],
     };
     expect(() => raoSourceSchema.parse(empty)).toThrow(/non sono previste/);
   });

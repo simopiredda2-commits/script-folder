@@ -39,7 +39,7 @@ describe('corrispondenze delle prestazioni aggiuntive con il SIAP (D291)', () =>
     }
   });
 
-  it('il dettaglio del Ministero per le voci dell’ACN e dell’accordo regionale; senza corrispondenza «Altro»', () => {
+  it('il dettaglio del Ministero per le voci dell’ACN; senza corrispondenza «Altro»', () => {
     const acn = 'acn-prestazioni-aggiuntive';
     expect(m.other).toBe(47);
     expect(m.detail(acn, 'A1')).toBe(6);
@@ -48,9 +48,9 @@ describe('corrispondenze delle prestazioni aggiuntive con il SIAP (D291)', () =>
     expect(m.detail(acn, 'A5')).toBe(1);
     expect(m.detail(acn, 'A6')).toBe(1);
     expect(m.detail(acn, 'B4')).toBe(14);
-    expect(m.detail('piemonte-prestazioni-aggiuntive', 'AIR35.4')).toBe(10);
-    // La voce di un'altra serie, o di una serie senza file: «Altro».
-    expect(m.detail(acn, 'AIR35.4')).toBe(47);
+    // Una voce che la serie non ha, o una serie senza file: «Altro». Le voci degli accordi
+    // regionali si provano nei pacchetti delle regioni.
+    expect(m.detail(acn, 'Z99')).toBe(47);
     expect(m.detail('accordo-di-prova', 'X1')).toBe(47);
   });
 

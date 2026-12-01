@@ -47,7 +47,7 @@ interface StudioView {
     codiciSbagliati: number | null;
     minutiBlocco: number | null;
   };
-  invii: { secondiAttesa: number; avviso: string | null };
+  invii: { secondiAttesa: number; avviso: string | null; indicazione?: string | null };
   avvisi: {
     cartelleAlGiorno: number | null;
     fasciaDalle: number | null;
@@ -381,7 +381,7 @@ function StudioForm({
           {input('regione', 'Regione', {
             required: true,
             maxLength: 60,
-            help: 'Solo il nome, per esempio PIEMONTE: va sul promemoria della ricetta SSN, dopo «REGIONE».',
+            help: 'Solo il nome della regione: sul promemoria della ricetta SSN va dopo «REGIONE».',
           })}
         </div>
         <div className="campi-in-riga">
@@ -513,7 +513,7 @@ function StudioForm({
           type: 'number',
           required: true,
           range: l.sendTimeoutSeconds,
-          help: `Quanto si aspetta la risposta di SAR, Sistema TS e INPS: oltre, l’esito dell’invio è incerto e va controllato prima di rifarlo. La Regione Piemonte indica 8 secondi (SIRPED, «Cartelle cliniche MMG e PLS», V06, 3.5.2). Da ${l.sendTimeoutSeconds.min} a ${l.sendTimeoutSeconds.max}.`,
+          help: `Quanto si aspetta la risposta del servizio della regione, del Sistema TS e dell’INPS: oltre, l’esito dell’invio è incerto e va controllato prima di rifarlo.${data.invii.indicazione ? ` ${data.invii.indicazione}.` : ''} Da ${l.sendTimeoutSeconds.min} a ${l.sendTimeoutSeconds.max}.`,
         })}
         {data.invii.avviso && <Notice kind="avviso">{data.invii.avviso}.</Notice>}
       </fieldset>

@@ -20,10 +20,16 @@ export interface DemoUser {
   note?: string;
 }
 
-/** Che cosa ha mandato AURA simulata all'avvio (D223): i nomi dei pazienti inventati. */
-export interface AuraHints {
+/**
+ * Che cosa ha mandato all'avvio l'anagrafe regionale simulata (D223, D302): il suo nome e i nomi dei
+ * pazienti inventati.
+ */
+export interface RegistryHints {
+  /** Il nome dell'anagrafe della regione dello studio dimostrativo. */
+  name: string;
   exemption: string | null;
-  registry: string | null;
+  /** Il paziente con un'ASL diversa nell'anagrafe, da confermare. */
+  demographics: string | null;
   deceased: string | null;
   revoked: string | null;
   newPatient: string;
@@ -67,7 +73,7 @@ export type FromWorker =
   | {
       type: 'ready';
       users: DemoUser[];
-      aura: AuraHints;
+      registry: RegistryHints;
       aft: AftHints;
       interrupted: InterruptedHints;
       password: string;

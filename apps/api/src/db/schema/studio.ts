@@ -30,7 +30,7 @@ export const studio = pgTable(
     address: text(),
     /**
      * Regione o provincia autonoma per l'intestazione del promemoria («SERVIZIO SANITARIO
-     * NAZIONALE – REGIONE …», DM 2 novembre 2011, allegato 2, campo 1), es. «PIEMONTE».
+     * NAZIONALE – REGIONE …», DM 2 novembre 2011, allegato 2, campo 1): il nome, senza «REGIONE».
      */
     regionName: text(),
     kind: studioKind().notNull().default('single'),
@@ -70,7 +70,10 @@ export const studio = pgTable(
      * (requisiti, «Utenti e ruoli»); vale quando il medico non ha la sua (D145, D163).
      */
     headerText: text(),
-    /** Tempo massimo di attesa dell'invio a SAR, Sistema TS e INPS, in secondi (D94: 6–8). */
+    /**
+     * Tempo massimo di attesa dell'invio al servizio delle ricette della regione, al Sistema TS e
+     * all'INPS, in secondi (D94: 6–8).
+     */
     sendTimeoutSeconds: integer().notNull().default(8),
     /**
      * Avvisi sugli accessi anomali (Garante, linee guida sul dossier sanitario, par. 7, lett. c):

@@ -229,5 +229,50 @@ class ProvaGiri(unittest.TestCase):
         self.assertIn("nuovo: Aggiornamento del catalogo regionale", (self.dest / "ultimo-rapporto.md").read_text())
 
 
+
+class FontiDeiPacchetti(unittest.TestCase):
+    """Le fonti nazionali e quelle dei pacchetti regionali, in regions/<chiave>/fonti.json (D292)."""
+
+    def setUp(self):
+        self.cartella = Path(tempfile.mkdtemp())
+
+    def tearDown(self):
+        shutil.rmtree(self.cartella)
+
+    def scrivi(self, rel, ids):
+        p = self.cartella / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps({"fonti": [
+            {"id": i, "ente": "Prova", "titolo": i, "tipo": "file", "url": "http://127.0.0.1/" + i}
+            for i in ids
+        ]}), "utf-8")
+        return p
+
+    def test_nazionali_poi_quelle_dei_pacchetti(self):
+        self.scrivi("fonti.json", ["n_uno"])
+        self.scrivi("regions/b_regione/fonti.json", ["b_uno"])
+        self.scrivi("regions/a_regione/fonti.json", ["a_uno", "a_due"])
+        self.scrivi("altro/fonti.json", ["fuori"])
+        percorsi = ps.fonti_predefinite(self.cartella)
+        self.assertEqual(
+            [p.relative_to(self.cartella).as_posix() for p in percorsi],
+            ["fonti.json", "regions/a_regione/fonti.json", "regions/b_regione/fonti.json"],
+        )
+        self.assertEqual([f["id"] for f in ps.carica_fonti(percorsi)], ["n_uno", "a_uno", "a_due", "b_uno"])
+
+    def test_un_id_vale_una_volta_in_tutti_i_file(self):
+        a = self.scrivi("fonti.json", ["stessa"])
+        b = self.scrivi("regions/x/fonti.json", ["stessa"])
+        with self.assertRaises(SystemExit):
+            ps.carica_fonti([a, b])
+
+    def test_le_fonti_del_repository(self):
+        percorsi = ps.fonti_predefinite()
+        self.assertEqual(percorsi[0].name, "fonti.json")
+        self.assertGreater(len(percorsi), 1)
+        self.assertTrue(all(p.parent.parent.name == "regions" for p in percorsi[1:]))
+        fonti = ps.carica_fonti(percorsi)
+        self.assertEqual(len(fonti), sum(len(json.loads(p.read_text("utf-8"))["fonti"]) for p in percorsi))
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

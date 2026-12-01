@@ -4,11 +4,11 @@ import { join } from 'node:path';
 import { loadMappings } from '@mmg/reference';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { referenceDataset } from '../src/db/schema';
-import { importReferenceData, type ImportLine } from '../src/reference/importer';
-import { ReferenceData } from '../src/reference/lookup';
-import { createTestDatabase, type TestDatabase } from './helpers/test-db';
-import { copyTranscriptions, subdirsOf } from './helpers/transcriptions';
+import { referenceDataset } from '../../../src/db/schema';
+import { importReferenceData, type ImportLine } from '../../../src/reference/importer';
+import { ReferenceData } from '../../../src/reference/lookup';
+import { createTestDatabase, type TestDatabase } from '../../helpers/test-db';
+import { copyTranscriptions, subdirsOf } from '../../helpers/transcriptions';
 
 /**
  * Il catalogo regionale che il programma porta con sé (D159), nel database: resta fuori finché

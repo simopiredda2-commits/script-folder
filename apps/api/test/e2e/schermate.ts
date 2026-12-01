@@ -20,7 +20,6 @@ import { sql } from 'drizzle-orm';
 import { buildFiscalCode } from '@mmg/domain';
 import { generatePatients } from '@mmg/fixtures';
 import { EMPTY_DEMOGRAPHICS } from '@mmg/integrations';
-import { AURA_NAMES, SimulatedAura } from '@mmg/regions/piemonte';
 import { chromium, type Browser, type Page } from 'playwright';
 import { buildApp } from '../../src/app';
 import { loadConfig } from '../../src/config';
@@ -31,6 +30,7 @@ import { DEMO_REFERENCE_DATE } from '../../src/db/demo';
 import { studioDate } from '../../src/prescriptions/rules-check';
 import { base32Decode } from '../../src/security/base32';
 import { totp } from '../../src/security/totp';
+import { regionalCredentials, regionalRegistry } from '../helpers/regional-gateway';
 import { buildWeb, serveWeb } from './serve-web';
 
 const OUT = resolve(import.meta.dirname, '..', '..', '..', '..', 'docs', 'schermate');
@@ -50,13 +50,18 @@ const referenceUpdates = referenceUpdatesFromConfig(db, {
   sources: 'esempio',
   time: '03:30',
 });
-// AURA simulata (D197): l'anagrafe parte vuota; più sotto ci entra un paziente dimostrativo.
-const aura = new SimulatedAura();
+// L'anagrafe regionale simulata della regione dello studio dimostrativo (D197, D302): parte vuota;
+// più sotto ci entra un paziente dimostrativo. Le scritte delle pagine vengono dalle sue parole.
+const { gateway: registrySim, names: registryNames } = regionalRegistry();
+const registrySection = `${registryNames.name}, anagrafe regionale`;
+const updatedFrom = new RegExp(
+  `^Aggiornato ${registryNames.from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`,
+);
 const app = buildApp({
   db,
   config: { ...config, cookieSecure: false },
   referenceUpdates,
-  registry: { gateway: aura, names: AURA_NAMES },
+  registry: { gateway: registrySim, names: registryNames },
   // SCHERMATE_REGISTRO=1: il servizio scrive le sue richieste e i suoi errori.
   logger: process.env.SCHERMATE_REGISTRO === '1',
 });
@@ -129,7 +134,7 @@ try {
   await page.locator('.utente').getByRole('link', { name: 'Credenziali' }).click();
   await page.getByRole('heading', { level: 1, name: 'Credenziali dei servizi' }).waitFor();
   await shot(page, '19-credenziali');
-  for (const name of ['RUPAR Piemonte', 'Sistema TS']) {
+  for (const name of [regionalCredentials().name, 'Sistema TS']) {
     const card = page.getByRole('region', { name });
     await card.getByRole('button', { name: 'Chiedi il codice' }).click();
     await card.getByText(/Ambiente di prova/).waitFor();
@@ -192,8 +197,8 @@ try {
   await shot(page, '06-scheda-terapia-e-storico');
 
   // Ricetta rossa (D270): una ricetta rimasta «in invio» da 20 minuti, come dopo un arresto del
-  // servizio mentre aspettava il SAR. Il medico la stampa sul modulo del Poligrafico e la segue in
-  // «Ricette rosse in DPCM». Modulo d'esempio della regione dello studio (010, il Piemonte).
+  // servizio mentre aspettava il servizio della regione. Il medico la stampa sul modulo del
+  // Poligrafico e la segue in «Ricette rosse in DPCM». Modulo d'esempio della regione dello studio.
   const stuck = await db.execute<{ id: string }>(sql`
     insert into prescription
       (patient_id, archive_id, kind, status, prepared_by, prepared_at, signed_by, signed_at)
@@ -253,7 +258,7 @@ try {
   const hypertensionPatientId = await withProblem('401.9');
 
   await page.goto(`${base}/pazienti/${diabetes2PatientId}/ricetta`);
-  // Dulaglutide: in DPC con nota AIFA 100 e piano terapeutico (elenco della Regione Piemonte).
+  // Dulaglutide: in DPC con nota AIFA 100 e piano terapeutico (elenco DPC della regione).
   await page.getByLabel('Farmaco, principio attivo, codice AIC o ATC').fill('dulaglutide');
   // Si aspetta il risultato della ricerca: i farmaci prescritti, sotto, hanno righe loro (D246).
   const withPlan = page.locator('.risultato').filter({ hasText: 'TRULICITY' });
@@ -564,7 +569,7 @@ try {
     join(OUT, '32-profilo-sanitario-pdf'),
   ]);
   console.log('  32-profilo-sanitario-pdf.png');
-  // D220: aprire il Fascicolo regionale dalla cartella (simulatore del modulo del CSI).
+  // D220: aprire il Fascicolo regionale dalla cartella (simulatore del modulo della regione).
   await page.goto(`${base}/pazienti/${patientId}`);
   await page
     .getByRole('navigation', { name: 'Sezioni della cartella' })
@@ -795,8 +800,8 @@ try {
 
   // In fondo, per non cambiare le schermate di prima: di nuovo lo schermo del computer.
   await page.setViewportSize({ width: 1280, height: 900 });
-  // AURA (D197): un paziente dimostrativo con il diabete riceve dal simulatore l'esenzione 013
-  // (diabete mellito, allegato 8 del DPCM LEA); «Aggiorna da AURA» la porta nella cartella.
+  // Anagrafe regionale (D197): un paziente dimostrativo con il diabete riceve dal simulatore
+  // l'esenzione 013 (diabete mellito, allegato 8 del DPCM LEA); «Aggiorna» la porta nella cartella.
   const diabetic = (
     await db.execute<{ id: string; cf: string; ln: string; fn: string; bd: string }>(sql`
       select p.id, p.fiscal_code as cf, p.last_name as ln, p.first_name as fn,
@@ -809,7 +814,7 @@ try {
       limit 1`)
   ).rows[0];
   if (!diabetic) throw new Error('Serve un paziente dimostrativo con il diabete');
-  const diabeticAura = aura.register({
+  const diabeticRegistryId = registrySim.register({
     fiscalCode: diabetic.cf,
     lastName: diabetic.ln,
     firstName: diabetic.fn,
@@ -818,19 +823,19 @@ try {
     choices: [],
   });
   await page.goto(`${base}/pazienti/${diabetic.id}/amministrazione#anagrafe`);
-  const auraSection = page.getByRole('region', { name: 'AURA, anagrafe regionale' });
-  await auraSection.getByRole('button', { name: 'Aggiorna da AURA' }).click();
-  await auraSection.getByText('Aggiornato da AURA: 1 variazione.').waitFor();
-  await auraSection.scrollIntoViewIfNeeded();
-  await shot(page, '60-aura-nei-dati-amministrativi');
+  const registryRegion = page.getByRole('region', { name: registrySection });
+  await registryRegion.getByRole('button', { name: `Aggiorna ${registryNames.from}` }).click();
+  await registryRegion.getByText(`Aggiornato ${registryNames.from}: 1 variazione.`).waitFor();
+  await registryRegion.scrollIntoViewIfNeeded();
+  await shot(page, '60-anagrafe-regionale-nei-dati-amministrativi');
 
-  // D198: AURA manda un'anagrafica diversa (dati inventati): differenze da confermare.
-  aura.setDemographics(diabeticAura, {
+  // D198: l'anagrafe manda un'anagrafica diversa (dati inventati): differenze da confermare.
+  registrySim.setDemographics(diabeticRegistryId, {
     residenceStreet: 'Via dei Dati Inventati',
     residenceNumber: '12',
     asl: 'ASL dimostrativa nuova',
   });
-  // La notifica di AURA basta di solito; la segreteria può anche premere «Aggiorna da AURA».
+  // La notifica dell'anagrafe basta di solito; la segreteria può anche premere «Aggiorna».
   const arrived = async () =>
     (
       await db.execute<{ ok: boolean }>(
@@ -838,18 +843,18 @@ try {
       )
     ).rows[0]?.ok === true;
   for (let i = 0; i < 100 && !(await arrived()); i++) await new Promise((r) => setTimeout(r, 50));
-  console.log(`  notifica di AURA ${(await arrived()) ? 'arrivata' : 'non arrivata'}`);
+  console.log(`  notifica dell'anagrafe ${(await arrived()) ? 'arrivata' : 'non arrivata'}`);
   await page.goto(`${base}/pazienti/${diabetic.id}/amministrazione#anagrafe`);
-  await auraSection.getByRole('button', { name: 'Aggiorna da AURA' }).click();
-  await auraSection.getByText(/^Aggiornato da AURA/).waitFor();
-  const pending = auraSection.getByRole('heading', {
-    name: 'Anagrafica diversa in AURA, da confermare',
+  await registryRegion.getByRole('button', { name: `Aggiorna ${registryNames.from}` }).click();
+  await registryRegion.getByText(updatedFrom).waitFor();
+  const pending = registryRegion.getByRole('heading', {
+    name: `Anagrafica diversa ${registryNames.in}, da confermare`,
   });
   await pending.waitFor();
   await pending.scrollIntoViewIfNeeded();
-  await shot(page, '62-anagrafica-da-aura-da-confermare');
+  await shot(page, '62-anagrafica-diversa-da-confermare');
 
-  // Un altro paziente dimostrativo: AURA segnala il decesso, da confermare (in evidenza in Oggi).
+  // Un altro paziente dimostrativo: l'anagrafe segnala il decesso, da confermare (in evidenza in Oggi).
   const other = (
     await db.execute<{ id: string; cf: string; ln: string; fn: string; bd: string }>(sql`
       select id, fiscal_code as cf, last_name as ln, first_name as fn, birth_date::text as bd
@@ -859,7 +864,7 @@ try {
       limit 1`)
   ).rows[0];
   if (!other) throw new Error('Serve un secondo paziente dimostrativo in carico');
-  aura.register({
+  registrySim.register({
     fiscalCode: other.cf,
     lastName: other.ln,
     firstName: other.fn,
@@ -872,16 +877,16 @@ try {
     },
   });
   await page.goto(`${base}/pazienti/${other.id}/amministrazione#anagrafe`);
-  await auraSection.getByRole('button', { name: 'Aggiorna da AURA' }).click();
-  await auraSection.getByText('Aggiornato da AURA: 1 variazione.').waitFor();
+  await registryRegion.getByRole('button', { name: `Aggiorna ${registryNames.from}` }).click();
+  await registryRegion.getByText(`Aggiornato ${registryNames.from}: 1 variazione.`).waitFor();
   await page.goto(base);
   await page
-    .getByRole('region', { name: 'Variazioni da AURA' })
-    .getByText(/AURA segnala il decesso/)
+    .getByRole('region', { name: `Variazioni ${registryNames.from}` })
+    .getByText(/segnala il decesso/)
     .waitFor();
-  await shot(page, '61-variazioni-da-aura-in-oggi', true);
+  await shot(page, '61-variazioni-dell-anagrafe-in-oggi', true);
 
-  // D199: due assistiti inventati scelgono il medico dimostrativo in AURA, uno con una scelta
+  // D199: due assistiti inventati scelgono il medico dimostrativo nell'anagrafe, uno con una scelta
   // temporanea; la notifica li porta fra i nuovi assistiti nella pagina Oggi.
   const doctorCf = (
     await db.execute<{ cf: string }>(sql`
@@ -895,7 +900,7 @@ try {
     referenceDate: DEMO_REFERENCE_DATE,
   });
   for (const [i, n] of newOnes.entries()) {
-    const id = aura.register({
+    const id = registrySim.register({
       fiscalCode: n.fiscalCode,
       lastName: n.lastName.toUpperCase(),
       firstName: n.firstName.toUpperCase(),
@@ -908,7 +913,7 @@ try {
         asl: 'ASL DIMOSTRATIVA',
       },
     });
-    aura.setChoice(id, {
+    registrySim.setChoice(id, {
       doctorFiscalCode: doctorCf,
       chosenOn: today,
       expiresOn: i === 1 ? studioDate(new Date(Date.now() + 120 * 86_400_000)) : null,
@@ -927,7 +932,7 @@ try {
   for (let i = 0; i < 100 && (await signalled()) < 2; i++)
     await new Promise((r) => setTimeout(r, 50));
   await page.goto(base);
-  const newRegion = page.getByRole('region', { name: 'Nuovi assistiti in AURA' });
+  const newRegion = page.getByRole('region', { name: `Nuovi assistiti ${registryNames.in}` });
   await newRegion.getByRole('table', { name: 'Nuovi assistiti da registrare' }).waitFor();
   await newRegion.scrollIntoViewIfNeeded();
   await shot(page, '63-nuovi-assistiti-in-oggi');
@@ -954,11 +959,11 @@ try {
   await page.getByRole('group', { name: 'Stato' }).scrollIntoViewIfNeeded();
   await shot(page, '64-nuovo-paziente-temporaneo');
 
-  // D199: confermato il decesso segnalato da AURA, la ricetta non si fa (R19).
+  // D199: confermato il decesso segnalato dall'anagrafe, la ricetta non si fa (R19).
   await page.goto(`${base}/pazienti/${other.id}/amministrazione#anagrafe`);
-  await auraSection.getByRole('button', { name: 'Conferma il decesso' }).click();
-  await auraSection.getByRole('button', { name: 'Sì, conferma il decesso' }).click();
-  await auraSection
+  await registryRegion.getByRole('button', { name: 'Conferma il decesso' }).click();
+  await registryRegion.getByRole('button', { name: 'Sì, conferma il decesso' }).click();
+  await registryRegion
     .getByText(/decesso/i)
     .first()
     .waitFor();
@@ -967,7 +972,7 @@ try {
   await shot(page, '65-ricetta-paziente-deceduto');
 
   // D200: un secondo titolare dello studio, inventato e senza accesso, con il suo archivio. Un
-  // paziente dimostrativo della Dott.ssa Marchi lo sceglie in AURA: il cambio è da decidere in Oggi.
+  // paziente dimostrativo della Dott.ssa Marchi lo sceglie nell'anagrafe: il cambio è da decidere in Oggi.
   const colleague = (
     await db.execute<{ id: string; studio: string }>(sql`
       insert into app_user (studio_id, username, display_name, password_hash, roles)
@@ -1000,7 +1005,7 @@ try {
   ).rows[0];
   if (!moving) throw new Error('Serve un terzo paziente dimostrativo in carico');
   const chosenOn = studioDate(new Date(Date.now() - 86_400_000));
-  aura.register({
+  registrySim.register({
     fiscalCode: moving.cf,
     lastName: moving.ln,
     firstName: moving.fn,
@@ -1018,8 +1023,8 @@ try {
     ],
   });
   await page.goto(`${base}/pazienti/${moving.id}/amministrazione#anagrafe`);
-  await auraSection.getByRole('button', { name: 'Aggiorna da AURA' }).click();
-  await auraSection.getByText(/^Aggiornato da AURA/).waitFor();
+  await registryRegion.getByRole('button', { name: `Aggiorna ${registryNames.from}` }).click();
+  await registryRegion.getByText(updatedFrom).waitFor();
   await page.goto(base);
   const changesRegion = page.getByRole('region', { name: 'Cambi di medico nello studio' });
   await changesRegion.getByRole('table', { name: 'Pazienti da spostare' }).waitFor();

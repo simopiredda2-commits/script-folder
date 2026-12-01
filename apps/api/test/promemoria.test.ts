@@ -28,9 +28,9 @@ import {
 } from '../src/reminders/promemoria';
 import { pdfFontNames } from './helpers/pdf-fonts';
 import { pdfText } from './helpers/pdf-text';
-import { createScenario, login, type Scenario } from './helpers/scenario';
+import { createScenario, login, SCENARIO_REGION, type Scenario } from './helpers/scenario';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
-import { regionalGateway } from './helpers/regional-gateway';
+import { regionalGateway, regionalReminderDoctorCode } from './helpers/regional-gateway';
 
 const noRules = () => Promise.resolve({ rulesVersion: null, issues: [] });
 const norm = (text: string) => text.replace(/\s+/g, ' ');
@@ -42,7 +42,7 @@ describe('promemoria della ricetta: stampa e invio (tappa 7)', () => {
   let omitAuthCode = false;
   let dpcPhrase: string | null = null;
   let deliveryOutcome: DeliveryResult['outcome'] = 'sent';
-  /** Un guasto dove si fissano i dati del promemoria, dopo che il SAR ha accettato (D232). */
+  /** Un guasto dove si fissano i dati del promemoria, dopo che il servizio della regione ha accettato (D232). */
   let failPromemoria = false;
   const sar = regionalGateway({
     omitAuthCode: () => omitAuthCode,
@@ -114,7 +114,7 @@ describe('promemoria della ricetta: stampa e invio (tappa 7)', () => {
     const data = JSON.parse(doc!.content) as PromemoriaDataV2;
     expect(data).toMatchObject({
       versione: 2,
-      regione: 'REGIONE PIEMONTE',
+      regione: `REGIONE ${SCENARIO_REGION}`,
       nre: p.nre,
       codiceAutenticazione: p.authCode,
       esenzione: 'NON ESENTE',
@@ -140,7 +140,7 @@ describe('promemoria della ricetta: stampa e invio (tappa 7)', () => {
     expect(data.medico.codiceFiscale).toMatch(/^[A-Z]{6}\d{2}[A-Z]\d{2}X\d{3}[A-Z]$/);
   });
 
-  it('il PDF stampa i campi del modello, la riga piemontese del medico e il codice', async () => {
+  it('il PDF stampa i campi del modello, la riga del medico come la vuole la regione e il codice', async () => {
     const id = await sent(pharma({ exemptionCode: 'P00' }));
     const p = await row(id);
     const res = await req('GET', `/api/ricette/${id}/promemoria`);
@@ -152,7 +152,7 @@ describe('promemoria della ricetta: stampa e invio (tappa 7)', () => {
     for (const expected of [
       'SERVIZIO SANITARIO NAZIONALE',
       'RICETTA ELETTRONICA – PROMEMORIA PER L’ASSISTITO',
-      'REGIONE PIEMONTE',
+      `REGIONE ${SCENARIO_REGION}`,
       // Campo 2: due codici, tra asterischi; campo 9: il codice fiscale.
       `*${first}*`,
       `*${second}*`,
@@ -164,7 +164,8 @@ describe('promemoria della ricetta: stampa e invio (tappa 7)', () => {
       `Secondo farmaco di prova 1 ${NO_NOTE}`,
       `TIPO RICETTA: ${SSN_RECIPE_TYPE}`,
       `CODICE AUTENTICAZIONE: ${p.authCode!}`,
-      'COGNOME E NOME DEL MEDICO: MMG-PROVA-1 - DOTT.SSA ELENA MARCHI',
+      // Il codice regionale del medico davanti al nome, dove la regione lo chiede (campo 27).
+      `COGNOME E NOME DEL MEDICO: ${regionalReminderDoctorCode() ? 'MMG-PROVA-1 - ' : ''}DOTT.SSA ELENA MARCHI`,
       RELEASE_TEXT_2024,
     ]) {
       expect(text, expected).toContain(expected);
@@ -439,7 +440,7 @@ describe('promemoria della ricetta: stampa e invio (tappa 7)', () => {
     }
   });
 
-  it('farmaco con l’AIC e senza il nome: sul promemoria l’AIC partito al SAR, mai una riga vuota (D232)', async () => {
+  it('farmaco con l’AIC e senza il nome: sul promemoria l’AIC partito al servizio della regione, mai una riga vuota (D232)', async () => {
     const id = await sent({ kind: 'pharma_ssn', lines: [{ drugAic: '012345678', quantity: 1 }] });
     const [doc] = await docs(id);
     const data = JSON.parse(doc!.content) as PromemoriaDataV2;
@@ -750,7 +751,7 @@ describe('prima dell’invio: il promemoria si deve poter fare', () => {
   });
 
   it('senza codice fiscale del medico: fermo prima, nessun invio', async () => {
-    await t.db.execute(sql`update studio set region_name = 'PIEMONTE'`);
+    await t.db.execute(sql`update studio set region_name = ${SCENARIO_REGION}`);
     await t.db
       .update(doctorProfile)
       .set({ fiscalCode: null })

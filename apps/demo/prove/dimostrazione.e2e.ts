@@ -16,6 +16,7 @@ import { createRequire } from 'node:module';
 import type { AddressInfo } from 'node:net';
 import { extname, join, resolve, sep } from 'node:path';
 import { generatePatients } from '@mmg/fixtures';
+import { REGIONAL_PACKAGES, regionalPackageKey } from '@mmg/regions';
 import {
   chromium,
   firefox,
@@ -26,6 +27,17 @@ import {
   type Page,
 } from 'playwright';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { DEMO_REGION } from '../../api/src/db/demo-seed';
+import { raoSources, raoTablesFor } from '../../api/src/rao/tables';
+
+/**
+ * Le parole dell'anagrafe regionale della regione dello studio dimostrativo, dal suo pacchetto
+ * (D302): le scritte delle pagine e del riquadro si costruiscono con queste.
+ */
+const registryNames = REGIONAL_PACKAGES.find((p) => p.key === regionalPackageKey(DEMO_REGION))!
+  .integrations!.registry!.names;
+const registryHints = `${registryNames.name} simulata`;
+const capitalized = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const ROOT = resolve(import.meta.dirname, '..', 'dist', 'artifact');
 const ENGINES = { chromium, firefox, webkit };
@@ -295,11 +307,11 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     return (await patientOf(name))?.id ?? null;
   }
 
-  /** I due cambi di medico che AURA simulata ha mandato (D227, D229): uno da spostare, uno no. */
+  /** I due cambi di medico che l'anagrafe simulata ha mandato (D227, D229): uno da spostare, uno no. */
   async function doctorChanges() {
     const [, moving, kept, colleague] =
       /la scelta di (.+) e di (.+) per la collega (.+): il cambio di medico/.exec(
-        await fromPanel((p) => p.getByRole('region', { name: 'AURA simulata' }).innerText()),
+        await fromPanel((p) => p.getByRole('region', { name: registryHints }).innerText()),
       )!;
     return { moving: moving!, kept: kept!, colleague: colleague! };
   }
@@ -486,7 +498,7 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     expect(small, where).toEqual([]);
   }
 
-  it('avvio: il programma parte nella cornice, con utenti e AURA simulata nel riquadro', async () => {
+  it('avvio: il programma parte nella cornice, con utenti e l’anagrafe simulata nel riquadro', async () => {
     expect(startMs).toBeLessThan(90_000);
     const panel = f.locator('#dimostrazione');
     for (const u of [
@@ -502,14 +514,14 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       .getByRole('region', { name: 'AFT', exact: true })
       .getByText(/che ha dato il consenso: codice fiscale/)
       .waitFor();
-    const aura = panel.getByRole('region', { name: 'AURA simulata' });
-    await aura.getByText(/un nuovo assistito, .+, da registrare\./).waitFor();
+    const registrySim = panel.getByRole('region', { name: registryHints });
+    await registrySim.getByText(/un nuovo assistito, .+, da registrare\./).waitFor();
     await expectAccessible('pagina di accesso con il riquadro');
     await expectDemoTargets('#dimostrazione', 'riquadro della dimostrazione');
   });
 
-  it('AURA: in Oggi le variazioni; il nuovo assistito si registra, l’ASL si conferma', async () => {
-    const hints = f.locator('#dimostrazione').getByRole('region', { name: 'AURA simulata' });
+  it('anagrafe regionale: in Oggi le variazioni; il nuovo assistito si registra, l’ASL si conferma', async () => {
+    const hints = f.locator('#dimostrazione').getByRole('region', { name: registryHints });
     const text = await hints.innerText();
     const newPatient = text.match(/un nuovo assistito, (.+), da registrare/)![1]!;
     const registry = text.match(/un’ASL diversa per (.+), da confermare/)![1]!;
@@ -527,30 +539,36 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       }, revoked),
     ).toBe('revoked');
 
-    const changes = f.getByRole('region', { name: 'Variazioni da AURA' });
-    await changes.getByText(`AURA segnala il decesso di ${deceased}`, { exact: false }).waitFor();
+    const changes = f.getByRole('region', { name: `Variazioni ${registryNames.from}` });
+    await changes
+      .getByText(`${capitalized(registryNames.the)} segnala il decesso di ${deceased}`, {
+        exact: false,
+      })
+      .waitFor();
     await changes.getByRole('link', { name: exemption }).first().waitFor();
     await changes
       .getByText(/ – Esenzione 013 .*\(nuova, /)
       .first()
       .waitFor();
 
-    const news = f.getByRole('region', { name: 'Nuovi assistiti in AURA' });
+    const news = f.getByRole('region', { name: `Nuovi assistiti ${registryNames.in}` });
     await news.getByRole('button', { name: `Registra ${newPatient}` }).click();
-    await news.getByText(`${newPatient}: registrato con i dati di AURA.`).waitFor();
+    await news.getByText(`${newPatient}: registrato con i dati ${registryNames.of}.`).waitFor();
 
-    // L'anagrafica diversa: l'ASL di AURA si usa con un clic, dai dati amministrativi.
-    // Una sezione alla volta (D244): «#anagrafe» apre quella dell'anagrafe regionale, AURA.
+    // L'anagrafica diversa: l'ASL dell'anagrafe si usa con un clic, dai dati amministrativi.
+    // Una sezione alla volta (D244): «#anagrafe» apre quella dell'anagrafe regionale.
     await go(`/pazienti/${await patientId(registry)}/amministrazione#anagrafe`);
-    const section = f.getByRole('region', { name: 'AURA, anagrafe regionale' });
+    const section = f.getByRole('region', { name: `${registryNames.name}, anagrafe regionale` });
     await section
-      .getByRole('heading', { name: 'Anagrafica diversa in AURA, da confermare' })
+      .getByRole('heading', { name: `Anagrafica diversa ${registryNames.in}, da confermare` })
       .waitFor();
-    await section.getByRole('button', { name: 'Usa il dato di AURA: ASL di assistenza' }).click();
-    await section.getByText('ASL di assistenza: ora c’è il dato di AURA.').waitFor();
-    // Un controllo a mano: nulla di nuovo in AURA.
-    await section.getByRole('button', { name: 'Aggiorna da AURA' }).click();
-    await section.getByText(/Aggiornato da AURA/).waitFor();
+    await section
+      .getByRole('button', { name: `Usa il dato ${registryNames.of}: ASL di assistenza` })
+      .click();
+    await section.getByText(`ASL di assistenza: ora c’è il dato ${registryNames.of}.`).waitFor();
+    // Un controllo a mano: nulla di nuovo nell'anagrafe.
+    await section.getByRole('button', { name: `Aggiorna ${registryNames.from}` }).click();
+    await section.getByText(`Aggiornato ${registryNames.from}`, { exact: false }).waitFor();
   });
 
   it('ricetta: accesso regionale con SPID simulato, firma e invio, promemoria su A5 nel visore', async () => {
@@ -940,11 +958,11 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
   });
 
   it('specialistica e seguito: visita dal catalogo inviata, poi l’esecuzione con il referto nel visore', async () => {
-    // Il catalogo regionale vero, D.D. 590/2026 con le modifiche della 710, da controllare (D260).
+    // Il catalogo regionale vero del pacchetto, con gli atti che lo modificano, da controllare (D260).
     const hint = await fromPanel((panel) =>
       panel.getByRole('region', { name: 'Visite ed esami da prescrivere' }).innerText(),
     );
-    expect(hint).toMatch(/D\.D\. 590\/2026 con le modifiche della D\.D\. 710\/2026/);
+    expect(hint).toMatch(/catalogo regionale delle prestazioni della regione dello studio/);
     expect(hint).toMatch(/prima\s+che una persona abbia controllato la trascrizione/);
     const id = (await patients())[1]!.id;
     await go(`/pazienti/${id}/specialistica`);
@@ -962,8 +980,9 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       .filter({ hasText: 'VISITA CARDIOLOGICA DI CONTROLLO CON ECG' })
       .first()
       .waitFor();
-    // La prima visita cardiologica: in Piemonte la tabella RAO della D.D. 973/2019 (D285). Il
-    // medico sceglie la condizione, il programma mette la classe e scrive il quesito vuoto.
+    // La prima visita cardiologica: la tabella RAO della regione dello studio, se ne ha una, al
+    // posto di quella di AGENAS (D285). Il medico sceglie la condizione, il programma mette la
+    // classe e scrive il quesito vuoto.
     await f.getByLabel('Prestazione, branca o codice').fill('prima visita cardiologica con ecg');
     await f
       .locator('.risultato')
@@ -981,8 +1000,13 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     expect(await f.getByLabel('Quesito diagnostico').inputValue()).toBe(
       'Bradiaritmie asintomatiche',
     );
+    const [rao] = raoTablesFor(
+      raoSources(),
+      { nationalCode: '89.7A.3', description: 'PRIMA VISITA CARDIOLOGICA CON ECG' },
+      { region: DEMO_REGION, includeUnchecked: true },
+    );
     await f
-      .getByText(/D\.D\. 973\/2019 della Regione Piemonte \(cardiologia\), tabella dd973-1/)
+      .getByText(`${rao!.source.titolo_breve}, tabella ${rao!.table.id}`, { exact: false })
       .waitFor();
     // Il medico cambia la classe: si può, e la pagina lo dice.
     await f.getByLabel('D – differibile').check();
@@ -1286,7 +1310,7 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await changes.getByRole('button', { name: 'Sì, non spostare' }).click();
     await changes
       .getByText(
-        `${kept}: resta nel tuo archivio. Non si ripropone finché AURA non manda una scelta nuova.`,
+        `${kept}: resta nel tuo archivio. Non si ripropone finché ${registryNames.the} non manda una scelta nuova.`,
       )
       .waitFor();
     expect(await patientId(kept)).not.toBeNull();

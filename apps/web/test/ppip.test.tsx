@@ -82,13 +82,13 @@ const CATALOG = {
       inVigoreDal: '2026-01-15',
     },
     {
-      codice: 'AIR35.4',
-      sezione: 'AIR Piemonte',
+      codice: 'AR1',
+      sezione: 'Accordo regionale di prova',
       descrizione: 'Trasfusione di sangue intero o dei suoi derivati, in ADI o in ADR',
       autorizzazione: false,
       compenso: 55,
       note: null,
-      atto: 'AIR Piemonte 2024, art. 35, comma 4',
+      atto: 'Accordo regionale di prova 2024, art. 1',
       inVigoreDal: '2025-01-01',
     },
   ],
@@ -166,7 +166,7 @@ describe('prestazioni aggiuntive in cartella (D212)', () => {
     expect([...select.querySelectorAll('optgroup')].map((g) => g.getAttribute('label'))).toEqual([
       'A · eseguibili senza autorizzazione',
       'B · eseguibili con autorizzazione sanitaria',
-      'AIR Piemonte',
+      'Accordo regionale di prova',
     ]);
     expect(
       within(select).getByRole('option', { name: /A1 · Prima medicazione/ }).textContent,

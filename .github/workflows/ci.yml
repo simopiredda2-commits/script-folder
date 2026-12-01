@@ -5,6 +5,8 @@ on:
     branches: ['**']
   pull_request:
     branches: [main]
+  # Per far partire le prove a mano su `main`, se dopo un'unione non sono partite (D304).
+  workflow_dispatch:
 
 permissions:
   contents: read

@@ -1,6 +1,6 @@
 {
   "versione": "2026-11-18.1",
-  "nota": "Ricerca delle prestazioni per parole chiave (D153). Le sigle dei materiali si mostrano per esteso e si possono cercare; i sinonimi allargano la ricerca a parole che il catalogo scrive in un altro modo. Ogni parola d'arrivo è verificata sul catalogo regionale della D.D. 990/2024 (codice d'esempio in «nelCatalogo»). La fonte resta qui e in docs/provenienze.md: l'interfaccia non la mostra. Le «sigle» (simboli chimici) valgono solo quando il medico le scrive: chi scrive «potassio» non cerca anche ogni parola «K».",
+  "nota": "Ricerca delle prestazioni per parole chiave (D153). Le sigle dei materiali si mostrano per esteso e si possono cercare; i sinonimi allargano la ricerca a parole che il catalogo scrive in un altro modo. Ogni parola d'arrivo è verificata sul catalogo regionale letto (codice d'esempio in «nelCatalogo»; l'atto in docs/provenienze.md). La fonte resta qui e in docs/provenienze.md: l'interfaccia non la mostra. Le «sigle» (simboli chimici) valgono solo quando il medico le scrive: chi scrive «potassio» non cerca anche ogni parola «K».",
   "materiali": [
     {
       "sigla": "S",

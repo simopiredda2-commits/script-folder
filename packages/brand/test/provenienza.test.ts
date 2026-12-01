@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
@@ -37,10 +37,22 @@ function screenshotNames(): Set<string> {
   return new Set([...src.matchAll(/'(\d{2}-[a-z0-9-]+)'/g)].map((m) => `${m[1]}.png`));
 }
 
-/** I file del sito d'esempio che `fixtures/banche-dati/genera.py` scrive, con dati inventati. */
+/**
+ * I file del sito d'esempio che `fixtures/banche-dati/genera.py` scrive, con dati inventati, e
+ * quelli che scrivono i generatori dei pacchetti regionali (`fixtures/banche-dati/regions/<chiave>/
+ * genera.py`, D303).
+ */
 function exampleFiles(): Set<string> {
-  const src = read('fixtures/banche-dati/genera.py');
-  return new Set([...src.matchAll(/"([^"/]+\.(?:pdf|xlsx))"/g)].map((m) => m[1]!));
+  const regions = join(repoRoot, 'fixtures/banche-dati/regions');
+  const generators = [
+    'fixtures/banche-dati/genera.py',
+    ...(existsSync(regions) ? readdirSync(regions).sort() : [])
+      .map((k) => `fixtures/banche-dati/regions/${k}/genera.py`)
+      .filter((f) => existsSync(join(repoRoot, f))),
+  ];
+  return new Set(
+    generators.flatMap((g) => [...read(g).matchAll(/"([^"/]+\.(?:pdf|xlsx))"/g)].map((m) => m[1]!)),
+  );
 }
 
 /** Estratti dei dati aperti AIFA per la dimostrazione (D256), con le impronte dei contenuti. */

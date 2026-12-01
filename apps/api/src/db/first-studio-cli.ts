@@ -1,7 +1,7 @@
 /**
  * Primo avvio di uno studio vero (tappa 14, D172):
  *
- *   pnpm studio:crea -- --nome "Studio medico …" --tipo singolo --regione PIEMONTE \
+ *   pnpm studio:crea -- --nome "Studio medico …" --tipo singolo --regione NOME \
  *     --amministratore nome.cognome --nome-amministratore "Nome Cognome" [--email …]
  *
  * Applica le migrazioni, crea lo studio e il primo amministratore, e mostra una sola volta la

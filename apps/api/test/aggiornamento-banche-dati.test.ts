@@ -74,7 +74,8 @@ describe('aggiornamento delle banche dati (D156)', () => {
     expect(r.running).toBeNull();
     expect(r.syncExitCode).toBe(0);
     expect(await datasets()).toBeGreaterThan(0);
-    for (const series of ['aifa-anagrafica', 'istat-comuni', 'catalogo-piemonte']) {
+    // Le serie nazionali; quelle delle regioni si provano nei loro pacchetti.
+    for (const series of ['aifa-anagrafica', 'istat-comuni']) {
       const st = statusOf(r, series);
       expect(st.checkFailed, series).toBe(false);
       expect(st.pending, series).toEqual([]);
@@ -117,37 +118,6 @@ describe('aggiornamento delle banche dati (D156)', () => {
     expect((await run()).outcome).toBe('ok');
     const [comuni] = await reference().versions(today, ['comuni']);
     expect(comuni!.stale).toBe(false);
-  });
-
-  it('documento nuovo nella pagina del catalogo: scaricato e segnalato, la versione in uso resta', async () => {
-    site.override(
-      'piemonte/catalogo.html',
-      new TextEncoder().encode(
-        '<html><body><a href="/piemonte/attach/catalogo_prova_allegato_c.pdf">Allegato C</a>' +
-          '<a href="/piemonte/attach/catalogo_nuovo.pdf">Catalogo nuovo</a></body></html>',
-      ),
-    );
-    site.override(
-      'piemonte/attach/catalogo_nuovo.pdf',
-      new TextEncoder().encode('%PDF-1.4 catalogo nuovo di prova'),
-    );
-    const r = await run();
-    expect(r.outcome).toBe('da_verificare');
-    expect(statusOf(r, 'catalogo-piemonte').pending.join(' ')).toMatch(
-      /documenti nuovi della fonte da trascrivere: catalogo_nuovo\.pdf/,
-    );
-    expect(issuesOf(r)).toContainEqual(
-      expect.objectContaining({
-        level: 'da_verificare',
-        source: 'piemonte_catalogo',
-        file: 'catalogo_nuovo.pdf',
-        what: 'serve una trascrizione',
-      }),
-    );
-    const [catalogo] = await reference().versions(today, ['prestazioni']);
-    expect(catalogo).toMatchObject({ series: 'catalogo-piemonte', stale: true });
-    // In uso resta la trascrizione controllata (A8): i dati del PDF nuovo non si estraggono da soli.
-    expect(catalogo!.title).toMatch(/catalogo/i);
   });
 
   it('un solo giro alla volta', async () => {

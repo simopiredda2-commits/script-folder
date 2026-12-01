@@ -1,5 +1,5 @@
 import { healthUnitsOfRegion } from '@mmg/domain';
-import { regionalPackageKey } from '@mmg/regions';
+import { REGIONAL_PACKAGES, regionalPackageKey, type RegionalPackage } from '@mmg/regions';
 import { eq } from 'drizzle-orm';
 import type { Database } from '../db/client';
 import { archive, studio } from '../db/schema';
@@ -44,4 +44,13 @@ export async function archiveRegion(db: Database, archiveId: string): Promise<st
     .innerJoin(studio, eq(studio.id, archive.studioId))
     .where(eq(archive.id, archiveId));
   return regionalPackageKey(place?.regionName);
+}
+
+/** Il pacchetto della regione di uno studio, o null se la regione non ne ha uno (D288). */
+export async function studioPackage(
+  db: Pick<Database, 'select'>,
+  studioId: string,
+): Promise<RegionalPackage | null> {
+  const key = await studioRegion(db, studioId);
+  return (key && REGIONAL_PACKAGES.find((p) => p.key === key)) || null;
 }

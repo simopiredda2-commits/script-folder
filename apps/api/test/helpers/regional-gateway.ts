@@ -1,11 +1,14 @@
 import {
   SimulatedGateway,
+  SimulatedRegionalRegistry,
   SimulatedSecondFactor,
   isSimulatedAuthorizationPage,
   type RegionalAuthorizationGateway,
   type RegionalCredentials,
   type RegionalPrescriptionGateway,
   type RegionalPrescriptionTexts,
+  type RegionalSendTimeout,
+  type RegistryNames,
   type SimulatedAuthorizationPage,
   type SimulatedValidity,
   type SimulatorOptions,
@@ -34,6 +37,22 @@ export function regionalTexts(): RegionalPrescriptionTexts {
   return regionalPrescription().texts;
 }
 
+/** Se la regione degli studi delle prove vuole il codice regionale del medico nel promemoria. */
+export function regionalReminderDoctorCode(): boolean {
+  return regionalPrescription().reminderDoctorCode;
+}
+
+/**
+ * Il tempo di attesa della risposta che indica la regione degli studi delle prove (D303), con la
+ * frase che lo dice nella pagina dello studio; null se non lo indica.
+ */
+export function regionalSendTimeout(): (RegionalSendTimeout & { text: string }) | null {
+  const t = regionalPrescription().sendTimeout;
+  if (!t) return null;
+  const range = t.min === t.max ? `${t.min} secondi` : `da ${t.min} a ${t.max} secondi`;
+  return { ...t, text: `${t.indicatedBy} indica ${range} (${t.source})` };
+}
+
 function scenarioPackage() {
   const key = regionalPackageKey(SCENARIO_REGION);
   return REGIONAL_PACKAGES.find((p) => p.key === key);
@@ -56,6 +75,22 @@ export function regionalCredentials(): RegionalCredentials {
   const c = scenarioPackage()?.integrations?.credentials;
   if (!c) throw new Error('La regione degli studi delle prove non ha le credenziali regionali');
   return c;
+}
+
+/**
+ * L'anagrafe regionale degli assistiti della regione degli studi delle prove, dal suo pacchetto
+ * (D302): il simulatore e le parole con cui le pagine la nominano, senza nominare la regione.
+ */
+export function regionalRegistry(now?: () => Date): {
+  gateway: SimulatedRegionalRegistry;
+  names: RegistryNames;
+} {
+  const r = scenarioPackage()?.integrations?.registry;
+  if (!r) throw new Error('La regione degli studi delle prove non ha l’anagrafe regionale');
+  const gateway = r.gateway(now ? { now } : {});
+  if (!(gateway instanceof SimulatedRegionalRegistry))
+    throw new Error('La regione degli studi delle prove non ha l’anagrafe simulata');
+  return { gateway, names: r.names };
 }
 
 /** Il secondo fattore simulato della regione degli studi delle prove. */

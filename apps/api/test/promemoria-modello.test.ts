@@ -30,11 +30,11 @@ import {
   type PromemoriaDataV2,
 } from '../src/reminders/promemoria';
 
-/** Un promemoria della versione 1, con dati inventati, fissato prima del 20/11/2026. */
+/** Un promemoria della versione 1, con dati inventati, come quelli fissati prima del 20/11/2026. */
 const v1: PromemoriaDataV1 = {
   versione: 1,
   tipo: 'pharma_ssn',
-  intestazione: 'SERVIZIO SANITARIO NAZIONALE – REGIONE PIEMONTE',
+  intestazione: 'SERVIZIO SANITARIO NAZIONALE – REGIONE DI PROVA',
   nre: 'SIMR000000000007',
   codiceAutenticazione: 'SIMAUT000000000000000000000007',
   assistito: {
@@ -74,7 +74,7 @@ const v1: PromemoriaDataV1 = {
 const v2: PromemoriaDataV2 = {
   versione: 2,
   tipo: 'pharma_ssn',
-  regione: 'REGIONE PIEMONTE',
+  regione: 'REGIONE DI PROVA',
   nre: '010A01234567890',
   codiceAutenticazione: 'SIMAUT000000000000000000000008',
   assistito: {
@@ -165,15 +165,8 @@ async function pageMm(bytes: Uint8Array) {
 }
 
 describe('promemoria: versioni del modello (D217)', () => {
-  it('versione 1: un promemoria fissato prima si ristampa uguale, byte per byte', async () => {
-    // Impronte dei PDF prodotti dal programma prima delle specifiche del 2024.
-    expect(sha256(await renderPromemoria(v1))).toBe(
-      'a0361085a8717d3894bdeb175bedc77c892ec19e94d9e9a9a20689359e173ee8',
-    );
-    expect(sha256(await renderSoloNre(v1))).toBe(
-      '02bb9a95f7b2dfc30f65513df1659a2556cde2ea0d6ab3d6550d5cd7fe982fac',
-    );
-  });
+  // Che un promemoria della versione 1 fissato prima si ristampi uguale, byte per byte, lo prova il
+  // pacchetto della regione dove erano gli studi prima del 20/11/2026.
 
   it('versione 2: l’NRE in due codici, Regione e lotto poi il resto, tra asterischi', async () => {
     expect(nreParts('010A01234567890')).toEqual(['010A0', '1234567890']);
@@ -333,8 +326,8 @@ describe('promemoria: versioni del modello (D217)', () => {
   });
 
   it('campo 1: «REGIONE» davanti al nome, una Provincia autonoma resta com’è', () => {
-    expect(regionHeading('PIEMONTE')).toBe('REGIONE PIEMONTE');
-    expect(regionHeading('Regione Piemonte')).toBe('REGIONE PIEMONTE');
+    expect(regionHeading('ISOLA DI PROVA')).toBe('REGIONE ISOLA DI PROVA');
+    expect(regionHeading('Regione Isola di prova')).toBe('REGIONE ISOLA DI PROVA');
     expect(regionHeading('Provincia autonoma di Trento')).toBe('PROVINCIA AUTONOMA DI TRENTO');
   });
 });

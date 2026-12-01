@@ -63,6 +63,7 @@ import {
   credentialServiceOf,
   login,
   PASSWORD,
+  SCENARIO_REGION,
   type Scenario,
 } from './helpers/scenario';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
@@ -281,7 +282,7 @@ describe('poteri dell’amministratore: gli attacchi della revisione falliscono 
     const fresh = await createFirstStudio(t.db, {
       nome: `Studio ${tag}`,
       tipo: 'gruppo',
-      regione: 'piemonte',
+      regione: SCENARIO_REGION,
       amministratore: `adm.${tag}.${sfx}`,
       nomeAmministratore: `Amministratore ${tag}`,
     });
@@ -921,10 +922,12 @@ describe('poteri dell’amministratore: gli attacchi della revisione falliscono 
           ),
         ),
       );
-    expect(closed.map((e) => [e.service, e.event]).sort()).toEqual([
-      ['rupar_piemonte', 'sessione_chiusa'],
-      ['sistema_ts', 'sessione_chiusa'],
-    ]);
+    expect(closed.map((e) => [e.service, e.event]).sort()).toEqual(
+      [
+        [regionalCredentials().key, 'sessione_chiusa'],
+        ['sistema_ts', 'sessione_chiusa'],
+      ].sort(),
+    );
     // Una sessione salvata senza il codice fiscale con cui è stata aperta (per esempio prima di
     // questa regola) non vale nemmeno lei.
     await storeSession(t.db, s.encryptionKey, {
@@ -952,7 +955,7 @@ describe('poteri dell’amministratore: gli attacchi della revisione falliscono 
     });
     await storeSession(t.db, s.encryptionKey, {
       userId: doctor.id,
-      service: 'rupar_piemonte',
+      service: regionalCredentials().key,
       token: 'sessione-di-prova-vecchia',
       validUntil: later(),
       mode: 'spid_cie',
@@ -968,10 +971,12 @@ describe('poteri dell’amministratore: gli attacchi della revisione falliscono 
       mustChangePassword: false,
     };
     const status = await credentials.status(actor);
-    expect(status.servizi.map((x) => [x.servizio, x.sessione.attiva]).sort()).toEqual([
-      ['rupar', false],
-      ['sistema-ts', true],
-    ]);
+    expect(status.servizi.map((x) => [x.servizio, x.sessione.attiva]).sort()).toEqual(
+      [
+        [regionalCredentials().slug, false],
+        ['sistema-ts', true],
+      ].sort(),
+    );
   });
 
   it('comando del server: --conferma solo senza titolari che possano confermare, --sblocca senza toccare le credenziali', async () => {

@@ -71,7 +71,7 @@ export const ASL_SOURCE = {
 } as const;
 
 export interface HealthUnit {
-  /** Codice della regione, tre cifre (010 il Piemonte). */
+  /** Codice della regione, tre cifre (per esempio 010). */
   regionCode: string;
   regionName: string;
   /** Codice dell'azienda, tre cifre: unico dentro la regione. */

@@ -229,7 +229,7 @@ describe('regole di prescrizione prima dell’invio', () => {
       );
     });
 
-    it('con il codice parte: il messaggio al SAR porta il codice e il nome con l’AIC', async () => {
+    it('con il codice parte: il messaggio al servizio della regione porta il codice e il nome con l’AIC', async () => {
       const id = await draft(
         pharma({ ...named, notSubstitutable: true, notSubstitutableCode: '3' }),
       );

@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join, normalize, resolve } from 'node:path';
@@ -12,8 +12,48 @@ import { join, normalize, resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..');
 export const EXAMPLES_DIR = join(ROOT, 'fixtures', 'banche-dati');
-export const EXAMPLE_TRANSCRIPTIONS = join(EXAMPLES_DIR, 'trascrizioni');
 const SYNC_SCRIPT = join(ROOT, 'sync', 'banche_dati.py');
+
+/**
+ * Le cartelle `regions/<chiave>/` sotto una cartella: lì stanno i file di un pacchetto regionale
+ * (D292), uno per regione, nell'ordine delle chiavi.
+ */
+export function regionalDirsUnder(dir: string): string[] {
+  const regions = join(dir, 'regions');
+  if (!existsSync(regions)) return [];
+  return readdirSync(regions)
+    .sort()
+    .map((k) => join(regions, k))
+    .filter((d) => statSync(d).isDirectory());
+}
+
+/**
+ * Le trascrizioni d'esempio: quelle nazionali e quelle dei pacchetti regionali, nell'ordine
+ * (fixtures/banche-dati/regions/<chiave>/trascrizioni, D303).
+ */
+export const EXAMPLE_TRANSCRIPTIONS: readonly string[] = [
+  join(EXAMPLES_DIR, 'trascrizioni'),
+  ...regionalDirsUnder(EXAMPLES_DIR)
+    .map((d) => join(d, 'trascrizioni'))
+    .filter((d) => existsSync(d)),
+];
+
+/** Le fonti del sito d'esempio: quelle nazionali e quelle dei pacchetti regionali (D303). */
+export const EXAMPLE_SOURCE_FILES: readonly string[] = [
+  join(EXAMPLES_DIR, 'fonti-prova.json'),
+  ...regionalDirsUnder(EXAMPLES_DIR)
+    .map((d) => join(d, 'fonti-prova.json'))
+    .filter((f) => existsSync(f)),
+];
+
+/** Le fonti di più file in un file solo, come lo legge sync: le liste una dopo l'altra. */
+export function mergedSources(files: readonly string[]): { fonti: unknown[] } {
+  return {
+    fonti: files.flatMap(
+      (f) => (JSON.parse(readFileSync(f, 'utf-8')) as { fonti: unknown[] }).fonti,
+    ),
+  };
+}
 
 const TYPES: Record<string, string> = {
   '.csv': 'text/csv; charset=utf-8',
@@ -73,7 +113,7 @@ export async function runSyncOnExample(
   const fonti = join(dest, '..', `fonti-prova-${Date.now()}.json`);
   writeFileSync(
     fonti,
-    readFileSync(join(EXAMPLES_DIR, 'fonti-prova.json'), 'utf-8').replaceAll('__BASE__', site.base),
+    JSON.stringify(mergedSources(EXAMPLE_SOURCE_FILES)).replaceAll('__BASE__', site.base),
   );
   return new Promise((ok) => {
     execFile(

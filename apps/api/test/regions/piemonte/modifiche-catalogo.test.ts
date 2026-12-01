@@ -1,18 +1,19 @@
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadMappings } from '@mmg/reference';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { referenceDataset } from '../src/db/schema';
+import { referenceDataset } from '../../../src/db/schema';
 import {
   EXAMPLE_TRANSCRIPTIONS,
   runSyncOnExample,
   serveExampleSite,
-} from '../src/reference/example-site';
-import { importReferenceData, type ImportLine } from '../src/reference/importer';
-import { ReferenceData } from '../src/reference/lookup';
-import { createTestDatabase, type TestDatabase } from './helpers/test-db';
+} from '../../../src/reference/example-site';
+import { importReferenceData, type ImportLine } from '../../../src/reference/importer';
+import { ReferenceData } from '../../../src/reference/lookup';
+import { createTestDatabase, type TestDatabase } from '../../helpers/test-db';
+import { copyTranscriptions, subdirsOf } from '../../helpers/transcriptions';
 
 /**
  * Atti che modificano il catalogo (D157), nel database: la versione intera si ricostruisce dalla
@@ -42,10 +43,13 @@ describe('atti che modificano il catalogo, nel database (D157)', () => {
 
   const HEADER =
     'operazione;codice_regionale;codice_nomenclatore;descrizione;branca;tariffa;note;ciclo;sedute';
-  /** Le trascrizioni d'esempio, più gli atti «solo modifiche» della prova. */
+  /**
+   * Le trascrizioni d'esempio, nazionali e del pacchetto, ognuna nella sua cartella, più gli atti
+   * «solo modifiche» della prova accanto al catalogo d'esempio.
+   */
   function transcriptions(name: string, acts: { file: string; date: string; csv: string[] }[]) {
-    const dir = join(work, name);
-    cpSync(EXAMPLE_TRANSCRIPTIONS, dir, { recursive: true });
+    const dirs = copyTranscriptions(join(work, name), undefined, EXAMPLE_TRANSCRIPTIONS);
+    const dir = dirs.find((d) => subdirsOf([d], 'piemonte_catalogo').length > 0)!;
     for (const a of acts) {
       writeFileSync(join(dir, `${a.file}.csv`), [HEADER, ...a.csv].join('\n') + '\n');
       writeFileSync(
@@ -65,13 +69,13 @@ describe('atti che modificano il catalogo, nel database (D157)', () => {
         }),
       );
     }
-    return dir;
+    return dirs;
   }
-  const load = (dir: string) =>
+  const load = (dirs: readonly string[]) =>
     importReferenceData({
       db: t.db,
       syncDir,
-      transcriptionsDir: dir,
+      transcriptionsDir: dirs,
       mappings: loadMappings(),
       importedBy: 'prova',
     });

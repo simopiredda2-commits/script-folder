@@ -17,6 +17,16 @@ import {
 const ROOT = join(import.meta.dirname, '..', '..', '..');
 const SAMPLES = join(ROOT, 'fixtures', 'banche-dati');
 const repo = loadMappings();
+/**
+ * Le due righe d'esempio del file ISTAT dei comuni, da cui genera.py scrive l'XLSX: la regione dei
+ * comuni è un dato del file nazionale (fixtures/banche-dati/istat-comuni-esempio.json).
+ */
+const ISTAT = JSON.parse(readFileSync(join(SAMPLES, 'istat-comuni-esempio.json'), 'utf8')) as {
+  intestazione: string[];
+  righe: (string | number | null)[][];
+};
+const istatRegion = (row: number) =>
+  ISTAT.righe[row]![ISTAT.intestazione.indexOf('Denominazione Regione')];
 const table = (...p: string[]) => {
   const path = join(SAMPLES, 'sito', ...p);
   return readTable(new Uint8Array(readFileSync(path)), path);
@@ -75,14 +85,14 @@ describe('estrazione dei record', () => {
       {
         istatCode: '001001',
         name: 'Agliè',
-        region: 'Piemonte',
+        region: istatRegion(0),
         provinceAbbr: 'TO',
         cadastralCode: 'A074',
       },
       {
         istatCode: '001002',
         name: 'Airasca',
-        region: 'Piemonte',
+        region: istatRegion(1),
         provinceAbbr: 'TO',
         cadastralCode: 'A109',
       },

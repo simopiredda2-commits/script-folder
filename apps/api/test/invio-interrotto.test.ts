@@ -21,7 +21,7 @@ import { regionalGateway } from './helpers/regional-gateway';
 const noRules = () => Promise.resolve({ rulesVersion: null, issues: [] });
 
 /**
- * Il SAR delle prove: risponde come il simulatore, ma può tenere fermo un invio finché la prova
+ * Il servizio della regione nelle prove: risponde come il simulatore, ma può tenere fermo un invio finché la prova
  * non apre. Così la risposta arriva dopo che il medico ne ha segnato l'esito a mano.
  */
 class GatedGateway implements PrescriptionGateway {
@@ -66,7 +66,7 @@ interface QueueGroup {
 }
 
 /**
- * Una ricetta rimasta «in invio» perché il servizio si è fermato mentre aspettava il SAR (D233):
+ * Una ricetta rimasta «in invio» perché il servizio si è fermato mentre aspettava il servizio della regione (D233):
  * dopo 15 minuti il medico ne segna l'esito chiesto all'ente. Orologio fermo; pazienti inventati.
  */
 describe('ricetta rimasta «in invio» (D233)', () => {
@@ -172,7 +172,7 @@ describe('ricetta rimasta «in invio» (D233)', () => {
     expect((await settle('titolare', id, { esito: 'non_arrivata' })).statusCode).toBe(200);
   });
 
-  it('«non è arrivata»: la ricetta torna da inviare, come quando il SAR non risponde; nel registro', async () => {
+  it('«non è arrivata»: la ricetta torna da inviare, come quando il servizio della regione non risponde; nel registro', async () => {
     const id = await stuck();
     s.clock.advance(16 * 60_000);
     // La segreteria prepara, non chiude gli invii: è del medico (regola 5).
@@ -201,7 +201,7 @@ describe('ricetta rimasta «in invio» (D233)', () => {
       );
     expect(logged.map((l) => l.outcome)).toContain('consentito');
     expect(await inQueue(id)).toBeUndefined();
-    // Si rimanda: il SAR ora risponde e la ricetta parte.
+    // Si rimanda: il servizio della regione ora risponde e la ricetta parte.
     const again = await req('titolare', 'POST', `/api/ricette/${id}/firma-e-invia`, {});
     expect(again.json()).toMatchObject({ esito: 'accepted' });
     expect((await row(id)).status).toBe('sent');
@@ -356,7 +356,7 @@ describe('ricetta rimasta «in invio» (D233)', () => {
     const before = sar.calls;
     const sending = req('titolare', 'POST', `/api/ricette/${id}/firma-e-invia`, {});
     for (let i = 0; sar.calls === before; i++) {
-      if (i > 500) throw new Error('Il SAR non è stato chiamato');
+      if (i > 500) throw new Error('Il servizio della regione non è stato chiamato');
       await new Promise((r) => setTimeout(r, 10));
     }
     // L'invio è fotografato alla firma: messaggio e paziente come partono.
@@ -449,7 +449,7 @@ describe('ricetta rimasta «in invio» (D233)', () => {
   });
 
   it('ricetta accettata senza i dati del promemoria: niente PDF né email, l’SMS con il numero sì (D239)', async () => {
-    // Come una ricetta accettata dal SAR di cui i dati del promemoria non si sono fissati (D232).
+    // Come una ricetta accettata dal servizio della regione di cui i dati del promemoria non si sono fissati (D232).
     const id = await stuck();
     await t.db
       .update(prescription)
@@ -504,7 +504,7 @@ describe('ricetta rimasta «in invio» (D233)', () => {
     const before = sar.calls;
     const sending = req('titolare', 'POST', `/api/ricette/${id}/firma-e-invia`, {});
     for (let i = 0; sar.calls === before; i++) {
-      if (i > 500) throw new Error('Il SAR non è stato chiamato');
+      if (i > 500) throw new Error('Il servizio della regione non è stato chiamato');
       await new Promise((r) => setTimeout(r, 10));
     }
     expect((await row(id)).status).toBe('sending');

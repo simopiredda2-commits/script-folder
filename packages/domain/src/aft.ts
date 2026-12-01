@@ -38,8 +38,8 @@ export const AFT_PREVIOUS_CONSENT_KEY = 'aft_condivisione_pregressi';
 
 /**
  * Tipologie dell'attività che un collega dell'AFT registra per un paziente di un altro medico
- * (DGR Piemonte 27/5/2024, n. 31-8647, accordo integrativo, art. 22, c. 2, 3 e 5: annotazione
- * dell'attività, con orario, tipologia ed esito, nel registro di AFT).
+ * (D161: annotazione dell'attività, con orario, tipologia ed esito, nel registro di AFT, come
+ * chiede l'accordo integrativo regionale letto; la fonte in docs/aft.md).
  */
 export const AFT_ACTIVITY_KINDS = [
   { key: 'ambulatorio', label: 'Visita in ambulatorio' },

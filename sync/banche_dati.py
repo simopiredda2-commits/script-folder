@@ -12,7 +12,7 @@ Uso
 È pensato per girare ogni notte con cron, launchd o systemd. Usa solo la libreria standard
 e serve Python 3.9 o più recente.
 
-Cosa fa con ogni fonte di fonti.json:
+Cosa fa con ogni fonte di fonti.json e dei pacchetti regionali (regions/<chiave>/fonti.json):
   1. trova i file: i link della pagina ufficiale che rispettano il filtro, oppure l'indirizzo diretto;
   2. li scarica con una richiesta condizionata (ETag / Last-Modified), quindi solo se sono cambiati;
   3. calcola l'impronta SHA-256: un file identico all'ultima versione non viene salvato di nuovo;
@@ -683,8 +683,18 @@ def prendi_lucchetto(dest: Path) -> Path:
     return p
 
 
-def carica_fonti(percorso: Path) -> list[dict]:
-    fonti = json.loads(percorso.read_text("utf-8"))["fonti"]
+def fonti_predefinite(cartella: Path | None = None) -> list[Path]:
+    """Le fonti nazionali (fonti.json) e quelle dei pacchetti regionali (regions/<chiave>/fonti.json):
+    le fonti di una regione stanno nel suo pacchetto (D292)."""
+    qui = cartella or Path(__file__).resolve().parent
+    return [qui / "fonti.json", *sorted(qui.glob("regions/*/fonti.json"))]
+
+
+def carica_fonti(percorsi: Path | list[Path]) -> list[dict]:
+    """Le fonti di uno o più file, nell'ordine: un id vale una volta in tutti i file."""
+    fonti: list[dict] = []
+    for percorso in [percorsi] if isinstance(percorsi, Path) else percorsi:
+        fonti.extend(json.loads(percorso.read_text("utf-8"))["fonti"])
     ids = set()
     for f in fonti:
         if not re.fullmatch(r"[a-z0-9_]+", f.get("id", "")) or f["id"] in ids:
@@ -704,7 +714,9 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("Serve Python 3.9 o più recente.")
     ap = argparse.ArgumentParser(description="Scarica e aggiorna le banche dati pubbliche per l'ambiente di test della cartella clinica.")
     ap.add_argument("--dest", default="dati-pubblici", help="cartella dei dati (predefinita: ./dati-pubblici)")
-    ap.add_argument("--fonti", default=str(Path(__file__).with_name("fonti.json")), help="elenco delle fonti")
+    ap.add_argument("--fonti", action="append", type=Path,
+                    help="elenco delle fonti; si può ripetere. Per difetto fonti.json e le fonti dei "
+                         "pacchetti regionali (regions/<chiave>/fonti.json)")
     ap.add_argument("--solo", help="solo queste fonti, id separati da virgola")
     ap.add_argument("--prova", action="store_true", help="elenca i file che scaricherebbe, senza scaricarli")
     ap.add_argument("--accetta", action="append", metavar="FONTE/CHIAVE",
@@ -719,7 +731,7 @@ def main(argv: list[str] | None = None) -> int:
 
     dest = Path(args.dest).expanduser().resolve()
     dest.mkdir(parents=True, exist_ok=True)
-    fonti = carica_fonti(Path(args.fonti).expanduser())
+    fonti = carica_fonti([f.expanduser() for f in args.fonti] if args.fonti else fonti_predefinite())
     if args.solo:
         scelte = {s.strip() for s in args.solo.split(",") if s.strip()}
         ignote = scelte - {f["id"] for f in fonti}

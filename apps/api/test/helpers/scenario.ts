@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { buildFiscalCode, type Role } from '@mmg/domain';
+import { ASL_LIST, buildFiscalCode, healthUnitsOfRegion, type Role } from '@mmg/domain';
 import { generatePatients } from '@mmg/fixtures';
+import { REGIONAL_PACKAGES } from '@mmg/regions';
 import { SimulatedSecondFactor } from '@mmg/integrations';
 import {
   regionalCredentialRuntime,
@@ -59,7 +60,15 @@ export const PASSWORD = 'password-di-prova-lunga';
  * l'amministratore. Le prove del ciclo della ricetta prendono da qui il simulatore della regione,
  * senza nominarla (D300).
  */
-export const SCENARIO_REGION = 'PIEMONTE';
+export const SCENARIO_REGION = ASL_LIST.find(
+  (a) => a.regionCode === REGIONAL_PACKAGES[0]!.regionCode,
+)!.regionName;
+
+/**
+ * Il codice ASL dei medici degli studi delle prove (D267): un'azienda dell'elenco del Ministero per
+ * la regione dello scenario, l'ultima dell'elenco.
+ */
+export const SCENARIO_ASL = healthUnitsOfRegion(SCENARIO_REGION)!.at(-1)!.code;
 
 export interface ScenarioUser {
   id: string;
@@ -193,7 +202,7 @@ export async function createScenario(
       regionalCode: 'MMG-PROVA-1',
       asl: 'ASL di prova',
       // Codice ASL dell'elenco del Ministero (D267): entra nel client_id e in X-Gestionale (D266).
-      aslCode: '301',
+      aslCode: SCENARIO_ASL,
       fiscalCode: doctorCf('Marchi', 'Elena', 'F'),
       // Nome, cognome e recapiti per il Profilo Sanitario Sintetico (tappa 11); domini .invalid.
       firstName: 'Elena',
@@ -206,7 +215,7 @@ export async function createScenario(
       regionalCode: 'MMG-PROVA-2',
       asl: 'ASL di prova',
       // Codice ASL dell'elenco del Ministero (D267): entra nel client_id e in X-Gestionale (D266).
-      aslCode: '301',
+      aslCode: SCENARIO_ASL,
       fiscalCode: doctorCf('Serra', 'Paolo', 'M'),
     },
     {
@@ -214,7 +223,7 @@ export async function createScenario(
       regionalCode: 'MMG-PROVA-3',
       asl: 'ASL di prova',
       // Codice ASL dell'elenco del Ministero (D267): entra nel client_id e in X-Gestionale (D266).
-      aslCode: '301',
+      aslCode: SCENARIO_ASL,
       fiscalCode: doctorCf('Fiore', 'Marco', 'M'),
       firstName: 'Marco',
       lastName: 'Fiore',

@@ -3,8 +3,8 @@
  * tutte le migrazioni e le banche dati d'esempio, cioè `sync/` lanciato sul sito d'esempio
  * (fixtures/banche-dati) e importato come fa `pnpm banche-dati:importa -- --esempio`. In più il
  * nomenclatore dei presidi degli allegati 2 e 3 del DPCM LEA (D218, D236) e il catalogo regionale
- * delle prestazioni del Piemonte, D.D. 590/2026 con le modifiche della D.D. 710/2026 (D159, D260),
- * che nel programma entrano solo dopo il controllo di una persona (A8): qui si vedono prima, e il
+ * delle prestazioni dei pacchetti regionali, con gli atti che lo modificano (D159, D260, D303), che
+ * nel programma entrano solo dopo il controllo di una persona (A8): qui si vedono prima, e il
  * riquadro lo dice. Il catalogo vero prende il posto di quello d'esempio, nella stessa serie.
  * Nessun paziente: i dati dimostrativi si creano nel browser all'avvio, con le date di quel giorno.
  *
@@ -15,8 +15,10 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -24,6 +26,7 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { PGlite } from '@electric-sql/pglite';
 import { loadMappings, TRANSCRIPTION_DIRS } from '@mmg/reference';
+import { regionalDataDirs } from '@mmg/regions';
 import { drizzle } from 'drizzle-orm/pglite';
 import type { Database } from '../../api/src/db/client';
 import { readMigrations } from '../../api/src/db/migrate';
@@ -42,17 +45,33 @@ if (!dest) throw new Error('Indica il file da scrivere (.tar.gz)');
 
 /**
  * Le trascrizioni che la dimostrazione mostra prima del controllo, per cartella: i presidi e le note
- * del nomenclatore del DPCM LEA (D276) e il catalogo regionale (la versione intera della D.D. 590 e
- * le due date della D.D. 710).
+ * del nomenclatore del DPCM LEA (D276) e il catalogo regionale delle prestazioni di ogni pacchetto,
+ * tutte le sue schede (la versione intera e gli atti che la modificano, D303).
  */
-const UNCHECKED_TRANSCRIPTIONS = {
+const UNCHECKED_TRANSCRIPTIONS: Record<string, string[]> = {
   lea: ['allegato-2-ausili-monouso', 'allegato-3-presidi', 'allegato-4-note'],
-  piemonte_catalogo: [
-    'dd590-2026-allegato-a',
-    'dd710-2026-dal-2026-10-30',
-    'dd710-2026-dal-2027-01-13',
-  ],
+  ...regionalCatalogs(),
 };
+
+/** Le schede del catalogo delle prestazioni (tipo «prestazioni») nei pacchetti regionali. */
+function regionalCatalogs(): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const root of regionalDataDirs('trascrizioni'))
+    for (const dir of readdirSync(root).sort()) {
+      if (!statSync(join(root, dir)).isDirectory()) continue;
+      const bases = readdirSync(join(root, dir))
+        .filter((f) => f.endsWith('.json'))
+        .filter(
+          (f) =>
+            (JSON.parse(readFileSync(join(root, dir, f), 'utf-8')) as { tipo?: string }).tipo ===
+            'prestazioni',
+        )
+        .map((f) => f.slice(0, -'.json'.length))
+        .sort();
+      if (bases.length) out[dir] = bases;
+    }
+  return out;
+}
 /**
  * La cartella delle trascrizioni del programma che ha la scheda: quella nazionale o quella di un
  * pacchetto regionale (D292).
@@ -151,8 +170,8 @@ try {
   });
   // Presidi e catalogo regionale: le trascrizioni del programma, copiate con chi le ha controllate.
   // Non vengono da sync (atti non scaricati): una cartella di sync vuota, perché i file d'esempio
-  // sono già entrati sopra. Le modifiche della D.D. 710 partono dalla D.D. 590 (la versione prima
-  // della loro data) e, alla stessa data del catalogo d'esempio, vince l'importazione più recente.
+  // sono già entrati sopra. Gli atti che modificano il catalogo partono dalla versione prima della
+  // loro data e, alla stessa data del catalogo d'esempio, vince l'importazione più recente.
   const unchecked = join(work, 'trascrizioni-da-controllare');
   const noSync = join(work, 'senza-sync');
   mkdirSync(noSync);

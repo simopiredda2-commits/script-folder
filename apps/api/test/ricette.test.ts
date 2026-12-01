@@ -80,7 +80,7 @@ describe('ciclo della ricetta', () => {
     expect(sent.json()).toMatchObject({ esito: 'accepted' });
     const row = await status(id);
     expect(row.status).toBe('sent');
-    // L'NRE è del lotto del medico, dato dal simulatore del SAR con il raggruppamento «ZZ» (D269).
+    // L'NRE è del lotto del medico, dato dal simulatore della regione con il raggruppamento «ZZ» (D269).
     expect(row.nre).toMatch(/^010ZZ4\d{9}$/);
     expect(row.assignedNre).toBe(row.nre);
     expect(row.signedBy).toBe(s.users.titolare.id);
@@ -214,7 +214,7 @@ describe('ciclo della ricetta', () => {
     expect((await post('collega', `/api/ricette/${id}/firma-e-invia`)).statusCode).toBe(403);
   });
 
-  it('se il SAR rifiuta: errore con il motivo; si corregge in bozza e si reinvia', async () => {
+  it('se il servizio della regione rifiuta: errore con il motivo; si corregge in bozza e si reinvia', async () => {
     const id = await newDraft();
     sim.next.push('rejected');
     expect((await post('titolare', `/api/ricette/${id}/firma-e-invia`)).json().esito).toBe(
@@ -238,7 +238,7 @@ describe('ciclo della ricetta', () => {
     );
   });
 
-  it('se il SAR non risponde: errore di rete e ripiego sulla ricetta rossa', async () => {
+  it('se il servizio della regione non risponde: errore di rete e ripiego sulla ricetta rossa', async () => {
     const id = await newDraft();
     sim.next.push('unreachable');
     expect((await post('titolare', `/api/ricette/${id}/firma-e-invia`)).json().esito).toBe(
@@ -251,7 +251,7 @@ describe('ciclo della ricetta', () => {
     });
     expect(paper.statusCode, paper.body).toBe(200);
     expect(paper.json()).toMatchObject({ stato: 'paper', poligrafico: '010260004321001' });
-    // Il SAR non è stato raggiunto: la ricetta dematerializzata non c'è, niente da annullare.
+    // Il servizio della regione non è stato raggiunto: la ricetta dematerializzata non c'è, niente da annullare.
     expect(paper.json().annullamentoDematerializzata).toBeNull();
     const row = await status(id);
     expect(row.status).toBe('paper');
@@ -291,7 +291,7 @@ describe('ciclo della ricetta', () => {
     expect((await status(id)).lastErrorKind).toBe('timeout');
   });
 
-  it('annullamento di una ricetta inviata: passa dal SAR; se il SAR non risponde resta inviata', async () => {
+  it('annullamento di una ricetta inviata: passa dal servizio della regione; se non risponde resta inviata', async () => {
     const id = await newDraft();
     await post('titolare', `/api/ricette/${id}/firma-e-invia`);
     sim.cancels.push('unreachable');
@@ -325,7 +325,7 @@ describe('ciclo della ricetta', () => {
     ]);
   });
 
-  it('annullamento di una bozza: solo locale, con il motivo, senza passare dal SAR', async () => {
+  it('annullamento di una bozza: solo locale, con il motivo, senza passare dal servizio della regione', async () => {
     const id = await newDraft();
     const before = sim.regional.received.length;
     expect(

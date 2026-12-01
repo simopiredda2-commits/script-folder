@@ -175,7 +175,7 @@ describe('firma e invio a controllo finito (D230)', () => {
       nre: '010ZZ4000001007',
       messaggio: null,
       avviso:
-        'Restano 5 numeri di ricetta (NRE) del medico. Non si è potuto avere il lotto di numeri di ricetta (NRE): il SAR non è raggiungibile: si richiede alla prossima firma.',
+        'Restano 5 numeri di ricetta (NRE) del medico. Non si è potuto avere il lotto di numeri di ricetta (NRE): il servizio della regione non è raggiungibile: si richiede alla prossima firma.',
     });
     panel();
     const sign = await screen.findByRole('button', { name: 'Firma e invia' });
@@ -499,7 +499,7 @@ describe('ricetta rossa in DPCM (D270)', () => {
     });
   });
 
-  it('con il SAR non raggiungibile la stessa ricetta rossa', async () => {
+  it('con il servizio della regione non raggiungibile la stessa ricetta rossa', async () => {
     redService();
     redPanel('unreachable');
     await screen.findByRole('button', { name: 'Stampa la ricetta rossa' });

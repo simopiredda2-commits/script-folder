@@ -4,7 +4,7 @@ import {
   SimulatedAdditionalServicesPortal,
   type AdditionalServicesResult,
 } from '@mmg/integrations';
-import { loadMappings } from '@mmg/reference';
+import { loadMappings, TRANSCRIPTIONS_DIR } from '@mmg/reference';
 import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Actor } from '../src/auth/service';
@@ -15,7 +15,7 @@ import { DISTINTA_FIELDS, formatById, loadFormats } from '../src/ppip/formats';
 import { reportDeadline, sendMonth, totalOf } from '../src/ppip/service';
 import { importReferenceData } from '../src/reference/importer';
 import { importPpipCatalog } from './helpers/ppip';
-import { createScenario, login, type Scenario } from './helpers/scenario';
+import { createScenario, login, SCENARIO_REGION, type Scenario } from './helpers/scenario';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
 
 interface Voce {
@@ -41,10 +41,17 @@ interface Riga {
 }
 
 /**
- * Prestazioni aggiuntive (PPIP, D212): catalogo dell'allegato 6 dell'ACN 2022-2024 e dell'AIR del
- * Piemonte alla data, registrazione in cartella con i controlli formali, distinta del mese con il
- * CSV, invio all'ASL con il simulatore. Orologio fermo al 20/11/2026: ottobre è un mese finito.
+ * Prestazioni aggiuntive (PPIP, D212): catalogo dell'allegato 6 dell'ACN 2022-2024 e di un accordo
+ * della regione dello studio (inventato) alla data, registrazione in cartella con i controlli
+ * formali, distinta del mese con il CSV, invio all'ASL con il simulatore. Orologio fermo al
+ * 20/11/2026: ottobre è un mese finito. Le voci degli accordi veri delle regioni si provano nei
+ * loro pacchetti.
  */
+
+/** L'accordo inventato della regione dello studio: una voce, dal 1/1/2025, prima dell'ACN. */
+const REGIONAL_SERIES = 'regione-di-prova-prestazioni-aggiuntive';
+// Dopo le sezioni A e B dell'ACN le voci vanno per codice: AR1 viene prima di ASL1.
+const REGIONAL_CODE = 'AR1';
 describe('prestazioni aggiuntive (PPIP, D212)', () => {
   let t: TestDatabase;
   let s: Scenario;
@@ -86,9 +93,41 @@ describe('prestazioni aggiuntive (PPIP, D212)', () => {
       { clockAt: new Date('2026-11-20T11:00:00Z'), ppipPortal: portal },
     );
     for (const who of Object.keys(cookies) as Who[]) cookies[who] = await login(s, who);
-    const imported = await importPpipCatalog(t.db);
+    // Solo l'ACN, poi l'accordo inventato della regione dello studio.
+    const imported = await importPpipCatalog(t.db, [TRANSCRIPTIONS_DIR]);
     work = imported.work;
-    expect(imported.outcomes).toEqual(['importato', 'importato']);
+    expect(imported.outcomes).toEqual(['importato']);
+    const regional = join(work, 'trascrizioni-regione', 'ppip');
+    mkdirSync(regional, { recursive: true });
+    writeFileSync(
+      join(regional, 'accordo-regionale-di-prova.json'),
+      JSON.stringify({
+        tipo: 'prestazioni_aggiuntive',
+        serie: REGIONAL_SERIES,
+        fonte: null,
+        chiave: null,
+        sha256_origine: null,
+        atto: 'Accordo integrativo regionale inventato',
+        in_vigore_dal: '2025-01-01',
+        ambito: { regione: SCENARIO_REGION },
+        trascritto_da: 'Persona di prova',
+        trascritto_il: '2026-11-18',
+        controllato_da: 'Seconda persona di prova',
+      }),
+    );
+    writeFileSync(
+      join(regional, 'accordo-regionale-di-prova.csv'),
+      'codice;sezione;descrizione;autorizzazione;compenso;note\n' +
+        `${REGIONAL_CODE};Accordo regionale;Prestazione di prova dell’accordo regionale;no;55,00;\n`,
+    );
+    const report = await importReferenceData({
+      db: t.db,
+      syncDir: imported.syncDir,
+      transcriptionsDir: join(work, 'trascrizioni-regione'),
+      mappings: loadMappings(),
+      importedBy: 'prova',
+    });
+    expect(report.map((r) => r.outcome)).toEqual(['importato']);
     const mine = await t.db
       .select()
       .from(patient)
@@ -101,7 +140,7 @@ describe('prestazioni aggiuntive (PPIP, D212)', () => {
     if (work) rmSync(work, { recursive: true, force: true });
   });
 
-  it('catalogo alla data: ACN dal 15/1/2026, AIR del Piemonte dal 1/1/2025, in ordine', async () => {
+  it('catalogo alla data: ACN dal 15/1/2026, accordo della regione dal 1/1/2025, in ordine', async () => {
     const at = async (data: string) =>
       (await req('titolare', 'GET', `/api/prestazioni-aggiuntive/catalogo?data=${data}`)).json()
         .voci as Voce[];
@@ -112,7 +151,7 @@ describe('prestazioni aggiuntive (PPIP, D212)', () => {
       'B2',
       'B3',
       'B4',
-      'AIR35.4',
+      REGIONAL_CODE,
     ]);
     expect(october[0]).toMatchObject({
       codice: 'A1',
@@ -125,9 +164,9 @@ describe('prestazioni aggiuntive (PPIP, D212)', () => {
       autorizzazione: true,
       compenso: 6.16,
     });
-    expect(october.find((v) => v.codice === 'AIR35.4')).toMatchObject({ compenso: 55 });
+    expect(october.find((v) => v.codice === REGIONAL_CODE)).toMatchObject({ compenso: 55 });
     // Prima dell'ACN 2022-2024 c'è solo l'accordo regionale; prima del 2025 nulla.
-    expect((await at('2025-06-01')).map((v) => v.codice)).toEqual(['AIR35.4']);
+    expect((await at('2025-06-01')).map((v) => v.codice)).toEqual([REGIONAL_CODE]);
     expect(await at('2024-06-01')).toEqual([]);
   });
 
@@ -156,7 +195,7 @@ describe('prestazioni aggiuntive (PPIP, D212)', () => {
       (await register('titolare', pt.id, { codice: 'A1', data: '2025-12-01' })).statusCode,
     ).toBe(400);
     expect(
-      (await register('titolare', pt.id, { codice: 'AIR35.4', data: '2025-12-01' })).statusCode,
+      (await register('titolare', pt.id, { codice: REGIONAL_CODE, data: '2025-12-01' })).statusCode,
     ).toBe(201);
     const list = (await req('titolare', 'GET', `/api/pazienti/${pt.id}/ppip`)).json();
     expect(list.puoScrivere).toBe(true);
@@ -169,7 +208,7 @@ describe('prestazioni aggiuntive (PPIP, D212)', () => {
     ).toEqual([
       ['B2', 18.48, 'domicilio'],
       ['A1', 12.32, 'studio'],
-      ['AIR35.4', 55, 'studio'],
+      [REGIONAL_CODE, 55, 'studio'],
     ]);
   });
 
@@ -421,7 +460,7 @@ describe('prestazioni aggiuntive (PPIP, D212)', () => {
       sha256_origine: null,
       atto,
       in_vigore_dal: from,
-      ambito: { regione: 'Piemonte', asl },
+      ambito: { regione: SCENARIO_REGION, asl },
       trascritto_da: 'Persona di prova',
       trascritto_il: '2026-11-20',
       controllato_da: 'Seconda persona di prova',
@@ -520,14 +559,14 @@ describe('prestazioni aggiuntive (PPIP, D212)', () => {
     const after = await at('2026-11-10');
     expect(after.find((v) => v.codice === 'A1')?.compenso).toBe(15);
     expect(after.filter((v) => v.codice === 'A1')).toHaveLength(1);
-    expect(after.map((v) => v.codice).slice(-2)).toEqual(['AIR35.4', 'ASL1']);
+    expect(after.map((v) => v.codice).slice(-2)).toEqual([REGIONAL_CODE, 'ASL1']);
     expect(after.some((v) => v.codice === 'ALT1')).toBe(false);
     // Senza l'archivio, gli accordi delle ASL non valgono: solo l'Italia e la regione dello studio.
     const studioOnly = (
       await req('segreteria', 'GET', '/api/prestazioni-aggiuntive/catalogo?data=2026-11-10')
     ).json().voci as Voce[];
     expect(studioOnly.find((v) => v.codice === 'A1')?.compenso).toBe(12.32);
-    expect(studioOnly.map((v) => v.codice)).toContain('AIR35.4');
+    expect(studioOnly.map((v) => v.codice)).toContain(REGIONAL_CODE);
     // Registrata dopo, la prima medicazione ha il compenso nuovo; quella di ottobre resta com'era.
     expect(
       (await register('titolare', pt.id, { codice: 'A1', data: '2026-11-10' })).statusCode,
@@ -597,7 +636,7 @@ describe('prestazioni aggiuntive (PPIP, D212)', () => {
           atto: 'Accordo aziendale inventato che cambia A3',
           in_vigore_dal: '2026-12-01',
           solo_modifiche: true,
-          ambito: { regione: 'Piemonte', asl: 'ASL di prova' },
+          ambito: { regione: SCENARIO_REGION, asl: 'ASL di prova' },
         },
         changes + 'aggiunge;A3;A;Terza voce;no;7,77;\n',
       );
@@ -608,27 +647,28 @@ describe('prestazioni aggiuntive (PPIP, D212)', () => {
       expect(other).toContain('A3:6.16');
       expect(other.length).toBeGreaterThan(10);
 
-      // 2. Una modifica dell'AIR che non ripete l'ambito lo eredita: resta del Piemonte.
+      // 2. Una modifica dell'accordo regionale che non ripete l'ambito lo eredita: resta della
+      // regione.
       const air = await importSheet(
         {
-          serie: 'piemonte-prestazioni-aggiuntive',
-          atto: 'Modifica inventata dell’AIR del Piemonte',
+          serie: REGIONAL_SERIES,
+          atto: 'Modifica inventata dell’accordo regionale',
           in_vigore_dal: '2026-12-01',
           solo_modifiche: true,
         },
-        changes + 'aggiunge;AIR35.4;C;Trasfusione in ADI;no;60,00;\n',
+        changes + `aggiunge;${REGIONAL_CODE};C;Prestazione di prova modificata;no;60,00;\n`,
       );
       expect(air.outcome, air.notes.join(' ')).toBe('importato');
-      expect(air.notes.join(' ')).toMatch(
-        /ambito della versione che l’atto modifica: regione Piemonte/,
+      expect(air.notes.join(' ')).toContain(
+        `ambito della versione che l’atto modifica: regione ${SCENARIO_REGION}`,
       );
       const [last] = await t.db
         .select({ region: referenceDataset.scopeRegion, asl: referenceDataset.scopeAsl })
         .from(referenceDataset)
-        .where(eq(referenceDataset.series, 'piemonte-prestazioni-aggiuntive'))
+        .where(eq(referenceDataset.series, REGIONAL_SERIES))
         .orderBy(sql`${referenceDataset.validFrom} desc`)
         .limit(1);
-      expect(last).toEqual({ region: 'Piemonte', asl: null });
+      expect(last).toEqual({ region: SCENARIO_REGION, asl: null });
 
       // 3. Un accordo dell'ASL importato senza ambito per sbaglio vale ovunque; lo stesso CSV alla
       // stessa data con l'ambito lo corregge, e un atto nuovo senza ambito si ferma.
@@ -641,7 +681,7 @@ describe('prestazioni aggiuntive (PPIP, D212)', () => {
       expect((await importSheet(wrong, tre)).outcome).toBe('importato');
       expect(await codes('collega', '2026-12-10')).toContain('TRE1:10');
       const fixed = await importSheet(
-        { ...wrong, ambito: { regione: 'Piemonte', asl: 'ASL di prova' } },
+        { ...wrong, ambito: { regione: SCENARIO_REGION, asl: 'ASL di prova' } },
         tre,
       );
       expect(fixed.outcome, fixed.notes.join(' ')).toBe('importato');
@@ -650,8 +690,12 @@ describe('prestazioni aggiuntive (PPIP, D212)', () => {
       expect(await codes('titolare', '2026-12-10')).toContain('TRE1:10');
       // Reimportata ancora con l'ambito giusto: è la stessa, già importata.
       expect(
-        (await importSheet({ ...wrong, ambito: { regione: 'Piemonte', asl: 'ASL di prova' } }, tre))
-          .outcome,
+        (
+          await importSheet(
+            { ...wrong, ambito: { regione: SCENARIO_REGION, asl: 'ASL di prova' } },
+            tre,
+          )
+        ).outcome,
       ).toBe('gia_importato');
       const next = await importSheet(
         { ...wrong, in_vigore_dal: '2027-01-01', atto: 'Rinnovo inventato senza ambito' },
@@ -665,7 +709,7 @@ describe('prestazioni aggiuntive (PPIP, D212)', () => {
           serie: 'asl-due-prestazioni-aggiuntive',
           atto: 'Atto inventato con un doppione',
           in_vigore_dal: '2026-12-01',
-          ambito: { regione: 'Piemonte', asl: 'ASL di prova' },
+          ambito: { regione: SCENARIO_REGION, asl: 'ASL di prova' },
         },
         header + 'DUE1;C;Voce inventata;no;10,00;\nDUE1;C;Voce inventata;no;99,00;\n',
       );

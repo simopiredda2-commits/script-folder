@@ -89,7 +89,7 @@ describe('segreteria: «anagrafiche, agenda, richieste, bozze di ricette ripetut
     expect(ok(segreteria, 'prescription.draft_repeat', alBisogno)).toBe(false);
   });
 
-  it('«non può firmare né inviare al SAR»', () => {
+  it('«non può firmare né inviare al servizio della regione»', () => {
     expect(ok(segreteria, 'prescription.sign_send')).toBe(false);
     expect(ok(segreteria, 'certificate.sign_send')).toBe(false);
   });
@@ -276,7 +276,7 @@ describe('azioni sullo studio di più ruoli (tappa 14)', () => {
     expect(ok(segreteria, 'reports.read', ctx({ secretaries: [] }))).toBe(false);
     expect(ok(amministratore, 'reports.read')).toBe(false);
   });
-  it('lo spostamento nell’archivio del medico scelto in AURA lo decide solo il titolare (D200)', () => {
+  it('lo spostamento nell’archivio del medico scelto nell’anagrafe regionale lo decide solo il titolare (D200)', () => {
     expect(ok(titolare, 'archive.transfer')).toBe(true);
     // Né il sostituto né il collega di gruppo, anche con l'autorizzazione attiva.
     const grants = ctx({

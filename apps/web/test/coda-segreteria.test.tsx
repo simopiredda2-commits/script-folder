@@ -172,7 +172,8 @@ describe('ricette in attesa viste dalla segreteria (D242)', () => {
     await toSign.findByText('Farmaco di prova 5 mg × 1');
     expect(toSign.queryByText('In attesa della firma del medico.')).toBeNull();
     const interrupted = await section('Invii senza risposta');
-    // Ricetta SSN al SAR: senza esito si stampa la ricetta rossa, come vuole la Regione (D270).
+    // Ricetta SSN al servizio della regione: senza esito si stampa la ricetta rossa, dove la regione
+    // lo vuole (D270).
     await interrupted.findByRole('button', { name: 'Stampa la ricetta rossa' });
     expect(interrupted.queryByRole('button', { name: /Non è arrivata/ })).toBeNull();
   });

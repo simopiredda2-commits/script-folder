@@ -127,10 +127,10 @@ const row = (over: Record<string, unknown>) => ({
 const ADMIN_ROLE = [{ codice: 'administrator', nome: 'Amministratore dello studio' }];
 /** Le ASL della regione dello studio, come le dà il servizio (D267): due bastano alla prova. */
 const HEALTH_UNITS = {
-  regione: 'PIEMONTE',
+  regione: 'ISOLA DI PROVA',
   elenco: [
-    { codice: '203', nome: 'TO3', regione: 'PIEMONTE' },
-    { codice: '301', nome: "ASL CITTA' DI TORINO", regione: 'PIEMONTE' },
+    { codice: '901', nome: 'ASL DI PROVA NORD', regione: 'ISOLA DI PROVA' },
+    { codice: '902', nome: 'ASL DI PROVA SUD', regione: 'ISOLA DI PROVA' },
   ],
   fonte: 'Ministero della Salute, ASL 2026',
 };
@@ -492,14 +492,14 @@ describe('utenti dello studio (tappa 14)', () => {
       within(asl)
         .getAllByRole('option')
         .map((o) => o.textContent),
-    ).toEqual(['Da completare', '203 – TO3', "301 – ASL CITTA' DI TORINO"]);
+    ).toEqual(['Da completare', '901 – ASL DI PROVA NORD', '902 – ASL DI PROVA SUD']);
     expect(asl.getAttribute('aria-describedby')).toBeTruthy();
-    expect(within(form).getByText(/fra le ASL della regione PIEMONTE/)).toBeTruthy();
-    await user.selectOptions(asl, '301');
+    expect(within(form).getByText(/fra le ASL della regione ISOLA DI PROVA/)).toBeTruthy();
+    await user.selectOptions(asl, '902');
     await user.click(within(form).getByRole('button', { name: 'Crea l’utente' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
     expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({
-      medico: { codiceAsl: '301', codiceFiscale: 'MRCLNE70A41X001X' },
+      medico: { codiceAsl: '902', codiceFiscale: 'MRCLNE70A41X001X' },
     });
   });
 });

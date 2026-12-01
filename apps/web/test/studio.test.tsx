@@ -182,7 +182,7 @@ describe('Strumenti › Dati dello studio, postazioni e stato del servizio (tapp
           saved.push(body);
           current = {
             ...current,
-            dati: { ...current.dati, regione: 'PIEMONTE' },
+            dati: { ...current.dati, regione: 'ISOLA DI PROVA' },
             daCompletare: [],
           };
         }
@@ -191,7 +191,7 @@ describe('Strumenti › Dati dello studio, postazioni e stato del servizio (tapp
     });
     const user = userEvent.setup();
     render(<StudioSection />);
-    await user.type(await screen.findByLabelText('Regione'), 'PIEMONTE');
+    await user.type(await screen.findByLabelText('Regione'), 'ISOLA DI PROVA');
     // L'aiuto dice i limiti in chiaro e non rimanda a pagine che l'amministratore non apre (audit D259).
     expect(
       screen.getByLabelText('Intestazione dello studio').getAttribute('aria-describedby'),
@@ -217,7 +217,7 @@ describe('Strumenti › Dati dello studio, postazioni e stato del servizio (tapp
         dati: {
           nome: 'Studio di prova',
           tipo: 'single',
-          regione: 'PIEMONTE',
+          regione: 'ISOLA DI PROVA',
           indirizzo: 'Via di Prova 1',
           cap: '10100',
           comune: 'Comune di prova',
@@ -266,7 +266,7 @@ describe('Strumenti › Dati dello studio, postazioni e stato del servizio (tapp
     // Senza la regione il browser non manda nemmeno il modulo: il campo è obbligatorio.
     await user.click(await screen.findByRole('button', { name: 'Salva i dati dello studio' }));
     expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(0);
-    await user.type(screen.getByLabelText('Regione'), 'PIEMONTE');
+    await user.type(screen.getByLabelText('Regione'), 'ISOLA DI PROVA');
     await user.click(screen.getByRole('button', { name: 'Salva i dati dello studio' }));
     // L'elenco arriva dopo la risposta del servizio; in cima c'è già l'avviso della regione.
     const list = (await screen.findByText('Da correggere:')).closest<HTMLElement>(
