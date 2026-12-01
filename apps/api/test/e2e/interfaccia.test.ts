@@ -1947,6 +1947,27 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       .locator('.voce')
       .filter({ hasText: 'Ipertensione codificata in ICD-10-IM (ICD-10-IM I10, ICD-9-CM 401.9)' })
       .waitFor();
+    // Gli stati del problema (D313): un problema ricorrente va nella fascia con il suo stato;
+    // cambiato in «non attivo», ne esce.
+    await page.getByLabel('Descrizione').fill('Asma della prova nel browser');
+    await page
+      .getByRole('group', { name: 'Stato' })
+      .getByLabel('Ricorrente', { exact: true })
+      .check();
+    await page.getByRole('button', { name: 'Registra', exact: true }).click();
+    const asthma = page.locator('.voce').filter({ hasText: 'Asma della prova nel browser' });
+    await asthma.locator('.etichetta', { hasText: 'Ricorrente' }).waitFor();
+    await page.reload();
+    const facts = page.getByRole('list', { name: 'In evidenza' });
+    await facts.getByText('Asma della prova nel browser (ricorrente)').waitFor();
+    await asthma.getByRole('button', { name: /Cambia lo stato/ }).click();
+    await asthma.getByLabel('Stato').selectOption('non_attivo');
+    await check(page, 'cambio dello stato del problema');
+    await asthma.getByRole('button', { name: 'Conferma' }).click();
+    await asthma.locator('.etichetta', { hasText: 'Non attivo' }).waitFor();
+    await page.reload();
+    await facts.waitFor();
+    await expect(facts.getByText('Asma della prova nel browser').count()).resolves.toBe(0);
     // Una nota del diario per telefono.
     await page.getByRole('button', { name: 'Diario clinico' }).click();
     await page.getByLabel('Tipo di contatto').selectOption('telefono');

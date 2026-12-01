@@ -78,6 +78,17 @@ describe('importazione della nostra esportazione in un altro studio', () => {
         icd9OutputCode: '401.9',
         description: 'Problema di prova in ICD-10-IM',
       });
+      // Un problema ricorrente e uno non attivo (D313): tornano con il loro stato.
+      await tx.insert(problemDetail).values({
+        entryId: await entry('problem'),
+        description: 'Problema ricorrente di prova',
+        state: 'recurrent',
+      });
+      await tx.insert(problemDetail).values({
+        entryId: await entry('problem'),
+        description: 'Problema non attivo di prova',
+        state: 'inactive',
+      });
       await tx.insert(measurementDetail).values({
         entryId: await entry('measurement'),
         measure: 'Peso',
@@ -226,6 +237,8 @@ describe('importazione della nostra esportazione in un altro studio', () => {
         'measurement',
         'problem',
         'problem',
+        'problem',
+        'problem',
         'vaccination',
       ].sort(),
     );
@@ -255,6 +268,16 @@ describe('importazione della nostra esportazione in un altro studio', () => {
       icdSystem: 'ICD-10-IM',
       icd9OutputCode: '401.9',
     });
+    // Gli stati del problema tornano com'erano (D313).
+    expect(
+      problems
+        .filter((x) => x.description.endsWith('di prova') && x.state !== 'active')
+        .map((x) => [x.description, x.state])
+        .sort(),
+    ).toEqual([
+      ['Problema non attivo di prova', 'inactive'],
+      ['Problema ricorrente di prova', 'recurrent'],
+    ]);
     expect(
       (await t.db.select().from(allergyDetail).where(inArray(allergyDetail.entryId, ids)))[0],
     ).toMatchObject({ substance: 'Sostanza di prova', drugRelated: true });

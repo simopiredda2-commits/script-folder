@@ -155,6 +155,13 @@ describe('contatto del SIAP dagli atti del medico (D291)', () => {
     expect(problemStateOf({ openQuestion: true, chronic: true })).toBe('suspected');
     expect(problemStateOf({ openQuestion: false, chronic: true })).toBe('chronic');
     expect(problemStateOf({ openQuestion: false, chronic: false })).toBe('evolving');
+    // Lo stato «sospetto» in cartella dice sospetto anche senza il quesito aperto (D313).
+    expect(problemStateOf({ openQuestion: false, chronic: true, suspected: true })).toBe(
+      'suspected',
+    );
+    expect(problemStateOf({ openQuestion: false, chronic: false, suspected: false })).toBe(
+      'evolving',
+    );
   });
 
   it('la proposta: ciclo di scelta, il problema generico V70.0 con lo stato non noto', () => {

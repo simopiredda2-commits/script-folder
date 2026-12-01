@@ -124,6 +124,60 @@ describe('dati della cartella per il Profilo Sanitario Sintetico', () => {
     });
   });
 
+  it('stati del problema nel Profilo (D313): il sospetto non entra, il non attivo cronico sì', async () => {
+    const suspected = await create({
+      tipo: 'problema',
+      descrizione: 'Asma da confermare',
+      codice: '493.90',
+      cronico: true,
+      stato: 'sospetto',
+    });
+    const inactive = await create({
+      tipo: 'problema',
+      descrizione: 'Asma in remissione',
+      codice: '493.90',
+      cronico: true,
+      stato: 'non_attivo',
+    });
+    const recurrent = await create({
+      tipo: 'problema',
+      descrizione: 'Cefalea ricorrente di prova',
+      codice: '401.9',
+      cronico: true,
+      stato: 'ricorrente',
+    });
+    const res = await req('POST', `/api/pazienti/${s.richPatient}/profilo-sanitario/bozza`);
+    expect(res.statusCode, res.body).toBe(201);
+    const problems = res.json<{ contenuto: PssContent }>().contenuto.sezioni.problemi;
+    // Il sospetto: il Profilo non ha uno stato per una diagnosi da confermare; resta fuori.
+    expect(problems.find((i) => i.id === suspected)).toMatchObject({
+      etichetta: 'Asma da confermare (sospetto)',
+      incluso: false,
+      manca: ['Problema sospetto: il Profilo non ha uno stato per una diagnosi da confermare'],
+    });
+    // Il non attivo cronico è proposto, con lo stato clinico non attivo e la sua parola.
+    expect(problems.find((i) => i.id === inactive)).toMatchObject({
+      etichetta: 'Asma in remissione (non attivo)',
+      incluso: true,
+      manca: [],
+      dati: { state: 'inactive', stateLabel: 'Non attivo', resolvedOn: null },
+    });
+    // Il ricorrente cronico è proposto come attivo.
+    expect(problems.find((i) => i.id === recurrent)).toMatchObject({
+      incluso: true,
+      dati: { state: 'active', stateLabel: 'Ricorrente' },
+    });
+    // Il sospetto non si fa entrare nemmeno a mano: il servizio dice perché.
+    const docId = res.json<{ id: string }>().id;
+    const forced = await req('PATCH', `/api/pazienti/${s.richPatient}/profilo-sanitario/${docId}`, {
+      scelte: { problemi: { [suspected]: true } },
+    });
+    expect(forced.statusCode).toBe(400);
+    expect(forced.json<{ errore: string }>().errore).toBe(
+      'Asma da confermare (sospetto): Problema sospetto: il Profilo non ha uno stato per una diagnosi da confermare',
+    );
+  });
+
   it('allergie: natura, agente, codice dell’agente, criticità; attiva o no', async () => {
     const drug = await create({
       tipo: 'allergia',
