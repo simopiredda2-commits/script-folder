@@ -30,7 +30,7 @@ Documento preparato durante le tappe 9 e 10 (D110), per decidere alla fermata fi
 
 ## Che cosa contiene il PSS e dove sta nel programma
 
-Obbligatorietà dall'allegato 1 del DM 27/6/2025. «EDS» vuol dire: compilabile solo quando ci saranno i servizi dell'Ecosistema dati sanitari, in alcuni casi anche dopo un aggiornamento del decreto del 2023.
+Obbligatorietà dall'allegato 1 del DM 27/6/2025. «EDS» vuol dire: compilabile solo quando ci saranno i servizi dell'Ecosistema dati sanitari, in alcuni casi anche dopo un aggiornamento del decreto del 2023. La colonna «Nel programma oggi» è del 18/11/2026, prima della tappa 11: le sezioni che il Profilo scrive oggi sono in «Fase 1 dell'accreditamento in locale».
 
 | Contenuto                                                                                          | Nel decreto del 2025                                                   | Nel programma oggi                                                      |
 | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------- |
@@ -77,7 +77,7 @@ Sono passi esterni e con impegni di SCRIPT come fornitore: li decide e li fa Sim
 
 Letti il 26/11/2026 (`docs/avanzamento.md`, «Che cosa dicono già i documenti pubblici»):
 
-- **Lista nazionale dei casi di prova**: nel repository `it-fse-accreditamento-v2`, che sostituisce il precedente. È arrivata alla versione 9.0.0 del 19/03/2026; per il PSS i casi obbligatori sono 444 e 476.
+- **Lista nazionale dei casi di prova**: nel repository `it-fse-accreditamento-v2`, che sostituisce il precedente. Il 26/11/2026 era alla versione 9.0.0 del 19/03/2026, con i casi 444 e 476 per il PSS. Riletta il 1/12/2026 (D305): la checklist è la 9.1.1 (commit `0e7b35b` del 30/11/2026) e il caso 444 non c'è più. Per il PSS il caso obbligatorio è il 476, dalla versione 8.2.7 del 4/12/2025 (tabella delle versioni nel README).
 - **Certificati di produzione per una cartella dei medici** (linee guida regionali V05 §4):
   - il fornitore lo inseriscono gli amministratori regionali nella console «Provisioning» del Ministero;
   - il responsabile dei certificati del fornitore entra con SPID o CIE e genera la coppia di certificati;
@@ -116,7 +116,44 @@ Fonti:
 - vale se non cambia il codice dei moduli che gestiscono i CDA2 e il colloquio con il Gateway: stesse tipologie di documento, stessi servizi chiamati, stessa gestione degli errori e casi di applicabilità;
 - si dichiara con una pull request intitolata «Dichiarazione di versioni equivalenti», con il solo `versions.json` (fornitore, applicazione, versione validata, data e ora, versioni equivalenti).
 
-**Che cosa vuol dire per il programma**: i moduli dei CDA2 e del colloquio con il Gateway restano separati dal resto, così i rilasci che non li toccano si dichiarano equivalenti. Oggi sono in `packages/integrations/src/fse/`: CDA, schematron, dizionari, PDF, firma, Gateway e token. Come mostrarlo a ogni rilascio, per esempio con un'impronta di quei moduli controllata da una prova, si prepara nella fase 1 (`docs/avanzamento.md`).
+**Che cosa vuol dire per il programma**: i moduli dei CDA2 e del colloquio con il Gateway restano separati dal resto, così i rilasci che non li toccano si dichiarano equivalenti. Dal 1/12/2026 lo mostra un'impronta di quei moduli, controllata da una prova (D305, qui sotto).
+
+### Fase 1 dell'accreditamento in locale (1/12/2026, D305)
+
+Fatta tutta in locale, con il simulatore del Gateway: il Gateway di prova non si chiama (regola 7). Le scelte sono in D305, i passi e i sabotaggi in `docs/avanzamento.md` («Accreditamento FSE 2.0, fase 1»), le fonti in `docs/provenienze.md`.
+
+**Che cosa c'è**:
+
+- i 22 casi del Profilo della checklist 9.1.1, trascritti in `packages/integrations/accreditamento/casi-pss.json` con commit e impronte dei file del Ministero, che restano fuori dal repository;
+- lo XSD del Gateway (`POCD_MT000040UV02` di `it-fse-catalogs`), copiato senza modifiche in `packages/integrations/fse-ufficiale/xsd/` e controllato con libxml2 (`xmllint-wasm`), prima dello schematron;
+- l'activity `VALIDATION_FOR_ACCREDITAMENTO` nel cliente e nel simulatore;
+- i due token nella forma della guida di integrazione (16.1, tabelle 54 e 55): nel token di autenticazione solo i campi riservati, nel token di firma i campi applicativi, iss con il nome comune del certificato di firma. Il programma, dalla tappa 11, li aveva al contrario e il simulatore lo seguiva: trovato nella rilettura e corretto;
+- per il tempo scaduto e la rete assente, un messaggio che invita il medico a ripetere la validazione, come chiedono le istruzioni della checklist per il caso 46;
+- il giro dei casi (`runPssAccreditation`): documento, PDF con il CDA allegato, firma PAdES del simulatore, XSD, schematron e validazione. Per i casi KO c'è il guasto descritto dal Ministero, per il token il campo cambiato, per il timeout un Gateway che non risponde;
+- `report-checklist.xlsx` e `data.json` come li chiede il README, con data, timestamp, traceID e workflowInstanceID vuoti: li dà solo il Gateway di prova;
+- l'impronta dei moduli del CDA2 e del colloquio con il Gateway (`packages/integrations/src/fse/module-fingerprint.ts`). Ci sono documento, codici, PDF e firma, certificati, token, cliente, controlli locali con i file ufficiali e, nel servizio, composizione, PDF, chiamate ed errori. Restano fuori, con il motivo, il simulatore, gli strumenti dell'accreditamento e i servizi regionali.
+
+**Come si rifà**:
+
+- `pnpm --filter @mmg/api accreditamento:prova -- --uscita DIR [--versione X.Y.Z]` esegue i casi e scrive report, `data.json`, riepilogo, CDA e PDF in DIR, fuori dal repository;
+- con una checklist nuova: `pnpm --filter @mmg/api accreditamento:casi -- --ministero DIR`, dalla copia locale di `it-fse-accreditamento-v2`;
+- dopo un cambiamento voluto dei moduli: `pnpm --filter @mmg/integrations accreditamento:impronta`. Quel rilascio non è equivalente a quello accreditato.
+
+**Che cosa ne è venuto**:
+
+- 16 casi su 22 come atteso: token e timeout; dieci guasti trovati dallo schematron prima dell'invio, due dai dizionari; il caso 478;
+- tre casi KO non si producono, perché il programma non scrive quegli elementi (180, 183, 184). Lo stato funzionale senza dati (182) non lo trova nessun controllo locale, ma il programma non lo produce;
+- **il caso 476 non passa**. È obbligatorio al primo accreditamento e vuole quindici sezioni. Il Profilo ne scrive sei di quelle: allergie (48765-2), terapie (10160-0), problemi (11450-4), anamnesi familiare (10157-6), stile di vita (29762-2), stato funzionale (47420-5); in più i parametri vitali (8716-3), che il 476 non chiede.
+  - Mancano nove sezioni: vaccinazioni (11369-6), gravidanze e parto (10162-6), protesi, impianti e ausili (46264-8), piani di cura (18776-5), trattamenti e procedure (47519-4), visite e ricoveri (46240-8), assenso o dissenso alla donazione degli organi (42348-3), esenzioni (57827-8), reti di patologia (PSSIT99).
+  - Il 477 vuole anche gli esami (30954-2).
+  - Costruirle è una domanda per la fermata: servono i dati nella cartella, le pagine, il CDA2 e la verifica clinica della Dr.ssa Rocca.
+
+**Che cosa manca alla fase 1 vera** (`docs/avanzamento.md`, «Che cosa resta aperto», punto 10):
+
+- le sezioni del caso 476;
+- la numerazione dei rilasci (oggi «0.0.0»);
+- i certificati di test di Sogei, dopo la costituzione di SCRIPT; dal certificato di autenticazione viene il nome della cartella di consegna;
+- il modulo EUSurvey, la dichiarazione di presa di responsabilità firmata e l'account GitHub per la pull request dei risultati.
 
 ## Che cosa farebbe la tappa 11 (proposta)
 

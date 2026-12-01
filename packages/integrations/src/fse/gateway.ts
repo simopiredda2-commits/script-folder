@@ -8,7 +8,7 @@
 
 import { createHash, randomUUID } from 'node:crypto';
 import { createPrivateKey } from 'node:crypto';
-import { signJwt } from './jwt';
+import { commonNameOf, signJwt } from './jwt';
 
 /** Codifica del codice fiscale nei token: «CF^^^&2.16.840.1.113883.2.9.4.3.2&ISO» (16.1). */
 export const fiscalCodeClaim = (cf: string) => `${cf}^^^&2.16.840.1.113883.2.9.4.3.2&ISO`;
@@ -61,7 +61,7 @@ export interface FseCredentials {
 export interface FseCaller {
   /** Destinatario dei token: l'indirizzo di base del servizio (aud). */
   audience: string;
-  /** Codice fiscale del medico (sub, iss). */
+  /** Codice fiscale del medico (sub). */
   fiscalCode: string;
   /** Ruolo (tabella 16.3.5): APR è il medico di medicina generale. */
   role: 'APR';
@@ -73,7 +73,20 @@ export interface FseCaller {
   application: { id: string; vendor: string; version: string };
 }
 
-export type FseActivity = 'VALIDATION' | 'VERIFICA';
+/**
+ * VALIDATION se seguirà la pubblicazione, VERIFICA se no; VALIDATION_FOR_ACCREDITAMENTO nelle
+ * validazioni dei casi di prova dell'accreditamento (README di it-fse-accreditamento-v2, D305).
+ */
+export type FseActivity = 'VALIDATION' | 'VERIFICA' | 'VALIDATION_FOR_ACCREDITAMENTO';
+
+const FSE_ACTIVITIES: ReadonlySet<string> = new Set<FseActivity>([
+  'VALIDATION',
+  'VERIFICA',
+  'VALIDATION_FOR_ACCREDITAMENTO',
+]);
+
+export const isFseActivity = (v: unknown): v is FseActivity =>
+  typeof v === 'string' && FSE_ACTIVITIES.has(v);
 
 /** Metadati della pubblicazione (5.1, tabella 16). */
 export interface FsePublicationMetadata {
@@ -167,8 +180,12 @@ export class FseGatewayClient {
   }
 
   /**
-   * I due token. Contesto operativo (purpose_of_use) e tipo di attività (action_id) come nella
-   * specifica 2.26, 8.1: TREATMENT e CREATE per validazione e creazione; UPDATE per sostituzione,
+   * I due token (16.1, tabelle 54 e 55). Quello di autenticazione, nell'intestazione
+   * «Authorization: Bearer», ha solo i campi riservati; i campi applicativi stanno in quello di
+   * firma, «FSE-JWT-Signature», con l'impronta del file. In tutti e due iss è «auth:» o
+   * «integrity:» seguito dal nome comune del certificato di firma, e sub il codice fiscale del
+   * medico. Contesto operativo (purpose_of_use) e tipo di attività (action_id) come nella specifica
+   * 2.26, 8.1: TREATMENT e CREATE per validazione e creazione; UPDATE per sostituzione,
    * aggiornamento dei metadati ed eliminazione, che ha DELETE come tipo di attività.
    */
   private tokens(
@@ -184,11 +201,17 @@ export class FseGatewayClient {
       aud: caller.audience,
       sub: fiscalCodeClaim(caller.fiscalCode),
     };
+    const name = this.signerName();
     const key = createPrivateKey(this.credentials.signature.privateKeyPem);
     const auth = signJwt(
+      { ...common, iss: `auth:${name}`, jti: randomUUID() },
+      key,
+      this.credentials.signature.der,
+    );
+    const signature = signJwt(
       {
         ...common,
-        iss: `auth:${caller.fiscalCode}`,
+        iss: `integrity:${name}`,
         jti: randomUUID(),
         subject_organization_id: caller.organizationId,
         subject_organization: caller.organizationName,
@@ -199,6 +222,7 @@ export class FseGatewayClient {
         purpose_of_use: action === 'CREATE' ? 'TREATMENT' : 'UPDATE',
         resource_hl7_type: PSS_RESOURCE_TYPE,
         action_id: action,
+        ...(file ? { attachment_hash: sha256(file) } : {}),
         subject_application_id: caller.application.id,
         subject_application_vendor: caller.application.vendor,
         subject_application_version: caller.application.version,
@@ -206,17 +230,19 @@ export class FseGatewayClient {
       key,
       this.credentials.signature.der,
     );
-    const signature = signJwt(
-      {
-        ...common,
-        iss: `integrity:${caller.fiscalCode}`,
-        jti: randomUUID(),
-        ...(file ? { attachment_hash: sha256(file) } : {}),
-      },
-      key,
-      this.credentials.signature.der,
-    );
     return { authorization: `Bearer ${auth}`, 'fse-jwt-signature': signature };
+  }
+
+  private signer: string | null = null;
+
+  /** Il nome comune del certificato di firma: senza, i token non si possono fare (16.1). */
+  private signerName(): string {
+    if (this.signer === null) {
+      const name = commonNameOf(this.credentials.signature.der);
+      if (!name) throw new Error('Il certificato di firma dei token non ha il nome comune (CN)');
+      this.signer = name;
+    }
+    return this.signer;
   }
 
   private async call(req: Omit<FseHttpRequest, 'clientCertificate'>): Promise<FseResult> {

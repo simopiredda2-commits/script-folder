@@ -4,7 +4,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { decodeText, detectSeparator, normalizeHeader, parseCsv, readCsv, readXlsx } from '../src';
+import {
+  decodeText,
+  detectSeparator,
+  normalizeHeader,
+  parseCsv,
+  readCsv,
+  readXlsx,
+  writeXlsx,
+} from '../src';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
 const SITE = join(ROOT, 'fixtures', 'banche-dati', 'sito');
@@ -188,6 +196,44 @@ describe('XLSX', () => {
       [],
       [],
       ['', 'A & B é', '42', ''],
+    ]);
+  });
+
+  it('un foglio si sceglie per nome; per difetto resta il primo (D305)', () => {
+    const ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+    const sheet = (text: string) =>
+      strToU8(
+        `<worksheet ${ns}><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>${text}</t></is></c></row></sheetData></worksheet>`,
+      );
+    const bytes = zipSync({
+      'xl/workbook.xml': strToU8(
+        `<workbook ${ns} xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Istruzioni" sheetId="1" r:id="rId1"/><sheet name="Casi &amp; esiti" sheetId="2" r:id="rId2"/></sheets></workbook>`,
+      ),
+      'xl/_rels/workbook.xml.rels': strToU8(
+        '<Relationships><Relationship Id="rId1" Type="worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="worksheet" Target="worksheets/sheet2.xml"/></Relationships>',
+      ),
+      'xl/worksheets/sheet1.xml': sheet('primo'),
+      'xl/worksheets/sheet2.xml': sheet('secondo'),
+    });
+    expect(readXlsx(bytes).rows).toEqual([['primo']]);
+    expect(readXlsx(bytes, { sheet: 'Casi & esiti' }).rows).toEqual([['secondo']]);
+    expect(() => readXlsx(bytes, { sheet: 'Altro' })).toThrow(/foglio «Altro» non trovato/);
+  });
+
+  it('un file scritto dal programma si rilegge uguale, con testi speciali e celle vuote (D305)', () => {
+    const rows = [
+      ['ID', 'NOME', 'NOTE'],
+      [],
+      ['476', 'A & B <c> "d"', ''],
+      ['', '', 'riga lunga\ncon a capo e àèé'],
+    ];
+    const bytes = writeXlsx('TestCases', rows);
+    const back = readXlsx(bytes, { sheet: 'TestCases' }).rows;
+    expect(back).toEqual([
+      ['ID', 'NOME', 'NOTE'],
+      [],
+      ['476', 'A & B <c> "d"'],
+      ['', '', 'riga lunga\ncon a capo e àèé'],
     ]);
   });
 

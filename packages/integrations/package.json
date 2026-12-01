@@ -4,16 +4,19 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./accreditamento": "./src/fse/accreditation.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "tsc --noEmit -p .",
+    "accreditamento:impronta": "tsx src/fse/module-fingerprint.ts --aggiorna"
   },
   "dependencies": {
     "@mmg/domain": "workspace:*",
     "@xmldom/xmldom": "0.9.12",
     "fflate": "^0.8.3",
     "pdf-lib": "1.17.1",
+    "xmllint-wasm": "5.3.0",
     "xpath": "0.0.34"
   }
 }

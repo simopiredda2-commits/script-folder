@@ -12,6 +12,8 @@ Repository pubblico del Ministero della salute `ministero-salute/it-fse-catalogs
 | `dizionari/<OID>.csv`                | `terminology/<OID>.csv`                 | Dizionari dei codici usati dal Profilo, copiati senza modifiche |
 | `loinc/estratto.csv`                 | `terminology/2.16.840.1.113883.6.1.csv` | Solo le righe dei codici LOINC che il programma scrive          |
 | `loinc/LOINC_short_license.txt`      | `LOINC_short_license.txt`               | Avviso di licenza di LOINC                                      |
+| `xsd/CDA.xsd`                        | `schema/POCD_MT000040UV02/CDA.xsd`      | Schema del CDA2 con cui il Gateway controlla la sintassi (D305) |
+| `xsd/coreschemas/*.xsd`              | `schema/POCD_MT000040UV02/*.xsd`        | I dieci schemi che `CDA.xsd` include                            |
 
 I dizionari copiati:
 
@@ -37,9 +39,15 @@ I dizionari copiati:
 
 Le impronte SHA-256 sono in `SHA256SUMS`; una prova le controlla, così un file cambiato a mano si vede.
 
+Gli XSD (D305) vengono dal commit `d130e730615c98c040ecdce6c156adf0e1937e1c` (1/12/2026), con lo schematron del PSS identico a quello copiato. Sono gli schemi `POCD_MT000040UV02`, quelli che dichiara il `typeId` del Profilo del programma e dei documenti d'esempio del Ministero. Nel repository del Ministero gli undici file stanno nella stessa cartella, ma `CDA.xsd` include `./coreschemas/POCD_MT000040UV02.xsd`, come nella distribuzione di HL7: qui `CDA.xsd` sta sopra e gli altri dieci in `coreschemas/`. Il contenuto dei file non cambia.
+
 ## Licenza
 
 Il repository del Ministero non indica una licenza. I file sono pubblicati perché i produttori di software li usino per controllare i documenti prima dell'accreditamento; se tenerli nel repository va bene è una domanda per la fermata (D131). LOINC si usa con l'avviso di `loinc/LOINC_short_license.txt`.
+
+Gli XSD sono di HL7 International, con l'avviso dentro i file, che restano identici agli originali. `POCD_MT000040UV02.xsd`: «Copyright (c) 2017 Health Level Seven International», licenza secondo la IP Policy di Open Health Tools, con la Eclipse Public License come licenza principale. `datatypes.xsd`, `datatypes-base.xsd` e `datatypes-rX-cs.xsd`: licenza di Health Level Seven in stile BSD, che permette di ridistribuirli mantenendo l'avviso. Gli altri sette non hanno un avviso proprio e fanno parte della stessa distribuzione HL7 del CDA.
+
+In `voc.xsd` compare, come codice del vocabolario HL7 (ActClass), la parola del nome del prodotto: la prova del nome salta questo file solo finché ha l'impronta dell'originale (D305).
 
 ## Aggiornare
 

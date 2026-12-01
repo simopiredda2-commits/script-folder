@@ -1,3 +1,4 @@
+import { createPrivateKey } from 'node:crypto';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 import { buildPssCda, type PssCdaInput } from '../src/fse/cda';
@@ -10,6 +11,7 @@ import {
   type FseTransport,
 } from '../src/fse/gateway';
 import { SIMULATED_FSE_AUDIENCE, SimulatedFseGateway } from '../src/fse/gateway-simulator';
+import { readJwt, signJwt } from '../src/fse/jwt';
 import { signPades, withEmbeddedCda } from '../src/fse/pdf';
 import { createTestCertificate, privateKeyOf } from '../src/fse/x509';
 import { sampleInput } from './helpers/pss-esempio';
@@ -103,6 +105,114 @@ describe('Gateway del Fascicolo: cliente e simulatore', () => {
         await client.publish(caller, PATIENT, signed, metadata(input, v.workflowInstanceId!)),
       ),
     ).toBe('/msg/simulatore-conflitto');
+  });
+
+  it('la validazione dei casi dell’accreditamento risponde 201; un’activity sconosciuta no (D305)', async () => {
+    const { client } = setup();
+    const pdf = await pdfOf(sampleInput());
+    // README di it-fse-accreditamento-v2: activity VALIDATION_FOR_ACCREDITAMENTO; caso 476: 201.
+    const v = await client.validate(caller, PATIENT, pdf, 'VALIDATION_FOR_ACCREDITAMENTO');
+    expect(v).toMatchObject({ outcome: 'ok', status: 201 });
+    // La sola verifica risponde 200.
+    expect(await client.validate(caller, PATIENT, pdf, 'VERIFICA')).toMatchObject({ status: 200 });
+    const unknown = await client.validate(
+      caller,
+      PATIENT,
+      pdf,
+      'ACCREDITAMENTO' as Parameters<typeof client.validate>[3],
+    );
+    expect(unknown).toMatchObject({ outcome: 'problem', status: 400 });
+  });
+
+  it('i due token come nella guida (16.1): campi applicativi nel token di firma, iss con il nome del certificato (D305)', async () => {
+    const { sim, credentials, now } = setup();
+    const seen: FseHttpRequest[] = [];
+    const spy: FseTransport = {
+      environment: 'simulator',
+      send: (req) => {
+        seen.push(req);
+        return sim.send(req);
+      },
+    };
+    const pdf = await pdfOf(sampleInput());
+    const v = await new FseGatewayClient(spy, credentials, now).validate(caller, PATIENT, pdf);
+    expect(v).toMatchObject({ outcome: 'ok', status: 201 });
+    const req = seen[0]!;
+    const bearer = readJwt(/^Bearer (.+)$/.exec(req.headers.authorization!)![1]!);
+    const signature = readJwt(req.headers['fse-jwt-signature']!);
+    if (!bearer.ok || !signature.ok) throw new Error('token non leggibili');
+    // Tabella 54: nel token di autenticazione solo i campi riservati.
+    expect(Object.keys(bearer.parts.payload).sort()).toEqual(
+      ['aud', 'exp', 'iat', 'iss', 'jti', 'sub'].sort(),
+    );
+    // iss: «auth:» e «integrity:» seguiti dal nome comune del certificato di firma.
+    expect(bearer.parts.payload.iss).toBe('auth:Programma di prova – firma dei token');
+    expect(signature.parts.payload.iss).toBe('integrity:Programma di prova – firma dei token');
+    // Tabella 55: i campi applicativi nel token di firma.
+    expect(signature.parts.payload).toMatchObject({
+      subject_organization_id: caller.organizationId,
+      subject_organization: caller.organizationName,
+      locality: caller.locality,
+      subject_role: 'APR',
+      patient_consent: true,
+      purpose_of_use: 'TREATMENT',
+      action_id: 'CREATE',
+      subject_application_id: 'PROGRAMMA-PROVA',
+      subject_application_vendor: 'FORNITORE DI PROVA',
+      subject_application_version: '0.0.0',
+    });
+  });
+
+  it('il simulatore non prende i campi applicativi dal token di autenticazione, né un iss diverso (D305)', async () => {
+    const { sim, credentials, now } = setup();
+    const key = createPrivateKey(credentials.signature.privateKeyPem);
+    // Riscrive i due token: i campi applicativi passano nel token di autenticazione (come faceva il
+    // programma prima della correzione) oppure iss prende il codice fiscale del medico.
+    const rewriting = (how: 'claims-in-bearer' | 'iss-fiscal-code'): FseTransport => ({
+      environment: 'simulator',
+      send: (req) => {
+        const bearer = readJwt(/^Bearer (.+)$/.exec(req.headers.authorization!)![1]!);
+        const signature = readJwt(req.headers['fse-jwt-signature']!);
+        if (!bearer.ok || !signature.ok) throw new Error('token non leggibili');
+        let a = { ...bearer.parts.payload };
+        let b = { ...signature.parts.payload };
+        if (how === 'claims-in-bearer') {
+          const reserved = ['iss', 'iat', 'exp', 'jti', 'aud', 'sub', 'attachment_hash'];
+          a = { ...b, iss: a.iss, jti: a.jti };
+          b = Object.fromEntries(Object.entries(b).filter(([k]) => reserved.includes(k)));
+        } else {
+          a = { ...a, iss: `auth:${caller.fiscalCode}` };
+          b = { ...b, iss: `integrity:${caller.fiscalCode}` };
+        }
+        return sim.send({
+          ...req,
+          headers: {
+            ...req.headers,
+            authorization: `Bearer ${signJwt(a, key, credentials.signature.der)}`,
+            'fse-jwt-signature': signJwt(b, key, credentials.signature.der),
+          },
+        });
+      },
+    });
+    const pdf = await pdfOf(sampleInput());
+    const inBearer = await new FseGatewayClient(
+      rewriting('claims-in-bearer'),
+      credentials,
+      now,
+    ).validate(caller, PATIENT, pdf);
+    expect(inBearer.outcome === 'problem' && [inBearer.status, inBearer.problem.detail]).toEqual([
+      403,
+      'Campo subject_organization_id assente nel token',
+    ]);
+    const wrongIss = await new FseGatewayClient(
+      rewriting('iss-fiscal-code'),
+      credentials,
+      now,
+    ).validate(caller, PATIENT, pdf);
+    expect(wrongIss.outcome === 'problem' && [wrongIss.status, wrongIss.problem.detail]).toEqual([
+      403,
+      'Il campo iss deve essere «auth:» seguito dal nome comune del certificato di firma',
+    ]);
   });
 
   it('l’invio a INI può arrivare dopo la presa in carico: lo stato lo dice quando arriva', async () => {

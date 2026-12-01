@@ -24,6 +24,16 @@ export function signJwt(
   return `${body}.${b64url(sign('sha256', Buffer.from(body), key))}`;
 }
 
+/**
+ * Il nome comune (CN) del certificato: con «auth:» e «integrity:» davanti è il campo iss dei due
+ * token (16.1, tabelle 54 e 55: «seguito dal Common Name del certificato di firma»).
+ */
+export function commonNameOf(certificate: X509Certificate | Buffer): string | null {
+  const cert = Buffer.isBuffer(certificate) ? new X509Certificate(certificate) : certificate;
+  const line = cert.subject.split('\n').find((l) => l.startsWith('CN='));
+  return line ? line.slice(3) : null;
+}
+
 export type JwtCheck =
   { ok: true; parts: JwtParts; certificate: X509Certificate } | { ok: false; reason: string };
 

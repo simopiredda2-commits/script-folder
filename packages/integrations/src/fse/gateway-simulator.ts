@@ -14,6 +14,7 @@ import { DOMParser, type Element } from '@xmldom/xmldom';
 import * as xpathLib from 'xpath';
 import { FSE_DICTIONARIES, fseDictionaryEntry } from './dictionaries';
 import type {
+  FseActivity,
   FseCredentials,
   FseEvent,
   FseHttpRequest,
@@ -23,10 +24,11 @@ import type {
 import {
   FSE_ADMINISTRATIVE_REQUESTS,
   FSE_CLINICAL_ACTIVITIES,
+  isFseActivity,
   PSS_RESOURCE_TYPE,
   textOf,
 } from './gateway';
-import { readJwt } from './jwt';
+import { commonNameOf, readJwt } from './jwt';
 import { extractCda, readPades } from './pdf';
 import { pssSchematron } from './schematron';
 import { certificateFingerprint, createTestCertificate } from './x509';
@@ -98,7 +100,8 @@ const ROLES = [
   'GTW',
   'DAP',
 ];
-const ORGANIZATIONS: Record<string, string> = {
+/** Codici e nomi delle organizzazioni che il simulatore accetta nel token (subject_organization). */
+export const SIMULATED_FSE_ORGANIZATIONS: Readonly<Record<string, string>> = {
   '010': 'Regione Piemonte',
   '020': "Regione Valle d'Aosta",
   '030': 'Regione Lombardia',
@@ -129,7 +132,7 @@ interface Workflow {
   cdaHash: string;
   patientCf: string;
   documentId: string;
-  activity: 'VALIDATION' | 'VERIFICA';
+  activity: FseActivity;
   events: FseEvent[];
   /** Pubblicato, ma i metadati non sono ancora andati a INI. */
   iniPending?: boolean;
@@ -254,7 +257,11 @@ export class SimulatedFseGateway implements FseTransport {
     return res;
   }
 
-  /** I due token: firma, certificato rilasciato, campi obbligatori e loro valori (16.1). */
+  /**
+   * I due token: firma, certificato rilasciato, campi obbligatori e loro valori (16.1). Quello di
+   * autenticazione ha i campi riservati; i campi applicativi si leggono da quello di firma
+   * (tabelle 54 e 55), come fa il Gateway: nel token di autenticazione non valgono.
+   */
   private checkTokens(
     req: FseHttpRequest,
     op: Operation,
@@ -287,7 +294,8 @@ export class SimulatedFseGateway implements FseTransport {
       const p = r.parts.payload;
       for (const k of ['iss', 'iat', 'exp', 'jti', 'aud', 'sub'])
         if (p[k] === undefined || p[k] === '') return `Campo obbligatorio ${k} assente`;
-      if (!String(p.iss).startsWith(prefix)) return `Il campo iss deve cominciare con «${prefix}»`;
+      if (p.iss !== `${prefix}${commonNameOf(r.certificate) ?? ''}`)
+        return `Il campo iss deve essere «${prefix}» seguito dal nome comune del certificato di firma`;
       if (p.aud !== SIMULATED_FSE_AUDIENCE) return 'Il campo aud non è l’indirizzo del servizio';
       if (typeof p.exp !== 'number' || p.exp < now) return 'Token scaduto';
       if (typeof p.iat !== 'number' || p.iat > now + 60) return 'Token emesso nel futuro';
@@ -329,7 +337,7 @@ export class SimulatedFseGateway implements FseTransport {
       ...(op === 'deletion' ? [] : ['resource_hl7_type']),
     ];
     for (const k of required)
-      if (auth[k] === undefined || auth[k] === '')
+      if (signature[k] === undefined || signature[k] === '')
         return this.problem(
           403,
           '/msg/mandatory-element-token',
@@ -345,24 +353,28 @@ export class SimulatedFseGateway implements FseTransport {
         detail,
         '/jwt-validation',
       );
-    if (!ROLES.includes(String(auth.subject_role)))
+    if (!ROLES.includes(String(signature.subject_role)))
       return fail('Ruolo (subject_role) non nella tabella');
-    if (ORGANIZATIONS[String(auth.subject_organization_id)] !== auth.subject_organization)
+    if (
+      SIMULATED_FSE_ORGANIZATIONS[String(signature.subject_organization_id)] !==
+      signature.subject_organization
+    )
       return fail('Organizzazione (subject_organization_id) non coerente');
-    if (!XON.test(String(auth.locality))) return fail('Il campo locality non è nel formato XON');
-    if (!CF_CLAIM.test(String(auth.person_id)))
+    if (!XON.test(String(signature.locality)))
+      return fail('Il campo locality non è nel formato XON');
+    if (!CF_CLAIM.test(String(signature.person_id)))
       return fail('Il campo person_id non è nel formato atteso');
-    if (typeof auth.patient_consent !== 'boolean')
+    if (typeof signature.patient_consent !== 'boolean')
       return fail('Il campo patient_consent deve essere vero o falso');
     const update = op === 'replacement' || op === 'deletion';
-    if (auth.purpose_of_use !== (update ? 'UPDATE' : 'TREATMENT'))
+    if (signature.purpose_of_use !== (update ? 'UPDATE' : 'TREATMENT'))
       return fail('Contesto operativo (purpose_of_use) non ammesso per il servizio');
     const action = op === 'deletion' ? 'DELETE' : update ? 'UPDATE' : 'CREATE';
-    if (auth.action_id !== action)
+    if (signature.action_id !== action)
       return fail('Tipo di attività (action_id) non ammesso per il servizio');
     if (
-      !(op === 'deletion' && auth.resource_hl7_type === undefined) &&
-      auth.resource_hl7_type !== PSS_RESOURCE_TYPE
+      !(op === 'deletion' && signature.resource_hl7_type === undefined) &&
+      signature.resource_hl7_type !== PSS_RESOURCE_TYPE
     )
       return fail('Tipo di documento (resource_hl7_type) non gestito dal simulatore');
     if ((op === 'publication' || op === 'replacement') && file) {
@@ -383,7 +395,7 @@ export class SimulatedFseGateway implements FseTransport {
           '/jwt-hash-match',
         );
     }
-    return { patientCf: String(auth.person_id).slice(0, 16) };
+    return { patientCf: String(signature.person_id).slice(0, 16) };
   }
 
   /** Il PDF con «cda.xml»: problema, oppure il CDA e i suoi dati principali. */
@@ -539,7 +551,7 @@ export class SimulatedFseGateway implements FseTransport {
     const at = this.now();
     if (op === 'validation') {
       const body = req.requestBody ?? {};
-      if (body.activity !== 'VALIDATION' && body.activity !== 'VERIFICA')
+      if (!isFseActivity(body.activity))
         return this.problem(
           400,
           '/msg/mandatory-element',
@@ -579,7 +591,9 @@ export class SimulatedFseGateway implements FseTransport {
         ? undefined
         : 'Attenzione, non è stata selezionata la modalità di estrazione del CDA';
       return {
-        status: body.activity === 'VALIDATION' ? 201 : 200,
+        // 201 se seguirà la pubblicazione, anche nei casi dell'accreditamento (caso 476: «status
+        // code 201»); 200 per la sola verifica.
+        status: body.activity === 'VERIFICA' ? 200 : 201,
         body: {
           traceID: trace,
           spanID: trace,
