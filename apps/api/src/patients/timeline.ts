@@ -20,6 +20,12 @@ import {
   riskFactorDetail,
   therapy,
   vaccinationDetail,
+  carePlanDetail,
+  deviceDetail,
+  diseaseNetworkDetail,
+  encounterDetail,
+  organDonationDetail,
+  procedureDetail,
 } from '../db/schema';
 import { historicalSummary, visibleHistorical } from '../prescriptions/historical';
 import { guardPatient } from './access';
@@ -105,6 +111,38 @@ async function details(db: Database, ids: string[]) {
     set(r.entryId, r.analyte, `${r.value}${r.unit ? ` ${r.unit}` : ''}`);
   for (const r of await db.select().from(reportDetail).where(inArray(reportDetail.entryId, ids)))
     set(r.entryId, r.title, r.facility);
+  // Le voci delle sezioni del Profilo che mancavano al caso 476 (D309).
+  for (const r of await db.select().from(deviceDetail).where(inArray(deviceDetail.entryId, ids)))
+    set(r.entryId, `Protesi o impianto: ${r.description || r.cndDescription}`, `CND ${r.cndCode}`);
+  for (const r of await db
+    .select()
+    .from(encounterDetail)
+    .where(inArray(encounterDetail.entryId, ids)))
+    set(r.entryId, [r.typeDescription, r.facility].filter(Boolean).join(', '), r.reason);
+  for (const r of await db
+    .select()
+    .from(procedureDetail)
+    .where(inArray(procedureDetail.entryId, ids)))
+    set(r.entryId, `Intervento o procedura: ${r.description}`, r.code && `ICD-9-CM ${r.code}`);
+  for (const r of await db
+    .select()
+    .from(carePlanDetail)
+    .where(inArray(carePlanDetail.entryId, ids)))
+    set(r.entryId, `Piano di cura: ${r.description}`, r.doneOn ? 'fatta' : 'da fare');
+  for (const r of await db
+    .select()
+    .from(organDonationDetail)
+    .where(inArray(organDonationDetail.entryId, ids)))
+    set(
+      r.entryId,
+      `Donazione degli organi: ${r.choice === 'consent' ? 'assenso' : 'dissenso'}`,
+      r.declaredWhere,
+    );
+  for (const r of await db
+    .select()
+    .from(diseaseNetworkDetail)
+    .where(inArray(diseaseNetworkDetail.entryId, ids)))
+    set(r.entryId, `Rete di patologia: ${r.networkName}`);
   return out;
 }
 

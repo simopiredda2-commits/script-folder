@@ -18,11 +18,12 @@ const require = createRequire(import.meta.url);
 
 /**
  * I dati dei pacchetti regionali che il servizio legge mentre lavora (D295): le tabelle RAO, le
- * corrispondenze per il SIAP e le aggiunte alle regole di prescrizione (D296) di ogni pacchetto,
+ * corrispondenze per il SIAP, le aggiunte alle regole di prescrizione (D296) e il catalogo delle
+ * reti di patologia (D309) di ogni pacchetto,
  * `packages/regions/<chiave>/data/…`. Le trascrizioni no: entrano nel database di partenza
  * (scripts/prepara-database.ts).
  */
-const REGIONAL_RUNTIME_DATA = ['rao', 'siap', 'regole'];
+const REGIONAL_RUNTIME_DATA = ['rao', 'siap', 'regole', 'reti'];
 const regionalRuntimeFiles = () =>
   readdirSync(join(REPO, 'packages', 'regions'), { withFileTypes: true })
     .filter((e) => e.isDirectory())
@@ -37,6 +38,7 @@ const RUNTIME_FILES = [
   // Del Fascicolo solo ciò che il servizio legge mentre lavora. Gli XSD del Gateway (xsd/, circa
   // 500 kB) servono solo all'accreditamento in locale, che gira in Node (D305).
   'packages/integrations/fse-ufficiale/dizionari',
+  'packages/integrations/fse-ufficiale/icd9cm',
   'packages/integrations/fse-ufficiale/loinc',
   'packages/integrations/fse-ufficiale/schematron',
   'packages/reference/data/mappature.json',

@@ -2181,6 +2181,51 @@ Richiesta di Simone: il confronto fra i documenti della qualificazione della car
 - il paziente di prova con il comune di nascita vero dei codici fiscali della lista (qui il comune inventato delle prove);
 - la versione del programma: «0.0.0» finché non si decide la numerazione dei rilasci.
 
+## Sezioni del Profilo del caso 476 (1/12/2026, D308, D309)
+
+Dopo le sezioni con i dati in cartella (D307), Simone ha risposto «Sì, adesso» alle sei che vogliono dati nuovi (D308).
+
+**Fatto**:
+
+- **sei voci nuove in cartella**, nella pagina delle voci cliniche, con i loro moduli. Si annullano con un motivo e hanno lo storico (migrazione 0064):
+  - protesi e impianti: codice CND, cercato nella classificazione;
+  - visite e ricoveri: tipo dall'elenco del Ministero, struttura, dal–al, motivo;
+  - interventi e procedure: codice ICD-9-CM della procedura, cercato fra le 4.461 del dizionario del Ministero, stato, dal–al, diagnosi e ricovero in cui sono avvenuti;
+  - piano di cura: terapie e vaccinazioni dalla banca dati dei farmaci, visite e ricoveri, interventi; «Segna come fatta»;
+  - donazione degli organi: assenso o dissenso, dove, quando;
+  - reti di patologia: dal catalogo della regione o con il nome, dal, stato, «Chiudi l'appartenenza»;
+- **il Profilo**: sei sezioni nuove nella pagina e nel CDA2, secondo lo schematron 4.0 e i casi del Ministero. Le voci si propongono e il medico toglie quelle che non vuole: del piano di cura solo le attività da fare, della donazione l'ultima dichiarazione, delle reti le concluse a scelta;
+- **i dizionari del Ministero**: la CND, i tipi di visita e di ricovero e l'estratto delle procedure ICD-9-CM, copiati senza modifiche, con le descrizioni corrette solo per mostrarle (D309); cinque codici LOINC in più nell'estratto;
+- **il catalogo delle reti di patologia** nel pacchetto della regione (`data/reti/`): per il Piemonte «da completare»;
+- **la fase 1 in locale**: 20 casi su 22 come atteso. Passano 476 e 477 (il 477 ora applicabile), e il 184 si produce e lo trova lo schematron; restano il 180 e il 182, come prima;
+- **cronologia, esportazione e dati dimostrativi** con le voci nuove. L'importazione da un altro studio dice quante ce ne sono, senza importarle;
+- **rilascio 0.2.0**, con l'impronta nuova dei moduli del Gateway.
+
+**Come si prova**:
+
+- `apps/api/test/pss-sezioni-476.test.ts`: le voci nuove, i controlli formali, le ricerche, il catalogo delle reti, il Profilo con le sei sezioni valido per lo schematron;
+- in `packages/integrations/test/`:
+  - `fse-dizionari-leggibili` per le descrizioni e la ricerca;
+  - `pss-cda` per il Profilo d'esempio con tutte le sezioni, XSD e schematron senza errori né avvisi, e gli avvisi WA001 e W002;
+  - `fse-accreditamento` per i casi 476 e 477;
+- `packages/regions/test/dati.test.ts` e `packages/domain/test/voci-cliniche.test.ts`;
+- nell'interfaccia: Voci cliniche, le schede nuove; poi «Prepara il Profilo dalla cartella».
+
+**Scelte** (D309):
+
+- codici dai dizionari del Ministero, che sono quelli che controlla il Gateway;
+- la donazione degli organi solo come testo, come la vuole il Ministero;
+- le reti di patologia senza catalogo con il codice «altro» e il nome;
+- esami del piano di cura con LOINC nella seconda pull request; le «altre attività» fuori, perché non hanno un elenco di codici.
+
+**Non provato**:
+
+- il Gateway vero, anche con il codice «altro» delle reti e i codici della CND;
+- le voci vere della Dr.ssa Rocca;
+- il catalogo delle reti di patologia del Piemonte.
+
+**Da completare**: il catalogo delle reti di patologia della Regione, con l'OID e i codici, da chiedere al CSI. Finché manca, il caso 476 vorrebbe il codice della rete e il Profilo ha solo il nome.
+
 ## Sezioni del Profilo con i dati in cartella (1/12/2026, D307)
 
 Dalla fermata dell'1/12/2026 (D306): prima le sezioni che la cartella sa già riempire, poi si dice a Simone che cosa manca.

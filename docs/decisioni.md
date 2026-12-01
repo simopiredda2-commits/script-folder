@@ -2964,3 +2964,43 @@ In più, rileggendo il pezzo di AURA: lo script delle schermate (`apps/api/test/
   - strumenti con l'intelligenza artificiale: 1–2 giorni.
 
   A tutto questo si aggiunge il tempo delle fermate. Sono stime, non impegni.
+
+**D309 · Profilo: le sei sezioni che mancavano al caso 476, con le voci nuove in cartella.** Risposta di Simone dell'1/12/2026 (D308): «Sì, adesso». Fonti lette:
+
+- lo schematron 4.0 del Ministero (regole b38–b68 delle sezioni, b210–b259 e b300–b310 delle voci);
+- i casi OK del Ministero (`CDA2_Profilo_Sanitario_Sintetico_OK.xlsx`, caso di test 23 per il 476 e 24 per il 477);
+- l'esempio `PSS.xml` di `it-fse-support`;
+- la guida HL7 Italia v1.5;
+- i dizionari di `it-fse-catalogs` al commit `d130e73`, identici a quelli del 26/11 (`d636fc6`).
+
+- **Voci nuove in cartella**, una tabella di dettaglio ciascuna (migrazione 0064), che si annullano e non si cancellano, con lo storico:
+  - **protesi, impianti e ausili**: il codice della Classificazione Nazionale dei Dispositivi medici (CND, `2.16.840.1.113883.2.9.6.1.48`, b211), il testo del medico, la data di impianto o di fornitura se si sa (altrimenti «non nota», b212);
+  - **visite e ricoveri**: il tipo dal dizionario EncounterCode_PSSIT (`2.16.840.1.113883.2.9.77.22.11.14`, 22 codici, tutti anche di ActCode), la struttura, dal–al, il motivo. Solo quelli già avvenuti e significativi, come dice il caso del Ministero; quelli da fare vanno nel piano di cura;
+  - **interventi e procedure**: la descrizione, il codice ICD-9-CM della procedura se il medico lo sceglie, lo stato, dal–al, la diagnosi che li ha motivati e la visita o il ricovero in cui sono avvenuti (il caso 476 li vuole tutti e due);
+  - **piano di cura**: le attività ancora da fare. Terapia o vaccinazione (obbligatoria nel caso 476), con il farmaco dalla banca dati in vigore: AIC, nome e ATC li scrive il servizio; visita o ricovero (il tipo come sopra, in ActCode come vuole il caso); intervento o procedura. «Segna come fatta» la toglie dal piano. Esami ed «altre attività» restano fuori: gli esami vogliono LOINC (la seconda pull request), le altre attività non hanno un elenco di codici;
+  - **donazione degli organi**: assenso o dissenso, dove è stato espresso, la data. La sezione del Ministero è solo testo, senza voci codificate; nel Profilo va l'ultima dichiarazione;
+  - **reti di patologia**: il nome, e il codice con il sistema di codifica se la rete è nel catalogo della regione; dal (o «non noto»), lo stato e la fine quando è conclusa o interrotta (b305).
+- **Reti di patologia e regola 9**. Non c'è un elenco nazionale: la guida vuole l'OID della rete e il codice del tipo di rete della regione (l'esempio del Ministero usa un catalogo della Lombardia). Il catalogo sta nel pacchetto della regione (`data/reti/`). Per il Piemonte è «da completare», con la domanda al CSI. Finché manca, il medico scrive il nome e il codice è «altro» (nullFlavor OTH) con il testo: lo schematron lo accetta, il caso 476 vorrebbe il codice. È scritto fra le cose da completare.
+- **Codici dai dizionari del Ministero**, copiati senza modifiche in `fse-ufficiale/` (D131): la CND, i tipi di visita e di ricovero, e l'estratto delle 4.461 procedure dal dizionario ICD-9-CM (le diagnosi il programma le ha dal catalogo del Ministero, D186). Nell'estratto LOINC i codici delle sezioni nuove.
+- **Descrizioni con caratteri persi**: nei file del Ministero `???` sta per un carattere di tre byte e `??` per uno di due. I file restano identici agli originali; il lettore corregge solo per mostrarle, con regole senza dubbi:
+  - fra due spazi, il trattino;
+  - fra due lettere, l'apostrofo;
+  - in fondo a una parola maiuscola, la «À»;
+  - in fondo a una parola, «più» e altrimenti la «à».
+
+  Controllate sull'estratto del manuale ICD-9-CM del Ministero: 545 descrizioni su 560 uguali, le altre diverse solo per la punteggiatura. Dopo la correzione nessuna procedura ha caratteri persi. Nella CND ne restano undici: nove lettere greche della diagnostica in vitro e due puntini di sospensione, nessuna di protesi o impianti.
+
+- **Nel CDA2**:
+  - la visita dentro l'intervento ha un identificativo suo, ricavato, come nell'esempio del Ministero: ogni id del documento è unico;
+  - la struttura, se c'è, va come esecutore della visita (avviso W002);
+  - senza codice della procedura resta l'avviso WA001 dello schematron;
+  - la terapia del piano di cura ha l'id con l'estensione che il caso chiede.
+- **Fase 1 in locale**: 20 casi su 22 come atteso. I casi 476 e 477 passano con tutte le sezioni; il 477 diventa applicabile. Il 184 (visite e ricoveri senza dati) ora si produce e lo trova lo schematron. Restano:
+  - il 180, contatti dei familiari, che il programma non scrive;
+  - il 182, stato funzionale senza dati, che nessun controllo locale vede.
+- **Importazione**: le voci nuove sono nell'esportazione, ma non si importano ancora da un altro studio. L'importazione dice quante sono.
+- **Rilascio 0.2.0**: funzioni nuove; l'impronta dei moduli del Gateway cambia (`docs/rilasci.md`).
+- **Non provato**:
+  - il Gateway vero, anche con il codice «altro» delle reti e il dizionario della CND;
+  - le voci vere della Dr.ssa Rocca;
+  - il catalogo delle reti di patologia del Piemonte.
