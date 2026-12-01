@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
+import { LoincUcumSearch } from '../components/CodeSearch';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
 import { Icon } from '../components/Icon';
 import { api, ApiError } from '../lib/api';
@@ -35,6 +36,8 @@ interface ResultRow {
   massimo: string;
   intervallo: string;
   codicePrestazione: string;
+  /** L'esame nel dizionario LOINC del Ministero (D310). */
+  codiceLoinc?: string;
 }
 
 interface ReportDraft {
@@ -53,6 +56,7 @@ const newRow = (): ResultRow => ({
   massimo: '',
   intervallo: '',
   codicePrestazione: '',
+  codiceLoinc: '',
 });
 
 const orUndefined = (v: string) => (v.trim() === '' ? undefined : v.trim());
@@ -73,6 +77,7 @@ export function reportBody(d: ReportDraft) {
         massimo: orUndefined(r.massimo),
         intervallo: orUndefined(r.intervallo),
         codicePrestazione: orUndefined(r.codicePrestazione),
+        codiceLoinc: orUndefined(r.codiceLoinc ?? ''),
       })),
   };
 }
@@ -137,7 +142,7 @@ function NewReportForm({ patientId, onSaved }: { patientId: string; onSaved: () 
         <label htmlFor={id}>{label}</label>
         <input
           id={id}
-          value={row[k]}
+          value={row[k] ?? ''}
           onChange={(e) => setRow(row.key, { [k]: e.target.value })}
           aria-describedby={
             k === 'minimo' || k === 'massimo' ? 'referto-intervallo-aiuto' : undefined
@@ -198,7 +203,16 @@ function NewReportForm({ patientId, onSaved }: { patientId: string; onSaved: () 
                 maxLength: 40,
                 stretto: true,
               })}
+              {field(row, 'codiceLoinc', 'Codice LOINC', {
+                className: 'codice',
+                maxLength: 12,
+                stretto: true,
+              })}
             </div>
+            <LoincUcumSearch
+              onLoinc={(d) => setRow(row.key, { codiceLoinc: d.codice })}
+              onUnit={(u) => setRow(row.key, { unita: u.codice })}
+            />
             {d.righe.length > 1 && (
               <button
                 type="button"

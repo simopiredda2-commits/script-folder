@@ -32,6 +32,8 @@ export interface Catalog {
   statiProcedura: Named[];
   attivitaPiano: Named[];
   scelteDonazione: Named[];
+  /** I numeri della storia ostetrica, con i codici LOINC (D310). */
+  conteggiGravidanze: Named[];
 }
 
 /** Voce di un dizionario ufficiale: codice e descrizione. */
