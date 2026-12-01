@@ -92,7 +92,9 @@ export function relativeIssues(r: RelativeInput): string[] {
     out.push('Codice fiscale del familiare: non è valido');
   if (r.dal && r.al && r.al < r.dal) out.push('La fine del periodo viene prima dell’inizio');
   if (r.rappresentanzaSanitaria && r.ruolo !== 'amministratore_sostegno')
-    out.push('La rappresentanza in ambito sanitario si indica solo per l’amministratore di sostegno');
+    out.push(
+      'La rappresentanza in ambito sanitario si indica solo per l’amministratore di sostegno',
+    );
   return out;
 }
 
@@ -139,7 +141,8 @@ export function representationOn(
         }
       : {
           represents: false,
-          reason: 'Il paziente è maggiorenne: i genitori non lo rappresentano (codice civile, art. 2)',
+          reason:
+            'Il paziente è maggiorenne: i genitori non lo rappresentano (codice civile, art. 2)',
         };
   }
   switch (r.role) {

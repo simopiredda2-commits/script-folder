@@ -608,9 +608,12 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       .getByRole('link')
       .first()
       .click();
-    await f
-      .getByText('Rappresentante: Laura Esempio (amministratore di sostegno) · 000 0000032')
-      .waitFor();
+    const pill = f.getByText(
+      'Rappresentante: Laura Esempio (amministratore di sostegno) · 000 0000032',
+    );
+    await pill.waitFor();
+    // La pillola non si taglia: il telefono, in fondo, si legge per intero.
+    expect(await pill.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     const id = /\/pazienti\/([^/]+)/.exec(await f.evaluate(() => location.pathname))![1]!;
     await go(`/pazienti/${id}/amministrazione#familiari`);
     const section = f.getByRole('region', { name: 'Genitori, tutori e familiari' });

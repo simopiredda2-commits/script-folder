@@ -2240,14 +2240,11 @@ textarea[aria-invalid='true'] {
 }
 
 /* Chi rappresenta il paziente oggi (D316): con il bordo tratteggiato, per distinguerlo dai
-   problemi; il perché è nel titolo e nei dati amministrativi. */
+   problemi; il perché è nel titolo e nei dati amministrativi. Non si taglia come i problemi: il
+   telefono, che è la parte che serve, sta in fondo; se non c'è spazio la pillola va a capo. */
 .pillola-rappresentante {
   background: var(--color-surface);
   border: 1px dashed currentColor;
-  max-width: 30rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* Genitori, tutori e familiari nei dati amministrativi (D316). */
