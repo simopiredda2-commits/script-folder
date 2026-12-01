@@ -710,15 +710,18 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     // La cronologia per problema e per periodo, e a gruppi per problema (D315).
     await page.getByRole('button', { name: 'Tutto', exact: true }).click();
     const chronology = page.getByRole('region', { name: 'Cronologia' });
+    const visit = chronology.locator('.cronologia li').filter({ hasText: 'Visita di controllo' });
+    // Prima la cronologia intera, con la visita che non riguarda il problema.
+    await visit.waitFor();
     await chronology.getByLabel('Problema').selectOption({ label: 'Problema di prova (000.0)' });
+    // Finché non arriva la risposta filtrata resta in vista l'elenco di prima, che ha anche il
+    // problema: si aspetta che la visita sparisca (caduta con Firefox nel giro 703).
+    await expect.poll(() => visit.count(), { timeout: 10_000 }).toBe(0);
     await chronology
       .locator('.cronologia li')
       .filter({ hasText: 'Problema di prova' })
       .first()
       .waitFor();
-    await expect(
-      chronology.locator('.cronologia li').filter({ hasText: 'Visita di controllo' }).count(),
-    ).resolves.toBe(0);
     await chronology.getByLabel('Ordina').selectOption('problema');
     await chronology
       .getByRole('heading', { level: 3, name: /^Problema di prova \(000\.0\)/ })
@@ -729,7 +732,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await chronology.getByText('Periodo: «dal» viene dopo «al».').waitFor();
     await chronology.getByRole('button', { name: 'Togli i filtri' }).click();
     await chronology.getByLabel('Ordina').selectOption('recenti');
-    await chronology.locator('.cronologia li').filter({ hasText: 'Visita di controllo' }).waitFor();
+    await visit.waitFor();
     // La nota del paziente con l'evidenza (D315): si scrive, si salva, resta la versione.
     const note = page.getByRole('region', { name: 'Nota sul paziente' });
     await note.getByRole('button', { name: 'Scrivi la nota' }).click();
