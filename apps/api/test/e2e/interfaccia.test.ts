@@ -1926,6 +1926,8 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       .getByRole('link', { name: 'Voci cliniche' })
       .click();
     await page.getByRole('heading', { level: 1, name: 'Voci cliniche' }).waitFor();
+    // Anche qui un cambio di pagina dentro l'interfaccia, con parti che arrivano dopo (giro 707).
+    await settle(page);
     // Un problema nuovo, poi annullato con il motivo: resta in elenco, segnato.
     await page.getByLabel('Descrizione').fill('Problema della prova nel browser');
     // Con l'elenco ICD-10-IM d'esempio in uso la classificazione si sceglie (D311): qui ICD-9-CM,
@@ -2060,6 +2062,10 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     // Parametri della stessa visita, poi l'andamento in grafico e in tabella.
     await page.getByRole('link', { name: 'Parametri' }).first().click();
     await page.getByRole('heading', { level: 1, name: 'Parametri' }).waitFor();
+    // Un cambio di pagina dentro l'interfaccia: i problemi da collegare e le altre parti arrivano
+    // dopo e spostano il modulo. Con WebKit il clic su «Registra» si era perso (giro 707), come i
+    // clic dopo un caricamento del D242: si aspetta la pagina ferma.
+    await settle(page);
     await page.getByLabel(/Pressione sistolica/).fill('135');
     await page.getByLabel(/Pressione diastolica/).fill('85');
     // I parametri della visita riguardano un problema (D315).
