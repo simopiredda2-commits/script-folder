@@ -1,7 +1,7 @@
 {
   "versione": 1,
   "verificate_il": "2026-11-17",
-  "legenda": "verificata=true: pagina e link controllati il 17/11/2026. verificata=false: indirizzo o link da confermare al primo giro; se non tornano, il rapporto lo segnala come errore.",
+  "legenda": "verificata=true: pagina e link controllati il 17/11/2026, o nel giorno che dice la nota della fonte. verificata=false: indirizzo o link da confermare al primo giro; se non tornano, il rapporto lo segnala come errore.",
   "fonti": [
     {
       "id": "aifa_liste",
@@ -48,16 +48,16 @@
     {
       "id": "salute_nsis_class",
       "ente": "Ministero della Salute",
-      "titolo": "ICD-10-IM e CIPI: elenchi e tabelle di transcodifica da ICD-9-CM",
+      "titolo": "ICD-10-IM: elenco sistematico e tabella di transcodifica da e verso ICD-9-CM (progetto NSIS-CLASS)",
       "tipo": "pagina",
-      "url": "https://www.salute.gov.it/new/it/tema/assistenza-ospedaliera-sdo/il-progetto-nsis-class/",
-      "filtro": "\\.(?:xlsx|xls|zip|pdf)(?:$|[/?#])",
-      "licenza": "da verificare",
-      "cadenza_alla_fonte": "versione finale attesa a dicembre 2026; poi aggiornamenti almeno ogni due anni",
-      "alimenta": "problemi del paziente, certificati, transcodifica ICD-9-CM → ICD-10-IM",
-      "verificata": false,
-      "nota": "Pagina citata nei materiali della Regione Emilia-Romagna; link non controllati. Dal 1/1/2027 ICD-10-IM e CIPI sostituiscono ICD-9-CM nei flussi NSIS (DM 23/10/2025).",
-      "max_file": 40
+      "url": "https://www.salute.gov.it/new/it/tema/assistenza-ospedaliera-sdo/documentazione-tecnica/",
+      "filtro": "/_(?:ElencoSist_ICD10IM|TabellaTranscod_ICD9CM-ICD10IM)_v\\.[^/]*\\.xlsx(?:$|[/?#])",
+      "licenza": "CC BY-NC-ND 4.0, del Ministero della Salute e della Regione Autonoma Friuli Venezia Giulia, con la citazione scritta in testa a ogni file: l'uso in un prodotto commerciale è da chiarire (domanda per la fermata, D311)",
+      "cadenza_alla_fonte": "versione gamma nel 2026, solo per la sperimentazione; la versione finale «Delta» vale dal 1/1/2027 (DM 23/10/2025, art. 1); poi aggiornamenti almeno ogni due anni (art. 2)",
+      "alimenta": "problemi del paziente in ICD-10-IM e codice ICD-9-CM per Profilo Sanitario Sintetico, SIAP e certificati (D311)",
+      "verificata": true,
+      "nota": "Pagina e link controllati l'1/12/2026 con un servizio che legge le pagine, perché il sito blocca questo ambiente: versione gamma 2.2 (pagina aggiornata il 04/06/2026). Il filtro prende solo l'elenco sistematico e la tabella di transcodifica interi: non le patch, la CIPI e l'archivio delle versioni precedenti. Se la versione finale cambia il nome dei file, il giro non trova file e il rapporto lo segnala.",
+      "max_file": 4
     },
     {
       "id": "istat_comuni",

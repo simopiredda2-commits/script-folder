@@ -1,5 +1,5 @@
 {
-  "versione": "2026-11-26.1",
+  "versione": "2026-12-01.1",
   "mappature": [
     {
       "id": "istat-comuni",
@@ -241,6 +241,53 @@
       },
       "vecchiaDopoGiorni": null,
       "nota": "Formato della trascrizione definito in docs/banche-dati.md; che cosa è diverso dal PDF in docs/icd9cm.md (D186). Nessuna soglia di vecchiaia: la classificazione cambia solo con un decreto."
+    },
+    {
+      "id": "salute-icd10im-elenco",
+      "titolo": "Ministero della Salute: ICD-10-IM, elenco sistematico",
+      "tipo": "diagnosi_icd10im",
+      "origine": "sync",
+      "fonte": "salute_nsis_class",
+      "chiave": "ElencoSist_ICD10IM_*.xlsx",
+      "colonne": {
+        "identifier": "Identificativo",
+        "code": "Codice",
+        "description": "Titolo",
+        "level": "Tipo",
+        "parentCode": "Padre",
+        "terminal": "Codice Terminale*",
+        "dagger": "Codice Daga*",
+        "asterisk": "Codice Asterisco*",
+        "includedTerms": "Inclusioni",
+        "excludedTerms": "Esclusioni",
+        "notes": "Note generali",
+        "validity": "Periodo di validità*"
+      },
+      "valori": {
+        "terminal": { "0": "no", "1": "sì" },
+        "dagger": { "0": "no", "1": "esplicita", "2": "possibile" },
+        "asterisk": { "0": "no", "1": "sì" }
+      },
+      "vecchiaDopoGiorni": null,
+      "nota": "Colonne lette l'1/12/2026 nel file della versione gamma 2.2 (docs/icd10im.md, D311). Tre intestazioni spiegano i valori nel nome («Codice Terminale 0 = no 1 = si») e una aggiunge la regola della SDO («Periodo di validità (Per la SDO: …)»): per questo l'asterisco. I segni 0, 1 e 2 diventano le parole del tipo come li spiegano le intestazioni. Nessuna soglia di vecchiaia: la classificazione cambia con un decreto, almeno ogni due anni (DM 23/10/2025, art. 2)."
+    },
+    {
+      "id": "salute-icd10im-transcodifica",
+      "titolo": "Ministero della Salute: transcodifica ICD-9-CM e ICD-10-IM",
+      "tipo": "transcodifica_icd10im",
+      "origine": "sync",
+      "fonte": "salute_nsis_class",
+      "chiave": "TabellaTranscod_ICD9CM-ICD10IM_*.xlsx",
+      "colonne": {
+        "identifier": "Codice Identificativo",
+        "icd9Code": "Codice ICD-9-CM*",
+        "icd9Title": "Titolo ICD-9-CM*",
+        "icd10Code": "Codice ICD-10-IM*",
+        "icd10Title": "Titolo ICD-10-IM*",
+        "validity": "Data*validità*"
+      },
+      "vecchiaDopoGiorni": null,
+      "nota": "Colonne lette l'1/12/2026 nella tabella della versione gamma 2.2 e nella sua patch (docs/icd10im.md, D311): le intestazioni dei codici ICD-10-IM portano la versione («Codice ICD-10-IM, versione Gamma 2.1 potenziata») e la data si chiama «Data validità» o «Data di validità»; per questo gli asterischi. La lettura del file intero non è sicura: le intestazioni vanno confermate al primo giro, e una colonna che non torna ferma l'importazione con il suo nome."
     },
     {
       "id": "trascrizione-prestazioni-aggiuntive",

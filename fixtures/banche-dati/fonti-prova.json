@@ -12,6 +12,15 @@
       "soglia_righe": 0.2
     },
     {
+      "id": "salute_nsis_class",
+      "ente": "Ministero della Salute (prova)",
+      "titolo": "ICD-10-IM d'esempio, inventato",
+      "tipo": "pagina",
+      "url": "__BASE__/salute/documentazione-tecnica",
+      "filtro": "/_(?:ElencoSist_ICD10IM|TabellaTranscod_ICD9CM-ICD10IM)_v\\.[^/]*\\.xlsx(?:$|[/?#])",
+      "max_file": 4
+    },
+    {
       "id": "istat_comuni",
       "ente": "ISTAT (prova)",
       "titolo": "Elenco dei comuni d'esempio",

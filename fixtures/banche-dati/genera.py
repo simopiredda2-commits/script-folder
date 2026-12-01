@@ -15,6 +15,9 @@ Che cosa è vero e che cosa è inventato (docs/provenienze.md):
   (https://www.aifa.gov.it/open-data). Le pagine HTML sono nostre.
 - ISTAT: le intestazioni e le prime due righe del file dei comuni, lette il 18/11/2026 dal file
   ISTAT aggiornato al 21/02/2026 (istat-comuni-esempio.json).
+- ICD-10-IM: le intestazioni dei file del Ministero della Salute della versione gamma 2.2, lette
+  l'1/12/2026; le righe sono inventate (codici dell'OMS, titoli nostri), perché i file veri hanno la
+  licenza CC BY-NC-ND 4.0 (D311).
 - Tutto il resto delle esenzioni è inventato.
 
 I dati d'esempio di una regione stanno nel suo pacchetto, in regions/<chiave>/ con il loro genera.py
@@ -195,6 +198,104 @@ def genera_aifa() -> None:
     scrivi(documenti / "3258518" / "Elenco_Registri_PT_attivi_19.11.2026.csv", ("\r\n".join(REGISTRI) + "\r\n").encode("utf-8"))
 
 
+# --------------------------------------------------------------------------- ICD-10-IM (inventato)
+
+# I file ICD-10-IM del Ministero hanno la licenza CC BY-NC-ND 4.0 (D311): nessuna riga loro entra
+# nel repository. Questi due file hanno le intestazioni che i file veri della versione gamma 2.2
+# avevano l'1/12/2026 (docs/icd10im.md) e righe inventate: i codici sono quelli della classificazione
+# dell'OMS, i titoli li abbiamo scritti noi, le coppie della transcodifica sono di prova. I titoli
+# ICD-9-CM sono quelli della trascrizione del repository (packages/reference/data/trascrizioni).
+ICD10IM_TITOLO = ("File d'esempio inventato, nel formato dell'elenco sistematico ICD-10-IM del "
+                  "Ministero della Salute: non contiene righe del Ministero.")
+ICD10IM_INTESTAZIONE = [
+    "PATCH", "STATUS", "Identificativo", "Codice", "Titolo", "Tipo", "Padre", "Dettaglio IM",
+    "Codice Terminale\n0 = no\n1 = si",
+    "Codice Daga\n0 = no daga\n1 = daga esplicita\n2 = daga possibile",
+    "Codice Asterisco\n0 = no asterisco\n1 = si asterisco",
+    "Definizioni", "Inclusioni", "Esclusioni", "Codici associati", "Note generali", "Suggerimenti",
+    "Modificatori", "Transcodifica ICD-9-CM",
+    "Periodo di validità\n(Per la SDO: la compilazione richiede l’utilizzo dei codici il cui "
+    "intervallo di validità ricomprende la data di dimissione).",
+]
+ICD10IM_VALIDITA = "01/01/2026 - 31/12/2030"
+# codice, titolo, tipo, padre, terminale, daga, asterisco, inclusioni, esclusioni, note
+ICD10IM_RIGHE = [
+    ("IV", "Malattie endocrine, nutrizionali e del metabolismo", "chapter", "E00-E90", 0, 0, 0, "", "", ""),
+    ("E00-E07", "Malattie della tiroide", "block", "IV", 0, 0, 0, "", "", ""),
+    ("E03", "Altri ipotiroidismi", "cat 3", "E00-E07", 0, 0, 0, "", "", ""),
+    ("E03.9", "Ipotiroidismo senza altra indicazione", "cat 4", "E03", 1, 0, 0, "Mixedema senza altra indicazione", "", ""),
+    ("E10-E14", "Diabete mellito", "block", "IV", 0, 0, 0, "", "", ""),
+    ("E10", "Diabete mellito di tipo 1", "cat 3", "E10-E14", 0, 0, 0, "Diabete insulino-dipendente", "", ""),
+    ("E10.9", "Diabete mellito di tipo 1 senza complicazioni", "cat 4", "E10", 1, 0, 0, "", "", ""),
+    ("E11", "Diabete mellito di tipo 2", "cat 3", "E10-E14", 0, 0, 0, "Diabete non insulino-dipendente", "", ""),
+    ("E11.3", "Diabete mellito di tipo 2 con complicazioni oculari", "cat 4", "E11", 1, 2, 0, "", "", "Esempio di codice con la croce possibile."),
+    ("E11.9", "Diabete mellito di tipo 2 senza complicazioni", "cat 4", "E11", 1, 0, 0, "", "", ""),
+    ("E70-E90", "Disturbi del metabolismo", "block", "IV", 0, 0, 0, "", "", ""),
+    ("E78", "Disturbi del metabolismo delle lipoproteine", "cat 3", "E70-E90", 0, 0, 0, "", "", ""),
+    ("E78.0", "Ipercolesterolemia pura", "cat 4", "E78", 1, 0, 0, "Ipercolesterolemia familiare", "", ""),
+    ("VII", "Malattie dell'occhio e degli annessi", "chapter", "H00-H59", 0, 0, 0, "", "", ""),
+    ("H30-H36", "Malattie della coroide e della retina", "block", "VII", 0, 0, 0, "", "", ""),
+    ("H36", "Malattie della retina in malattie classificate altrove", "cat 3", "H30-H36", 0, 0, 0, "", "", ""),
+    ("H36.0", "Retinopatia del diabete", "cat 4", "H36", 1, 0, 1, "", "", "Esempio di codice con l'asterisco: si usa insieme al codice della malattia."),
+    ("IX", "Malattie del sistema circolatorio", "chapter", "I00-I99", 0, 0, 0, "", "", ""),
+    ("I10-I15", "Ipertensione", "block", "IX", 0, 0, 0, "", "", ""),
+    ("I10", "Ipertensione arteriosa essenziale", "cat 3", "I10-I15", 1, 0, 0, "Pressione alta; ipertensione primaria", "Ipertensione polmonare", ""),
+]
+TRANSCOD_INTESTAZIONE = [
+    "PATCH", "Status", "Codice Identificativo", "Codice ICD-9-CM", "Titolo ICD-9-CM",
+    "Codice ICD-10-IM, versione Esempio", "Titolo ICD-10-IM, versione Esempio", "Data di validità",
+]
+# Coppie di prova: I10 ed E11.9 hanno due codici ICD-9-CM, fra cui sceglie il medico; 250.50 va in
+# due codici ICD-10-IM, con la croce e con l'asterisco.
+TRANSCOD_RIGHE = [
+    ("244.9", "Ipotiroidismo non specificato", "E03.9"),
+    ("250.00", "Diabete mellito, tipo II o non specificato, non definito se scompensato, senza menzione di complicazioni", "E11.9"),
+    ("250.01", "Diabete mellito, tipo I (diabete giovanile), non definito se scompensato, senza menzione di complicazioni", "E10.9"),
+    ("250.02", "Diabete mellito, tipo II o non specificato, scompensato, senza menzione di complicazioni", "E11.9"),
+    ("250.50", "Diabete tipo II o non specificato, non definito se controllato, con complicazioni oculari", "E11.3†"),
+    ("250.50", "Diabete tipo II o non specificato, non definito se controllato, con complicazioni oculari", "H36.0*"),
+    ("272.0", "Ipercolesterolemia pura", "E78.0"),
+    ("401.1", "Ipertensione essenziale benigna", "I10"),
+    ("401.9", "Ipertensione essenziale non specificata", "I10"),
+]
+
+
+def genera_icd10im() -> None:
+    titoli = {r[0]: r[1] for r in ICD10IM_RIGHE}
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Elenco sistematico"
+    ws.append([ICD10IM_TITOLO])
+    ws.append(ICD10IM_INTESTAZIONE)
+    for i, (codice, titolo, tipo, padre, term, daga, aster, incl, escl, note) in enumerate(ICD10IM_RIGHE, 1):
+        icd9 = ";".join(r[0] for r in TRANSCOD_RIGHE if r[2].rstrip("†*") == codice) or "ND"
+        ws.append([0, "Attivo", f"10IM-ESEMPIO-{i:03d}", codice, titolo, tipo, padre, "Esempio",
+                   term, daga, aster, "", incl, escl, "", note, "", "", icd9, ICD10IM_VALIDITA])
+    cartella = SITO / "salute" / "files"
+    cartella.mkdir(parents=True, exist_ok=True)
+    wb.save(cartella / "_ElencoSist_ICD10IM_v.Esempio.xlsx")
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Transcodifica"
+    ws.append([ICD10IM_TITOLO.replace("dell'elenco sistematico", "della tabella di transcodifica")])
+    ws.append(TRANSCOD_INTESTAZIONE)
+    inizio = ICD10IM_VALIDITA.split(" - ")[0].replace("/", "")
+    for icd9, titolo9, icd10 in TRANSCOD_RIGHE:
+        nudo = icd10.rstrip("†*")
+        ws.append([0, "Attivo", f"{icd9}{nudo}{inizio}", icd9, titolo9, icd10, titoli[nudo], ICD10IM_VALIDITA])
+    wb.save(cartella / "_TabellaTranscod_ICD9CM-ICD10IM_v.Esempio.xlsx")
+
+    pagina = """<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Documentazione tecnica (esempio)</title></head>
+<body><h1>Documentazione tecnica (pagina d'esempio)</h1><ul>
+<li><a href="/salute/files/_ElencoSist_ICD10IM_v.Esempio.xlsx">Elenco sistematico ICD-10-IM (esempio inventato)</a></li>
+<li><a href="/salute/files/_TabellaTranscod_ICD9CM-ICD10IM_v.Esempio.xlsx">Tabella di transcodifica ICD-10-IM/ICD-9-CM (esempio inventato)</a></li>
+<li><a href="/salute/files/_Patch_ElencoSist_ICD10IM_Esempio.xlsx">Patch dell'elenco (il filtro non la prende)</a></li>
+</ul></body></html>
+"""
+    scrivi(SITO / "salute" / "documentazione-tecnica.html", pagina.encode("utf-8"))
+
+
 # --------------------------------------------------------------------------- pagine con un link
 
 def pagina_con_link(titolo: str, href: str) -> bytes:
@@ -257,6 +358,7 @@ def genera_regioni() -> list[Path]:
 if __name__ == "__main__":
     genera_istat()
     genera_aifa()
+    genera_icd10im()
     genera_trascrizioni()
     regioni = genera_regioni()
     print(f"File d'esempio scritti in {SITO} e {TRASCRIZIONI}, e per {len(regioni)} pacchetti regionali")

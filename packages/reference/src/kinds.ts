@@ -3,7 +3,12 @@
  * del database; le colonne dei file d'origine si collegano ai campi nelle mappature (data/).
  */
 
-export type FieldType = 'text' | 'number' | 'boolean' | 'date';
+/**
+ * `period`: un periodo di validità scritto «GG/MM/AAAA - GG/MM/AAAA», come lo scrivono i file
+ * ICD-10-IM del Ministero per ogni riga (D311). Diventa «AAAA-MM-GG/AAAA-MM-GG» (la forma degli
+ * intervalli della ISO 8601), che l'importazione salva in due date.
+ */
+export type FieldType = 'text' | 'number' | 'boolean' | 'date' | 'period';
 
 export interface FieldSpec {
   type: FieldType;
@@ -33,6 +38,27 @@ const ICD9: FieldSpec = {
   patternLabel: 'codice ICD-9-CM (per esempio 401.9, 250.00, V17.3, E880.0)',
 };
 
+/**
+ * Le righe dell'elenco sistematico ICD-10-IM, come le scrive il file del Ministero (versione gamma
+ * 2.2, letto l'1/12/2026, D311): i capitoli in numeri romani (I, II…), i blocchi come intervallo
+ * (A00-A09) e i codici, una lettera e due cifre con al più quattro caratteri dopo il punto (A00,
+ * A00.0, M01.30). Capitoli e blocchi non si usano per codificare: danno la gerarchia.
+ */
+const ICD10IM_ENTRY: FieldSpec = {
+  type: 'text',
+  pattern: /^(?:[IVX]{1,5}|[A-Z]\d{2}-[A-Z]\d{2}|[A-Z]\d{2}(?:\.[0-9A-Z]{1,4})?)$/,
+  patternLabel: 'capitolo, blocco o codice ICD-10-IM (per esempio IX, I10-I15, I10, E11.9)',
+};
+
+/**
+ * Il codice ICD-10-IM nella tabella di transcodifica: con il segno della doppia classificazione
+ * quando c'è, la croce per l'eziologia e l'asterisco per la manifestazione (A18.11†, H13.8*).
+ */
+const ICD10IM_MARKED: FieldSpec = {
+  type: 'text',
+  pattern: /^[A-Z]\d{2}(?:\.[0-9A-Z]{1,4})?[†*]?$/u,
+  patternLabel: 'codice ICD-10-IM, con la croce o l’asterisco se c’è (per esempio I10, A18.11†)',
+};
 export const KINDS = {
   /** Anagrafica dei farmaci (AIFA): una riga per confezione. */
   farmaci: {
@@ -194,6 +220,62 @@ export const KINDS = {
     },
   },
   /**
+   * Diagnosi ICD-10-IM, l'elenco sistematico del Ministero della Salute (D311): dal 1/1/2027
+   * sostituisce ICD-9-CM nei sistemi informativi sanitari (DM 23/10/2025). Ogni riga ha il suo
+   * periodo di validità: alla data valgono solo le righe che la comprendono. Un codice si usa per
+   * codificare solo se è terminale.
+   */
+  diagnosi_icd10im: {
+    label: 'Diagnosi ICD-10-IM',
+    fields: {
+      /** «Identificativo» del file: una riga, con la sua versione. */
+      identifier: { type: 'text', required: true },
+      code: { ...ICD10IM_ENTRY, required: true },
+      description: { type: 'text', required: true },
+      /** «Tipo»: chapter, block, cat 3, cat 4, cat 5, cat 6. */
+      level: {
+        type: 'text',
+        required: true,
+        pattern: /^(?:chapter|block|cat [3-6])$/,
+        patternLabel: '«chapter», «block» o «cat 3»…«cat 6»',
+      },
+      /** «Padre»: il codice sopra; per i capitoli il file vi scrive l'intervallo dei codici. */
+      parentCode: { type: 'text' },
+      /** «Codice Terminale»: si usa per codificare. */
+      terminal: { type: 'boolean', required: true },
+      /** «Codice Daga»: la croce della doppia classificazione, esplicita o possibile. */
+      dagger: {
+        type: 'text',
+        required: true,
+        pattern: /^(?:no|esplicita|possibile)$/,
+        patternLabel: '«no», «esplicita» o «possibile»',
+      },
+      /** «Codice Asterisco»: la manifestazione della doppia classificazione. */
+      asterisk: { type: 'boolean', required: true },
+      includedTerms: { type: 'text' },
+      excludedTerms: { type: 'text' },
+      notes: { type: 'text' },
+      validity: { type: 'period', required: true },
+    },
+  },
+  /**
+   * Tabella di transcodifica fra ICD-9-CM e ICD-10-IM del Ministero (D311), nei due sensi: una riga
+   * per coppia di codici, molti a molti. Serve a proporre al medico il codice ICD-9-CM che Profilo
+   * Sanitario Sintetico e certificati vogliono ancora; la scelta resta sua.
+   */
+  transcodifica_icd10im: {
+    label: 'Transcodifica ICD-9-CM e ICD-10-IM',
+    fields: {
+      /** «Codice Identificativo» del file: i due codici e il giorno d'inizio. */
+      identifier: { type: 'text', required: true },
+      icd9Code: { ...ICD9, required: true },
+      icd9Title: { type: 'text' },
+      icd10Code: { ...ICD10IM_MARKED, required: true },
+      icd10Title: { type: 'text' },
+      validity: { type: 'period', required: true },
+    },
+  },
+  /**
    * Lista di trasparenza AIFA (farmaci equivalenti): per ogni confezione il prezzo di riferimento
    * del SSN, il prezzo al pubblico e la differenza (D202). La colonna «Nota» del file è
    * un'annotazione in parole, non il numero della nota AIFA: si chiama `remark`.
@@ -352,14 +434,47 @@ export function convertCell(
       // GG/MM/AAAA (elenco dei farmaci carenti) o AAAA-MM-GG; sempre una data vera.
       const it = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text);
       const iso = it
-        ? `${it[3]}-${it[2]!.padStart(2, '0')}-${it[1]!.padStart(2, '0')}`
-        : /^\d{4}-\d{2}-\d{2}$/.test(text)
+        ? italianDate(it[1]!, it[2]!, it[3]!)
+        : /^\d{4}-\d{2}-\d{2}$/.test(text) && realDay(text)
           ? text
           : null;
-      const d = iso ? new Date(`${iso}T00:00:00Z`) : null;
-      return iso && d && !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === iso
-        ? { value: iso }
-        : { problem: `«${text}» non è una data (GG/MM/AAAA)` };
+      return iso ? { value: iso } : { problem: `«${text}» non è una data (GG/MM/AAAA)` };
+    }
+    case 'period': {
+      // «16/02/2026 - 31/12/2026», due date vere e la prima non dopo la seconda (D311).
+      const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})\s*-\s*(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text);
+      const from = m ? italianDate(m[1]!, m[2]!, m[3]!) : null;
+      const to = m ? italianDate(m[4]!, m[5]!, m[6]!) : null;
+      if (!from || !to) return { problem: `«${text}» non è un periodo (GG/MM/AAAA - GG/MM/AAAA)` };
+      return from <= to
+        ? { value: `${from}/${to}` }
+        : { problem: `«${text}»: il periodo finisce prima di cominciare` };
     }
   }
+}
+
+/** Il giorno AAAA-MM-GG esiste davvero (niente 31/02). */
+function realDay(iso: string): boolean {
+  const d = new Date(`${iso}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === iso;
+}
+
+/** Giorno, mese e anno scritti all'italiana → AAAA-MM-GG, o null se la data non esiste. */
+function italianDate(day: string, month: string, year: string): string | null {
+  const iso = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+  return realDay(iso) ? iso : null;
+}
+
+/** Le due date di un periodo già convertito («AAAA-MM-GG/AAAA-MM-GG»). */
+export function periodBounds(value: string): { from: string; to: string } {
+  const [from, to] = value.split('/');
+  if (!from || !to || !realDay(from) || !realDay(to))
+    throw new Error(`periodo non valido: ${value}`);
+  return { from, to };
+}
+
+/** Il campo del periodo di validità di un tipo, se le sue righe ne hanno uno (D311). */
+export function periodField(kind: DatasetKind): string | null {
+  const fields = KINDS[kind].fields as Record<string, FieldSpec>;
+  return Object.entries(fields).find(([, spec]) => spec.type === 'period')?.[0] ?? null;
 }

@@ -1,4 +1,4 @@
-import type { DataRecord, DatasetKind } from './kinds';
+import { type DataRecord, type DatasetKind, periodBounds } from './kinds';
 import { normalizeSearchText } from './search';
 
 /**
@@ -74,16 +74,55 @@ function repeatedCodes(records: readonly DataRecord[]): StructureProblem[] {
 }
 
 /**
+ * ICD-10-IM (D311): ogni riga una volta sola (l'identificativo) e, per lo stesso codice, periodi di
+ * validità che non si sovrappongono. Altrimenti a una data varrebbero due righe, e una a caso. Il
+ * padre non si controlla: è il file ufficiale, e una riga in meno per un padre fuori posto
+ * toglierebbe un codice buono.
+ */
+function icd10imProblems(records: readonly DataRecord[]): StructureProblem[] {
+  const problems: StructureProblem[] = [];
+  const ids = new Set<string>();
+  const byCode = new Map<string, { index: number; from: string; to: string }[]>();
+  records.forEach((r, index) => {
+    const id = String(r.identifier);
+    if (ids.has(id)) {
+      problems.push({ index, field: 'identifier', problem: `${id}: riga ripetuta` });
+      return;
+    }
+    ids.add(id);
+    const { from, to } = periodBounds(String(r.validity));
+    const list = byCode.get(String(r.code)) ?? [];
+    list.push({ index, from, to });
+    byCode.set(String(r.code), list);
+  });
+  for (const [code, list] of byCode) {
+    list.sort((a, b) => a.from.localeCompare(b.from) || a.index - b.index);
+    for (let i = 1; i < list.length; i++) {
+      const prev = list[i - 1]!;
+      const cur = list[i]!;
+      if (cur.from <= prev.to)
+        problems.push({
+          index: cur.index,
+          field: 'validity',
+          problem: `${code}: due righe valgono insieme fra il ${cur.from} e il ${cur.to < prev.to ? cur.to : prev.to}`,
+        });
+    }
+  }
+  return problems;
+}
+
+/**
  * Controlli che guardano l'elenco intero, oltre alla forma di ogni campo: per le diagnosi ogni
  * codice una volta sola, e il padre di ogni sottocodice è il codice senza l'ultima cifra e c'è
- * nell'elenco; per le prestazioni aggiuntive ogni codice una volta sola (D239). Per gli altri tipi
- * nessun controllo.
+ * nell'elenco; per le prestazioni aggiuntive ogni codice una volta sola (D239); per ICD-10-IM una
+ * riga valida per codice a ogni data (D311). Per gli altri tipi nessun controllo.
  */
 export function structureProblems(
   kind: DatasetKind,
   records: readonly DataRecord[],
 ): StructureProblem[] {
   if (kind === 'prestazioni_aggiuntive') return repeatedCodes(records);
+  if (kind === 'diagnosi_icd10im') return icd10imProblems(records);
   if (kind !== 'diagnosi') return [];
   const codes = new Set(records.map((r) => String(r.code)));
   const seen = new Set<string>();
@@ -172,10 +211,32 @@ const STOP_WORDS = new Set([
   'uno',
 ]);
 
-const words = (text: string | null) =>
+/** Le parole di un testo, per la ricerca delle diagnosi (anche ICD-10-IM, D311). */
+export const searchWords = (text: string | null) =>
   normalizeSearchText(text ?? '')
     .split(' ')
     .filter(Boolean);
+const words = searchWords;
+
+/** Le parole di una domanda che distinguono una diagnosi dall'altra. */
+export const queryWords = (q: string) => words(q).filter((w) => !STOP_WORDS.has(w));
+
+/**
+ * Punti di una voce per le parole della domanda, tutte necessarie: nel titolo 3, nei termini inclusi
+ * 2, nei titoli dei padri e nella sezione 1; 0 se ne manca una.
+ */
+export function wordScore(
+  e: { title: string[]; terms: string[]; context: string[] },
+  ws: readonly string[],
+): number {
+  let score = 0;
+  for (const w of ws) {
+    const s = matches(e.title, w) ? 3 : matches(e.terms, w) ? 2 : matches(e.context, w) ? 1 : 0;
+    if (!s) return 0;
+    score += s;
+  }
+  return score;
+}
 
 interface Entry {
   item: DiagnosisRow;
@@ -267,18 +328,10 @@ export function searchDiagnoses(
     const key = icd9Key(q);
     for (const e of index.entries) if (e.key.startsWith(key)) scored.push({ e, score: 0 });
   } else {
-    const ws = words(q).filter((w) => !STOP_WORDS.has(w));
+    const ws = queryWords(q);
     if (!ws.length) return { hits: [], total: 0 };
     for (const e of index.entries) {
-      let score = 0;
-      for (const w of ws) {
-        const s = matches(e.title, w) ? 3 : matches(e.terms, w) ? 2 : matches(e.context, w) ? 1 : 0;
-        if (!s) {
-          score = 0;
-          break;
-        }
-        score += s;
-      }
+      const score = wordScore(e, ws);
       if (score) scored.push({ e, score });
     }
   }
