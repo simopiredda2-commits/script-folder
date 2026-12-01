@@ -109,6 +109,50 @@ export interface CdaLifestyle {
   recordedOn: string;
 }
 
+/** Esenzione dal ticket (sezione Esenzioni, 57827-8). */
+export interface CdaExemption {
+  id: string;
+  code: string;
+  /** OID del catalogo: quello nazionale (EXEMPTION_CATALOG) o quello della regione. */
+  codeSystem: string;
+  display: string;
+  fromOn: string | null;
+  /** Fine della validità: nel codice solo per un'esenzione chiusa (schematron 4.0, b294). */
+  toOn: string | null;
+  /** Ancora valida alla data del documento. */
+  active: boolean;
+}
+
+/** Vaccinazione (sezione Vaccinazioni, 11369-6). */
+export interface CdaVaccination {
+  id: string;
+  /** Il vaccino in AIC o ATC; altrimenti il nome scritto in cartella. */
+  vaccine: { code: string; system: 'AIC' | 'ATC'; display: string } | { text: string };
+  givenOn: string | null;
+  lot: string | null;
+  doseNumber: number | null;
+  comment: string | null;
+}
+
+/** Gravidanze e parto (10162-6): una voce dell'anamnesi, scritta come testo. */
+export interface CdaPregnancyNote {
+  id: string;
+  text: string;
+  recordedOn: string;
+}
+
+/** Un valore di un esame di laboratorio (sezione Indagini diagnostiche e esami, 30954-2). */
+export interface CdaLabResult {
+  id: string;
+  analyte: string;
+  value: string;
+  unit: string | null;
+  referenceLow: string | null;
+  referenceHigh: string | null;
+  referenceText: string | null;
+  performedOn: string;
+}
+
 export interface PssCdaInput {
   document: {
     id: InstanceId;
@@ -142,6 +186,10 @@ export interface PssCdaInput {
   vitals: CdaVital[];
   lifestyle: CdaLifestyle[];
   motorCapacity?: { code: string; display: string; since: string } | null;
+  exemptions?: CdaExemption[];
+  vaccinations?: CdaVaccination[];
+  pregnancies?: CdaPregnancyNote[];
+  labResults?: CdaLabResult[];
 }
 
 /* ------------------------------------------------------------------------------------------ */
@@ -170,7 +218,14 @@ const OID = {
   absentMedications: '2.16.840.1.113883.11.22.15',
   absentProblems: '2.16.840.1.113883.11.22.17',
   fiscalCode: '2.16.840.1.113883.2.9.4.3.2',
+  actCodeSystem: '2.16.840.1.113883.5.4',
 } as const;
+
+/**
+ * Catalogo nazionale delle esenzioni (schematron 4.0, b291). Il catalogo di una regione ha l'OID
+ * 2.16.840.1.113883.2.9.2.[regione].6.22: lo dà il pacchetto della regione (regola 9).
+ */
+export const EXEMPTION_CATALOG = '2.16.840.1.113883.2.9.6.1.22';
 
 const TPL = {
   document: '2.16.840.1.113883.2.9.10.1.4.1.1',
@@ -202,6 +257,19 @@ const TPL = {
   familyObservation: '2.16.840.1.113883.2.9.10.1.4.3.16.2',
   familyAge: '2.16.840.1.113883.2.9.10.1.4.3.16.3',
   familyAbsent: '2.16.840.1.113883.2.9.10.1.4.3.16.4',
+  vaccinations: '2.16.840.1.113883.2.9.10.1.4.2.3',
+  pregnancies: '2.16.840.1.113883.2.9.10.1.4.2.7',
+  labResults: '2.16.840.1.113883.2.9.10.1.4.2.14',
+  exemptions: '2.16.840.1.113883.2.9.10.1.4.2.17',
+  vaccination: '2.16.840.1.113883.2.9.10.1.4.3.3.1',
+  vaccineProduct: '2.16.840.1.113883.2.9.10.1.4.3.3.2',
+  vaccineDose: '2.16.840.1.113883.2.9.10.1.4.3.3.4',
+  pregnancyObservation: '2.16.840.1.113883.2.9.10.1.4.3.7.1',
+  // Gli stessi dello stato funzionale: lo schematron 4.0 li vuole così anche per gli esami
+  // (b278, b283), e li controlla sezione per sezione.
+  labOrganizer: '2.16.840.1.113883.2.9.10.1.4.3.14.1',
+  labObservation: '2.16.840.1.113883.2.9.10.1.4.3.14.2',
+  exemption: '2.16.840.1.113883.2.9.10.1.4.3.17.1',
 } as const;
 
 /**
@@ -1217,6 +1285,281 @@ function functionalSection(input: PssCdaInput['motorCapacity']): string {
 /* ------------------------------------------------------------------------------------------ */
 
 /** Il documento CDA2 del Profilo Sanitario Sintetico, come testo XML. */
+function exemptionsSection(input: CdaExemption[]): string {
+  if (!input.length) return '';
+  const rows = input.map((x, i) => ({
+    id: `ese-${i + 1}`,
+    cells: [
+      x.display,
+      x.code,
+      x.fromOn ? itDate(x.fromOn) : 'non nota',
+      x.toOn ? itDate(x.toOn) : x.active ? 'in corso' : 'non nota',
+    ],
+  }));
+  const entries = input
+    .map((x, i) =>
+      el(
+        'entry',
+        {},
+        el(
+          'act',
+          { classCode: 'ACT', moodCode: 'EVN' },
+          tid(TPL.exemption) +
+            entryId(x.id) +
+            el('code', { code: x.code, codeSystem: x.codeSystem, displayName: x.display }) +
+            el('text', {}, ref(`ese-${i + 1}`)) +
+            el('statusCode', { code: x.active ? 'active' : 'completed' }) +
+            el(
+              'effectiveTime',
+              {},
+              (x.fromOn
+                ? el('low', { value: hl7Date(x.fromOn) })
+                : el('low', { nullFlavor: 'UNK' })) +
+                // Un'esenzione in corso non ha la fine nel codice (b294): la scadenza è nel testo.
+                (!x.active
+                  ? x.toOn
+                    ? el('high', { value: hl7Date(x.toOn) })
+                    : el('high', { nullFlavor: 'UNK' })
+                  : ''),
+            ),
+        ),
+      ),
+    )
+    .join('');
+  return section(
+    'ESENZIONI',
+    TPL.exemptions,
+    '57827-8',
+    'Motivo di esenzione dal co-pagamento',
+    'Esenzioni',
+    table(['Esenzione', 'Codice', 'Dal', 'Al'], rows),
+    entries,
+  );
+}
+
+function vaccinationsSection(input: CdaVaccination[]): string {
+  if (!input.length) return '';
+  const name = (v: CdaVaccination) => ('text' in v.vaccine ? v.vaccine.text : v.vaccine.display);
+  const rows = input.map((v, i) => ({
+    id: `vac-${i + 1}`,
+    cells: [
+      name(v),
+      v.givenOn ? itDate(v.givenOn) : 'non nota',
+      v.doseNumber ? String(v.doseNumber) : '',
+      v.lot ?? '',
+      v.comment ?? '',
+    ],
+  }));
+  const comments = input
+    .map((v, i) => (v.comment ? { id: `vac-n-${i + 1}`, text: v.comment } : null))
+    .filter((c): c is { id: string; text: string } => c !== null);
+  const text =
+    table(['Vaccino', 'Data', 'Dose', 'Lotto', 'Note'], rows) +
+    comments.map((c) => el('paragraph', {}, el('content', { ID: c.id }, xmlText(c.text)))).join('');
+  const entries = input
+    .map((v, i) => {
+      const refId = `vac-${i + 1}`;
+      const material =
+        'text' in v.vaccine
+          ? el('code', { nullFlavor: 'OTH' }, el('originalText', {}, ref(refId)))
+          : el(
+              'code',
+              {
+                code: v.vaccine.code,
+                codeSystem: v.vaccine.system === 'AIC' ? OID.aic : OID.atc,
+                codeSystemName: v.vaccine.system,
+                displayName: v.vaccine.display,
+              },
+              el('originalText', {}, ref(refId)),
+            );
+      return el(
+        'entry',
+        {},
+        el(
+          'substanceAdministration',
+          { classCode: 'SBADM', moodCode: 'EVN' },
+          tid(TPL.vaccination) +
+            entryId(v.id) +
+            el('code', {
+              code: 'IMMUNIZ',
+              codeSystem: OID.actCodeSystem,
+              codeSystemName: 'ActCode',
+              displayName: 'Immunization',
+            }) +
+            el('text', {}, ref(refId)) +
+            el('statusCode', { code: 'completed' }) +
+            (v.givenOn
+              ? el('effectiveTime', { value: hl7Date(v.givenOn) })
+              : el('effectiveTime', { nullFlavor: 'UNK' })) +
+            el(
+              'consumable',
+              { typeCode: 'CSM' },
+              el(
+                'manufacturedProduct',
+                { classCode: 'MANU' },
+                tid(TPL.vaccineProduct) +
+                  el(
+                    'manufacturedMaterial',
+                    { classCode: 'MMAT', determinerCode: 'KIND' },
+                    material +
+                      (v.lot
+                        ? el('lotNumberText', {}, xmlText(v.lot))
+                        : el('lotNumberText', { nullFlavor: 'UNK' })),
+                  ),
+              ),
+            ) +
+            (v.doseNumber
+              ? el(
+                  'entryRelationship',
+                  { typeCode: 'SUBJ' },
+                  el(
+                    'observation',
+                    { classCode: 'OBS', moodCode: 'EVN' },
+                    tid(TPL.vaccineDose) +
+                      el('code', {
+                        code: '30973-2',
+                        codeSystem: OID.loinc,
+                        codeSystemName: 'LOINC',
+                        displayName: 'Numero dose',
+                      }) +
+                      el('statusCode', { code: 'completed' }) +
+                      el('value', { 'xsi:type': 'INT', value: v.doseNumber }),
+                  ),
+                )
+              : '') +
+            (v.comment ? commentAct(`vac-n-${i + 1}`) : ''),
+        ),
+      );
+    })
+    .join('');
+  return section(
+    'VACCINAZIONI',
+    TPL.vaccinations,
+    '11369-6',
+    'Storia di immunizzazioni',
+    'Vaccinazioni',
+    text,
+    entries,
+  );
+}
+
+function pregnanciesSection(input: CdaPregnancyNote[]): string {
+  if (!input.length) return '';
+  const rows = input.map((g, i) => ({
+    id: `grv-${i + 1}`,
+    cells: [g.text, itDate(g.recordedOn)],
+  }));
+  const entries = input
+    .map((g, i) =>
+      el(
+        'entry',
+        {},
+        el(
+          'observation',
+          { classCode: 'OBS', moodCode: 'EVN' },
+          tid(TPL.pregnancyObservation) +
+            entryId(g.id) +
+            // L'anamnesi della cartella è un testo, senza un codice del gruppo
+            // PregnancyObservation_PSSIT: lo schematron 4.0 ammette UNK (b196).
+            el('code', { nullFlavor: 'UNK' }) +
+            el('text', {}, ref(`grv-${i + 1}`)) +
+            el('statusCode', { code: 'completed' }) +
+            el('effectiveTime', { value: hl7Date(g.recordedOn) }) +
+            el('value', { 'xsi:type': 'ST' }, xmlText(g.text)),
+        ),
+      ),
+    )
+    .join('');
+  return section(
+    'GRAVIDANZE_E_PARTO',
+    TPL.pregnancies,
+    '10162-6',
+    'Storia di gravidanze',
+    'Gravidanze e parto',
+    table(['Annotazione', 'Data'], rows),
+    entries,
+  );
+}
+
+/** Il valore come lo scrive la cartella, con l'unità: le unità non sono sempre UCUM. */
+const labValueText = (r: CdaLabResult) => [r.value, r.unit].filter(Boolean).join(' ');
+
+function labRange(r: CdaLabResult): string {
+  if (r.referenceLow && r.referenceHigh)
+    return `${r.referenceLow}–${r.referenceHigh}${r.unit ? ` ${r.unit}` : ''}`;
+  return r.referenceText ?? '';
+}
+
+function labResultsSection(input: CdaLabResult[]): string {
+  if (!input.length) return '';
+  const rows = input.map((r, i) => ({
+    id: `esa-${i + 1}`,
+    cells: [r.analyte, labValueText(r), labRange(r), itDate(r.performedOn)],
+  }));
+  // Un gruppo per giorno: la cartella non ha il codice della batteria (b281: OTH).
+  const days = new Map<string, number[]>();
+  input.forEach((r, i) => days.set(r.performedOn, [...(days.get(r.performedOn) ?? []), i]));
+  const entries = [...days.entries()]
+    .map(([day, indexes]) =>
+      el(
+        'entry',
+        {},
+        el(
+          'organizer',
+          { classCode: 'BATTERY', moodCode: 'EVN' },
+          tid(TPL.labOrganizer) +
+            el('code', { nullFlavor: 'OTH' }) +
+            el('statusCode', { code: 'completed' }) +
+            el('effectiveTime', { value: hl7Date(day) }) +
+            indexes
+              .map((i) => {
+                const r = input[i]!;
+                const refId = `esa-${i + 1}`;
+                const range = labRange(r);
+                return el(
+                  'component',
+                  {},
+                  el(
+                    'observation',
+                    { classCode: 'OBS', moodCode: 'EVN' },
+                    tid(TPL.labObservation) +
+                      entryId(r.id) +
+                      el('code', { nullFlavor: 'OTH' }, el('originalText', {}, ref(refId))) +
+                      el('statusCode', { code: 'completed' }) +
+                      el('effectiveTime', { value: hl7Date(r.performedOn) }) +
+                      el('value', { 'xsi:type': 'ST' }, xmlText(labValueText(r))) +
+                      // L'intervallo di riferimento è quello del laboratorio; nessun giudizio
+                      // sul valore (regola 3): niente interpretationCode.
+                      (range
+                        ? el(
+                            'referenceRange',
+                            { typeCode: 'REFV' },
+                            el(
+                              'observationRange',
+                              { classCode: 'OBS', moodCode: 'EVN.CRT' },
+                              el('text', {}, xmlText(range)),
+                            ),
+                          )
+                        : ''),
+                  ),
+                );
+              })
+              .join(''),
+        ),
+      ),
+    )
+    .join('');
+  return section(
+    'INDAGINI_DIAGNOSTICHE_E_ESAMI_DI_LABORATORIO',
+    TPL.labResults,
+    '30954-2',
+    'Test diagnostici rilevanti e/o dati di laboratorio',
+    'Indagini diagnostiche e esami di laboratorio',
+    table(['Esame', 'Valore', 'Riferimento', 'Data'], rows),
+    entries,
+  );
+}
+
 export function buildPssCda(input: PssCdaInput): string {
   const { document: d, patient: p, author: a } = input;
   const docKey = `${d.id.root}^${d.id.extension}`;
@@ -1356,7 +1699,11 @@ export function buildPssCda(input: PssCdaInput): string {
     familySection(input.familyHistory, docKey) +
     vitalsSection(input.vitals) +
     lifestyleSection(input.lifestyle) +
-    functionalSection(input.motorCapacity);
+    functionalSection(input.motorCapacity) +
+    vaccinationsSection(input.vaccinations ?? []) +
+    pregnanciesSection(input.pregnancies ?? []) +
+    labResultsSection(input.labResults ?? []) +
+    exemptionsSection(input.exemptions ?? []);
   return (
     '<?xml version="1.0" encoding="UTF-8"?>' +
     `<ClinicalDocument xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">` +

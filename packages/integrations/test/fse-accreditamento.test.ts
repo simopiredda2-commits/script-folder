@@ -69,8 +69,9 @@ describe('casi del Profilo nella checklist del Ministero (D305)', () => {
       missingSections(xml, [
         { label: 'Allergie_Intolleranze', code: '48765-2' },
         { label: 'Vaccinazioni', code: '11369-6' },
+        { label: 'Piani_di_cura', code: '18776-5' },
       ]),
-    ).toEqual([{ label: 'Vaccinazioni', code: '11369-6' }]);
+    ).toEqual([{ label: 'Piani_di_cura', code: '18776-5' }]);
   });
 });
 
@@ -102,7 +103,8 @@ describe('giro locale dei casi del Profilo (D305)', () => {
   });
 
   it('i guasti che il programma può avere li trova lo schematron prima del Gateway', () => {
-    for (const id of [175, 177, 178, 181, 185, 186, 187, 188, 190, 469]) {
+    // 183: la vaccinazione senza stato, da quando il Profilo scrive le vaccinazioni (D307).
+    for (const id of [175, 177, 178, 181, 183, 185, 186, 187, 188, 190, 469]) {
       const r = byId(id);
       expect(r.schematronErrors.length, String(id)).toBeGreaterThan(0);
       expect(r.passed, String(id)).toBe(true);
@@ -117,7 +119,7 @@ describe('giro locale dei casi del Profilo (D305)', () => {
   });
 
   it('i casi su elementi che il programma non scrive non si producono', () => {
-    for (const id of [180, 183, 184]) {
+    for (const id of [180, 184]) {
       const r = byId(id);
       expect(r.produced, String(id)).toBe(false);
       expect(r.summary).toMatch(/^Non si può produrre/);
@@ -137,20 +139,14 @@ describe('giro locale dei casi del Profilo (D305)', () => {
     expect(r476.schematronErrors).toEqual([]);
     expect(r476.gateway).toMatchObject({ outcome: 'ok', status: 201 });
     expect(r476.passed).toBe(false);
-    expect(r476.missingSections.map((s) => s.code).sort()).toEqual(
-      [
-        '10162-6',
-        '11369-6',
-        '18776-5',
-        '42348-3',
-        '46240-8',
-        '46264-8',
-        '47519-4',
-        '57827-8',
-        'PSSIT99',
-      ].sort(),
-    );
-    expect(byId(477).missingSections).toHaveLength(10);
+    // Le sezioni con i dati già in cartella ci sono (D307); mancano le sei nuove.
+    const missing = ['18776-5', '42348-3', '46240-8', '46264-8', '47519-4', 'PSSIT99'];
+    expect(r476.missingSections.map((s) => s.code).sort()).toEqual(missing);
+    expect(
+      byId(477)
+        .missingSections.map((s) => s.code)
+        .sort(),
+    ).toEqual(missing);
   });
 
   it('caso 478, solo sezioni obbligatorie: valido', () => {
