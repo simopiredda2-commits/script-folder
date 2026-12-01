@@ -14,6 +14,7 @@ import { DOMParser, type Element } from '@xmldom/xmldom';
 import * as xpathLib from 'xpath';
 import { FSE_DICTIONARIES, fseDictionaryEntry } from './dictionaries';
 import type {
+  FseActivity,
   FseCredentials,
   FseEvent,
   FseHttpRequest,
@@ -23,6 +24,7 @@ import type {
 import {
   FSE_ADMINISTRATIVE_REQUESTS,
   FSE_CLINICAL_ACTIVITIES,
+  isFseActivity,
   PSS_RESOURCE_TYPE,
   textOf,
 } from './gateway';
@@ -129,7 +131,7 @@ interface Workflow {
   cdaHash: string;
   patientCf: string;
   documentId: string;
-  activity: 'VALIDATION' | 'VERIFICA';
+  activity: FseActivity;
   events: FseEvent[];
   /** Pubblicato, ma i metadati non sono ancora andati a INI. */
   iniPending?: boolean;
@@ -539,7 +541,7 @@ export class SimulatedFseGateway implements FseTransport {
     const at = this.now();
     if (op === 'validation') {
       const body = req.requestBody ?? {};
-      if (body.activity !== 'VALIDATION' && body.activity !== 'VERIFICA')
+      if (!isFseActivity(body.activity))
         return this.problem(
           400,
           '/msg/mandatory-element',
@@ -579,7 +581,9 @@ export class SimulatedFseGateway implements FseTransport {
         ? undefined
         : 'Attenzione, non è stata selezionata la modalità di estrazione del CDA';
       return {
-        status: body.activity === 'VALIDATION' ? 201 : 200,
+        // 201 se seguirà la pubblicazione, anche nei casi dell'accreditamento (caso 476: «status
+        // code 201»); 200 per la sola verifica.
+        status: body.activity === 'VERIFICA' ? 200 : 201,
         body: {
           traceID: trace,
           spanID: trace,

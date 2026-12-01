@@ -73,7 +73,20 @@ export interface FseCaller {
   application: { id: string; vendor: string; version: string };
 }
 
-export type FseActivity = 'VALIDATION' | 'VERIFICA';
+/**
+ * VALIDATION se seguirà la pubblicazione, VERIFICA se no; VALIDATION_FOR_ACCREDITAMENTO nelle
+ * validazioni dei casi di prova dell'accreditamento (README di it-fse-accreditamento-v2, D305).
+ */
+export type FseActivity = 'VALIDATION' | 'VERIFICA' | 'VALIDATION_FOR_ACCREDITAMENTO';
+
+const FSE_ACTIVITIES: ReadonlySet<string> = new Set<FseActivity>([
+  'VALIDATION',
+  'VERIFICA',
+  'VALIDATION_FOR_ACCREDITAMENTO',
+]);
+
+export const isFseActivity = (v: unknown): v is FseActivity =>
+  typeof v === 'string' && FSE_ACTIVITIES.has(v);
 
 /** Metadati della pubblicazione (5.1, tabella 16). */
 export interface FsePublicationMetadata {

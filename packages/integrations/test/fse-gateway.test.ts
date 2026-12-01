@@ -105,6 +105,23 @@ describe('Gateway del Fascicolo: cliente e simulatore', () => {
     ).toBe('/msg/simulatore-conflitto');
   });
 
+  it('la validazione dei casi dell’accreditamento risponde 201; un’activity sconosciuta no (D305)', async () => {
+    const { client } = setup();
+    const pdf = await pdfOf(sampleInput());
+    // README di it-fse-accreditamento-v2: activity VALIDATION_FOR_ACCREDITAMENTO; caso 476: 201.
+    const v = await client.validate(caller, PATIENT, pdf, 'VALIDATION_FOR_ACCREDITAMENTO');
+    expect(v).toMatchObject({ outcome: 'ok', status: 201 });
+    // La sola verifica risponde 200.
+    expect(await client.validate(caller, PATIENT, pdf, 'VERIFICA')).toMatchObject({ status: 200 });
+    const unknown = await client.validate(
+      caller,
+      PATIENT,
+      pdf,
+      'ACCREDITAMENTO' as Parameters<typeof client.validate>[3],
+    );
+    expect(unknown).toMatchObject({ outcome: 'problem', status: 400 });
+  });
+
   it('l’invio a INI può arrivare dopo la presa in carico: lo stato lo dice quando arriva', async () => {
     let mode: 'ok' | 'ini-pending' = 'ini-pending';
     const now = () => new Date('2026-11-18T10:00:00Z');

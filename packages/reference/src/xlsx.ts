@@ -38,14 +38,20 @@ export function columnIndex(ref: string): number {
   return n - 1;
 }
 
-function firstSheetPath(
+function sheetPath(
   files: Record<string, Uint8Array>,
   dec: InstanceType<typeof TextDecoder>,
+  name?: string,
 ): string {
   const workbook = files['xl/workbook.xml'];
   const rels = files['xl/_rels/workbook.xml.rels'];
   if (workbook && rels) {
-    const sheet = /<sheet\b[^>]*>/.exec(dec.decode(workbook))?.[0];
+    const sheets = dec.decode(workbook).match(/<sheet\b[^>]*>/g) ?? [];
+    const sheet =
+      name === undefined
+        ? sheets[0]
+        : sheets.find((s) => decodeEntities(attr(s, 'name') ?? '') === name);
+    if (name !== undefined && !sheet) throw new Error(`foglio «${name}» non trovato`);
     const rid = sheet ? attr(sheet, 'r:id') : undefined;
     for (const rel of dec.decode(rels).match(/<Relationship\b[^>]*>/g) ?? []) {
       if (attr(rel, 'Id') === rid) {
@@ -57,8 +63,11 @@ function firstSheetPath(
   return 'xl/worksheets/sheet1.xml';
 }
 
-/** Righe del primo foglio, come testi; le celle vuote sono stringhe vuote. */
-export function readXlsx(bytes: Uint8Array): { rows: string[][] } {
+/**
+ * Righe di un foglio, come testi; le celle vuote sono stringhe vuote. Per difetto il primo foglio;
+ * con `sheet`, quello con quel nome (la checklist dell'accreditamento FSE ha i casi nel terzo, D305).
+ */
+export function readXlsx(bytes: Uint8Array, options: { sheet?: string } = {}): { rows: string[][] } {
   let files: Record<string, Uint8Array>;
   try {
     files = unzipSync(bytes);
@@ -73,9 +82,9 @@ export function readXlsx(bytes: Uint8Array): { rows: string[][] } {
       shared.push(textOf(m[1] ?? ''));
     }
   }
-  const sheetPath = firstSheetPath(files, dec);
-  const sheet = files[sheetPath];
-  if (!sheet) throw new Error(`foglio non trovato nell'archivio: ${sheetPath}`);
+  const path = sheetPath(files, dec, options.sheet);
+  const sheet = files[path];
+  if (!sheet) throw new Error(`foglio non trovato nell'archivio: ${path}`);
   const rows: string[][] = [];
   // Prima la forma vuota <row …/>, perché l'altra non scavalchi la riga successiva.
   for (const rm of dec
