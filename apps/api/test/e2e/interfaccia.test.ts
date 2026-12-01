@@ -2066,6 +2066,102 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await check(page, 'presidi', true);
   });
 
+  it('voci delle sezioni del Profilo del caso 476 (D309): protesi, visite e ricoveri, interventi, piano di cura, donazione, reti; accessibili', async () => {
+    const today = studioDate(s.clock.now());
+    const shift = (days: number) =>
+      new Date(Date.parse(`${today}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+    const register = async (summary: string) => {
+      await page.getByRole('button', { name: 'Registra', exact: true }).click();
+      await page.getByText('Voce registrata.').waitFor();
+      await page.locator('.voce').filter({ hasText: summary }).first().waitFor();
+    };
+    await page.goto(`${base}/pazienti/${s.richPatient}/voci`);
+    await page.getByRole('heading', { level: 1, name: 'Voci cliniche' }).waitFor();
+
+    // Protesi: il codice dalla classificazione CND, la descrizione dal dizionario del Ministero.
+    await page.getByRole('button', { name: 'Protesi e impianti' }).click();
+    await page
+      .getByRole('button', { name: 'Cerca il dispositivo nella classificazione CND' })
+      .click();
+    await page
+      .getByLabel('Classificazione CND: parole del dispositivo o codice')
+      .fill('pace maker bicamerali');
+    await page.getByRole('button', { name: 'Usa J010103', exact: true }).waitFor();
+    await check(page, 'ricerca nella classificazione CND', true);
+    await page.getByRole('button', { name: 'Usa J010103', exact: true }).click();
+    await expect(page.getByLabel('Codice CND').inputValue()).resolves.toBe('J010103');
+    await expect(page.getByLabel('Descrizione (facoltativa)').inputValue()).resolves.toBe(
+      'PACE MAKER IMPIANTABILI BICAMERALI',
+    );
+    await register('data di impianto non nota');
+
+    // Un ricovero già avvenuto, dall'elenco del Ministero.
+    await page.getByRole('button', { name: 'Visite e ricoveri' }).click();
+    await page.getByLabel('Dal', { exact: true }).fill(shift(-5));
+    await page.getByLabel('Visita o ricovero', { exact: true }).selectOption('IMP');
+    await page.getByLabel('Struttura').fill('Ospedale della prova nel browser');
+    await page.getByLabel('Al', { exact: true }).fill(shift(-2));
+    await register('Ricovero, Ospedale della prova nel browser');
+
+    // L'intervento, con il codice cercato fra le procedure e il ricovero in cui è avvenuto.
+    await page.getByRole('button', { name: 'Interventi e procedure' }).click();
+    await page
+      .getByRole('button', { name: 'Cerca la procedura nella classificazione ICD-9-CM' })
+      .click();
+    await page
+      .getByLabel('Procedure ICD-9-CM: parole della procedura o codice')
+      .fill('pace-maker permanente iniziale');
+    await page.getByRole('button', { name: 'Usa 37.80', exact: true }).click();
+    await expect(page.getByLabel('Codice ICD-9-CM della procedura').inputValue()).resolves.toBe(
+      '37.80',
+    );
+    await page.getByLabel('Dal', { exact: true }).fill(shift(-4));
+    await page.getByLabel('Stato', { exact: true }).selectOption('conclusa');
+    await page.getByLabel('Durante la visita o il ricovero').selectOption({ index: 1 });
+    await check(page, 'intervento con la procedura e il ricovero', true);
+    await register('ICD-9-CM 37.80');
+
+    // Il piano di cura: una visita da fare, e un esame strumentale segnato come fatto.
+    await page.getByRole('button', { name: 'Piano di cura' }).click();
+    await page.getByLabel('Che cosa').selectOption('visita');
+    await page.getByLabel('Attività', { exact: true }).fill('Controllo cardiologico della prova');
+    await page.getByLabel('Visita o ricovero', { exact: true }).selectOption('CARD');
+    await page.getByLabel('Prevista il (o dal)').fill(shift(30));
+    await register('Controllo cardiologico della prova');
+    await page.getByLabel('Che cosa').selectOption('procedura');
+    await page.getByLabel('Attività', { exact: true }).fill('Ecocardiogramma della prova');
+    await page.getByLabel('Codice ICD-9-CM della procedura (facoltativo)').fill('88.72');
+    await page.getByLabel('Prevista il (o dal)').fill(shift(10));
+    await register('Ecocardiogramma della prova');
+    const echo = page.locator('.voce').filter({ hasText: 'Ecocardiogramma della prova' });
+    await echo.getByRole('button', { name: /Segna come fatta/ }).click();
+    await echo.getByLabel('Fatta il').fill(today);
+    await echo.getByRole('button', { name: 'Conferma' }).click();
+    await echo.getByText(`fatta il ${today.split('-').reverse().join('/')}`).waitFor();
+    await echo.getByRole('button', { name: /Di nuovo da fare/ }).waitFor();
+
+    // La dichiarazione sulla donazione degli organi.
+    await page.getByRole('button', { name: 'Donazione degli organi' }).click();
+    await page.getByLabel('Assenso', { exact: true }).check();
+    await page.getByLabel('Dove l’ha espressa').fill('Comune della prova');
+    await check(page, 'dichiarazione sulla donazione degli organi');
+    await register('Assenso alla donazione degli organi');
+
+    // La rete di patologia: senza il catalogo della regione si scrive il nome, con un testo per il
+    // medico, senza i codici delle decisioni.
+    await page.getByRole('button', { name: 'Reti di patologia' }).click();
+    await page
+      .getByText(
+        'La regione dello studio non ha ancora un catalogo delle reti di patologia con i codici: scrivi il nome della rete.',
+      )
+      .waitFor();
+    await page.getByLabel('Rete di patologia', { exact: true }).fill('Rete oncologica della prova');
+    await page.getByLabel('Dal', { exact: true }).fill(shift(-60));
+    await page.getByLabel('Stato', { exact: true }).selectOption('in_corso');
+    await register('Rete oncologica della prova');
+    await check(page, 'voci delle sezioni del Profilo', true);
+  });
+
   it('Profilo sanitario sintetico: dalla cartella, scelto e confermato dal medico, validato, firmato e pubblicato (tappa 11)', async () => {
     // Le voci con i dati che il Profilo vuole: patologia cronica, organo mancante, allergia.
     await page.goto(`${base}/pazienti/${s.richPatient}/voci`);
@@ -2129,6 +2225,25 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
         .getByLabel(/Pollini della prova/)
         .isChecked(),
     ).resolves.toBe(true);
+    // Le voci del caso 476 nelle loro sezioni (D309); del piano di cura solo ciò che resta da fare.
+    for (const [section, label] of [
+      ['Protesi, impianti e ausili', /PACE MAKER IMPIANTABILI BICAMERALI/],
+      ['Visite e ricoveri', /Ricovero, Ospedale della prova nel browser/],
+      ['Trattamenti e procedure terapeutiche, chirurgiche e diagnostiche', /pace-maker permanente/],
+      ['Piano di cura (attività ancora da fare)', /Controllo cardiologico della prova/],
+      ['Assenso o dissenso alla donazione degli organi', /^Assenso \(/],
+      ['Reti di patologia', /Rete oncologica della prova/],
+    ] as const)
+      await expect(
+        page.getByRole('group', { name: section }).getByLabel(label).isChecked(),
+        section,
+      ).resolves.toBe(true);
+    await expect(
+      page
+        .getByRole('group', { name: 'Piano di cura (attività ancora da fare)' })
+        .getByLabel(/Ecocardiogramma della prova/)
+        .count(),
+    ).resolves.toBe(0);
     await check(page, 'Profilo sanitario sintetico, bozza', true);
     // Si toglie una voce: la scelta resta.
     await problems.getByLabel(/Ipertensione della prova nel browser/).uncheck();

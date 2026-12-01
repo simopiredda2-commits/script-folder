@@ -54,6 +54,13 @@ export const ENTRY_TABLES = [
   'report_detail',
   'attachment',
   'functional_status_detail',
+  // Le voci delle sezioni del Profilo che mancavano al caso 476 (D309).
+  'device_detail',
+  'encounter_detail',
+  'procedure_detail',
+  'care_plan_detail',
+  'organ_donation_detail',
+  'disease_network_detail',
 ] as const;
 
 /** Tabelle collegate per ricetta: righe e invii esterni (richiesta, risposta, esito). */

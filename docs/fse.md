@@ -150,6 +150,8 @@ Fatta tutta in locale, con il simulatore del Gateway: il Gateway di prova non si
 
 **Dopo la fermata dell'1/12/2026** (D306, D307): il Profilo scrive anche esenzioni, vaccinazioni, gravidanze e parto, e gli esami di laboratorio per il caso 477. In locale 17 casi su 22 vanno come atteso. Ai casi 476 e 477 mancano sei sezioni, che vogliono dati nuovi: protesi, impianti e ausili; piani di cura; trattamenti e procedure; visite e ricoveri; assenso o dissenso alla donazione degli organi; reti di patologia. La versione del programma ha la numerazione dei rilasci: 0.1.0, con il registro in `docs/rilasci.md`.
 
+**Le sei sezioni del caso 476** (D308, D309): la cartella registra protesi, impianti e ausili (codice CND), visite e ricoveri, interventi e procedure (ICD-9-CM, con la diagnosi e il ricovero), il piano di cura (terapie e vaccinazioni dalla banca dati dei farmaci, visite, procedure), la dichiarazione sulla donazione degli organi e le reti di patologia. Il Profilo le scrive come vogliono lo schematron e i casi del Ministero. In locale 20 casi su 22 vanno come atteso; 476 e 477 passano. Le reti di patologia hanno il codice solo con il catalogo della regione, che per il Piemonte è da completare (domanda al CSI): finché manca, la rete va con il nome. Versione 0.2.0.
+
 **Che cosa manca alla fase 1 vera** (`docs/avanzamento.md`, «Che cosa resta aperto», punto 10):
 
 - le sei sezioni del caso 476 che vogliono dati nuovi;

@@ -449,6 +449,13 @@
       "when": 1796070281447,
       "tag": "0063_anagrafe_regionale",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1796112744474,
+      "tag": "0064_sezioni_profilo",
+      "breakpoints": true
     }
   ]
 }

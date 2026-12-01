@@ -193,6 +193,17 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     notes.push(
       `${reports} referti con allegati: non si importano da qui (gli allegati restano nell’esportazione)`,
     );
+  // Le voci delle sezioni del Profilo aggiunte per il caso 476 (D309) non hanno ancora un posto
+  // nell'importazione: restano nell'esportazione, e si dice quante sono.
+  const profileOnly = active.filter((e) =>
+    ['device', 'encounter', 'procedure', 'care_plan', 'organ_donation', 'disease_network'].includes(
+      text(e.kind),
+    ),
+  ).length;
+  if (profileOnly)
+    notes.push(
+      `${profileOnly} voci di protesi, interventi, visite e ricoveri, piano di cura, donazione degli organi o reti di patologia: non si importano da qui (restano nell’esportazione)`,
+    );
 
   const problems = of('problem').map(({ e, d }) => ({
     ...common(e),

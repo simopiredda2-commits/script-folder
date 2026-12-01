@@ -35,8 +35,22 @@ import {
   relativeByCode,
   relativeByKey,
   type EntryType,
+  ACT_STATE_DB,
+  ACT_STATES,
+  CARE_PLAN_ACTIVITIES,
+  CARE_PLAN_ACTIVITY_DB,
+  ORGAN_DONATION_CHOICES,
+  ORGAN_DONATION_DB,
+  PROCEDURE_STATES,
+  checkActEnd,
+  checkPeriod,
 } from '@mmg/domain';
-import { FSE_DICTIONARIES, fseDictionaryEntry } from '@mmg/integrations';
+import {
+  FSE_DICTIONARIES,
+  fseDictionaryEntry,
+  icd9Procedures,
+  type DictionaryEntry,
+} from '@mmg/integrations';
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Database } from '../db/client';
@@ -44,13 +58,19 @@ import {
   allergyDetail,
   anamnesisDetail,
   appUser,
+  carePlanDetail,
   clinicalEntry,
+  deviceDetail,
   diaryDetail,
+  diseaseNetworkDetail,
+  encounterDetail,
   examinationDetail,
   functionalStatusDetail,
   labResultDetail,
   measurementDetail,
+  organDonationDetail,
   problemDetail,
+  procedureDetail,
   riskFactorDetail,
   vaccinationDetail,
 } from '../db/schema';
@@ -203,6 +223,102 @@ const labResult = z
   .object({ tipo: z.literal('esame_laboratorio'), ...common, ...labFields })
   .strict();
 
+/* Le sezioni del Profilo che mancavano al caso 476 (D309) ---------------------------------- */
+
+const code = (max: number) => z.string().trim().toUpperCase().max(max);
+
+/**
+ * Protesi, impianto o ausilio: il codice CND dal dizionario del Ministero, il testo del medico, la
+ * data di impianto o di fornitura se si sa. La data della voce è quella in cui si registra.
+ */
+const device = z
+  .object({
+    tipo: z.literal('dispositivo'),
+    ...common,
+    codiceCnd: code(20).min(1),
+    descrizione: optionalText(500),
+    dal: isoDate.optional(),
+  })
+  .strict();
+
+/** Visita o ricovero già avvenuti: la data della voce è l'inizio, `al` la fine se è più tardi. */
+const encounter = z
+  .object({
+    tipo: z.literal('ricovero'),
+    ...common,
+    tipoIncontro: code(10).min(1),
+    struttura: optionalText(200),
+    al: isoDate.optional(),
+    motivo: optionalText(500),
+  })
+  .strict();
+
+/**
+ * Intervento o procedura: la data della voce è l'inizio. Il codice ICD-9-CM della procedura e la
+ * diagnosi che l'ha motivata, se il medico li sceglie; la visita o il ricovero in cui è avvenuta.
+ */
+const procedure = z
+  .object({
+    tipo: z.literal('procedura'),
+    ...common,
+    descrizione: longText(300),
+    codice: z.string().trim().max(10).optional(),
+    stato: z.enum(PROCEDURE_STATES).default('conclusa'),
+    al: isoDate.optional(),
+    codiceDiagnosi: code(10).optional(),
+    diagnosi: optionalText(300),
+    ricovero: z.uuid().optional(),
+    struttura: optionalText(200),
+  })
+  .strict();
+
+/**
+ * Attività del piano di cura, ancora da fare. La data della voce è quella in cui si registra;
+ * `dal` e `al` sono quando è prevista. Il codice: l'AIC del farmaco o del vaccino (ATC e nome dalla
+ * banca dati, scritti dal servizio), il tipo di visita o di ricovero, la procedura ICD-9-CM.
+ */
+const carePlan = z
+  .object({
+    tipo: z.literal('piano_di_cura'),
+    ...common,
+    attivita: z.enum(CARE_PLAN_ACTIVITIES),
+    descrizione: longText(300),
+    codice: code(20).optional(),
+    dal: isoDate,
+    al: isoDate.optional(),
+    /** Scritti dal servizio per i farmaci, dalla banca dati: non dall'interfaccia. */
+    atc: code(10).optional(),
+    nomeCodice: optionalText(300),
+  })
+  .strict();
+
+/** Dichiarazione sulla donazione degli organi: la data della voce è quella della dichiarazione. */
+const organDonation = z
+  .object({
+    tipo: z.literal('donazione_organi'),
+    ...common,
+    scelta: z.enum(ORGAN_DONATION_CHOICES),
+    dove: optionalText(200),
+  })
+  .strict();
+
+/**
+ * Rete di patologia: il nome, e il codice se la rete è nel catalogo del pacchetto della regione;
+ * dal (se si sa), stato, al.
+ */
+const diseaseNetwork = z
+  .object({
+    tipo: z.literal('rete_di_patologia'),
+    ...common,
+    rete: longText(200),
+    codiceRete: z.string().trim().max(64).optional(),
+    sistemaRete: z.string().trim().max(64).optional(),
+    dal: isoDate.optional(),
+    stato: z.enum(ACT_STATES).default('in_corso'),
+    al: isoDate.optional(),
+  })
+  .strict();
+
 export const newEntryBody = z.discriminatedUnion('tipo', [
   problem,
   diary,
@@ -214,6 +330,12 @@ export const newEntryBody = z.discriminatedUnion('tipo', [
   motorCapacity,
   vaccination,
   labResult,
+  device,
+  encounter,
+  procedure,
+  carePlan,
+  organDonation,
+  diseaseNetwork,
 ]);
 export type NewEntry = z.infer<typeof newEntryBody>;
 
@@ -271,6 +393,11 @@ export const entryPatchBody = z
     cronico: z.boolean().optional(),
     /** Allergia ancora attiva o no. */
     allergiaAttiva: z.boolean().optional(),
+    /** Attività del piano di cura fatta: esce dal piano (D309). */
+    fattaIl: isoDate.nullable().optional(),
+    /** Rete di patologia: stato dell'appartenenza e fine (D309). */
+    statoRete: z.enum(ACT_STATES).optional(),
+    reteAl: isoDate.nullable().optional(),
   })
   .strict()
   .refine((p) => Object.keys(p).length > 0, { message: 'Nessun campo da modificare' });
@@ -345,7 +472,51 @@ export function entryIssues(
     out.push(
       ...checkLabReference({ minimo: e.minimo, massimo: e.massimo }).map((m) => `${e.esame}: ${m}`),
     );
+  if (e.tipo === 'dispositivo') {
+    if (!fseDictionaryEntry(FSE_DICTIONARIES.devices, e.codiceCnd))
+      out.push(
+        'Dispositivo: il codice non è nella Classificazione Nazionale dei Dispositivi medici',
+      );
+    if (e.dal && e.dal > today) out.push('Impianto o fornitura: la data è nel futuro');
+  }
+  if (e.tipo === 'ricovero') {
+    if (!fseDictionaryEntry(FSE_DICTIONARIES.encounterTypes, e.tipoIncontro))
+      out.push('Visita o ricovero: il tipo non è nell’elenco ufficiale');
+    out.push(...checkPeriod('Visita o ricovero', e.data, e.al, today));
+  }
+  if (e.tipo === 'procedura') {
+    if (e.codice && !icd9Procedure(e.codice))
+      out.push('Intervento o procedura: il codice non è fra le procedure ICD-9-CM');
+    if (e.codiceDiagnosi && !ICD9_DIAGNOSIS_PATTERN.test(e.codiceDiagnosi))
+      out.push('Diagnosi: il codice non è nel formato ICD-9-CM (es. 401.9, 250.00, V17.3)');
+    if (e.stato === 'in_corso' && e.al)
+      out.push('Intervento o procedura in corso: la data di fine va solo quando è conclusa');
+    out.push(...checkPeriod('Intervento o procedura', e.data, e.al, today));
+  }
+  if (e.tipo === 'piano_di_cura') {
+    if (e.attivita === 'terapia' && (!e.codice || !AIC_PATTERN.test(e.codice)))
+      out.push('Terapia o vaccinazione: scegli il farmaco o il vaccino dalla banca dati');
+    if (
+      e.attivita === 'visita' &&
+      !fseDictionaryEntry(FSE_DICTIONARIES.encounterTypes, e.codice ?? '')
+    )
+      out.push('Visita o ricovero: scegli il tipo dall’elenco ufficiale');
+    if (e.attivita === 'procedura' && e.codice && !icd9Procedure(e.codice))
+      out.push('Intervento o procedura: il codice non è fra le procedure ICD-9-CM');
+    out.push(...checkPeriod('Quando è prevista', e.dal, e.al, null));
+  }
+  if (e.tipo === 'rete_di_patologia') {
+    if (e.codiceRete && !e.sistemaRete)
+      out.push('Rete di patologia: il codice va con il suo sistema di codifica');
+    out.push(...checkPeriod('Rete di patologia', e.dal, e.al, today));
+    out.push(...checkActEnd('Rete di patologia', e.stato, e.al));
+  }
   return out;
+}
+
+/** La procedura ICD-9-CM con quel codice, dall'estratto del dizionario del Ministero (D309). */
+export function icd9Procedure(code: string): DictionaryEntry | undefined {
+  return icd9Procedures().find((p) => p.code === code);
 }
 
 export function assertNoIssues(issues: string[]): void {
@@ -477,6 +648,89 @@ export async function insertEntry(
         serviceCode: e.codicePrestazione || null,
       });
       break;
+    case 'dispositivo':
+      await tx.insert(deviceDetail).values({
+        entryId,
+        cndCode: e.codiceCnd,
+        cndDescription:
+          fseDictionaryEntry(FSE_DICTIONARIES.devices, e.codiceCnd)?.description ?? '',
+        description: e.descrizione || null,
+        suppliedOn: e.dal ?? null,
+      });
+      break;
+    case 'ricovero':
+      await tx.insert(encounterDetail).values({
+        entryId,
+        typeCode: e.tipoIncontro,
+        typeDescription:
+          fseDictionaryEntry(FSE_DICTIONARIES.encounterTypes, e.tipoIncontro)?.description ?? '',
+        facility: e.struttura || null,
+        endedOn: e.al ?? null,
+        reason: e.motivo || null,
+      });
+      break;
+    case 'procedura': {
+      if (e.ricovero) {
+        const [linked] = await tx
+          .select({ kind: clinicalEntry.kind, status: clinicalEntry.status })
+          .from(clinicalEntry)
+          .where(and(eq(clinicalEntry.id, e.ricovero), eq(clinicalEntry.patientId, patientId)));
+        if (!linked || linked.kind !== 'encounter' || linked.status !== 'active')
+          throw new HttpError(
+            400,
+            'La visita o il ricovero collegato non è fra le voci del paziente',
+          );
+      }
+      await tx.insert(procedureDetail).values({
+        entryId,
+        code: e.codice || null,
+        description: e.descrizione,
+        state: ACT_STATE_DB[e.stato],
+        endedOn: e.al ?? null,
+        reasonCode: e.codiceDiagnosi || null,
+        reasonDescription: e.diagnosi || null,
+        encounterEntryId: e.ricovero ?? null,
+        facility: e.struttura || null,
+      });
+      break;
+    }
+    case 'piano_di_cura':
+      await tx.insert(carePlanDetail).values({
+        entryId,
+        activity: CARE_PLAN_ACTIVITY_DB[e.attivita],
+        code: e.codice || null,
+        codeDescription:
+          e.nomeCodice ||
+          (e.attivita === 'visita'
+            ? fseDictionaryEntry(FSE_DICTIONARIES.encounterTypes, e.codice ?? '')?.description
+            : e.attivita === 'procedura' && e.codice
+              ? icd9Procedure(e.codice)?.description
+              : undefined) ||
+          null,
+        atcCode: e.atc || null,
+        description: e.descrizione,
+        plannedFrom: e.dal,
+        plannedTo: e.al ?? null,
+      });
+      break;
+    case 'donazione_organi':
+      await tx.insert(organDonationDetail).values({
+        entryId,
+        choice: ORGAN_DONATION_DB[e.scelta],
+        declaredWhere: e.dove || null,
+      });
+      break;
+    case 'rete_di_patologia':
+      await tx.insert(diseaseNetworkDetail).values({
+        entryId,
+        networkCode: e.codiceRete || null,
+        networkCodeSystem: e.codiceRete ? e.sistemaRete || null : null,
+        networkName: e.rete,
+        joinedOn: e.dal ?? null,
+        state: ACT_STATE_DB[e.stato],
+        leftOn: e.al ?? null,
+      });
+      break;
   }
   return entryId;
 }
@@ -529,6 +783,44 @@ export type EntryDetail =
       massimo: string | null;
       intervallo: string | null;
       codicePrestazione: string | null;
+    }
+  | { codiceCnd: string; dispositivo: string; descrizione: string | null; dal: string | null }
+  | {
+      tipoIncontro: string;
+      incontro: string;
+      struttura: string | null;
+      al: string | null;
+      motivo: string | null;
+    }
+  | {
+      descrizione: string;
+      codice: string | null;
+      procedura: string | null;
+      stato: string | undefined;
+      al: string | null;
+      codiceDiagnosi: string | null;
+      diagnosi: string | null;
+      ricovero: string | null;
+      struttura: string | null;
+    }
+  | {
+      attivita: string | undefined;
+      descrizione: string;
+      codice: string | null;
+      nomeCodice: string | null;
+      atc: string | null;
+      dal: string;
+      al: string | null;
+      fattaIl: string | null;
+    }
+  | { scelta: string | undefined; dove: string | null }
+  | {
+      rete: string;
+      codiceRete: string | null;
+      sistemaRete: string | null;
+      dal: string | null;
+      stato: string | undefined;
+      al: string | null;
     };
 
 /** I dettagli delle voci, per id. */
@@ -617,6 +909,70 @@ async function loadDetails(db: Database | Tx, ids: string[]) {
       massimo: r.referenceHigh,
       intervallo: r.referenceText,
       codicePrestazione: r.serviceCode,
+    });
+  for (const r of await db.select().from(deviceDetail).where(inArray(deviceDetail.entryId, ids)))
+    out.set(r.entryId, {
+      codiceCnd: r.cndCode,
+      dispositivo: r.cndDescription,
+      descrizione: r.description,
+      dal: r.suppliedOn,
+    });
+  for (const r of await db
+    .select()
+    .from(encounterDetail)
+    .where(inArray(encounterDetail.entryId, ids)))
+    out.set(r.entryId, {
+      tipoIncontro: r.typeCode,
+      incontro: r.typeDescription,
+      struttura: r.facility,
+      al: r.endedOn,
+      motivo: r.reason,
+    });
+  for (const r of await db
+    .select()
+    .from(procedureDetail)
+    .where(inArray(procedureDetail.entryId, ids)))
+    out.set(r.entryId, {
+      descrizione: r.description,
+      codice: r.code,
+      procedura: r.code ? (icd9Procedure(r.code)?.description ?? null) : null,
+      stato: keyOf(ACT_STATE_DB, r.state),
+      al: r.endedOn,
+      codiceDiagnosi: r.reasonCode,
+      diagnosi: r.reasonDescription,
+      ricovero: r.encounterEntryId,
+      struttura: r.facility,
+    });
+  for (const r of await db
+    .select()
+    .from(carePlanDetail)
+    .where(inArray(carePlanDetail.entryId, ids)))
+    out.set(r.entryId, {
+      attivita: keyOf(CARE_PLAN_ACTIVITY_DB, r.activity),
+      descrizione: r.description,
+      codice: r.code,
+      nomeCodice: r.codeDescription,
+      atc: r.atcCode,
+      dal: r.plannedFrom,
+      al: r.plannedTo,
+      fattaIl: r.doneOn,
+    });
+  for (const r of await db
+    .select()
+    .from(organDonationDetail)
+    .where(inArray(organDonationDetail.entryId, ids)))
+    out.set(r.entryId, { scelta: keyOf(ORGAN_DONATION_DB, r.choice), dove: r.declaredWhere });
+  for (const r of await db
+    .select()
+    .from(diseaseNetworkDetail)
+    .where(inArray(diseaseNetworkDetail.entryId, ids)))
+    out.set(r.entryId, {
+      rete: r.networkName,
+      codiceRete: r.networkCode,
+      sistemaRete: r.networkCodeSystem,
+      dal: r.joinedOn,
+      stato: keyOf(ACT_STATE_DB, r.state),
+      al: r.leftOn,
     });
   return out;
 }
@@ -750,6 +1106,35 @@ export async function patchEntry(
       .update(allergyDetail)
       .set({ active: patch.allergiaAttiva })
       .where(eq(allergyDetail.entryId, entry.id));
+  }
+  if (patch.fattaIl !== undefined) {
+    if (entry.kind !== 'care_plan')
+      throw new HttpError(400, '«Fatta il» vale solo per le attività del piano di cura');
+    if (patch.fattaIl && patch.fattaIl > today)
+      throw new HttpError(400, 'Fatta il: la data è nel futuro');
+    await tx
+      .update(carePlanDetail)
+      .set({ doneOn: patch.fattaIl })
+      .where(eq(carePlanDetail.entryId, entry.id));
+  }
+  if (patch.statoRete !== undefined || patch.reteAl !== undefined) {
+    if (entry.kind !== 'disease_network')
+      throw new HttpError(400, 'Stato e fine valgono solo per le reti di patologia');
+    const [current] = await tx
+      .select()
+      .from(diseaseNetworkDetail)
+      .where(eq(diseaseNetworkDetail.entryId, entry.id));
+    if (!current) throw new HttpError(409, 'Rete di patologia senza dettaglio');
+    const state = patch.statoRete ?? keyOf(ACT_STATE_DB, current.state) ?? 'in_corso';
+    const leftOn = patch.reteAl !== undefined ? patch.reteAl : current.leftOn;
+    assertNoIssues([
+      ...checkPeriod('Rete di patologia', current.joinedOn, leftOn, today),
+      ...checkActEnd('Rete di patologia', state, leftOn),
+    ]);
+    await tx
+      .update(diseaseNetworkDetail)
+      .set({ state: ACT_STATE_DB[state], leftOn })
+      .where(eq(diseaseNetworkDetail.entryId, entry.id));
   }
   if (patch.promemoria && patch.promemoria < entry.occurredOn)
     throw new HttpError(400, 'Promemoria: la data viene prima di quella della voce');

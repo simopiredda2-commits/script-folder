@@ -54,6 +54,7 @@ I dati di una regione stanno in `packages/regions/<chiave>/data/`, divisi per ti
 - `trascrizioni/`: le trascrizioni degli atti della regione (per il Piemonte il catalogo delle prestazioni e le prestazioni aggiuntive dell'AIR), nello stesso formato di quelle nazionali di `packages/reference/data/trascrizioni/`;
 - `rao/`: le tabelle RAO della regione, accanto al manuale nazionale di AGENAS;
 - `siap/`: le corrispondenze fra le prestazioni aggiuntive degli accordi della regione e i dettagli del SIAP.
+- `reti/`: il catalogo delle reti di patologia per il Profilo Sanitario Sintetico (`reti-di-patologia.json`): il sistema di codifica della regione e le reti, o «da completare» finché la regione non li dà (D309). Il servizio lo legge con `regionalDiseaseNetworks`; senza catalogo il medico scrive il nome della rete.
 
 Il nucleo le trova dall'elenco dei pacchetti (`regionalDataDirs` in `@mmg/regions`), senza nominare la regione:
 

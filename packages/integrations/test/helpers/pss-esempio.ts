@@ -224,6 +224,136 @@ export function sampleInput(over: Partial<PssCdaInput> = {}): PssCdaInput {
         performedOn: '2026-11-02',
       },
     ],
+    // Le sezioni che mancavano al caso 476 (D309), con i codici dei dizionari del Ministero.
+    devices: [
+      {
+        id: '00000000-0000-4000-8000-0000000000a1',
+        cnd: { code: 'J010103', display: 'PACE MAKER IMPIANTABILI BICAMERALI' },
+        text: 'Pacemaker bicamerale di prova',
+        suppliedOn: '2019-05-10',
+      },
+      {
+        id: '00000000-0000-4000-8000-0000000000a2',
+        cnd: { code: 'J0101', display: 'PACE MAKER IMPIANTABILI' },
+        text: 'Dispositivo di prova con la data non nota',
+        suppliedOn: null,
+      },
+    ],
+    carePlan: [
+      {
+        id: '00000000-0000-4000-8000-0000000000b1',
+        kind: 'medication',
+        // Il farmaco dell'esempio del Ministero (PSS.xml di it-fse-support).
+        drug: { aic: '035606033', atc: 'B01AX05', name: 'ARIXTRA*2,5MG/0,5MLSC 10SIR.' },
+        text: 'Terapia di prova prevista',
+        fromOn: '2026-12-15',
+        toOn: '2027-01-15',
+      },
+      {
+        id: '00000000-0000-4000-8000-0000000000b2',
+        kind: 'encounter',
+        type: { code: 'AMB', display: 'Ambulatoriale' },
+        text: 'Visita di controllo di prova',
+        fromOn: '2027-02-01',
+        toOn: null,
+      },
+      {
+        id: '00000000-0000-4000-8000-0000000000b3',
+        kind: 'procedure',
+        code: { code: '88.72', display: 'Diagnostica ecografica del cuore' },
+        text: 'Ecocardiogramma di prova',
+        fromOn: '2027-03-01',
+        toOn: null,
+      },
+      {
+        id: '00000000-0000-4000-8000-0000000000b4',
+        kind: 'procedure',
+        code: null,
+        text: 'Procedura di prova senza codice',
+        fromOn: '2027-03-10',
+        toOn: '2027-03-12',
+      },
+    ],
+    procedures: [
+      {
+        id: '00000000-0000-4000-8000-0000000000c1',
+        code: {
+          code: '37.80',
+          display:
+            'Inserzione di pace-maker permanente, iniziale o sostituzione; tipo di strumento non specificato',
+        },
+        text: 'Impianto di pacemaker di prova',
+        status: 'completed',
+        fromOn: '2019-05-10',
+        toOn: '2019-05-12',
+        reason: { code: '426.0', display: 'Blocco atrioventricolare completo' },
+        encounter: {
+          id: '00000000-0000-4000-8000-0000000000d1',
+          type: { code: 'IMP', display: 'Ricovero' },
+          facility: 'Ospedale di prova',
+          fromOn: '2019-05-09',
+          toOn: '2019-05-14',
+          reason: null,
+        },
+      },
+      {
+        id: '00000000-0000-4000-8000-0000000000c2',
+        code: { code: '88.72', display: 'Diagnostica ecografica del cuore' },
+        text: 'Procedura di prova in corso',
+        status: 'active',
+        fromOn: '2026-11-20',
+        toOn: null,
+        reason: null,
+        encounter: null,
+      },
+    ],
+    encounters: [
+      {
+        id: '00000000-0000-4000-8000-0000000000d1',
+        type: { code: 'IMP', display: 'Ricovero' },
+        facility: 'Ospedale di prova',
+        fromOn: '2019-05-09',
+        toOn: '2019-05-14',
+        reason: 'Ricovero di prova',
+      },
+      {
+        id: '00000000-0000-4000-8000-0000000000d2',
+        type: { code: 'CARD', display: 'Cardiologia' },
+        facility: 'Ambulatorio di cardiologia di prova',
+        fromOn: '2026-10-01',
+        toOn: null,
+        reason: null,
+      },
+    ],
+    organDonation: {
+      id: '00000000-0000-4000-8000-0000000000e1',
+      choice: 'consent',
+      declaredOn: '2018-06-07',
+      where: 'In Comune, al rinnovo della carta d’identità',
+    },
+    diseaseNetworks: [
+      {
+        id: '00000000-0000-4000-8000-0000000000f1',
+        // Il codice dell'esempio del Ministero (PSS.xml di it-fse-support): un catalogo regionale.
+        network: {
+          code: 'XX',
+          system: '2.16.840.1.113883.2.9.2.30.3.1.3.6.10.1',
+          display: 'Rete IMA',
+        },
+        status: 'active',
+        fromOn: null,
+        toOn: null,
+        comment: 'Nota di prova sulla rete',
+      },
+      {
+        id: '00000000-0000-4000-8000-0000000000f2',
+        network: { text: 'Rete di prova senza catalogo' },
+        status: 'completed',
+        fromOn: '2020-01-01',
+        toOn: '2024-12-31',
+        comment: null,
+      },
+    ],
     ...over,
   };
 }

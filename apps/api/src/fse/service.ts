@@ -347,6 +347,13 @@ export function createPssService(deps: PssDeps) {
       vaccinations: inc(c.sezioni.vaccinazioni),
       pregnancies: inc(c.sezioni.gravidanze),
       labResults: inc(c.sezioni.esami),
+      // Le sezioni che mancavano al caso 476 (D309).
+      devices: inc(c.sezioni.dispositivi),
+      carePlan: inc(c.sezioni.pianoDiCura),
+      procedures: inc(c.sezioni.procedure),
+      encounters: inc(c.sezioni.visiteRicoveri),
+      organDonation: inc(c.sezioni.donazioneOrgani)[0] ?? null,
+      diseaseNetworks: inc(c.sezioni.retiDiPatologia),
     };
   }
 

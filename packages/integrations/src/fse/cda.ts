@@ -191,6 +191,80 @@ export interface PssCdaInput {
   vaccinations?: CdaVaccination[];
   pregnancies?: CdaPregnancyNote[];
   labResults?: CdaLabResult[];
+  /** Le sezioni che mancavano al caso 476 (D309). */
+  devices?: CdaDevice[];
+  carePlan?: CdaCarePlanActivity[];
+  procedures?: CdaProcedure[];
+  encounters?: CdaEncounter[];
+  organDonation?: CdaOrganDonation | null;
+  diseaseNetworks?: CdaDiseaseNetwork[];
+}
+
+/* Le sezioni che mancavano al caso 476 (D309) ---------------------------------------------- */
+
+/** Protesi, impianto o ausilio: il codice CND e la data di impianto o di fornitura, se si sa. */
+export interface CdaDevice {
+  id: string;
+  cnd: { code: string; display: string };
+  /** Il testo del medico, o la descrizione CND. */
+  text: string;
+  suppliedOn: string | null;
+}
+
+/** Visita o ricovero, con il tipo dal dizionario EncounterCode_PSSIT. */
+export interface CdaEncounter {
+  id: string;
+  type: { code: string; display: string };
+  facility: string | null;
+  fromOn: string;
+  toOn: string | null;
+  reason: string | null;
+}
+
+/** Stato di un atto come nel Profilo (ActStatus). */
+export type CdaActStatus = 'active' | 'completed' | 'aborted' | 'suspended';
+
+/** Intervento o procedura già fatti, con la diagnosi che li ha motivati e dove sono avvenuti. */
+export interface CdaProcedure {
+  id: string;
+  /** Il codice ICD-9-CM della procedura; null se il medico non l'ha scelto. */
+  code: { code: string; display: string } | null;
+  text: string;
+  status: Exclude<CdaActStatus, 'suspended'>;
+  fromOn: string;
+  toOn: string | null;
+  reason: { code: string; display: string | null } | null;
+  encounter: CdaEncounter | null;
+}
+
+/** Un'attività del piano di cura, ancora da fare (moodCode RQO). */
+export type CdaCarePlanActivity = {
+  id: string;
+  text: string;
+  fromOn: string;
+  toOn: string | null;
+} & (
+  | { kind: 'medication'; drug: { aic: string; atc: string | null; name: string } }
+  | { kind: 'encounter'; type: { code: string; display: string } }
+  | { kind: 'procedure'; code: { code: string; display: string } | null }
+);
+
+/** La dichiarazione sulla donazione degli organi: la sezione ha solo il testo. */
+export interface CdaOrganDonation {
+  id: string;
+  choice: 'consent' | 'refusal';
+  declaredOn: string;
+  where: string | null;
+}
+
+/** Appartenenza a una rete di patologia, con il codice della regione se c'è. */
+export interface CdaDiseaseNetwork {
+  id: string;
+  network: { code: string; system: string; display: string } | { text: string };
+  status: CdaActStatus;
+  fromOn: string | null;
+  toOn: string | null;
+  comment: string | null;
 }
 
 /* ------------------------------------------------------------------------------------------ */
@@ -220,6 +294,12 @@ const OID = {
   absentProblems: '2.16.840.1.113883.11.22.17',
   fiscalCode: '2.16.840.1.113883.2.9.4.3.2',
   actCodeSystem: '2.16.840.1.113883.5.4',
+  /** Classificazione Nazionale dei Dispositivi medici (b211). */
+  cnd: '2.16.840.1.113883.2.9.6.1.48',
+  /** Tipi di visita e di ricovero (b256), tutti codici anche di ActCode. */
+  encounterCode: '2.16.840.1.113883.2.9.77.22.11.14',
+  /** Il sistema delle sezioni italiane del Profilo: la sezione Reti di patologia (b65). */
+  pssIt: '2.16.840.1.113883.2.9.5.2.8',
 } as const;
 
 /**
@@ -271,6 +351,20 @@ const TPL = {
   labOrganizer: '2.16.840.1.113883.2.9.10.1.4.3.14.1',
   labObservation: '2.16.840.1.113883.2.9.10.1.4.3.14.2',
   exemption: '2.16.840.1.113883.2.9.10.1.4.3.17.1',
+  devices: '2.16.840.1.113883.2.9.10.1.4.2.9',
+  carePlan: '2.16.840.1.113883.2.9.10.1.4.2.10',
+  procedures: '2.16.840.1.113883.2.9.10.1.4.2.11',
+  encounters: '2.16.840.1.113883.2.9.10.1.4.2.12',
+  organDonation: '2.16.840.1.113883.2.9.10.1.4.2.15',
+  diseaseNetworks: '2.16.840.1.113883.2.9.10.1.4.2.18',
+  device: '2.16.840.1.113883.2.9.10.1.4.3.9.1',
+  carePlanObservation: '2.16.840.1.113883.2.9.10.1.4.3.10.1',
+  carePlanMedication: '2.16.840.1.113883.2.9.10.1.4.3.10.2',
+  carePlanProcedure: '2.16.840.1.113883.2.9.10.1.4.3.10.3',
+  carePlanEncounter: '2.16.840.1.113883.2.9.10.1.4.3.10.4',
+  procedure: '2.16.840.1.113883.2.9.10.1.4.3.11.1',
+  encounter: '2.16.840.1.113883.2.9.10.1.4.3.12.1',
+  diseaseNetwork: '2.16.840.1.113883.2.9.10.1.4.3.18.1',
 } as const;
 
 /**
@@ -1561,6 +1655,455 @@ function labResultsSection(input: CdaLabResult[]): string {
   );
 }
 
+/* Le sezioni che mancavano al caso 476 (D309) ---------------------------------------------- */
+
+/** Un periodo: il giorno se c'è solo l'inizio, altrimenti dal giorno al giorno. */
+const period = (from: string, to: string | null) =>
+  to && to !== from
+    ? el(
+        'effectiveTime',
+        {},
+        el('low', { value: hl7Date(from) }) + el('high', { value: hl7Date(to) }),
+      )
+    : el('effectiveTime', { value: hl7Date(from) });
+
+/** Il tipo di visita o di ricovero: EncounterCode_PSSIT, o ActCode dove lo vuole il caso (CT23). */
+const encounterCode = (t: { code: string; display: string }, system: 'pssit' | 'actCode') =>
+  el('code', {
+    code: t.code,
+    codeSystem: system === 'pssit' ? OID.encounterCode : OID.actCode,
+    codeSystemName: system === 'pssit' ? 'EncounterCode_PSST' : 'ActCode',
+    displayName: t.display,
+  });
+
+/** Codice ICD-9-CM di una procedura, o il testo se il medico non l'ha scelto. */
+const procedureCode = (c: { code: string; display: string } | null, refId: string) =>
+  c
+    ? el('code', {
+        code: c.code,
+        codeSystem: OID.icd9,
+        codeSystemName: 'ICD-9-CM',
+        displayName: c.display,
+      })
+    : el('code', { nullFlavor: 'OTH' }, el('originalText', {}, ref(refId)));
+
+function devicesSection(input: CdaDevice[]): string {
+  if (!input.length) return '';
+  const rows = input.map((d, i) => ({
+    id: `dsp-${i + 1}`,
+    cells: [
+      d.text,
+      `${d.cnd.display} (CND ${d.cnd.code})`,
+      d.suppliedOn ? itDate(d.suppliedOn) : 'non nota',
+    ],
+  }));
+  const entries = input
+    .map((d, i) =>
+      el(
+        'entry',
+        {},
+        el(
+          'supply',
+          { classCode: 'SPLY', moodCode: 'EVN' },
+          tid(TPL.device) +
+            entryId(d.id) +
+            el('code', {
+              code: d.cnd.code,
+              codeSystem: OID.cnd,
+              codeSystemName: 'CND',
+              displayName: d.cnd.display,
+            }) +
+            el('text', {}, ref(`dsp-${i + 1}`)) +
+            // Senza la data, «non nota» (b212).
+            (d.suppliedOn
+              ? el('effectiveTime', { value: hl7Date(d.suppliedOn) })
+              : el('effectiveTime', { nullFlavor: 'UNK' })),
+        ),
+      ),
+    )
+    .join('');
+  return section(
+    'PROTESI_IMPIANTI_AUSILI',
+    TPL.devices,
+    '46264-8',
+    'Storia d’uso di dispositivi medici',
+    'Protesi, impianti e ausili',
+    table(['Protesi, impianto o ausilio', 'Dispositivo', 'Impianto o fornitura'], rows),
+    entries,
+  );
+}
+
+function carePlanSection(input: CdaCarePlanActivity[]): string {
+  if (!input.length) return '';
+  const what = {
+    medication: 'Terapia o vaccinazione',
+    encounter: 'Visita o ricovero',
+    procedure: 'Intervento o procedura',
+  };
+  const rows = input.map((a, i) => ({
+    id: `pdc-${i + 1}`,
+    cells: [
+      a.text,
+      what[a.kind],
+      a.toOn && a.toOn !== a.fromOn
+        ? `dal ${itDate(a.fromOn)} al ${itDate(a.toOn)}`
+        : itDate(a.fromOn),
+    ],
+  }));
+  const entries = input
+    .map((a, i) => {
+      const refId = `pdc-${i + 1}`;
+      if (a.kind === 'medication')
+        return el(
+          'entry',
+          {},
+          el(
+            'substanceAdministration',
+            { classCode: 'SBADM', moodCode: 'RQO' },
+            tid(TPL.carePlanMedication) +
+              // Il caso vuole anche l'estensione (CT23): lo spazio del piano di cura e la voce.
+              el('id', { root: derivedUuid('piano-di-cura'), extension: a.id }) +
+              el('text', {}, ref(refId)) +
+              el(
+                'effectiveTime',
+                { 'xsi:type': 'IVL_TS' },
+                el('low', { value: hl7Date(a.fromOn) }) +
+                  (a.toOn ? el('high', { value: hl7Date(a.toOn) }) : ''),
+              ) +
+              el(
+                'consumable',
+                {},
+                el(
+                  'manufacturedProduct',
+                  { classCode: 'MANU' },
+                  tid(TPL.medicationProduct) +
+                    el(
+                      'manufacturedMaterial',
+                      {},
+                      tid(TPL.medicationMaterial) +
+                        el(
+                          'code',
+                          {
+                            code: a.drug.aic,
+                            codeSystem: OID.aic,
+                            codeSystemName: 'AIC',
+                            displayName: a.drug.name,
+                          },
+                          el('originalText', {}, ref(refId)) +
+                            (a.drug.atc
+                              ? el('translation', {
+                                  code: a.drug.atc,
+                                  codeSystem: OID.atc,
+                                  codeSystemName: 'WHO ATC',
+                                })
+                              : ''),
+                        ),
+                    ),
+                ),
+              ),
+          ),
+        );
+      if (a.kind === 'encounter')
+        return el(
+          'entry',
+          {},
+          el(
+            'encounter',
+            { classCode: 'ENC', moodCode: 'RQO' },
+            tid(TPL.carePlanEncounter) +
+              entryId(a.id) +
+              encounterCode(a.type, 'actCode') +
+              el('text', {}, ref(refId)) +
+              period(a.fromOn, a.toOn),
+          ),
+        );
+      return el(
+        'entry',
+        {},
+        el(
+          'procedure',
+          { classCode: 'PROC', moodCode: 'RQO' },
+          tid(TPL.carePlanProcedure) +
+            entryId(a.id) +
+            procedureCode(a.code, refId) +
+            el('text', {}, ref(refId)) +
+            period(a.fromOn, a.toOn),
+        ),
+      );
+    })
+    .join('');
+  return section(
+    'PIANI_CURA',
+    TPL.carePlan,
+    '18776-5',
+    'Piani di cura',
+    'Piani di cura',
+    table(['Attività', 'Che cosa', 'Quando'], rows),
+    entries,
+  );
+}
+
+/**
+ * La visita o il ricovero come voce (EVN): nella sezione e dentro l'intervento (b247–b259). Dentro
+ * l'intervento ha un identificativo suo, ricavato, perché ogni id del documento è unico (come
+ * nell'esempio del Ministero). La struttura, se c'è, è chi l'ha eseguita (W002).
+ */
+const encounterEntry = (e: CdaEncounter, refId: string, within?: string) =>
+  el(
+    'encounter',
+    { classCode: 'ENC', moodCode: 'EVN' },
+    tid(TPL.encounter) +
+      (within ? el('id', { root: derivedUuid(`${within}/${e.id}`) }) : entryId(e.id)) +
+      encounterCode(e.type, 'pssit') +
+      el('text', {}, ref(refId)) +
+      period(e.fromOn, e.toOn) +
+      (e.facility
+        ? el(
+            'performer',
+            { typeCode: 'PRF' },
+            el(
+              'assignedEntity',
+              {},
+              el('id', { nullFlavor: 'UNK' }) +
+                el('representedOrganization', {}, el('name', {}, xmlText(e.facility))),
+            ),
+          )
+        : ''),
+  );
+
+const encounterLabel = (e: CdaEncounter) => [e.type.display, e.facility].filter(Boolean).join(', ');
+
+function proceduresSection(input: CdaProcedure[]): string {
+  if (!input.length) return '';
+  const rows = input.map((p, i) => ({
+    id: `trt-${i + 1}`,
+    cells: [
+      p.text,
+      p.code ? `${p.code.display} (ICD-9-CM ${p.code.code})` : '',
+      p.toOn && p.toOn !== p.fromOn
+        ? `dal ${itDate(p.fromOn)} al ${itDate(p.toOn)}`
+        : itDate(p.fromOn),
+      p.reason ? [p.reason.display, `(${p.reason.code})`].filter(Boolean).join(' ') : '',
+      p.encounter ? encounterLabel(p.encounter) : '',
+    ],
+  }));
+  const encounters = input
+    .map((p, i) =>
+      p.encounter
+        ? el(
+            'paragraph',
+            {},
+            el('content', { ID: `trt-r-${i + 1}` }, xmlText(encounterLabel(p.encounter))),
+          )
+        : '',
+    )
+    .join('');
+  const entries = input
+    .map((p, i) => {
+      const refId = `trt-${i + 1}`;
+      // L'intervento ha inizio e fine (b244): finché è in corso la fine non è nota.
+      const time = el(
+        'effectiveTime',
+        {},
+        el('low', { value: hl7Date(p.fromOn) }) +
+          (p.status === 'active'
+            ? el('high', { nullFlavor: 'UNK' })
+            : el('high', { value: hl7Date(p.toOn ?? p.fromOn) })),
+      );
+      return el(
+        'entry',
+        {},
+        el(
+          'procedure',
+          { classCode: 'PROC', moodCode: 'EVN' },
+          tid(TPL.procedure) +
+            entryId(p.id) +
+            procedureCode(p.code, refId) +
+            el('text', {}, ref(refId)) +
+            el('statusCode', { code: p.status }) +
+            time +
+            (p.reason
+              ? el(
+                  'entryRelationship',
+                  { typeCode: 'RSON' },
+                  el(
+                    'observation',
+                    { classCode: 'OBS', moodCode: 'EVN' },
+                    observationId(p.id) +
+                      el('code', {
+                        code: p.reason.code,
+                        codeSystem: OID.icd9,
+                        codeSystemName: 'ICD-9-CM',
+                        displayName: p.reason.display,
+                      }),
+                  ),
+                )
+              : '') +
+            (p.encounter
+              ? el(
+                  'entryRelationship',
+                  { typeCode: 'RSON' },
+                  encounterEntry(p.encounter, `trt-r-${i + 1}`, p.id),
+                )
+              : ''),
+        ),
+      );
+    })
+    .join('');
+  return section(
+    'TRATTAMENTI_PROCEDURE_TERAPEUTICHE_CHIRURGICHE_DIAGNOSTICHE',
+    TPL.procedures,
+    '47519-4',
+    'Storie di Procedure',
+    'Trattamenti e procedure terapeutiche, chirurgiche e diagnostiche',
+    table(['Intervento o procedura', 'Codice', 'Quando', 'Diagnosi', 'Visita o ricovero'], rows) +
+      encounters,
+    entries,
+  );
+}
+
+function encountersSection(input: CdaEncounter[]): string {
+  if (!input.length) return '';
+  const rows = input.map((e, i) => ({
+    id: `vis-${i + 1}`,
+    cells: [
+      e.type.display,
+      e.facility ?? '',
+      e.toOn && e.toOn !== e.fromOn
+        ? `dal ${itDate(e.fromOn)} al ${itDate(e.toOn)}`
+        : itDate(e.fromOn),
+      e.reason ?? '',
+    ],
+  }));
+  const entries = input.map((e, i) => el('entry', {}, encounterEntry(e, `vis-${i + 1}`))).join('');
+  return section(
+    'VISITE_RICOVERI',
+    TPL.encounters,
+    '46240-8',
+    'Storia di ospedalizzazioni e storia di visite ambulatoriali',
+    'Visite e Ricoveri',
+    table(['Visita o ricovero', 'Struttura', 'Quando', 'Motivo'], rows),
+    entries,
+  );
+}
+
+/** La dichiarazione sulla donazione degli organi: la sezione è solo testo (Ministero, CT23). */
+function organDonationSection(input: CdaOrganDonation | null | undefined): string {
+  if (!input) return '';
+  return section(
+    'ASSENSO_DISSENSO_DONAZIONE_ORGANI',
+    TPL.organDonation,
+    '42348-3',
+    'Dichiarazioni anticipate di trattamento',
+    'Assenso/Dissenso Donazione Organi',
+    table(
+      ['Richiesta', 'Scelta del paziente', 'Data', 'Dove'],
+      [
+        {
+          id: 'don-1',
+          cells: [
+            'Donazione organi',
+            input.choice === 'consent' ? 'Assenso' : 'Dissenso',
+            itDate(input.declaredOn),
+            input.where ?? '',
+          ],
+        },
+      ],
+    ),
+    '',
+  );
+}
+
+function diseaseNetworksSection(input: CdaDiseaseNetwork[]): string {
+  if (!input.length) return '';
+  const label = (n: CdaDiseaseNetwork) =>
+    'text' in n.network ? n.network.text : n.network.display;
+  const state = {
+    active: 'in corso',
+    completed: 'conclusa',
+    aborted: 'interrotta',
+    suspended: 'sospesa',
+  };
+  const rows = input.map((n, i) => ({
+    id: `ret-${i + 1}`,
+    cells: [
+      label(n),
+      n.fromOn ? itDate(n.fromOn) : 'non nota',
+      n.toOn ? itDate(n.toOn) : '',
+      state[n.status],
+      n.comment ?? '',
+    ],
+  }));
+  const comments = input
+    .map((n, i) =>
+      n.comment
+        ? el('paragraph', {}, el('content', { ID: `ret-n-${i + 1}` }, xmlText(n.comment)))
+        : '',
+    )
+    .join('');
+  const entries = input
+    .map((n, i) => {
+      const refId = `ret-${i + 1}`;
+      const closed = n.status === 'completed' || n.status === 'aborted';
+      return el(
+        'entry',
+        {},
+        el(
+          'act',
+          { classCode: 'PCPR', moodCode: 'EVN' },
+          tid(TPL.diseaseNetwork) +
+            entryId(n.id) +
+            ('text' in n.network
+              ? el('code', { nullFlavor: 'OTH' }, el('originalText', {}, ref(refId)))
+              : el('code', {
+                  code: n.network.code,
+                  codeSystem: n.network.system,
+                  displayName: n.network.display,
+                })) +
+            el('text', {}, ref(refId)) +
+            el('statusCode', { code: n.status }) +
+            // La fine c'è solo se l'appartenenza è conclusa o interrotta (b305).
+            el(
+              'effectiveTime',
+              {},
+              (n.fromOn
+                ? el('low', { value: hl7Date(n.fromOn) })
+                : el('low', { nullFlavor: 'UNK' })) +
+                (closed
+                  ? n.toOn
+                    ? el('high', { value: hl7Date(n.toOn) })
+                    : el('high', { nullFlavor: 'UNK' })
+                  : ''),
+            ) +
+            (n.comment ? commentAct(`ret-n-${i + 1}`) : ''),
+        ),
+      );
+    })
+    .join('');
+  return el(
+    'component',
+    {},
+    el(
+      'section',
+      { ID: 'RETI_PATOLOGIA' },
+      tid(TPL.diseaseNetworks) +
+        el('code', {
+          code: 'PSSIT99',
+          codeSystem: OID.pssIt,
+          codeSystemName: 'ProfiloSanitarioSinteticoIT',
+          displayName: 'Reti di Patologia',
+        }) +
+        el('title', {}, xmlText('Reti di Patologia')) +
+        el(
+          'text',
+          {},
+          table(['Rete di patologia', 'Dal', 'Al', 'Stato', 'Note'], rows) + comments,
+        ) +
+        entries,
+    ),
+  );
+}
+
 export function buildPssCda(input: PssCdaInput): string {
   const { document: d, patient: p, author: a } = input;
   const docKey = `${d.id.root}^${d.id.extension}`;
@@ -1704,7 +2247,13 @@ export function buildPssCda(input: PssCdaInput): string {
     vaccinationsSection(input.vaccinations ?? []) +
     pregnanciesSection(input.pregnancies ?? []) +
     labResultsSection(input.labResults ?? []) +
-    exemptionsSection(input.exemptions ?? []);
+    exemptionsSection(input.exemptions ?? []) +
+    devicesSection(input.devices ?? []) +
+    carePlanSection(input.carePlan ?? []) +
+    proceduresSection(input.procedures ?? []) +
+    encountersSection(input.encounters ?? []) +
+    organDonationSection(input.organDonation) +
+    diseaseNetworksSection(input.diseaseNetworks ?? []);
   return (
     '<?xml version="1.0" encoding="UTF-8"?>' +
     `<ClinicalDocument xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">` +

@@ -25,6 +25,13 @@ export const clinicalEntryKind = pgEnum('clinical_entry_kind', [
   'lab_result',
   'report',
   'functional_status',
+  // Le voci delle sezioni del Profilo che mancavano al caso 476 (D309).
+  'device',
+  'procedure',
+  'encounter',
+  'care_plan',
+  'organ_donation',
+  'disease_network',
 ]);
 export const entryStatus = pgEnum('entry_status', ['active', 'annulled']);
 
@@ -199,6 +206,101 @@ export const labResultDetail = pgTable('lab_result_detail', {
   referenceHigh: text(),
   referenceText: text(),
   serviceCode: text(),
+});
+
+/* Le sezioni del Profilo che mancavano al caso 476 (D309) -------------------------------------- */
+
+/**
+ * Protesi, impianto o ausilio: il codice della Classificazione Nazionale dei Dispositivi medici
+ * (CND) con la sua descrizione, il testo del medico, la data di impianto o di fornitura se si sa.
+ */
+export const deviceDetail = pgTable('device_detail', {
+  entryId: entryRef(),
+  cndCode: text().notNull(),
+  cndDescription: text().notNull(),
+  description: text(),
+  suppliedOn: date(),
+});
+
+/** Stato di un atto come nel Profilo (ActStatus): in corso, concluso, interrotto, sospeso. */
+export const actState = pgEnum('act_state', ['active', 'completed', 'aborted', 'suspended']);
+
+/** Tipo di visita o di ricovero, dal dizionario del Ministero (EncounterCode_PSSIT). */
+export const encounterDetail = pgTable('encounter_detail', {
+  entryId: entryRef(),
+  typeCode: text().notNull(),
+  typeDescription: text().notNull(),
+  facility: text(),
+  endedOn: date(),
+  reason: text(),
+});
+
+/**
+ * Intervento o procedura già fatti: il codice ICD-9-CM della procedura se il medico lo sceglie,
+ * la descrizione, le date, la diagnosi che l'ha motivata e la visita o il ricovero in cui è
+ * avvenuta, se registrati.
+ */
+export const procedureDetail = pgTable('procedure_detail', {
+  entryId: entryRef(),
+  code: text(),
+  description: text().notNull(),
+  state: actState().notNull().default('completed'),
+  endedOn: date(),
+  reasonCode: text(),
+  reasonDescription: text(),
+  encounterEntryId: uuid().references(() => clinicalEntry.id),
+  facility: text(),
+});
+
+/** Che cosa prevede un'attività del piano di cura. */
+export const carePlanActivity = pgEnum('care_plan_activity', [
+  'medication',
+  'encounter',
+  'procedure',
+]);
+
+/**
+ * Attività del piano di cura, ancora da fare: una terapia o una vaccinazione (AIC e ATC), una
+ * visita o un ricovero (tipo dal dizionario del Ministero), un intervento o una procedura
+ * (ICD-9-CM). Esce dal piano quando è fatta (`doneOn`) o se la voce si annulla.
+ */
+export const carePlanDetail = pgTable('care_plan_detail', {
+  entryId: entryRef(),
+  activity: carePlanActivity().notNull(),
+  code: text(),
+  codeDescription: text(),
+  /** Per i farmaci e i vaccini: AIC in `code`, ATC qui. */
+  atcCode: text(),
+  description: text().notNull(),
+  plannedFrom: date().notNull(),
+  plannedTo: date(),
+  doneOn: date(),
+});
+
+/** Assenso o dissenso alla donazione degli organi. */
+export const organDonationChoice = pgEnum('organ_donation_choice', ['consent', 'refusal']);
+
+/** Dichiarazione sulla donazione degli organi: vale l'ultima non annullata. */
+export const organDonationDetail = pgTable('organ_donation_detail', {
+  entryId: entryRef(),
+  choice: organDonationChoice().notNull(),
+  /** Dove l'ha espressa: in Comune, all'ASL, a un'associazione, al medico. */
+  declaredWhere: text(),
+});
+
+/**
+ * Appartenenza a una rete di patologia: la rete dal catalogo del pacchetto della regione (codice
+ * e sistema di codifica), o il solo nome finché la regione non dà il catalogo; dal, stato, al.
+ */
+export const diseaseNetworkDetail = pgTable('disease_network_detail', {
+  entryId: entryRef(),
+  networkCode: text(),
+  networkCodeSystem: text(),
+  networkName: text().notNull(),
+  /** Inizio dell'appartenenza; null se non si sa. */
+  joinedOn: date(),
+  state: actState().notNull().default('active'),
+  leftOn: date(),
 });
 
 /** Referto (esami strumentali, specialistica): il file è un allegato. */

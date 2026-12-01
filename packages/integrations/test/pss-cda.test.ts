@@ -104,6 +104,17 @@ describe('Profilo secondo la guida HL7 Italia v1.5', () => {
     );
   });
 
+  it('procedura senza codice e visita senza struttura: solo gli avvisi dello schematron (D309)', () => {
+    const r = check(
+      sampleInput({
+        procedures: [{ ...sampleInput().procedures![1]!, code: null }],
+        encounters: [{ ...sampleInput().encounters![1]!, facility: null }],
+      }),
+    );
+    expect(r.errors).toEqual([]);
+    expect(r.warnings.map((w) => w.message.split('|')[0])).toEqual(['WA001', 'W002']);
+  });
+
   it('l’assenza di allergie usa il sistema di codici della guida, che il Ministero accetta', () => {
     const xml = buildPssCda(sampleInput(ABSENT));
     expect(xml).toContain('code="OINT" codeSystem="2.16.840.1.113883.1.11.19700"');
@@ -141,6 +152,12 @@ describe('Profilo secondo la guida HL7 Italia v1.5', () => {
       vaccinations: [],
       pregnancies: [],
       labResults: [],
+      devices: [],
+      carePlan: [],
+      procedures: [],
+      encounters: [],
+      organDonation: null,
+      diseaseNetworks: [],
     };
     const other = sampleInput(onlyAbsent);
     other.document = { ...other.document, id: { root: '2.999.1.1', extension: 'PSS.9' } };

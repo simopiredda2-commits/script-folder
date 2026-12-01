@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 /** Copie dei file ufficiali del Ministero (D131): identiche a quelle lette, senza aggiunte. */
 const dir = join(import.meta.dirname, '..', 'fse-ufficiale');
-const KEPT = ['schematron', 'dizionari', 'loinc', 'xsd'];
+const KEPT = ['schematron', 'dizionari', 'loinc', 'xsd', 'icd9cm'];
 
 function readSums(): Map<string, string> {
   const sums = new Map<string, string>();
@@ -34,12 +34,24 @@ function filesIn(sub: string): string[] {
 describe('file ufficiali del Fascicolo', () => {
   const sums = readSums();
 
-  it('lo schematron del Profilo, diciassette dizionari e l’estratto LOINC con la sua licenza', () => {
+  it('lo schematron del Profilo, diciannove dizionari e l’estratto LOINC con la sua licenza', () => {
     const names = [...sums.keys()];
     expect(names).toContain('schematron/schematron_PSS_v4.0.sch');
-    expect(names.filter((n) => n.startsWith('dizionari/'))).toHaveLength(17);
+    // Con la CND e i tipi di visita e di ricovero per le sezioni del caso 476 (D309).
+    expect(names.filter((n) => n.startsWith('dizionari/'))).toHaveLength(19);
     expect(names).toContain('loinc/estratto.csv');
     expect(names).toContain('loinc/LOINC_short_license.txt');
+  });
+
+  it('le procedure ICD-9-CM: solo le righe delle procedure del dizionario del Ministero (D309)', () => {
+    expect([...sums.keys()]).toContain('icd9cm/procedure.csv');
+    const lines = readFileSync(join(dir, 'icd9cm', 'procedure.csv'), 'utf8')
+      .split(/\r?\n/)
+      .filter((l) => l.trim());
+    expect(lines[0]).toBe('version,code,description,release_date');
+    const codes = lines.slice(1).map((l) => l.split(',')[1]);
+    expect(codes).toHaveLength(4461);
+    expect(codes.every((c) => /^\d{2}(\.\d{1,2})?$/.test(c!))).toBe(true);
   });
 
   it('lo XSD del Gateway: CDA.xsd sopra e i dieci schemi che include in coreschemas (D305)', () => {

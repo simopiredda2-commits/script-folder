@@ -29,8 +29,15 @@ import {
   type CdaTherapy,
   type CdaVaccination,
   type CdaVital,
+  type CdaCarePlanActivity,
+  type CdaDevice,
+  type CdaDiseaseNetwork,
+  type CdaEncounter,
+  type CdaOrganDonation,
+  type CdaProcedure,
 } from '@mmg/integrations';
 import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { icd9Procedure } from '../clinical/entries';
 import type { Database } from '../db/client';
 import {
   allergyDetail,
@@ -44,6 +51,12 @@ import {
   riskFactorDetail,
   therapy,
   vaccinationDetail,
+  carePlanDetail,
+  deviceDetail,
+  diseaseNetworkDetail,
+  encounterDetail,
+  organDonationDetail,
+  procedureDetail,
 } from '../db/schema';
 
 /**
@@ -83,6 +96,14 @@ export interface PssSections {
   vaccinazioni: PssItem<CdaVaccination>[];
   gravidanze: PssItem<CdaPregnancyNote>[];
   esami: PssItem<CdaLabResult>[];
+  /** Le sezioni che mancavano al caso 476, con le voci nuove in cartella (D309). */
+  dispositivi: PssItem<CdaDevice>[];
+  pianoDiCura: PssItem<CdaCarePlanActivity>[];
+  procedure: PssItem<CdaProcedure>[];
+  visiteRicoveri: PssItem<CdaEncounter>[];
+  /** L'ultima dichiarazione, se c'è: la sezione ne ha una sola. */
+  donazioneOrgani: PssItem<CdaOrganDonation>[];
+  retiDiPatologia: PssItem<CdaDiseaseNetwork>[];
 }
 
 export const PSS_SECTION_KEYS = [
@@ -97,6 +118,12 @@ export const PSS_SECTION_KEYS = [
   'vaccinazioni',
   'gravidanze',
   'esami',
+  'dispositivi',
+  'pianoDiCura',
+  'procedure',
+  'visiteRicoveri',
+  'donazioneOrgani',
+  'retiDiPatologia',
 ] as const satisfies readonly (keyof PssSections)[];
 export type PssSectionKey = (typeof PSS_SECTION_KEYS)[number];
 
@@ -130,8 +157,8 @@ export interface PssContent {
 }
 
 /**
- * Il contenuto salvato di un Profilo: un Profilo composto prima delle sezioni nuove (D307) non
- * le ha, e le ha vuote.
+ * Il contenuto salvato di un Profilo: un Profilo composto prima delle sezioni nuove (D307, D309)
+ * non le ha, e le ha vuote.
  */
 export function readContent(raw: unknown): PssContent {
   const c = raw as PssContent;
@@ -550,6 +577,157 @@ export async function composePss(
       },
     }));
 
+  // Le sezioni che mancavano al caso 476 (D309): le voci nuove della cartella.
+  const [devices, encounters, procedures, plans, donations, networks] = ids.length
+    ? await Promise.all([
+        db.select().from(deviceDetail).where(inArray(deviceDetail.entryId, ids)),
+        db.select().from(encounterDetail).where(inArray(encounterDetail.entryId, ids)),
+        db.select().from(procedureDetail).where(inArray(procedureDetail.entryId, ids)),
+        db.select().from(carePlanDetail).where(inArray(carePlanDetail.entryId, ids)),
+        db.select().from(organDonationDetail).where(inArray(organDonationDetail.entryId, ids)),
+        db.select().from(diseaseNetworkDetail).where(inArray(diseaseNetworkDetail.entryId, ids)),
+      ])
+    : [[], [], [], [], [], []];
+
+  // Protesi, impianti e ausili: tutti proposti.
+  const dispositivi: PssItem<CdaDevice>[] = of(devices)
+    .sort(order)
+    .map(({ e, d }) => ({
+      id: e.id,
+      etichetta: `${d.description || d.cndDescription}${d.suppliedOn ? ` (${itDate(d.suppliedOn)})` : ''}`,
+      incluso: true,
+      manca: [],
+      dati: {
+        id: e.id,
+        cnd: { code: d.cndCode, display: d.cndDescription },
+        text: d.description || d.cndDescription,
+        suppliedOn: d.suppliedOn,
+      },
+    }));
+
+  // Visite e ricoveri: le voci registrate dal medico, proposte; servono anche agli interventi.
+  const encounterOf = (
+    e: { id: string; occurredOn: string },
+    d: typeof encounterDetail.$inferSelect,
+  ): CdaEncounter => ({
+    id: e.id,
+    type: { code: d.typeCode, display: d.typeDescription },
+    facility: d.facility,
+    fromOn: e.occurredOn,
+    toOn: d.endedOn,
+    reason: d.reason,
+  });
+  const encounterById = new Map(of(encounters).map(({ e, d }) => [e.id, encounterOf(e, d)]));
+  const visiteRicoveri: PssItem<CdaEncounter>[] = of(encounters)
+    .sort(order)
+    .map(({ e, d }) => ({
+      id: e.id,
+      etichetta: `${[d.typeDescription, d.facility].filter(Boolean).join(', ')} (${itDate(e.occurredOn)}${d.endedOn && d.endedOn !== e.occurredOn ? ` – ${itDate(d.endedOn)}` : ''})`,
+      incluso: true,
+      manca: [],
+      dati: encounterOf(e, d),
+    }));
+
+  // Interventi e procedure: tutti proposti, con la diagnosi e la visita o il ricovero collegati.
+  const procedure: PssItem<CdaProcedure>[] = of(procedures)
+    .sort(order)
+    .map(({ e, d }) => ({
+      id: e.id,
+      etichetta: `${d.description} (${itDate(e.occurredOn)})`,
+      incluso: true,
+      manca: [],
+      dati: {
+        id: e.id,
+        code: d.code
+          ? { code: d.code, display: icd9Procedure(d.code)?.description ?? d.description }
+          : null,
+        text: d.description,
+        status: d.state === 'suspended' ? 'active' : d.state,
+        fromOn: e.occurredOn,
+        toOn: d.endedOn,
+        reason: d.reasonCode ? { code: d.reasonCode, display: d.reasonDescription } : null,
+        // Solo una visita o un ricovero che entra anche lui (non oscurato, non riservato).
+        encounter: d.encounterEntryId ? (encounterById.get(d.encounterEntryId) ?? null) : null,
+      },
+    }));
+
+  // Piano di cura: le attività non ancora fatte, proposte.
+  const pianoDiCura: PssItem<CdaCarePlanActivity>[] = of(plans)
+    .filter(({ d }) => !d.doneOn)
+    .sort((a, b) => a.d.plannedFrom.localeCompare(b.d.plannedFrom))
+    .map(({ e, d }) => {
+      const base = { id: e.id, text: d.description, fromOn: d.plannedFrom, toOn: d.plannedTo };
+      const dati: CdaCarePlanActivity =
+        d.activity === 'medication'
+          ? {
+              ...base,
+              kind: 'medication',
+              drug: { aic: d.code ?? '', atc: d.atcCode, name: d.codeDescription ?? d.description },
+            }
+          : d.activity === 'encounter'
+            ? {
+                ...base,
+                kind: 'encounter',
+                type: { code: d.code ?? '', display: d.codeDescription ?? '' },
+              }
+            : {
+                ...base,
+                kind: 'procedure',
+                code: d.code ? { code: d.code, display: d.codeDescription ?? d.description } : null,
+              };
+      const manca =
+        d.activity === 'medication' && !d.code
+          ? ['Manca il codice AIC del farmaco o del vaccino']
+          : [];
+      return {
+        id: e.id,
+        etichetta: `${d.description} (${itDate(d.plannedFrom)})`,
+        incluso: !manca.length,
+        manca,
+        dati,
+      };
+    });
+
+  // Donazione degli organi: l'ultima dichiarazione, proposta.
+  const lastDonation = of(donations).sort(order)[0];
+  const donazioneOrgani: PssItem<CdaOrganDonation>[] = lastDonation
+    ? [
+        {
+          id: lastDonation.e.id,
+          etichetta: `${lastDonation.d.choice === 'consent' ? 'Assenso' : 'Dissenso'} (${itDate(lastDonation.e.occurredOn)})`,
+          incluso: true,
+          manca: [],
+          dati: {
+            id: lastDonation.e.id,
+            choice: lastDonation.d.choice,
+            declaredOn: lastDonation.e.occurredOn,
+            where: lastDonation.d.declaredWhere,
+          },
+        },
+      ]
+    : [];
+
+  // Reti di patologia: quelle in corso o sospese proposte, le concluse a scelta.
+  const retiDiPatologia: PssItem<CdaDiseaseNetwork>[] = of(networks)
+    .sort(order)
+    .map(({ e, d }) => ({
+      id: e.id,
+      etichetta: `${d.networkName}${d.joinedOn ? ` (dal ${itDate(d.joinedOn)})` : ''}`,
+      incluso: d.state === 'active' || d.state === 'suspended',
+      manca: [],
+      dati: {
+        id: e.id,
+        network:
+          d.networkCode && d.networkCodeSystem
+            ? { code: d.networkCode, system: d.networkCodeSystem, display: d.networkName }
+            : { text: d.networkName },
+        status: d.state,
+        fromOn: d.joinedOn,
+        toOn: d.leftOn,
+        comment: e.notes,
+      },
+    }));
+
   return {
     sezioni: {
       allergie,
@@ -563,6 +741,12 @@ export async function composePss(
       vaccinazioni,
       gravidanze,
       esami,
+      dispositivi,
+      pianoDiCura,
+      procedure,
+      visiteRicoveri,
+      donazioneOrgani,
+      retiDiPatologia,
     },
     assenze: { ...DEFAULT_ABSENCES },
     esclusi: excluded,

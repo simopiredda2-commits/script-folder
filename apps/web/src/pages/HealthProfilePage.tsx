@@ -26,7 +26,13 @@ type SectionKey =
   | 'vaccinazioni'
   | 'gravidanze'
   | 'esami'
-  | 'esenzioni';
+  | 'esenzioni'
+  | 'dispositivi'
+  | 'pianoDiCura'
+  | 'procedure'
+  | 'visiteRicoveri'
+  | 'donazioneOrgani'
+  | 'retiDiPatologia';
 interface Content {
   sezioni: Record<SectionKey, Item[]>;
   assenze: Record<'allergie' | 'terapie' | 'problemi' | 'anamnesiFamiliare', string>;
@@ -118,6 +124,21 @@ const SECTIONS: { key: SectionKey; title: string; mandatory: boolean }[] = [
     mandatory: false,
   },
   { key: 'esenzioni', title: 'Esenzioni', mandatory: false },
+  // Le sezioni che mancavano al caso 476, dalle voci nuove della cartella (D309).
+  { key: 'dispositivi', title: 'Protesi, impianti e ausili', mandatory: false },
+  { key: 'pianoDiCura', title: 'Piano di cura (attività ancora da fare)', mandatory: false },
+  {
+    key: 'procedure',
+    title: 'Trattamenti e procedure terapeutiche, chirurgiche e diagnostiche',
+    mandatory: false,
+  },
+  { key: 'visiteRicoveri', title: 'Visite e ricoveri', mandatory: false },
+  {
+    key: 'donazioneOrgani',
+    title: 'Assenso o dissenso alla donazione degli organi',
+    mandatory: false,
+  },
+  { key: 'retiDiPatologia', title: 'Reti di patologia', mandatory: false },
 ];
 
 /** Come si dice un'assenza: «nessuna nota» lo sceglie il medico; per difetto «nessuna informazione». */

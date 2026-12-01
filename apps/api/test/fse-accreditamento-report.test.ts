@@ -103,9 +103,11 @@ describe('data.json e cartella di consegna (D305)', () => {
       appID: 'PROGRAMMA-PROVA',
       appVersion: '1.0.0',
     });
+    // Il 477 è applicabile da quando il Profilo ha tutte le sezioni (D309).
     expect(d.results).toEqual([
       { id: 46, ts: '', traceId: '', workflowInstanceId: '' },
       { id: 476, ts: '', traceId: '', workflowInstanceId: '' },
+      { id: 477, ts: '', traceId: '', workflowInstanceId: '' },
     ]);
   });
 

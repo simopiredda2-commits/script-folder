@@ -5,7 +5,9 @@ import {
   ENTRY_KIND,
   ENTRY_TYPES,
   MEASURES,
+  checkActEnd,
   checkLabReference,
+  checkPeriod,
   checkProblemDates,
   entryTypeOf,
   keyOf,
@@ -96,5 +98,25 @@ describe('voci cliniche: tipi e controlli formali', () => {
     expect(checkLabReference({ minimo: '1.234,5', massimo: '2' })).toEqual([]);
     // Spazi e vuoti come «non scritto».
     expect(checkLabReference({ minimo: '  ', massimo: '' })).toEqual([]);
+  });
+
+  it('periodi e fine degli atti delle voci del caso 476 (D309)', () => {
+    expect(checkPeriod('Ricovero', '2026-01-10', '2026-01-15', '2026-12-01')).toEqual([]);
+    expect(checkPeriod('Ricovero', '2026-01-10', '2026-01-05', '2026-12-01')).toEqual([
+      'Ricovero: la fine viene prima dell’inizio',
+    ]);
+    expect(checkPeriod('Ricovero', '2026-12-10', null, '2026-12-01')).toEqual([
+      'Ricovero: l’inizio è nel futuro',
+    ]);
+    // Senza «oggi» (il piano di cura), le date nel futuro vanno bene.
+    expect(checkPeriod('Prevista', '2027-01-10', '2027-02-10', null)).toEqual([]);
+    expect(checkActEnd('Rete', 'conclusa', null)).toEqual([
+      'Rete: con lo stato «Conclusa» serve la data di fine',
+    ]);
+    expect(checkActEnd('Rete', 'in_corso', '2026-01-01')).toEqual([
+      'Rete: la data di fine va solo con lo stato «Conclusa» o «Interrotta»',
+    ]);
+    expect(checkActEnd('Rete', 'interrotta', '2026-01-01')).toEqual([]);
+    expect(checkActEnd('Rete', 'sospesa', null)).toEqual([]);
   });
 });

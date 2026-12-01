@@ -24,7 +24,34 @@ export const FSE_DICTIONARIES = {
   roleCode: '2.16.840.1.113883.5.111',
   gender: '2.16.840.1.113883.5.1',
   confidentiality: '2.16.840.1.113883.5.25',
+  /** Classificazione Nazionale dei Dispositivi medici (CND): protesi, impianti e ausili (D309). */
+  devices: '2.16.840.1.113883.2.9.6.1.48',
+  /** Tipi di visita e di ricovero (EncounterCode_PSSIT), tutti codici anche di ActCode (D309). */
+  encounterTypes: '2.16.840.1.113883.2.9.77.22.11.14',
 } as const;
+
+/** Classificazione ICD-9-CM, diagnosi e procedure, come la scrive il Fascicolo. */
+export const ICD9CM_SYSTEM = '2.16.840.1.113883.6.103';
+
+/**
+ * Nelle descrizioni dei dizionari del Ministero alcuni caratteri sono andati persi: `???` al posto
+ * di un carattere di tre byte, `??` al posto di uno di due. Il file resta com'è; per mostrarle si
+ * correggono i casi senza dubbi (D309), controllati sull'estrazione del manuale ICD-9-CM del
+ * Ministero (545 descrizioni su 560 uguali; le altre differiscono solo per la punteggiatura):
+ * - fra due spazi, il trattino («CONNETTORI ??? ALTRI»);
+ * - fra due lettere, l'apostrofo («dell???anca»);
+ * - in fondo a una parola maiuscola, la «À» («MOBILIT???»);
+ * - in fondo a una parola, «più» e altrimenti la «à» («pi??», «cavit??»).
+ * Il resto (le lettere greche di alcuni codici della CND) resta com'è.
+ */
+export function readableDescription(text: string): string {
+  return text
+    .replace(/ \?\?\? /g, ' – ')
+    .replace(/(?<=\p{L})\?\?\? ?(?=\p{L})/gu, '’')
+    .replace(/(?<=\p{Lu})\?\?\?(?![\p{L}?])/gu, 'À')
+    .replace(/(?<!\p{L})([Pp])i\?\?(?![\p{L}?])/gu, '$1iù')
+    .replace(/(?<=\p{L})\?\?(?![\p{L}?])/gu, 'à');
+}
 
 export interface DictionaryEntry {
   code: string;
@@ -68,7 +95,8 @@ export function fseDictionary(oid: string): DictionaryEntry[] {
   for (const line of text.split(/\r?\n/).slice(1)) {
     if (!line.trim()) continue;
     const [, code, description] = parseCsvLine(line);
-    if (code && !seen.has(code)) seen.set(code, { code, description: description ?? '' });
+    if (code && !seen.has(code))
+      seen.set(code, { code, description: readableDescription(description ?? '') });
   }
   const entries = [...seen.values()];
   cache.set(oid, entries);
@@ -99,4 +127,59 @@ export function loincExtract(): DictionaryEntry[] {
       });
   }
   return loinc;
+}
+
+let procedures: DictionaryEntry[] | undefined;
+
+/**
+ * Le procedure ICD-9-CM (D309): l'estratto del dizionario del Ministero con le sole righe delle
+ * procedure (`fse-ufficiale/icd9cm/procedure.csv`). Le diagnosi vengono dal catalogo (D186).
+ */
+export function icd9Procedures(): DictionaryEntry[] {
+  if (!procedures) {
+    const text = readFileSync(
+      new URL('../../fse-ufficiale/icd9cm/procedure.csv', import.meta.url),
+      'utf8',
+    );
+    procedures = text
+      .split(/\r?\n/)
+      .slice(1)
+      .filter((l) => l.trim())
+      .map((l) => {
+        const [, code, description] = parseCsvLine(l);
+        return { code: code!, description: readableDescription(description ?? '') };
+      });
+  }
+  return procedures;
+}
+
+/** Il testo per la ricerca: minuscole, senza accenti e senza segni. */
+const searchable = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}.]+/gu, ' ')
+    .trim();
+
+/**
+ * Cerca in un dizionario: il codice che comincia con quello scritto, o la descrizione che contiene
+ * tutte le parole, in qualunque ordine. Al più `limit` voci, nell'ordine dei codici.
+ */
+export function searchDictionary(
+  entries: readonly DictionaryEntry[],
+  query: string,
+  limit = 30,
+): DictionaryEntry[] {
+  const q = searchable(query);
+  if (!q) return [];
+  const words = q.split(' ');
+  const code = query.trim().toUpperCase();
+  return entries
+    .filter(
+      (e) =>
+        e.code.toUpperCase().startsWith(code) ||
+        words.every((w) => searchable(e.description).includes(w)),
+    )
+    .slice(0, limit);
 }

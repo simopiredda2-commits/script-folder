@@ -158,5 +158,83 @@ export function accreditationInput(patientCf: string, doctorCf: string, at: Date
         performedOn: '2026-10-15',
       },
     ],
+    // Le sezioni che mancavano ai casi 476 e 477 (D309), con i codici dei dizionari del Ministero.
+    devices: [
+      {
+        id: '00000000-0000-4000-8000-000000000141',
+        cnd: { code: 'J010103', display: 'PACE MAKER IMPIANTABILI BICAMERALI' },
+        text: 'Pacemaker bicamerale',
+        suppliedOn: '2019-05-10',
+      },
+    ],
+    carePlan: [
+      {
+        id: '00000000-0000-4000-8000-000000000151',
+        kind: 'medication',
+        // Il farmaco dell'esempio del Ministero (PSS.xml di it-fse-support).
+        drug: { aic: '035606033', atc: 'B01AX05', name: 'ARIXTRA*2,5MG/0,5MLSC 10SIR.' },
+        text: 'Terapia prevista dopo il controllo',
+        fromOn: '2026-12-15',
+        toOn: '2027-01-15',
+      },
+      {
+        id: '00000000-0000-4000-8000-000000000152',
+        kind: 'encounter',
+        type: { code: 'AMB', display: 'Ambulatoriale' },
+        text: 'Controllo cardiologico',
+        fromOn: '2027-02-01',
+        toOn: null,
+      },
+    ],
+    procedures: [
+      {
+        id: '00000000-0000-4000-8000-000000000161',
+        code: {
+          code: '37.80',
+          display:
+            'Inserzione di pace-maker permanente, iniziale o sostituzione; tipo di strumento non specificato',
+        },
+        text: 'Impianto di pacemaker',
+        status: 'completed',
+        fromOn: '2019-05-10',
+        toOn: '2019-05-10',
+        reason: { code: '426.0', display: 'Blocco atrioventricolare completo' },
+        encounter: {
+          id: '00000000-0000-4000-8000-000000000171',
+          type: { code: 'IMP', display: 'Ricovero' },
+          facility: 'Ospedale di prova',
+          fromOn: '2019-05-09',
+          toOn: '2019-05-14',
+          reason: null,
+        },
+      },
+    ],
+    encounters: [
+      {
+        id: '00000000-0000-4000-8000-000000000171',
+        type: { code: 'IMP', display: 'Ricovero' },
+        facility: 'Ospedale di prova',
+        fromOn: '2019-05-09',
+        toOn: '2019-05-14',
+        reason: 'Blocco atrioventricolare',
+      },
+    ],
+    organDonation: {
+      id: '00000000-0000-4000-8000-000000000181',
+      choice: 'consent',
+      declaredOn: '2018-06-07',
+      where: 'In Comune',
+    },
+    // La rete con il solo nome: il catalogo della regione con i codici è da completare (D309).
+    diseaseNetworks: [
+      {
+        id: '00000000-0000-4000-8000-000000000191',
+        network: { text: 'Rete di patologia di prova' },
+        status: 'active',
+        fromOn: '2020-01-01',
+        toOn: null,
+        comment: null,
+      },
+    ],
   };
 }

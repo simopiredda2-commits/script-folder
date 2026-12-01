@@ -605,6 +605,55 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
         dose: 1,
         campagna: 'Campagna antinfluenzale 2026/2027',
       });
+      // Le voci delle sezioni del Profilo che mancavano al caso 476 (D309), con i codici dei
+      // dizionari del Ministero; la rete di patologia con il solo nome (catalogo da completare).
+      await insertEntry(tx, r.patientId, doctorId, {
+        tipo: 'dispositivo',
+        data: '2026-03-02',
+        codiceCnd: 'J010103',
+        descrizione: 'Pacemaker bicamerale dimostrativo',
+        dal: '2024-05-10',
+      });
+      const stay = await insertEntry(tx, r.patientId, doctorId, {
+        tipo: 'ricovero',
+        data: '2024-05-08',
+        tipoIncontro: 'IMP',
+        struttura: 'Ospedale dimostrativo',
+        al: '2024-05-13',
+        motivo: 'Blocco atrioventricolare',
+      });
+      await insertEntry(tx, r.patientId, doctorId, {
+        tipo: 'procedura',
+        data: '2024-05-10',
+        descrizione: 'Impianto di pacemaker',
+        codice: '37.80',
+        stato: 'conclusa',
+        codiceDiagnosi: '426.0',
+        diagnosi: 'Blocco atrioventricolare completo',
+        ricovero: stay,
+      });
+      await insertEntry(tx, r.patientId, doctorId, {
+        tipo: 'piano_di_cura',
+        data: '2026-11-10',
+        attivita: 'visita',
+        descrizione: 'Controllo del pacemaker',
+        codice: 'AMB',
+        nomeCodice: 'Ambulatoriale',
+        dal: '2027-05-10',
+      });
+      await insertEntry(tx, r.patientId, doctorId, {
+        tipo: 'donazione_organi',
+        data: '2023-06-07',
+        scelta: 'assenso',
+        dove: 'In Comune, al rinnovo della carta d’identità',
+      });
+      await insertEntry(tx, r.patientId, doctorId, {
+        tipo: 'rete_di_patologia',
+        data: '2026-11-10',
+        rete: 'Rete dimostrativa per lo scompenso',
+        dal: '2025-01-15',
+        stato: 'in_corso',
+      });
       for (const exam of [
         { esame: 'Glicemia', valore: '92', unita: 'mg/dl', minimo: '70', massimo: '99' },
         { esame: 'Emoglobina glicata', valore: '5,6', unita: '%', intervallo: '4,0–6,0' },
