@@ -129,6 +129,9 @@ const ENTRY_FIELDS = {
     keys: [
       'descrizione',
       'codice',
+      // ICD-10-IM con il codice ICD-9-CM per le uscite (D311).
+      'classificazione',
+      'codiceIcd9',
       'stato',
       'dal',
       'risoltoIl',

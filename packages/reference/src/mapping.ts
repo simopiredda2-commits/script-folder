@@ -16,7 +16,12 @@ const mappingSchema = z.object({
   /** Per «sync»: fonte e chiave del file in correnti/<fonte>/<chiave>; «*» vale qualsiasi testo. */
   fonte: z.string().optional(),
   chiave: z.string().optional(),
-  /** Campo → intestazione della colonna; null = da completare. */
+  /**
+   * Campo → intestazione della colonna; null = da completare. Con «*» l'intestazione vale per
+   * qualunque testo in quel punto e gli spazi non contano: solo dove il file mette nel nome della
+   * colonna la versione o la spiegazione dei valori («Codice ICD-10-IM, versione Gamma 2.1»,
+   * «Codice Terminale 0 = no 1 = si»), con il motivo nella nota della mappatura (D311).
+   */
   colonne: z.record(z.string(), z.string().nullable()),
   /** Campo → valore uguale per tutto il file (per esempio la classe di un elenco). */
   costanti: z.record(z.string(), z.string()).default({}),
@@ -32,6 +37,13 @@ const mappingSchema = z.object({
    * il motivo nella nota della mappatura (D202).
    */
   zeriDavanti: z.record(z.string(), z.number().int().positive()).default({}),
+  /**
+   * Campo → valore della cella → valore da usare: solo dove il file scrive con un numero ciò che il
+   * tipo dice a parole (i segni 0, 1 e 2 dell'elenco ICD-10-IM), con il motivo nella nota della
+   * mappatura (D311). Un valore che la mappatura non elenca resta com'è, e il controllo del campo
+   * lo rifiuta.
+   */
+  valori: z.record(z.string(), z.record(z.string(), z.string())).default({}),
   /**
    * Campi senza i quali una riga si salta invece di renderla non valida: solo dove il file vero ha
    * righe che non sono dati (la coda vuota o quasi dell'elenco dei registri AIFA), con il motivo
@@ -71,6 +83,7 @@ export function parseMappings(data: unknown): MappingSet {
       ...Object.keys(m.costanti),
       ...Object.keys(m.nessunValore),
       ...Object.keys(m.zeriDavanti),
+      ...Object.keys(m.valori),
       ...m.saltaRigheSenza,
     ]) {
       if (!(f in fields))
@@ -162,26 +175,53 @@ export interface Extraction {
 /** Quante righe guardare per trovare l'intestazione (titoli sopra la tabella). */
 const HEADER_SEARCH_ROWS = 20;
 
+/**
+ * Le celle di un'intestazione che corrispondono a quella della mappatura: uguali, oppure, con «*»,
+ * uguali in tutto il resto senza contare gli spazi (D311).
+ */
+export function matchingColumns(header: string, normalizedCells: readonly string[]): number[] {
+  const wanted = normalizeHeader(header);
+  const out: number[] = [];
+  if (!wanted.includes('*')) {
+    normalizedCells.forEach((c, i) => {
+      if (c === wanted) out.push(i);
+    });
+    return out;
+  }
+  const squash = (s: string) => s.replace(/\s+/g, '');
+  const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`^${squash(wanted).split('*').map(escape).join('.*')}$`, 'u');
+  normalizedCells.forEach((c, i) => {
+    if (re.test(squash(c))) out.push(i);
+  });
+  return out;
+}
+
 /** Estrae i record di un file già letto in righe, secondo la mappatura. */
 export function extractRecords(m: Mapping, rows: string[][]): Extraction {
   const fields = KINDS[m.tipo].fields as Record<string, FieldSpec>;
   const wanted = Object.entries(m.colonne).filter((e): e is [string, string] => e[1] !== null);
-  let best = { line: -1, found: new Map<string, number>() };
+  let best = { line: -1, found: new Map<string, number>(), ambiguous: new Set<string>() };
   for (let i = 0; i < Math.min(rows.length, HEADER_SEARCH_ROWS); i++) {
     const normalized = rows[i]!.map(normalizeHeader);
     const found = new Map<string, number>();
+    const ambiguous = new Set<string>();
     for (const [field, header] of wanted) {
-      const idx = normalized.indexOf(normalizeHeader(header));
-      if (idx >= 0) found.set(field, idx);
+      const columns = matchingColumns(header, normalized);
+      // Due colonne per la stessa intestazione: non si sceglie a caso (D311).
+      if (columns.length > 1) ambiguous.add(field);
+      else if (columns.length === 1) found.set(field, columns[0]!);
     }
-    if (found.size > best.found.size) best = { line: i, found };
+    if (found.size > best.found.size) best = { line: i, found, ambiguous };
     if (found.size === wanted.length) break;
   }
   if (best.found.size < wanted.length) {
     return {
       records: [],
       problems: [],
-      missingColumns: wanted.filter(([f]) => !best.found.has(f)).map(([, h]) => h),
+      missingColumns: wanted
+        .filter(([f]) => !best.found.has(f))
+        .map(([f, h]) => (best.ambiguous.has(f) ? `${h} (più colonne la ripetono)` : h)),
       headerLine: best.line >= 0 ? best.line + 1 : null,
       noValue: {},
       padded: {},
@@ -220,6 +260,8 @@ export function extractRecords(m: Mapping, rows: string[][]): Extraction {
         noValue[field] = (noValue[field] ?? 0) + 1;
         raw = '';
       }
+      const translated = m.valori[field]?.[raw.trim()];
+      if (translated !== undefined) raw = translated;
       const width = m.zeriDavanti[field];
       if (width && /^\d+$/.test(raw.trim()) && raw.trim().length < width) {
         raw = raw.trim().padStart(width, '0');

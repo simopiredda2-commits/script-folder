@@ -119,6 +119,9 @@ describe('banche dati pubbliche: dall’output di sync al database', () => {
       'aifa_liste/847339_elenco_medicinali_carenti.csv',
       'aifa_liste/confezioni_fornitura.csv',
       'istat_comuni/Elenco-comuni-italiani.xlsx',
+      // ICD-10-IM (D311): i due file interi; la patch che la pagina elenca il filtro la lascia.
+      'salute_nsis_class/ElencoSist_ICD10IM_v.Esempio.xlsx',
+      'salute_nsis_class/TabellaTranscod_ICD9CM-ICD10IM_v.Esempio.xlsx',
     ]);
   });
 
@@ -163,6 +166,18 @@ describe('banche dati pubbliche: dall’output di sync al database', () => {
     expect(reg.notes).toContain(
       '2 righe saltate perché senza name secondo la mappatura aifa-registri',
     );
+    // ICD-10-IM (D311): la versione vale dal primo giorno di validità delle righe.
+    expect(r['salute_nsis_class/ElencoSist_ICD10IM_v.Esempio.xlsx']).toMatchObject({
+      outcome: 'importato',
+      rows: 20,
+    });
+    expect(r['salute_nsis_class/ElencoSist_ICD10IM_v.Esempio.xlsx']!.notes).toContain(
+      'vale dal 2026-01-01, il primo giorno di validità delle sue righe secondo la mappatura salute-icd10im-elenco',
+    );
+    expect(r['salute_nsis_class/TabellaTranscod_ICD9CM-ICD10IM_v.Esempio.xlsx']).toMatchObject({
+      outcome: 'importato',
+      rows: 9,
+    });
   });
 
   it('una mappatura da completare ferma il file e il rapporto mostra le intestazioni vere', async () => {
@@ -232,6 +247,85 @@ describe('banche dati pubbliche: dall’output di sync al database', () => {
     // Prima del catalogo nessuna versione: «non noto», non «codice sconosciuto».
     expect(await ref.diagnosis('401.9', '2008-12-31')).toBeUndefined();
     expect(await ref.diagnosis('999.99', '2026-11-19')).toBeNull();
+  });
+
+  it('ICD-10-IM (D311): la versione vale dal primo giorno delle righe; alla data, le righe del periodo', async () => {
+    const versions = await t.db
+      .select()
+      .from(referenceDataset)
+      .where(eq(referenceDataset.kind, 'diagnosi_icd10im'));
+    expect(versions.map((v) => [v.series, v.validFrom, v.validFromBasis, v.rows])).toEqual([
+      ['salute-icd10im-elenco', '2026-01-01', 'periodo', 20],
+    ]);
+    const ref = new ReferenceData(t.db, repo);
+    const codes = async (q: string, d: string) =>
+      (await ref.searchIcd10im(q, d)).hits.map((h) => h.code);
+    expect(await codes('tipo 2 diabete', '2026-06-01')).toEqual(['E11', 'E11.3', 'E11.9']);
+    // Prima della versione: «non noto», non «codice sconosciuto».
+    expect(await codes('diabete', '2025-12-31')).toEqual([]);
+    expect(await ref.icd10im('E11.9', '2025-12-31')).toBeUndefined();
+    expect((await ref.icd10im('e119', '2026-06-01'))!.path.map((p) => p.code)).toEqual([
+      'IV',
+      'E10-E14',
+      'E11',
+    ]);
+    // Dopo l'ultimo giorno delle righe la versione è in uso ma il codice non vale più.
+    expect(await ref.icd10im('E11.9', '2031-01-01')).toBeNull();
+    // La transcodifica: più codici ICD-9-CM, fra cui sceglie il medico.
+    expect(await ref.icd9For('I10', '2026-06-01')).toEqual([
+      { code: '401.1', title: 'Ipertensione essenziale benigna' },
+      { code: '401.9', title: 'Ipertensione essenziale non specificata' },
+    ]);
+    expect(await ref.icd9For('I10', '2025-12-31')).toBeUndefined();
+
+    // Lo stesso codice con due righe, una dopo l'altra: a ogni data vale la sua (un'altra serie, nel
+    // 2027, per non toccare le prove che seguono).
+    const [ds] = await t.db
+      .insert(referenceDataset)
+      .values({
+        kind: 'diagnosi_icd10im',
+        series: 'prova-periodi',
+        title: 'Righe di prova con due periodi',
+        mappingVersion: repo.version,
+        origin: 'sync',
+        sha256: 'prova-periodi',
+        bytes: 1,
+        validFrom: '2027-01-01',
+        validFromBasis: 'periodo',
+        rows: 3,
+        importedBy: 'prova',
+      })
+      .returning({ id: referenceDataset.id });
+    const row = (code: string, description: string, from: string, to: string, terminal = true) => ({
+      datasetId: ds!.id,
+      identifier: `${code}-${from}`,
+      code,
+      description,
+      level: code.includes('.') ? 'cat 4' : 'cat 3',
+      parentCode: code.includes('.') ? 'K21' : null,
+      terminal,
+      dagger: 'no',
+      asterisk: false,
+      validityFrom: from,
+      validityTo: to,
+    });
+    await t.db
+      .insert(REFERENCE_TABLES.diagnosi_icd10im)
+      .values([
+        row('K21', 'Categoria di prova', '2027-01-01', '2027-12-31', false),
+        row('K21.0', 'Titolo di prima', '2027-01-01', '2027-06-30'),
+        row('K21.0', 'Titolo di dopo', '2027-07-01', '2027-12-31'),
+      ]);
+    expect((await ref.icd10im('K21.0', '2027-03-01'))!.description).toBe('Titolo di prima');
+    expect((await ref.icd10im('K21.0', '2027-08-01'))!.description).toBe('Titolo di dopo');
+    expect((await ref.icd10im('K21.0', '2027-06-30'))!.description).toBe('Titolo di prima');
+    expect(await ref.icd10im('K21.0', '2028-01-01')).toBeNull();
+    expect(await ref.icd10im('K21.0', '2026-12-31')).toBeNull();
+    // Le due serie insieme nel 2027: quella d'esempio vale ancora (righe fino al 2030).
+    expect(await codes('K21', '2027-08-01')).toEqual(['K21', 'K21.0']);
+    expect((await ref.icd10im('I10', '2027-08-01'))!.description).toBe(
+      'Ipertensione arteriosa essenziale',
+    );
   });
 
   it('un secondo giro non cambia nulla', async () => {
@@ -853,6 +947,54 @@ describe('banche dati via HTTP e nelle regole', () => {
     });
     expect((await get('/api/diagnosi?q=')).statusCode).toBe(400);
     expect((await get('/api/diagnosi?q=asma', {})).statusCode).toBe(401);
+  });
+
+  it('diagnosi ICD-10-IM (D311): ricerca, la voce di un codice e i suoi codici ICD-9-CM', async () => {
+    const found = (
+      await get(`/api/diagnosi-icd10im?q=${encodeURIComponent('ipertensione')}`)
+    ).json();
+    expect(found.diagnosi).toEqual([
+      expect.objectContaining({
+        code: 'I10',
+        description: 'Ipertensione arteriosa essenziale',
+        category: false,
+        terminal: true,
+        path: [
+          { code: 'IX', description: 'Malattie del sistema circolatorio' },
+          { code: 'I10-I15', description: 'Ipertensione' },
+        ],
+      }),
+    ]);
+    expect(found.totale).toBe(1);
+    expect(found.versioni.map((v: { kind: string }) => v.kind)).toEqual(['diagnosi_icd10im']);
+    expect(found.versioni[0]).toMatchObject({ validFrom: '2026-01-01', validFromBasis: 'periodo' });
+    const one = (await get('/api/diagnosi-icd10im/e119')).json();
+    expect(one).toMatchObject({
+      disponibile: true,
+      diagnosi: { code: 'E11.9', category: false },
+      icd9: [
+        { code: '250.00', title: expect.stringMatching(/^Diabete mellito, tipo II/) },
+        { code: '250.02', title: expect.stringMatching(/scompensato/) },
+      ],
+    });
+    expect(one.versioni.map((v: { kind: string }) => v.kind)).toEqual([
+      'diagnosi_icd10im',
+      'transcodifica_icd10im',
+    ]);
+    // Una categoria si riconosce; un codice che non c'è è null; prima della versione nulla è noto.
+    expect((await get('/api/diagnosi-icd10im/E11')).json().diagnosi.category).toBe(true);
+    expect((await get('/api/diagnosi-icd10im/Z99.9')).json()).toMatchObject({
+      disponibile: true,
+      diagnosi: null,
+      icd9: [],
+    });
+    expect((await get('/api/diagnosi-icd10im/I10?data=2025-12-31')).json()).toMatchObject({
+      disponibile: false,
+      diagnosi: null,
+      icd9: null,
+    });
+    expect((await get('/api/diagnosi-icd10im?q=')).statusCode).toBe(400);
+    expect((await get('/api/diagnosi-icd10im?q=asma', {})).statusCode).toBe(401);
   });
 
   it('servono una sessione', async () => {

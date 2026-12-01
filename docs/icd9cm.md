@@ -174,4 +174,4 @@ Controllato tutto, chi ha controllato scrive nome e cognome in `controllato_da` 
 
 - Ogni notte l'aggiornamento rilegge le trascrizioni. Un decreto che modifica la classificazione si trascrive come atto che modifica il catalogo (D157), come il DM 28/10/2020: entra dalla sua data (A5), dopo il controllo (A8). La ricerca usa sempre la versione in vigore alla data.
 - La pagina del manuale ICD-9-CM del Ministero è tra le fonti controllate ogni notte (`salute_icd9cm` in `sync/fonti.json`): se cambia il PDF, o se c'è la «tabella sintetica dei codici» che la pagina citerebbe, il rapporto lo segnala. Il sito blocca l'ambiente in cloud: il primo giro va fatto dal computer dello studio.
-- ICD-10-IM (fonte `salute_nsis_class`) è un'altra classificazione: si importerà con un tipo nuovo quando servirà ai certificati e al Fascicolo (domanda aperta nei requisiti).
+- ICD-10-IM (fonte `salute_nsis_class`) è un'altra classificazione, con i suoi tipi di banca dati dal D311: `docs/icd10im.md`. Il problema si può codificare in ICD-10-IM, con il codice ICD-9-CM che il medico sceglie per il Profilo e i certificati.

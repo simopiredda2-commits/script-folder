@@ -69,8 +69,14 @@ async function details(db: Database, ids: string[]) {
     out.set(id, { titolo, testo });
   for (const r of await db.select().from(diaryDetail).where(inArray(diaryDetail.entryId, ids)))
     set(r.entryId, 'Nota di visita', r.text);
+  // Il codice ICD-10-IM porta il nome della classificazione: lo stesso testo può essere un codice
+  // ICD-9-CM (D311).
   for (const r of await db.select().from(problemDetail).where(inArray(problemDetail.entryId, ids)))
-    set(r.entryId, r.description, r.icdCode);
+    set(
+      r.entryId,
+      r.description,
+      r.icdCode && r.icdSystem === 'ICD-10-IM' ? `ICD-10-IM ${r.icdCode}` : r.icdCode,
+    );
   for (const r of await db
     .select()
     .from(measurementDetail)

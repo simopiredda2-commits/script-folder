@@ -197,7 +197,10 @@ export function DataVersions({
             <span className="versioni-data">
               {v.validFromBasis === 'atto'
                 ? `in vigore dal ${date(v.validFrom)}${v.act ? ` (${v.act})` : ''}`
-                : `scaricata il ${v.downloadedAt ? dateTime(v.downloadedAt) : date(v.validFrom)}`}
+                : v.validFromBasis === 'periodo'
+                  ? // Le righe dicono da quando valgono (ICD-10-IM, D311).
+                    `valida dal ${date(v.validFrom)}${v.downloadedAt ? `, scaricata il ${dateTime(v.downloadedAt)}` : ''}`
+                  : `scaricata il ${v.downloadedAt ? dateTime(v.downloadedAt) : date(v.validFrom)}`}
             </span>
             {v.checkedAt && (
               <span className="versioni-data"> · fonte controllata il {dateTime(v.checkedAt)}</span>

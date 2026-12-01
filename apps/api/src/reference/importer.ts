@@ -10,6 +10,8 @@ import {
   type MappingSet,
   extractRecords,
   parseChanges,
+  periodBounds,
+  periodField,
   findTranscriptions,
   mappingForSyncFile,
   mappingForTranscription,
@@ -106,7 +108,8 @@ interface DatasetMeta {
   originSha256: string | null;
   downloadedAt: Date | null;
   validFrom: string;
-  validFromBasis: 'scaricamento' | 'atto';
+  /** «periodo»: il primo giorno di validità delle righe, per i file che lo dicono (D311). */
+  validFromBasis: 'scaricamento' | 'atto' | 'periodo';
   /** Regione e ASL dove la versione vale, se non in tutta Italia (D232). */
   scopeRegion?: string | null;
   scopeAsl?: string | null;
@@ -229,10 +232,18 @@ async function store(
         importedBy: opts.importedBy,
       })
       .returning({ id: referenceDataset.id });
+    const period = periodField(meta.kind);
     for (let i = 0; i < records.length; i += INSERT_BATCH) {
       const batch = records.slice(i, i + INSERT_BATCH).map((r) => {
         const row: Record<string, unknown> = { datasetId: ds!.id };
-        for (const [k, v] of Object.entries(r)) row[k] = typeof v === 'number' ? String(v) : v;
+        for (const [k, v] of Object.entries(r)) {
+          // Il periodo di validità in due date: validityFrom e validityTo (D311).
+          if (k === period && typeof v === 'string') {
+            const { from, to } = periodBounds(v);
+            row[`${k}From`] = from;
+            row[`${k}To`] = to;
+          } else row[k] = typeof v === 'number' ? String(v) : v;
+        }
         return row;
       });
       // Il tipo dei valori lo garantiscono le definizioni dei campi (packages/reference, KINDS).
@@ -309,7 +320,16 @@ async function importRecords(
   const dropped = new Set(structure.map((p) => p.index));
   const records = out.records.filter((_, i) => !dropped.has(i));
   const discarded = new Set(out.problems.map((p) => p.line)).size + dropped.size;
-  await store(opts, meta, records, discarded);
+  // Le righe dicono da quando valgono (ICD-10-IM, D311): la versione vale dal primo di quei giorni,
+  // non da quello dello scaricamento. La versione finale scaricata prima del 2027 non copre così la
+  // versione di prova, che vale fino al 31/12/2026.
+  const period = periodField(meta.kind);
+  const starts = period ? records.map((r) => periodBounds(String(r[period])).from).sort() : [];
+  const first = starts[0];
+  const dated: DatasetMeta = first
+    ? { ...meta, validFrom: first, validFromBasis: 'periodo' }
+    : meta;
+  await store(opts, dated, records, discarded);
   const warnings = warningsFor(meta.kind, records);
   const visits = meta.kind === 'prestazioni' ? visitNotes(records) : [];
   const noValue = Object.entries(out.noValue).map(
@@ -329,6 +349,11 @@ async function importRecords(
     rows: records.length,
     notes: [
       ...line.notes,
+      ...(first
+        ? [
+            `vale dal ${first}, il primo giorno di validità delle sue righe secondo la mappatura ${mapping.id}`,
+          ]
+        : []),
       ...noValue,
       ...padded,
       ...skipped,

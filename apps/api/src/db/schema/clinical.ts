@@ -84,13 +84,18 @@ export const problemCategory = pgEnum('problem_category', [
 ]);
 
 /**
- * Problema o diagnosi, in ICD-9-CM (dal 2027 ICD-10-IM). Gli organi mancanti hanno il codice
+ * Problema o diagnosi, in ICD-9-CM o in ICD-10-IM (D311). Gli organi mancanti hanno il codice
  * del dizionario ufficiale «Organi mancanti» (ICD-10), come vuole il Profilo (tappa 11).
  */
 export const problemDetail = pgTable('problem_detail', {
   entryId: entryRef(),
   icdCode: text(),
   icdSystem: text().notNull().default('ICD-9-CM'),
+  /**
+   * Con ICD-10-IM: il codice ICD-9-CM che il medico ha scelto per Profilo Sanitario Sintetico, SIAP
+   * e certificati, che vogliono ancora ICD-9-CM (D311). Vuoto per gli altri problemi.
+   */
+  icd9OutputCode: text(),
   description: text().notNull(),
   state: problemState().notNull().default('active'),
   onsetOn: date(),

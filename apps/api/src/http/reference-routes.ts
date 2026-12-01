@@ -110,6 +110,36 @@ export function registerReferenceRoutes(
     };
   });
 
+  // Diagnosi ICD-10-IM (D311): ricerca fra le righe valide alla data, e la voce di un codice con i
+  // codici ICD-9-CM della tabella di transcodifica, fra cui il medico sceglie quello per le uscite.
+  app.get('/api/diagnosi-icd10im', async (req) => {
+    const q = searchQuery.parse(req.query);
+    const date = dateOf(q);
+    const found = await reference.searchIcd10im(q.q, date);
+    return {
+      data: date,
+      diagnosi: found.hits,
+      totale: found.total,
+      versioni: await reference.versions(date, ['diagnosi_icd10im']),
+    };
+  });
+
+  app.get('/api/diagnosi-icd10im/:codice', async (req) => {
+    const { codice } = z.object({ codice: z.string().trim().min(1).max(10) }).parse(req.params);
+    const date = dateOf(dateQuery.parse(req.query));
+    const found = await reference.icd10im(codice, date);
+    const icd9 = await reference.icd9For(codice, date);
+    return {
+      data: date,
+      // null: elenco in uso ma codice assente; disponibile false: nessun elenco in uso.
+      diagnosi: found ?? null,
+      disponibile: found !== undefined,
+      // null: nessuna tabella di transcodifica in uso.
+      icd9: icd9 ?? null,
+      versioni: await reference.versions(date, ['diagnosi_icd10im', 'transcodifica_icd10im']),
+    };
+  });
+
   app.get('/api/comuni/:codice', async (req) => {
     const { codice } = z.object({ codice: z.string().regex(/^[A-Za-z]\d{3}$/) }).parse(req.params);
     const date = dateOf(dateQuery.parse(req.query));

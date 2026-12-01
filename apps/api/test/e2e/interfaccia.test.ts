@@ -1938,6 +1938,12 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await page.getByRole('heading', { level: 1, name: 'Voci cliniche' }).waitFor();
     // Un problema nuovo, poi annullato con il motivo: resta in elenco, segnato.
     await page.getByLabel('Descrizione').fill('Problema della prova nel browser');
+    // Con l'elenco ICD-10-IM d'esempio in uso la classificazione si sceglie (D311): qui ICD-9-CM,
+    // detta esplicitamente perché dal 2027 il programma propone ICD-10-IM.
+    await page
+      .getByRole('group', { name: 'Classificazione del codice' })
+      .getByLabel('ICD-9-CM', { exact: true })
+      .check();
     // Il codice si cerca nel catalogo ICD-9-CM per descrizione (D186); la descrizione già scritta resta.
     await page.getByRole('button', { name: 'Cerca il codice per descrizione' }).click();
     await page.getByRole('searchbox').fill('ipertensione non specificata');
@@ -1966,6 +1972,30 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await page
       .locator('.voce-annullata')
       .filter({ hasText: 'Motivo dell’annullamento: Inserita per prova' })
+      .waitFor();
+    // Un problema in ICD-10-IM (D311): il codice dall'elenco alla data della voce, poi quello
+    // ICD-9-CM per il Profilo e i certificati, scelto fra quelli della tabella di transcodifica.
+    const classification = page.getByRole('group', { name: 'Classificazione del codice' });
+    await classification.getByLabel('ICD-10-IM', { exact: true }).check();
+    await page.getByLabel('Descrizione').fill('Ipertensione codificata in ICD-10-IM');
+    await expect(page.getByLabel('Codice ICD-10-IM').inputValue()).resolves.toBe('');
+    await page.getByRole('button', { name: 'Cerca il codice per descrizione' }).click();
+    await page.getByLabel('Elenco ICD-10-IM: parole della diagnosi o codice').fill('ipertensione');
+    await page.getByRole('button', { name: 'Usa I10' }).click();
+    await expect(page.getByLabel('Codice ICD-10-IM').inputValue()).resolves.toBe('I10');
+    await page.getByText('I10 · Ipertensione arteriosa essenziale').waitFor();
+    // Due codici ICD-9-CM nella tabella: nessuno scelto finché non lo sceglie il medico.
+    await page.getByText(/collega I10 a 2 codici ICD-9-CM: scegli quello/).waitFor();
+    const output = page.getByLabel('Codice ICD-9-CM per il Profilo e i certificati');
+    await expect(output.inputValue()).resolves.toBe('');
+    await check(page, 'problema in ICD-10-IM con i codici della transcodifica', true);
+    await page.getByRole('button', { name: 'Usa 401.9' }).click();
+    await expect(output.inputValue()).resolves.toBe('401.9');
+    await page.getByText('401.9 · Ipertensione essenziale non specificata').waitFor();
+    await page.getByRole('button', { name: 'Registra', exact: true }).click();
+    await page
+      .locator('.voce')
+      .filter({ hasText: 'Ipertensione codificata in ICD-10-IM (ICD-10-IM I10, ICD-9-CM 401.9)' })
       .waitFor();
     // Una nota del diario per telefono.
     await page.getByRole('button', { name: 'Diario clinico' }).click();

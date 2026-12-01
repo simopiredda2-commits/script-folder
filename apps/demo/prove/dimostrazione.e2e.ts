@@ -935,11 +935,27 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     const id = (await patients())[0]!.id;
     await go(`/pazienti/${id}/voci`);
     await f.getByRole('heading', { level: 1, name: 'Voci cliniche' }).waitFor();
+    // Con l'elenco ICD-10-IM d'esempio in uso la classificazione si sceglie (D311): qui ICD-9-CM,
+    // detta esplicitamente perché dal 2027 il programma propone ICD-10-IM.
+    const classification = f.getByRole('group', { name: 'Classificazione del codice' });
+    await classification.getByLabel('ICD-9-CM', { exact: true }).check();
     await f.getByLabel('Descrizione').fill('Ipertensione arteriosa (dimostrazione)');
     await f.getByLabel('Codice ICD-9-CM').fill('401.9');
     await f.getByLabel(/Patologia cronica/).check();
     await f.getByRole('button', { name: 'Registra', exact: true }).click();
     await f.getByText('Voce registrata.').waitFor();
+    // Lo stesso in ICD-10-IM: la ricerca nell'elenco d'esempio e i codici ICD-9-CM della tabella.
+    await classification.getByLabel('ICD-10-IM', { exact: true }).check();
+    await f.getByLabel('Descrizione').fill('Ipertensione in ICD-10-IM (dimostrazione)');
+    await f.getByRole('button', { name: 'Cerca il codice per descrizione' }).click();
+    await f.getByLabel('Elenco ICD-10-IM: parole della diagnosi o codice').fill('ipertensione');
+    await f.getByRole('button', { name: 'Usa I10' }).click({ timeout: 30_000 });
+    await f.getByRole('button', { name: 'Usa 401.9' }).click({ timeout: 30_000 });
+    await f.getByRole('button', { name: 'Registra', exact: true }).click();
+    await f
+      .locator('.voce')
+      .filter({ hasText: '(ICD-10-IM I10, ICD-9-CM 401.9)' })
+      .waitFor({ timeout: 30_000 });
     // Il dizionario LOINC del Ministero arriva a parte all'avvio (D310): la ricerca lo trova.
     await f.getByRole('button', { name: 'Esami di laboratorio', exact: true }).click();
     await f.getByRole('button', { name: 'Cerca l’esame nel dizionario LOINC' }).click();

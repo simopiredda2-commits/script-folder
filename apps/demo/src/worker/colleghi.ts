@@ -197,6 +197,7 @@ export async function prepareColleagues(db: Database, password: string): Promise
       data: day(-900),
       descrizione: 'Ipertensione arteriosa essenziale',
       codice: '401.9',
+      classificazione: 'ICD-9-CM',
       stato: 'attivo',
       cronico: true,
       categoria: 'diagnosi',

@@ -4,7 +4,14 @@ import {
   type DiagnosisHit,
   type DiagnosisIndex,
   exemptionFamily,
+  icd10imByCode,
+  icd9Equivalents,
+  type Icd10imHit,
+  type Icd10imIndex,
+  type Icd9Equivalent,
   indexDiagnoses,
+  indexIcd10im,
+  indexTranscoding,
   indexServices,
   KINDS,
   loadServiceSearchData,
@@ -12,9 +19,11 @@ import {
   packUnits,
   SERVICE_SEARCH_DATA,
   searchDiagnoses,
+  searchIcd10im,
   scopeKey,
   searchServices,
   type ServiceIndex,
+  type TranscodingIndex,
 } from '@mmg/reference';
 import {
   shortageText,
@@ -22,10 +31,12 @@ import {
   type ServiceCatalogEntry,
   type ServiceNoteFacts,
 } from '@mmg/rules';
-import { and, desc, eq, ilike, inArray, isNotNull, lte, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gte, ilike, inArray, isNotNull, lte, or, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../db/client';
 import {
   refDiagnosis,
+  refDiagnosisIcd10im,
+  refIcd10imTranscoding,
   refDpcDrug,
   refDrug,
   refDrugClass,
@@ -265,6 +276,27 @@ const DIAGNOSIS_INDEXES = new Map<string, DiagnosisIndex>();
 const MAX_DIAGNOSIS_INDEXES = 4;
 /** Quante diagnosi mostra al più una ricerca: oltre, si precisa la domanda. */
 const DIAGNOSIS_SEARCH_LIMIT = 50;
+
+/**
+ * Indici ICD-10-IM e della transcodifica (D311), per versione e per tratto di validità: dentro un
+ * tratto valgono sempre le stesse righe, e l'indice non va rifatto a ogni data.
+ */
+const ICD10IM_INDEXES = new Map<string, Icd10imIndex>();
+const TRANSCODING_INDEXES = new Map<string, TranscodingIndex>();
+const MAX_ICD10IM_INDEXES = 4;
+/** I giorni in cui cambiano le righe valide, per versione: gli inizi e i giorni dopo le fini. */
+const VALIDITY_BOUNDS = new Map<string, string[]>();
+
+/** Il giorno dopo AAAA-MM-GG. */
+const nextDay = (iso: string) =>
+  new Date(Date.parse(`${iso}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+
+/** Tiene al più `max` voci in una cache: la più vecchia esce per prima. */
+function remember<T>(cache: Map<string, T>, key: string, value: T, max: number): T {
+  if (cache.size >= max) cache.delete(cache.keys().next().value!);
+  cache.set(key, value);
+  return value;
+}
 const MS_PER_DAY = 86_400_000;
 
 function daysBetween(from: string, to: string): number {
@@ -1263,6 +1295,110 @@ export class ReferenceData {
     }
     DIAGNOSIS_INDEXES.set(key, index);
     return index;
+  }
+
+  /**
+   * Il tratto di validità che contiene la data, per le versioni date: il primo giorno del tratto, o
+   * «prima» se la data viene prima di ogni riga.
+   */
+  private async validitySegment(
+    table: typeof refDiagnosisIcd10im | typeof refIcd10imTranscoding,
+    ids: string[],
+    date: string,
+  ): Promise<string> {
+    const key = `${table === refDiagnosisIcd10im ? 'elenco' : 'transcodifica'}:${ids.join(',')}`;
+    let bounds = VALIDITY_BOUNDS.get(key);
+    if (!bounds) {
+      const rows = await this.db
+        .selectDistinct({ from: table.validityFrom, to: table.validityTo })
+        .from(table)
+        .where(inArray(table.datasetId, ids));
+      bounds = [...new Set(rows.flatMap((r) => [r.from, nextDay(r.to)]))].sort();
+      remember(VALIDITY_BOUNDS, key, bounds, MAX_ICD10IM_INDEXES * 2);
+    }
+    return bounds.filter((b) => b <= date).pop() ?? 'prima';
+  }
+
+  /** L'elenco ICD-10-IM con le righe valide alla data (D311); undefined senza versione in uso. */
+  private async icd10imIndex(date: string): Promise<Icd10imIndex | undefined> {
+    const ids = [...(await this.ids('diagnosi_icd10im', date))].sort();
+    if (!ids.length) return undefined;
+    const key = `${ids.join(',')}@${await this.validitySegment(refDiagnosisIcd10im, ids, date)}`;
+    const cached = ICD10IM_INDEXES.get(key);
+    if (cached) return cached;
+    const t = refDiagnosisIcd10im;
+    const rows = await this.db
+      .select({
+        code: t.code,
+        description: t.description,
+        level: t.level,
+        parentCode: t.parentCode,
+        terminal: t.terminal,
+        dagger: t.dagger,
+        asterisk: t.asterisk,
+        includedTerms: t.includedTerms,
+        excludedTerms: t.excludedTerms,
+        notes: t.notes,
+        validFrom: t.validityFrom,
+        validTo: t.validityTo,
+      })
+      .from(t)
+      .where(and(inArray(t.datasetId, ids), lte(t.validityFrom, date), gte(t.validityTo, date)));
+    return remember(ICD10IM_INDEXES, key, indexIcd10im(rows), MAX_ICD10IM_INDEXES);
+  }
+
+  /** La tabella di transcodifica con le righe valide alla data (D311); undefined senza versione. */
+  private async transcodingIndex(date: string): Promise<TranscodingIndex | undefined> {
+    const ids = [...(await this.ids('transcodifica_icd10im', date))].sort();
+    if (!ids.length) return undefined;
+    const key = `${ids.join(',')}@${await this.validitySegment(refIcd10imTranscoding, ids, date)}`;
+    const cached = TRANSCODING_INDEXES.get(key);
+    if (cached) return cached;
+    const t = refIcd10imTranscoding;
+    const rows = await this.db
+      .select({
+        icd9Code: t.icd9Code,
+        icd9Title: t.icd9Title,
+        icd10Code: t.icd10Code,
+        icd10Title: t.icd10Title,
+        validFrom: t.validityFrom,
+        validTo: t.validityTo,
+      })
+      .from(t)
+      .where(and(inArray(t.datasetId, ids), lte(t.validityFrom, date), gte(t.validityTo, date)));
+    return remember(TRANSCODING_INDEXES, key, indexTranscoding(rows), MAX_ICD10IM_INDEXES);
+  }
+
+  /**
+   * Diagnosi ICD-10-IM per descrizione o per codice, fra le righe valide alla data (D311). Senza
+   * elenco in uso nessun risultato.
+   */
+  async searchIcd10im(
+    q: string,
+    date: string,
+    limit = DIAGNOSIS_SEARCH_LIMIT,
+  ): Promise<{ hits: Icd10imHit[]; total: number }> {
+    const index = await this.icd10imIndex(date);
+    if (!index || !q.trim()) return { hits: [], total: 0 };
+    return searchIcd10im(index, q, limit);
+  }
+
+  /**
+   * La voce ICD-10-IM di un codice valida alla data: null se il codice non c'è, undefined se nessun
+   * elenco è in uso.
+   */
+  async icd10im(code: string, date: string): Promise<Icd10imHit | null | undefined> {
+    const index = await this.icd10imIndex(date);
+    return index ? icd10imByCode(index, code) : undefined;
+  }
+
+  /**
+   * I codici ICD-9-CM che la tabella di transcodifica in vigore alla data collega al codice
+   * ICD-10-IM (D311): fra questi sceglie il medico. Undefined se nessuna tabella è in uso.
+   */
+  async icd9For(icd10Code: string, date: string): Promise<Icd9Equivalent[] | undefined> {
+    const index = await this.transcodingIndex(date);
+    return index ? icd9Equivalents(index, icd10Code) : undefined;
   }
 
   async searchExemptions(q: string, date: string, limit = SEARCH_LIMIT) {

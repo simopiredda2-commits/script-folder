@@ -445,6 +445,36 @@ describe('contatti del SIAP dagli atti del medico (D291)', () => {
     await t.db.update(studio).set({ structureCode: 'PROVA1' }).where(eq(studio.id, s.studioId));
   });
 
+  it('un problema in ICD-10-IM vale con il codice ICD-9-CM scelto per le uscite (D311)', async () => {
+    const problem = async (description: string, icd9OutputCode: string | null) => {
+      const [e] = await t.db
+        .insert(clinicalEntry)
+        .values({
+          patientId: second,
+          kind: 'problem',
+          occurredOn: DAY,
+          authorUserId: s.users.titolare.id,
+        })
+        .returning();
+      await t.db.insert(problemDetail).values({
+        entryId: e!.id,
+        icdCode: 'I10',
+        icdSystem: 'ICD-10-IM',
+        icd9OutputCode,
+        description,
+      });
+      return e!.id;
+    };
+    const chosen = await problem('Ipertensione in ICD-10-IM', '401.9');
+    const without = await problem('Ipertensione senza codice per le uscite', null);
+    // Il secondo paziente ha un contatto con il sostituto: la sua lista dà i problemi.
+    const { problemi } = await list('sostituto');
+    const mine = problemi[second] ?? [];
+    expect(mine.length).toBeGreaterThan(0);
+    expect(mine.find((p) => p.voce === chosen)).toMatchObject({ codice: '401.9' });
+    expect(mine.map((p) => p.voce)).not.toContain(without);
+  });
+
   it('un atto nuovo dopo la conferma: «da aggiornare», e la modifica lo porta dentro', async () => {
     await diary(rich, s.users.titolare.id, 'phone');
     const c = (await list('titolare')).contatti[0]!;

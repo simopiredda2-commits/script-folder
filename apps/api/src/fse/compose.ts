@@ -9,6 +9,7 @@ import {
   MOTOR_CAPACITIES,
   PREGNANCY_COUNTS,
   PROBLEM_CATEGORY_KIND,
+  problemIcd9Code,
   PSS_VITALS,
   relativeByCode,
   routeFor,
@@ -332,8 +333,15 @@ export async function composePss(
         organ && d.icdCode
           ? fseDictionaryEntry(FSE_DICTIONARIES.missingOrgans, d.icdCode)
           : undefined;
-      const manca = !d.icdCode
-        ? ['Manca il codice ICD-9-CM del problema']
+      // Il Profilo vuole ICD-9-CM (schematron 4.0): per un problema in ICD-10-IM vale il codice
+      // ICD-9-CM che il medico ha scelto (D311).
+      const code = organ ? d.icdCode : problemIcd9Code(d);
+      const manca = !code
+        ? [
+            d.icdSystem === 'ICD-10-IM'
+              ? 'Manca il codice ICD-9-CM del problema: con ICD-10-IM si sceglie nel problema'
+              : 'Manca il codice ICD-9-CM del problema',
+          ]
         : organ && !dictionary
           ? ['Il codice non è nell’elenco ufficiale degli organi mancanti']
           : [];
@@ -346,7 +354,7 @@ export async function composePss(
         dati: {
           id: e.id,
           code: {
-            code: d.icdCode ?? '',
+            code: code ?? '',
             system: organ ? 'ORGANI_MANCANTI' : 'ICD9CM',
             display: dictionary?.description ?? d.description,
           },

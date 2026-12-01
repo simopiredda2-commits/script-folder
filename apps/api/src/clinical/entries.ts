@@ -13,6 +13,8 @@ import {
   CONTACT_TYPES,
   ENTRY_KIND,
   ENTRY_TYPES,
+  DIAGNOSIS_CLASSIFICATIONS,
+  ICD10IM_DIAGNOSIS_PATTERN,
   ICD9_DIAGNOSIS_PATTERN,
   LAB_RESULTS_MAX,
   MEASURE_KEYS,
@@ -103,8 +105,18 @@ const problem = z
     tipo: z.literal('problema'),
     ...common,
     descrizione: longText(300),
-    /** ICD-9-CM 2007, nel formato dello schema del Sistema TS (codiceDiagnosi). */
+    /**
+     * Il codice nella classificazione scelta: ICD-9-CM 2007, nel formato dello schema del Sistema
+     * TS (codiceDiagnosi), o ICD-10-IM (D311).
+     */
     codice: z.string().trim().toUpperCase().max(10).optional(),
+    /** ICD-9-CM o ICD-10-IM (D311); per gli organi mancanti vale il loro dizionario. */
+    classificazione: z.enum(DIAGNOSIS_CLASSIFICATIONS).default('ICD-9-CM'),
+    /**
+     * Con ICD-10-IM: il codice ICD-9-CM che il medico sceglie per Profilo, SIAP e certificati, che
+     * lo vogliono ancora (D311).
+     */
+    codiceIcd9: z.string().trim().toUpperCase().max(10).optional(),
     stato: z.enum(['attivo', 'risolto']).default('attivo'),
     dal: isoDate.optional(),
     risoltoIl: isoDate.optional(),
@@ -446,8 +458,20 @@ export function entryIssues(
       if (!e.codice) out.push('Organo mancante: scegli il codice dall’elenco ufficiale');
       else if (!fseDictionaryEntry(FSE_DICTIONARIES.missingOrgans, e.codice))
         out.push('Organo mancante: il codice non è nell’elenco ufficiale «Organi mancanti»');
+    } else if (e.classificazione === 'ICD-10-IM') {
+      if (e.codice && !ICD10IM_DIAGNOSIS_PATTERN.test(e.codice))
+        out.push('Codice: non è nel formato ICD-10-IM (es. I10, E11.9)');
+      if (e.codiceIcd9 && !ICD9_DIAGNOSIS_PATTERN.test(e.codiceIcd9))
+        out.push(
+          'Codice ICD-9-CM per il Profilo e i certificati: non è nel formato ICD-9-CM (es. 401.9, 250.00, V17.3)',
+        );
+      if (e.codiceIcd9 && !e.codice)
+        out.push('Codice ICD-9-CM per il Profilo e i certificati: serve anche il codice ICD-10-IM');
     } else if (e.codice && !ICD9_DIAGNOSIS_PATTERN.test(e.codice))
       out.push('Codice: non è nel formato ICD-9-CM (es. 401.9, 250.00, V17.3)');
+    // Il codice ICD-9-CM per le uscite serve solo a chi codifica in ICD-10-IM (D311).
+    if (e.codiceIcd9 && (e.classificazione !== 'ICD-10-IM' || e.categoria === 'organo_mancante'))
+      out.push('Il codice ICD-9-CM per il Profilo e i certificati vale solo con ICD-10-IM');
     out.push(
       ...checkProblemDates({ state: e.stato, onsetOn: e.dal, resolvedOn: e.risoltoIl }, today),
     );
@@ -576,7 +600,11 @@ export async function insertEntry(
       await tx.insert(problemDetail).values({
         entryId,
         icdCode: e.codice || null,
-        icdSystem: e.categoria === 'organo_mancante' ? MISSING_ORGANS_SYSTEM : 'ICD-9-CM',
+        icdSystem: e.categoria === 'organo_mancante' ? MISSING_ORGANS_SYSTEM : e.classificazione,
+        icd9OutputCode:
+          e.categoria !== 'organo_mancante' && e.classificazione === 'ICD-10-IM'
+            ? e.codiceIcd9 || null
+            : null,
         description: e.descrizione,
         state: e.stato === 'risolto' ? 'resolved' : 'active',
         onsetOn: e.dal ?? null,
@@ -782,6 +810,8 @@ export type EntryDetail =
       descrizione: string;
       codice: string | null;
       sistema: string;
+      /** Con ICD-10-IM: il codice ICD-9-CM scelto per le uscite (D311). */
+      codiceIcd9: string | null;
       stato: 'attivo' | 'risolto';
       dal: string | null;
       risoltoIl: string | null;
@@ -882,6 +912,7 @@ async function loadDetails(db: Database | Tx, ids: string[]) {
       descrizione: r.description,
       codice: r.icdCode,
       sistema: r.icdSystem,
+      codiceIcd9: r.icd9OutputCode,
       stato: r.state === 'resolved' ? 'risolto' : 'attivo',
       dal: r.onsetOn,
       risoltoIl: r.resolvedOn,

@@ -727,6 +727,22 @@ try {
     .getByRole('heading', { level: 1, name: 'Voci cliniche' })
     .evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await shot(page, '82-esame-con-loinc');
+  // ICD-10-IM (D311): il problema codificato nell'elenco d'esempio, con i due codici ICD-9-CM della
+  // tabella di transcodifica fra cui sceglie il medico.
+  await page.getByRole('button', { name: 'Problemi e diagnosi', exact: true }).click();
+  await page
+    .getByRole('group', { name: 'Classificazione del codice' })
+    .getByLabel('ICD-10-IM', { exact: true })
+    .check();
+  await page.getByLabel('Descrizione').fill('Diabete mellito di tipo 2');
+  await page.getByRole('button', { name: 'Cerca il codice per descrizione' }).click();
+  await page.getByLabel('Elenco ICD-10-IM: parole della diagnosi o codice').fill('diabete tipo 2');
+  await page.getByRole('button', { name: 'Usa E11.9' }).click();
+  await page.getByText(/collega E11.9 a 2 codici ICD-9-CM/).waitFor();
+  await page
+    .getByRole('heading', { level: 1, name: 'Voci cliniche' })
+    .evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await shot(page, '83-problema-in-icd10im');
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${base}/pazienti/${patientId}/farmaci`);
   await page
