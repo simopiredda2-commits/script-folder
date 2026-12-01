@@ -8,7 +8,8 @@
     "./accreditamento": "./src/fse/accreditation.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "tsc --noEmit -p .",
+    "accreditamento:impronta": "tsx src/fse/module-fingerprint.ts --aggiorna"
   },
   "dependencies": {
     "@mmg/domain": "workspace:*",

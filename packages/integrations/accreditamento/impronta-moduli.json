@@ -1,0 +1,21 @@
+{
+  "description": "Impronta dei moduli del CDA2 e del colloquio con il Gateway FSE 2.0 (D305): se cambia, un rilascio non è equivalente a quello accreditato.",
+  "modules": [
+    "packages/integrations/src/fse/cda.ts",
+    "packages/integrations/src/fse/dictionaries.ts",
+    "packages/integrations/src/fse/pdf.ts",
+    "packages/integrations/src/fse/signer.ts",
+    "packages/integrations/src/fse/x509.ts",
+    "packages/integrations/src/fse/der.ts",
+    "packages/integrations/src/fse/jwt.ts",
+    "packages/integrations/src/fse/gateway.ts",
+    "packages/integrations/src/fse/schematron.ts",
+    "packages/integrations/src/fse/xsd.ts",
+    "packages/integrations/fse-ufficiale/SHA256SUMS",
+    "apps/api/src/fse/compose.ts",
+    "apps/api/src/fse/pdf.ts",
+    "apps/api/src/fse/service.ts",
+    "apps/api/src/fse/gateways.ts"
+  ],
+  "sha256": "38d888fc3a9cc8e3cd214bf09eb67c9a6e522fbe15c5a416b9bf2acdd4a6cd85"
+}

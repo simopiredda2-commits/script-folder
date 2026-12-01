@@ -35,6 +35,7 @@ import { createTestCertificate, privateKeyOf } from './x509';
 import { validateCdaSchema } from './xsd';
 
 export * from './accreditation-cases';
+export * from './module-fingerprint';
 export { validateCdaSchema, type XsdResult, type XsdFinding } from './xsd';
 
 const xpath = xpathLib as unknown as {
