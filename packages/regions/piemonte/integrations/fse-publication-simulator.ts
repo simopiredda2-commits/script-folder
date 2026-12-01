@@ -58,6 +58,12 @@ export interface SimulatedRegionalFseOptions {
   patient?: (fiscalCode: string) => { enrolled: boolean; consent: boolean };
   /** Le credenziali RUPAR: valide se utente, password e PIN non sono vuoti. */
   credentials?: (username: string, password: string, pin: string) => boolean;
+  /**
+   * Per le prove: il certificato con cui la Regione simulata decifra il PIN, al posto di uno
+   * nuovo per ogni simulatore. Una chiave RSA nuova costa tempo, e quanto è a caso; e una prova
+   * può voler sapere com'è fatta la chiave (il modulo, per il PIN cifrato con un altro certificato).
+   */
+  encryptionCertificate?: TestCertificate;
 }
 
 /** Radici simulate: OID dei documenti come nell'esempio della V09 (5.2.4), repository e invii. */
@@ -155,11 +161,13 @@ export class SimulatedRegionalFse implements RegionalFseTransport {
   private counter = 150_000;
 
   constructor(private readonly options: SimulatedRegionalFseOptions) {
-    this.certificate = createTestCertificate({
-      commonName: 'Regione Piemonte – cifratura dei dati (simulatore)',
-      organization: 'Simulatore Fascicolo regionale',
-      from: new Date(this.now().getTime() - 86_400_000),
-    });
+    this.certificate =
+      options.encryptionCertificate ??
+      createTestCertificate({
+        commonName: 'Regione Piemonte – cifratura dei dati (simulatore)',
+        organization: 'Simulatore Fascicolo regionale',
+        from: new Date(this.now().getTime() - 86_400_000),
+      });
     this.gatewayClient = new FseGatewayClient(
       options.gateway,
       options.gateway.issueCredentials('Intermediario regionale (simulatore)'),
