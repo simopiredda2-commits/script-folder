@@ -36,6 +36,8 @@ import {
   patient,
   prescription,
   prescriptionLine,
+  refDrug,
+  referenceDataset,
   therapy,
 } from '../../src/db/schema';
 import { withActor } from '../../src/db/tx';
@@ -2162,6 +2164,115 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await check(page, 'voci delle sezioni del Profilo', true);
   });
 
+  it('dati in codice del Profilo (D310): vaccino dalla banca dati, numeri della storia ostetrica, esame con LOINC e UCUM, esame da fare; accessibili', async () => {
+    const today = studioDate(s.clock.now());
+    const shift = (days: number) =>
+      new Date(Date.parse(`${today}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+    const register = async (summary: string) => {
+      await page.getByRole('button', { name: 'Registra', exact: true }).click();
+      await page.getByText('Voce registrata.').waitFor();
+      await page.locator('.voce').filter({ hasText: summary }).first().waitFor();
+    };
+    // La banca dati d'esempio non ha vaccini: la riga dell'anagrafica AIFA pubblica del vaccino
+    // (FLUARIX TETRA, AIC 043132036, ATC J07BB02) va nelle banche dati dei farmaci in uso.
+    const drugSets = await t.db
+      .select({ id: referenceDataset.id })
+      .from(referenceDataset)
+      .where(eq(referenceDataset.kind, 'farmaci'));
+    expect(drugSets.length).toBeGreaterThan(0);
+    await t.db.insert(refDrug).values(
+      drugSets.map(({ id }) => ({
+        datasetId: id,
+        aic: '043132036',
+        name: 'FLUARIX TETRA',
+        pack: '1 siringa preriempita con sistema luer lock senza ago',
+        activeIngredient: 'Vaccino influenzale split inattivati',
+        atc: 'J07BB02',
+      })),
+    );
+    await page.goto(`${base}/pazienti/${s.richPatient}/voci`);
+    await page.getByRole('heading', { level: 1, name: 'Voci cliniche' }).waitFor();
+
+    // Il vaccino scelto dalla banca dati dei farmaci: AIC e ATC li scrive il servizio.
+    await page.getByRole('button', { name: 'Vaccinazioni' }).click();
+    await page
+      .getByRole('button', { name: 'Cerca il vaccino nella banca dati dei farmaci' })
+      .click();
+    await page.getByLabel('Vaccino, principio attivo, codice AIC o ATC (J07)').fill('FLUARIX');
+    await page.getByRole('button', { name: 'Usa 043132036', exact: true }).waitFor();
+    await check(page, 'ricerca del vaccino nella banca dati dei farmaci', true);
+    await page.getByRole('button', { name: 'Usa 043132036', exact: true }).click();
+    await expect(page.getByLabel('AIC del vaccino (dalla banca dati)').inputValue()).resolves.toBe(
+      '043132036',
+    );
+    await page.getByLabel('Lotto').fill('LOTTO-PROVA-BROWSER');
+    await register('AIC 043132036, ATC J07BB02');
+
+    // I numeri della storia ostetrica, facoltativi, con i nomi della guida.
+    await page.getByRole('button', { name: 'Anamnesi' }).click();
+    await page.getByLabel('Sezione').selectOption('gravidanze');
+    await page.getByLabel('Testo').fill('Storia ostetrica della prova nel browser');
+    const counts = page.getByRole('group', { name: 'Numeri della storia ostetrica (facoltativi)' });
+    await counts.getByLabel('Gravidanze', { exact: true }).fill('2');
+    await counts.getByLabel('Nati vivi', { exact: true }).fill('1');
+    await counts.getByLabel('Aborti spontanei', { exact: true }).fill('1');
+    await check(page, 'numeri della storia ostetrica', true);
+    await register('Gravidanze 2, Nati vivi 1, Aborti spontanei 1');
+
+    // L'esame con il codice LOINC e l'unità UCUM cercati nei dizionari del Ministero.
+    await page.getByRole('button', { name: 'Esami di laboratorio' }).click();
+    await page.getByLabel('Esame', { exact: true }).fill('Glicemia della prova nel browser');
+    await page.getByLabel('Valore', { exact: true }).fill('98');
+    await page.getByRole('button', { name: 'Cerca l’esame nel dizionario LOINC' }).click();
+    await page
+      .getByLabel('Dizionario LOINC del Ministero: parole in inglese o codice')
+      .fill('glucose bld');
+    await page.getByRole('button', { name: 'Usa 2339-0', exact: true }).waitFor();
+    await check(page, 'ricerca nel dizionario LOINC', true);
+    await page.getByRole('button', { name: 'Usa 2339-0', exact: true }).click();
+    await expect(page.getByLabel('Codice LOINC (facoltativo)').inputValue()).resolves.toBe(
+      '2339-0',
+    );
+    await page.getByRole('button', { name: 'Cerca l’unità UCUM' }).click();
+    await page
+      .getByLabel('Unità di misura UCUM: parole in inglese o codice')
+      .fill('milligram deciliter');
+    await page.getByRole('button', { name: 'Usa mg/dL', exact: true }).click();
+    await expect(page.getByLabel('Unità di misura', { exact: true }).inputValue()).resolves.toBe(
+      'mg/dL',
+    );
+    await page.getByLabel('Minimo', { exact: true }).fill('70');
+    await page.getByLabel('Massimo', { exact: true }).fill('100');
+    await register('LOINC 2339-0 Glucose (Bld) [Mass/Vol]');
+    // Un codice che non è nel dizionario non si registra: il servizio dice perché.
+    await page.getByLabel('Esame', { exact: true }).fill('Esame con un codice sbagliato');
+    await page.getByLabel('Valore', { exact: true }).fill('1');
+    await page.getByLabel('Codice LOINC (facoltativo)').fill('2345-0');
+    await page.getByRole('button', { name: 'Registra', exact: true }).click();
+    await page.getByText(/il codice LOINC non è nel dizionario LOINC del Ministero/).waitFor();
+    await page.getByLabel('Codice LOINC (facoltativo)').fill('');
+    await page.getByLabel('Esame', { exact: true }).fill('');
+    await page.getByLabel('Valore', { exact: true }).fill('');
+
+    // L'esame da fare nel piano di cura: il codice LOINC è obbligatorio.
+    await page.getByRole('button', { name: 'Piano di cura' }).click();
+    await page.getByLabel('Che cosa').selectOption('esame');
+    await page.getByRole('button', { name: 'Cerca l’esame nel dizionario LOINC' }).click();
+    await page
+      .getByLabel('Dizionario LOINC del Ministero: parole in inglese o codice')
+      .fill('hba1c');
+    await page.getByRole('button', { name: 'Usa 4548-4', exact: true }).click();
+    await expect(page.getByLabel('Codice LOINC dell’esame').inputValue()).resolves.toBe('4548-4');
+    // Senza descrizione, la prende dal dizionario.
+    await expect(page.getByLabel('Attività', { exact: true }).inputValue()).resolves.toBe(
+      'HbA1c (Bld) [Mass fraction]',
+    );
+    await page.getByLabel('Attività', { exact: true }).fill('Emoglobina glicata della prova');
+    await page.getByLabel('Prevista il (o dal)').fill(shift(40));
+    await check(page, 'esame da fare nel piano di cura', true);
+    await register('Emoglobina glicata della prova');
+  });
+
   it('Profilo sanitario sintetico: dalla cartella, scelto e confermato dal medico, validato, firmato e pubblicato (tappa 11)', async () => {
     // Le voci con i dati che il Profilo vuole: patologia cronica, organo mancante, allergia.
     await page.goto(`${base}/pazienti/${s.richPatient}/voci`);
@@ -2233,6 +2344,10 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       ['Piano di cura (attività ancora da fare)', /Controllo cardiologico della prova/],
       ['Assenso o dissenso alla donazione degli organi', /^Assenso \(/],
       ['Reti di patologia', /Rete oncologica della prova/],
+      // I dati in codice (D310): il vaccino della banca dati, i numeri, l'esame da fare.
+      ['Vaccinazioni', /FLUARIX TETRA/],
+      ['Gravidanze e parto', /Gravidanze 2, Nati vivi 1, Aborti spontanei 1/],
+      ['Piano di cura (attività ancora da fare)', /Emoglobina glicata della prova/],
     ] as const)
       await expect(
         page.getByRole('group', { name: section }).getByLabel(label).isChecked(),
@@ -2886,9 +3001,23 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     const first = page.getByRole('group', { name: 'Esame 1' });
     await first.getByLabel('Esame', { exact: true }).fill('Esame di prova nel browser');
     await first.getByLabel('Valore', { exact: true }).fill('13,5');
-    await first.getByLabel('Unità di misura').fill('g/dl');
     await first.getByLabel('Minimo', { exact: true }).fill('12');
     await first.getByLabel('Massimo', { exact: true }).fill('16');
+    // Il codice LOINC stampato sul referto e l'unità UCUM, dai dizionari del Ministero (D310).
+    await first.getByRole('button', { name: 'Cerca l’esame nel dizionario LOINC' }).click();
+    await first
+      .getByLabel('Dizionario LOINC del Ministero: parole in inglese o codice')
+      .fill('718-7');
+    await first.getByRole('button', { name: 'Usa 718-7', exact: true }).click();
+    await expect(first.getByLabel('Codice LOINC').inputValue()).resolves.toBe('718-7');
+    await first.getByRole('button', { name: 'Cerca l’unità UCUM' }).click();
+    await first
+      .getByLabel('Unità di misura UCUM: parole in inglese o codice')
+      .fill('gram deciliter');
+    await first.getByRole('button', { name: 'Usa g/dL', exact: true }).click();
+    await expect(first.getByLabel('Unità di misura', { exact: true }).inputValue()).resolves.toBe(
+      'g/dL',
+    );
     await page.getByRole('button', { name: 'Aggiungi un esame' }).click();
     const second = page.getByRole('group', { name: 'Esame 2' });
     await second.getByLabel('Esame', { exact: true }).fill('Altro esame di prova nel browser');
@@ -2897,6 +3026,12 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await page.getByRole('button', { name: 'Registra il referto' }).click();
     await page.getByText('Altro esame di prova nel browser').last().waitFor();
     await page.getByText('Esame di prova nel browser', { exact: true }).last().waitFor();
+    // Il codice è registrato con la descrizione del dizionario.
+    const [coded] = await t.db
+      .select({ code: labResultDetail.loincCode, description: labResultDetail.loincDescription })
+      .from(labResultDetail)
+      .where(eq(labResultDetail.analyte, 'Esame di prova nel browser'));
+    expect(coded).toEqual({ code: '718-7', description: 'Hemoglobin (Bld) [Mass/Vol]' });
 
     await page.goto(`${base}/pazienti/${s.richPatient}/voci`);
     await page.getByRole('heading', { level: 1, name: 'Voci cliniche' }).waitFor();

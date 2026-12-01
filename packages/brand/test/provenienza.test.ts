@@ -112,16 +112,35 @@ function licenseAllowed(expression: string): boolean {
 const OTHER_SOFTWARE = /evo[l]us|next\s*(?:²|2)(?!\d)|next[m]mg/i;
 const CODE_ROOTS = ['apps/', 'packages/', 'sync/', 'fixtures/', 'scripts/', '.github/'];
 
+/**
+ * Copie di file di terzi, identiche agli originali: non le scriviamo noi. Nel dizionario LOINC del
+ * Ministero una descrizione in inglese (99550-6, «nei prossimi due mesi») ha la parola inglese per
+ * «prossimi» seguita da un 2, che l'espressione prende per il nome dell'altro programma (D310). Si
+ * salta solo finché il contenuto ha l'impronta dell'originale: un file cambiato si controlla come
+ * gli altri.
+ */
+const THIRD_PARTY_COPIES: ReadonlyMap<string, string> = new Map([
+  [
+    'packages/integrations/fse-ufficiale/loinc/2.16.840.1.113883.6.1.csv',
+    'c3d778a1d44f256e484613b58e69f12931a5e165dd318c0071107d54766d3ea5',
+  ],
+]);
+
 /** Righe del codice che nominano l'altro programma. */
-function otherSoftwareMentions(files: string[]): string[] {
+function otherSoftwareMentions(
+  files: string[],
+  copies: ReadonlyMap<string, string> = THIRD_PARTY_COPIES,
+): string[] {
   const out: string[] = [];
   for (const f of files) {
-    let text: string;
+    let bytes: Buffer;
     try {
-      text = readFileSync(join(repoRoot, f), 'utf8');
+      bytes = readFileSync(join(repoRoot, f));
     } catch {
       continue; // file tracciato ma cancellato nella copia di lavoro
     }
+    if (copies.get(f) === createHash('sha256').update(bytes).digest('hex')) continue;
+    const text = bytes.toString('utf8');
     text.split('\n').forEach((line, i) => {
       if (OTHER_SOFTWARE.test(line)) out.push(`${f}:${i + 1}`);
     });
@@ -143,6 +162,10 @@ describe('provenienza dei file (regola 2)', () => {
       );
       expect(code.length).toBeGreaterThan(100);
       expect(otherSoftwareMentions(code)).toEqual([]);
+      // La copia del Ministero si salta solo perché è identica all'originale: senza l'eccezione
+      // la sua riga si vede (D310).
+      const copies = [...THIRD_PARTY_COPIES.keys()];
+      expect(otherSoftwareMentions(copies, new Map())).toEqual([`${copies[0]}:108834`]);
       // La ricerca funziona: trova il nome scritto in qualunque modo.
       expect(OTHER_SOFTWARE.test(['Evo', 'lus Next', '\u00b2'].join(''))).toBe(true);
       expect(OTHER_SOFTWARE.test(['ne', 'xt2'].join(''))).toBe(true);

@@ -99,8 +99,8 @@ Contatto per le applicazioni sanitarie della Regione gestite dal CSI (AURA, SAR,
    - Dal CSI servono il formato JSON, i servizi, i certificati, l'ambiente di prova e il collaudo, per un fornitore certificato SIRPED (domande 11 e 12 per il CSI).
    - Il disciplinare tecnico e le specifiche funzionali 1.3 del Ministero, che da qui non si scaricano, li ha mandati Simone il 26/11/2026 (`docs/provenienze.md`, «SIAP»). Il disciplinare conferma il confronto: dalla cartella vengono fumo, BMI, patologie croniche e il contatto, l'anagrafica viene dall'anagrafe regionale degli assistiti (`docs/siap.md`).
 10. **Accreditamento FSE 2.0, fase 1 vera** (D298, D305, `docs/fse.md`). La parte in locale è fatta il 1/12/2026 (sezione «Accreditamento FSE 2.0, fase 1»). Per la fase 1 vera mancano:
-    - **le sezioni del Profilo che il caso 476 chiede** (dopo la fermata dell'1/12/2026, D306, D307): il caso è obbligatorio al primo accreditamento e vuole quindici sezioni. Il programma ne scriveva sei; dal 1/12/2026 ne scrive dieci, con esenzioni, vaccinazioni e gravidanze (più gli esami per il 477). Mancano protesi, impianti e ausili; piani di cura; trattamenti e procedure; visite e ricoveri; assenso o dissenso alla donazione degli organi; reti di patologia. Vogliono dati nuovi: Simone decide se andare avanti. Il testo che segue è quello della fermata. Mancano vaccinazioni, gravidanze e parto, protesi, impianti e ausili, piani di cura, trattamenti e procedure, visite e ricoveri, assenso o dissenso alla donazione degli organi, esenzioni, reti di patologia (per il 477 anche gli esami). Costruirle è una domanda per la fermata; poi servono i dati nella cartella, le pagine, il CDA2 e la verifica clinica della Dr.ssa Rocca;
-    - **la numerazione dei rilasci**: decisa alla fermata dell'1/12/2026 (D306) e fatta (D307): versione 0.1.0 fino al primo accreditamento, che sarà la 1.0.0; registro in `docs/rilasci.md`;
+    - **le sezioni del Profilo che il caso 476 chiede**: fatte dopo la fermata dell'1/12/2026 (D307, D309), con i dati in codice (D310). In locale il 476 e il 477 passano. Resta il catalogo delle reti di patologia del Piemonte, con l'OID e i codici, da chiedere al CSI;
+    - **la numerazione dei rilasci**: decisa alla fermata dell'1/12/2026 (D306) e fatta (D307): versioni 0.Y.Z fino al primo accreditamento (oggi la 0.3.0), che sarà la 1.0.0; registro in `docs/rilasci.md`;
     - **i certificati di test di Sogei**. Simone ha scritto a Sogei il 26/11/2026 e Sogei ha risposto lo stesso giorno: li dà solo a fornitori già costituiti in società, quindi arrivano dopo la costituzione di SCRIPT. Si chiedono con le due CSR, una di autenticazione e una di firma, per email (it-fse-support, «Richiesta certificati x509»). Le chiavi private delle CSR restano a SCRIPT, fuori dal repository. Dal certificato di autenticazione viene anche il nome della cartella di consegna dei risultati;
     - **il modulo EUSurvey** di Agenas, con la richiesta di accreditamento;
     - **la dichiarazione di presa di responsabilità firmata**, da allegare all'EUSurvey;
@@ -2183,6 +2183,46 @@ Richiesta di Simone: il confronto fra i documenti della qualificazione della car
 - il paziente di prova con il comune di nascita vero dei codici fiscali della lista (qui il comune inventato delle prove);
 - la versione del programma: «0.0.0» finché non si decide la numerazione dei rilasci.
 
+## Dati in codice del Profilo (1/12/2026, D308, D310)
+
+La seconda pull request delle risposte di Simone (D308): «Vaccino da AIFA, Gravidanze in numeri, Esami con LOINC e UCUM».
+
+**Fatto**:
+
+- **il vaccino dalla banca dati dei farmaci**: nella scheda delle vaccinazioni «Cerca il vaccino nella banca dati dei farmaci»; il servizio scrive nome e confezione, AIC e ATC, e rifiuta un farmaco che non è un vaccino (ATC J07) o che non è nella banca dati in vigore. Senza la scelta il vaccino resta il nome scritto. Nel CDA2 l'AIC è il codice, l'ATC la traduzione;
+- **i numeri della storia ostetrica**: undici campi facoltativi nella voce «Gravidanze e parto» dell'anamnesi, con i codici LOINC del value set della guida v1.5 e le sue parole; interi da 0 a 99, in una tabella a sé con lo storico (migrazione 0065). Nel CDA2 un'osservazione per numero, con il valore intero;
+- **gli esami con LOINC e UCUM**, nelle voci e nel referto: il codice LOINC si cerca nel dizionario intero del Ministero (109.334 codici, al posto dell'estratto), l'unità nel dizionario UCUM (1.357 unità). Con un valore numerico e l'unità UCUM esatta il CDA2 scrive il valore come quantità e l'intervallo come numeri; altrimenti testo, come prima;
+- **l'esame da fare nel piano di cura**, con il codice LOINC obbligatorio, nel CDA2 come osservazione richiesta;
+- **il simulatore del Gateway** controlla i codici LOINC e le unità UCUM sui dizionari;
+- **cronologia, esportazione e dati dimostrativi** con i codici; l'importazione da un altro studio porta le voci con i nomi e dice quante avevano i codici;
+- **la fase 1 in locale** con i dati in codice nei dati di prova: 20 casi su 22 come atteso, come prima;
+- **la dimostrazione**: il dizionario LOINC è un file a parte, compresso, letto all'avvio;
+- **rilascio 0.3.0**, con l'impronta nuova dei moduli del Gateway;
+- **tre correzioni trovate rileggendo**: i numeri della storia ostetrica arrivavano alla pagina nell'ordine del database, non in quello della guida; un numero senza massimo poteva arrivare al database e fermare il salvataggio con un errore generico, ora il limite è 99; la prova della regola 2 prendeva una descrizione inglese del LOINC del Ministero per il nome del programma che lo studio usa oggi, e ora salta il file solo finché è identico all'originale.
+
+**Come si prova**:
+
+- `apps/api/test/dati-in-codice.test.ts`: ricerche nel LOINC e nell'UCUM, controlli formali (vaccino non J07 o non in banca dati, codice LOINC che non c'è, numeri fuori dalla voce delle gravidanze o negativi, esame del piano senza codice), registrazione con i codici completati dal servizio, Profilo valido per lo schematron con AIC e ATC, INT, PQ e IVL_PQ, RQO;
+- in `packages/integrations/test/`: `fse-loinc-ucum` (dizionari e ricerca), `fse-ufficiale` (il LOINC intero, 109.334 codici unici), `fse-gateway` (codice LOINC e unità sbagliati: errore di vocabolario), `pss-cda` e `pss-codici` con il Profilo d'esempio;
+- `packages/domain/test/voci-cliniche.test.ts` per i numeri della storia ostetrica, `packages/brand/test/provenienza.test.ts` per l'eccezione della copia del Ministero;
+- nell'interfaccia: Voci cliniche, schede «Vaccinazioni», «Anamnesi» con la sezione delle gravidanze, «Esami di laboratorio», «Piano di cura»; la pagina «Risultati degli esami»; poi «Prepara il Profilo dalla cartella»;
+- la prova nel browser (`apps/api/test/e2e/interfaccia.test.ts`): il vaccino cercato e scelto, i numeri, l'esame con le due ricerche e un codice sbagliato rifiutato, l'esame da fare, con axe e i bersagli; il referto con il codice LOINC cercato per codice e l'unità UCUM; poi il Profilo che li propone;
+- la schermata 82 in `docs/interfaccia.md`;
+- `pnpm --filter @mmg/api accreditamento:prova -- --uscita DIR`: 20 casi su 22 come atteso.
+
+**Scelte** (D310):
+
+- l'unità è UCUM solo se è un codice esatto del dizionario, senza conversioni;
+- il dizionario LOINC intero nel repository, senza correzioni alle descrizioni; nella dimostrazione un file a parte;
+- i numeri della storia ostetrica in una tabella a sé; gli altri codici del value set restano fuori, perché descrivono una gravidanza sola;
+- il vaccino solo se l'ATC è J07;
+- i codici non si importano da un altro studio: restano nell'esportazione.
+
+**Non provato**:
+
+- il Gateway vero con i codici LOINC, le unità UCUM e i vaccini in AIC;
+- le voci vere della Dr.ssa Rocca.
+
 ## Sezioni del Profilo del caso 476 (1/12/2026, D308, D309)
 
 Dopo le sezioni con i dati in cartella (D307), Simone ha risposto «Sì, adesso» alle sei che vogliono dati nuovi (D308).
@@ -2272,6 +2312,8 @@ Dalla fermata dell'1/12/2026 (D306): prima le sezioni che la cartella sa già ri
   - i codici LOINC degli esami e le unità UCUM;
   - l'elenco dei codici regionali delle esenzioni;
 - la verifica clinica della Dr.ssa Rocca, alla fine.
+
+Fatto dopo: le sei sezioni (D309) e i dati in codice (D310). Restano l'elenco dei codici regionali delle esenzioni e la verifica clinica.
 
 ## Specifiche regionali e nazionali (25/11/2026, D265)
 

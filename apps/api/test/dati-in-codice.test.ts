@@ -163,7 +163,12 @@ describe('dati in codice del Profilo (D310)', () => {
     );
     await refused(
       { tipo: 'anamnesi', sezione: 'gravidanze', testo: 'Prova', conteggi: { '11996-6': -1 } },
-      /Gravidanze: serve un numero intero, da zero in su/,
+      /Gravidanze: serve un numero intero da 0 a 99/,
+    );
+    // Un numero oltre il limite del modulo non arriva al database (sarebbe un errore generico).
+    await refused(
+      { tipo: 'anamnesi', sezione: 'gravidanze', testo: 'Prova', conteggi: { '11996-6': 40000 } },
+      /Gravidanze: serve un numero intero da 0 a 99/,
     );
     await refused(
       { tipo: 'piano_di_cura', attivita: 'esame', descrizione: 'Esame di prova', dal: day(10) },
@@ -213,11 +218,12 @@ describe('dati in codice del Profilo (D310)', () => {
       tipo: 'anamnesi',
       sezione: 'gravidanze',
       testo: 'Storia ostetrica di prova',
-      conteggi: { '11996-6': 2, '11639-2': 2, '11614-5': 0 },
+      conteggi: { '11614-5': 0, '11996-6': 2, '11639-2': 2 },
     });
-    expect(await detail('anamnesi', pregnancies.id)).toMatchObject({
-      conteggi: { '11996-6': 2, '11639-2': 2, '11614-5': 0 },
-    });
+    const counted = await detail('anamnesi', pregnancies.id);
+    expect(counted).toMatchObject({ conteggi: { '11996-6': 2, '11639-2': 2, '11614-5': 0 } });
+    // Nell'ordine dei numeri del dominio, non in quello dei codici o della registrazione.
+    expect(Object.keys(counted.conteggi as object)).toEqual(['11996-6', '11639-2', '11614-5']);
     const exam = await entry({
       tipo: 'piano_di_cura',
       attivita: 'esame',

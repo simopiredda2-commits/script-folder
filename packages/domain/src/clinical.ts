@@ -311,14 +311,25 @@ export const PREGNANCY_COUNTS = [
 ] as const;
 export type PregnancyCountCode = (typeof PREGNANCY_COUNTS)[number]['code'];
 
-/** Un conteggio della storia ostetrica è un numero intero, da zero in su. */
+/**
+ * Il numero più grande che si scrive (D310): due cifre bastano per la storia ostetrica, e un numero
+ * più grande è quasi sempre un errore di battitura. È un limite del modulo, non un giudizio clinico.
+ */
+export const PREGNANCY_COUNT_MAX = 99;
+
+/** Un conteggio della storia ostetrica è un numero intero, da 0 a 99. */
 export function checkPregnancyCounts(counts: Record<string, unknown>): string[] {
   const out: string[] = [];
   for (const [code, value] of Object.entries(counts)) {
     const known = PREGNANCY_COUNTS.find((c) => c.code === code);
     if (!known) out.push(`Gravidanze e parto: il codice ${code} non è fra i numeri previsti`);
-    else if (typeof value !== 'number' || !Number.isInteger(value) || value < 0)
-      out.push(`${known.label}: serve un numero intero, da zero in su`);
+    else if (
+      typeof value !== 'number' ||
+      !Number.isInteger(value) ||
+      value < 0 ||
+      value > PREGNANCY_COUNT_MAX
+    )
+      out.push(`${known.label}: serve un numero intero da 0 a ${PREGNANCY_COUNT_MAX}`);
   }
   return out;
 }

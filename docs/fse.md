@@ -152,9 +152,10 @@ Fatta tutta in locale, con il simulatore del Gateway: il Gateway di prova non si
 
 **Le sei sezioni del caso 476** (D308, D309): la cartella registra protesi, impianti e ausili (codice CND), visite e ricoveri, interventi e procedure (ICD-9-CM, con la diagnosi e il ricovero), il piano di cura (terapie e vaccinazioni dalla banca dati dei farmaci, visite, procedure), la dichiarazione sulla donazione degli organi e le reti di patologia. Il Profilo le scrive come vogliono lo schematron e i casi del Ministero. In locale 20 casi su 22 vanno come atteso; 476 e 477 passano. Le reti di patologia hanno il codice solo con il catalogo della regione, che per il Piemonte è da completare (domanda al CSI): finché manca, la rete va con il nome. Versione 0.2.0.
 
+**I dati in codice** (D308, D310): il vaccino si sceglie dalla banca dati dei farmaci e va in AIC, con l'ATC come traduzione; la voce «Gravidanze e parto» ha undici numeri facoltativi della storia ostetrica, ognuno un'osservazione con il codice LOINC del value set della guida e il valore intero; gli esami hanno il codice LOINC del dizionario intero del Ministero e, con un'unità UCUM esatta, il valore e l'intervallo come numeri (PQ e IVL_PQ); il piano di cura ha anche l'esame da fare, con il codice LOINC. Il simulatore del Gateway controlla i codici LOINC e le unità UCUM sui dizionari. I dati di prova della fase 1 usano i dati in codice: in locale 20 casi su 22 come atteso. Versione 0.3.0.
+
 **Che cosa manca alla fase 1 vera** (`docs/avanzamento.md`, «Che cosa resta aperto», punto 10):
 
-- le sei sezioni del caso 476 che vogliono dati nuovi;
 - i certificati di test di Sogei, dopo la costituzione di SCRIPT; dal certificato di autenticazione viene il nome della cartella di consegna;
 - il modulo EUSurvey, la dichiarazione di presa di responsabilità firmata e l'account GitHub per la pull request dei risultati.
 

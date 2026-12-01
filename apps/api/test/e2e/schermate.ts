@@ -714,6 +714,19 @@ try {
     .getByRole('heading', { level: 1, name: 'Voci cliniche' })
     .evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await shot(page, '80-protesi-e-impianti');
+  // I dati in codice (D310): la glicemia dei dati dimostrativi con il codice LOINC, poi la ricerca
+  // nel dizionario LOINC del Ministero.
+  await page.getByRole('button', { name: 'Esami di laboratorio', exact: true }).click();
+  await page.locator('.voce').filter({ hasText: 'LOINC 2345-7' }).first().waitFor();
+  await page.getByRole('button', { name: 'Cerca l’esame nel dizionario LOINC' }).click();
+  await page
+    .getByLabel('Dizionario LOINC del Ministero: parole in inglese o codice')
+    .fill('glucose bld');
+  await page.locator('.risultato').first().waitFor();
+  await page
+    .getByRole('heading', { level: 1, name: 'Voci cliniche' })
+    .evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await shot(page, '82-esame-con-loinc');
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${base}/pazienti/${patientId}/farmaci`);
   await page

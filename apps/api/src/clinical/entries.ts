@@ -45,6 +45,7 @@ import {
   checkActEnd,
   checkPeriod,
   checkPregnancyCounts,
+  PREGNANCY_COUNTS,
 } from '@mmg/domain';
 import {
   FSE_DICTIONARIES,
@@ -897,11 +898,13 @@ async function loadDetails(db: Database | Tx, ids: string[]) {
     out.set(r.entryId, { parametro: r.measure, valore: r.value, unita: r.unit });
   // I numeri della storia ostetrica per voce, nell'ordine dei numeri del dominio (D310).
   const counts = new Map<string, Record<string, number>>();
-  for (const r of await db
+  const countOrder = new Map<string, number>(PREGNANCY_COUNTS.map((c, i) => [c.code, i]));
+  const countRows = await db
     .select()
     .from(anamnesisCount)
-    .where(inArray(anamnesisCount.entryId, ids)))
-    counts.set(r.entryId, { ...counts.get(r.entryId), [r.code]: r.value });
+    .where(inArray(anamnesisCount.entryId, ids));
+  countRows.sort((a, b) => (countOrder.get(a.code) ?? 99) - (countOrder.get(b.code) ?? 99));
+  for (const r of countRows) counts.set(r.entryId, { ...counts.get(r.entryId), [r.code]: r.value });
   for (const r of await db
     .select()
     .from(anamnesisDetail)

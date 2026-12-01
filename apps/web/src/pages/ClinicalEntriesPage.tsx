@@ -752,6 +752,8 @@ function NewEntryForm({
                   {input(`conteggio-${c.chiave}`, c.nome, {
                     type: 'number',
                     min: 0,
+                    // Lo stesso limite del servizio: due cifre (D310).
+                    max: 99,
                     step: 1,
                     inputMode: 'numeric',
                     stretto: true,

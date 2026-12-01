@@ -3004,3 +3004,28 @@ In più, rileggendo il pezzo di AURA: lo script delle schermate (`apps/api/test/
   - il Gateway vero, anche con il codice «altro» delle reti e il dizionario della CND;
   - le voci vere della Dr.ssa Rocca;
   - il catalogo delle reti di patologia del Piemonte.
+
+**D310 · Profilo: i dati in codice (vaccino, gravidanze, esami).** Risposta di Simone dell'1/12/2026 (D308): la seconda pull request, «Vaccino da AIFA, Gravidanze in numeri, Esami con LOINC e UCUM». Fonti lette:
+
+- lo schematron 4.0 del Ministero: b123 e b124 (vaccino in AIC o ATC, con la traduzione), b196 (gravidanze dal value set PregnancyObservation_PSSIT, o UNK), b285 e b288 (esami: il codice o OTH; l'intervallo come testo o come IVL_PQ con minimo e massimo), b213–b216 (piano di cura: osservazione richiesta, RQO);
+- l'esempio `PSS.xml` di `it-fse-support` (11614-5 con il valore intero, INT);
+- la guida HL7 Italia v1.5: il value set PregnancyObservation_PSSIT (`2.16.840.1.113883.3.1937.777.63.11.44`, dinamico), 33 voci con 31 codici diversi;
+- i dizionari di `it-fse-catalogs` al commit `d130e73`: il LOINC intero (`2.16.840.1.113883.6.1`, 109.334 codici, versione 2.82) e le unità UCUM (`2.16.840.1.113883.1.11.12839`, 1.357 unità).
+
+- **Vaccino dalla banca dati dei farmaci**. Il medico cerca il vaccino nella banca dati in vigore (anagrafica AIFA) e lo sceglie; il servizio scrive nome e confezione, AIC e ATC. Se l'ATC non comincia con J07 (vaccini) la voce non si registra. Senza la scelta il vaccino resta testo, come prima. Nel CDA2 l'AIC è il codice e l'ATC la traduzione (b124).
+- **Gravidanze in numeri**. Nella voce «Gravidanze e parto» dell'anamnesi, undici numeri facoltativi della storia ostetrica, con i codici del value set della guida e le sue parole in italiano: gravidanze, totale delle nascite, nati vivi, nati morti, nascite nei termini, nascite pretermine, nati ancora in vita, aborti, aborti spontanei, aborti indotti, gravidanza ectopica. Sono interi da 0 a 99, in una tabella a sé con lo storico (migrazione 0065): due cifre bastano, e un numero più grande è quasi sempre un errore di battitura che altrimenti arriverebbe al database come errore generico. È un limite del modulo, non un giudizio clinico. Gli altri codici del value set (date del parto, età gestazionale, stato, rischi, peso alla nascita) descrivono una gravidanza sola: restano fuori. Nel CDA2 ogni numero è un'osservazione con il codice LOINC e il valore INT, come nell'esempio del Ministero; il testo del medico resta un'osservazione UNK.
+- **Esami con LOINC e UCUM**, nelle voci degli esami e nel referto:
+  - il codice LOINC è facoltativo e si sceglie dal dizionario intero del Ministero, che prende il posto dell'estratto. La ricerca va per codice o per parole, in inglese come il dizionario. Senza codice resta OTH (b285);
+  - l'unità è UCUM solo se è un codice esatto del dizionario, con maiuscole e minuscole: `mg/dL` sì, `mg/dl` no. Nessuna conversione: l'unità scritta in un altro modo resta com'è;
+  - con un valore numerico e l'unità UCUM, il valore va come quantità (PQ); con minimo e massimo numerici, l'intervallo va come IVL_PQ (b288). Altrimenti testo, come prima.
+- **Esame da fare nel piano di cura**: l'attività «Esame» con il codice LOINC obbligatorio, che in D309 mancava; nel CDA2 un'osservazione RQO (b213–b216).
+- **Simulatore del Gateway**: controlla i codici LOINC sul dizionario intero e le unità sul dizionario UCUM; un codice o un'unità che non c'è è un errore di vocabolario.
+- **Il dizionario LOINC del Ministero** è in inglese, con descrizioni abbreviate: 3.332 descrizioni si ripetono su 19.821 codici, quasi tutti di documenti e di radiologia. Per questo accanto alla descrizione si vede sempre il codice. Il file resta identico all'originale, anche nell'unica descrizione con un carattere perso («Ta?? Forest»): le descrizioni del LOINC non si correggono. Una traduzione in italiano non è nei file del Ministero e non è stata cercata altrove.
+- **Prova della regola 2**: nel LOINC del Ministero una descrizione inglese (99550-6) somiglia al nome del programma che lo studio usa oggi. La prova salta il file solo finché è identico all'originale, come la prova del nome fa con `voc.xsd` (D305).
+- **Dimostrazione**: il dizionario LOINC è troppo grande per la pagina. Va in un file a parte, compresso, letto all'avvio.
+- **Importazione**: i codici nuovi sono nell'esportazione. Le voci di un altro studio si importano con i nomi, senza i codici, e l'importazione dice quante sono.
+- **Fase 1 in locale**: i dati di prova dei casi del Ministero usano i dati in codice (il vaccino in AIC con l'ATC, il numero delle gravidanze, la glicemia con LOINC e UCUM). Vanno come atteso 20 casi su 22, come prima.
+- **Rilascio 0.3.0**: funzioni nuove; l'impronta dei moduli del Gateway cambia (`docs/rilasci.md`).
+- **Non provato**:
+  - il Gateway vero con i codici LOINC, le unità UCUM e i vaccini in AIC;
+  - le voci vere della Dr.ssa Rocca.
