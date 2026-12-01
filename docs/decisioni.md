@@ -2928,3 +2928,39 @@ In più, rileggendo il pezzo di AURA: lo script delle schermate (`apps/api/test/
 - **Numerazione dei rilasci** (D306): `PROGRAM_VERSION` in `packages/domain/src/release.ts`, oggi 0.1.0, letta dal servizio per il token del Gateway e da `accreditamento:prova`; registro in `docs/rilasci.md`, con le aree toccate e l'impronta dei moduli del Gateway. Una prova vuole la versione nel formato X.Y.Z e uguale all'ultima del registro.
 - **Prova di provenienza**: tempo massimo di 30 secondi. Legge tutti i file del repository: da sola dura meno di un secondo, ma con le prove pesanti in parallelo ha superato i 5 secondi di difetto, due volte l'1/12/2026.
 - **Non provato**: il Gateway vero; la sua trasformazione dei documenti in FHIR con valori come testo e codici «OTH» e «UNK»; i dati veri della Dr.ssa Rocca nelle sezioni nuove (verifica clinica alla fine).
+
+**D308 · Profilo: le sei sezioni che mancano al caso 476 e i dati in codice.** Domande dell'1/12/2026, dopo l'unione della #55. D306 diceva: «poi mi dici cosa manca e vediamo se andare avanti». Simone ha risposto con il pulsante.
+
+- **Le sei sezioni, adesso**: «Sì, adesso». Le sezioni sono:
+  - protesi, impianti e ausili (46264-8);
+  - piani di cura (18776-5);
+  - trattamenti e procedure terapeutiche, chirurgiche e diagnostiche (47519-4);
+  - visite e ricoveri (46240-8);
+  - assenso o dissenso alla donazione degli organi (42348-3);
+  - reti di patologia (PSSIT99).
+
+  Ognuna arriva con le voci nuove in cartella che le servono. Dopo vengono le lacune del nucleo, con ICD-10-IM per prima (D306).
+
+- **Dati in codice nelle sezioni già fatte** (D307):
+  - il vaccino scelto dall'anagrafica AIFA, con AIC e ATC;
+  - gravidanze, parti e aborti come numeri;
+  - gli esami con il codice LOINC e le unità UCUM.
+
+  I codici regionali delle esenzioni restano come sono: verranno dal pacchetto della regione (regola 9).
+
+- **Ordine**: prima le sei sezioni, in una pull request; poi i dati in codice, in un'altra.
+- **Dopo, risposta alla domanda di Simone** («poi dobbiamo solo più aspettare le risposte alla mail?»): no. Restano lavori da fare da qui, senza aspettare nessuno:
+  - le lacune del nucleo e le risposte sulla Lombardia;
+  - la rendicontazione dell'AIR e il governo clinico, con prima la bozza grafica;
+  - gli strumenti con l'intelligenza artificiale che non decidono.
+
+  Aspettano altri: il CSI (SIAP, AURA vera, parti del SAR e del Fascicolo regionale), Sogei (certificati di test, dopo la costituzione di SCRIPT), la partita IVA, ARIA, le verifiche della Dr.ssa Rocca.
+
+- **Tempi dati a Simone**, sul passo dei giorni prima: un pezzo medio ha preso fra 1 ora e 20 e 1 ora e 50, dall'inizio all'unione. Le stime:
+  - sei sezioni: 4–6 ore;
+  - dati in codice: 3–4 ore;
+  - lacune del nucleo e Lombardia: 2–4 giorni;
+  - AIR e governo clinico: 1–2 giorni;
+  - strumenti con l'intelligenza artificiale: 1–2 giorni.
+
+  A tutto questo si aggiunge il tempo delle fermate. Sono stime, non impegni.
