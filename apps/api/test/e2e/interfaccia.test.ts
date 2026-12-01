@@ -2966,6 +2966,51 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await promemoria.getByText('Promemoria cartaceo').first().waitFor();
   });
 
+  it('genitori, tutori e familiari (D316): la madre di un minorenne lo rappresenta, nella fascia e nei consensi', async () => {
+    // Un paziente del titolare reso minorenne: quindici anni oggi (persona inventata).
+    const minor = s.patients.titolare[3]!;
+    const today = studioDate(s.clock.now());
+    await withActor(t.db, s.users.titolare.id, (tx) =>
+      tx
+        .update(patient)
+        .set({ birthDate: `${Number(today.slice(0, 4)) - 15}${today.slice(4)}` })
+        .where(eq(patient.id, minor)),
+    );
+    await page.goto(`${base}/pazienti/${minor}/amministrazione#familiari`);
+    const section = page.getByRole('region', { name: 'Genitori, tutori e familiari' });
+    await section.getByText('Nessun familiare registrato.').waitFor();
+    await section.getByRole('button', { name: 'Aggiungi un familiare' }).click();
+    await section.getByLabel('Ruolo').selectOption({ label: 'Madre' });
+    await section.getByLabel('Cognome').fill('Esempio');
+    await section.getByLabel('Nome', { exact: true }).fill('Maria');
+    await section.getByLabel('Telefono').fill('000 0000101');
+    await check(page, 'familiare nuovo', true);
+    await section.getByRole('button', { name: 'Salva il familiare' }).click();
+    await section.getByText('Familiare aggiunto.').waitFor();
+    const mother = section.locator('.familiare', { hasText: 'Maria Esempio (madre)' });
+    await mother.getByText('Rappresenta il paziente').waitFor();
+    await mother.getByText(/L\. 219\/2017, art\. 3, c\. 2/).waitFor();
+    // La fascia, che si ricarica con il salvataggio: chi rappresenta il paziente, con il telefono.
+    await page.getByText('Rappresentante: Maria Esempio (madre) · 000 0000101').waitFor();
+    await check(page, 'genitori, tutori e familiari', true);
+
+    // I consensi: chi rappresenta il paziente si mette in «Espresso da» con un clic.
+    await page.goto(`${base}/pazienti/${minor}/privacy`);
+    const proposals = page.getByRole('group', { name: 'Chi rappresenta il paziente' });
+    await proposals.getByRole('button', { name: 'Maria Esempio (madre)' }).click();
+    await expect(page.getByLabel('Espresso da, se non dal paziente').inputValue()).resolves.toBe(
+      'Maria Esempio (madre)',
+    );
+
+    // «Togli», con la conferma: la madre non è più fra i familiari né nella fascia.
+    await page.goto(`${base}/pazienti/${minor}/amministrazione#familiari`);
+    await section.getByRole('button', { name: 'Togli Maria Esempio' }).click();
+    await section.getByRole('button', { name: 'Conferma: togli Maria Esempio' }).click();
+    await section.getByText(/tolto dai familiari: resta nello storico/).waitFor();
+    await section.getByText('Nessun familiare registrato.').waitFor();
+    await expect(page.getByText(/^Rappresentante: Maria Esempio/).count()).resolves.toBe(0);
+  });
+
   it('nuovo paziente temporaneo: stato e scadenza della scelta in un passo solo (D199)', async () => {
     const [nuovo] = generatePatients({ seed: `temporaneo-e2e-${s.studioId}`, count: 1 });
     const scadenza = studioDayFrom(s.clock.now(), 120);

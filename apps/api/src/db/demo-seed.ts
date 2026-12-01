@@ -48,6 +48,7 @@ import {
   patient,
   patientChoice,
   patientNote,
+  patientRelative,
   prescription,
   prescriptionLine,
   problemDetail,
@@ -834,6 +835,46 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
         source: 'manual',
       });
     }
+    // Genitori, tutori e familiari (D316), senza estrazioni casuali in più. Nella dimostrazione
+    // solo maggiorenni (D149): la figlia come persona di riferimento del paziente delle schermate;
+    // un amministratore di sostegno con la rappresentanza in ambito sanitario al paziente con
+    // l'esenzione che scade, che Oggi porta alla cartella; la madre del più giovane, che non lo
+    // rappresenta perché è maggiorenne. Persone inventate, con i recapiti del D12 (prefisso 000,
+    // example.org).
+    const youngest = people
+      .map((x, i) => ({ patientId: pids[i]!, birthDate: x.birthDate }))
+      .sort((a, b) => a.birthDate.localeCompare(b.birthDate))
+      .at(-1);
+    const demoRelatives = [
+      first && {
+        patientId: first.patientId,
+        role: 'relative' as const,
+        relationship: 'figlia',
+        firstName: 'Anna',
+        lastName: 'Esempio',
+        phone: '000 0000031',
+        email: 'anna.esempio@example.org',
+      },
+      second && {
+        patientId: second.patientId,
+        role: 'support_administrator' as const,
+        healthRepresentation: true,
+        firstName: 'Laura',
+        lastName: 'Esempio',
+        phone: '000 0000032',
+        courtOrder: 'Decreto di nomina dimostrativo',
+        validFrom: '2025-03-10',
+      },
+      youngest && {
+        patientId: youngest.patientId,
+        role: 'mother' as const,
+        firstName: 'Maria',
+        lastName: 'Esempio',
+        phone: '000 0000033',
+      },
+    ];
+    for (const r of demoRelatives)
+      if (r) await tx.insert(patientRelative).values({ ...r, createdBy: doctorId });
   });
 
   // Ripetizioni preparate dalla segreteria, in attesa della firma del medico.

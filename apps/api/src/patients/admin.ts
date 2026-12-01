@@ -42,6 +42,7 @@ import { studioDate } from '../prescriptions/rules-check';
 import { ReferenceData } from '../reference/lookup';
 import { loadArchiveContext, visibleArchives, type ArchiveContext } from './access';
 import { archiveClosedToNewPatients } from './archive-owner';
+import { relativesOf } from './relatives';
 
 /**
  * Pannello amministrativo del paziente (tappa 15): nuovo paziente, anagrafica completa, dati SSN,
@@ -701,6 +702,8 @@ export async function adminView(
       creatoIl: p.createdAt.toISOString(),
       aggiornatoIl: p.updatedAt.toISOString(),
     },
+    // Genitori, tutori e familiari di riferimento, con chi rappresenta il paziente oggi (D316).
+    familiari: await relativesOf(db, p.id, p.birthDate, today),
     esenzioni: exemptions.map((e) => ({
       id: e.id,
       codice: e.code,

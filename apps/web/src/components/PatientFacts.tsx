@@ -18,7 +18,9 @@ export const FACT_PROBLEMS = 6;
  * I dati del paziente sempre in vista: età, sesso, nascita, codice fiscale (mascherato), stato; poi
  * allergie, esenzioni e problemi attivi. Le esenzioni sono quelle in corso, con la descrizione del
  * catalogo e la scadenza (D244); se il servizio non le distingue, tutte, come prima. I problemi
- * sono quelli in corso, con lo stato se non è «attivo» (D313, F1.3 della Lombardia).
+ * sono quelli in corso, con lo stato se non è «attivo» (D313, F1.3 della Lombardia). In fondo chi
+ * rappresenta il paziente oggi, con il telefono (D316): anche per chi non legge il riepilogo
+ * clinico, perché è un dato dell'anagrafica.
  */
 export function PatientFacts({
   patient,
@@ -37,6 +39,7 @@ export function PatientFacts({
     [];
   const problems = summary?.problemiAttivi ?? [];
   const otherProblems = problems.length - FACT_PROBLEMS;
+  const representatives = patient.rappresentanti ?? [];
   return (
     <div className="testata-paziente">
       <p className="testata-dati">
@@ -70,9 +73,9 @@ export function PatientFacts({
           </span>
         )}
       </p>
-      {summary && (
+      {(summary || representatives.length > 0) && (
         <ul className="testata-avvisi" aria-label="In evidenza">
-          {summary.allergie.map((a) => (
+          {summary?.allergie.map((a) => (
             <li key={a.sostanza} className="pillola pillola-pericolo">
               Allergia: {a.sostanza}
             </li>
@@ -98,6 +101,12 @@ export function PatientFacts({
               </Link>
             </li>
           )}
+          {representatives.map((r) => (
+            <li key={r.id} className="pillola pillola-rappresentante" title={r.perche}>
+              Rappresentante: {r.etichetta}
+              {r.telefono && <span className="pillola-testo"> · {r.telefono}</span>}
+            </li>
+          ))}
         </ul>
       )}
     </div>

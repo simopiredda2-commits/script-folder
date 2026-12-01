@@ -597,6 +597,31 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       .waitFor();
   });
 
+  it('dati amministrativi: genitori, tutori e familiari, con chi rappresenta il paziente (D316)', async () => {
+    // Da Oggi, all'esenzione che scade: quel paziente ha un amministratore di sostegno con la
+    // rappresentanza in ambito sanitario, nella fascia con il telefono.
+    await go('/');
+    await f
+      .getByRole('heading', { name: 'Esenzioni in scadenza' })
+      .locator('xpath=following-sibling::ul[1]')
+      .locator('li', { hasText: /DEMO/ })
+      .getByRole('link')
+      .first()
+      .click();
+    await f
+      .getByText('Rappresentante: Laura Esempio (amministratore di sostegno) · 000 0000032')
+      .waitFor();
+    const id = /\/pazienti\/([^/]+)/.exec(await f.evaluate(() => location.pathname))![1]!;
+    await go(`/pazienti/${id}/amministrazione#familiari`);
+    const section = f.getByRole('region', { name: 'Genitori, tutori e familiari' });
+    const ads = section.locator('.familiare', {
+      hasText: 'Laura Esempio (amministratore di sostegno)',
+    });
+    await ads.getByText('Rappresenta il paziente').waitFor();
+    await ads.getByText(/L\. 219\/2017, art\. 3, c\. 4/).waitFor();
+    await ads.getByText('Provvedimento: Decreto di nomina dimostrativo').waitFor();
+  });
+
   it('cartella: la nota del paziente, l’evidenza nel diario, la cronologia per problema (D315)', async () => {
     // Dal promemoria della telefonata, in Oggi, alle voci del paziente.
     await go('/');

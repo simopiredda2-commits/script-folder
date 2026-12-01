@@ -87,6 +87,7 @@ Stato del lavoro, tappa per tappa. Una sessione nuova riparte da qui e da `CLAUD
 - **1/12/2026, sera: la caduta sulla #62** (giro 698, D304). Sul commit completo di D315 è caduta «Lint, tipi e prove (TypeScript)» per una prova che la pull request non tocca: nel Fascicolo regionale del Piemonte, il PIN cifrato con un certificato che non è quello della Regione. La prova generava chiavi RSA nuove finché una non aveva il modulo più piccolo di quello della Regione simulata: quante chiavi era a caso, e quanto costa ognuna anche. Di solito mezzo secondo; 2,8 secondi nel giro 696, 12,9 nel 698, oltre i 5 concessi a una prova. Correzione: i due certificati si fanno una volta, in cima al file, e si ordinano per modulo; per le prove il simulatore accetta il certificato con cui decifra, e tutte le prove del file usano lo stesso (una chiave in meno per ogni simulatore). La prova controlla che l'ordine sia quello giusto. In locale: il file verde tre volte, la prova fra 0,3 e 0,4 secondi; le prove del pacchetto delle regioni verdi (104 in 18 file); due sabotaggi.
 - **1/12/2026, sera: la caduta con Firefox dopo l'unione della #62** (giro 703, sul branch ripartito da `main`, D304). È caduta la prova nel browser della cronologia filtrabile, nuova con D315: scelto il problema, aspettava una voce del problema e poi contava subito la visita che il filtro toglie. Finché non arriva la risposta filtrata, la cronologia tiene in vista l'elenco di prima, che ha anche il problema: con Firefox la risposta è arrivata dopo il conteggio e la visita era ancora lì. In locale non si vedeva, perché la risposta di «Tutto», chiesta un attimo prima, arrivava dopo la scelta del problema e veniva scartata. Riprodotta in modo certo, con Chromium e con Firefox, con un ritardo sulla risposta filtrata e la cronologia intera già in vista. Correzione nella prova: prima la cronologia intera con la visita, poi il problema, poi l'attesa che la visita sparisca, con un tempo massimo. Con il ritardo la prova corretta è verde; se il servizio ignora il problema è rossa. In locale l'interfaccia nel browser con Chromium 65 su 65.
 - **1/12/2026, sera: unione della #62 e della #63**: pull request #62 unita (commit `011cbb2`) con le 14 prove su GitHub verdi sul commit della correzione della caduta 698 (700 e 701); ripassate le esecuzioni dall'unione della #61: rossa solo la 698, lavorata. Su `main` le prove sono partite da sole (702, verde). Dimostrazione alla versione 47: cambiano il codice e le quattro parti del database, gli altri file restano uguali. Pagina del collaudo alla versione 13: G3 e G9 con la nota del paziente, la cronologia filtrata e l'evidenza; gli esiti già segnati restano. Sul branch ripartito da `main` è caduta con Firefox la prova della cronologia filtrabile (703): corretta con la pull request #63, unita (commit `ec7103c`) con le 14 prove su GitHub verdi (704 e 705). Su `main` le prove sono partite da sole (706) e il branch riparte da `main` (707). La dimostrazione resta alla versione 47: la #63 cambia solo una prova. Adesso il gruppo seguente delle lacune del nucleo, l'anagrafica, in due pull request: prima i recapiti di genitori e tutori, come dato a sé, con l'anamnesi patologica prossima; poi la stampa dell'informativa dello studio e del modulo del consenso.
+- **1/12/2026, sera: genitori, tutori e familiari; anamnesi patologica prossima** (D316), la sesta delle lacune del nucleo, prima parte del gruppo dell'anagrafica. I familiari del paziente come dato a sé, con i recapiti, e chi rappresenta il paziente per il consenso con le regole della legge 219/2017, art. 3, lette su Normattiva insieme al codice civile, art. 2: nei dati amministrativi, nella fascia, in «Espresso da». L'anamnesi patologica prossima. Migrazione 0071, rilascio 0.9.0, senza cambiare i moduli del Gateway. Nella dimostrazione solo maggiorenni (D149): il caso del minorenne lo provano le prove. Rileggendo: la decisione diceva che la patologica prossima non va nel Profilo perché la guida e lo schematron non hanno la sezione; controllato lo schematron (nessuna sezione per la malattia in corso), non la guida: ora la decisione dice così. Sezione «Genitori, tutori e familiari; anamnesi patologica prossima».
 
 **Che cosa resta aperto (20/11/2026).** Tutto quello che si poteva fare da qui è fatto o è una domanda della fermata. Resta, per chi lo sblocca:
 
@@ -156,8 +157,8 @@ _C. Decisioni o materiali di Simone_
 8. **Lacune del nucleo trovate con il confronto con la Lombardia** (`docs/lombardia.md`, paragrafi 6 e 9): approvate tutte alla fermata dell'1/12/2026 (D306). Si fanno dopo le sezioni del Profilo, con ICD-10-IM per prima. Servono in ogni regione, non solo in Lombardia.
    - Dalla domanda 7 del confronto:
      - pulsazione e respirazione fra i parametri. **Fatto l'1/12/2026** (D312), con l'unità per parametro e i limiti dello studio, risposte della Lombardia (sezione «Parametri»);
-     - anamnesi patologica prossima;
-     - recapiti dei genitori per i minori, come dato a sé;
+     - anamnesi patologica prossima. **Fatto l'1/12/2026** (D316), dopo la patologica remota;
+     - recapiti dei genitori per i minori, come dato a sé. **Fatto l'1/12/2026** (D316): genitori, tutori, amministratori di sostegno e familiari, con chi rappresenta il paziente per il consenso (sezione «Genitori, tutori e familiari; anamnesi patologica prossima»);
      - certificati di infortunio INAIL;
      - importazione del PSS in CDA2;
      - ICD-10-IM, che sostituisce ICD-9-CM dal 1/1/2027 (DM 23/10/2025). **Fatto l'1/12/2026** (D311): elenco e transcodifica come banche dati, il problema in ICD-10-IM con il codice ICD-9-CM per le uscite; i dati veri aspettano la risposta sulla licenza (sezione «ICD-10-IM»).
@@ -2203,6 +2204,43 @@ Richiesta di Simone: il confronto fra i documenti della qualificazione della car
 - i controlli del Gateway oltre XSD, schematron e dizionari;
 - il paziente di prova con il comune di nascita vero dei codici fiscali della lista (qui il comune inventato delle prove);
 - la versione del programma: «0.0.0» finché non si decide la numerazione dei rilasci.
+
+## Genitori, tutori e familiari; anamnesi patologica prossima (1/12/2026, D316)
+
+La sesta delle lacune del nucleo (C8), dal confronto con la Lombardia: F1.5 (per minori e tutelati, i familiari con i recapiti) e F1.6 (anamnesi patologica prossima). Il gruppo dell'anagrafica è in due pull request: dopo questa, la stampa dell'informativa dello studio e del modulo del consenso (F2.1).
+
+**Fatto**:
+
+- **genitori, tutori e familiari** nei dati amministrativi, nella sezione «Genitori, tutori e familiari» accanto al nucleo familiare: madre, padre, genitore, tutore, amministratore di sostegno, curatore, familiare o persona di riferimento, con la relazione in parole, i recapiti, il codice fiscale, il provvedimento di nomina, il periodo e le note (migrazione 0071, `patient_relative`). Si aggiungono, si cambiano e si tolgono con la conferma; tolti restano nello storico e nell'esportazione;
+- **chi rappresenta il paziente** per il consenso, con il perché e la fonte, dalla legge 219/2017, art. 3, e dal codice civile, art. 2 (letti su Normattiva): i genitori finché il paziente è minorenne, il tutore, l'amministratore di sostegno con l'assistenza o la rappresentanza in ambito sanitario; il curatore no; sempre nel periodo scritto;
+- **nella fascia** chi rappresenta il paziente oggi, con il telefono, anche per chi non legge il riepilogo clinico;
+- **nei consensi**, sotto «Espresso da», chi rappresenta il paziente, con un clic;
+- **anamnesi patologica prossima**, dopo la patologica remota;
+- **registro degli accessi**: nuovo, modifica e «Togli» di un familiare;
+- **esportazione** con i familiari, anche quelli tolti; la reimportazione dice che restano fuori;
+- **dimostrazione**: un amministratore di sostegno al paziente con l'esenzione che scade, la figlia del paziente delle schermate, la madre del paziente più giovane, maggiorenne;
+- **rilascio 0.9.0**: i moduli del Gateway non cambiano.
+
+**Come si prova**:
+
+- `packages/domain/test/familiari.test.ts`: i genitori fino al giorno prima dei diciotto anni, tutore, curatore, amministratore di sostegno con e senza la rappresentanza in ambito sanitario, il periodo con gli estremi, il familiare tolto; i controlli e lo schema; il nome con il ruolo;
+- `apps/api/test/familiari.test.ts`: i genitori di un minorenne nella fascia, di un maggiorenne no; tutore, curatore e amministratore di sostegno; il periodo; l'ordine per ruolo; codice fiscale, periodo e rappresentanza sanitaria sbagliati (400); la stessa persona due volte (409); la modifica della segreteria con lo storico; «Togli» con l'esportazione, la seconda volta (409) e la cancellazione dal database rifiutata; un familiare di un altro paziente (404); amministratore e collega senza autorizzazione (403, nel registro); le azioni nel registro; «Espresso da» nella privacy; l'anamnesi patologica prossima;
+- `apps/web/test/familiari.test.tsx`: l'elenco con chi rappresenta e chi è un recapito; senza permesso niente pulsanti; il modulo per l'amministratore di sostegno e per i genitori, la modifica, «Togli» con la conferma, il rifiuto del servizio; la fascia con il rappresentante anche senza riepilogo clinico;
+- nell'interfaccia (`pnpm dev`): Dati amministrativi › Genitori, tutori e familiari; la fascia; Privacy › Consensi;
+- la prova nel browser (`apps/api/test/e2e/interfaccia.test.ts`): la madre di un minorenne aggiunta, nella fascia e in «Espresso da», poi tolta; axe e bersagli;
+- la prova della dimostrazione: da Oggi all'esenzione che scade, l'amministratore di sostegno nella fascia e nei dati amministrativi.
+
+**Scelte** (D316):
+
+- i familiari sono un dato a sé, accanto alle deleghe, che restano per chi ritira ricette e promemoria;
+- chi rappresenta il paziente lo dice il programma dalle regole della legge, con il perché, senza decidere nulla di clinico; per l'amministratore di sostegno decide lo studio, leggendo il decreto;
+- nella fascia, con i dati del paziente: ogni pagina che la mostra li ha già.
+
+**Non fatto**: il tutore nel Profilo Sanitario Sintetico; il familiare collegato alla sua cartella; i familiari nell'importazione da altri programmi e nella reimportazione; la stampa del modulo del consenso (la pull request che segue).
+
+**Non provato**:
+
+- con i dati veri dello studio, quanti pazienti hanno un tutore o un amministratore di sostegno, e se lo studio ha il decreto da leggere.
 
 ## Cronologia, nota ed evidenza (1/12/2026, D315)
 

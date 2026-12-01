@@ -59,7 +59,7 @@ Ogni riga passa dagli **stessi controlli dell'inserimento a mano**. Il paziente 
 - **Ricette fatte con altri programmi:** finiscono in uno storico a sola lettura. Non si firmano, non si inviano e non si annullano verso il SAR.
 - **Scelta del medico** (D174): è sempre del titolare che importa, perché il programma conosce solo i medici dello studio. Una scelta che vale in un periodo già coperto da un'altra scelta in cartella si scarta, con il motivo e senza date; la cessazione vuole il motivo, come nel pannello.
 - **Nucleo familiare** (D174): le righe con lo stesso valore nella colonna del nucleo vanno nello stesso nucleo, anche in importazioni diverse (maiuscole e minuscole non contano). L'etichetta è quella del file, se c'è, altrimenti il valore stesso; si cambia poi dal pannello. Un paziente che è già in un altro nucleo resta nel suo e la riga si scarta.
-- **Non ancora destinazioni** (scritte nel rapporto se servono): piani terapeutici, consensi, deleghe, referti con allegati, presidi, prestazioni aggiuntive. Le prestazioni aggiuntive fatte con altri programmi entrano nel blocco della rendicontazione dell'AIR (D287), insieme alla categoria di rischio delle vaccinazioni antinfluenzali.
+- **Non ancora destinazioni** (scritte nel rapporto se servono): piani terapeutici, consensi, deleghe, genitori, tutori e familiari (D316), referti con allegati, presidi, prestazioni aggiuntive. Le prestazioni aggiuntive fatte con altri programmi entrano nel blocco della rendicontazione dell'AIR (D287), insieme alla categoria di rischio delle vaccinazioni antinfluenzali.
 
 ## Doppioni, provenienza, annullamento
 

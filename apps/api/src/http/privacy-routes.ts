@@ -26,6 +26,7 @@ import {
   revokeConsent,
   revokeDelegation,
 } from '../patients/privacy';
+import { representativesOf } from '../patients/relatives';
 import { studioDate } from '../prescriptions/rules-check';
 
 const params = z.object({ id: z.uuid() });
@@ -43,9 +44,17 @@ export function registerPrivacyRoutes(app: FastifyInstance, db: Database, now: (
   app.get('/api/pazienti/:id/privacy', scoped, async (req) => {
     const actor = req.actor!;
     const { id } = params.parse(req.params);
-    const { context } = await guardPatient(db, actor, id, 'registry.read', 'lettura_privacy');
+    const { patient, context } = await guardPatient(
+      db,
+      actor,
+      id,
+      'registry.read',
+      'lettura_privacy',
+    );
     return {
       ...(await privacyOf(db, id, studioDate(now()))),
+      // Chi rappresenta il paziente oggi: le proposte per «Espresso da» (D316).
+      rappresentanti: await representativesOf(db, id, patient.birthDate, studioDate(now())),
       puoScrivere: can(actor, 'registry.write', { ...context, now: now() }).allowed,
     };
   });

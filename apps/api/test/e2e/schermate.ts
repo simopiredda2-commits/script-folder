@@ -220,6 +220,20 @@ try {
   // La voce sta sotto il modulo, nel riquadro della cartella che scorre.
   await marked.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await shot(page, '88-diario-con-evidenza');
+  // Genitori, tutori e familiari (D316): il paziente dimostrativo con l'amministratore di sostegno,
+  // che lo rappresenta; nella fascia, con il telefono.
+  const represented = await db.execute<{ patient_id: string }>(
+    sql`select patient_id from patient_relative where role = 'support_administrator' limit 1`,
+  );
+  await page.goto(
+    `${base}/pazienti/${represented.rows[0]!.patient_id}/amministrazione#familiari`,
+  );
+  await page
+    .getByRole('region', { name: 'Genitori, tutori e familiari' })
+    .getByText('Rappresenta il paziente')
+    .first()
+    .waitFor();
+  await shot(page, '89-genitori-tutori-familiari');
   await page.goto(`${base}/pazienti/${patientId}/terapie/${therapyId}`);
   await page.locator('table').getByText(/NRE/).first().waitFor();
   await shot(page, '06-scheda-terapia-e-storico');

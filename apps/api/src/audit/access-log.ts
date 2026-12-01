@@ -77,6 +77,10 @@ export type AccessAction =
   | 'revoca_consenso'
   | 'nuova_delega'
   | 'revoca_delega'
+  /** Genitori, tutori e familiari di riferimento (D316). */
+  | 'nuovo_familiare'
+  | 'modifica_familiare'
+  | 'rimozione_familiare'
   | 'lettura_piani'
   | 'nuovo_piano'
   | 'modifica_piano'

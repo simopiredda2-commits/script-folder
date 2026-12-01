@@ -41,6 +41,8 @@ export const PATIENT_TABLES = [
   'registry_doctor_change',
   // La nota del paziente, con tutte le versioni (D315).
   'patient_note',
+  // Genitori, tutori e familiari di riferimento, anche quelli tolti (D316).
+  'patient_relative',
 ] as const;
 
 export const ENTRY_TABLES = [

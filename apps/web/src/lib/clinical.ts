@@ -165,6 +165,8 @@ export interface Privacy {
   consensi: Consent[];
   deleghe: Delegation[];
   puoScrivere: boolean;
+  /** Chi rappresenta il paziente oggi: le proposte per «Espresso da» (D316). */
+  rappresentanti?: { id: string; etichetta: string }[];
 }
 
 export interface Plan {
