@@ -820,11 +820,18 @@ export function createPssService(deps: PssDeps) {
   };
 }
 
-/** L'esito del Gateway per l'interfaccia: il problema così com'è, o la rete. */
+/** Dopo la rete assente o il tempo scaduto: non c'è una coda automatica, il medico ripete. */
+export const VALIDATION_RETRY_HINT =
+  'Il Profilo resta salvato: ripeti la validazione più tardi, finché il Gateway risponde.';
+
+/**
+ * L'esito del Gateway per l'interfaccia: il problema così com'è; senza risposta, la rete o il tempo
+ * con l'invito esplicito a ripetere la validazione (checklist dell'accreditamento, caso 46, D305).
+ */
 function gatewayError(res: Exclude<FseResult, { outcome: 'ok' }>): HttpError {
   if (res.outcome === 'problem')
     return new HttpError(502, `Gateway: ${res.problem.title} ${res.problem.detail}`.trim(), {
       problema: res.problem,
     });
-  return new HttpError(503, res.message);
+  return new HttpError(503, `${res.message}. ${VALIDATION_RETRY_HINT}`);
 }

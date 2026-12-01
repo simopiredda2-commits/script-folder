@@ -18,6 +18,7 @@ import { createPrivateKey } from 'node:crypto';
 import { DOMParser, XMLSerializer, type Document, type Element } from '@xmldom/xmldom';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import * as xpathLib from 'xpath';
+import { documentCaseNumber } from './accreditation-cases';
 import { buildPssCda, type PssCdaInput } from './cda';
 import {
   FseGatewayClient,
@@ -244,11 +245,6 @@ export interface AccreditationRunOptions {
   now?: () => Date;
 }
 
-const documentCaseOf = (name: string) => {
-  const m = /_CT(\d+)(?:_KO)?$/.exec(name);
-  return m ? Number(m[1]) : null;
-};
-
 function kindOf(c: AccreditationCaseSpec): CaseKind {
   if (/_TOKEN_JWT_/.test(c.name)) return 'token-ko';
   if (/_TIMEOUT$/.test(c.name)) return 'timeout';
@@ -361,7 +357,7 @@ export async function runPssAccreditation(options: AccreditationRunOptions): Pro
   };
   for (const c of options.cases) {
     const kind = kindOf(c);
-    const documentCase = documentCaseOf(c.name);
+    const documentCase = documentCaseNumber(c.name);
     const { sim, credentials } = gatewayFor(kind === 'timeout');
     const tokenChange =
       kind === 'token-ko' ? TOKEN_CHANGES.find((t) => t.test.test(c.name)) : undefined;

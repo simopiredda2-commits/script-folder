@@ -322,7 +322,16 @@ describe('Profilo Sanitario Sintetico nel Fascicolo (tappa 11)', () => {
     mode = 'unreachable';
     const res = await req('POST', `${base()}/${draft.id}/valida`, { confermo: true });
     expect(res.statusCode).toBe(503);
-    expect(res.json<{ errore: string }>().errore).toBe('Gateway non raggiungibile');
+    expect(res.json<{ errore: string }>().errore).toBe(
+      'Gateway non raggiungibile. Il Profilo resta salvato: ripeti la validazione più tardi, finché il Gateway risponde.',
+    );
+    // Tempo scaduto (caso 46 della checklist dell'accreditamento, D305): come la rete che manca.
+    mode = 'timeout';
+    const late = await req('POST', `${base()}/${draft.id}/valida`, { confermo: true });
+    expect([late.statusCode, late.json<{ errore: string }>().errore]).toEqual([
+      503,
+      'Gateway: nessuna risposta in tempo. Il Profilo resta salvato: ripeti la validazione più tardi, finché il Gateway risponde.',
+    ]);
     mode = 'ok';
     const after = await ok<{ inLavorazione: Pss }>('GET', base());
     expect(after.inLavorazione.stato).toBe('draft');
@@ -330,7 +339,7 @@ describe('Profilo Sanitario Sintetico nel Fascicolo (tappa 11)', () => {
       .select()
       .from(fseTransmission)
       .where(eq(fseTransmission.documentId, draft.id));
-    expect(calls.map((c) => c.outcome)).toEqual(['unreachable']);
+    expect(calls.map((c) => c.outcome).sort()).toEqual(['timeout', 'unreachable']);
     expect((await ok<Pss>('POST', `${base()}/${draft.id}/valida`, { confermo: true })).stato).toBe(
       'validated',
     );

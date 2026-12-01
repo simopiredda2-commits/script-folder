@@ -54,12 +54,13 @@ export const CHECKLIST_ANSWERS: Readonly<Record<number, ChecklistAnswer>> = {
     errorHandling: {
       blocking: true,
       visibleToUser: true,
-      message: 'Gateway: nessuna risposta in tempo',
+      message:
+        'Gateway: nessuna risposta in tempo. Il Profilo resta salvato: ripeti la validazione più tardi, finché il Gateway risponde.',
       backoffice: false,
       retryQueue: false,
       manualResend: true,
       handling:
-        'La validazione parte quando il medico la chiede dalla pagina del Profilo. Se il Gateway non risponde in tempo, il programma lo dice con il messaggio, registra la chiamata tra gli invii del Profilo e lascia il Profilo salvato com’era. Il medico ripete la validazione quando vuole, finché il servizio risponde: il messaggio dice che il Gateway non ha risposto, e il pulsante resta disponibile. Senza la validazione il Profilo non si firma e non si pubblica.',
+        'La validazione parte quando il medico la chiede dalla pagina del Profilo. Se il Gateway non risponde in tempo, il programma registra la chiamata tra gli invii del Profilo, lascia il Profilo salvato com’era e lo dice al medico con il messaggio, che lo invita a ripetere la validazione più tardi, finché il Gateway risponde. Non ci sono una coda automatica né un operatore di backoffice: il medico ripete la validazione con lo stesso pulsante «Valida con il Gateway». Senza la validazione il Profilo non si firma e non si pubblica.',
     },
   },
   175: {

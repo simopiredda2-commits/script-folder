@@ -122,11 +122,17 @@ function readMinistryCases(dir: string): AccreditationCases {
   const requiredByCase: Record<string, RequiredSection[]> = {};
   for (const c of cases.filter((x) => x.expected === 'OK')) {
     const n = documentCaseNumber(c.name);
+    const sheet = `PSS - Caso di Test ${n}`;
     let rows: string[][];
     try {
-      rows = readXlsx(okFile.content, { sheet: `PSS - Caso di Test ${n}` }).rows;
-    } catch {
-      continue; // il caso non ha un foglio di sezioni (per esempio il caso rapido, CT25)
+      rows = readXlsx(okFile.content, { sheet }).rows;
+    } catch (err) {
+      if (!/non trovato/.test((err as Error).message)) throw err;
+      // Il caso non ha un foglio di sezioni (nella 9.1.1 il caso rapido, CT25): lo si dice.
+      console.warn(
+        `Caso ${c.id} (${c.name}): nessun foglio «${sheet}», nessuna sezione richiesta.`,
+      );
+      continue;
     }
     requiredByCase[String(c.id)] = requiredSections(rows);
   }

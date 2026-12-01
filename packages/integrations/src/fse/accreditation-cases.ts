@@ -2,9 +2,9 @@
  * I casi del Profilo Sanitario Sintetico della checklist dell'accreditamento al Gateway FSE 2.0
  * (fase 1, D305), con le sezioni che i casi OK richiedono e i codici fiscali fittizi ammessi.
  *
- * `accreditamento/casi-pss.json` lo scrive `apps/api/src/fse/accreditation/cases-cli.ts` dai file del repository pubblico del Ministero
- * `ministero-salute/it-fse-accreditamento-v2` (commit e impronte nel file): la checklist, il foglio
- * dei casi OK del Profilo e l'elenco dei codici fiscali. Così le prove girano senza quel
+ * `accreditamento/casi-pss.json` lo scrive `apps/api/src/fse/accreditation/cases-cli.ts` dai file
+ * del repository pubblico del Ministero `ministero-salute/it-fse-accreditamento-v2` (commit e
+ * impronte nel file): la checklist, il foglio dei casi OK del Profilo e l'elenco dei codici fiscali. Così le prove girano senza quel
  * repository, e quando il Ministero cambia la checklist si rigenera e si vede che cosa cambia.
  */
 
