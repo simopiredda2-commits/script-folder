@@ -2999,7 +2999,7 @@ In più, rileggendo il pezzo di AURA: lo script delle schermate (`apps/api/test/
   - il 180, contatti dei familiari, che il programma non scrive;
   - il 182, stato funzionale senza dati, che nessun controllo locale vede.
 - **Importazione**: le voci nuove sono nell'esportazione, ma non si importano ancora da un altro studio. L'importazione dice quante sono.
-- **Rilascio 0.2.0**: funzioni nuove; l'impronta dei moduli del Gateway cambia (`docs/rilasci.md`).
+- **Rilascio 0.2.0**: funzioni nuove; l'impronta dei moduli del Gateway cambia (`docs/rilasci.md`). Una prova nuova vuole che l'impronta scritta nell'ultima riga del registro sia quella dei moduli di oggi: prima il registro poteva restare con l'impronta del rilascio di prima e dichiarare equivalente un rilascio che non lo è.
 - **Non provato**:
   - il Gateway vero, anche con il codice «altro» delle reti e il dizionario della CND;
   - le voci vere della Dr.ssa Rocca;

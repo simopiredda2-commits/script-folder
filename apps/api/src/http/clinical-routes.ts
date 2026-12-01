@@ -144,11 +144,12 @@ export function registerClinicalRoutes(
   /** Le reti di patologia della regione dello studio: il catalogo o «da completare» (D309). */
   app.get('/api/voci-cliniche/reti-di-patologia', async (req) => {
     const catalog = await networkCatalog(req.actor!.studioId);
+    // La nota del pacchetto è per chi lo cura (fonti, domande aperte): al medico un testo suo.
     return {
       stato: catalog?.stato ?? 'da completare',
-      nota:
-        catalog?.nota ??
-        'La regione dello studio non ha un catalogo delle reti di patologia: scrivi il nome della rete.',
+      nota: catalog?.reti.length
+        ? 'Scegli la rete dal catalogo della regione.'
+        : 'La regione dello studio non ha ancora un catalogo delle reti di patologia con i codici: scrivi il nome della rete.',
       reti: catalog?.reti ?? [],
     };
   });

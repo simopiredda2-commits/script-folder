@@ -548,6 +548,14 @@ try {
   await page.getByText('Bozza preparata dalla cartella.').waitFor();
   await page.evaluate(() => window.scrollTo(0, 0));
   await shot(page, '30-profilo-sanitario-bozza', true);
+  // Le sezioni del caso 476 (D309) nella bozza, con le voci dei dati dimostrativi.
+  await page.setViewportSize({ width: 1280, height: 1700 });
+  await page
+    .getByRole('group', { name: 'Protesi, impianti e ausili' })
+    .evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await shot(page, '81-profilo-sezioni-del-caso-476');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.getByLabel('Ho controllato il contenuto del Profilo, voce per voce').check();
   await page.getByRole('button', { name: 'Valida con il Gateway' }).click();
   await page.getByText('Validato dal Gateway. Ora puoi firmarlo e pubblicarlo.').waitFor();
@@ -689,6 +697,24 @@ try {
   await page.getByRole('button', { name: 'Vaccinazioni' }).click();
   await page.locator('.voce').filter({ hasText: 'Vaccino antinfluenzale dimostrativo' }).waitFor();
   await shot(page, '47-vaccinazioni', true);
+  // Le voci delle sezioni del Profilo del caso 476 (D309): la protesi dei dati dimostrativi, poi la
+  // ricerca nella classificazione dei dispositivi medici (CND) del Ministero.
+  await page.getByRole('button', { name: 'Protesi e impianti' }).click();
+  await page.locator('.voce').filter({ hasText: 'Pacemaker bicamerale dimostrativo' }).waitFor();
+  await page
+    .getByRole('button', { name: 'Cerca il dispositivo nella classificazione CND' })
+    .click();
+  await page
+    .getByLabel('Classificazione CND: parole del dispositivo o codice')
+    .fill('protesi anca');
+  await page.locator('.risultato').first().waitFor();
+  // La cartella scorre dentro il suo riquadro: una finestra più alta per schede, modulo e risultati.
+  await page.setViewportSize({ width: 1280, height: 1700 });
+  await page
+    .getByRole('heading', { level: 1, name: 'Voci cliniche' })
+    .evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await shot(page, '80-protesi-e-impianti');
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${base}/pazienti/${patientId}/farmaci`);
   await page
     .getByRole('heading', { level: 2, name: /Farmaci prescritti con un altro programma/ })
