@@ -70,6 +70,14 @@ describe('importazione della nostra esportazione in un altro studio', () => {
       await tx
         .insert(diaryDetail)
         .values({ entryId: annulled!.id, contactType: 'office', text: 'Nota annullata inventata' });
+      // Un problema in ICD-10-IM con il codice ICD-9-CM scelto per le uscite (D311).
+      await tx.insert(problemDetail).values({
+        entryId: await entry('problem'),
+        icdCode: 'I10',
+        icdSystem: 'ICD-10-IM',
+        icd9OutputCode: '401.9',
+        description: 'Problema di prova in ICD-10-IM',
+      });
       await tx.insert(measurementDetail).values({
         entryId: await entry('measurement'),
         measure: 'Peso',
@@ -202,7 +210,16 @@ describe('importazione della nostra esportazione in un altro studio', () => {
       .from(clinicalEntry)
       .where(eq(clinicalEntry.patientId, rich.id));
     expect(entries.map((e) => e.kind).sort()).toEqual(
-      ['allergy', 'diary', 'diary', 'lab_result', 'measurement', 'problem', 'vaccination'].sort(),
+      [
+        'allergy',
+        'diary',
+        'diary',
+        'lab_result',
+        'measurement',
+        'problem',
+        'problem',
+        'vaccination',
+      ].sort(),
     );
     for (const e of entries) expect(e.authorUserId).toBe(target.users.titolare.id);
     const ids = entries.map((e) => e.id);
@@ -215,9 +232,21 @@ describe('importazione della nostra esportazione in un altro studio', () => {
       (e) => e.id === diary.find((d) => d.text.startsWith('Nota'))!.entryId,
     );
     expect(reserved!.reserved).toBe(true);
-    expect(
-      (await t.db.select().from(problemDetail).where(inArray(problemDetail.entryId, ids)))[0],
-    ).toMatchObject({ icdCode: '000.0', description: 'Problema di prova' });
+    const problems = await t.db
+      .select()
+      .from(problemDetail)
+      .where(inArray(problemDetail.entryId, ids));
+    expect(problems.find((x) => x.icdCode === '000.0')).toMatchObject({
+      description: 'Problema di prova',
+      icdSystem: 'ICD-9-CM',
+      icd9OutputCode: null,
+    });
+    // ICD-10-IM torna com'era, con il codice ICD-9-CM scelto (D311).
+    expect(problems.find((x) => x.icdCode === 'I10')).toMatchObject({
+      description: 'Problema di prova in ICD-10-IM',
+      icdSystem: 'ICD-10-IM',
+      icd9OutputCode: '401.9',
+    });
     expect(
       (await t.db.select().from(allergyDetail).where(inArray(allergyDetail.entryId, ids)))[0],
     ).toMatchObject({ substance: 'Sostanza di prova', drugRelated: true });

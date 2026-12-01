@@ -90,6 +90,40 @@ describe('dati della cartella per il Profilo Sanitario Sintetico', () => {
     expect(await detail(later)).toMatchObject({ cronico: true });
   });
 
+  it('problemi in ICD-10-IM (D311): nel Profilo il codice ICD-9-CM scelto; senza, non entrano', async () => {
+    const chosen = await create({
+      tipo: 'problema',
+      descrizione: 'Ipertensione in ICD-10-IM',
+      classificazione: 'ICD-10-IM',
+      codice: 'I10',
+      codiceIcd9: '401.9',
+      cronico: true,
+    });
+    const missing = await create({
+      tipo: 'problema',
+      descrizione: 'Diabete in ICD-10-IM',
+      classificazione: 'ICD-10-IM',
+      codice: 'E11.9',
+      cronico: true,
+    });
+    const res = await req('POST', `/api/pazienti/${s.richPatient}/profilo-sanitario/bozza`);
+    expect(res.statusCode, res.body).toBe(201);
+    const problems = res.json<{ contenuto: PssContent }>().contenuto.sezioni.problemi;
+    // Lo schematron 4.0 vuole ICD-9-CM: il Profilo prende il codice che il medico ha scelto.
+    const a = problems.find((i) => i.id === chosen)!;
+    expect(a).toMatchObject({ incluso: true, manca: [] });
+    expect(a.dati.code).toEqual({
+      code: '401.9',
+      system: 'ICD9CM',
+      display: 'Ipertensione in ICD-10-IM',
+    });
+    const b = problems.find((i) => i.id === missing)!;
+    expect(b).toMatchObject({
+      incluso: false,
+      manca: ['Manca il codice ICD-9-CM del problema: con ICD-10-IM si sceglie nel problema'],
+    });
+  });
+
   it('allergie: natura, agente, codice dell’agente, criticità; attiva o no', async () => {
     const drug = await create({
       tipo: 'allergia',

@@ -116,6 +116,8 @@ describe('voci cliniche dalla cartella (tappa 9)', () => {
       descrizione: 'Ipertensione di prova',
       codice: '401.9',
       sistema: 'ICD-9-CM',
+      // Solo con ICD-10-IM (D311).
+      codiceIcd9: null,
       stato: 'attivo',
       dal: day(-30),
       risoltoIl: null,
@@ -251,6 +253,43 @@ describe('voci cliniche dalla cartella (tappa 9)', () => {
     const id = await create({ tipo: 'problema', data, descrizione: 'Prova V', codice: 'v17.3' });
     const v = (await list('?tipo=problema')).voci.find((x) => x.id === id)!;
     expect(v.dettaglio.codice).toBe('V17.3');
+  });
+
+  it('problema in ICD-10-IM (D311): il codice nella sua forma, quello ICD-9-CM per le uscite', async () => {
+    const bad = async (body: object, pattern: RegExp) => {
+      const res = await req('POST', voci(), doctor, { tipo: 'problema', data: day(0), ...body });
+      expect(res.statusCode, JSON.stringify(body)).toBe(400);
+      expect(JSON.stringify(res.json())).toMatch(pattern);
+    };
+    const icd10 = { descrizione: 'x', classificazione: 'ICD-10-IM' };
+    await bad({ ...icd10, codice: '401.9' }, /formato ICD-10-IM/);
+    await bad({ ...icd10, codice: 'I10', codiceIcd9: 'I10' }, /non è nel formato ICD-9-CM/);
+    await bad({ ...icd10, codiceIcd9: '401.9' }, /serve anche il codice ICD-10-IM/);
+    await bad(
+      { descrizione: 'x', codice: '401.9', codiceIcd9: '401.9' },
+      /vale solo con ICD-10-IM/,
+    );
+    await bad(
+      { descrizione: 'x', categoria: 'organo_mancante', codice: 'Z90.4', ...{ codiceIcd9: '1' } },
+      /vale solo con ICD-10-IM/,
+    );
+    await bad({ descrizione: 'x', classificazione: 'ICD-11' }, /classificazione/);
+    // In minuscolo si salva in maiuscolo; il dettaglio dice la classificazione e il codice scelto.
+    const id = await create({
+      tipo: 'problema',
+      data: day(0),
+      descrizione: 'Ipertensione arteriosa',
+      classificazione: 'ICD-10-IM',
+      codice: 'i10',
+      codiceIcd9: '401.9',
+      cronico: true,
+    });
+    const v = (await list('?tipo=problema')).voci.find((x) => x.id === id)!;
+    expect(v.dettaglio).toMatchObject({ codice: 'I10', sistema: 'ICD-10-IM', codiceIcd9: '401.9' });
+    // Senza la classificazione resta ICD-9-CM, come prima, senza codice per le uscite.
+    const old = await create({ tipo: 'problema', data: day(0), descrizione: 'y', codice: '272.0' });
+    const o = (await list('?tipo=problema')).voci.find((x) => x.id === old)!;
+    expect(o.dettaglio).toMatchObject({ codice: '272.0', sistema: 'ICD-9-CM', codiceIcd9: null });
   });
 
   it('parametri della stessa visita scritti insieme e andamento nel tempo', async () => {

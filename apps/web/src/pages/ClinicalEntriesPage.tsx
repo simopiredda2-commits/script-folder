@@ -1,10 +1,21 @@
 import { Fragment, useState, type FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
-import { ErrorMessage, Loading, PageHeader, ResultNotice } from '../components/common';
+import {
+  ErrorMessage,
+  Loading,
+  PageHeader,
+  ResultNotice,
+  type DatasetVersion,
+} from '../components/common';
 import { CodeSearch, LoincUcumSearch, type CodeItem } from '../components/CodeSearch';
-import { DiagnosisCodeInfo, DiagnosisSearch } from '../components/DiagnosisSearch';
+import {
+  DiagnosisCodeInfo,
+  DiagnosisSearch,
+  Icd10imCodeInfo,
+  type Classification,
+} from '../components/DiagnosisSearch';
 import { Icon } from '../components/Icon';
-import { api, ApiError } from '../lib/api';
+import { api, ApiError, query } from '../lib/api';
 import {
   nameOf,
   useCatalog,
@@ -123,7 +134,12 @@ export function entrySummary(e: Entry, catalog: Catalog | null): string {
           ? `${nameOf(catalog?.categorieProblema, text(d.categoria))}:`
           : '',
         text(d.descrizione),
-        d.codice ? `(${text(d.codice)})` : '',
+        // In ICD-10-IM con il codice ICD-9-CM scelto per le uscite (D311).
+        d.codice && d.sistema === 'ICD-10-IM'
+          ? `(ICD-10-IM ${text(d.codice)}${d.codiceIcd9 ? `, ICD-9-CM ${text(d.codiceIcd9)}` : ''})`
+          : d.codice
+            ? `(${text(d.codice)})`
+            : '',
         d.dal ? `dal ${date(text(d.dal))}` : '',
         d.stato === 'risolto' ? `risolto il ${date(text(d.risoltoIl))}` : '',
       ]
@@ -403,6 +419,19 @@ function NewEntryForm({
     const v = f[k];
     return typeof v === 'string' ? v : '';
   };
+  // ICD-10-IM (D311): l'elenco in uso alla data della voce; per difetto dal giorno del decreto.
+  const entryDate = str('data') || today;
+  const datasets = useApi<{ versioni: DatasetVersion[] }>(
+    tipo === 'problema' ? `/api/banche-dati${query({ data: entryDate })}` : null,
+  );
+  const icd10imInUse = datasets.data?.versioni.some((v) => v.kind === 'diagnosi_icd10im') ?? false;
+  const chosen = str('classificazione');
+  const classification: Classification =
+    chosen === 'ICD-9-CM' || chosen === 'ICD-10-IM'
+      ? chosen
+      : icd10imInUse && entryDate >= catalog.icd10imDal
+        ? 'ICD-10-IM'
+        : 'ICD-9-CM';
   const value = (k: string) => str(k).trim() || undefined;
   /** I numeri della storia ostetrica scritti, per codice LOINC; nessuno se sono tutti vuoti (D310). */
   const pregnancyCounts = () => {
@@ -429,19 +458,24 @@ function NewEntryForm({
       promemoria: value('promemoria'),
     };
     switch (tipo) {
-      case 'problema':
+      case 'problema': {
+        // L'organo mancante ha il codice del dizionario ufficiale; il resto la classificazione
+        // scelta, con il codice ICD-9-CM per le uscite se è ICD-10-IM (D311).
+        const organ = str('categoria') === 'organo_mancante';
         return {
           ...common,
           descrizione: str('descrizione'),
           categoria: str('categoria') || undefined,
-          // L'organo mancante ha il codice del dizionario ufficiale; il resto l'ICD-9-CM.
-          codice: str('categoria') === 'organo_mancante' ? value('organo') : value('codice'),
+          codice: organ ? value('organo') : value('codice'),
+          classificazione: organ ? undefined : classification,
+          codiceIcd9: !organ && classification === 'ICD-10-IM' ? value('codiceIcd9') : undefined,
           stato: str('stato'),
           dal: value('dal'),
           risoltoIl: str('stato') === 'risolto' ? value('risoltoIl') : undefined,
           quesitoAperto: f.quesitoAperto === true || undefined,
           cronico: f.cronico === true || undefined,
         };
+      }
       case 'diario':
         return { ...common, contatto: str('contatto'), testo: str('testo') };
       case 'anamnesi': {
@@ -688,17 +722,39 @@ function NewEntryForm({
                   },
                 )}
             </div>
+            {/* ICD-10-IM (D311): la scelta c'è quando l'elenco è in uso alla data della voce. */}
+            {str('categoria') !== 'organo_mancante' &&
+              (icd10imInUse || classification === 'ICD-10-IM') && (
+                <fieldset className="scelta-in-riga">
+                  <legend>Classificazione del codice</legend>
+                  {(['ICD-9-CM', 'ICD-10-IM'] as const).map((c) => (
+                    <div className="casella" key={c}>
+                      <input
+                        id={fid(`classificazione-${c}`)}
+                        type="radio"
+                        name="classificazione"
+                        checked={classification === c}
+                        // Un codice dell'altra classificazione non vale più: si riscrive.
+                        onChange={() =>
+                          setF((x) => ({ ...x, classificazione: c, codice: '', codiceIcd9: '' }))
+                        }
+                      />
+                      <label htmlFor={fid(`classificazione-${c}`)}>{c}</label>
+                    </div>
+                  ))}
+                </fieldset>
+              )}
             <div className="campi-in-riga">
               {input('descrizione', 'Descrizione', { required: true, maxLength: 300 })}
               {str('categoria') !== 'organo_mancante' &&
-                input('codice', 'Codice ICD-9-CM', {
+                input('codice', `Codice ${classification}`, {
                   className: 'codice',
                   maxLength: 10,
                   stretto: true,
                   'aria-describedby': fid('codice-aiuto'),
                 })}
             </div>
-            {str('categoria') !== 'organo_mancante' && (
+            {str('categoria') !== 'organo_mancante' && classification === 'ICD-9-CM' && (
               <>
                 <p className="aiuto" id={fid('codice-aiuto')}>
                   Facoltativo; nel formato ICD-9-CM, per esempio 401.9 o V17.3.
@@ -710,6 +766,43 @@ function NewEntryForm({
                     // La descrizione, se è ancora vuota, è il titolo della classificazione.
                     if (!str('descrizione')) set('descrizione', d.description);
                   }}
+                />
+              </>
+            )}
+            {str('categoria') !== 'organo_mancante' && classification === 'ICD-10-IM' && (
+              <>
+                <p className="aiuto" id={fid('codice-aiuto')}>
+                  Facoltativo; nel formato ICD-10-IM, per esempio I10 o E11.9.
+                </p>
+                <DiagnosisSearch
+                  classification="ICD-10-IM"
+                  date={entryDate}
+                  onPick={(d) => {
+                    set('codice', d.code);
+                    if (!str('descrizione')) set('descrizione', d.description);
+                  }}
+                />
+                <Icd10imCodeInfo
+                  code={str('codice')}
+                  date={entryDate}
+                  onPickIcd9={(e) => set('codiceIcd9', e.code)}
+                />
+                <div className="campi-in-riga">
+                  {input('codiceIcd9', 'Codice ICD-9-CM per il Profilo e i certificati', {
+                    className: 'codice',
+                    maxLength: 10,
+                    stretto: true,
+                    'aria-describedby': fid('codice-icd9-aiuto'),
+                  })}
+                </div>
+                <p className="aiuto" id={fid('codice-icd9-aiuto')}>
+                  Profilo Sanitario Sintetico, SIAP e certificati vogliono ancora ICD-9-CM: lo
+                  scegli tu, anche fra quelli della tabella di transcodifica.
+                </p>
+                <DiagnosisCodeInfo code={str('codiceIcd9')} />
+                <DiagnosisSearch
+                  label="Cerca il codice ICD-9-CM per descrizione"
+                  onPick={(d) => set('codiceIcd9', d.code)}
                 />
               </>
             )}

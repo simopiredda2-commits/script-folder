@@ -7,6 +7,7 @@ import {
 } from './clinical';
 import { PATIENT_STATUSES, REMINDER_CHANNELS } from './patient-registry';
 import {
+  DIAGNOSIS_CLASSIFICATIONS,
   ALLERGY_AGENT_LABELS,
   ALLERGY_AGENTS,
   MOTOR_CAPACITIES,
@@ -472,7 +473,7 @@ export const IMPORT_DESTINATIONS: readonly ImportDestination[] = [
     order: 5,
     naturalKey: ['data', 'descrizione', 'codice'],
     notes:
-      'Il codice si controlla nel formato ICD-9-CM (es. 401.9, 250.00, V17.3): codici senza punto o di altre classificazioni non passano.',
+      'Il codice si controlla nel formato ICD-9-CM (es. 401.9, 250.00, V17.3): codici senza punto o di altre classificazioni non passano. Con la classificazione ICD-10-IM il codice è in quel formato (es. I10, E11.9), con il codice ICD-9-CM per il Profilo e i certificati.',
     fields: [
       patientKey,
       entryDate,
@@ -489,6 +490,22 @@ export const IMPORT_DESTINATIONS: readonly ImportDestination[] = [
         label: 'Codice ICD-9-CM',
         kind: 'code',
         synonyms: ['codice', 'icd', 'icd9', 'icd9cm', 'codicediagnosi', 'codiceicd'],
+      },
+      // ICD-10-IM (D311): la classificazione del codice e il codice ICD-9-CM per le uscite.
+      {
+        key: 'classificazione',
+        label: 'Classificazione del codice',
+        kind: 'choice',
+        choices: DIAGNOSIS_CLASSIFICATIONS.map((key) => ({ key, label: key })),
+        synonyms: ['classificazione', 'sistemacodifica', 'sistemadicodifica'],
+        hint: 'Facoltativo: senza, il codice è in ICD-9-CM.',
+      },
+      {
+        key: 'codiceIcd9',
+        label: 'Codice ICD-9-CM per il Profilo e i certificati',
+        kind: 'code',
+        synonyms: ['codiceicd9uscite', 'codiceicd9perilprofilo'],
+        hint: 'Solo con la classificazione ICD-10-IM.',
       },
       {
         key: 'stato',

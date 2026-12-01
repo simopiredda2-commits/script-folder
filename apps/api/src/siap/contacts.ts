@@ -639,6 +639,15 @@ const contactOf = (
   decisoIl: c.decidedAt.toISOString(),
 });
 
+/**
+ * Il codice ICD-9-CM del problema che il tracciato vuole: il suo codice se è in ICD-9-CM, quello
+ * scelto dal medico se è in ICD-10-IM (D311). Come `problemIcd9Code` del dominio, in SQL.
+ */
+const problemIcd9 = sql<string | null>`case
+  when ${problemDetail.icdSystem} = 'ICD-9-CM' then ${problemDetail.icdCode}
+  when ${problemDetail.icdSystem} = 'ICD-10-IM' then ${problemDetail.icd9OutputCode}
+end`;
+
 /** I problemi attivi dei pazienti con un codice ICD-9-CM: fra questi il medico sceglie (D291). */
 export async function activeProblems(db: Database, patientIds: readonly string[]) {
   if (patientIds.length === 0) return {};
@@ -646,7 +655,7 @@ export async function activeProblems(db: Database, patientIds: readonly string[]
     .select({
       voce: clinicalEntry.id,
       patientId: clinicalEntry.patientId,
-      codice: problemDetail.icdCode,
+      codice: problemIcd9,
       descrizione: problemDetail.description,
       cronico: problemDetail.chronic,
       quesito: problemDetail.openQuestion,
@@ -661,7 +670,10 @@ export async function activeProblems(db: Database, patientIds: readonly string[]
   return out;
 }
 
-/** Un problema che il contatto può avere: attivo, diagnosi, con il codice ICD-9-CM. */
+/**
+ * Un problema che il contatto può avere: attivo, diagnosi, con il codice ICD-9-CM (anche quello
+ * scelto per le uscite di un problema in ICD-10-IM, D311).
+ */
 const problemFilter = (extra: SQL) =>
   and(
     extra,
@@ -669,8 +681,7 @@ const problemFilter = (extra: SQL) =>
     eq(clinicalEntry.status, 'active'),
     eq(problemDetail.state, 'active'),
     eq(problemDetail.category, 'diagnosis'),
-    eq(problemDetail.icdSystem, 'ICD-9-CM'),
-    sql`${problemDetail.icdCode} is not null`,
+    sql`${problemIcd9} is not null`,
   );
 
 const serviceSchema = z
@@ -732,7 +743,7 @@ async function problemOf(tx: Tx, patientId: string, entryId: string | null) {
     };
   const [p] = await tx
     .select({
-      code: problemDetail.icdCode,
+      code: problemIcd9,
       chronic: problemDetail.chronic,
       openQuestion: problemDetail.openQuestion,
       openedOn: sql<string>`coalesce(${problemDetail.onsetOn}, ${clinicalEntry.occurredOn})::text`,

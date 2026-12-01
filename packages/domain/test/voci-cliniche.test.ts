@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  defaultDiagnosisClassification,
+  ICD10IM_DIAGNOSIS_PATTERN,
+  ICD10IM_FROM,
+  problemIcd9Code,
+} from '../src/pss';
+import {
   ANAMNESIS_KIND,
   CONTACT_KIND,
   ENTRY_KIND,
@@ -140,5 +146,32 @@ describe('voci cliniche: tipi e controlli formali', () => {
     expect(checkPregnancyCounts({ '8665-2': 1 })).toEqual([
       'Gravidanze e parto: il codice 8665-2 non è fra i numeri previsti',
     ]);
+  });
+});
+
+describe('problemi in ICD-10-IM (D311)', () => {
+  it('per difetto ICD-10-IM dal 1/1/2027, e solo con l’elenco in uso alla data della voce', () => {
+    expect(ICD10IM_FROM).toBe('2027-01-01');
+    expect(defaultDiagnosisClassification('2026-12-31', true)).toBe('ICD-9-CM');
+    expect(defaultDiagnosisClassification('2027-01-01', true)).toBe('ICD-10-IM');
+    expect(defaultDiagnosisClassification('2027-01-01', false)).toBe('ICD-9-CM');
+  });
+
+  it('il codice per le uscite: quello del problema in ICD-9-CM, quello scelto in ICD-10-IM', () => {
+    const p = (icdSystem: string, icdCode: string | null, icd9OutputCode: string | null) =>
+      problemIcd9Code({ icdSystem, icdCode, icd9OutputCode });
+    expect(p('ICD-9-CM', '401.9', null)).toBe('401.9');
+    expect(p('ICD-10-IM', 'I10', '401.9')).toBe('401.9');
+    expect(p('ICD-10-IM', 'I10', null)).toBeNull();
+    expect(p('ICD-9-CM', null, null)).toBeNull();
+    // Gli organi mancanti hanno il loro dizionario: nessun codice ICD-9-CM.
+    expect(p('Organi mancanti (ICD-10)', 'Z90.4', null)).toBeNull();
+  });
+
+  it('la forma del codice ICD-10-IM', () => {
+    for (const ok of ['I10', 'E11.9', 'M01.30', 'S72.0001'])
+      expect(ICD10IM_DIAGNOSIS_PATTERN.test(ok), ok).toBe(true);
+    for (const no of ['401.9', 'I1', 'E11.', 'IX', 'I10-I15', 'e11.9', 'E11.12345'])
+      expect(ICD10IM_DIAGNOSIS_PATTERN.test(no), no).toBe(false);
   });
 });

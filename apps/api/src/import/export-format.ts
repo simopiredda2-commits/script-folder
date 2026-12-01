@@ -222,6 +222,10 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     ...common(e),
     descrizione: text(d.description),
     codice: text(d.icd_code),
+    // In ICD-10-IM con il codice ICD-9-CM scelto per le uscite (D311); il resto in ICD-9-CM.
+    ...(d.icd_system === 'ICD-10-IM'
+      ? { classificazione: 'ICD-10-IM', codiceIcd9: text(d.icd9_output_code) }
+      : {}),
     stato: d.state === 'resolved' ? 'risolto' : 'attivo',
     dal: day(d.onset_on),
     risoltoIl: day(d.resolved_on),

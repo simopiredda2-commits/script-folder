@@ -34,6 +34,8 @@ export interface Catalog {
   scelteDonazione: Named[];
   /** I numeri della storia ostetrica, con i codici LOINC (D310). */
   conteggiGravidanze: Named[];
+  /** Da quel giorno il problema si codifica per difetto in ICD-10-IM, se l'elenco è in uso (D311). */
+  icd10imDal: string;
 }
 
 /** Voce di un dizionario ufficiale: codice e descrizione. */

@@ -1,4 +1,5 @@
 import {
+  ICD10IM_FROM,
   ALLERGY_AGENT_LABELS,
   ALLERGY_AGENTS,
   ALLERGY_CRITICALITIES,
@@ -213,6 +214,8 @@ export function registerClinicalRoutes(
       codice: e.code,
       nome: e.description,
     })),
+    // ICD-10-IM (D311): da quel giorno il modulo del problema la propone per difetto, se in uso.
+    icd10imDal: ICD10IM_FROM,
     nature: ALLERGY_KINDS.map((k) => ({
       chiave: k,
       nome: k === 'allergia' ? 'Allergia' : 'Intolleranza',

@@ -34,6 +34,46 @@ export const PROBLEM_CATEGORY_LABELS: Record<ProblemCategory, string> = {
 /** Codice degli organi mancanti: dal dizionario ufficiale (ICD-10), es. «Z90.4», «Q13.1». */
 export const MISSING_ORGAN_CODE_PATTERN = /^[QZ]\d{2}(\.\d)?$/;
 
+/** Le classificazioni con cui il medico codifica un problema (D311). */
+export const DIAGNOSIS_CLASSIFICATIONS = ['ICD-9-CM', 'ICD-10-IM'] as const;
+export type DiagnosisClassification = (typeof DIAGNOSIS_CLASSIFICATIONS)[number];
+
+/**
+ * Codice ICD-10-IM da usare per codificare: una lettera, due cifre e al più quattro caratteri dopo
+ * il punto (I10, E11.9, M01.30), come l'elenco sistematico del Ministero (D311).
+ */
+export const ICD10IM_DIAGNOSIS_PATTERN = /^[A-Z]\d{2}(?:\.[0-9A-Z]{1,4})?$/;
+
+/**
+ * Dal 1/1/2027 ICD-10-IM sostituisce ICD-9-CM nei sistemi informativi sanitari (DM 23/10/2025,
+ * art. 1): da quel giorno il modulo del problema la propone per difetto, se l'elenco è in uso.
+ * Prima vale ICD-9-CM, e le versioni di ICD-10-IM del 2026 sono di prova (D311).
+ */
+export const ICD10IM_FROM = '2027-01-01';
+
+/** La classificazione proposta per una voce di quel giorno (D311); il medico può cambiarla. */
+export function defaultDiagnosisClassification(
+  date: string,
+  icd10imInUse: boolean,
+): DiagnosisClassification {
+  return icd10imInUse && date >= ICD10IM_FROM ? 'ICD-10-IM' : 'ICD-9-CM';
+}
+
+/**
+ * Il codice ICD-9-CM di un problema per Profilo Sanitario Sintetico, SIAP e certificati, che lo
+ * vogliono ancora (D311): il codice del problema se è in ICD-9-CM, quello scelto dal medico se è in
+ * ICD-10-IM; null per gli altri (organi mancanti) e se manca.
+ */
+export function problemIcd9Code(p: {
+  icdSystem: string;
+  icdCode: string | null;
+  icd9OutputCode: string | null;
+}): string | null {
+  if (p.icdSystem === 'ICD-9-CM') return p.icdCode || null;
+  if (p.icdSystem === 'ICD-10-IM') return p.icd9OutputCode || null;
+  return null;
+}
+
 /* Codici dei farmaci (stessi formati delle banche dati, packages/reference/src/kinds.ts) ------ */
 
 /** AIC della confezione: 9 cifre. */
