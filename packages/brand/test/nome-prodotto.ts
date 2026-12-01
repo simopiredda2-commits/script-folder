@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { PRODUCT_NAME } from '../brand';
@@ -10,6 +11,20 @@ export const guardedRoots = ['apps', 'packages', 'sync', 'fixtures', 'scripts'];
 
 /** Unica eccezione: il pacchetto del marchio. */
 export const allowedPrefix = ['packages', 'brand', ''].join(sep);
+
+/**
+ * Copie di file di terzi, identiche agli originali: non le scriviamo noi. La parola ci compare come
+ * codice del vocabolario HL7 (ActClass «FOLDER»), non come nome del prodotto (D305). Si saltano solo
+ * finché il contenuto ha l'impronta dell'originale: un file cambiato si controlla come gli altri.
+ */
+export const thirdPartyCopies: ReadonlyMap<string, string> = new Map([
+  [
+    join('packages', 'integrations', 'fse-ufficiale', 'xsd', 'coreschemas', 'voc.xsd'),
+    '6f4cd8a02b89f4dcd2e8b451e7bb74cab4c09d205e05a2252385f1d00e05985a',
+  ],
+]);
+
+const sha256 = (b: Buffer) => createHash('sha256').update(b).digest('hex');
 
 const skippedDirs = new Set([
   'node_modules',
@@ -43,6 +58,7 @@ export function findNameOccurrences(
   root: string = repoRoot,
   roots: string[] = guardedRoots,
   allowed: string | null = allowedPrefix,
+  copies: ReadonlyMap<string, string> = thirdPartyCopies,
 ): Occurrence[] {
   const found: Occurrence[] = [];
   const visit = (abs: string) => {
@@ -57,6 +73,7 @@ export function findNameOccurrences(
     if (namePattern.test(rel)) found.push({ file: rel, line: 0, text: '(nel percorso)' });
     const buf = readFileSync(abs);
     if (buf.includes(0)) return; // file binario
+    if (copies.get(rel) === sha256(buf)) return; // copia identica di un file di terzi
     buf
       .toString('utf8')
       .split('\n')

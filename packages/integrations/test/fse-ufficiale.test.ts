@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 /** Copie dei file ufficiali del Ministero (D131): identiche a quelle lette, senza aggiunte. */
 const dir = join(import.meta.dirname, '..', 'fse-ufficiale');
-const KEPT = ['schematron', 'dizionari', 'loinc'];
+const KEPT = ['schematron', 'dizionari', 'loinc', 'xsd'];
 
 function readSums(): Map<string, string> {
   const sums = new Map<string, string>();
@@ -40,6 +40,12 @@ describe('file ufficiali del Fascicolo', () => {
     expect(names.filter((n) => n.startsWith('dizionari/'))).toHaveLength(17);
     expect(names).toContain('loinc/estratto.csv');
     expect(names).toContain('loinc/LOINC_short_license.txt');
+  });
+
+  it('lo XSD del Gateway: CDA.xsd sopra e i dieci schemi che include in coreschemas (D305)', () => {
+    const names = [...sums.keys()];
+    expect(names).toContain('xsd/CDA.xsd');
+    expect(names.filter((n) => n.startsWith('xsd/coreschemas/'))).toHaveLength(10);
   });
 
   it.each([...sums.entries()])('%s è identico alla copia letta', (file, expected) => {
