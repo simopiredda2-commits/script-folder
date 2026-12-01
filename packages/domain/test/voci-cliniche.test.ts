@@ -133,6 +133,10 @@ describe('voci cliniche: tipi e controlli formali', () => {
     expect(compareWithLimit(300, -3, 0.3)).toBe(0);
     expect(compareWithLimit(1.75, 2, 175)).toBe(0);
     expect(compareWithLimit(1.76, 2, 175)).toBeGreaterThan(0);
+    // In virgola mobile 0,07 × 100 fa 7,000000000000001 e 4,35 × 100 fa 434,99999999999994: un
+    // valore sul limite risulterebbe fuori.
+    expect(compareWithLimit(0.07, 2, 7)).toBe(0);
+    expect(compareWithLimit(4.35, 2, 435)).toBe(0);
   });
 
   it('i limiti che lo studio scrive: positivi, due decimali, minimo sotto il massimo (D312)', () => {

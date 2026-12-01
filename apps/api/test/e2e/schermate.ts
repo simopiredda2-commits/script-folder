@@ -743,6 +743,19 @@ try {
     .getByRole('heading', { level: 1, name: 'Voci cliniche' })
     .evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await shot(page, '83-problema-in-icd10im');
+
+  // Parametri dello studio (D312): unità proposta e limiti contro l'errore di battitura.
+  await page.goto(`${base}/strumenti?sezione=elenchi&elenco=parametri`);
+  const limits = page.getByRole('heading', { level: 3, name: 'Parametri: unità e limiti' });
+  await limits.waitFor();
+  await page.getByLabel('Peso: minimo (kg)').fill('0,3');
+  await page.getByLabel('Peso: massimo (kg)').fill('400');
+  await page.getByLabel('Altezza: massimo (cm)').fill('250');
+  await page.getByRole('button', { name: 'Salva i parametri' }).click();
+  await page.getByText('Parametri salvati.').waitFor();
+  await limits.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await page.evaluate(() => window.scrollBy(0, -16));
+  await shot(page, '84-parametri-dello-studio');
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${base}/pazienti/${patientId}/farmaci`);
   await page
