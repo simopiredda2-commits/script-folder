@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import type { MeasureLimits } from '@mmg/domain';
 import { and, eq } from 'drizzle-orm';
 import { importOrigin, patient } from '../db/schema';
 import type { Tx } from '../db/tx';
@@ -213,12 +214,14 @@ export interface RunContext extends WriteContext {
   /** Solo pazienti inventati: fuori dalla produzione (D12, D170). */
   onlyFictitious: boolean;
   exemptionExists?: (code: string) => boolean | undefined;
+  /** I limiti dei parametri scritti dallo studio (D312). */
+  measureLimits?: Partial<Record<string, MeasureLimits>>;
 }
 
 /** Esegue l'importazione nella transazione data. La transazione la chiude chi chiama. */
 export async function runImport(ctx: RunContext, parts: ResolvedPart[]): Promise<EngineResult> {
   const tx: Tx = ctx.tx;
-  const handlers = entryHandlers(ctx.exemptionExists);
+  const handlers = entryHandlers(ctx.exemptionExists, ctx.measureLimits);
   const counts = emptyCounts();
   const report: ReportRow[] = [];
   let truncated = false;

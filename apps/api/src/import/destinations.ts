@@ -17,6 +17,7 @@ import {
   type DoctorChoicePeriodInput,
   type ExemptionInput,
   type ImportDestinationKey,
+  type MeasureLimits,
   type PatientAdminInput,
   type PatientIdentityInput,
 } from '@mmg/domain';
@@ -175,12 +176,14 @@ function validateEntry(
   raw: Record<string, unknown>,
   today: string,
   rename: Record<string, string> = {},
+  measureLimits?: Partial<Record<string, MeasureLimits>>,
 ): { ok: true; entry: NewEntry } | { ok: false; errors: string[] } {
   const parsed = newEntryBody.safeParse(raw);
   if (!parsed.success)
     return { ok: false, errors: zodMessages(parsed.error, fieldLabel(dest, rename)) };
-  // Il programma di prima non ha il fumo codificato: resta da segnare nella cartella (D284).
-  const issues = entryIssues(parsed.data, today, { smokingCode: 'optional' });
+  // Il programma di prima non ha il fumo codificato: resta da segnare nella cartella (D284). I
+  // limiti dei parametri scritti dallo studio valgono anche qui (D312).
+  const issues = entryIssues(parsed.data, today, { smokingCode: 'optional', measureLimits });
   if (issues.length) {
     // Il modulo del referto mette davanti il nome dell'esame; nel rapporto dell'importazione
     // nessun valore del file (D173): resta solo il motivo.
@@ -227,21 +230,33 @@ function entryHandler(dest: EntryDestination): EntryHandler<EntryBody> {
   };
 }
 
-/** Parametri: «parametro» con «valore», o una colonna per parametro (una voce per cella piena). */
-const measurementsHandler: EntryHandler<EntryBody> = {
+/**
+ * Parametri: «parametro» con «valore» (e l'unità, se il file la dà), o una colonna per parametro
+ * nell'unità principale (una voce per cella piena). I limiti dello studio valgono come nel modulo
+ * (D312).
+ */
+const measurementsHandler = (
+  measureLimits?: Partial<Record<string, MeasureLimits>>,
+): EntryHandler<EntryBody> => ({
   table: 'clinical_entry',
   prepare(v, today) {
     const common = pick(v, COMMON_KEYS);
-    const measures: { parametro: string; valore: unknown }[] = [];
+    const measures: { parametro: string; valore: unknown; unita?: string }[] = [];
     if (
       v.parametro !== null &&
       v.parametro !== undefined &&
       v.valore !== null &&
       v.valore !== undefined
     )
-      measures.push({ parametro: String(v.parametro), valore: v.valore });
+      measures.push({
+        parametro: String(v.parametro),
+        valore: v.valore,
+        ...(v.unita !== null && v.unita !== undefined ? { unita: String(v.unita) } : {}),
+      });
     else if ((v.parametro ?? null) !== null || (v.valore ?? null) !== null)
       return { ok: false, errors: ['«Parametro» e «Valore» vanno insieme: uno dei due è vuoto'] };
+    else if ((v.unita ?? null) !== null)
+      return { ok: false, errors: ['«Unità» va insieme a «Parametro» e «Valore»'] };
     for (const [k, value] of Object.entries(v))
       if (k.startsWith('valore_') && value !== null && value !== undefined)
         measures.push({ parametro: k.slice('valore_'.length), valore: value });
@@ -254,6 +269,8 @@ const measurementsHandler: EntryHandler<EntryBody> = {
         'parametri',
         { tipo: 'misura', ...common, ...m, valore: String(m.valore) },
         today,
+        {},
+        measureLimits,
       );
       if (!r.ok) errors.push(...r.errors);
       else
@@ -267,7 +284,7 @@ const measurementsHandler: EntryHandler<EntryBody> = {
     return { ok: true, items, warnings: [] };
   },
   write: (ctx, patientId, body) => insertEntry(ctx.tx, patientId, ctx.userId, body.entry),
-};
+});
 
 /* Esenzioni ------------------------------------------------------------------------------------ */
 
@@ -671,6 +688,8 @@ const historicalHandler: EntryHandler<NewHistorical> = {
 /** Gestori delle destinazioni diverse dai pazienti. */
 export function entryHandlers(
   exemptionExists?: (code: string) => boolean | undefined,
+  /** I limiti dei parametri scritti dallo studio (D312). */
+  measureLimits?: Partial<Record<string, MeasureLimits>>,
 ): Record<Exclude<ImportDestinationKey, 'pazienti'>, EntryHandler<unknown>> {
   return {
     esenzioni: exemptionsHandler(exemptionExists),
@@ -683,7 +702,7 @@ export function entryHandlers(
     stili_di_vita: entryHandler('stili_di_vita'),
     esame_obiettivo: entryHandler('esame_obiettivo'),
     capacita_motoria: entryHandler('capacita_motoria'),
-    parametri: measurementsHandler,
+    parametri: measurementsHandler(measureLimits),
     vaccinazioni: entryHandler('vaccinazioni'),
     esami_laboratorio: entryHandler('esami_laboratorio'),
     terapie: therapiesHandler,

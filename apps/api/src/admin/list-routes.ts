@@ -25,4 +25,9 @@ export function registerStudioListRoutes(app: FastifyInstance, deps: AdminDeps):
   app.post('/api/studio/elenchi/:id/archivia', async (req) =>
     service.archive(req.actor!, idParams.parse(req.params).id),
   );
+
+  // Parametri dello studio (D312): unità proposta e limiti contro l'errore di battitura. Li legge
+  // ogni utente dello studio; li scrive chi scrive gli elenchi.
+  app.get('/api/studio/parametri', async (req) => service.measures(req.actor!));
+  app.put('/api/studio/parametri', async (req) => service.updateMeasures(req.actor!, req.body));
 }

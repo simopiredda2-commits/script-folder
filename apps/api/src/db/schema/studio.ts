@@ -1,5 +1,15 @@
 import { sql } from 'drizzle-orm';
-import { check, integer, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  check,
+  integer,
+  numeric,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 /** Tipo di studio: medico singolo o medicina di gruppo (più titolari, archivi separati). */
 export const studioKind = pgEnum('studio_kind', ['single', 'group']);
@@ -96,4 +106,36 @@ export const studio = pgTable(
     structureType: structureType().notNull().default('gp_office'),
   },
   (t) => [check('studio_structure_code', sql`${t.structureCode} ~ '^[A-Z0-9]{6}$'`)],
+);
+
+/**
+ * Parametri dello studio (D312): l'unità proposta nel modulo e i limiti contro l'errore di
+ * battitura di ogni parametro, nell'unità principale. Una riga per parametro che lo studio ha
+ * cambiato; senza riga valgono l'unità principale e nessun limite. Non sono valori normali e non
+ * giudicano il valore (regola 3). Li scrivono i medici e l'amministratore, come gli elenchi dello
+ * studio (D181).
+ */
+export const studioMeasureSetting = pgTable(
+  'studio_measure_setting',
+  {
+    studioId: uuid()
+      .notNull()
+      .references(() => studio.id),
+    /** La chiave del parametro (`MEASURE_KEYS` di `@mmg/domain`). */
+    measure: text().notNull(),
+    /** L'unità proposta nel modulo, fra quelle ammesse dal parametro. */
+    unit: text().notNull(),
+    minValue: numeric({ precision: 7, scale: 2 }),
+    maxValue: numeric({ precision: 7, scale: 2 }),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.studioId, t.measure] }),
+    check('studio_measure_setting_min', sql`${t.minValue} is null or ${t.minValue} > 0`),
+    check('studio_measure_setting_max', sql`${t.maxValue} is null or ${t.maxValue} > 0`),
+    check(
+      'studio_measure_setting_order',
+      sql`${t.minValue} is null or ${t.maxValue} is null or ${t.minValue} < ${t.maxValue}`,
+    ),
+  ],
 );

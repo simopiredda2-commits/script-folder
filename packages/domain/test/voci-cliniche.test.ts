@@ -18,8 +18,12 @@ import {
   checkPeriod,
   checkProblemDates,
   entryTypeOf,
+  checkMeasureLimits,
+  compareWithLimit,
   keyOf,
   measureByKey,
+  measureLimitsText,
+  measureUnits,
   parseMeasureValue,
 } from '../src/clinical';
 
@@ -34,10 +38,12 @@ describe('voci cliniche: tipi e controlli formali', () => {
     expect(keyOf(ANAMNESIS_KIND, 'remote_pathological')).toBe('patologica_remota');
   });
 
-  it('i parametri dei requisiti, con la loro unità', () => {
+  it('i parametri dei requisiti, con la loro unità; polso e respiro dal D312', () => {
     expect(MEASURES.map((m) => m.label)).toEqual([
       'Pressione sistolica',
       'Pressione diastolica',
+      'Frequenza cardiaca',
+      'Frequenza respiratoria',
       'Peso',
       'Altezza',
       'BMI',
@@ -45,21 +51,111 @@ describe('voci cliniche: tipi e controlli formali', () => {
       'Saturazione',
     ]);
     expect(measureByKey('saturazione')).toMatchObject({ unit: '%', max: 100 });
+    expect(measureByKey('frequenza_cardiaca')).toMatchObject({ unit: 'battiti/min' });
+    expect(measureByKey('frequenza_respiratoria')).toMatchObject({ unit: 'atti/min' });
+    // Le unità ammesse, la principale per prima (D312).
+    expect(measureUnits(measureByKey('peso')!).map((u) => u.unit)).toEqual(['kg', 'g']);
+    expect(measureUnits(measureByKey('altezza')!).map((u) => u.unit)).toEqual(['cm', 'm']);
+    expect(measureUnits(measureByKey('glicemia')!).map((u) => u.unit)).toEqual(['mg/dL']);
   });
 
   it('il valore di un parametro: numero positivo, virgola o punto, due decimali', () => {
     const peso = measureByKey('peso')!;
-    expect(parseMeasureValue('72,5', peso)).toEqual({ value: '72.5' });
-    expect(parseMeasureValue(' 80 ', peso)).toEqual({ value: '80' });
-    expect(parseMeasureValue('72.50', peso)).toEqual({ value: '72.5' });
+    expect(parseMeasureValue('72,5', peso)).toEqual({ value: '72.5', unit: 'kg' });
+    expect(parseMeasureValue(' 80 ', peso)).toEqual({ value: '80', unit: 'kg' });
+    expect(parseMeasureValue('72.50', peso)).toEqual({ value: '72.5', unit: 'kg' });
     for (const bad of ['', 'abc', '72,555', '-3', '1e3', '72,5 kg', '12345'])
       expect(parseMeasureValue(bad, peso), bad).toHaveProperty('error');
     expect(parseMeasureValue('0', peso)).toEqual({
       error: 'Peso: il valore dev’essere maggiore di zero',
     });
     const sat = measureByKey('saturazione')!;
-    expect(parseMeasureValue('100', sat)).toEqual({ value: '100' });
+    expect(parseMeasureValue('100', sat)).toEqual({ value: '100', unit: '%' });
     expect(parseMeasureValue('100,1', sat)).toHaveProperty('error');
+  });
+
+  it('il valore in un’altra unità del parametro: grammi fino a 5 cifre, metri (D312)', () => {
+    const peso = measureByKey('peso')!;
+    expect(parseMeasureValue('3450', peso, { unit: 'g' })).toEqual({ value: '3450', unit: 'g' });
+    expect(parseMeasureValue('12345', peso, { unit: 'g' })).toEqual({
+      value: '12345',
+      unit: 'g',
+    });
+    expect(parseMeasureValue('123456', peso, { unit: 'g' })).toHaveProperty('error');
+    const altezza = measureByKey('altezza')!;
+    expect(parseMeasureValue('1,75', altezza, { unit: 'm' })).toEqual({
+      value: '1.75',
+      unit: 'm',
+    });
+    expect(parseMeasureValue('175', altezza, { unit: 'm' })).toHaveProperty('error');
+    expect(parseMeasureValue('80', peso, { unit: 'lb' })).toEqual({
+      error: 'Peso: l’unità lb non è fra quelle del parametro (kg, g)',
+    });
+    // Senza unità, la principale.
+    expect(parseMeasureValue('170', altezza, { unit: null })).toEqual({
+      value: '170',
+      unit: 'cm',
+    });
+  });
+
+  it('i limiti dello studio, nell’unità principale, valgono anche per le altre unità (D312)', () => {
+    const peso = measureByKey('peso')!;
+    const limits = { min: 0.3, max: 400 };
+    expect(parseMeasureValue('400', peso, { limits })).toEqual({ value: '400', unit: 'kg' });
+    expect(parseMeasureValue('400,01', peso, { limits })).toEqual({
+      error:
+        'Peso: il valore è fuori dai limiti dello studio (da 0,3 a 400 kg): controlla che non sia un errore di battitura',
+    });
+    // 300 g sono 0,3 kg: sul limite, dentro; 299 g fuori. Il confronto è esatto, senza decimali binari.
+    expect(parseMeasureValue('300', peso, { unit: 'g', limits })).toEqual({
+      value: '300',
+      unit: 'g',
+    });
+    expect(parseMeasureValue('299', peso, { unit: 'g', limits })).toHaveProperty('error');
+    const altezza = measureByKey('altezza')!;
+    expect(parseMeasureValue('2,5', altezza, { unit: 'm', limits: { max: 250 } })).toEqual({
+      value: '2.5',
+      unit: 'm',
+    });
+    expect(parseMeasureValue('2,51', altezza, { unit: 'm', limits: { max: 250 } })).toHaveProperty(
+      'error',
+    );
+    // Senza limiti scritti, nessun controllo in più.
+    expect(parseMeasureValue('999', peso, { limits: { min: null, max: null } })).toEqual({
+      value: '999',
+      unit: 'kg',
+    });
+  });
+
+  it('il confronto con un limite è esatto anche dove i decimali binari sbagliano', () => {
+    // 0,1 + 0,2 non fa 0,3 in virgola mobile; qui sì.
+    expect(compareWithLimit(0.3, 0, 0.3)).toBe(0);
+    expect(compareWithLimit(300, -3, 0.3)).toBe(0);
+    expect(compareWithLimit(1.75, 2, 175)).toBe(0);
+    expect(compareWithLimit(1.76, 2, 175)).toBeGreaterThan(0);
+  });
+
+  it('i limiti che lo studio scrive: positivi, due decimali, minimo sotto il massimo (D312)', () => {
+    const peso = measureByKey('peso')!;
+    expect(checkMeasureLimits(peso, { min: 0.3, max: 400 })).toEqual([]);
+    expect(checkMeasureLimits(peso, { min: null, max: null })).toEqual([]);
+    expect(checkMeasureLimits(peso, { min: 400, max: 400 })).toEqual([
+      'Peso: il minimo dev’essere minore del massimo',
+    ]);
+    expect(checkMeasureLimits(peso, { min: 0 })).toEqual([
+      'Peso: il minimo dev’essere un numero maggiore di zero, al più con due decimali',
+    ]);
+    expect(checkMeasureLimits(peso, { max: 1.234 })).toEqual([
+      'Peso: il massimo dev’essere un numero maggiore di zero, al più con due decimali',
+    ]);
+    const sat = measureByKey('saturazione')!;
+    expect(checkMeasureLimits(sat, { min: 50, max: 100 })).toEqual([]);
+    expect(checkMeasureLimits(sat, { max: 101 })).toEqual([
+      'Saturazione: il massimo non può superare 100 %',
+    ]);
+    expect(measureLimitsText(peso, { min: 0.3, max: 400 })).toBe('da 0,3 a 400 kg');
+    expect(measureLimitsText(peso, { max: 400 })).toBe('fino a 400 kg');
+    expect(measureLimitsText(peso, { min: 1 })).toBe('da 1 kg in su');
   });
 
   it('le date di un problema', () => {

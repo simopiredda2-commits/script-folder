@@ -58,6 +58,7 @@ import {
   patchEntry,
   type NewEntry,
 } from '../clinical/entries';
+import { measureLimitsOf } from '../clinical/measure-settings';
 import type { Database } from '../db/client';
 import { withActor } from '../db/tx';
 import { HttpError } from './errors';
@@ -272,7 +273,14 @@ export function registerClinicalRoutes(
     const { id } = params.parse(req.params);
     await guardPatient(db, actor, id, 'clinical.write', 'nuova_voce');
     const parsed = newEntryBody.parse(req.body);
-    assertNoIssues(entryIssues(parsed, studioDate(now())));
+    assertNoIssues(
+      entryIssues(parsed, studioDate(now()), {
+        smokingCode: 'required',
+        // I limiti dei parametri scritti dallo studio (D312).
+        measureLimits:
+          parsed.tipo === 'misura' ? await measureLimitsOf(db, actor.studioId) : undefined,
+      }),
+    );
     const body = await completeEntry(parsed, actor.studioId);
     const entryId = await withActor(db, actor.userId, (tx) =>
       insertEntry(tx, id, actor.userId, body),
@@ -294,8 +302,12 @@ export function registerClinicalRoutes(
       riservata: body.riservata,
       parametro: m.parametro,
       valore: m.valore,
+      unita: m.unita,
     }));
-    assertNoIssues(entries.flatMap((e) => entryIssues(e, today)));
+    const measureLimits = await measureLimitsOf(db, actor.studioId);
+    assertNoIssues(
+      entries.flatMap((e) => entryIssues(e, today, { smokingCode: 'required', measureLimits })),
+    );
     const ids = await withActor(db, actor.userId, async (tx) => {
       const out: string[] = [];
       for (const e of entries) out.push(await insertEntry(tx, id, actor.userId, e));

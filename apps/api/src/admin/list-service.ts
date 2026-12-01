@@ -19,6 +19,13 @@ import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { logAccess } from '../audit/access-log';
 import type { Actor } from '../auth/service';
+import { assertNoIssues } from '../clinical/entries';
+import {
+  measureSettings,
+  measureSettingsBody,
+  measureSettingsIssues,
+  saveMeasureSettings,
+} from '../clinical/measure-settings';
 import { appUser, refService, studioListItem } from '../db/schema';
 import { withActor, type Tx } from '../db/tx';
 import { HttpError } from '../http/errors';
@@ -462,6 +469,36 @@ export function createStudioListService({ db, now }: AdminDeps) {
         return r;
       });
       return itemView(saved, author);
+    },
+
+    /**
+     * I parametri dello studio (D312): per ogni parametro l'unità proposta nel modulo e i limiti
+     * contro l'errore di battitura. Li legge ogni utente dello studio, perché valgono nei moduli.
+     */
+    async measures(actor: Actor) {
+      return {
+        parametri: await measureSettings(db, actor.studioId),
+        puoModificare: (await decideLists(actor)).allowed,
+      };
+    },
+
+    /**
+     * Salva unità e limiti dei parametri (D312). Li scrivono i medici e l'amministratore, come gli
+     * elenchi; nel registro di amministrazione, per ogni parametro cambiato, prima e dopo.
+     */
+    async updateMeasures(actor: Actor, body: unknown) {
+      await requireLists(actor, 'parametri', {});
+      const b = parse(measureSettingsBody, body);
+      assertNoIssues(measureSettingsIssues(b));
+      await withActor(db, actor.userId, async (tx) => {
+        const changes = await saveMeasureSettings(tx, actor.studioId, b);
+        if (changes.length)
+          await logChange(tx, actor, { tipo: 'parametri', azione: 'modifica', parametri: changes });
+      });
+      return {
+        parametri: await measureSettings(db, actor.studioId),
+        puoModificare: true,
+      };
     },
   };
 }

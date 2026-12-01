@@ -787,7 +787,7 @@ export const IMPORT_DESTINATIONS: readonly ImportDestination[] = [
     order: 12,
     naturalKey: ['data', 'parametro', 'valore'],
     notes:
-      'Due modi: una colonna «parametro» e una «valore», oppure una colonna per ogni parametro (una voce per cella piena). Le unità sono quelle della cartella.',
+      'Due modi: una colonna «parametro» e una «valore», con l’unità se il file la dà, oppure una colonna per ogni parametro (una voce per cella piena), nell’unità principale. Le unità sono quelle della cartella; valgono i limiti dei parametri dello studio.',
     fields: [
       patientKey,
       entryDate,
@@ -803,6 +803,12 @@ export const IMPORT_DESTINATIONS: readonly ImportDestination[] = [
         label: 'Valore (insieme a «Parametro»)',
         kind: 'number',
         synonyms: ['valore', 'risultato', 'value'],
+      },
+      {
+        key: 'unita',
+        label: 'Unità (insieme a «Parametro»; vuota: la principale)',
+        kind: 'text',
+        synonyms: ['unita', 'unitadimisura', 'um', 'unit'],
       },
       ...MEASURES.map((m): ImportField => ({
         key: `valore_${m.key}`,

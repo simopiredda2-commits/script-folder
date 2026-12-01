@@ -10,6 +10,7 @@ import {
   PREGNANCY_COUNTS,
   PROBLEM_CATEGORY_KIND,
   problemIcd9Code,
+  PSS_UCUM,
   PSS_VITALS,
   relativeByCode,
   routeFor,
@@ -402,17 +403,19 @@ export async function composePss(
     const def = PSS_VITALS[d.measure as keyof typeof PSS_VITALS];
     if (!def || seenMeasures.has(d.measure)) continue;
     seenMeasures.add(d.measure);
+    // L'unità scritta in cartella, con il suo codice UCUM: anche grammi e metri (D312).
+    const ucum = PSS_UCUM[d.unit];
     parametri.push({
       id: e.id,
       etichetta: `${d.measure}: ${d.value} ${d.unit} (${itDate(e.occurredOn)})`,
-      incluso: true,
-      manca: [],
+      incluso: !!ucum,
+      manca: ucum ? [] : [`L’unità ${d.unit} non ha un codice UCUM per il Profilo`],
       dati: {
         id: e.id,
         loinc: def.loinc,
         label: d.measure,
         value: d.value,
-        unit: def.unit,
+        unit: ucum ?? def.unit,
         measuredOn: e.occurredOn,
       },
     });
