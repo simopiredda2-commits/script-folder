@@ -7,6 +7,7 @@ import {
   keyOf,
   lifestyleFor,
   MOTOR_CAPACITIES,
+  PREGNANCY_COUNTS,
   PROBLEM_CATEGORY_KIND,
   PSS_VITALS,
   relativeByCode,
@@ -17,6 +18,8 @@ import {
   FSE_DICTIONARIES,
   fseDictionaryEntry,
   itDate,
+  loincEntry,
+  ucumUnit,
   EXEMPTION_CATALOG,
   type CdaAddress,
   type CdaAllergy,
@@ -41,6 +44,7 @@ import { icd9Procedure } from '../clinical/entries';
 import type { Database } from '../db/client';
 import {
   allergyDetail,
+  anamnesisCount,
   anamnesisDetail,
   clinicalEntry,
   exemption,
@@ -527,7 +531,8 @@ export async function composePss(
     };
   });
 
-  // Vaccinazioni (D307): tutte proposte, con il nome scritto in cartella.
+  // Vaccinazioni (D307): tutte proposte. Il vaccino scelto dalla banca dati con l'AIC e l'ATC
+  // (D310); quelli di prima con il nome scritto in cartella.
   const vaccinazioni: PssItem<CdaVaccination>[] = of(vaccinations)
     .sort(order)
     .map(({ e, d }) => ({
@@ -537,7 +542,9 @@ export async function composePss(
       manca: [],
       dati: {
         id: e.id,
-        vaccine: { text: d.vaccine },
+        vaccine: d.aicCode
+          ? { code: d.aicCode, system: 'AIC' as const, display: d.vaccine, atc: d.atcCode }
+          : { text: d.vaccine },
         givenOn: e.occurredOn,
         lot: d.lot,
         doseNumber: d.doseNumber,
@@ -545,17 +552,36 @@ export async function composePss(
       },
     }));
 
-  // Gravidanze e parto (D307): le voci dell'anamnesi delle gravidanze, come testo.
-  const gravidanze: PssItem<CdaPregnancyNote>[] = of(anamnesis)
-    .sort(order)
-    .filter(({ d }) => d.section === 'pregnancies')
-    .map(({ e, d }) => ({
+  // Gravidanze e parto (D307): le voci dell'anamnesi delle gravidanze, il testo e i numeri della
+  // storia ostetrica con i codici LOINC (D310), nell'ordine del dominio.
+  const pregnancyEntries = of(anamnesis).filter(({ d }) => d.section === 'pregnancies');
+  const pregnancyCounts = pregnancyEntries.length
+    ? await db
+        .select()
+        .from(anamnesisCount)
+        .where(
+          inArray(
+            anamnesisCount.entryId,
+            pregnancyEntries.map(({ e }) => e.id),
+          ),
+        )
+    : [];
+  const gravidanze: PssItem<CdaPregnancyNote>[] = pregnancyEntries.sort(order).map(({ e, d }) => {
+    const counts = PREGNANCY_COUNTS.flatMap((c) => {
+      const row = pregnancyCounts.find((r) => r.entryId === e.id && r.code === c.code);
+      return row ? [{ code: c.code, display: c.label, value: row.value }] : [];
+    });
+    const label = [d.text, counts.map((c) => `${c.display} ${c.value}`).join(', ')]
+      .filter(Boolean)
+      .join(' · ');
+    return {
       id: e.id,
-      etichetta: d.text.length > 120 ? `${d.text.slice(0, 117)}…` : d.text,
+      etichetta: label.length > 120 ? `${label.slice(0, 117)}…` : label,
       incluso: true,
       manca: [],
-      dati: { id: e.id, text: d.text, recordedOn: e.occurredOn },
-    }));
+      dati: { id: e.id, text: d.text, recordedOn: e.occurredOn, counts },
+    };
+  });
 
   // Esami (D307): i risultati di laboratorio, a scelta del medico; nessuno proposto da sé.
   const esami: PssItem<CdaLabResult>[] = of(labResults)
@@ -574,6 +600,14 @@ export async function composePss(
         referenceHigh: d.referenceHigh,
         referenceText: d.referenceText,
         performedOn: e.occurredOn,
+        // Il codice LOINC scelto dal medico e l'unità, se è UCUM (D310).
+        loinc: d.loincCode
+          ? {
+              code: d.loincCode,
+              display: d.loincDescription ?? loincEntry(d.loincCode)?.description ?? d.analyte,
+            }
+          : null,
+        ucum: d.unit ? ucumUnit(d.unit) !== undefined : false,
       },
     }));
 
@@ -670,15 +704,25 @@ export async function composePss(
                 kind: 'encounter',
                 type: { code: d.code ?? '', display: d.codeDescription ?? '' },
               }
-            : {
-                ...base,
-                kind: 'procedure',
-                code: d.code ? { code: d.code, display: d.codeDescription ?? d.description } : null,
-              };
+            : d.activity === 'exam'
+              ? {
+                  ...base,
+                  kind: 'exam',
+                  loinc: { code: d.code ?? '', display: d.codeDescription ?? d.description },
+                }
+              : {
+                  ...base,
+                  kind: 'procedure',
+                  code: d.code
+                    ? { code: d.code, display: d.codeDescription ?? d.description }
+                    : null,
+                };
       const manca =
         d.activity === 'medication' && !d.code
           ? ['Manca il codice AIC del farmaco o del vaccino']
-          : [];
+          : d.activity === 'exam' && !d.code
+            ? ['Manca il codice LOINC dell’esame']
+            : [];
       return {
         id: e.id,
         etichetta: `${d.description} (${itDate(d.plannedFrom)})`,
