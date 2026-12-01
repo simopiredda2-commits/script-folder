@@ -2027,6 +2027,48 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await page.locator('.grafico-suggerimento').getByText('135 mmHg').waitFor();
     await check(page, 'parametri', true);
 
+    // Unità e limiti dei parametri dello studio (D312): li sceglie il medico negli elenchi.
+    await page.goto(`${base}/strumenti?sezione=elenchi&elenco=parametri`);
+    await page.getByRole('heading', { level: 3, name: 'Parametri: unità e limiti' }).waitFor();
+    await page.getByLabel('Peso: massimo (kg)').fill('400');
+    await page.getByLabel('Peso: minimo (kg)').fill('0,3');
+    await check(page, 'parametri dello studio');
+    await page.getByRole('button', { name: 'Salva i parametri' }).click();
+    await page.getByText('Parametri salvati.').waitFor();
+    await page.goto(`${base}/pazienti/${s.richPatient}/parametri`);
+    await page.getByRole('heading', { level: 1, name: 'Parametri' }).waitFor();
+    // Il limite si legge accanto al campo; un peso di 720 kg non si registra.
+    await page.getByText('Limiti dello studio: da 0,3 a 400 kg').waitFor();
+    await page.getByRole('textbox', { name: /^Peso \(/ }).fill('720');
+    await page.getByRole('button', { name: 'Registra', exact: true }).click();
+    await page.getByText(/Peso: il valore è fuori dai limiti dello studio/).waitFor();
+    // In grammi, con l'unità accanto al valore, e con il polso; un anno fa, la frequenza respiratoria.
+    await page.getByRole('textbox', { name: /^Peso \(/ }).fill('3450');
+    await page.getByLabel('Peso: unità').selectOption('g');
+    await page.getByRole('textbox', { name: /^Frequenza cardiaca/ }).fill('72');
+    await page.getByRole('button', { name: 'Registra', exact: true }).click();
+    await page.getByText('Registrati 2 parametri.').waitFor();
+    await page.getByLabel('Data', { exact: true }).fill(studioDayFrom(s.clock.now(), -400));
+    await page.getByRole('textbox', { name: /^Frequenza respiratoria/ }).fill('16');
+    await page.getByRole('button', { name: 'Registra', exact: true }).click();
+    await page.getByText('Registrato 1 parametro.').waitFor();
+    await page.getByRole('table', { name: /Frequenza respiratoria: valori/ }).waitFor();
+    await page.getByRole('table', { name: /Peso.*valori \(g\)/ }).waitFor();
+    // Scelta del periodo e dei parametri sopra i grafici.
+    await page.getByLabel('Periodo').selectOption('1a');
+    await expect(
+      page.getByRole('table', { name: /Frequenza respiratoria: valori/ }).count(),
+    ).resolves.toBe(0);
+    await page.getByRole('table', { name: /Frequenza cardiaca: valori/ }).waitFor();
+    await page.getByRole('checkbox', { name: 'Pressione arteriosa' }).uncheck();
+    await expect(
+      page.getByRole('table', { name: /Pressione arteriosa: valori/ }).count(),
+    ).resolves.toBe(0);
+    await check(page, 'parametri con periodo e scelta', true);
+    // La scelta resta per gli altri pazienti della sessione: si rimette com'era.
+    await page.getByRole('checkbox', { name: 'Pressione arteriosa' }).check();
+    await page.getByLabel('Periodo').selectOption('tutto');
+
     // Privacy: un consenso del Fascicolo, con la fonte.
     await page.goto(`${base}/pazienti/${s.richPatient}/privacy`);
     await page.getByRole('heading', { level: 1, name: 'Privacy' }).waitFor();

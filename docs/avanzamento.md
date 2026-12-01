@@ -144,7 +144,7 @@ _C. Decisioni o materiali di Simone_
 7. Revisione di un avvocato prima del lancio.
 8. **Lacune del nucleo trovate con il confronto con la Lombardia** (`docs/lombardia.md`, paragrafi 6 e 9): approvate tutte alla fermata dell'1/12/2026 (D306). Si fanno dopo le sezioni del Profilo, con ICD-10-IM per prima. Servono in ogni regione, non solo in Lombardia.
    - Dalla domanda 7 del confronto:
-     - pulsazione e respirazione fra i parametri;
+     - pulsazione e respirazione fra i parametri. **Fatto l'1/12/2026** (D312), con l'unità per parametro e i limiti dello studio, risposte della Lombardia (sezione «Parametri»);
      - anamnesi patologica prossima;
      - recapiti dei genitori per i minori, come dato a sé;
      - certificati di infortunio INAIL;
@@ -156,7 +156,7 @@ _C. Decisioni o materiali di Simone_
      - i filtri della cronologia per data, diagnosi e problema;
      - un campo unico di note del paziente;
      - l'evidenza nel testo del diario;
-     - la scelta dei parametri e dell'intervallo nei grafici;
+     - la scelta dei parametri e dell'intervallo nei grafici. **Fatto l'1/12/2026** (D312);
      - l'avviso dei presidi in scadenza in Oggi.
    - Visto rifacendo le schermate dell'1/12/2026: i testi del riquadro «Pacchetto regionale» in Strumenti › Dati dello studio senza i codici delle decisioni e i percorsi del codice, come vuole D239 (sezione «ICD-10-IM»).
    - Le procedure scritte di SCRIPT (NF4.4, NF4.10–NF4.14): Code può preparare le bozze tecniche di ripristino, inventario dei componenti e vulnerabilità.
@@ -2192,6 +2192,41 @@ Richiesta di Simone: il confronto fra i documenti della qualificazione della car
 - i controlli del Gateway oltre XSD, schematron e dizionari;
 - il paziente di prova con il comune di nascita vero dei codici fiscali della lista (qui il comune inventato delle prove);
 - la versione del programma: «0.0.0» finché non si decide la numerazione dei rilasci.
+
+## Parametri (1/12/2026, D312)
+
+La seconda delle lacune del nucleo (C8), con le risposte della fermata dell'1/12/2026 sui limiti di ammissibilità e sulle unità per parametro (D306). Requisiti lombardi F6.4.1, F6.1.5, F6.4.3, F6.4.2 (`docs/lombardia.md`).
+
+**Fatto**:
+
+- **polso e respiro**: «Frequenza cardiaca» in battiti/min e «Frequenza respiratoria» in atti/min, nel modulo, nel grafico, nel riepilogo, nell'importazione e nell'esportazione. Non vanno nel Profilo, che chiede peso, altezza, BMI e pressione;
+- **unità per parametro**: il peso anche in grammi, l'altezza anche in metri. Lo studio sceglie l'unità proposta; il medico la cambia per la visita, accanto al valore. Il valore si salva com'è scritto, con la sua unità;
+- **limiti dello studio** contro l'errore di battitura: minimo e massimo per parametro, nell'unità principale, vuoti per difetto. Un valore fuori dai limiti non si registra, a mano né con l'importazione; il messaggio non ripete il valore. Li scrivono i medici e l'amministratore nella scheda «Parametri» di Strumenti › Elenchi dello studio, con il registro di amministrazione (migrazione 0067);
+- **periodo e parametri nei grafici**: una riga sopra i grafici, con il periodo e i parametri da mostrare, ricordati nella scheda del browser;
+- **età in parole**: giorni nel primo mese, mesi fino ai due anni, poi anni;
+- **Profilo**: peso e altezza con l'unità scritta e il suo codice UCUM; rilascio 0.5.0, impronta nuova dei moduli del Gateway;
+- **esportazione**: la tabella dei parametri dello studio; nella reimportazione l'unità torna com'era.
+
+**Come si prova**:
+
+- `packages/domain/test/voci-cliniche.test.ts`: parametri nuovi, unità ammesse, cifre per unità, limiti con le altre unità (300 g sul limite di 0,3 kg), confronto esatto, limiti che lo studio scrive;
+- `apps/api/test/parametri-dello-studio.test.ts`: chi legge e chi scrive, unità e limiti sbagliati, registro di amministrazione, limiti nel modulo, nella voce singola e nell'importazione, grammi nel Profilo con «g», ritorno ai valori di partenza;
+- `apps/api/test/importazione-esportazione.test.ts` (il peso in grammi torna in grammi), `esportazione.test.ts` (la tabella nuova);
+- `apps/web/test/parametri.test.ts`: età in parole, periodi del grafico, limiti in parole;
+- nell'interfaccia: Strumenti › Elenchi dello studio › Parametri, poi la pagina Parametri di un paziente;
+- la prova nel browser (`apps/api/test/e2e/interfaccia.test.ts`): limiti salvati, peso di 720 kg fermato, grammi con l'unità accanto, polso, periodo e parametri sopra i grafici, con axe e i bersagli.
+
+**Scelte** (D312):
+
+- le unità in più solo dove le chiede il requisito (peso, altezza); la glicemia resta in mg/dL;
+- i limiti nell'unità principale, con il confronto esatto anche per le altre unità;
+- grammi e chili in grafici separati, come voleva D113: nessuna conversione dei dati;
+- i limiti li scrivono medici e amministratore, come gli elenchi dello studio.
+
+**Non provato**:
+
+- i limiti con i dati veri di uno studio;
+- quali unità servono a una pediatria: la scelta è aperta ad altre unità con il loro esponente.
 
 ## ICD-10-IM (1/12/2026, D311)
 

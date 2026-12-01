@@ -26,23 +26,34 @@ const NUMBER = /^\d{1,5}(?:[.,]\d{1,2})?$/;
  */
 export function MeasureSettingsPanel() {
   const data = useApi<MeasureSettings>('/api/studio/parametri');
+  // Fuori dal modulo: il modulo riparte dai valori salvati, l'avviso resta.
+  const [saved, setSaved] = useState(false);
   if (data.loading && !data.data) return <Loading what="parametri dello studio" />;
   if (!data.data) return <ErrorMessage error={data.error} />;
   return (
-    <MeasureSettingsForm
-      // Dopo il salvataggio il modulo riparte dai valori salvati.
-      key={JSON.stringify(data.data.parametri)}
-      settings={data.data}
-      onSaved={data.reload}
-    />
+    <>
+      <MeasureSettingsForm
+        // Dopo il salvataggio il modulo riparte dai valori salvati.
+        key={JSON.stringify(data.data.parametri)}
+        settings={data.data}
+        onEdit={() => setSaved(false)}
+        onSaved={() => {
+          setSaved(true);
+          data.reload();
+        }}
+      />
+      {saved && <Notice kind="fatto">Parametri salvati.</Notice>}
+    </>
   );
 }
 
 function MeasureSettingsForm({
   settings,
+  onEdit,
   onSaved,
 }: {
   settings: MeasureSettings;
+  onEdit: () => void;
   onSaved: () => void;
 }) {
   const [rows, setRows] = useState<Record<string, Row>>(() =>
@@ -55,9 +66,8 @@ function MeasureSettingsForm({
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
-  const [saved, setSaved] = useState(false);
   const set = (key: string, patch: Partial<Row>) => {
-    setSaved(false);
+    onEdit();
     setRows((r) => ({ ...r, [key]: { ...r[key]!, ...patch } }));
   };
 
@@ -90,7 +100,6 @@ function MeasureSettingsForm({
     setError(null);
     try {
       await api('/api/studio/parametri', { method: 'PUT', body: { parametri } });
-      setSaved(true);
       onSaved();
     } catch (err) {
       setError(err instanceof ApiError ? err : new ApiError(0, 'Servizio non raggiungibile'));
@@ -187,7 +196,6 @@ function MeasureSettingsForm({
         )}
       </fieldset>
       <ErrorMessage error={error} />
-      {saved && <Notice kind="fatto">Parametri salvati.</Notice>}
     </form>
   );
 }

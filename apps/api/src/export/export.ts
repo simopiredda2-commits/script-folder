@@ -266,6 +266,11 @@ export async function buildExport(db: Database, archiveId: string, generatedAt: 
     db,
     sql`select * from studio_list_item where studio_id = ${a.studio.id} order by id`,
   );
+  // Parametri dello studio (D312): unità proposta e limiti contro l'errore di battitura.
+  tables.studio_measure_setting = await rows(
+    db,
+    sql`select * from studio_measure_setting where studio_id = ${a.studio.id} order by measure`,
+  );
   // PDF del Profilo, con il CDA dentro e firmati: come gli allegati, nel JSON in base64.
   const pssFiles = pssIds.length
     ? (
