@@ -150,8 +150,8 @@ describe('Gateway del Fascicolo: cliente e simulatore', () => {
     expect(signature.parts.payload.iss).toBe('integrity:Programma di prova – firma dei token');
     // Tabella 55: i campi applicativi nel token di firma.
     expect(signature.parts.payload).toMatchObject({
-      subject_organization_id: '010',
-      subject_organization: 'Regione Piemonte',
+      subject_organization_id: caller.organizationId,
+      subject_organization: caller.organizationName,
       locality: caller.locality,
       subject_role: 'APR',
       patient_consent: true,
