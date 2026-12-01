@@ -356,11 +356,54 @@ export function verify(
 
 // ---------- certificati ----------
 
-/** Il necessario dei certificati di prova: chiave pubblica, impronte, testo e verifica. */
+/** Nomi brevi degli attributi del soggetto, come li scrive Node (X509Certificate.subject). */
+const NAME_ATTRIBUTES: Record<string, string> = {
+  '2.5.4.3': 'CN',
+  '2.5.4.5': 'serialNumber',
+  '2.5.4.6': 'C',
+  '2.5.4.7': 'L',
+  '2.5.4.8': 'ST',
+  '2.5.4.10': 'O',
+  '2.5.4.11': 'OU',
+};
+
+function oidText(content: Uint8Array): string {
+  const parts = [Math.floor(content[0]! / 40), content[0]! % 40];
+  let value = 0;
+  for (const b of content.subarray(1)) {
+    value = value * 128 + (b & 0x7f);
+    if (!(b & 0x80)) {
+      parts.push(value);
+      value = 0;
+    }
+  }
+  return parts.join('.');
+}
+
+/** Il nome (soggetto) come in Node: un attributo per riga, «CN=…». */
+function nameText(name: Der): string {
+  const lines: string[] = [];
+  for (const rdn of childrenOf(name))
+    for (const attribute of childrenOf(rdn)) {
+      const [type, value] = childrenOf(attribute);
+      if (!type || !value) continue;
+      const oid = oidText(type.content);
+      // BMPString in UTF-16 big endian; le altre stringhe dei certificati di prova in UTF-8.
+      const text =
+        value.tag === 0x1e
+          ? Buffer.from(value.content).swap16().toString('utf16le')
+          : Buffer.from(value.content).toString('utf8');
+      lines.push(`${NAME_ATTRIBUTES[oid] ?? oid}=${text}`);
+    }
+  return lines.join('\n');
+}
+
+/** Il necessario dei certificati di prova: chiave pubblica, impronte, soggetto, testo e verifica. */
 export class X509Certificate {
   readonly raw: Buffer;
   readonly publicKey: KeyObject;
   readonly serialNumber: string;
+  readonly subject: string;
   private readonly tbs: Uint8Array;
   private readonly signature: Uint8Array;
 
@@ -380,6 +423,7 @@ export class X509Certificate {
     this.tbs = tbs.raw;
     this.signature = signature.content.subarray(1);
     this.serialNumber = Buffer.from(fields[offset]!.content).toString('hex').toUpperCase();
+    this.subject = nameText(fields[offset + 4]!);
     this.publicKey = new KeyObject('public', spki.raw, parseSpki(spki.raw));
   }
   private fingerprintWith(hash: (m: Uint8Array) => Uint8Array) {

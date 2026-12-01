@@ -255,7 +255,10 @@ function kindOf(c: AccreditationCaseSpec): CaseKind {
   return c.expected === 'OK' ? 'document-ok' : 'document-ko';
 }
 
-/** Il token del programma con un campo cambiato e firmato di nuovo con lo stesso certificato. */
+/**
+ * Il token di firma del programma («FSE-JWT-Signature», dove stanno i campi applicativi: 16.1,
+ * tabella 55) con un campo cambiato, firmato di nuovo con lo stesso certificato.
+ */
 class TokenChangingTransport implements FseTransport {
   constructor(
     private readonly inner: FseTransport,
@@ -268,9 +271,9 @@ class TokenChangingTransport implements FseTransport {
   }
 
   send(req: FseHttpRequest) {
-    const bearer = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1];
-    const read = bearer ? readJwt(bearer) : null;
-    if (!read?.ok) return this.inner.send(req);
+    const original = req.headers['fse-jwt-signature'];
+    const read = original ? readJwt(original) : null;
+    if (!read?.ok) throw new Error('Token di firma del programma non leggibile');
     const claims = { ...read.parts.payload };
     this.change(claims);
     const token = signJwt(
@@ -280,7 +283,7 @@ class TokenChangingTransport implements FseTransport {
     );
     return this.inner.send({
       ...req,
-      headers: { ...req.headers, authorization: `Bearer ${token}` },
+      headers: { ...req.headers, 'fse-jwt-signature': token },
     });
   }
 }
@@ -337,7 +340,7 @@ function describeGateway(r: FseResult): string {
   return r.outcome === 'timeout' ? 'nessuna risposta in tempo' : 'Gateway non raggiungibile';
 }
 
-/** Esegue i casi in locale, uno dopo l'altro, ognuno con un simulatore nuovo. */
+/** Esegue i casi in locale, uno dopo l'altro. */
 export async function runPssAccreditation(options: AccreditationRunOptions): Promise<CaseRun[]> {
   const now = options.now ?? (() => new Date());
   const out: CaseRun[] = [];
@@ -416,12 +419,17 @@ export async function runPssAccreditation(options: AccreditationRunOptions): Pro
     let passed: boolean;
     let summary: string;
     if (kind === 'document-ok') {
-      passed = gateway.outcome === 'ok' && xsdErrors.length === 0 && missing.length === 0;
+      passed =
+        gateway.outcome === 'ok' &&
+        xsdErrors.length === 0 &&
+        schematronErrors.length === 0 &&
+        missing.length === 0;
       summary = passed
         ? `Documento valido: XSD e schematron senza errori, ${describeGateway(gateway)}` +
           (required.length ? `, tutte le ${required.length} sezioni richieste.` : '.')
         : [
             xsdErrors.length ? `${xsdErrors.length} errori XSD` : null,
+            schematronErrors.length ? `${schematronErrors.length} errori dello schematron` : null,
             gateway.outcome !== 'ok' ? describeGateway(gateway) : null,
             missing.length
               ? `mancano ${missing.length} sezioni su ${required.length}: ${missing.map((s) => s.label.replaceAll('_', ' ')).join(', ')}`

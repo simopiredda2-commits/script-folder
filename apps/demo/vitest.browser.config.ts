@@ -7,6 +7,14 @@ import { defineConfig } from 'vitest/config';
  * (`*.unit.ts`), che non vogliono né la costruzione né il browser (D241).
  */
 export default defineConfig({
+  // La scorta di chiavi della costruzione (vite.config.ts) non serve alle prove veloci: vuota.
+  plugins: [
+    {
+      name: 'dimostrazione-chiavi-vuote',
+      resolveId: (id) => (id === 'virtual:demo-rsa-keys' ? '\0demo-rsa-keys' : undefined),
+      load: (id) => (id === '\0demo-rsa-keys' ? 'export default [];' : undefined),
+    },
+  ],
   test: {
     name: 'dimostrazione',
     environment: 'node',
