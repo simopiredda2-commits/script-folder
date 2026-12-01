@@ -40,7 +40,7 @@ export async function readPatientNote(db: Database | Tx, patientId: string) {
     .from(patientNote)
     .innerJoin(appUser, eq(appUser.id, patientNote.authorUserId))
     .where(eq(patientNote.patientId, patientId))
-    .orderBy(desc(patientNote.createdAt), desc(patientNote.id));
+    .orderBy(desc(patientNote.seq));
   const [current, ...older] = versions;
   return { nota: current ?? null, versioniPrecedenti: older };
 }

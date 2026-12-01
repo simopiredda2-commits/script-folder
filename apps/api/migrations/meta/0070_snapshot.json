@@ -1,5 +1,5 @@
 {
-  "id": "e949471d-98b7-4f4d-8023-5ee4828429e5",
+  "id": "51039a7b-7830-4021-adf4-5f4d91aa8341",
   "prevId": "441c5bef-8d14-4280-81a1-4c61e3e226a6",
   "version": "7",
   "dialect": "postgresql",
@@ -3099,6 +3099,23 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
+        "seq": {
+          "name": "seq",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "patient_note_seq_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "cache": "1",
+            "cycle": false
+          }
+        },
         "patient_id": {
           "name": "patient_id",
           "type": "uuid",
@@ -3126,8 +3143,8 @@
         }
       },
       "indexes": {
-        "patient_note_patient_id_created_at_index": {
-          "name": "patient_note_patient_id_created_at_index",
+        "patient_note_patient_id_seq_index": {
+          "name": "patient_note_patient_id_seq_index",
           "columns": [
             {
               "expression": "patient_id",
@@ -3136,7 +3153,7 @@
               "nulls": "last"
             },
             {
-              "expression": "created_at",
+              "expression": "seq",
               "isExpression": false,
               "asc": true,
               "nulls": "last"

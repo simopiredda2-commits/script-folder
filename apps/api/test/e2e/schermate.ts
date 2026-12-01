@@ -215,8 +215,11 @@ try {
   await shot(page, '87-nota-del-paziente');
   await note.getByRole('button', { name: 'Lascia com’era' }).click();
   await page.goto(`${base}/pazienti/${notedId}/voci?tipo=diario`);
-  await page.locator('.voce mark.evidenza').first().waitFor();
-  await shot(page, '88-diario-con-evidenza', true);
+  const marked = page.locator('.voce', { has: page.locator('mark.evidenza') }).first();
+  await marked.waitFor();
+  // La voce sta sotto il modulo, nel riquadro della cartella che scorre.
+  await marked.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await shot(page, '88-diario-con-evidenza');
   await page.goto(`${base}/pazienti/${patientId}/terapie/${therapyId}`);
   await page.locator('table').getByText(/NRE/).first().waitFor();
   await shot(page, '06-scheda-terapia-e-storico');

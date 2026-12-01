@@ -426,6 +426,23 @@ describe('Cronologia per problema e diagnosi, nota del paziente (D315)', () => {
       expect((await req('GET', url(), colleague)).statusCode).toBe(403);
     });
 
+    it('l’ultima versione è l’ultima scritta, anche se più versioni hanno la stessa ora', async () => {
+      // Dieci versioni nella stessa transazione, come nella dimostrazione: la stessa ora per tutte.
+      const other = s.patients.titolare[2]!;
+      const texts = Array.from({ length: 10 }, (_, i) => `Versione ${i + 1}`);
+      await withActor(t.db, s.users.titolare.id, async (tx) => {
+        for (const text of texts)
+          await tx
+            .insert(patientNote)
+            .values({ patientId: other, text, authorUserId: s.users.titolare.id });
+      });
+      const res = await req('GET', `/api/pazienti/${other}/nota`, doctor);
+      expect(res.statusCode, res.body).toBe(200);
+      const v = res.json<Note>();
+      expect(v.nota!.testo).toBe('Versione 10');
+      expect(v.versioniPrecedenti.map((x) => x.testo)).toEqual(texts.slice(0, 9).reverse());
+    });
+
     it('le versioni non si cambiano e non si cancellano, nemmeno dal database', async () => {
       // L'errore del database è nella causa dell'errore di Drizzle.
       const rejectsWith = async (promise: Promise<unknown>, pattern: RegExp) => {

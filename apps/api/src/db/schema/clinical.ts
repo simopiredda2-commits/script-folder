@@ -1,4 +1,5 @@
 import {
+  bigint,
   boolean,
   date,
   index,
@@ -91,6 +92,11 @@ export const patientNote = pgTable(
   'patient_note',
   {
     id: uuid().primaryKey().defaultRandom(),
+    /**
+     * L'ordine delle versioni, dato dal database: l'ultima è la nota di oggi. Non l'ora, che è
+     * uguale per le versioni scritte nella stessa transazione (dimostrazione, importazioni).
+     */
+    seq: bigint({ mode: 'number' }).notNull().generatedAlwaysAsIdentity(),
     patientId: uuid()
       .notNull()
       .references(() => patient.id),
@@ -100,7 +106,7 @@ export const patientNote = pgTable(
       .references(() => appUser.id),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index().on(t.patientId, t.createdAt)],
+  (t) => [index().on(t.patientId, t.seq)],
 );
 
 const entryRef = () =>

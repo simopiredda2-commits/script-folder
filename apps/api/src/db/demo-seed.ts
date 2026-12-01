@@ -790,14 +790,18 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
         promemoria: dayFrom(-3),
         problemi: firstProblem ? [firstProblem.id] : undefined,
       });
-      // La nota del paziente, con l'evidenza (D315): una versione di prima e quella di oggi.
-      for (const text of [
-        'Preferisce essere chiamato al pomeriggio.',
-        '**Preferisce** essere chiamato ==dopo le 18==.\n- Vive da solo\n- Nota dimostrativa: paziente inventato',
-      ])
+      // La nota del paziente, con l'evidenza (D315): una versione di un mese fa e quella di oggi,
+      // nell'ordine in cui si scrivono.
+      for (const [text, createdAt] of [
+        ['Preferisce essere chiamato al pomeriggio.', new Date(`${dayFrom(-30)}T09:00:00Z`)],
+        [
+          '**Preferisce** essere chiamato ==dopo le 18==.\n- Vive da solo\n- Nota dimostrativa: paziente inventato',
+          new Date(),
+        ],
+      ] as const)
         await tx
           .insert(patientNote)
-          .values({ patientId: first.patientId, text, authorUserId: doctorId });
+          .values({ patientId: first.patientId, text, authorUserId: doctorId, createdAt });
       await insertEntry(tx, first.patientId, doctorId, {
         tipo: 'esame_obiettivo',
         data: dayFrom(-10),
