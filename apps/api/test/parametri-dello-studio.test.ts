@@ -202,13 +202,13 @@ describe('parametri dello studio: polso e respiro, unità e limiti (D312)', () =
 
   it('nel Profilo il peso in grammi va con il codice UCUM «g», senza conversioni', async () => {
     const c = await composePss(t.db, s.richPatient, day(0));
-    const peso = c.sezioni.parametri!.find((i) => /^Peso:/.test(i.etichetta))!;
+    const peso = c.sezioni.parametri.find((i) => /^Peso:/.test(i.etichetta))!;
     expect(peso).toMatchObject({ incluso: true, manca: [] });
     expect(peso.etichetta).toMatch(/^Peso: 3450 g /);
     expect(peso.dati).toMatchObject({ loinc: '29463-7', value: '3450', unit: 'g' });
     // Polso e respiro non sono fra i parametri del Profilo (DM 27/6/2025, allegato 1: peso, altezza,
     // BMI, pressione; docs/fse.md): restano in cartella.
-    expect(c.sezioni.parametri!.some((i) => /^Frequenza/.test(i.etichetta))).toBe(false);
+    expect(c.sezioni.parametri.some((i) => /^Frequenza/.test(i.etichetta))).toBe(false);
   });
 
   it('i limiti valgono anche per la voce singola', async () => {
