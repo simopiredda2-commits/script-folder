@@ -6,8 +6,8 @@
  * I casi KO del documento il programma non li può produrre: per ognuno c'è il motivo dall'elenco
  * della checklist («LISTA VALORI») e una nota con la ragione nel codice. Le prove del giro
  * (packages/integrations/test/fse-accreditamento.test.ts) mostrano che i guasti che il documento
- * potrebbe avere li ferma lo schematron prima del Gateway. Per il caso 476, obbligatorio al
- * primo accreditamento, il Profilo del programma non ha ancora tutte le sezioni richieste.
+ * potrebbe avere li ferma lo schematron prima del Gateway. Il caso 476, obbligatorio al primo
+ * accreditamento, e il 477 hanno tutte le sezioni richieste dall'1/12/2026 (D307, D309).
  */
 
 export type Rationale =
@@ -106,10 +106,11 @@ export const CHECKLIST_ANSWERS: Readonly<Record<number, ChecklistAnswer>> = {
     rationale: 'Campo valorizzato di default',
     note: `Il Profilo scrive le vaccinazioni: lo stato della somministrazione lo scrive il programma, sempre «completed». ${SCHEMATRON}`,
   },
+  // Dal 1/12/2026 il Profilo scrive le visite e i ricoveri (D309).
   184: {
     applicable: false,
-    rationale: 'Campo/sezione non gestito/a in modo strutturato dall’applicativo',
-    note: 'Il Profilo del programma oggi non ha la sezione delle visite e dei ricoveri.',
+    rationale: 'Campo valorizzato di default',
+    note: `La sezione delle visite e dei ricoveri si scrive solo con le visite e i ricoveri registrati, ognuno con la sua voce: una sezione senza dati non si produce. ${SCHEMATRON}`,
   },
   185: {
     applicable: false,
@@ -150,12 +151,10 @@ export const CHECKLIST_ANSWERS: Readonly<Record<number, ChecklistAnswer>> = {
     applicable: true,
     note: 'Caso obbligatorio al primo accreditamento per il PSS.',
   },
+  // Dal 1/12/2026 il Profilo ha tutte le sezioni del caso, esami compresi (D307, D309).
   477: {
-    applicable: false,
-    rationale: 'Altro (specificare)',
-    other:
-      'Il caso aggiunge alle sezioni del caso 476 gli esami e i parametri vitali: il Profilo del programma non ha ancora la sezione degli esami.',
-    note: 'Da rivedere quando il Profilo avrà tutte le sezioni.',
+    applicable: true,
+    note: 'Il documento con tutte le sezioni del caso 476, più i parametri vitali e gli esami.',
   },
   478: {
     applicable: false,

@@ -19,9 +19,22 @@ import {
   RELATIVES,
   THERAPY_ROUTES,
   VACCINE_DOSE_MAX,
+  ACT_STATE_LABELS,
+  ACT_STATES,
+  CARE_PLAN_ACTIVITIES,
+  CARE_PLAN_ACTIVITY_LABELS,
+  ORGAN_DONATION_CHOICES,
+  ORGAN_DONATION_LABELS,
+  PROCEDURE_STATES,
   can,
 } from '@mmg/domain';
-import { FSE_DICTIONARIES, fseDictionary } from '@mmg/integrations';
+import {
+  FSE_DICTIONARIES,
+  fseDictionary,
+  icd9Procedures,
+  searchDictionary,
+} from '@mmg/integrations';
+import { regionalDiseaseNetworks } from '@mmg/regions';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import {
@@ -40,11 +53,15 @@ import {
   newLabResultsBody,
   newMeasurementsBody,
   patchEntry,
+  type NewEntry,
 } from '../clinical/entries';
 import type { Database } from '../db/client';
 import { withActor } from '../db/tx';
+import { HttpError } from './errors';
 import { guardPatient } from '../patients/access';
 import { studioDate } from '../prescriptions/rules-check';
+import type { ReferenceData } from '../reference/lookup';
+import { studioPackage } from '../regions/region';
 
 const params = z.object({ id: z.uuid() });
 const entryParams = z.object({ id: z.uuid(), voceId: z.uuid() });
@@ -53,8 +70,88 @@ const entryParams = z.object({ id: z.uuid(), voceId: z.uuid() });
  * Voci cliniche dalla cartella (tappa 9): le scrive il medico (clinical.write), le legge chi
  * legge il diario. Ogni richiesta passa prima dalla guardia, che la registra; poi si valida.
  */
-export function registerClinicalRoutes(app: FastifyInstance, db: Database, now: () => Date) {
+export function registerClinicalRoutes(
+  app: FastifyInstance,
+  db: Database,
+  now: () => Date,
+  reference?: Pick<ReferenceData, 'drugs'>,
+) {
   const scoped = { config: { patientScoped: true } };
+  const searchQuery = z.object({ q: z.string().trim().max(100).default('') });
+
+  /** Il catalogo delle reti di patologia del pacchetto della regione dello studio (D309). */
+  const networkCatalog = async (studioId: string) => {
+    const pkg = await studioPackage(db, studioId);
+    return pkg ? regionalDiseaseNetworks(pkg) : null;
+  };
+
+  /**
+   * Le voci delle sezioni nuove del Profilo (D309) che il servizio completa: il farmaco o il vaccino
+   * del piano di cura dalla banca dati AIFA in vigore (nome e ATC), la rete di patologia dal
+   * catalogo della regione dello studio (sistema di codifica).
+   */
+  const completeEntry = async (body: NewEntry, studioId: string): Promise<NewEntry> => {
+    if (body.tipo === 'piano_di_cura' && body.attivita === 'terapia' && body.codice) {
+      const drug = (await reference?.drugs([body.codice], studioDate(now())))?.get(body.codice);
+      if (!drug)
+        throw new HttpError(
+          400,
+          'Terapia o vaccinazione: il farmaco non è nella banca dati dei farmaci in vigore',
+        );
+      return {
+        ...body,
+        atc: drug.atc ?? undefined,
+        nomeCodice: [drug.name, drug.pack].filter(Boolean).join(' ') || undefined,
+      };
+    }
+    if (body.tipo === 'rete_di_patologia' && body.codiceRete) {
+      const catalog = await networkCatalog(studioId);
+      const network = catalog?.reti.find((r) => r.codice === body.codiceRete);
+      if (!catalog?.sistema || !network)
+        throw new HttpError(
+          400,
+          'Rete di patologia: il codice non è nel catalogo della regione; scrivi solo il nome',
+        );
+      return { ...body, sistemaRete: catalog.sistema, rete: body.rete || network.nome };
+    }
+    if (body.tipo === 'rete_di_patologia') return { ...body, sistemaRete: undefined };
+    if (body.tipo === 'piano_di_cura') return { ...body, atc: undefined, nomeCodice: undefined };
+    return body;
+  };
+
+  /** Protesi, impianti e ausili: la Classificazione Nazionale dei Dispositivi medici (D309). */
+  app.get('/api/voci-cliniche/dispositivi', (req) => {
+    const { q } = searchQuery.parse(req.query ?? {});
+    return {
+      voci: searchDictionary(fseDictionary(FSE_DICTIONARIES.devices), q).map((e) => ({
+        codice: e.code,
+        nome: e.description,
+      })),
+    };
+  });
+
+  /** Le procedure ICD-9-CM del dizionario del Ministero (D309). */
+  app.get('/api/voci-cliniche/procedure', (req) => {
+    const { q } = searchQuery.parse(req.query ?? {});
+    return {
+      voci: searchDictionary(icd9Procedures(), q).map((e) => ({
+        codice: e.code,
+        nome: e.description,
+      })),
+    };
+  });
+
+  /** Le reti di patologia della regione dello studio: il catalogo o «da completare» (D309). */
+  app.get('/api/voci-cliniche/reti-di-patologia', async (req) => {
+    const catalog = await networkCatalog(req.actor!.studioId);
+    return {
+      stato: catalog?.stato ?? 'da completare',
+      nota:
+        catalog?.nota ??
+        'La regione dello studio non ha un catalogo delle reti di patologia: scrivi il nome della rete.',
+      reti: catalog?.reti ?? [],
+    };
+  });
 
   /** Tipi, parametri e consensi con i loro nomi: un'unica fonte, il dominio. */
   app.get('/api/voci-cliniche/catalogo', () => ({
@@ -96,6 +193,21 @@ export function registerClinicalRoutes(app: FastifyInstance, db: Database, now: 
     vieSomministrazione: THERAPY_ROUTES.map((r) => r.label),
     // Limiti tecnici delle voci della tappa 15, perché l'interfaccia li dica prima di salvare.
     limiti: { doseVaccino: VACCINE_DOSE_MAX, risultatiReferto: LAB_RESULTS_MAX },
+    // Le sezioni del Profilo che mancavano al caso 476 (D309).
+    tipiIncontro: fseDictionary(FSE_DICTIONARIES.encounterTypes).map((e) => ({
+      codice: e.code,
+      nome: e.description,
+    })),
+    statiAtto: ACT_STATES.map((k) => ({ chiave: k, nome: ACT_STATE_LABELS[k] })),
+    statiProcedura: PROCEDURE_STATES.map((k) => ({ chiave: k, nome: ACT_STATE_LABELS[k] })),
+    attivitaPiano: CARE_PLAN_ACTIVITIES.map((k) => ({
+      chiave: k,
+      nome: CARE_PLAN_ACTIVITY_LABELS[k],
+    })),
+    scelteDonazione: ORGAN_DONATION_CHOICES.map((k) => ({
+      chiave: k,
+      nome: ORGAN_DONATION_LABELS[k],
+    })),
   }));
 
   app.get('/api/pazienti/:id/voci', scoped, async (req) => {
@@ -116,8 +228,9 @@ export function registerClinicalRoutes(app: FastifyInstance, db: Database, now: 
     const actor = req.actor!;
     const { id } = params.parse(req.params);
     await guardPatient(db, actor, id, 'clinical.write', 'nuova_voce');
-    const body = newEntryBody.parse(req.body);
-    assertNoIssues(entryIssues(body, studioDate(now())));
+    const parsed = newEntryBody.parse(req.body);
+    assertNoIssues(entryIssues(parsed, studioDate(now())));
+    const body = await completeEntry(parsed, actor.studioId);
     const entryId = await withActor(db, actor.userId, (tx) =>
       insertEntry(tx, id, actor.userId, body),
     );

@@ -45,7 +45,7 @@ export const piemonte: RegionalPackage = {
     {
       part: 'health_record',
       where: 'package',
-      what: 'Fascicolo regionale: pubblicazione del Profilo con i servizi della V09 e le politiche di invio (D280) e accesso dalla cartella con il modulo LCCE (D220, D265), in `integrations/` (D297)',
+      what: 'Fascicolo regionale: pubblicazione del Profilo con i servizi della V09 e le politiche di invio (D280) e accesso dalla cartella con il modulo LCCE (D220, D265), in `integrations/` (D297); catalogo delle reti di patologia per il Profilo, da completare con i codici della Regione, in `data/reti/` (D309)',
     },
     {
       part: 'additional_services',

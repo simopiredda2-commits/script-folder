@@ -527,7 +527,7 @@ export function buildApp({
   registerDoctorProfileRoutes(app, db, now ?? (() => new Date()));
   registerTodayRoutes(app, db, now ?? (() => new Date()), reference);
   registerTherapyRoutes(app, db, now ?? (() => new Date()), reference);
-  registerClinicalRoutes(app, db, now ?? (() => new Date()));
+  registerClinicalRoutes(app, db, now ?? (() => new Date()), reference);
   registerPrivacyRoutes(app, db, now ?? (() => new Date()));
   registerAftRoutes(app, createAftService({ db, now: now ?? (() => new Date()) }));
   // Ricetta con esenzione: prima dei controlli, esenzioni rilette dall'anagrafe se non sono di adesso.

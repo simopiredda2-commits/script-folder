@@ -26,6 +26,12 @@ export interface Catalog {
   vieSomministrazione: string[];
   /** Limiti tecnici delle voci della tappa 15: dose del vaccino, esami di un referto. */
   limiti: { doseVaccino: number; risultatiReferto: number };
+  /** Le voci delle sezioni del Profilo che mancavano al caso 476 (D309). */
+  tipiIncontro: Coded[];
+  statiAtto: Named[];
+  statiProcedura: Named[];
+  attivitaPiano: Named[];
+  scelteDonazione: Named[];
 }
 
 /** Voce di un dizionario ufficiale: codice e descrizione. */
@@ -51,7 +57,13 @@ export type EntryType =
   | 'esame_obiettivo'
   | 'capacita_motoria'
   | 'vaccinazione'
-  | 'esame_laboratorio';
+  | 'esame_laboratorio'
+  | 'dispositivo'
+  | 'procedura'
+  | 'ricovero'
+  | 'piano_di_cura'
+  | 'donazione_organi'
+  | 'rete_di_patologia';
 
 export interface Entry {
   id: string;

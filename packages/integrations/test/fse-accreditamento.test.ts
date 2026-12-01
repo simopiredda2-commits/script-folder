@@ -64,7 +64,7 @@ describe('casi del Profilo nella checklist del Ministero (D305)', () => {
   });
 
   it('le sezioni mancanti si riconoscono dal codice', () => {
-    const xml = buildPssCda(sampleInput());
+    const xml = buildPssCda(sampleInput({ carePlan: [] }));
     expect(
       missingSections(xml, [
         { label: 'Allergie_Intolleranze', code: '48765-2' },
@@ -104,7 +104,8 @@ describe('giro locale dei casi del Profilo (D305)', () => {
 
   it('i guasti che il programma può avere li trova lo schematron prima del Gateway', () => {
     // 183: la vaccinazione senza stato, da quando il Profilo scrive le vaccinazioni (D307).
-    for (const id of [175, 177, 178, 181, 183, 185, 186, 187, 188, 190, 469]) {
+    // 184: visite e ricoveri senza i dati, da quando il Profilo scrive la sezione (D309).
+    for (const id of [175, 177, 178, 181, 183, 184, 185, 186, 187, 188, 190, 469]) {
       const r = byId(id);
       expect(r.schematronErrors.length, String(id)).toBeGreaterThan(0);
       expect(r.passed, String(id)).toBe(true);
@@ -119,7 +120,7 @@ describe('giro locale dei casi del Profilo (D305)', () => {
   });
 
   it('i casi su elementi che il programma non scrive non si producono', () => {
-    for (const id of [180, 184]) {
+    for (const id of [180]) {
       const r = byId(id);
       expect(r.produced, String(id)).toBe(false);
       expect(r.summary).toMatch(/^Non si può produrre/);
@@ -133,20 +134,15 @@ describe('giro locale dei casi del Profilo (D305)', () => {
     expect(r.summary).toMatch(/non trovato dai controlli locali/);
   });
 
-  it('casi 476 e 477: documento valido, ma mancano le sezioni che il programma non scrive', () => {
-    const r476 = byId(476);
-    expect(r476.xsdErrors).toEqual([]);
-    expect(r476.schematronErrors).toEqual([]);
-    expect(r476.gateway).toMatchObject({ outcome: 'ok', status: 201 });
-    expect(r476.passed).toBe(false);
-    // Le sezioni con i dati già in cartella ci sono (D307); mancano le sei nuove.
-    const missing = ['18776-5', '42348-3', '46240-8', '46264-8', '47519-4', 'PSSIT99'];
-    expect(r476.missingSections.map((s) => s.code).sort()).toEqual(missing);
-    expect(
-      byId(477)
-        .missingSections.map((s) => s.code)
-        .sort(),
-    ).toEqual(missing);
+  it('casi 476 e 477: documento valido con tutte le sezioni richieste (D307, D309)', () => {
+    for (const id of [476, 477]) {
+      const r = byId(id);
+      expect(r.xsdErrors, String(id)).toEqual([]);
+      expect(r.schematronErrors, String(id)).toEqual([]);
+      expect(r.gateway, String(id)).toMatchObject({ outcome: 'ok', status: 201 });
+      expect(r.missingSections, String(id)).toEqual([]);
+      expect(r.passed, String(id)).toBe(true);
+    }
   });
 
   it('caso 478, solo sezioni obbligatorie: valido', () => {

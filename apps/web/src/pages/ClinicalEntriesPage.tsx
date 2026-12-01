@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { ErrorMessage, Loading, PageHeader, ResultNotice } from '../components/common';
+import { CodeSearch, type CodeItem } from '../components/CodeSearch';
 import { DiagnosisCodeInfo, DiagnosisSearch } from '../components/DiagnosisSearch';
 import { Icon } from '../components/Icon';
 import { api, ApiError } from '../lib/api';
@@ -31,6 +32,13 @@ const TYPES: EntryType[] = [
   'capacita_motoria',
   'vaccinazione',
   'esame_laboratorio',
+  // Le voci delle sezioni del Profilo che mancavano al caso 476 (D309).
+  'dispositivo',
+  'procedura',
+  'ricovero',
+  'piano_di_cura',
+  'donazione_organi',
+  'rete_di_patologia',
 ];
 
 const PLURAL: Record<EntryType, string> = {
@@ -44,7 +52,39 @@ const PLURAL: Record<EntryType, string> = {
   capacita_motoria: 'Capacità motoria',
   vaccinazione: 'Vaccinazioni',
   esame_laboratorio: 'Esami di laboratorio',
+  dispositivo: 'Protesi e impianti',
+  procedura: 'Interventi e procedure',
+  ricovero: 'Visite e ricoveri',
+  piano_di_cura: 'Piano di cura',
+  donazione_organi: 'Donazione degli organi',
+  rete_di_patologia: 'Reti di patologia',
 };
+
+/** Un periodo in parole: «dal … al …», o il giorno solo. */
+const span = (from: unknown, to: unknown) =>
+  text(to) && text(to) !== text(from)
+    ? `dal ${date(text(from))} al ${date(text(to))}`
+    : text(from)
+      ? date(text(from))
+      : '';
+
+/** I farmaci della banca dati, come li restituisce la ricerca dei farmaci. */
+interface DrugHits {
+  farmaci: {
+    aic: string;
+    name: string | null;
+    pack: string | null;
+    activeIngredient: string | null;
+    atc: string | null;
+  }[];
+}
+const drugItems = (d: DrugHits): CodeItem[] =>
+  d.farmaci.map((x) => ({
+    codice: x.aic,
+    nome: [x.name ?? x.activeIngredient, x.pack].filter(Boolean).join(' '),
+    dettaglio: [x.activeIngredient, x.atc && `ATC ${x.atc}`].filter(Boolean).join(' · '),
+  }));
+const codedItems = (d: { voci: CodeItem[] }) => d.voci;
 
 const text = (v: unknown) => (typeof v === 'string' ? v : '');
 
@@ -151,6 +191,61 @@ export function entrySummary(e: Entry, catalog: Catalog | null): string {
         .filter(Boolean)
         .join(' · ');
     }
+    case 'dispositivo':
+      return [
+        text(d.descrizione) || text(d.dispositivo),
+        `CND ${text(d.codiceCnd)}${d.descrizione ? ` – ${text(d.dispositivo)}` : ''}`,
+        d.dal ? `impianto o fornitura il ${date(text(d.dal))}` : 'data di impianto non nota',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+    case 'ricovero':
+      return [
+        `${text(d.incontro)}${d.struttura ? `, ${text(d.struttura)}` : ''}`,
+        text(d.al) && text(d.al) !== e.data ? `fino al ${date(text(d.al))}` : '',
+        text(d.motivo),
+      ]
+        .filter(Boolean)
+        .join(' · ');
+    case 'procedura':
+      return [
+        text(d.descrizione),
+        d.codice ? `ICD-9-CM ${text(d.codice)}` : '',
+        nameOf(catalog?.statiAtto, text(d.stato)),
+        text(d.al) && text(d.al) !== e.data ? `fino al ${date(text(d.al))}` : '',
+        d.codiceDiagnosi || d.diagnosi
+          ? `per ${[text(d.diagnosi), d.codiceDiagnosi ? `(${text(d.codiceDiagnosi)})` : ''].filter(Boolean).join(' ')}`
+          : '',
+        text(d.struttura),
+      ]
+        .filter(Boolean)
+        .join(' · ');
+    case 'piano_di_cura':
+      return [
+        `${nameOf(catalog?.attivitaPiano, text(d.attivita))}: ${text(d.descrizione)}`,
+        d.nomeCodice ? `${text(d.nomeCodice)} (${text(d.codice)})` : d.codice ? text(d.codice) : '',
+        `prevista ${span(d.dal, d.al)}`,
+        d.fattaIl ? `fatta il ${date(text(d.fattaIl))}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+    case 'donazione_organi':
+      return [
+        `${nameOf(catalog?.scelteDonazione, text(d.scelta))} alla donazione degli organi`,
+        text(d.dove),
+      ]
+        .filter(Boolean)
+        .join(' · ');
+    case 'rete_di_patologia':
+      return [
+        text(d.rete),
+        d.codiceRete ? `codice ${text(d.codiceRete)}` : '',
+        nameOf(catalog?.statiAtto, text(d.stato)),
+        d.dal ? `dal ${date(text(d.dal))}` : 'inizio non noto',
+        d.al ? `al ${date(text(d.al))}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
   }
 }
 
@@ -276,11 +371,24 @@ function NewEntryForm({
       categoria: 'diagnosi',
       natura: 'allergia',
       capacita: catalog.capacitaMotorie[0]?.chiave ?? '',
+      statoProcedura: 'conclusa',
+      attivita: 'terapia',
+      statoRete: 'in_corso',
     },
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [done, setDone] = useState(false);
+  // Le reti di patologia dal catalogo della regione dello studio (D309), se c'è.
+  const networks = useApi<{
+    stato: string;
+    nota: string;
+    reti: { codice: string; nome: string }[];
+  }>(tipo === 'rete_di_patologia' ? '/api/voci-cliniche/reti-di-patologia' : null);
+  // Le visite e i ricoveri del paziente, per dire dove è avvenuto l'intervento.
+  const encounters = useApi<EntryList>(
+    tipo === 'procedura' ? `/api/pazienti/${patientId}/voci?tipo=ricovero&annullate=no` : null,
+  );
   const fid = (k: string) => `nuova-${k}`;
   const set = (k: string, v: string | boolean) => setF((x) => ({ ...x, [k]: v }));
   const str = (k: string) => {
@@ -382,6 +490,57 @@ function NewEntryForm({
           intervallo: value('intervallo'),
           codicePrestazione: value('codicePrestazione'),
         };
+      case 'dispositivo':
+        return {
+          ...common,
+          codiceCnd: str('codiceCnd'),
+          descrizione: value('descrizione'),
+          dal: value('dal'),
+        };
+      case 'ricovero':
+        return {
+          ...common,
+          tipoIncontro: str('tipoIncontro'),
+          struttura: value('struttura'),
+          al: value('al'),
+          motivo: value('motivo'),
+        };
+      case 'procedura': {
+        const ongoing = str('statoProcedura') === 'in_corso';
+        return {
+          ...common,
+          descrizione: str('descrizione'),
+          codice: value('codice'),
+          stato: str('statoProcedura'),
+          al: ongoing ? undefined : value('al'),
+          codiceDiagnosi: value('codiceDiagnosi'),
+          diagnosi: value('diagnosi'),
+          ricovero: value('ricovero'),
+          struttura: value('struttura'),
+        };
+      }
+      case 'piano_di_cura':
+        return {
+          ...common,
+          attivita: str('attivita'),
+          descrizione: str('descrizione'),
+          codice: str('attivita') === 'visita' ? value('tipoIncontro') : value('codice'),
+          dal: str('prevista'),
+          al: value('previstaAl'),
+        };
+      case 'donazione_organi':
+        return { ...common, scelta: str('scelta'), dove: value('dove') };
+      case 'rete_di_patologia': {
+        const closed = str('statoRete') === 'conclusa' || str('statoRete') === 'interrotta';
+        return {
+          ...common,
+          rete: str('rete'),
+          codiceRete: value('codiceRete'),
+          dal: value('dal'),
+          stato: str('statoRete'),
+          al: closed ? value('al') : undefined,
+        };
+      }
       default:
         return common;
     }
@@ -473,7 +632,15 @@ function NewEntryForm({
       <fieldset disabled={busy}>
         <legend className="visivamente-nascosto">Dati della voce</legend>
         <div className="campi-in-riga">
-          {input('data', 'Data', { type: 'date', required: true, max: today, stretto: true })}
+          {input(
+            'data',
+            tipo === 'ricovero' || tipo === 'procedura'
+              ? 'Dal'
+              : tipo === 'donazione_organi'
+                ? 'Data della dichiarazione'
+                : 'Data',
+            { type: 'date', required: true, max: today, stretto: true },
+          )}
           {tipo === 'diario' && select('contatto', 'Tipo di contatto', catalog.contatti)}
           {tipo === 'anamnesi' && select('sezione', 'Sezione', catalog.sezioniAnamnesi)}
         </div>
@@ -745,6 +912,251 @@ function NewEntryForm({
             </p>
           </>
         )}
+        {tipo === 'dispositivo' && (
+          <>
+            <div className="campi-in-riga">
+              {input('codiceCnd', 'Codice CND', {
+                className: 'codice',
+                required: true,
+                maxLength: 20,
+                stretto: true,
+                'aria-describedby': fid('cnd-aiuto'),
+              })}
+              {input('descrizione', 'Descrizione (facoltativa)', { maxLength: 500 })}
+              {input('dal', 'Impianto o fornitura il', { type: 'date', max: today, stretto: true })}
+            </div>
+            <p className="aiuto" id={fid('cnd-aiuto')}>
+              Il codice della Classificazione Nazionale dei Dispositivi medici, che il Profilo
+              sanitario sintetico richiede. Se la data di impianto non si sa, resta vuota.
+            </p>
+            <CodeSearch
+              label="Cerca il dispositivo nella classificazione CND"
+              fieldLabel="Classificazione CND: parole del dispositivo o codice"
+              hint="Per esempio «pacemaker bicamerale», «protesi anca» o J0101."
+              path="/api/voci-cliniche/dispositivi"
+              items={codedItems}
+              onPick={(d) => {
+                set('codiceCnd', d.codice);
+                if (!str('descrizione')) set('descrizione', d.nome);
+              }}
+            />
+          </>
+        )}
+        {tipo === 'ricovero' && (
+          <>
+            <div className="campi-in-riga">
+              {select(
+                'tipoIncontro',
+                'Visita o ricovero',
+                catalog.tipiIncontro.map((t) => ({ chiave: t.codice, nome: t.nome })),
+                { empty: 'Scegli dall’elenco ufficiale', required: true },
+              )}
+              {input('struttura', 'Struttura', { maxLength: 200 })}
+              {input('al', 'Al', { type: 'date', min: str('data'), max: today, stretto: true })}
+            </div>
+            <div className="campi-in-riga">{input('motivo', 'Motivo', { maxLength: 500 })}</div>
+            <p className="aiuto">
+              Visite e ricoveri già avvenuti, significativi per seguire il paziente; quelli da fare
+              vanno nel piano di cura. Senza «Al», la visita è di un giorno.
+            </p>
+          </>
+        )}
+        {tipo === 'procedura' && (
+          <>
+            <div className="campi-in-riga">
+              {input('descrizione', 'Intervento o procedura', { required: true, maxLength: 300 })}
+              {input('codice', 'Codice ICD-9-CM della procedura', {
+                className: 'codice',
+                maxLength: 10,
+                stretto: true,
+              })}
+            </div>
+            <CodeSearch
+              label="Cerca la procedura nella classificazione ICD-9-CM"
+              fieldLabel="Procedure ICD-9-CM: parole della procedura o codice"
+              hint="Per esempio «pace-maker», «sostituzione anca» o 81.51."
+              path="/api/voci-cliniche/procedure"
+              items={codedItems}
+              onPick={(d) => {
+                set('codice', d.codice);
+                if (!str('descrizione')) set('descrizione', d.nome);
+              }}
+            />
+            <div className="campi-in-riga">
+              {select('statoProcedura', 'Stato', catalog.statiProcedura)}
+              {str('statoProcedura') !== 'in_corso' &&
+                input('al', 'Al', { type: 'date', min: str('data'), max: today, stretto: true })}
+              {input('struttura', 'Struttura', { maxLength: 200 })}
+            </div>
+            <div className="campi-in-riga">
+              {input('diagnosi', 'Diagnosi che l’ha motivata', { maxLength: 300 })}
+              {input('codiceDiagnosi', 'Codice ICD-9-CM della diagnosi', {
+                className: 'codice',
+                maxLength: 10,
+                stretto: true,
+              })}
+            </div>
+            <DiagnosisCodeInfo code={str('codiceDiagnosi')} />
+            <DiagnosisSearch
+              label="Cerca la diagnosi per descrizione"
+              onPick={(d) => {
+                set('codiceDiagnosi', d.code);
+                if (!str('diagnosi')) set('diagnosi', d.description);
+              }}
+            />
+            {(encounters.data?.voci.length ?? 0) > 0 &&
+              select(
+                'ricovero',
+                'Durante la visita o il ricovero',
+                encounters.data!.voci.map((v) => ({
+                  chiave: v.id,
+                  nome: `${date(v.data)}: ${entrySummary(v, catalog)}`,
+                })),
+                { empty: 'Nessuno' },
+              )}
+          </>
+        )}
+        {tipo === 'piano_di_cura' && (
+          <>
+            <div className="campi-in-riga">
+              {select('attivita', 'Che cosa', catalog.attivitaPiano, {
+                onPick: () => set('codice', ''),
+              })}
+              {input('descrizione', 'Attività', { required: true, maxLength: 300 })}
+            </div>
+            {str('attivita') === 'terapia' && (
+              <>
+                <div className="campi-in-riga">
+                  {input('codice', 'AIC del farmaco o del vaccino', {
+                    className: 'codice',
+                    required: true,
+                    maxLength: 9,
+                    inputMode: 'numeric',
+                    stretto: true,
+                  })}
+                </div>
+                <CodeSearch
+                  label="Cerca il farmaco o il vaccino nella banca dati"
+                  fieldLabel="Farmaco o vaccino, principio attivo, codice AIC o ATC"
+                  hint="Il nome e l’ATC vengono dalla banca dati dei farmaci in vigore."
+                  path="/api/farmaci"
+                  items={drugItems}
+                  onPick={(d) => {
+                    set('codice', d.codice);
+                    if (!str('descrizione')) set('descrizione', d.nome);
+                  }}
+                />
+              </>
+            )}
+            {str('attivita') === 'visita' && (
+              <div className="campi-in-riga">
+                {select(
+                  'tipoIncontro',
+                  'Visita o ricovero',
+                  catalog.tipiIncontro.map((t) => ({ chiave: t.codice, nome: t.nome })),
+                  { empty: 'Scegli dall’elenco ufficiale', required: true },
+                )}
+              </div>
+            )}
+            {str('attivita') === 'procedura' && (
+              <>
+                <div className="campi-in-riga">
+                  {input('codice', 'Codice ICD-9-CM della procedura (facoltativo)', {
+                    className: 'codice',
+                    maxLength: 10,
+                    stretto: true,
+                  })}
+                </div>
+                <CodeSearch
+                  label="Cerca la procedura nella classificazione ICD-9-CM"
+                  fieldLabel="Procedure ICD-9-CM: parole della procedura o codice"
+                  hint="Per esempio «ecocardiografia» o 88.72."
+                  path="/api/voci-cliniche/procedure"
+                  items={codedItems}
+                  onPick={(d) => {
+                    set('codice', d.codice);
+                    if (!str('descrizione')) set('descrizione', d.nome);
+                  }}
+                />
+              </>
+            )}
+            <div className="campi-in-riga">
+              {input('prevista', 'Prevista il (o dal)', {
+                type: 'date',
+                required: true,
+                stretto: true,
+              })}
+              {input('previstaAl', 'Fino al (facoltativo)', {
+                type: 'date',
+                min: str('prevista'),
+                stretto: true,
+              })}
+            </div>
+            <p className="aiuto">
+              Le attività ancora da fare. Quando è fatta, «Segna come fatta» la toglie dal piano di
+              cura del Profilo.
+            </p>
+          </>
+        )}
+        {tipo === 'donazione_organi' && (
+          <>
+            <fieldset className="scelta-in-riga">
+              <legend>Scelta del paziente</legend>
+              {catalog.scelteDonazione.map((c) => (
+                <div className="casella" key={c.chiave}>
+                  <input
+                    id={fid(`scelta-${c.chiave}`)}
+                    type="radio"
+                    name="scelta"
+                    required
+                    checked={str('scelta') === c.chiave}
+                    onChange={() => set('scelta', c.chiave)}
+                  />
+                  <label htmlFor={fid(`scelta-${c.chiave}`)}>{c.nome}</label>
+                </div>
+              ))}
+            </fieldset>
+            <div className="campi-in-riga">
+              {input('dove', 'Dove l’ha espressa', { maxLength: 200 })}
+            </div>
+            <p className="aiuto">
+              Per esempio in Comune, all’azienda sanitaria o a un’associazione. Nel Profilo va
+              l’ultima dichiarazione.
+            </p>
+          </>
+        )}
+        {tipo === 'rete_di_patologia' && (
+          <>
+            <div className="campi-in-riga">
+              {(networks.data?.reti.length ?? 0) > 0
+                ? select(
+                    'codiceRete',
+                    'Rete di patologia',
+                    networks.data!.reti.map((r) => ({ chiave: r.codice, nome: r.nome })),
+                    {
+                      empty: 'Scegli dal catalogo della regione',
+                      required: true,
+                      onPick: (code) =>
+                        set('rete', networks.data!.reti.find((r) => r.codice === code)?.nome ?? ''),
+                    },
+                  )
+                : input('rete', 'Rete di patologia', { required: true, maxLength: 200 })}
+              {input('dal', 'Dal', { type: 'date', max: today, stretto: true })}
+              {select('statoRete', 'Stato', catalog.statiAtto)}
+              {(str('statoRete') === 'conclusa' || str('statoRete') === 'interrotta') &&
+                input('al', 'Al', {
+                  type: 'date',
+                  min: str('dal'),
+                  max: today,
+                  required: true,
+                  stretto: true,
+                })}
+            </div>
+            {networks.data && networks.data.reti.length === 0 && (
+              <p className="aiuto">{networks.data.nota}</p>
+            )}
+          </>
+        )}
         <div className="campi-in-riga">
           {input('note', 'Note', { maxLength: 2000 })}
           {input('promemoria', 'Promemoria il', { type: 'date', min: str('data'), stretto: true })}
@@ -780,9 +1192,16 @@ function EntryItem({
   canWrite: boolean;
   onChanged: () => void;
 }) {
-  const [mode, setMode] = useState<'none' | 'annul' | 'resolve'>('none');
+  const [mode, setMode] = useState<'none' | 'annul' | 'resolve' | 'done' | 'network'>('none');
   const [reason, setReason] = useState('');
   const [resolvedOn, setResolvedOn] = useState(studioToday());
+  const [networkState, setNetworkState] = useState('conclusa');
+  // Il piano di cura e le reti di patologia (D309).
+  const plan = e.tipo === 'piano_di_cura';
+  const network = e.tipo === 'rete_di_patologia';
+  const done = plan && Boolean(e.dettaglio?.fattaIl);
+  const networkOpen =
+    network && (e.dettaglio?.stato === 'in_corso' || e.dettaglio?.stato === 'sospesa');
   const [error, setError] = useState<ApiError | null>(null);
   const base = `/api/pazienti/${patientId}/voci/${e.id}`;
   const when = `del ${date(e.data)}`;
@@ -828,6 +1247,7 @@ function EntryItem({
         {allergy && e.dettaglio?.attiva === false && (
           <span className="etichetta">Non più attiva</span>
         )}
+        {done && <span className="etichetta">Fatta</span>}
         {e.riservata && <span className="etichetta">Riservata</span>}
         {e.oscurata && <span className="etichetta">Oscurata</span>}
         {e.promemoria && <span className="etichetta">Promemoria il {date(e.promemoria)}</span>}
@@ -882,6 +1302,38 @@ function EntryItem({
               <span className="visivamente-nascosto"> l’allergia {when}</span>
             </button>
           )}
+          {plan &&
+            (done ? (
+              <button
+                type="button"
+                className="pulsante pulsante-piatto"
+                onClick={() => void patch({ fattaIl: null })}
+              >
+                <Icon name="ripeti" /> <span>Di nuovo da fare</span>
+                <span className="visivamente-nascosto"> l’attività {when}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="pulsante pulsante-piatto"
+                aria-expanded={mode === 'done'}
+                onClick={() => setMode(mode === 'done' ? 'none' : 'done')}
+              >
+                <Icon name="fatto" /> <span>Segna come fatta</span>
+                <span className="visivamente-nascosto"> l’attività {when}</span>
+              </button>
+            ))}
+          {networkOpen && (
+            <button
+              type="button"
+              className="pulsante pulsante-piatto"
+              aria-expanded={mode === 'network'}
+              onClick={() => setMode(mode === 'network' ? 'none' : 'network')}
+            >
+              <Icon name="fatto" /> <span>Chiudi l’appartenenza</span>
+              <span className="visivamente-nascosto"> alla rete {when}</span>
+            </button>
+          )}
           <button
             type="button"
             className="pulsante pulsante-piatto"
@@ -923,6 +1375,70 @@ function EntryItem({
             <label htmlFor={`risolto-${e.id}`}>Risolto il</label>
             <input
               id={`risolto-${e.id}`}
+              type="date"
+              required
+              max={studioToday()}
+              value={resolvedOn}
+              onChange={(ev) => setResolvedOn(ev.target.value)}
+            />
+          </div>
+          <button type="submit" className="pulsante pulsante-primario">
+            <Icon name="fatto" /> <span>Conferma</span>
+          </button>
+        </form>
+      )}
+      {mode === 'done' && (
+        <form
+          className="modulo-in-riga"
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            void patch({ fattaIl: resolvedOn });
+          }}
+        >
+          <div className="campo">
+            <label htmlFor={`fatta-${e.id}`}>Fatta il</label>
+            <input
+              id={`fatta-${e.id}`}
+              type="date"
+              required
+              max={studioToday()}
+              value={resolvedOn}
+              onChange={(ev) => setResolvedOn(ev.target.value)}
+            />
+          </div>
+          <button type="submit" className="pulsante pulsante-primario">
+            <Icon name="fatto" /> <span>Conferma</span>
+          </button>
+        </form>
+      )}
+      {mode === 'network' && (
+        <form
+          className="modulo-in-riga"
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            void patch({ statoRete: networkState, reteAl: resolvedOn });
+          }}
+        >
+          <div className="campo">
+            <label htmlFor={`stato-rete-${e.id}`}>Come si chiude</label>
+            <select
+              id={`stato-rete-${e.id}`}
+              value={networkState}
+              onChange={(ev) => setNetworkState(ev.target.value)}
+            >
+              {(catalog?.statiAtto ?? [])
+                .filter((x) => x.chiave === 'conclusa' || x.chiave === 'interrotta')
+                .map((x) => (
+                  <option key={x.chiave} value={x.chiave}>
+                    {x.nome}
+                  </option>
+                ))}
+            </select>
+          </div>
+          <div className="campo">
+            <label htmlFor={`rete-al-${e.id}`}>Al</label>
+            <input
+              id={`rete-al-${e.id}`}
               type="date"
               required
               max={studioToday()}

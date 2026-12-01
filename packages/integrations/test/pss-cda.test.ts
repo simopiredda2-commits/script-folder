@@ -141,6 +141,12 @@ describe('Profilo secondo la guida HL7 Italia v1.5', () => {
       vaccinations: [],
       pregnancies: [],
       labResults: [],
+      devices: [],
+      carePlan: [],
+      procedures: [],
+      encounters: [],
+      organDonation: null,
+      diseaseNetworks: [],
     };
     const other = sampleInput(onlyAbsent);
     other.document = { ...other.document, id: { root: '2.999.1.1', extension: 'PSS.9' } };

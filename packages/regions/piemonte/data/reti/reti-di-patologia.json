@@ -1,0 +1,6 @@
+{
+  "stato": "da completare",
+  "nota": "Il Profilo Sanitario Sintetico vuole per ogni rete di patologia il codice e l'OID del sistema di codifica della regione (guida HL7 Italia v1.5, sezione Reti di patologia). La Regione non li pubblica: si chiedono al CSI (D309). Finché mancano, il medico scrive il nome della rete.",
+  "sistema": null,
+  "reti": []
+}
