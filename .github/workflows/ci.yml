@@ -102,8 +102,13 @@ jobs:
       - name: Prova dell'interfaccia
         # Ogni prova scritta appena finisce: se il lavoro si ferma, si vede dopo quale (D258). Di
         # solito 4 minuti: una prova bloccata si ferma qui invece che dopo sei ore (D258, D286).
+        # Con la prima prova caduta ci si ferma: le prove dopo usano la pagina lasciata da quella e
+        # cadrebbero tutte, una ogni 30 secondi, fino al tempo massimo, senza il riepilogo finale
+        # degli errori (giro 684, D312). Con loro l'attesa della pagina ferma (pagina-ferma.test.ts).
         timeout-minutes: 15
-        run: pnpm exec vitest run apps/api/test/e2e/interfaccia.test.ts --reporter=verbose
+        run: >-
+          pnpm exec vitest run apps/api/test/e2e/interfaccia.test.ts
+          apps/api/test/e2e/pagina-ferma.test.ts --reporter=verbose --bail=1
 
   # La dimostrazione nel browser (D221, D223): costruita e provata dentro una cornice con la
   # sandbox dell'artifact, con i tre motori.

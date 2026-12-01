@@ -21,7 +21,6 @@ import {
   type Browser,
   type BrowserContext,
   type Page,
-  type Request,
   type Response as PlaywrightResponse,
 } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -58,6 +57,7 @@ import { regionalCredentials, regionalRegistry } from '../helpers/regional-gatew
 import { createScenario, PASSWORD, SCENARIO_REGION, type Scenario } from '../helpers/scenario';
 import { createTestDatabase, type TestDatabase } from '../helpers/test-db';
 import { buildWeb, serveWeb } from './serve-web';
+import { settle, settling } from './settle';
 import { middayOf, studioDayFrom } from '../helpers/dates';
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf-8');
@@ -463,56 +463,6 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await expectNoClippedButtons(p, where);
     if (tablet) await expectTabletLayout(p, where);
   };
-
-  /**
-   * La pagina ferma dopo un caricamento: nessuna richiesta da mezzo secondo, i caratteri pronti,
-   * due fotogrammi. Le parti che arrivano dopo spostano la pagina: le impostazioni e le medicazioni
-   * avanzate sopra «Apri i riepiloghi» e «Apri la distinta» nell'Archivio, il promemoria e i «già
-   * prescritti» sopra «Nuova ricetta da capo». Un clic in quel momento preme su un elemento e
-   * rilascia su un altro: Playwright controlla il bersaglio solo alla pressione, e il clic va perso
-   * senza errore. È la causa delle tre prove cadute con WebKit sulle prove su GitHub del 21/11/2026
-   * (giri 405, 408 e 411); il meccanismo è riprodotto in Chromium, WebKit e Firefox (D242).
-   */
-  async function settle(p: Page) {
-    // Se la pagina non si ferma, l'errore dice quali richieste sono rimaste aperte (caduta 574 su
-    // main: la prova dell'accesso ha aspettato 30 secondi senza dire perché, D304).
-    await p.waitForLoadState('networkidle').catch((err: unknown) => {
-      const open = [...(inFlight.get(p) ?? [])].map((r) => `${r.method()} ${r.url()}`);
-      throw new Error(
-        `La pagina non si è fermata: richieste ancora aperte: ${open.join(', ') || 'nessuna'}`,
-        { cause: err },
-      );
-    });
-    await p.evaluate(async () => {
-      await document.fonts.ready;
-      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-    });
-  }
-
-  /** Le richieste di ogni pagina ancora senza risposta, per dire perché una pagina non si ferma. */
-  const inFlight = new WeakMap<Page, Set<Request>>();
-
-  /** Ogni pagina della prova aspetta la pagina ferma dopo goto e reload (vedi settle). */
-  function settling(p: Page): Page {
-    const open = new Set<Request>();
-    inFlight.set(p, open);
-    p.on('request', (r) => open.add(r));
-    p.on('requestfinished', (r) => open.delete(r));
-    p.on('requestfailed', (r) => open.delete(r));
-    const goto = p.goto.bind(p);
-    const reload = p.reload.bind(p);
-    p.goto = async (url, options) => {
-      const response = await goto(url, options);
-      await settle(p);
-      return response;
-    };
-    p.reload = async (options) => {
-      const response = await reload(options);
-      await settle(p);
-      return response;
-    };
-    return p;
-  }
 
   /**
    * page.goto che aspetta la pagina nuova al suo posto: la pagina di prima porta un segno, e si va

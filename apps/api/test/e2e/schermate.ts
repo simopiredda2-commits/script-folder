@@ -32,6 +32,7 @@ import { base32Decode } from '../../src/security/base32';
 import { totp } from '../../src/security/totp';
 import { regionalCredentials, regionalRegistry } from '../helpers/regional-gateway';
 import { buildWeb, serveWeb } from './serve-web';
+import { settle, settling } from './settle';
 
 const OUT = resolve(import.meta.dirname, '..', '..', '..', '..', 'docs', 'schermate');
 const user = process.env.SCHERMATE_UTENTE;
@@ -68,7 +69,7 @@ const app = buildApp({
 mkdirSync(OUT, { recursive: true });
 
 async function shot(page: Page, name: string, fullPage = false) {
-  await page.waitForLoadState('networkidle');
+  await settle(page);
   await page.screenshot({ path: join(OUT, `${name}.png`), fullPage });
   console.log(`  ${name}.png`);
 }
@@ -86,7 +87,7 @@ async function firstLogin(
     deviceScaleFactor: 2,
     locale: 'it-IT',
   });
-  const p = await ctx.newPage();
+  const p = settling(await ctx.newPage());
   await p.goto(base);
   await p.getByLabel('Nome utente').fill(username);
   await p.getByLabel('Password').fill(secret);
@@ -115,7 +116,7 @@ try {
     deviceScaleFactor: 2,
     locale: 'it-IT',
   });
-  const page = await ctx.newPage();
+  const page = settling(await ctx.newPage());
 
   await page.goto(base);
   await shot(page, '01-accesso');
@@ -830,7 +831,7 @@ try {
     deviceScaleFactor: 2,
     locale: 'it-IT',
   });
-  const anon = await anonymous.newPage();
+  const anon = settling(await anonymous.newPage());
   await anon.goto(`${base}/ripristino`);
   await anon.getByRole('heading', { level: 1, name: 'Ripristino con SPID o CIE' }).waitFor();
   await shot(anon, '58-ripristino-con-spid-o-cie');
