@@ -498,6 +498,13 @@
       "when": 1796152485061,
       "tag": "0070_nota_e_problemi_collegati",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1796160235843,
+      "tag": "0071_familiari_e_anamnesi_prossima",
+      "breakpoints": true
     }
   ]
 }

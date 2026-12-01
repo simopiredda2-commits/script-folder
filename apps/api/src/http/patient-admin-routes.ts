@@ -8,6 +8,7 @@ import {
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { AdminDeps } from '../admin/deps';
+import { withActor } from '../db/tx';
 import { guardPatient } from '../patients/access';
 import {
   addChoice,
@@ -24,15 +25,22 @@ import {
   updateExemption,
   writableArchives,
 } from '../patients/admin';
+import {
+  insertRelative,
+  parseRelative,
+  removeRelative,
+  updateRelative,
+} from '../patients/relatives';
 
 const idParams = z.object({ id: z.uuid() });
 const exemptionParams = z.object({ id: z.uuid(), eid: z.uuid() });
 const choiceParams = z.object({ id: z.uuid(), cid: z.uuid() });
+const relativeParams = z.object({ id: z.uuid(), fid: z.uuid() });
 
 /**
  * Pannello amministrativo del paziente (tappa 15): nuovo paziente, anagrafica completa con la
  * correzione dell'identità, dati SSN, stato, stranieri, lavoro, canale del promemoria, nucleo
- * familiare, esenzioni, scelta del medico.
+ * familiare, esenzioni, scelta del medico; dal D316 genitori, tutori e familiari di riferimento.
  *
  * Le rotte su un paziente passano dalla guardia prima di ogni validazione: ogni richiesta lascia la
  * sua riga nel registro, anche quando è negata o i dati non vanno. Dopo una modifica riuscita dei
@@ -130,6 +138,38 @@ export function registerPatientAdminRoutes(app: FastifyInstance, deps: AdminDeps
     const { patient } = await guardPatient(db, actor, id, 'registry.write', 'modifica_scelta');
     const { cid } = choiceParams.parse(req.params);
     return endChoice(db, actor, patient, cid, req.body, now());
+  });
+
+  /** Genitori, tutori e familiari di riferimento, con i recapiti (D316). */
+  app.post('/api/pazienti/:id/familiari', scoped, async (req, reply) => {
+    const actor = req.actor!;
+    const { id } = idParams.parse(req.params);
+    await guardPatient(db, actor, id, 'registry.write', 'nuovo_familiare');
+    const body = parseRelative(req.body);
+    const relativeId = await withActor(db, actor.userId, (tx) =>
+      insertRelative(tx, id, actor.userId, body, now()),
+    );
+    return reply.status(201).send({ id: relativeId });
+  });
+
+  app.put('/api/pazienti/:id/familiari/:fid', scoped, async (req) => {
+    const actor = req.actor!;
+    const { id } = idParams.parse(req.params);
+    await guardPatient(db, actor, id, 'registry.write', 'modifica_familiare');
+    const { fid } = relativeParams.parse(req.params);
+    const body = parseRelative(req.body);
+    await withActor(db, actor.userId, (tx) => updateRelative(tx, id, fid, body, now()));
+    return { id: fid };
+  });
+
+  /** «Togli»: il familiare resta nello storico e nell'esportazione, con chi e quando. */
+  app.post('/api/pazienti/:id/familiari/:fid/rimozione', scoped, async (req) => {
+    const actor = req.actor!;
+    const { id } = idParams.parse(req.params);
+    await guardPatient(db, actor, id, 'registry.write', 'rimozione_familiare');
+    const { fid } = relativeParams.parse(req.params);
+    await withActor(db, actor.userId, (tx) => removeRelative(tx, id, fid, actor.userId, now()));
+    return { id: fid, tolto: true };
   });
 
   /** Nucleo familiare: nuovo con un'etichetta, quello di un altro paziente, oppure nessuno. */

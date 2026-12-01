@@ -36,6 +36,7 @@ import { buildCsvZip } from '../export/csv';
 import { buildExport } from '../export/export';
 import { guardPatient, loadArchiveContext, visibleArchives } from '../patients/access';
 import { patientNoteBody, readPatientNote, savePatientNote } from '../patients/note';
+import { representativesOf } from '../patients/relatives';
 import { labResults, latestMeasurements, timeline } from '../patients/timeline';
 import { studioDate } from '../prescriptions/rules-check';
 import { ReferenceData, type AifaChange, type DrugShortage } from '../reference/lookup';
@@ -282,7 +283,13 @@ export function registerPatientRoutes(
         }
       : null;
     return {
-      paziente: p,
+      paziente: {
+        ...p,
+        // Chi rappresenta il paziente oggi, per la fascia: genitori di un minore, tutore,
+        // amministratore di sostegno con la rappresentanza in ambito sanitario (D316). Con i dati
+        // del paziente: ogni pagina che mostra la fascia li ha già.
+        rappresentanti: await representativesOf(db, id, p.birthDate, studioDate(now())),
+      },
       riepilogo: summary && {
         ...summary,
         esenzioniInCorso: await currentExemptions(summary.esenzioni),

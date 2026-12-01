@@ -66,6 +66,7 @@ export function PrivacyPage() {
           <ConsentsSection
             patientId={id!}
             consents={privacy.data.consensi}
+            representatives={privacy.data.rappresentanti ?? []}
             catalog={catalog.data}
             canWrite={canWrite}
             onChanged={privacy.reload}
@@ -165,12 +166,15 @@ interface AftConsultation {
 function ConsentsSection({
   patientId,
   consents,
+  representatives,
   catalog,
   canWrite,
   onChanged,
 }: {
   patientId: string;
   consents: Consent[];
+  /** Chi rappresenta il paziente oggi (D316): con un clic in «Espresso da». */
+  representatives: { id: string; etichetta: string }[];
   catalog: Catalog;
   canWrite: boolean;
   onChanged: () => void;
@@ -362,7 +366,24 @@ function ConsentsSection({
                 />
                 <p className="aiuto" id="consenso-da-aiuto">
                   Genitore, tutore, amministratore di sostegno o delegato (art. 8, c. 2, 3 e 5).
+                  {representatives.length > 0 &&
+                    ' Qui sotto chi oggi rappresenta il paziente, dai dati amministrativi.'}
                 </p>
+                {representatives.length > 0 && (
+                  <div className="azioni" role="group" aria-label="Chi rappresenta il paziente">
+                    {representatives.map((r) => (
+                      <button
+                        key={r.id}
+                        type="button"
+                        className="pulsante pulsante-piatto"
+                        aria-pressed={by === r.etichetta}
+                        onClick={() => setBy(r.etichetta)}
+                      >
+                        {r.etichetta}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
               <div className="campo">
                 <label htmlFor="consenso-note">Note</label>

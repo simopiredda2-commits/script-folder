@@ -19,6 +19,7 @@ import {
   type Option,
 } from './NewPatientPage';
 import { RegionalRegistrySection } from './RegionalRegistrySection';
+import { RelativesSection, type Relative } from './RelativesSection';
 import { PatientBanner, type Patient, type Summary } from './RecordPage';
 
 type AdminKey =
@@ -104,6 +105,8 @@ interface AdminView {
     /** La causa del decesso è un dato clinico: chi non legge il riepilogo clinico non la vede (D171). */
     causaDecessoRiservata?: boolean;
   };
+  /** Genitori, tutori e familiari di riferimento, con chi rappresenta il paziente oggi (D316). */
+  familiari: Relative[];
   esenzioni: Exemption[];
   scelte: Choice[];
   correzioni: { quando: string; utente: string | null; campi: string[]; motivo: string }[];
@@ -1347,6 +1350,7 @@ const sectionsFor = (registry: RegistryWords): { id: string; title: string }[] =
   { id: 'identita', title: 'Identità' },
   ...GROUPS.map((g) => ({ id: g.id, title: g.title })),
   { id: 'nucleo', title: 'Nucleo familiare' },
+  { id: 'familiari', title: 'Genitori, tutori e familiari' },
   {
     id: 'anagrafe',
     title: registry.nome === 'anagrafe regionale' ? 'Anagrafe regionale' : registry.nome,
@@ -1357,8 +1361,8 @@ const sectionsFor = (registry: RegistryWords): { id: string; title: string }[] =
 
 /**
  * Dati amministrativi del paziente (tappa 15): identità, residenza e recapiti, dati SSN, stato e
- * decesso, cittadini stranieri, lavoro, canale del promemoria, nucleo familiare, esenzioni,
- * scelta del medico. Medico e segreteria li scrivono allo stesso modo (registry.write).
+ * decesso, cittadini stranieri, lavoro, canale del promemoria, nucleo familiare, genitori, tutori e
+ * familiari (D316), esenzioni, scelta del medico. Medico e segreteria li scrivono allo stesso modo (registry.write).
  *
  * Si apre una sezione alla volta, scelta dal sottomenu (richiesta di Simone del 22/11/2026:
  * «preferirei si aprissero solo i relativi sottomenu cliccati e non tutti»). La sezione aperta sta
@@ -1428,6 +1432,15 @@ export function PatientAdminPage() {
             />
           )}
           {open === 'nucleo' && <FamilySection view={admin.data} onSaved={admin.reload} />}
+          {open === 'familiari' && (
+            <RelativesSection
+              patientId={admin.data.paziente.id}
+              relatives={admin.data.familiari}
+              canWrite={admin.data.puoScrivere}
+              // I rappresentanti sono nella fascia: si ricarica anche quella.
+              onSaved={reload}
+            />
+          )}
           {open === 'anagrafe' && (
             <RegionalRegistrySection
               patientId={admin.data.paziente.id}

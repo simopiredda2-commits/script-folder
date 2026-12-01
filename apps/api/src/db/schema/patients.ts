@@ -1,4 +1,5 @@
 import {
+  boolean,
   date,
   index,
   pgEnum,
@@ -176,3 +177,53 @@ export const delegation = pgTable('delegation', {
   validTo: date(),
   revokedOn: date(),
 });
+
+/** Il ruolo di un familiare del paziente (D316), con le parole in `@mmg/domain` (`RELATIVE_ROLES`). */
+export const relativeRole = pgEnum('relative_role', [
+  'mother',
+  'father',
+  'parent',
+  'guardian',
+  'support_administrator',
+  'curator',
+  'relative',
+]);
+
+/**
+ * Genitori, tutori e familiari di riferimento del paziente (D316, requisito lombardo F1.5), con i
+ * recapiti, come dato a sé: le deleghe dicono chi ritira ricette e promemoria, questi dicono chi è
+ * la persona e, per il consenso, chi rappresenta il paziente. Non si cancellano: «Togli» scrive
+ * chi e quando, e lo storico tiene ogni modifica.
+ */
+export const patientRelative = pgTable(
+  'patient_relative',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    patientId: uuid()
+      .notNull()
+      .references(() => patient.id),
+    role: relativeRole().notNull(),
+    /** La relazione in parole, se serve: «nonna», «madre affidataria». */
+    relationship: text(),
+    lastName: text().notNull(),
+    firstName: text().notNull(),
+    fiscalCode: text(),
+    phone: text(),
+    email: text(),
+    /** Amministratore di sostegno con l'assistenza o la rappresentanza in ambito sanitario. */
+    healthRepresentation: boolean().notNull().default(false),
+    /** Il provvedimento di nomina, per tutore, curatore e amministratore di sostegno. */
+    courtOrder: text(),
+    validFrom: date(),
+    validTo: date(),
+    notes: text(),
+    createdBy: uuid()
+      .notNull()
+      .references(() => appUser.id),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    removedAt: timestamp({ withTimezone: true }),
+    removedBy: uuid().references(() => appUser.id),
+  },
+  (t) => [index().on(t.patientId)],
+);

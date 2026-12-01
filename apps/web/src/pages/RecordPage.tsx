@@ -36,6 +36,20 @@ export interface Patient {
   status: string;
   /** Data del decesso, per un paziente deceduto. */
   deceasedOn?: string | null;
+  /** Chi rappresenta il paziente oggi per il consenso (D316): lo dà l'apertura della cartella. */
+  rappresentanti?: Representative[];
+}
+
+/** Chi rappresenta il paziente per il consenso, con il ruolo, il telefono e il perché (D316). */
+export interface Representative {
+  id: string;
+  etichetta: string;
+  ruoloNome: string;
+  nome: string;
+  cognome: string;
+  telefono: string | null;
+  email: string | null;
+  perche: string;
 }
 
 export interface Summary {

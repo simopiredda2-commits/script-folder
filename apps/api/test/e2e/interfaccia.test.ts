@@ -1926,6 +1926,8 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       .getByRole('link', { name: 'Voci cliniche' })
       .click();
     await page.getByRole('heading', { level: 1, name: 'Voci cliniche' }).waitFor();
+    // Anche qui un cambio di pagina dentro l'interfaccia, con parti che arrivano dopo (giro 707).
+    await settle(page);
     // Un problema nuovo, poi annullato con il motivo: resta in elenco, segnato.
     await page.getByLabel('Descrizione').fill('Problema della prova nel browser');
     // Con l'elenco ICD-10-IM d'esempio in uso la classificazione si sceglie (D311): qui ICD-9-CM,
@@ -2060,6 +2062,10 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     // Parametri della stessa visita, poi l'andamento in grafico e in tabella.
     await page.getByRole('link', { name: 'Parametri' }).first().click();
     await page.getByRole('heading', { level: 1, name: 'Parametri' }).waitFor();
+    // Un cambio di pagina dentro l'interfaccia: i problemi da collegare e le altre parti arrivano
+    // dopo e spostano il modulo. Con WebKit il clic su «Registra» si era perso (giro 707), come i
+    // clic dopo un caricamento del D242: si aspetta la pagina ferma.
+    await settle(page);
     await page.getByLabel(/Pressione sistolica/).fill('135');
     await page.getByLabel(/Pressione diastolica/).fill('85');
     // I parametri della visita riguardano un problema (D315).
@@ -2068,7 +2074,17 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       .getByLabel(/^Problema di prova/)
       .check();
     await page.getByRole('button', { name: 'Registra', exact: true }).click();
-    await page.getByText('Registrati 2 parametri.').waitFor();
+    // Il messaggio del salvataggio o l'errore del servizio, che la prova riporta: senza né l'uno né
+    // l'altro, il clic non è arrivato (giro 707).
+    const measuresForm = page.locator('form', {
+      has: page.getByRole('heading', { name: 'Nuovi parametri' }),
+    });
+    const measuresSaved = measuresForm.getByText('Registrati 2 parametri.');
+    await measuresSaved.or(measuresForm.getByRole('alert')).first().waitFor();
+    await expect(
+      measuresSaved.count(),
+      (await measuresForm.getByRole('alert').allInnerTexts()).join(' | '),
+    ).resolves.toBe(1);
     await page.getByRole('table', { name: /Pressione arteriosa: valori/ }).waitFor();
     await page.getByRole('group', { name: /Pressione arteriosa: grafico/ }).focus();
     await page.locator('.grafico-suggerimento').getByText('135 mmHg').waitFor();
@@ -2964,6 +2980,51 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     const promemoria = page.getByRole('region', { name: 'Canale del promemoria' });
     await promemoria.getByRole('button', { name: /^Salva/ }).click();
     await promemoria.getByText('Promemoria cartaceo').first().waitFor();
+  });
+
+  it('genitori, tutori e familiari (D316): la madre di un minorenne lo rappresenta, nella fascia e nei consensi', async () => {
+    // Un paziente del titolare reso minorenne: quindici anni oggi (persona inventata).
+    const minor = s.patients.titolare[3]!;
+    const today = studioDate(s.clock.now());
+    await withActor(t.db, s.users.titolare.id, (tx) =>
+      tx
+        .update(patient)
+        .set({ birthDate: `${Number(today.slice(0, 4)) - 15}${today.slice(4)}` })
+        .where(eq(patient.id, minor)),
+    );
+    await page.goto(`${base}/pazienti/${minor}/amministrazione#familiari`);
+    const section = page.getByRole('region', { name: 'Genitori, tutori e familiari' });
+    await section.getByText('Nessun familiare registrato.').waitFor();
+    await section.getByRole('button', { name: 'Aggiungi un familiare' }).click();
+    await section.getByLabel('Ruolo').selectOption({ label: 'Madre' });
+    await section.getByLabel('Cognome').fill('Esempio');
+    await section.getByLabel('Nome', { exact: true }).fill('Maria');
+    await section.getByLabel('Telefono').fill('000 0000101');
+    await check(page, 'familiare nuovo', true);
+    await section.getByRole('button', { name: 'Salva il familiare' }).click();
+    await section.getByText('Familiare aggiunto.').waitFor();
+    const mother = section.locator('.familiare', { hasText: 'Maria Esempio (madre)' });
+    await mother.getByText('Rappresenta il paziente').waitFor();
+    await mother.getByText(/L\. 219\/2017, art\. 3, c\. 2/).waitFor();
+    // La fascia, che si ricarica con il salvataggio: chi rappresenta il paziente, con il telefono.
+    await page.getByText('Rappresentante: Maria Esempio (madre) · 000 0000101').waitFor();
+    await check(page, 'genitori, tutori e familiari', true);
+
+    // I consensi: chi rappresenta il paziente si mette in «Espresso da» con un clic.
+    await page.goto(`${base}/pazienti/${minor}/privacy`);
+    const proposals = page.getByRole('group', { name: 'Chi rappresenta il paziente' });
+    await proposals.getByRole('button', { name: 'Maria Esempio (madre)' }).click();
+    await expect(page.getByLabel('Espresso da, se non dal paziente').inputValue()).resolves.toBe(
+      'Maria Esempio (madre)',
+    );
+
+    // «Togli», con la conferma: la madre non è più fra i familiari né nella fascia.
+    await page.goto(`${base}/pazienti/${minor}/amministrazione#familiari`);
+    await section.getByRole('button', { name: 'Togli Maria Esempio' }).click();
+    await section.getByRole('button', { name: 'Conferma: togli Maria Esempio' }).click();
+    await section.getByText(/tolto dai familiari: resta nello storico/).waitFor();
+    await section.getByText('Nessun familiare registrato.').waitFor();
+    await expect(page.getByText(/^Rappresentante: Maria Esempio/).count()).resolves.toBe(0);
   });
 
   it('nuovo paziente temporaneo: stato e scadenza della scelta in un passo solo (D199)', async () => {

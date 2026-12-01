@@ -14,6 +14,7 @@ export * from './aft';
 export * from './printing';
 export * from './studio-lists';
 export * from './patient-registry';
+export * from './relatives';
 export * from './import-destinations';
 export * from './archive-moves';
 export * from './prescription-numbers';

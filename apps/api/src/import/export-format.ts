@@ -400,6 +400,8 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     'pss_document',
     // La nota del paziente (D315).
     'patient_note',
+    // Genitori, tutori e familiari (D316).
+    'patient_relative',
   ])
     if (rows(t).length)
       notes.push(`Tabella «${t}» (${rows(t).length} righe): non si importa ancora da qui`);

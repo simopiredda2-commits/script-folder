@@ -91,11 +91,15 @@ export const CONTACT_LABELS: Record<ContactType, string> = {
   televisita: 'Televisita',
 };
 
-/** Sezioni dell'anamnesi: familiare, fisiologica, patologica remota, gravidanze. */
+/**
+ * Sezioni dell'anamnesi: familiare, fisiologica, patologica remota, patologica prossima (dal D316,
+ * requisito lombardo F1.6: la malattia di adesso, dall'inizio dei sintomi), gravidanze.
+ */
 export const ANAMNESIS_SECTIONS = [
   'familiare',
   'fisiologica',
   'patologica_remota',
+  'patologica_prossima',
   'gravidanze',
 ] as const;
 export type AnamnesisSection = (typeof ANAMNESIS_SECTIONS)[number];
@@ -103,12 +107,14 @@ export const ANAMNESIS_KIND = {
   familiare: 'family',
   fisiologica: 'physiological',
   patologica_remota: 'remote_pathological',
+  patologica_prossima: 'recent_pathological',
   gravidanze: 'pregnancies',
 } as const satisfies Record<AnamnesisSection, string>;
 export const ANAMNESIS_LABELS: Record<AnamnesisSection, string> = {
   familiare: 'Familiare',
   fisiologica: 'Fisiologica',
   patologica_remota: 'Patologica remota',
+  patologica_prossima: 'Patologica prossima',
   gravidanze: 'Gravidanze',
 };
 

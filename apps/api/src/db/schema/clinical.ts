@@ -179,6 +179,8 @@ export const anamnesisSection = pgEnum('anamnesis_section', [
   'family',
   'physiological',
   'remote_pathological',
+  // Dal D316: la patologica prossima (requisito lombardo F1.6).
+  'recent_pathological',
   'pregnancies',
 ]);
 
