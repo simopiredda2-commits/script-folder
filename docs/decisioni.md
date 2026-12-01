@@ -3029,3 +3029,33 @@ In più, rileggendo il pezzo di AURA: lo script delle schermate (`apps/api/test/
 - **Non provato**:
   - il Gateway vero con i codici LOINC, le unità UCUM e i vaccini in AIC;
   - le voci vere della Dr.ssa Rocca.
+
+**D311 · ICD-10-IM: elenco e transcodifica come banche dati, il problema in ICD-10-IM con il codice ICD-9-CM per le uscite.** Prima delle lacune del nucleo (C8), come deciso alla fermata dell'1/12/2026 (D306). Fonti lette l'1/12/2026, con un servizio che legge le pagine perché il sito del Ministero blocca questo ambiente:
+
+- il DM 23/10/2025 (GU n. 286 del 10/12/2025): ICD-10-IM sostituisce ICD-9-CM dal 1/1/2027 nei sistemi informativi sanitari, con le tabelle di transcodifica nei due sensi;
+- le pagine del Ministero «La classificazione delle diagnosi ICD-10-IM» (13/02/2026) e «Documentazione tecnica» (04/06/2026);
+- le intestazioni e le prime righe dell'elenco sistematico e della tabella di transcodifica della versione gamma 2.2, e della patch dalla 2.1;
+- lo schematron 4.0 del Profilo (problemi solo in ICD-9-CM), il disciplinare del certificato INPS («ICD9_CM - 2007»), il confronto del SIAP (`docs/siap.md`).
+
+Le scelte:
+
+- **Licenza**: i file sono CC BY-NC-ND 4.0, del Ministero e della Regione Friuli Venezia Giulia. I dati veri non entrano nel repository né nella dimostrazione; il programma ne usa solo i nomi delle colonne, nella mappatura. Se si possano usare in un prodotto commerciale è una domanda per la fermata.
+- **Fonte** `salute_nsis_class`: la pagina «Documentazione tecnica», con un filtro che prende solo i due file interi (non le patch, la CIPI e l'archivio). Scaricare i file da qui non è stato possibile: il sito lo blocca, e un secondo tentativo è stato fermato dai permessi della sessione.
+- **Tipi** `diagnosi_icd10im` e `transcodifica_icd10im`, con le sole colonne che servono: ogni colonna mappata che manca ferma l'importazione, e meno colonne la rendono più robusta. Tre strumenti nuovi delle mappature, usati solo qui:
+  - le intestazioni con l'asterisco, senza contare gli spazi, per la versione o la spiegazione nel nome della colonna; due colonne per la stessa intestazione fermano il file;
+  - i valori 0, 1 e 2 tradotti nelle parole del tipo;
+  - il campo «periodo», salvato in due date.
+- **Data della versione**: vale dal primo giorno di validità delle sue righe («periodo»), non dal giorno dello scaricamento. Così la versione finale, se arriva prima del 2027, non copre la versione di prova che vale fino al 31/12/2026. A una data contano solo le righe che la comprendono, come scrive il Ministero per la SDO; il servizio tiene un indice per tratto di validità.
+- **Controlli all'importazione**: ogni riga una volta, e per lo stesso codice periodi che non si sovrappongono. Il padre no: scartare per un padre fuori posto toglierebbe codici buoni dal file ufficiale.
+- **Ricerca** come per ICD-9-CM, fra i codici validi alla data della voce; capitoli e blocchi solo come contesto; la croce e l'asterisco della doppia classificazione detti a parole, senza regole d'uso scritte a memoria.
+- **Problema**: il medico sceglie la classificazione. La scelta compare quando l'elenco è in uso alla data della voce. Per difetto il programma propone ICD-10-IM dal 1/1/2027 (art. 1 del decreto) e ICD-9-CM prima, quando le versioni sono di prova; il giorno è nel dominio (`ICD10IM_FROM`).
+- **Codice per le uscite**: Profilo, SIAP e certificato vogliono ancora ICD-9-CM. Con ICD-10-IM il medico sceglie il codice ICD-9-CM fra quelli della tabella di transcodifica, con «Usa», o lo cerca nel catalogo ICD-9-CM. La tabella è molti a molti, e il codice va in documenti che il medico firma: nessuna scelta automatica, neanche quando la tabella ne dà uno solo. Nel database è una colonna del problema (`icd9_output_code`, migrazione 0066).
+- **Uscite**:
+  - il Profilo prende quel codice; senza, il problema in ICD-10-IM non entra, con il motivo;
+  - il contatto del SIAP prende per ora lo stesso codice. Il tracciato ammette anche ICD-10-IM, ma non è chiaro come distingua la classificazione (V70.0 esiste in tutte e due): si decide con il modulo d'invio, insieme al CSI;
+  - il certificato di malattia ha la sua diagnosi in ICD-9-CM, come prima.
+- **Cronologia, esportazione e reimportazione** conservano la classificazione e il codice scelto. L'esportazione resta alla versione 2: si aggiunge una colonna, non cambia un nome.
+- **Dati d'esempio**: due file inventati nel sito d'esempio, con le intestazioni vere, i codici della classificazione dell'OMS e titoli nostri; la dimostrazione li usa come esempio.
+- **Rilascio 0.4.0**: cambia la composizione del Profilo, che è fra i moduli del Gateway: l'impronta è nuova (`docs/rilasci.md`).
+- **Non fatto**: la CIPI; la ricodifica dei problemi già scritti in ICD-9-CM (la tabella nel verso opposto il programma la sa già leggere); l'anamnesi familiare e la diagnosi di un intervento restano in ICD-9-CM, come le vuole il Profilo.
+- **Non provato**: i file veri, e le intestazioni della tabella di transcodifica intera, lette da un lettore automatico; la versione finale «Delta», che non è ancora pubblicata e potrebbe cambiare il nome dei file; il Gateway vero.

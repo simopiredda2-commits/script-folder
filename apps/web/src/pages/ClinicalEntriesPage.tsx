@@ -788,10 +788,10 @@ function NewEntryForm({
                   onPickIcd9={(e) => set('codiceIcd9', e.code)}
                 />
                 <div className="campi-in-riga">
+                  {/* Non stretto, come il codice LOINC: l'etichetta lunga resta su una riga. */}
                   {input('codiceIcd9', 'Codice ICD-9-CM per il Profilo e i certificati', {
                     className: 'codice',
                     maxLength: 10,
-                    stretto: true,
                     'aria-describedby': fid('codice-icd9-aiuto'),
                   })}
                 </div>
