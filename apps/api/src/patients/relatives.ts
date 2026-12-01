@@ -170,7 +170,11 @@ export async function relativesOf(
     .select()
     .from(patientRelative)
     .where(and(eq(patientRelative.patientId, patientId), isNull(patientRelative.removedAt)))
-    .orderBy(asc(patientRelative.lastName), asc(patientRelative.firstName), asc(patientRelative.id));
+    .orderBy(
+      asc(patientRelative.lastName),
+      asc(patientRelative.firstName),
+      asc(patientRelative.id),
+    );
   return rows
     .sort((a, b) => (ROLE_ORDER.get(a.role) ?? 99) - (ROLE_ORDER.get(b.role) ?? 99))
     .map((r) => relativeView(r, patientBirthDate, today));

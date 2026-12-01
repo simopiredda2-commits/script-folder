@@ -225,16 +225,21 @@ try {
   const represented = await db.execute<{ patient_id: string }>(
     sql`select patient_id from patient_relative where role = 'support_administrator' limit 1`,
   );
-  await page.goto(
-    `${base}/pazienti/${represented.rows[0]!.patient_id}/amministrazione#familiari`,
-  );
+  await page.goto(`${base}/pazienti/${represented.rows[0]!.patient_id}/amministrazione#familiari`);
   await page
     .getByRole('region', { name: 'Genitori, tutori e familiari' })
     .getByText('Rappresenta il paziente')
     .first()
     .waitFor();
   await shot(page, '89-genitori-tutori-familiari');
+  // La cartella si richiude dalla pagina che segue, così le schermate dopo hanno le cartelle aperte
+  // di prima. Chiusa mentre è attiva, riporterebbe all'elenco dei pazienti, con le sue richieste
+  // ancora in corso quando lo script cambia pagina: non finirebbero mai.
+  const representedTab = await page.locator('.scheda-aperta.attiva a span').first().innerText();
   await page.goto(`${base}/pazienti/${patientId}/terapie/${therapyId}`);
+  await page
+    .getByRole('button', { name: `Chiudi la cartella di ${representedTab}`, exact: true })
+    .click();
   await page.locator('table').getByText(/NRE/).first().waitFor();
   await shot(page, '06-scheda-terapia-e-storico');
 
