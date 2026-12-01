@@ -44,7 +44,11 @@ export const referenceDataset = pgTable(
     downloadedAt: timestamp({ withTimezone: true }),
     /** Da quando valgono i dati. */
     validFrom: date().notNull(),
-    /** «scaricamento» (il giorno del download) o «atto» (la data dichiarata nella trascrizione). */
+    /**
+     * «scaricamento» (il giorno del download), «atto» (la data dichiarata nella trascrizione) o
+     * «periodo» (il primo giorno di validità delle righe, per i file che lo dicono riga per riga:
+     * ICD-10-IM, D311).
+     */
     validFromBasis: text().notNull(),
     /**
      * Dove vale la versione, se non in tutta Italia (D232): la regione dello studio e l'ASL del
@@ -331,6 +335,52 @@ export const refDiagnosis = pgTable(
   (t) => [index().on(t.datasetId, t.code)],
 );
 
+/**
+ * Diagnosi ICD-10-IM, l'elenco sistematico del Ministero (D311): una riga per codice e periodo di
+ * validità, con capitoli e blocchi per la gerarchia. Alla data valgono le righe del periodo.
+ */
+export const refDiagnosisIcd10im = pgTable(
+  'ref_diagnosis_icd10im',
+  {
+    id: rowId(),
+    datasetId: datasetId(),
+    identifier: text().notNull(),
+    code: text().notNull(),
+    description: text().notNull(),
+    /** chapter, block, cat 3…cat 6. */
+    level: text().notNull(),
+    parentCode: text(),
+    terminal: boolean().notNull(),
+    /** La croce della doppia classificazione: «no», «esplicita» o «possibile». */
+    dagger: text().notNull(),
+    asterisk: boolean().notNull(),
+    includedTerms: text(),
+    excludedTerms: text(),
+    notes: text(),
+    validityFrom: date().notNull(),
+    validityTo: date().notNull(),
+  },
+  (t) => [index().on(t.datasetId, t.code)],
+);
+
+/** La tabella di transcodifica fra ICD-9-CM e ICD-10-IM (D311), una riga per coppia e periodo. */
+export const refIcd10imTranscoding = pgTable(
+  'ref_icd10im_transcoding',
+  {
+    id: rowId(),
+    datasetId: datasetId(),
+    identifier: text().notNull(),
+    icd9Code: text().notNull(),
+    icd9Title: text(),
+    /** Come lo scrive la tabella, con la croce o l'asterisco se c'è. */
+    icd10Code: text().notNull(),
+    icd10Title: text(),
+    validityFrom: date().notNull(),
+    validityTo: date().notNull(),
+  },
+  (t) => [index().on(t.datasetId)],
+);
+
 /** Tabella dei dati di ogni tipo di banca dati. */
 export const REFERENCE_TABLES = {
   farmaci: refDrug,
@@ -345,6 +395,8 @@ export const REFERENCE_TABLES = {
   esenzioni: refExemption,
   esenzioni_prestazioni: refExemptionService,
   diagnosi: refDiagnosis,
+  diagnosi_icd10im: refDiagnosisIcd10im,
+  transcodifica_icd10im: refIcd10imTranscoding,
   prestazioni_aggiuntive: refAdditionalService,
   presidi: refSupply,
 } as const;
