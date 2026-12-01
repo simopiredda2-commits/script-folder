@@ -132,7 +132,16 @@ describe('Profilo secondo la guida HL7 Italia v1.5', () => {
     }
     // Le voci di assenza di un altro documento hanno identificativi loro (le voci della cartella,
     // come i parametri, restano quelle della cartella).
-    const onlyAbsent = { ...ABSENT, vitals: [], lifestyle: [], motorCapacity: null };
+    const onlyAbsent = {
+      ...ABSENT,
+      vitals: [],
+      lifestyle: [],
+      motorCapacity: null,
+      exemptions: [],
+      vaccinations: [],
+      pregnancies: [],
+      labResults: [],
+    };
     const other = sampleInput(onlyAbsent);
     other.document = { ...other.document, id: { root: '2.999.1.1', extension: 'PSS.9' } };
     const a = ids(buildPssCda(sampleInput(onlyAbsent))).entries;

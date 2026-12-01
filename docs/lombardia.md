@@ -308,6 +308,16 @@ Niente di tutto questo va costruito per la Lombardia adesso: le specifiche non l
    - importazione del PSS in CDA2 (F3.3);
    - ICD-10-IM per il 2027 (NF7.2).
 
+**Risposte della fermata dell'1/12/2026** (D306), per il nucleo, che vale in ogni regione:
+
+1. BMI: resta scritto dal medico (D127); si chiede ad ARIA (paragrafo 7, punto 5).
+2. Limiti di ammissibilità: sì, limiti fisici per parametro configurabili dallo studio, solo contro l'errore di battitura.
+3. Scadenzario: sì, la data «Promemoria il» del medico in Oggi, compatibile con l'agenda di Ready! (D78).
+4. Unità di misura per parametro: sì.
+5. Stati del problema in più: sì.
+6. Versioni: numerazione X.Y.Z con le aree toccate da ogni rilascio; per la Lombardia si aspetta la risposta di ARIA (paragrafo 7, punto 2).
+7. Lacune del nucleo: tutte, dopo le sezioni del Profilo, con ICD-10-IM per prima.
+
 ## 7. Domande per ARIA
 
 Da mandare a `isau_ssi@ariaspa.it` quando ARIA risponde alla mail del 26/11/2026 (registro, foglio «Registro», riga 10), con il via di Simone.

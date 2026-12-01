@@ -2872,5 +2872,59 @@ In più, rileggendo il pezzo di AURA: lo script delle schermate (`apps/api/test/
 - **Scelta: l'impronta dei moduli per l'equivalenza dei rilasci.** Il README del Ministero permette di dichiarare equivalente un rilascio che non cambia i moduli del CDA2 e del colloquio con il Gateway, né la gestione degli errori. `packages/integrations/src/fse/module-fingerprint.ts` li elenca: documento, codici, PDF e firma, certificati, token, cliente, controlli locali con i file ufficiali; nel servizio composizione, PDF, chiamate ed errori. Esclude, con il motivo, simulatore, strumenti dell'accreditamento e servizi regionali. L'impronta è registrata in `accreditamento/impronta-moduli.json`: una prova la ricalcola e cade se un modulo cambia senza aggiornarla (`pnpm --filter @mmg/integrations accreditamento:impronta`). Una seconda prova vuole ogni file del Fascicolo nell'elenco o tra gli esclusi.
 - **Trovato nella rilettura: i due token del Gateway.** La guida di integrazione (`it-fse-support`, `doc/integrazione-gateway`, 16.1, tabelle 54 e 55; versione 2.27 al commit `106141e`) mette nel token di autenticazione («Authorization: Bearer») solo i campi riservati (iss, iat, exp, jti, aud, sub) e nel token di firma («FSE-JWT-Signature») i campi applicativi: organizzazione, locality, ruolo, assistito, presa in carico, contesto operativo, tipo di documento, tipo di attività, impronta del file e programma. In tutti e due iss è «auth:» o «integrity:» seguito dal nome comune del certificato di firma. Dalla tappa 11 il programma faceva il contrario e iss aveva il codice fiscale del medico; il simulatore seguiva il programma, e per questo le prove non lo vedevano. Il Gateway vero avrebbe rifiutato ogni chiamata. Corretti il cliente, il simulatore (legge i campi applicativi dal token di firma e controlla iss) e il giro dei casi (il campo dei casi 30 e 38 si cambia nel token di firma). Nella dimostrazione il certificato di `node:crypto` ha il soggetto come in Node, con una prova. L'impronta dei moduli è aggiornata: nessun rilascio è ancora accreditato.
 - **PDF/A**: la richiesta del 26/11 parlava di PDF/A; la guida di integrazione del Ministero (`it-fse-support`, commit `106141e`) chiede un PDF con il CDA come `cda.xml` e, per la pubblicazione, la firma PAdES. Il PDF/A non lo nomina: il programma fa il PDF della guida.
-- **Da completare**: la versione del programma nel token e in `data.json` è «0.0.0» finché non si decide la numerazione dei rilasci; il comando la prende con `--versione`.
+- **Da completare**: la versione del programma nel token e in `data.json` è «0.0.0» finché non si decide la numerazione dei rilasci; il comando la prende con `--versione`. Decisa alla fermata dell'1/12/2026 (D306).
 - **Non provato**: il Gateway di prova (regola 7, fino alla fermata con i certificati di Sogei), anche con i token nella forma della guida; che cosa risponde il Gateway vero al caso 182 e agli altri guasti che qui trova lo schematron; i controlli del Gateway oltre XSD, schematron e dizionari; il paziente di prova con il comune di nascita vero dei codici fiscali della lista (qui il comune inventato delle prove).
+
+**D306 · Fermata dell'1/12/2026, dopo la fase 1 dell'accreditamento.** Domande con il pulsante; risposte di Simone:
+
+- **Sezioni del Profilo per il caso 476**: «Segui l'ordine più appropriato, poi mi dici cosa manca e vediamo se andare avanti».
+  - Scelta dell'ordine: prima le sezioni con i dati già nella cartella (esenzioni, vaccinazioni, gravidanze e parto; gli esami per il caso 477), poi le altre (protesi, impianti e ausili; piani di cura; trattamenti e procedure; visite e ricoveri; assenso o dissenso alla donazione degli organi; reti di patologia).
+  - Finite le prime, si dice a Simone che cosa manca e lui decide se andare avanti.
+  - La verifica clinica della Dr.ssa Rocca si fa alla fine, come le altre (B).
+- **Eccezione per `voc.xsd`** nella prova del nome: confermata, stretta (D305).
+- **Numerazione dei rilasci**: X.Y.Z con le aree toccate. 1.0.0 al primo accreditamento; Y per le funzioni nuove, Z per le correzioni. Per ogni rilascio:
+  - l'elenco delle aree toccate, che serve anche per la Lombardia (Allegato 3);
+  - l'impronta dei moduli del Gateway, che dice se il rilascio è equivalente a quello accreditato.
+
+  Scelta: prima del primo accreditamento le versioni sono 0.Y.Z. La versione sta in un posto solo, letta dal servizio per il token, con un registro dei rilasci. Da costruire con le sezioni del Profilo.
+
+- **Lacune del nucleo** («Che cosa resta aperto», C8): tutte, dopo le sezioni del Profilo. Per prima ICD-10-IM, che serve dal 1/1/2027; poi le altre nell'ordine dell'elenco.
+- **Domande del confronto con la Lombardia** (`docs/lombardia.md`, paragrafo 6):
+  - **BMI** (F6.4.4): resta scritto dal medico, D127 non cambia; la domanda va ad ARIA (paragrafo 7, punto 5);
+  - **limiti di ammissibilità** (F6.4.3): sì. Limiti fisici per parametro, configurabili dallo studio, solo contro l'errore di battitura, con un messaggio. Niente valori normali né giudizi: D113 si estende, i controlli restano formali;
+  - **scadenzario dei controlli** (F6.4.5): «Ok ma applicabile anche con integrazione di ready». La data «Promemoria il», scelta dal medico sulla voce, compare in Oggi come agenda del medico. Si costruisce in modo che possa passare all'agenda di Ready! quando arriva l'integrazione (D78). Il programma non propone controlli da sé (D294);
+  - **unità di misura per parametro** (F6.1.5): sì, con la conversione esatta (grammi e chilogrammi, centimetri e metri); la glicemia resta in mg/dL (D113);
+  - **stati del problema** (F6.2.5): sì. Oltre ad attivo e risolto: sospetto, non attivo, ricorrente, intermittente, scelti dal medico, con la corrispondenza nel Profilo;
+  - **versioni del prodotto** (domanda 6): coperta dalla numerazione dei rilasci, qui sopra.
+- **Ordine**, scelto: prima le sezioni del Profilo, con la numerazione dei rilasci; poi le lacune del nucleo, con ICD-10-IM per prima, e con loro le risposte della Lombardia (limiti, scadenzario, unità, stati). Dopo, come prima: AIR e governo clinico, strumenti con l'intelligenza artificiale, il SIAP con il CSI, AURA dopo le risposte del CSI.
+- **Promemoria della fermata**: la banca dati dei farmaci con licenza (D243, C5) resta «più avanti».
+
+**D307 · Profilo: le sezioni con i dati già in cartella, e la numerazione dei rilasci.** Fermata dell'1/12/2026 (D306): prima le sezioni che la cartella sa già riempire, poi si dice a Simone che cosa manca.
+
+- **Sezioni nuove nel CDA2**, secondo lo schematron 4.0 del Ministero e gli esempi OK (PSS476, PSS477); passano XSD, schematron e simulatore:
+  - Esenzioni (57827-8, b289–b298);
+  - Vaccinazioni (11369-6, b117–b145);
+  - Gravidanze e parto (10162-6, b194–b197);
+  - Indagini diagnostiche ed esami di laboratorio (30954-2, b278–b288). I suoi template sono gli stessi dello stato funzionale (`…4.3.14.1`, `…4.3.14.2`): lo schematron li controlla sezione per sezione.
+- **Composizione dalla cartella**; come prima, le voci oscurate non entrano mai e le riservate non si propongono:
+  - esenzioni non annullate: le valide alla data proposte, le scadute a scelta; la descrizione dal catalogo in vigore (D244), senza inventarla se manca;
+  - vaccinazioni: tutte proposte;
+  - gravidanze: le voci dell'anamnesi delle gravidanze, proposte;
+  - esami di laboratorio: a scelta del medico, nessuno proposto da sé.
+- **Scelte, dove la cartella non ha il dato codificato**:
+  - vaccino: la cartella ha il nome scritto, senza AIC né ATC; il codice è «OTH» con il testo (b123), il lotto «UNK» se manca (b125);
+  - gravidanze: come testo, con il codice «UNK» che lo schematron ammette (b196). La cartella non ha i dati del gruppo PregnancyObservation_PSSIT (numero di gravidanze, parti, aborti);
+  - esami: il valore come testo con l'unità, perché le unità della cartella sono scritte a mano e non sempre sono UCUM; codici «OTH», perché non ci sono i LOINC degli esami; l'intervallo di riferimento del laboratorio come testo. Nessun giudizio sul valore (regola 3): niente interpretationCode;
+  - esenzioni: il codice nel catalogo nazionale (`2.16.840.1.113883.2.9.6.1.22`). Il catalogo di una regione (`2.16.840.1.113883.2.9.2.[regione].6.22`) lo darà il suo pacchetto quando ci sarà l'elenco dei codici regionali (regola 9). Un'esenzione in corso non ha la fine nel codice (b294): la scadenza è nel testo.
+- **Profili salvati prima**: non hanno le sezioni nuove, e `readContent` le completa vuote.
+- **Estratto LOINC**: aggiunte cinque righe dal dizionario del Ministero (`it-fse-catalogs`, commit `d130e73`, versione 2.82): 11369-6, 10162-6, 30954-2, 57827-8, 30973-2.
+- **Fase 1 in locale**: 17 casi su 22 come atteso. Il 183 (vaccinazione senza stato) ora si produce e lo trova lo schematron; motivo di non applicabilità: «Campo valorizzato di default». Ai casi 476 e 477 mancano sei sezioni:
+  - protesi, impianti e ausili;
+  - piani di cura;
+  - trattamenti e procedure;
+  - visite e ricoveri;
+  - assenso o dissenso alla donazione degli organi;
+  - reti di patologia.
+- **Numerazione dei rilasci** (D306): `PROGRAM_VERSION` in `packages/domain/src/release.ts`, oggi 0.1.0, letta dal servizio per il token del Gateway e da `accreditamento:prova`; registro in `docs/rilasci.md`, con le aree toccate e l'impronta dei moduli del Gateway. Una prova vuole la versione nel formato X.Y.Z e uguale all'ultima del registro.
+- **Prova di provenienza**: tempo massimo di 30 secondi. Legge tutti i file del repository: da sola dura meno di un secondo, ma con le prove pesanti in parallelo ha superato i 5 secondi di difetto, due volte l'1/12/2026.
+- **Non provato**: il Gateway vero; la sua trasformazione dei documenti in FHIR con valori come testo e codici «OTH» e «UNK»; i dati veri della Dr.ssa Rocca nelle sezioni nuove (verifica clinica alla fine).

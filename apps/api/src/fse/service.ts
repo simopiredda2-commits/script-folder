@@ -1,5 +1,5 @@
 import { COMPANY_BRAND, PRODUCT_NAME } from '@mmg/brand';
-import { can, doctorIssues, patientIssues, PSS_STATUS_LABELS } from '@mmg/domain';
+import { can, doctorIssues, patientIssues, PROGRAM_VERSION, PSS_STATUS_LABELS } from '@mmg/domain';
 import {
   buildPssCda,
   pssSchematron,
@@ -35,6 +35,7 @@ import {
   composePss,
   keepChoices,
   PSS_SECTION_KEYS,
+  readContent,
   type PssContent,
   type PssItem,
 } from './compose';
@@ -66,7 +67,7 @@ export interface PssDeps {
   signer: DocumentSigner;
   /** La coda verso i servizi del Fascicolo regionale (D280). */
   regional: RegionalQueue;
-  reference?: Pick<ReferenceData, 'municipality'>;
+  reference?: Pick<ReferenceData, 'municipality' | 'exemptionDescriptions'>;
   now?: () => Date;
   applicationVersion?: string;
 }
@@ -152,7 +153,7 @@ function view(r: Row, send?: SendRow) {
     statoNome: PSS_STATUS_LABELS[r.status],
     versione: r.version,
     documento: `${r.docRoot}^${r.docExtension}`,
-    contenuto: r.content as PssContent,
+    contenuto: readContent(r.content),
     sostituisce: r.replacesId,
     ultimoProblema: r.lastProblem as FseProblem | null,
     creatoIl: r.createdAt,
@@ -251,7 +252,7 @@ export function createPssService(deps: PssDeps) {
       application: {
         id: PRODUCT_NAME.toUpperCase(),
         vendor: COMPANY_BRAND,
-        version: deps.applicationVersion ?? '0.0.0',
+        version: deps.applicationVersion ?? PROGRAM_VERSION,
       },
     };
   }
@@ -290,7 +291,7 @@ export function createPssService(deps: PssDeps) {
     replaces: Row | undefined,
     at: Date,
   ): PssCdaInput {
-    const c = r.content as PssContent;
+    const c = readContent(r.content);
     const inc = <T>(items: PssItem<T>[]) => items.filter((i) => i.incluso).map((i) => i.dati);
     const allergies = inc(c.sezioni.allergie);
     const therapies = inc(c.sezioni.terapie);
@@ -342,6 +343,10 @@ export function createPssService(deps: PssDeps) {
       motorCapacity: motor
         ? { code: motor.code, display: motor.display, since: motor.since }
         : null,
+      exemptions: inc(c.sezioni.esenzioni),
+      vaccinations: inc(c.sezioni.vaccinazioni),
+      pregnancies: inc(c.sezioni.gravidanze),
+      labResults: inc(c.sezioni.esami),
     };
   }
 
@@ -434,10 +439,14 @@ export function createPssService(deps: PssDeps) {
       const fresh: PssContent = {
         composto: now().toISOString(),
         paziente: await patientPart(patient),
-        ...(await composePss(db, patientId, studioDate(now()))),
+        ...(await composePss(db, patientId, studioDate(now()), {
+          exemptionDescriptions: deps.reference
+            ? (codes, date) => deps.reference!.exemptionDescriptions(codes, date)
+            : undefined,
+        })),
       };
       if (draft) {
-        const content = keepChoices(fresh, draft.content as PssContent);
+        const content = keepChoices(fresh, readContent(draft.content));
         await withActor(db, actor.userId, (tx) =>
           tx
             .update(pssDocument)
@@ -477,7 +486,7 @@ export function createPssService(deps: PssDeps) {
       const b = choiceBody.parse(body);
       const r = await load(patientId, docId);
       if (r.status !== 'draft') throw new HttpError(409, 'Si sceglie solo sulla bozza');
-      const content = structuredClone(r.content as PssContent);
+      const content = structuredClone(readContent(r.content));
       for (const [section, choices] of Object.entries(b.scelte ?? {})) {
         const items = content.sezioni[section as keyof PssContent['sezioni']] as PssItem<unknown>[];
         for (const [id, included] of Object.entries(choices)) {
@@ -514,7 +523,7 @@ export function createPssService(deps: PssDeps) {
         throw new HttpError(403, 'Il Profilo lo valida e lo firma il medico che lo ha preparato');
       const issues = [
         ...(await blockers(actor, patient)),
-        ...absenceProblems(r.content as PssContent),
+        ...absenceProblems(readContent(r.content)),
       ];
       if (issues.length) throw new HttpError(422, issues.join('. '), { problemi: issues });
       const s = (await settingsOf(actor.studioId))!;
@@ -530,7 +539,7 @@ export function createPssService(deps: PssDeps) {
         });
       const pdf = await withEmbeddedCda(
         await renderPssPdf({
-          content: r.content as PssContent,
+          content: readContent(r.content),
           version: r.version,
           documentId: `${r.docRoot}^${r.docExtension}`,
           createdAt: at,

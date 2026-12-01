@@ -148,10 +148,11 @@ Fatta tutta in locale, con il simulatore del Gateway: il Gateway di prova non si
   - Il 477 vuole anche gli esami (30954-2).
   - Costruirle è una domanda per la fermata: servono i dati nella cartella, le pagine, il CDA2 e la verifica clinica della Dr.ssa Rocca.
 
+**Dopo la fermata dell'1/12/2026** (D306, D307): il Profilo scrive anche esenzioni, vaccinazioni, gravidanze e parto, e gli esami di laboratorio per il caso 477. In locale 17 casi su 22 vanno come atteso. Ai casi 476 e 477 mancano sei sezioni, che vogliono dati nuovi: protesi, impianti e ausili; piani di cura; trattamenti e procedure; visite e ricoveri; assenso o dissenso alla donazione degli organi; reti di patologia. La versione del programma ha la numerazione dei rilasci: 0.1.0, con il registro in `docs/rilasci.md`.
+
 **Che cosa manca alla fase 1 vera** (`docs/avanzamento.md`, «Che cosa resta aperto», punto 10):
 
-- le sezioni del caso 476;
-- la numerazione dei rilasci (oggi «0.0.0»);
+- le sei sezioni del caso 476 che vogliono dati nuovi;
 - i certificati di test di Sogei, dopo la costituzione di SCRIPT; dal certificato di autenticazione viene il nome della cartella di consegna;
 - il modulo EUSurvey, la dichiarazione di presa di responsabilità firmata e l'account GitHub per la pull request dei risultati.
 

@@ -22,3 +22,4 @@ export * from './nre-lots';
 export * from './poligrafico';
 export * from './siap';
 export * from './siap-contact';
+export * from './release';

@@ -22,7 +22,11 @@ type SectionKey =
   | 'anamnesiFamiliare'
   | 'parametri'
   | 'stiliDiVita'
-  | 'capacitaMotoria';
+  | 'capacitaMotoria'
+  | 'vaccinazioni'
+  | 'gravidanze'
+  | 'esami'
+  | 'esenzioni';
 interface Content {
   sezioni: Record<SectionKey, Item[]>;
   assenze: Record<'allergie' | 'terapie' | 'problemi' | 'anamnesiFamiliare', string>;
@@ -106,6 +110,14 @@ const SECTIONS: { key: SectionKey; title: string; mandatory: boolean }[] = [
   { key: 'parametri', title: 'Parametri (facoltativi)', mandatory: false },
   { key: 'stiliDiVita', title: 'Stili di vita (facoltativi)', mandatory: false },
   { key: 'capacitaMotoria', title: 'Capacità motoria', mandatory: false },
+  { key: 'vaccinazioni', title: 'Vaccinazioni', mandatory: false },
+  { key: 'gravidanze', title: 'Gravidanze e parto', mandatory: false },
+  {
+    key: 'esami',
+    title: 'Indagini diagnostiche ed esami di laboratorio (si includono a scelta)',
+    mandatory: false,
+  },
+  { key: 'esenzioni', title: 'Esenzioni', mandatory: false },
 ];
 
 /** Come si dice un'assenza: «nessuna nota» lo sceglie il medico; per difetto «nessuna informazione». */
@@ -347,7 +359,7 @@ export function HealthProfilePage() {
             <Section
               key={s.key}
               section={s}
-              items={open.contenuto!.sezioni[s.key].map((i) =>
+              items={(open.contenuto!.sezioni[s.key] ?? []).map((i) =>
                 i.id in picked ? { ...i, incluso: picked[i.id]! } : i,
               )}
               absence={
@@ -357,7 +369,7 @@ export function HealthProfilePage() {
                   : undefined
               }
               recorded={
-                open.contenuto!.sezioni[s.key].length +
+                (open.contenuto!.sezioni[s.key] ?? []).length +
                 open.contenuto!.nonInseribili.filter((n) => n.sezione === s.key).length
               }
               completeHref={

@@ -1,4 +1,4 @@
-import type { PssCdaInput } from '../../src/fse/cda';
+import { EXEMPTION_CATALOG, type PssCdaInput } from '../../src/fse/cda';
 
 /** Dati inventati (regola 1): codici fiscali con un comune che non esiste (X001). */
 const place = { istatCode: '999999', city: 'Comune di prova', province: 'XX' };
@@ -147,6 +147,83 @@ export function sampleInput(over: Partial<PssCdaInput> = {}): PssCdaInput {
       },
     ],
     motorCapacity: { code: 'LA21285-4', display: 'Autonomo', since: '2026-01-10' },
+    exemptions: [
+      {
+        id: '00000000-0000-4000-8000-000000000061',
+        code: '031',
+        codeSystem: EXEMPTION_CATALOG,
+        display: 'Esenzione di prova in corso',
+        fromOn: '2020-01-10',
+        toOn: '2027-01-10',
+        active: true,
+      },
+      {
+        id: '00000000-0000-4000-8000-000000000062',
+        code: 'E01',
+        codeSystem: EXEMPTION_CATALOG,
+        display: 'Esenzione di prova scaduta',
+        fromOn: null,
+        toOn: '2024-12-31',
+        active: false,
+      },
+    ],
+    vaccinations: [
+      {
+        id: '00000000-0000-4000-8000-000000000071',
+        vaccine: { text: 'Vaccino antinfluenzale di prova' },
+        givenOn: '2025-10-20',
+        lot: 'LOTTO-PROVA-1',
+        doseNumber: 1,
+        comment: 'Nessuna reazione riferita',
+      },
+      {
+        id: '00000000-0000-4000-8000-000000000072',
+        vaccine: { code: 'J07BB02', system: 'ATC', display: 'Vaccino di prova con ATC' },
+        givenOn: null,
+        lot: null,
+        doseNumber: null,
+        comment: null,
+      },
+    ],
+    pregnancies: [
+      {
+        id: '00000000-0000-4000-8000-000000000081',
+        text: 'Due gravidanze, due parti a termine',
+        recordedOn: '2026-09-01',
+      },
+    ],
+    labResults: [
+      {
+        id: '00000000-0000-4000-8000-000000000091',
+        analyte: 'Glicemia',
+        value: '98',
+        unit: 'mg/dL',
+        referenceLow: '70',
+        referenceHigh: '100',
+        referenceText: null,
+        performedOn: '2026-10-15',
+      },
+      {
+        id: '00000000-0000-4000-8000-000000000092',
+        analyte: 'Emoglobina glicata',
+        value: '5,6',
+        unit: '%',
+        referenceLow: null,
+        referenceHigh: null,
+        referenceText: 'fino a 6,0',
+        performedOn: '2026-10-15',
+      },
+      {
+        id: '00000000-0000-4000-8000-000000000093',
+        analyte: 'Esame di prova senza unità né riferimento',
+        value: 'negativo',
+        unit: null,
+        referenceLow: null,
+        referenceHigh: null,
+        referenceText: null,
+        performedOn: '2026-11-02',
+      },
+    ],
     ...over,
   };
 }

@@ -34,7 +34,11 @@ const RUNTIME_FILES = [
   'apps/api/caratteri',
   'apps/api/distinte',
   'apps/api/modelli',
-  'packages/integrations/fse-ufficiale',
+  // Del Fascicolo solo ciò che il servizio legge mentre lavora. Gli XSD del Gateway (xsd/, circa
+  // 500 kB) servono solo all'accreditamento in locale, che gira in Node (D305).
+  'packages/integrations/fse-ufficiale/dizionari',
+  'packages/integrations/fse-ufficiale/loinc',
+  'packages/integrations/fse-ufficiale/schematron',
   'packages/reference/data/mappature.json',
   'packages/reference/data/rao',
   'packages/reference/data/ricerca-prestazioni.json',
