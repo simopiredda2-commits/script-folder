@@ -505,6 +505,13 @@
       "when": 1796160235843,
       "tag": "0071_familiari_e_anamnesi_prossima",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1796165997029,
+      "tag": "0072_informative_per_i_pazienti",
+      "breakpoints": true
     }
   ]
 }

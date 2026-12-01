@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   index,
   integer,
@@ -102,4 +103,32 @@ export const studioListItem = pgTable(
     archivedAt: timestamp({ withTimezone: true }),
   },
   (t) => [index().on(t.studioId, t.kind)],
+);
+
+export const noticeKind = pgEnum('notice_kind', ['studio', 'fascicolo', 'aft']);
+
+/**
+ * Informative per i pazienti (D317): i testi dello studio che il paziente firma. Ogni salvataggio
+ * è una versione nuova, che non si cambia e non si cancella; l'ultima di ogni tipo è quella in
+ * vigore, e un testo vuoto toglie l'informativa. Il modulo di un consenso dice la versione in
+ * vigore quando il consenso è stato registrato.
+ */
+export const studioNotice = pgTable(
+  'studio_notice',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    /** L'ordine delle versioni, dato dal database (come per la nota del paziente, D315). */
+    seq: bigint({ mode: 'number' }).notNull().generatedAlwaysAsIdentity(),
+    studioId: uuid()
+      .notNull()
+      .references(() => studio.id),
+    kind: noticeKind().notNull(),
+    title: text().notNull(),
+    text: text().notNull(),
+    authorUserId: uuid()
+      .notNull()
+      .references(() => appUser.id),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index().on(t.studioId, t.kind, t.seq)],
 );

@@ -96,6 +96,11 @@ export const ACTIONS = [
    * (tappa 14). Azione sullo studio, non su un archivio.
    */
   'studio.lists',
+  /**
+   * Informative per i pazienti (D317): i testi dello studio che il paziente firma. Le scrivono i
+   * titolari, che dei dati dei loro pazienti sono titolari, e l'amministratore per loro.
+   */
+  'studio.notices',
   /** Registro delle azioni di amministrazione (utenti, ruoli, impostazioni), in sola lettura. */
   'studio.admin_log',
   /**
@@ -147,6 +152,7 @@ export const ACTION_LABELS: Record<Action, string> = {
   'admin.reference_data': 'Avviare subito l’aggiornamento delle banche dati',
   'studio.lists':
     'Modificare gli elenchi dello studio (suggeritori, posologie, pacchetti, contatti)',
+  'studio.notices': 'Scrivere le informative per i pazienti',
   'studio.admin_log': 'Leggere il registro delle azioni di amministrazione',
   'studio.confirm_users':
     'Confermare gli utenti con i dati dei pazienti creati o cambiati dall’amministratore',
@@ -256,6 +262,7 @@ export const ADMIN_ACTIONS: readonly Action[] = ADMINISTRATOR;
  */
 export const STUDIO_ACTION_ROLES: Partial<Record<Action, readonly Role[]>> = {
   'studio.lists': ['owner_doctor', 'substitute_doctor', 'administrator'],
+  'studio.notices': ['owner_doctor', 'administrator'],
   'studio.admin_log': ['owner_doctor', 'administrator'],
   'studio.confirm_users': ['owner_doctor'],
 };

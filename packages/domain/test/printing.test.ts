@@ -40,7 +40,12 @@ describe('tipi di documento da stampare', () => {
 
   it('la carta si sceglie solo dove nessun atto o documento esterno la fissa', () => {
     const choosable = PRINT_DOCUMENT_KINDS.filter((k) => k.paperChoices.length).map((k) => k.key);
-    expect(choosable).toEqual(['promemoria', 'certificato_modello', 'schema_orario']);
+    expect(choosable).toEqual([
+      'promemoria',
+      'certificato_modello',
+      'schema_orario',
+      'informativa_consenso',
+    ]);
     // Promemoria: metà A4 per le specifiche del 2024, A5 per difetto o A4 a metà (D222).
     expect(printDocumentKind('promemoria').defaultPaper).toBe('A5');
     expect(printDocumentKind('promemoria').paperChoices).toEqual(['A5', 'A4']);
@@ -48,6 +53,9 @@ describe('tipi di documento da stampare', () => {
     expect(printDocumentKind('certificato_inps').defaultPaper).toBe('A4');
     expect(printDocumentKind('profilo_sanitario').defaultPaper).toBe('A4');
     expect(printDocumentKind('promemoria_bianca').defaultPaper).toBeNull();
+    // Informative e moduli del consenso (D317): testi dello studio, A4 per difetto oppure A5.
+    expect(printDocumentKind('informativa_consenso').defaultPaper).toBe('A4');
+    expect(printDocumentKind('informativa_consenso').paperChoices).toEqual(['A4', 'A5']);
   });
 
   it('solo il promemoria della ricetta SSN ha la variante (completo o solo NRE)', () => {

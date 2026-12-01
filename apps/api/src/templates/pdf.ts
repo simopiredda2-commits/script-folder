@@ -10,7 +10,11 @@ import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from 'pdf
 export interface TemplatePrintData {
   title: string;
   paragraphs: string[];
-  signature: string;
+  /**
+   * La firma del medico, a destra con il timbro. Null per l'informativa (D317): la firma solo il
+   * paziente, o chi lo rappresenta, a sinistra.
+   */
+  signature: string | null;
   layout: PrintLayout;
   /** Quando è stato rilasciato: data del documento PDF, così lo stesso certificato dà lo stesso file. */
   createdAt: Date;
@@ -156,10 +160,13 @@ export async function renderTemplatePdf(d: TemplatePrintData): Promise<Uint8Arra
   const usable = sheet[1] - 2 * margin;
   // L'ultimo paragrafo resta sulla pagina di luogo, data e firme: la dichiarazione finale va con
   // chi la firma.
-  const stamp = d.layout.stamp
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean);
+  const stamp =
+    d.signature === null
+      ? []
+      : d.layout.stamp
+          .split('\n')
+          .map((l) => l.trim())
+          .filter(Boolean);
   const others = d.parts?.otherSignatures ?? [];
   const signatures = lead * (4 + Math.max(stamp.length, others.length * 3));
   const closing = signatures + (d.parts?.placeDate ? lead : 0);
@@ -207,9 +214,11 @@ export async function renderTemplatePdf(d: TemplatePrintData): Promise<Uint8Arra
     });
     left -= lead * 3;
   }
-  line(margin + width - signWidth, top);
   y = top - lead;
-  text(safe(regular, d.signature), { align: 'right' });
+  if (d.signature !== null) {
+    line(margin + width - signWidth, top);
+    text(safe(regular, d.signature), { align: 'right' });
+  }
   y -= lead;
   for (const l of stamp) {
     text(safe(regular, l), { align: 'right', size: size - 1 });

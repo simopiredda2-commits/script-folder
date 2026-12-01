@@ -35,6 +35,7 @@ import { registerFollowUpRoutes } from './http/followup-routes';
 import { registerFseRoutes } from './http/fse-routes';
 import { registerContextCallRoutes } from './http/context-call-routes';
 import { createPssService } from './fse/service';
+import { registerNoticeRoutes } from './http/notice-routes';
 import { registerPrivacyRoutes } from './http/privacy-routes';
 import { registerAftRoutes } from './http/aft-routes';
 import { createAftService } from './aft/service';
@@ -529,6 +530,7 @@ export function buildApp({
   registerTherapyRoutes(app, db, now ?? (() => new Date()), reference);
   registerClinicalRoutes(app, db, now ?? (() => new Date()), reference);
   registerPrivacyRoutes(app, db, now ?? (() => new Date()));
+  registerNoticeRoutes(app, db, now ?? (() => new Date()));
   registerAftRoutes(app, createAftService({ db, now: now ?? (() => new Date()) }));
   // Ricetta con esenzione: prima dei controlli, esenzioni rilette dall'anagrafe se non sono di adesso.
   const withRegistryRefresh =

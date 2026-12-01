@@ -44,6 +44,7 @@ export const PRINT_DOCUMENT_KEYS = [
   'certificato_modello',
   'schema_orario',
   'profilo_sanitario',
+  'informativa_consenso',
 ] as const;
 export type PrintDocumentKey = (typeof PRINT_DOCUMENT_KEYS)[number];
 
@@ -143,6 +144,18 @@ export const PRINT_DOCUMENT_KINDS: readonly PrintDocumentKind[] = [
     defaultPaper: 'A4',
     paperBasis:
       'A4, come oggi: è il documento firmato e pubblicato nel Fascicolo, che non si rifà per la stampa.',
+    reminderVariant: false,
+  },
+  {
+    key: 'informativa_consenso',
+    label: 'Informative e moduli del consenso',
+    description:
+      'Le informative scritte dallo studio e il modulo di un consenso registrato, da firmare, con l’impaginazione del medico (D317).',
+    output: 'pdf',
+    paperChoices: ['A4', 'A5'],
+    defaultPaper: 'A4',
+    paperBasis:
+      'Nessun atto fissa il formato: sono testi dello studio e dati del consenso. A4 per difetto, oppure A5.',
     reminderVariant: false,
   },
 ];

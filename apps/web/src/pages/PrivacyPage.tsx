@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
 import { Icon } from '../components/Icon';
-import { api, ApiError } from '../lib/api';
+import { api, ApiError, apiPdf, openPdf } from '../lib/api';
 import {
   CONSENT_STATUS_LABEL,
   useCatalog,
@@ -67,6 +67,7 @@ export function PrivacyPage() {
             patientId={id!}
             consents={privacy.data.consensi}
             representatives={privacy.data.rappresentanti ?? []}
+            notices={privacy.data.informative ?? []}
             catalog={catalog.data}
             canWrite={canWrite}
             onChanged={privacy.reload}
@@ -167,6 +168,7 @@ function ConsentsSection({
   patientId,
   consents,
   representatives,
+  notices,
   catalog,
   canWrite,
   onChanged,
@@ -175,6 +177,8 @@ function ConsentsSection({
   consents: Consent[];
   /** Chi rappresenta il paziente oggi (D316): con un clic in «Espresso da». */
   representatives: { id: string; etichetta: string }[];
+  /** Le informative dello studio, scritte o no (D317): si stampano quelle scritte. */
+  notices: NonNullable<Privacy['informative']>;
   catalog: Catalog;
   canWrite: boolean;
   onChanged: () => void;
@@ -201,6 +205,24 @@ function ConsentsSection({
   const [error, setError] = useState<ApiError | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const current = (key: string) => consents.find((c) => c.tipo === key && c.inVigore);
+  /** Quale stampa sta arrivando: le altre aspettano (D317). */
+  const [printing, setPrinting] = useState<string | null>(null);
+
+  /** Informativa o modulo del consenso: il PDF dal servizio, in una scheda nuova. */
+  async function print(path: string) {
+    setPrinting(path);
+    setError(null);
+    setDone(null);
+    try {
+      openPdf(await apiPdf(path));
+    } catch (e) {
+      setError(failure(e));
+    } finally {
+      setPrinting(null);
+    }
+  }
+  const printModule = (c: Consent) =>
+    void print(`/api/pazienti/${patientId}/consensi/${c.id}/modulo`);
 
   async function run(fn: () => Promise<unknown>, ok: string) {
     setBusy(true);
@@ -254,6 +276,39 @@ function ConsentsSection({
         finalità; il paziente può revocare e poi consentire di nuovo. La Regione registra i consensi
         nella sua anagrafe: qui resta quello che il paziente ha espresso in studio.
       </p>
+      <h3 id="titolo-informative">Informative da consegnare</h3>
+      <p className="aiuto">
+        Si stampano con il nome del paziente e la riga per la firma, sua o di chi lo rappresenta.
+        I testi li scrive lo studio, in Strumenti › Informative per i pazienti; il modulo di ogni
+        consenso si stampa dalla tabella e dall’elenco dei consensi.
+      </p>
+      <ul className="elenco-informative" aria-labelledby="titolo-informative">
+        {notices.map((n) => (
+          <li key={n.tipo}>
+            <span>
+              <strong>{n.nome}</strong>
+              {n.titolo && n.del ? (
+                <>
+                  : «{n.titolo}», versione del {date(n.del)}
+                </>
+              ) : (
+                <span className="tenue">: non ancora scritta dallo studio</span>
+              )}
+            </span>
+            {n.titolo && (
+              <button
+                type="button"
+                className="pulsante pulsante-piatto"
+                disabled={printing !== null}
+                onClick={() => void print(`/api/pazienti/${patientId}/informative/${n.tipo}/pdf`)}
+              >
+                <Icon name="stampa" /> <span>Stampa</span>
+                <span className="visivamente-nascosto"> {n.nome}</span>
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
       <div className="tabella-scorrevole">
         <table className="tabella">
           <caption>Consensi del Fascicolo in vigore</caption>
@@ -263,7 +318,7 @@ function ConsentsSection({
               <th scope="col">Stato</th>
               <th scope="col">Dal</th>
               <th scope="col">Fonte</th>
-              {canWrite && <th scope="col">Azioni</th>}
+              <th scope="col">Azioni</th>
             </tr>
           </thead>
           <tbody>
@@ -277,21 +332,30 @@ function ConsentsSection({
                     <td>{c ? CONSENT_STATUS_LABEL[c.stato] : 'Non registrato'}</td>
                     <td>{c ? date(c.stato === 'revocato' ? c.revocatoIl : c.data) : '—'}</td>
                     <td className="tenue">{k.fonte}</td>
-                    {canWrite && (
-                      <td>
-                        {c?.stato === 'dato' && (
-                          <button
-                            type="button"
-                            className="pulsante pulsante-piatto"
-                            disabled={busy}
-                            onClick={() => void revoke(c)}
-                          >
-                            <Icon name="annulla" /> <span>Revoca oggi</span>
-                            <span className="visivamente-nascosto"> {k.nome}</span>
-                          </button>
-                        )}
-                      </td>
-                    )}
+                    <td>
+                      {c && (
+                        <button
+                          type="button"
+                          className="pulsante pulsante-piatto"
+                          disabled={printing !== null}
+                          onClick={() => printModule(c)}
+                        >
+                          <Icon name="stampa" /> <span>Stampa il modulo</span>
+                          <span className="visivamente-nascosto"> {k.nome}</span>
+                        </button>
+                      )}
+                      {canWrite && c?.stato === 'dato' && (
+                        <button
+                          type="button"
+                          className="pulsante pulsante-piatto"
+                          disabled={busy}
+                          onClick={() => void revoke(c)}
+                        >
+                          <Icon name="annulla" /> <span>Revoca oggi</span>
+                          <span className="visivamente-nascosto"> {k.nome}</span>
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 );
               })}
@@ -414,7 +478,19 @@ function ConsentsSection({
               {CONSENT_STATUS_LABEL[c.stato]}
               {c.revocatoIl ? ` il ${date(c.revocatoIl)}` : ''}
               {c.espressoDa ? ` · espresso da ${c.espressoDa}` : ''}
-              {c.registratoDa && <span className="tenue"> · registrato da {c.registratoDa}</span>}
+              {c.registratoDa && <span className="tenue"> · registrato da {c.registratoDa}</span>}{' '}
+              <button
+                type="button"
+                className="pulsante pulsante-piatto"
+                disabled={printing !== null}
+                onClick={() => printModule(c)}
+              >
+                <Icon name="stampa" /> <span>Modulo</span>
+                <span className="visivamente-nascosto">
+                  {' '}
+                  del consenso {c.nome} del {date(c.data)}
+                </span>
+              </button>
             </li>
           ))}
         </ul>

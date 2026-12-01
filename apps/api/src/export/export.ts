@@ -270,6 +270,11 @@ export async function buildExport(db: Database, archiveId: string, generatedAt: 
     db,
     sql`select * from studio_list_item where studio_id = ${a.studio.id} order by id`,
   );
+  // Informative per i pazienti (D317): testi dello studio, tutte le versioni.
+  tables.studio_notice = await rows(
+    db,
+    sql`select * from studio_notice where studio_id = ${a.studio.id} order by seq`,
+  );
   // Parametri dello studio (D312): unità proposta e limiti contro l'errore di battitura.
   tables.studio_measure_setting = await rows(
     db,
