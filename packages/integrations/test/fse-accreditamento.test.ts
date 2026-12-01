@@ -85,54 +85,54 @@ describe('giro locale dei casi del Profilo (D305)', () => {
       now: () => new Date('2026-11-18T10:00:00Z'),
     });
   }, 120_000);
-  const byId = async (id: number) => runs.find((r) => r.id === id)!;
+  const byId = (id: number) => runs.find((r) => r.id === id)!;
 
-  it('token senza purpose_of_use o con action_id «TEST»: il simulatore risponde 403', async () => {
+  it('token senza purpose_of_use o con action_id «TEST»: il simulatore risponde 403', () => {
     for (const id of [30, 38]) {
-      const r = await byId(id);
+      const r = byId(id);
       expect(r.kind).toBe('token-ko');
       expect(r.gateway).toMatchObject({ outcome: 'problem', status: 403 });
       expect(r.passed).toBe(true);
     }
   });
 
-  it('timeout: nessuna risposta in tempo', async () => {
-    expect(await byId(46)).toMatchObject({ kind: 'timeout', passed: true });
-    expect((await byId(46)).gateway).toMatchObject({ outcome: 'timeout' });
+  it('timeout: nessuna risposta in tempo', () => {
+    expect(byId(46)).toMatchObject({ kind: 'timeout', passed: true });
+    expect(byId(46).gateway).toMatchObject({ outcome: 'timeout' });
   });
 
-  it('i guasti che il programma può avere li trova lo schematron prima del Gateway', async () => {
+  it('i guasti che il programma può avere li trova lo schematron prima del Gateway', () => {
     for (const id of [175, 177, 178, 181, 185, 186, 187, 188, 190, 469]) {
-      const r = await byId(id);
+      const r = byId(id);
       expect(r.schematronErrors.length, String(id)).toBeGreaterThan(0);
       expect(r.passed, String(id)).toBe(true);
     }
     // Il sesso e lo stato funzionale fuori dizionario li trova il controllo dei dizionari.
     for (const id of [179, 189]) {
-      expect((await byId(id)).gateway, String(id)).toMatchObject({
+      expect(byId(id).gateway, String(id)).toMatchObject({
         outcome: 'problem',
         status: 400,
       });
     }
   });
 
-  it('i casi su elementi che il programma non scrive non si producono', async () => {
+  it('i casi su elementi che il programma non scrive non si producono', () => {
     for (const id of [180, 183, 184]) {
-      const r = await byId(id);
+      const r = byId(id);
       expect(r.produced, String(id)).toBe(false);
       expect(r.summary).toMatch(/^Non si può produrre/);
     }
   });
 
-  it('lo stato funzionale senza dati non lo vede nessun controllo locale (caso 182)', async () => {
-    const r = await byId(182);
+  it('lo stato funzionale senza dati non lo vede nessun controllo locale (caso 182)', () => {
+    const r = byId(182);
     expect(r.produced).toBe(true);
     expect(r.passed).toBe(false);
     expect(r.summary).toMatch(/non trovato dai controlli locali/);
   });
 
-  it('casi 476 e 477: documento valido, ma mancano le sezioni che il programma non scrive', async () => {
-    const r476 = await byId(476);
+  it('casi 476 e 477: documento valido, ma mancano le sezioni che il programma non scrive', () => {
+    const r476 = byId(476);
     expect(r476.xsdErrors).toEqual([]);
     expect(r476.schematronErrors).toEqual([]);
     expect(r476.gateway).toMatchObject({ outcome: 'ok', status: 201 });
@@ -150,10 +150,10 @@ describe('giro locale dei casi del Profilo (D305)', () => {
         'PSSIT99',
       ].sort(),
     );
-    expect((await byId(477)).missingSections).toHaveLength(10);
+    expect(byId(477).missingSections).toHaveLength(10);
   });
 
-  it('caso 478, solo sezioni obbligatorie: valido', async () => {
-    expect(await byId(478)).toMatchObject({ passed: true, missingSections: [] });
+  it('caso 478, solo sezioni obbligatorie: valido', () => {
+    expect(byId(478)).toMatchObject({ passed: true, missingSections: [] });
   });
 });
