@@ -31,7 +31,8 @@ import { columnLetter, FileRejected, type ImportTable } from './table';
  *
  * Restano fuori, e il rapporto lo dice: voci annullate, referti con gli allegati, piani
  * terapeutici, consensi, deleghe, scelte, nuclei familiari, appuntamenti, certificati, Profilo
- * sanitario, registro e storico dello studio d'origine (restano nel file, verificabili).
+ * sanitario, la nota del paziente e i problemi collegati alle voci (D315), registro e storico
+ * dello studio d'origine (restano nel file, verificabili).
  */
 
 type Row = Record<string, unknown>;
@@ -193,6 +194,14 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
   if (reports)
     notes.push(
       `${reports} referti con allegati: non si importano da qui (gli allegati restano nell’esportazione)`,
+    );
+  // I problemi collegati alle voci (D315): le voci si importano, i collegamenti no.
+  const linked = active.filter(
+    (e) => Array.isArray(e.linked_problem_ids) && e.linked_problem_ids.length > 0,
+  ).length;
+  if (linked)
+    notes.push(
+      `${linked} voci collegate a problemi: i collegamenti non si importano da qui (restano nell’esportazione)`,
     );
   // Le voci delle sezioni del Profilo aggiunte per il caso 476 (D309) non hanno ancora un posto
   // nell'importazione: restano nell'esportazione, e si dice quante sono.
@@ -389,6 +398,8 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     'appointment',
     'sick_leave_certificate',
     'pss_document',
+    // La nota del paziente (D315).
+    'patient_note',
   ])
     if (rows(t).length)
       notes.push(`Tabella «${t}» (${rows(t).length} righe): non si importa ancora da qui`);

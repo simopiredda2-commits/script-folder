@@ -2,9 +2,16 @@ import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
 import { Icon } from '../components/Icon';
+import { ProblemChoice } from '../components/ProblemChoice';
 import { TrendChart, type TrendSeries } from '../components/TrendChart';
 import { api, ApiError } from '../lib/api';
-import { limitsText, type MeasureSetting, type Series } from '../lib/clinical';
+import {
+  limitsText,
+  useCatalog,
+  type EntryList,
+  type MeasureSetting,
+  type Series,
+} from '../lib/clinical';
 import { date, studioToday } from '../lib/format';
 import { usePersistentState } from '../lib/storage';
 import { useApi } from '../lib/useApi';
@@ -275,6 +282,9 @@ function MeasurementsForm({
   settings: MeasureSetting[];
   onSaved: () => void;
 }) {
+  // I problemi del paziente, per collegare i parametri della visita (D315).
+  const problems = useApi<EntryList>(`/api/pazienti/${patientId}/voci?tipo=problema&annullate=no`);
+  const catalog = useCatalog();
   const today = studioToday();
   // Ricordati per paziente finché non si registrano, come la ricetta (D68, D129).
   const key = `bozza-parametri-${patientId}`;
@@ -285,6 +295,9 @@ function MeasurementsForm({
     {},
   );
   const [reserved, setReserved, resetReserved] = usePersistentState(`${key}-riservati`, false);
+  const [linked, setLinked, resetLinked] = usePersistentState<string[]>(`${key}-problemi`, []);
+  const problemList = problems.data?.voci ?? [];
+  const chosen = linked.filter((x) => problemList.some((p) => p.id === x));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [done, setDone] = useState<number | null>(null);
@@ -310,11 +323,17 @@ function MeasurementsForm({
     try {
       await api(`/api/pazienti/${patientId}/parametri`, {
         method: 'POST',
-        body: { data: day, misure, ...(reserved ? { riservata: true } : {}) },
+        body: {
+          data: day,
+          misure,
+          ...(reserved ? { riservata: true } : {}),
+          ...(chosen.length ? { problemi: chosen } : {}),
+        },
       });
       resetValues();
       resetUnits();
       resetReserved();
+      resetLinked();
       resetDay();
       setDone(misure.length);
       onSaved();
@@ -398,6 +417,15 @@ function MeasurementsForm({
           {anyLimits &&
             ' Un valore fuori dai limiti dello studio non si registra: è un controllo contro gli errori di battitura, non un giudizio sul valore.'}
         </p>
+        {problemList.length > 0 && (
+          <ProblemChoice
+            idPrefix="parametri-problema"
+            problems={problemList}
+            catalog={catalog.data}
+            value={chosen}
+            onChange={setLinked}
+          />
+        )}
         <div className="casella">
           <input
             id="parametri-riservati"

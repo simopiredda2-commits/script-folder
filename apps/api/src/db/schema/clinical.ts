@@ -1,4 +1,5 @@
 import {
+  bigint,
   boolean,
   date,
   index,
@@ -66,6 +67,12 @@ export const clinicalEntry = pgTable(
      */
     reminderDoneAt: timestamp({ withTimezone: true }),
     reminderDoneBy: uuid().references(() => appUser.id),
+    /**
+     * I problemi del paziente a cui la voce si riferisce, scelti dal medico (D315): con loro la
+     * cronologia si filtra e si ordina per problema e per diagnosi. Sono voci di tipo «problem»
+     * dello stesso paziente: lo controlla il servizio. Un problema non si collega a sé stesso.
+     */
+    linkedProblemIds: uuid().array().notNull().default([]),
     status: entryStatus().notNull().default('active'),
     annulledAt: timestamp({ withTimezone: true }),
     annulledBy: uuid().references(() => appUser.id),
@@ -73,6 +80,33 @@ export const clinicalEntry = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index().on(t.patientId, t.occurredOn)],
+);
+
+/**
+ * La nota del paziente (D315): un testo unico, con l'evidenza, che il medico aggiorna. Ogni
+ * salvataggio è una versione nuova; le versioni non si cambiano e non si cancellano (trigger nel
+ * database), così si vede sempre chi ha scritto che cosa e quando. L'ultima è la nota di oggi; un
+ * testo vuoto vuol dire che la nota è stata tolta.
+ */
+export const patientNote = pgTable(
+  'patient_note',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    /**
+     * L'ordine delle versioni, dato dal database: l'ultima è la nota di oggi. Non l'ora, che è
+     * uguale per le versioni scritte nella stessa transazione (dimostrazione, importazioni).
+     */
+    seq: bigint({ mode: 'number' }).notNull().generatedAlwaysAsIdentity(),
+    patientId: uuid()
+      .notNull()
+      .references(() => patient.id),
+    text: text().notNull(),
+    authorUserId: uuid()
+      .notNull()
+      .references(() => appUser.id),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index().on(t.patientId, t.seq)],
 );
 
 const entryRef = () =>

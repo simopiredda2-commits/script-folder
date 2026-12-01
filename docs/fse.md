@@ -57,6 +57,8 @@ Obbligatorietà dall'allegato 1 del DM 27/6/2025. «EDS» vuol dire: compilabile
 
 Il BMI è tra i dati facoltativi del PSS: è un dato in più per la domanda della fermata su BMI scritto o calcolato (D113).
 
+Le note di allergie, vaccinazioni e reti di patologia entrano nel Profilo come commento, senza i segni dell'evidenza che il medico mette nel testo (`**…**`, `==…==`, D315): nel documento vanno solo le parole. Il cambio tocca `compose.ts`, coperto dall'impronta dei moduli: il rilascio 0.8.0 non è equivalente alla 0.7.0.
+
 ## Come arriva nel Fascicolo
 
 1. **Compilazione**: il programma propone i dati dalla cartella, senza le voci oscurate; il medico li controlla e li completa. Il decreto del 2025 prevede anche un servizio nazionale di supporto alla compilazione (EDS), «previa verifica da parte del medico».

@@ -196,6 +196,30 @@ try {
   await page.goto(`${base}/pazienti/${patientId}`);
   await page.getByRole('heading', { name: 'Terapia in corso' }).waitFor();
   await shot(page, '05-cartella');
+  // La cronologia a gruppi per problema (D315).
+  const chronology = page.getByRole('region', { name: 'Cronologia' });
+  await chronology.getByLabel('Ordina').selectOption('problema');
+  await chronology.getByRole('heading', { level: 3 }).first().waitFor();
+  await chronology.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await shot(page, '86-cronologia-per-problema');
+  // La nota del paziente in scrittura, con i pulsanti dell'evidenza e l'anteprima, e la
+  // telefonata con l'evidenza e il problema collegato (D315): il paziente dimostrativo che le ha.
+  const noted = await db.execute<{ patient_id: string }>(
+    sql`select patient_id from patient_note order by created_at desc limit 1`,
+  );
+  const notedId = noted.rows[0]!.patient_id;
+  await page.goto(`${base}/pazienti/${notedId}`);
+  const note = page.getByRole('region', { name: 'Nota sul paziente' });
+  await note.getByRole('button', { name: 'Modifica la nota' }).click();
+  await note.locator('.anteprima-evidenza').waitFor();
+  await shot(page, '87-nota-del-paziente');
+  await note.getByRole('button', { name: 'Lascia com’era' }).click();
+  await page.goto(`${base}/pazienti/${notedId}/voci?tipo=diario`);
+  const marked = page.locator('.voce', { has: page.locator('mark.evidenza') }).first();
+  await marked.waitFor();
+  // La voce sta sotto il modulo, nel riquadro della cartella che scorre.
+  await marked.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await shot(page, '88-diario-con-evidenza');
   await page.goto(`${base}/pazienti/${patientId}/terapie/${therapyId}`);
   await page.locator('table').getByText(/NRE/).first().waitFor();
   await shot(page, '06-scheda-terapia-e-storico');

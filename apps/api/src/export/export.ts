@@ -39,6 +39,8 @@ export const PATIENT_TABLES = [
   'registry_link',
   'registry_change',
   'registry_doctor_change',
+  // La nota del paziente, con tutte le versioni (D315).
+  'patient_note',
 ] as const;
 
 export const ENTRY_TABLES = [

@@ -3,8 +3,9 @@ import { Link, useParams } from 'react-router';
 import { LoincUcumSearch } from '../components/CodeSearch';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
 import { Icon } from '../components/Icon';
+import { ProblemChoice } from '../components/ProblemChoice';
 import { api, ApiError } from '../lib/api';
-import { useCatalog } from '../lib/clinical';
+import { useCatalog, type EntryList } from '../lib/clinical';
 import { date, studioToday } from '../lib/format';
 import { usePersistentState } from '../lib/storage';
 import { useApi } from '../lib/useApi';
@@ -45,6 +46,8 @@ interface ReportDraft {
   note: string;
   riservata: boolean;
   righe: ResultRow[];
+  /** I problemi a cui il referto si riferisce (D315). */
+  problemi?: string[];
 }
 
 const newRow = (): ResultRow => ({
@@ -67,6 +70,7 @@ export function reportBody(d: ReportDraft) {
     data: d.data,
     note: orUndefined(d.note),
     riservata: d.riservata || undefined,
+    problemi: d.problemi?.length ? d.problemi : undefined,
     risultati: d.righe
       .filter((r) => r.esame.trim() || r.valore.trim())
       .map((r) => ({
@@ -89,7 +93,8 @@ export function reportBody(d: ReportDraft) {
  */
 function NewReportForm({ patientId, onSaved }: { patientId: string; onSaved: () => void }) {
   const today = studioToday();
-  const max = useCatalog().data?.limiti.risultatiReferto ?? FALLBACK_ROWS;
+  const catalog = useCatalog().data;
+  const max = catalog?.limiti.risultatiReferto ?? FALLBACK_ROWS;
   const [d, setD, resetD] = usePersistentState<ReportDraft>(`bozza-referto-${patientId}`, {
     data: today,
     note: '',
@@ -99,6 +104,11 @@ function NewReportForm({ patientId, onSaved }: { patientId: string; onSaved: () 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [done, setDone] = useState<number | null>(null);
+  // I problemi del paziente, per collegare il referto (D315); quelli tolti nel frattempo no.
+  const problemList =
+    useApi<EntryList>(`/api/pazienti/${patientId}/voci?tipo=problema&annullate=no`).data?.voci ??
+    [];
+  const chosen = (d.problemi ?? []).filter((x) => problemList.some((p) => p.id === x));
   const setRow = (key: string, patch: Partial<ResultRow>) =>
     setD((x) => ({ ...x, righe: x.righe.map((r) => (r.key === key ? { ...r, ...patch } : r)) }));
   // I problemi del servizio: i controlli formali (problemi) o i dati non validi (dettagli).
@@ -115,7 +125,7 @@ function NewReportForm({ patientId, onSaved }: { patientId: string; onSaved: () 
     setError(null);
     setDone(null);
     try {
-      const body = reportBody(d);
+      const body = reportBody({ ...d, problemi: chosen });
       const r = await api<{ ids: string[] }>(`/api/pazienti/${patientId}/esami`, {
         method: 'POST',
         body,
@@ -252,6 +262,15 @@ function NewReportForm({ patientId, onSaved }: { patientId: string; onSaved: () 
             />
           </div>
         </div>
+        {problemList.length > 0 && (
+          <ProblemChoice
+            idPrefix="referto-problema"
+            problems={problemList}
+            catalog={catalog}
+            value={chosen}
+            onChange={(ids) => setD((x) => ({ ...x, problemi: ids }))}
+          />
+        )}
         <div className="casella">
           <input
             id="referto-riservata"

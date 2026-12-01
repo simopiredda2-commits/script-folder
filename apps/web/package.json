@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@mmg/brand": "workspace:*",
+    "@mmg/domain": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^7.18.5",

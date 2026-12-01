@@ -17,6 +17,7 @@ import {
   relativeByCode,
   routeFor,
   type AllergyAgent,
+  plainText,
 } from '@mmg/domain';
 import {
   FSE_DICTIONARIES,
@@ -300,7 +301,8 @@ export async function composePss(
         (d.agentCategory ? keyOf(ALLERGY_AGENT_DB, d.agentCategory) : undefined) ??
         (d.drugRelated ? 'farmaco' : 'altro');
       const kind = keyOf(ALLERGY_KIND_DB, d.kind) ?? 'allergia';
-      const comment = [d.reaction, e.notes].filter(Boolean).join('. ');
+      // Le note senza i segni dell'evidenza (D315): nel Profilo vanno solo le parole.
+      const comment = [d.reaction, e.notes && plainText(e.notes)].filter(Boolean).join('. ');
       return {
         id: e.id,
         etichetta: d.substance,
@@ -571,7 +573,7 @@ export async function composePss(
         givenOn: e.occurredOn,
         lot: d.lot,
         doseNumber: d.doseNumber,
-        comment: e.notes,
+        comment: e.notes && plainText(e.notes),
       },
     }));
 
@@ -791,7 +793,7 @@ export async function composePss(
         status: d.state,
         fromOn: d.joinedOn,
         toOn: d.leftOn,
-        comment: e.notes,
+        comment: e.notes && plainText(e.notes),
       },
     }));
 

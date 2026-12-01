@@ -86,6 +86,16 @@ export interface Entry {
   annullataIl: string | null;
   motivoAnnullamento: string | null;
   dettaglio: Record<string, string | number | boolean | null> | null;
+  /** I problemi a cui la voce si riferisce (D315). */
+  problemi?: LinkedProblem[];
+}
+
+/** Un problema collegato a una voce o a una riga della cronologia (D315). */
+export interface LinkedProblem {
+  id: string;
+  descrizione: string;
+  codice: string | null;
+  classificazione: string | null;
 }
 
 export interface EntryList {

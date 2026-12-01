@@ -111,7 +111,8 @@ describe('sezioni del Profilo con i dati della cartella (D307)', () => {
       vaccino: 'Vaccino antinfluenzale di prova',
       lotto: 'LOTTO-PROVA-1',
       dose: 1,
-      note: 'Nessuna reazione riferita',
+      // Con l'evidenza (D315): nel Profilo vanno solo le parole.
+      note: 'Nessuna ==reazione== riferita',
     });
     await entry({ tipo: 'vaccinazione', vaccino: 'Vaccino oscurato di prova', oscurata: true });
     await entry({
@@ -162,6 +163,9 @@ describe('sezioni del Profilo con i dati della cartella (D307)', () => {
       expect(xml, code).toContain(`code="${code}"`);
     expect(xml).toContain('Vaccino antinfluenzale di prova');
     expect(xml).toContain('<lotNumberText>LOTTO-PROVA-1</lotNumberText>');
+    // Le note senza i segni dell'evidenza (D315).
+    expect(xml).toContain('Nessuna reazione riferita');
+    expect(xml).not.toContain('==');
     expect(xml).not.toContain('Vaccino oscurato di prova');
     expect(xml).toContain('Due gravidanze di prova, due parti a termine');
     expect(xml).toContain('Glicemia di prova');

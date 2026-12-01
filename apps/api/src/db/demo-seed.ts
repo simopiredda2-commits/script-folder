@@ -18,7 +18,7 @@ import {
 } from '@mmg/domain';
 import { ageAt, generatePatients, Random } from '@mmg/fixtures';
 import { REGIONAL_PACKAGES, regionalPackageKey } from '@mmg/regions';
-import { eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { grantPeriod } from '../admin/archive-service';
 import { insertEntry } from '../clinical/entries';
 import { regionalCredentialsFor } from '../credentials/registry';
@@ -47,6 +47,7 @@ import {
   measurementDetail,
   patient,
   patientChoice,
+  patientNote,
   prescription,
   prescriptionLine,
   problemDetail,
@@ -488,7 +489,11 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
         });
       }
       if (index >= APPOINTMENTS_TODAY && !rnd.chance(0.6)) continue;
-      const entry = async (kind: typeof clinicalEntry.$inferInsert.kind, reserved = false) => {
+      const entry = async (
+        kind: typeof clinicalEntry.$inferInsert.kind,
+        reserved = false,
+        linkedProblemIds: string[] = [],
+      ) => {
         const [e] = await tx
           .insert(clinicalEntry)
           .values({
@@ -497,6 +502,7 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
             occurredOn: '2026-10-15',
             authorUserId: doctorId,
             reserved,
+            linkedProblemIds,
           })
           .returning();
         return e!.id;
@@ -517,8 +523,10 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
         });
         problemIds.push(problemId);
       }
+      // La visita di controllo riguarda i problemi del quadro (D315): la cronologia si filtra
+      // per problema e per diagnosi.
       await tx.insert(diaryDetail).values({
-        entryId: await entry('diary'),
+        entryId: await entry('diary', false, problemIds),
         contactType: 'office',
         text: 'Controllo periodico. Nota dimostrativa: paziente inventato.',
       });
@@ -757,6 +765,13 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
     // risulterebbe già rinnovata e non sarebbe in Oggi.
     const second = toSign.find((r) => r !== first && !withDemoExemption.has(r.patientId));
     if (first) {
+      // Il primo problema del paziente, per la telefonata che lo riguarda (D315).
+      const [firstProblem] = await tx
+        .select({ id: clinicalEntry.id })
+        .from(clinicalEntry)
+        .where(and(eq(clinicalEntry.patientId, first.patientId), eq(clinicalEntry.kind, 'problem')))
+        .orderBy(clinicalEntry.createdAt)
+        .limit(1);
       // Un promemoria di oggi, uno di tre giorni fa non ancora fatto, uno fra una settimana.
       await insertEntry(tx, first.patientId, doctorId, {
         tipo: 'misura',
@@ -770,9 +785,23 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
         tipo: 'diario',
         data: dayFrom(-20),
         contatto: 'telefono',
-        testo: 'Telefonata dimostrativa: da richiamare per l’esito degli esami.',
+        // Con l'evidenza nel testo (D315).
+        testo: 'Telefonata dimostrativa: ==da richiamare== per l’esito degli **esami**.',
         promemoria: dayFrom(-3),
+        problemi: firstProblem ? [firstProblem.id] : undefined,
       });
+      // La nota del paziente, con l'evidenza (D315): una versione di un mese fa e quella di oggi,
+      // nell'ordine in cui si scrivono.
+      for (const [text, createdAt] of [
+        ['Preferisce essere chiamato al pomeriggio.', new Date(`${dayFrom(-30)}T09:00:00Z`)],
+        [
+          '**Preferisce** essere chiamato ==dopo le 18==.\n- Vive da solo\n- Nota dimostrativa: paziente inventato',
+          new Date(),
+        ],
+      ] as const)
+        await tx
+          .insert(patientNote)
+          .values({ patientId: first.patientId, text, authorUserId: doctorId, createdAt });
       await insertEntry(tx, first.patientId, doctorId, {
         tipo: 'esame_obiettivo',
         data: dayFrom(-10),

@@ -50,6 +50,29 @@ const caller: FseCaller = {
 const AUTH = { username: 'utente.rupar', password: 'password-di-prova', pin: '12345678' };
 const doctorCert = createTestCertificate({ commonName: 'Medica Inventata' });
 
+/** Il modulo della chiave pubblica di un certificato (DER), come numero. */
+const modulus = (der: Uint8Array) =>
+  BigInt(
+    `0x${Buffer.from(new X509Certificate(der).publicKey.export({ format: 'jwk' }).n!, 'base64url').toString('hex')}`,
+  );
+/**
+ * I certificati di cifratura del PIN, fatti una volta per tutto il file e ordinati per modulo: la
+ * Regione simulata decifra con quello dal modulo più grande; l'altro serve per il PIN cifrato con
+ * un certificato che non è quello della Regione. Una chiave RSA nuova costa tempo, e quanto è a
+ * caso: generarle finché una non aveva il modulo più piccolo ha portato una prova oltre i 5
+ * secondi sulla macchina di GitHub (12,9 secondi nel giro 698).
+ */
+const pinCertificate = () =>
+  createTestCertificate({
+    commonName: 'Cifratura del PIN (prova)',
+    from: new Date('2026-11-17T10:00:00Z'),
+  });
+const pinCertificates = [pinCertificate(), pinCertificate()] as const;
+const [otherCert, regionCert] =
+  modulus(pinCertificates[0].der) < modulus(pinCertificates[1].der)
+    ? pinCertificates
+    : ([pinCertificates[1], pinCertificates[0]] as const);
+
 async function pdfOf(input: PssCdaInput) {
   const doc = await PDFDocument.create();
   doc.addPage([595, 842]).drawText('Profilo di prova', {
@@ -107,6 +130,7 @@ function setup(
     gateway,
     now,
     credentials: (_u, _p, pin) => pin === AUTH.pin,
+    encryptionCertificate: regionCert,
     ...over,
   });
   const spy = new Spy(sim);
@@ -443,15 +467,10 @@ describe('Fascicolo regionale (V09): cliente e simulatore', () => {
     // valore cifrato può superarlo, e allora non si decifra affatto: è il PIN non cifrato con il
     // certificato della Regione, un errore del messaggio. Con chiavi nuove a ogni prova capitava a
     // caso: 118 volte su 1560 coppie di chiavi provate con Node 22, mai con il modulo più piccolo.
-    const modulus = (der: Uint8Array) =>
-      BigInt(
-        `0x${Buffer.from(new X509Certificate(der).publicKey.export({ format: 'jwk' }).n!, 'base64url').toString('hex')}`,
-      );
-    let other = createTestCertificate({ commonName: 'Altro' });
-    while (modulus(other.der) >= modulus(sim.encryptionCertificate))
-      other = createTestCertificate({ commonName: 'Altro' });
+    // I due certificati sono in cima al file, già ordinati: qui si controlla che sia così.
+    expect(modulus(otherCert.der) < modulus(sim.encryptionCertificate)).toBe(true);
     const wrongKey = new RegionalFseClient(sim, {
-      encryptionCertificate: other.der,
+      encryptionCertificate: otherCert.der,
       application: caller.application,
     });
     expect(await wrongKey.create({ author, metadata: metadata(), ...doc }, AUTH)).toMatchObject({
