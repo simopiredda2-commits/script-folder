@@ -31,7 +31,8 @@ if (!out) {
 // Per difetto la versione del programma (D306); con --versione, quella del rilascio da provare.
 const version = arg('--versione') ?? PROGRAM_VERSION;
 if (!VERSION_PATTERN.test(version)) {
-  console.error(`Versione «${version}»: servono tre numeri, X.Y.Z (D306).`);
+  // Numerazione dei rilasci (D306).
+  console.error(`Versione «${version}»: servono tre numeri, X.Y.Z.`);
   process.exit(2);
 }
 

@@ -100,10 +100,11 @@ export const CHECKLIST_ANSWERS: Readonly<Record<number, ChecklistAnswer>> = {
       'La sezione dello stato funzionale si scrive solo quando il medico registra la capacità motoria, sempre con la sua voce: una sezione senza dati non si produce.',
     note: 'Nella prova locale questo guasto non lo trovano né lo schematron né il controllo dei dizionari: lo impedisce la costruzione del documento.',
   },
+  // Dal 1/12/2026 il Profilo scrive le vaccinazioni (D307).
   183: {
     applicable: false,
     rationale: 'Campo valorizzato di default',
-    note: `Dal 1/12/2026 il Profilo scrive le vaccinazioni (D307): lo stato della somministrazione lo scrive il programma, sempre «completed». ${SCHEMATRON}`,
+    note: `Il Profilo scrive le vaccinazioni: lo stato della somministrazione lo scrive il programma, sempre «completed». ${SCHEMATRON}`,
   },
   184: {
     applicable: false,
