@@ -101,3 +101,41 @@ export function CodeSearch<T>({
     </div>
   );
 }
+
+const dictionaryItems = (d: { voci: CodeItem[] }) => d.voci;
+
+/**
+ * Le ricerche nel dizionario LOINC e nelle unità UCUM del Ministero (D310): l'esame per il codice
+ * del Profilo sanitario sintetico e, se serve, l'unità esatta. Le descrizioni sono in inglese, come
+ * nel file del Ministero.
+ */
+export function LoincUcumSearch({
+  onLoinc,
+  onUnit,
+}: {
+  onLoinc: (item: CodeItem) => void;
+  onUnit?: (item: CodeItem) => void;
+}) {
+  return (
+    <>
+      <CodeSearch
+        label="Cerca l’esame nel dizionario LOINC"
+        fieldLabel="Dizionario LOINC del Ministero: parole in inglese o codice"
+        hint="Le descrizioni sono in inglese e abbreviate, come nel file del Ministero: per esempio «glucose bld», o il codice stampato sul referto."
+        path="/api/voci-cliniche/loinc"
+        items={dictionaryItems}
+        onPick={onLoinc}
+      />
+      {onUnit && (
+        <CodeSearch
+          label="Cerca l’unità UCUM"
+          fieldLabel="Unità di misura UCUM: parole in inglese o codice"
+          hint="Il codice è esatto, con maiuscole e minuscole: «mg/dL», non «mg/dl»."
+          path="/api/voci-cliniche/ucum"
+          items={dictionaryItems}
+          onPick={onUnit}
+        />
+      )}
+    </>
+  );
+}

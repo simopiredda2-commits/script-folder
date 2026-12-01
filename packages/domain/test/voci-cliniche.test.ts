@@ -6,6 +6,8 @@ import {
   ENTRY_TYPES,
   MEASURES,
   checkActEnd,
+  checkPregnancyCounts,
+  PREGNANCY_COUNTS,
   checkLabReference,
   checkPeriod,
   checkProblemDates,
@@ -118,5 +120,25 @@ describe('voci cliniche: tipi e controlli formali', () => {
     ]);
     expect(checkActEnd('Rete', 'interrotta', '2026-01-01')).toEqual([]);
     expect(checkActEnd('Rete', 'sospesa', null)).toEqual([]);
+  });
+
+  it('i numeri della storia ostetrica (D310): interi da 0 a 99, solo i codici previsti', () => {
+    expect(PREGNANCY_COUNTS.map((c) => c.code)).toHaveLength(11);
+    expect(new Set(PREGNANCY_COUNTS.map((c) => c.code)).size).toBe(11);
+    expect(checkPregnancyCounts({ '11996-6': 2, '11636-8': 0 })).toEqual([]);
+    expect(checkPregnancyCounts({ '11996-6': -1 })).toEqual([
+      'Gravidanze: serve un numero intero da 0 a 99',
+    ]);
+    expect(checkPregnancyCounts({ '11614-5': 1.5 })).toEqual([
+      'Aborti spontanei: serve un numero intero da 0 a 99',
+    ]);
+    // Oltre le due cifre è quasi sempre un errore di battitura (il database ne terrebbe di più).
+    expect(checkPregnancyCounts({ '11996-6': 99 })).toEqual([]);
+    expect(checkPregnancyCounts({ '11996-6': 100 })).toEqual([
+      'Gravidanze: serve un numero intero da 0 a 99',
+    ]);
+    expect(checkPregnancyCounts({ '8665-2': 1 })).toEqual([
+      'Gravidanze e parto: il codice 8665-2 non è fra i numeri previsti',
+    ]);
   });
 });

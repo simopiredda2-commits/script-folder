@@ -36,10 +36,10 @@ const RUNTIME_FILES = [
   'apps/api/distinte',
   'apps/api/modelli',
   // Del Fascicolo solo ciò che il servizio legge mentre lavora. Gli XSD del Gateway (xsd/, circa
-  // 500 kB) servono solo all'accreditamento in locale, che gira in Node (D305).
+  // 500 kB) servono solo all'accreditamento in locale, che gira in Node (D305). Il dizionario LOINC
+  // (quasi 7 MB) non entra nel codice: arriva a parte, compresso, all'avvio (D310, server.ts).
   'packages/integrations/fse-ufficiale/dizionari',
   'packages/integrations/fse-ufficiale/icd9cm',
-  'packages/integrations/fse-ufficiale/loinc',
   'packages/integrations/fse-ufficiale/schematron',
   'packages/reference/data/mappature.json',
   'packages/reference/data/rao',

@@ -28,7 +28,12 @@ export const FSE_DICTIONARIES = {
   devices: '2.16.840.1.113883.2.9.6.1.48',
   /** Tipi di visita e di ricovero (EncounterCode_PSSIT), tutti codici anche di ActCode (D309). */
   encounterTypes: '2.16.840.1.113883.2.9.77.22.11.14',
+  /** Unità di misura UCUM dei valori degli esami (D310): i codici distinguono maiuscole e minuscole. */
+  ucum: '2.16.840.1.113883.1.11.12839',
 } as const;
+
+/** LOINC, il sistema dei codici delle sezioni, delle osservazioni e degli esami. */
+export const LOINC_SYSTEM = '2.16.840.1.113883.6.1';
 
 /** Classificazione ICD-9-CM, diagnosi e procedure, come la scrive il Fascicolo. */
 export const ICD9CM_SYSTEM = '2.16.840.1.113883.6.103';
@@ -108,16 +113,20 @@ export function fseDictionaryEntry(oid: string, code: string): DictionaryEntry |
   return fseDictionary(oid).find((e) => e.code === code);
 }
 
-let loinc: DictionaryEntry[] | undefined;
+let loinc: { entries: DictionaryEntry[]; byCode: Map<string, DictionaryEntry> } | undefined;
 
-/** I codici LOINC che il programma scrive, dall'estratto del dizionario ufficiale. */
-export function loincExtract(): DictionaryEntry[] {
+/**
+ * Il dizionario LOINC del Ministero (D310), intero: i codici delle sezioni e delle osservazioni che
+ * il programma scrive e gli esami che il medico sceglie. Le descrizioni sono in inglese, come nel
+ * file, e restano come sono: la correzione dei caratteri persi vale per i testi in italiano.
+ */
+function loincDictionary() {
   if (!loinc) {
     const text = readFileSync(
-      new URL('../../fse-ufficiale/loinc/estratto.csv', import.meta.url),
+      new URL('../../fse-ufficiale/loinc/2.16.840.1.113883.6.1.csv', import.meta.url),
       'utf8',
     );
-    loinc = text
+    const entries = text
       .split(/\r?\n/)
       .slice(1)
       .filter((l) => l.trim())
@@ -125,8 +134,24 @@ export function loincExtract(): DictionaryEntry[] {
         const [, code, description] = parseCsvLine(l);
         return { code: code!, description: description ?? '' };
       });
+    loinc = { entries, byCode: new Map(entries.map((e) => [e.code, e])) };
   }
   return loinc;
+}
+
+/** Tutti i codici LOINC del dizionario del Ministero. */
+export function loincCodes(): DictionaryEntry[] {
+  return loincDictionary().entries;
+}
+
+/** Il codice LOINC, se è nel dizionario del Ministero. */
+export function loincEntry(code: string): DictionaryEntry | undefined {
+  return loincDictionary().byCode.get(code);
+}
+
+/** L'unità UCUM con quel codice, esatto: «mg/dL» c'è, «mg/dl» no. */
+export function ucumUnit(code: string): DictionaryEntry | undefined {
+  return fseDictionaryEntry(FSE_DICTIONARIES.ucum, code);
 }
 
 let procedures: DictionaryEntry[] | undefined;
@@ -162,9 +187,22 @@ const searchable = (s: string) =>
     .replace(/[^\p{L}\p{N}.]+/gu, ' ')
     .trim();
 
+/** Le descrizioni già pronte per la ricerca, una volta per dizionario. */
+const searchIndexes = new WeakMap<readonly DictionaryEntry[], string[]>();
+function searchIndex(entries: readonly DictionaryEntry[]): string[] {
+  let index = searchIndexes.get(entries);
+  if (!index) {
+    index = entries.map((e) => searchable(e.description));
+    searchIndexes.set(entries, index);
+  }
+  return index;
+}
+
 /**
  * Cerca in un dizionario: il codice che comincia con quello scritto, o la descrizione che contiene
- * tutte le parole, in qualunque ordine. Al più `limit` voci, nell'ordine dei codici.
+ * tutte le parole, in qualunque ordine. Al più `limit` voci: prima i codici, nel loro ordine; poi
+ * le descrizioni che cominciano con la prima parola e le più corte, che sono le più generali (nel
+ * LOINC «Glucose [Mass/Vol]» prima di «Glucose 1h p 100 g Glc PO [Mass/Vol]»).
  */
 export function searchDictionary(
   entries: readonly DictionaryEntry[],
@@ -175,11 +213,21 @@ export function searchDictionary(
   if (!q) return [];
   const words = q.split(' ');
   const code = query.trim().toUpperCase();
-  return entries
-    .filter(
-      (e) =>
-        e.code.toUpperCase().startsWith(code) ||
-        words.every((w) => searchable(e.description).includes(w)),
+  const index = searchIndex(entries);
+  const hits: { entry: DictionaryEntry; at: number; rank: number }[] = [];
+  entries.forEach((entry, at) => {
+    const text = index[at]!;
+    if (entry.code.toUpperCase().startsWith(code)) hits.push({ entry, at, rank: 0 });
+    else if (words.every((w) => text.includes(w)))
+      hits.push({ entry, at, rank: text.startsWith(words[0]!) ? 1 : 2 });
+  });
+  return hits
+    .sort(
+      (a, b) =>
+        a.rank - b.rank ||
+        (a.rank > 0 ? a.entry.description.length - b.entry.description.length : 0) ||
+        a.at - b.at,
     )
-    .slice(0, limit);
+    .slice(0, limit)
+    .map((h) => h.entry);
 }

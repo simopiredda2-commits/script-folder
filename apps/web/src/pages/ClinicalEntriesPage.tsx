@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from 'react';
+import { Fragment, useState, type FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { ErrorMessage, Loading, PageHeader, ResultNotice } from '../components/common';
-import { CodeSearch, type CodeItem } from '../components/CodeSearch';
+import { CodeSearch, LoincUcumSearch, type CodeItem } from '../components/CodeSearch';
 import { DiagnosisCodeInfo, DiagnosisSearch } from '../components/DiagnosisSearch';
 import { Icon } from '../components/Icon';
 import { api, ApiError } from '../lib/api';
@@ -137,9 +137,13 @@ export function entrySummary(e: Entry, catalog: Catalog | null): string {
         text(d.codice),
         typeof d.etaEsordio === 'number' ? `esordio a ${d.etaEsordio} anni` : '',
       ].filter(Boolean);
+      // I numeri della storia ostetrica, con i nomi del catalogo (D310).
+      const counts = Object.entries((d.conteggi ?? {}) as Record<string, number>).map(
+        ([code, n]) => `${nameOf(catalog?.conteggiGravidanze, code)} ${n}`,
+      );
       return `${nameOf(catalog?.sezioniAnamnesi, text(d.sezione))}: ${text(d.testo)}${
         family.length ? ` (${family.join(', ')})` : ''
-      }`;
+      }${counts.length ? ` · ${counts.join(', ')}` : ''}`;
     }
     case 'allergia':
       return [
@@ -175,6 +179,8 @@ export function entrySummary(e: Entry, catalog: Catalog | null): string {
     case 'vaccinazione':
       return [
         text(d.vaccino),
+        // Il vaccino dalla banca dati (D310).
+        d.aic ? `AIC ${text(d.aic)}${d.atc ? `, ATC ${text(d.atc)}` : ''}` : '',
         typeof d.dose === 'number' ? `dose ${d.dose}` : '',
         d.lotto ? `lotto ${text(d.lotto)}` : '',
         text(d.campagna),
@@ -187,6 +193,8 @@ export function entrySummary(e: Entry, catalog: Catalog | null): string {
         `${text(d.esame)}: ${text(d.valore)}${d.unita ? ` ${text(d.unita)}` : ''}`,
         range ? `intervallo del laboratorio ${range}` : '',
         d.codicePrestazione ? `codice ${text(d.codicePrestazione)}` : '',
+        // L'esame nel dizionario LOINC del Ministero (D310).
+        d.codiceLoinc ? `LOINC ${text(d.codiceLoinc)} ${text(d.descrizioneLoinc)}`.trim() : '',
       ]
         .filter(Boolean)
         .join(' · ');
@@ -396,6 +404,16 @@ function NewEntryForm({
     return typeof v === 'string' ? v : '';
   };
   const value = (k: string) => str(k).trim() || undefined;
+  /** I numeri della storia ostetrica scritti, per codice LOINC; nessuno se sono tutti vuoti (D310). */
+  const pregnancyCounts = () => {
+    const counts = Object.fromEntries(
+      (catalog.conteggiGravidanze ?? []).flatMap((c) => {
+        const v = value(`conteggio-${c.chiave}`);
+        return v === undefined ? [] : [[c.chiave, Number(v)]];
+      }),
+    );
+    return Object.keys(counts).length ? counts : undefined;
+  };
   // Il fattore è il fumo: allora serve anche «Fuma adesso», codificato per il SIAP (D284).
   const smoking =
     (str('fattore') === 'altro' ? str('altroFattore') : str('fattore')).trim().toLowerCase() ===
@@ -436,6 +454,7 @@ function NewEntryForm({
           parente: family ? value('parente') : undefined,
           codice: family ? value('codiceFamiliare') : undefined,
           etaEsordio: age === undefined ? undefined : Number(age),
+          conteggi: str('sezione') === 'gravidanze' ? pregnancyCounts() : undefined,
         };
       }
       case 'allergia':
@@ -477,6 +496,7 @@ function NewEntryForm({
           lotto: value('lotto'),
           dose: dose === undefined ? undefined : Number(dose),
           campagna: value('campagna'),
+          aic: value('aic'),
         };
       }
       case 'esame_laboratorio':
@@ -489,6 +509,7 @@ function NewEntryForm({
           massimo: value('massimo'),
           intervallo: value('intervallo'),
           codicePrestazione: value('codicePrestazione'),
+          codiceLoinc: value('codiceLoinc'),
         };
       case 'dispositivo':
         return {
@@ -722,6 +743,31 @@ function NewEntryForm({
           </>
         )}
         {(tipo === 'diario' || tipo === 'anamnesi') && area('testo', 'Testo')}
+        {tipo === 'anamnesi' && str('sezione') === 'gravidanze' && (
+          <fieldset>
+            <legend>Numeri della storia ostetrica (facoltativi)</legend>
+            <div className="campi-in-riga">
+              {(catalog.conteggiGravidanze ?? []).map((c) => (
+                <Fragment key={c.chiave}>
+                  {input(`conteggio-${c.chiave}`, c.nome, {
+                    type: 'number',
+                    min: 0,
+                    // Lo stesso limite del servizio: due cifre (D310).
+                    max: 99,
+                    step: 1,
+                    inputMode: 'numeric',
+                    stretto: true,
+                    'aria-describedby': fid('conteggi-aiuto'),
+                  })}
+                </Fragment>
+              ))}
+            </div>
+            <p className="aiuto" id={fid('conteggi-aiuto')}>
+              Solo quelli che si sanno: vanno nel Profilo sanitario sintetico con il loro codice. Il
+              programma non li somma e non li confronta.
+            </p>
+          </fieldset>
+        )}
         {tipo === 'anamnesi' && str('sezione') === 'familiare' && (
           <>
             <div className="campi-in-riga">
@@ -858,10 +904,31 @@ function NewEntryForm({
                 stretto: true,
               })}
             </div>
+            <div className="campi-in-riga">
+              {input('aic', 'AIC del vaccino (dalla banca dati)', {
+                className: 'codice',
+                maxLength: 9,
+                inputMode: 'numeric',
+                stretto: true,
+                'aria-describedby': fid('vaccino-aiuto'),
+              })}
+            </div>
+            <CodeSearch
+              label="Cerca il vaccino nella banca dati dei farmaci"
+              fieldLabel="Vaccino, principio attivo, codice AIC o ATC (J07)"
+              hint="Per esempio il nome commerciale o J07BB per i vaccini antinfluenzali."
+              path="/api/farmaci"
+              items={drugItems}
+              onPick={(d) => {
+                set('aic', d.codice);
+                set('vaccino', d.nome);
+              }}
+            />
             <p className="aiuto" id={fid('vaccino-aiuto')}>
-              Il nome come sul certificato vaccinale o sulla confezione: l’elenco dei vaccini non è
-              ancora tra le banche dati. La data è quella della somministrazione; con il promemoria
-              si ricorda la dose successiva.
+              Scelto dalla banca dati, il vaccino ha l’AIC e l’ATC, che il Profilo sanitario
+              sintetico scrive in codice; deve essere un vaccino (ATC J07). Senza AIC resta il nome
+              come sul certificato vaccinale. La data è quella della somministrazione; con il
+              promemoria si ricorda la dose successiva.
             </p>
             <div className="campi-in-riga">
               {input('campagna', 'Campagna vaccinale', { maxLength: 200 })}
@@ -905,7 +972,24 @@ function NewEntryForm({
                 className: 'codice',
                 maxLength: 40,
               })}
+              {/* Largo come il codice della prestazione: l'etichetta resta su una riga e i due
+                  campi stanno alla stessa altezza. */}
+              {input('codiceLoinc', 'Codice LOINC (facoltativo)', {
+                className: 'codice',
+                maxLength: 12,
+                'aria-describedby': fid('loinc-aiuto'),
+              })}
             </div>
+            <LoincUcumSearch
+              onLoinc={(d) => {
+                set('codiceLoinc', d.codice);
+              }}
+              onUnit={(u) => set('unita', u.codice)}
+            />
+            <p className="aiuto" id={fid('loinc-aiuto')}>
+              Con il codice LOINC e un’unità UCUM il Profilo sanitario sintetico scrive l’esame in
+              codice e il valore come numero.
+            </p>
             <p className="aiuto">
               Per un referto con più esami c’è la pagina{' '}
               <Link to={`/pazienti/${patientId}/esami`}>Risultati degli esami</Link>.
@@ -1057,6 +1141,24 @@ function NewEntryForm({
                   { empty: 'Scegli dall’elenco ufficiale', required: true },
                 )}
               </div>
+            )}
+            {str('attivita') === 'esame' && (
+              <>
+                <div className="campi-in-riga">
+                  {input('codice', 'Codice LOINC dell’esame', {
+                    className: 'codice',
+                    required: true,
+                    maxLength: 12,
+                    stretto: true,
+                  })}
+                </div>
+                <LoincUcumSearch
+                  onLoinc={(d) => {
+                    set('codice', d.codice);
+                    if (!str('descrizione')) set('descrizione', d.nome);
+                  }}
+                />
+              </>
             )}
             {str('attivita') === 'procedura' && (
               <>

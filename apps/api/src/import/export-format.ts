@@ -204,6 +204,19 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     notes.push(
       `${profileOnly} voci di protesi, interventi, visite e ricoveri, piano di cura, donazione degli organi o reti di patologia: non si importano da qui (restano nell’esportazione)`,
     );
+  // I dati in codice (D310): le voci si importano con i nomi, i codici restano nell'esportazione.
+  const codedVaccines = of('vaccination').filter(({ d }) => d.aic_code).length;
+  const codedLabs = of('lab_result').filter(({ d }) => d.loinc_code).length;
+  const activeIds = new Set(active.map((e) => text(e.id)));
+  const countedAnamnesis = new Set(
+    rows('anamnesis_count')
+      .map((r) => text(r.entry_id))
+      .filter((id) => activeIds.has(id)),
+  ).size;
+  if (codedVaccines || codedLabs || countedAnamnesis)
+    notes.push(
+      `${codedVaccines} vaccini con l’AIC, ${codedLabs} esami con il codice LOINC, ${countedAnamnesis} anamnesi con i numeri della storia ostetrica: le voci si importano con i nomi, i codici no (restano nell’esportazione)`,
+    );
 
   const problems = of('problem').map(({ e, d }) => ({
     ...common(e),

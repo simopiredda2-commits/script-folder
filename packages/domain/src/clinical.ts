@@ -275,18 +275,64 @@ export const ACT_STATE_LABELS: Record<ActState, string> = {
 export const PROCEDURE_STATES = ['conclusa', 'in_corso', 'interrotta'] as const;
 
 /** Che cosa prevede un'attività del piano di cura. */
-export const CARE_PLAN_ACTIVITIES = ['terapia', 'visita', 'procedura'] as const;
+export const CARE_PLAN_ACTIVITIES = ['terapia', 'visita', 'procedura', 'esame'] as const;
 export type CarePlanActivity = (typeof CARE_PLAN_ACTIVITIES)[number];
 export const CARE_PLAN_ACTIVITY_DB = {
   terapia: 'medication',
   visita: 'encounter',
   procedura: 'procedure',
+  // L'esame da fare, con il codice LOINC (D310).
+  esame: 'exam',
 } as const satisfies Record<CarePlanActivity, string>;
 export const CARE_PLAN_ACTIVITY_LABELS: Record<CarePlanActivity, string> = {
   terapia: 'Terapia o vaccinazione',
   visita: 'Visita o ricovero',
   procedura: 'Intervento o procedura',
+  esame: 'Esame',
 };
+
+/**
+ * I numeri della storia ostetrica (D310), nell'anamnesi «Gravidanze e parto»: i conteggi del value
+ * set PregnancyObservation_PSSIT della guida HL7 Italia v1.5, con i codici LOINC e i nomi della
+ * guida. Il medico scrive quelli che sa; il programma non li somma e non li confronta (regola 3).
+ */
+export const PREGNANCY_COUNTS = [
+  { code: '11996-6', label: 'Gravidanze' },
+  { code: '11640-0', label: 'Totale nascite' },
+  { code: '11636-8', label: 'Nati vivi' },
+  { code: '57062-2', label: 'Nati morti' },
+  { code: '11639-2', label: 'Nascite nei termini' },
+  { code: '11637-6', label: 'Nascite pretermine' },
+  { code: '11638-4', label: 'Nati ancora in vita' },
+  { code: '11612-9', label: 'Aborti' },
+  { code: '11614-5', label: 'Aborti spontanei' },
+  { code: '11613-7', label: 'Aborti indotti' },
+  { code: '33065-4', label: 'Gravidanza ectopica' },
+] as const;
+export type PregnancyCountCode = (typeof PREGNANCY_COUNTS)[number]['code'];
+
+/**
+ * Il numero più grande che si scrive (D310): due cifre bastano per la storia ostetrica, e un numero
+ * più grande è quasi sempre un errore di battitura. È un limite del modulo, non un giudizio clinico.
+ */
+export const PREGNANCY_COUNT_MAX = 99;
+
+/** Un conteggio della storia ostetrica è un numero intero, da 0 a 99. */
+export function checkPregnancyCounts(counts: Record<string, unknown>): string[] {
+  const out: string[] = [];
+  for (const [code, value] of Object.entries(counts)) {
+    const known = PREGNANCY_COUNTS.find((c) => c.code === code);
+    if (!known) out.push(`Gravidanze e parto: il codice ${code} non è fra i numeri previsti`);
+    else if (
+      typeof value !== 'number' ||
+      !Number.isInteger(value) ||
+      value < 0 ||
+      value > PREGNANCY_COUNT_MAX
+    )
+      out.push(`${known.label}: serve un numero intero da 0 a ${PREGNANCY_COUNT_MAX}`);
+  }
+  return out;
+}
 
 /** La scelta sulla donazione degli organi. */
 export const ORGAN_DONATION_CHOICES = ['assenso', 'dissenso'] as const;

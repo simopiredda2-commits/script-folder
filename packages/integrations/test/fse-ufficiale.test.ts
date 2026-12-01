@@ -34,13 +34,29 @@ function filesIn(sub: string): string[] {
 describe('file ufficiali del Fascicolo', () => {
   const sums = readSums();
 
-  it('lo schematron del Profilo, diciannove dizionari e l’estratto LOINC con la sua licenza', () => {
+  it('lo schematron del Profilo, venti dizionari e il dizionario LOINC con la sua licenza', () => {
     const names = [...sums.keys()];
     expect(names).toContain('schematron/schematron_PSS_v4.0.sch');
-    // Con la CND e i tipi di visita e di ricovero per le sezioni del caso 476 (D309).
-    expect(names.filter((n) => n.startsWith('dizionari/'))).toHaveLength(19);
-    expect(names).toContain('loinc/estratto.csv');
+    // Con la CND e i tipi di visita e di ricovero per le sezioni del caso 476 (D309) e le unità
+    // UCUM per i valori degli esami (D310).
+    expect(names.filter((n) => n.startsWith('dizionari/'))).toHaveLength(20);
+    expect(names).toContain('dizionari/2.16.840.1.113883.1.11.12839.csv');
+    // Il dizionario LOINC intero, non più l'estratto: gli esami si cercano tutti (D310).
+    expect(names).toContain('loinc/2.16.840.1.113883.6.1.csv');
+    expect(names).not.toContain('loinc/estratto.csv');
     expect(names).toContain('loinc/LOINC_short_license.txt');
+  });
+
+  it('il dizionario LOINC del Ministero: 109.334 codici, versione 2.82, senza doppioni (D310)', () => {
+    const lines = readFileSync(join(dir, 'loinc', '2.16.840.1.113883.6.1.csv'), 'utf8')
+      .split(/\r?\n/)
+      .filter((l) => l.trim());
+    expect(lines[0]).toBe('version,code,description,release_date');
+    const codes = lines.slice(1).map((l) => l.split(',')[1]!);
+    expect(codes).toHaveLength(109334);
+    expect(new Set(codes).size).toBe(codes.length);
+    expect(codes.every((c) => /^(\d{1,7}-\d|LP\d+-\d|LA\d+-\d)$/.test(c))).toBe(true);
+    expect(lines.slice(1).every((l) => l.startsWith('2.82,'))).toBe(true);
   });
 
   it('le procedure ICD-9-CM: solo le righe delle procedure del dizionario del Ministero (D309)', () => {

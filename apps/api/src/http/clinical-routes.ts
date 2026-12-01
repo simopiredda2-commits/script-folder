@@ -25,6 +25,7 @@ import {
   CARE_PLAN_ACTIVITY_LABELS,
   ORGAN_DONATION_CHOICES,
   ORGAN_DONATION_LABELS,
+  PREGNANCY_COUNTS,
   PROCEDURE_STATES,
   can,
 } from '@mmg/domain';
@@ -32,6 +33,7 @@ import {
   FSE_DICTIONARIES,
   fseDictionary,
   icd9Procedures,
+  loincCodes,
   searchDictionary,
 } from '@mmg/integrations';
 import { regionalDiseaseNetworks } from '@mmg/regions';
@@ -91,6 +93,19 @@ export function registerClinicalRoutes(
    * catalogo della regione dello studio (sistema di codifica).
    */
   const completeEntry = async (body: NewEntry, studioId: string): Promise<NewEntry> => {
+    // Il vaccino dalla banca dati (D310): nome e ATC dal servizio; l'ATC dev'essere di un vaccino.
+    if (body.tipo === 'vaccinazione' && body.aic) {
+      const drug = (await reference?.drugs([body.aic], studioDate(now())))?.get(body.aic);
+      if (!drug) throw new HttpError(400, 'Vaccino: non è nella banca dati dei farmaci in vigore');
+      if (!drug.atc?.startsWith('J07'))
+        throw new HttpError(400, 'Vaccino: il farmaco scelto non è un vaccino (ATC J07)');
+      return {
+        ...body,
+        vaccino: [drug.name, drug.pack].filter(Boolean).join(' ') || body.vaccino,
+        atc: drug.atc,
+      };
+    }
+    if (body.tipo === 'vaccinazione') return { ...body, atc: undefined };
     if (body.tipo === 'piano_di_cura' && body.attivita === 'terapia' && body.codice) {
       const drug = (await reference?.drugs([body.codice], studioDate(now())))?.get(body.codice);
       if (!drug)
@@ -135,6 +150,28 @@ export function registerClinicalRoutes(
     const { q } = searchQuery.parse(req.query ?? {});
     return {
       voci: searchDictionary(icd9Procedures(), q).map((e) => ({
+        codice: e.code,
+        nome: e.description,
+      })),
+    };
+  });
+
+  /**
+   * Gli esami nel dizionario LOINC del Ministero (D310), in inglese come nel file: le parole della
+   * descrizione o il codice stampato sul referto.
+   */
+  app.get('/api/voci-cliniche/loinc', (req) => {
+    const { q } = searchQuery.parse(req.query ?? {});
+    return {
+      voci: searchDictionary(loincCodes(), q).map((e) => ({ codice: e.code, nome: e.description })),
+    };
+  });
+
+  /** Le unità di misura UCUM del Ministero (D310): il codice esatto, con maiuscole e minuscole. */
+  app.get('/api/voci-cliniche/ucum', (req) => {
+    const { q } = searchQuery.parse(req.query ?? {});
+    return {
+      voci: searchDictionary(fseDictionary(FSE_DICTIONARIES.ucum), q).map((e) => ({
         codice: e.code,
         nome: e.description,
       })),
@@ -209,6 +246,8 @@ export function registerClinicalRoutes(
       chiave: k,
       nome: ORGAN_DONATION_LABELS[k],
     })),
+    // I numeri della storia ostetrica, con i codici LOINC (D310).
+    conteggiGravidanze: PREGNANCY_COUNTS.map((c) => ({ chiave: c.code, nome: c.label })),
   }));
 
   app.get('/api/pazienti/:id/voci', scoped, async (req) => {

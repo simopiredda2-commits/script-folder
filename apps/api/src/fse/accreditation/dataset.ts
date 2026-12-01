@@ -132,7 +132,13 @@ export function accreditationInput(patientCf: string, doctorCf: string, at: Date
     vaccinations: [
       {
         id: '00000000-0000-4000-8000-000000000111',
-        vaccine: { text: 'Vaccino antinfluenzale di prova' },
+        // Il vaccino scelto dalla banca dati dei farmaci (D310): AIC e ATC dell'anagrafica AIFA.
+        vaccine: {
+          code: '043132036',
+          system: 'AIC',
+          display: 'FLUARIX TETRA',
+          atc: 'J07BB02',
+        },
         givenOn: '2025-10-20',
         lot: 'LOTTO-PROVA-1',
         doseNumber: 1,
@@ -144,6 +150,8 @@ export function accreditationInput(patientCf: string, doctorCf: string, at: Date
         id: '00000000-0000-4000-8000-000000000121',
         text: 'Nessuna gravidanza',
         recordedOn: '2026-09-01',
+        // I numeri della storia ostetrica con i codici LOINC della guida (D310).
+        counts: [{ code: '11996-6', display: 'Gravidanze', value: 0 }],
       },
     ],
     labResults: [
@@ -156,6 +164,9 @@ export function accreditationInput(patientCf: string, doctorCf: string, at: Date
         referenceHigh: '100',
         referenceText: null,
         performedOn: '2026-10-15',
+        // L'esame con il codice LOINC e l'unità UCUM dei dizionari del Ministero (D310).
+        loinc: { code: '2345-7', display: 'Glucose [Mass/Vol]' },
+        ucum: true,
       },
     ],
     // Le sezioni che mancavano ai casi 476 e 477 (D309), con i codici dei dizionari del Ministero.

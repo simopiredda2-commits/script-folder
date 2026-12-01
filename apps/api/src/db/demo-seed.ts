@@ -605,6 +605,18 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
         dose: 1,
         campagna: 'Campagna antinfluenzale 2026/2027',
       });
+      // Il vaccino dalla banca dati dei farmaci (D310): AIC e ATC di una confezione
+      // dell'anagrafica AIFA pubblica, come li scrive il servizio quando il medico lo sceglie.
+      await insertEntry(tx, r.patientId, doctorId, {
+        tipo: 'vaccinazione',
+        data: '2025-10-15',
+        vaccino: 'FLUARIX TETRA',
+        aic: '043132036',
+        atc: 'J07BB02',
+        lotto: 'LOTTO-DEMO-2',
+        dose: 1,
+        campagna: 'Campagna antinfluenzale 2025/2026',
+      });
       // Le voci delle sezioni del Profilo che mancavano al caso 476 (D309), con i codici dei
       // dizionari del Ministero; la rete di patologia con il solo nome (catalogo da completare).
       await insertEntry(tx, r.patientId, doctorId, {
@@ -641,6 +653,15 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
         nomeCodice: 'Ambulatoriale',
         dal: '2027-05-10',
       });
+      // L'esame da fare, con il codice LOINC del Ministero (D310).
+      await insertEntry(tx, r.patientId, doctorId, {
+        tipo: 'piano_di_cura',
+        data: '2026-11-10',
+        attivita: 'esame',
+        descrizione: 'Emoglobina glicata di controllo',
+        codice: '4548-4',
+        dal: '2027-02-10',
+      });
       await insertEntry(tx, r.patientId, doctorId, {
         tipo: 'donazione_organi',
         data: '2023-06-07',
@@ -655,8 +676,22 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
         stato: 'in_corso',
       });
       for (const exam of [
-        { esame: 'Glicemia', valore: '92', unita: 'mg/dl', minimo: '70', massimo: '99' },
-        { esame: 'Emoglobina glicata', valore: '5,6', unita: '%', intervallo: '4,0–6,0' },
+        // Con il codice LOINC del Ministero e l'unità UCUM (D310).
+        {
+          esame: 'Glicemia',
+          valore: '92',
+          unita: 'mg/dL',
+          minimo: '70',
+          massimo: '99',
+          codiceLoinc: '2345-7',
+        },
+        {
+          esame: 'Emoglobina glicata',
+          valore: '5,6',
+          unita: '%',
+          intervallo: '4,0–6,0',
+          codiceLoinc: '4548-4',
+        },
         { esame: 'Esame dimostrativo', valore: 'negativo', intervallo: 'negativo' },
       ])
         await insertEntry(tx, r.patientId, doctorId, {

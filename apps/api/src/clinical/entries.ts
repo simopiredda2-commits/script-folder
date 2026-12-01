@@ -44,11 +44,15 @@ import {
   PROCEDURE_STATES,
   checkActEnd,
   checkPeriod,
+  checkPregnancyCounts,
+  PREGNANCY_COUNTS,
 } from '@mmg/domain';
 import {
   FSE_DICTIONARIES,
   fseDictionaryEntry,
   icd9Procedures,
+  loincEntry,
+  ucumUnit,
   type DictionaryEntry,
 } from '@mmg/integrations';
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
@@ -56,6 +60,7 @@ import { z } from 'zod';
 import type { Database } from '../db/client';
 import {
   allergyDetail,
+  anamnesisCount,
   anamnesisDetail,
   appUser,
   carePlanDetail,
@@ -139,6 +144,11 @@ const anamnesis = z
     parente: z.enum(RELATIVE_KEYS).optional(),
     codice: z.string().trim().toUpperCase().max(10).optional(),
     etaEsordio: z.number().int().min(0).max(130).optional(),
+    /**
+     * Solo per «Gravidanze e parto»: i numeri della storia ostetrica, per codice LOINC del value
+     * set della guida (D310). I controlli sono in `checkPregnancyCounts`.
+     */
+    conteggi: z.record(z.string().max(10), z.number()).optional(),
   })
   .strict();
 
@@ -190,8 +200,9 @@ const examination = z
 
 /**
  * Vaccinazione (tappa 15): vaccino, lotto, numero della dose, campagna; la data è quella della
- * somministrazione. Il vaccino ha un nome libero: l'elenco ufficiale dei vaccini non è ancora tra
- * le banche dati (fonte da individuare). Il promemoria serve per la dose successiva.
+ * somministrazione. Il vaccino si sceglie dalla banca dati dei farmaci (D310): con l'AIC il servizio
+ * scrive il nome e l'ATC, che deve essere di un vaccino (J07). Senza AIC resta un nome libero, come
+ * per le vaccinazioni di prima. Il promemoria serve per la dose successiva.
  */
 const vaccination = z
   .object({
@@ -201,6 +212,9 @@ const vaccination = z
     lotto: optionalText(50),
     dose: z.number().int().min(1).max(VACCINE_DOSE_MAX).optional(),
     campagna: optionalText(200),
+    aic: z.string().trim().regex(AIC_PATTERN).optional(),
+    /** Scritto dal servizio, dalla banca dati: non dall'interfaccia. */
+    atc: z.string().trim().toUpperCase().max(10).optional(),
   })
   .strict();
 
@@ -216,6 +230,8 @@ const labFields = {
   intervallo: optionalText(200),
   /** Codice della prestazione nel catalogo regionale, se il referto lo riporta. */
   codicePrestazione: z.string().trim().toUpperCase().max(40).optional(),
+  /** L'esame nel dizionario LOINC del Ministero (D310), se il medico lo sceglie. */
+  codiceLoinc: z.string().trim().toUpperCase().max(12).optional(),
 };
 
 /** Risultato di un esame di laboratorio, con la data del referto (tappa 15). */
@@ -450,6 +466,12 @@ export function entryIssues(
       out.push('Parente, codice ed età all’esordio valgono solo per l’anamnesi familiare');
     if (e.codice && !ICD9_DIAGNOSIS_PATTERN.test(e.codice))
       out.push('Codice: non è nel formato ICD-9-CM (es. 401.9, 250.00, V17.3)');
+    // I numeri della storia ostetrica (D310).
+    if (e.conteggi && Object.keys(e.conteggi).length) {
+      if (e.sezione !== 'gravidanze')
+        out.push('I numeri della storia ostetrica valgono solo per «Gravidanze e parto»');
+      out.push(...checkPregnancyCounts(e.conteggi));
+    }
   }
   if (e.tipo === 'allergia') {
     if (e.daFarmaco && e.agente && e.agente !== 'farmaco')
@@ -468,10 +490,13 @@ export function entryIssues(
     const r = parseMeasureValue(e.valore, measureByKey(e.parametro)!);
     if ('error' in r) out.push(r.error);
   }
-  if (e.tipo === 'esame_laboratorio')
+  if (e.tipo === 'esame_laboratorio') {
     out.push(
       ...checkLabReference({ minimo: e.minimo, massimo: e.massimo }).map((m) => `${e.esame}: ${m}`),
     );
+    if (e.codiceLoinc && !loincEntry(e.codiceLoinc))
+      out.push(`${e.esame}: il codice LOINC non è nel dizionario LOINC del Ministero`);
+  }
   if (e.tipo === 'dispositivo') {
     if (!fseDictionaryEntry(FSE_DICTIONARIES.devices, e.codiceCnd))
       out.push(
@@ -503,6 +528,8 @@ export function entryIssues(
       out.push('Visita o ricovero: scegli il tipo dall’elenco ufficiale');
     if (e.attivita === 'procedura' && e.codice && !icd9Procedure(e.codice))
       out.push('Intervento o procedura: il codice non è fra le procedure ICD-9-CM');
+    if (e.attivita === 'esame' && (!e.codice || !loincEntry(e.codice)))
+      out.push('Esame: scegli il codice LOINC dal dizionario del Ministero');
     out.push(...checkPeriod('Quando è prevista', e.dal, e.al, null));
   }
   if (e.tipo === 'rete_di_patologia') {
@@ -582,6 +609,11 @@ export async function insertEntry(
         icdCode: e.codice || null,
         onsetAge: e.etaEsordio ?? null,
       });
+      // I numeri della storia ostetrica, uno per riga (D310).
+      if (e.conteggi && Object.keys(e.conteggi).length)
+        await tx
+          .insert(anamnesisCount)
+          .values(Object.entries(e.conteggi).map(([code, value]) => ({ entryId, code, value })));
       break;
     case 'allergia': {
       const agent = e.agente ?? (e.daFarmaco ? 'farmaco' : undefined);
@@ -633,6 +665,8 @@ export async function insertEntry(
         lot: e.lotto || null,
         doseNumber: e.dose ?? null,
         campaign: e.campagna || null,
+        aicCode: e.aic || null,
+        atcCode: (e.aic && e.atc) || null,
       });
       break;
     case 'esame_laboratorio':
@@ -646,6 +680,8 @@ export async function insertEntry(
         referenceHigh: e.massimo || null,
         referenceText: e.intervallo || null,
         serviceCode: e.codicePrestazione || null,
+        loincCode: e.codiceLoinc || null,
+        loincDescription: (e.codiceLoinc && loincEntry(e.codiceLoinc)?.description) || null,
       });
       break;
     case 'dispositivo':
@@ -705,7 +741,9 @@ export async function insertEntry(
             ? fseDictionaryEntry(FSE_DICTIONARIES.encounterTypes, e.codice ?? '')?.description
             : e.attivita === 'procedura' && e.codice
               ? icd9Procedure(e.codice)?.description
-              : undefined) ||
+              : e.attivita === 'esame' && e.codice
+                ? loincEntry(e.codice)?.description
+                : undefined) ||
           null,
         atcCode: e.atc || null,
         description: e.descrizione,
@@ -759,6 +797,8 @@ export type EntryDetail =
       parente: string | null;
       codice: string | null;
       etaEsordio: number | null;
+      /** I numeri della storia ostetrica per codice LOINC (D310). */
+      conteggi: Record<string, number> | null;
     }
   | {
       sostanza: string;
@@ -774,7 +814,14 @@ export type EntryDetail =
   | { fattore: string; valore: string; fumo: string | null }
   | { testo: string; scala: string | null; punteggio: string | null }
   | { capacita: string | null; codice: string }
-  | { vaccino: string; lotto: string | null; dose: number | null; campagna: string | null }
+  | {
+      vaccino: string;
+      lotto: string | null;
+      dose: number | null;
+      campagna: string | null;
+      aic: string | null;
+      atc: string | null;
+    }
   | {
       esame: string;
       valore: string;
@@ -783,6 +830,9 @@ export type EntryDetail =
       massimo: string | null;
       intervallo: string | null;
       codicePrestazione: string | null;
+      codiceLoinc: string | null;
+      descrizioneLoinc: string | null;
+      unitaUcum: boolean;
     }
   | { codiceCnd: string; dispositivo: string; descrizione: string | null; dal: string | null }
   | {
@@ -846,6 +896,15 @@ async function loadDetails(db: Database | Tx, ids: string[]) {
     .from(measurementDetail)
     .where(inArray(measurementDetail.entryId, ids)))
     out.set(r.entryId, { parametro: r.measure, valore: r.value, unita: r.unit });
+  // I numeri della storia ostetrica per voce, nell'ordine dei numeri del dominio (D310).
+  const counts = new Map<string, Record<string, number>>();
+  const countOrder = new Map<string, number>(PREGNANCY_COUNTS.map((c, i) => [c.code, i]));
+  const countRows = await db
+    .select()
+    .from(anamnesisCount)
+    .where(inArray(anamnesisCount.entryId, ids));
+  countRows.sort((a, b) => (countOrder.get(a.code) ?? 99) - (countOrder.get(b.code) ?? 99));
+  for (const r of countRows) counts.set(r.entryId, { ...counts.get(r.entryId), [r.code]: r.value });
   for (const r of await db
     .select()
     .from(anamnesisDetail)
@@ -856,6 +915,7 @@ async function loadDetails(db: Database | Tx, ids: string[]) {
       parente: r.relativeCode ? (relativeByCode(r.relativeCode)?.key ?? null) : null,
       codice: r.icdCode,
       etaEsordio: r.onsetAge,
+      conteggi: counts.get(r.entryId) ?? null,
     });
   for (const r of await db.select().from(allergyDetail).where(inArray(allergyDetail.entryId, ids)))
     out.set(r.entryId, {
@@ -896,6 +956,8 @@ async function loadDetails(db: Database | Tx, ids: string[]) {
       lotto: r.lot,
       dose: r.doseNumber,
       campagna: r.campaign,
+      aic: r.aicCode,
+      atc: r.atcCode,
     });
   for (const r of await db
     .select()
@@ -909,6 +971,10 @@ async function loadDetails(db: Database | Tx, ids: string[]) {
       massimo: r.referenceHigh,
       intervallo: r.referenceText,
       codicePrestazione: r.serviceCode,
+      codiceLoinc: r.loincCode,
+      descrizioneLoinc: r.loincDescription,
+      // L'unità è UCUM se è esattamente un codice del dizionario del Ministero (D310).
+      unitaUcum: r.unit ? ucumUnit(r.unit) !== undefined : false,
     });
   for (const r of await db.select().from(deviceDetail).where(inArray(deviceDetail.entryId, ids)))
     out.set(r.entryId, {

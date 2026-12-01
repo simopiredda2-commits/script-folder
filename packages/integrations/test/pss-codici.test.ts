@@ -4,6 +4,7 @@ import {
   CRITICALITY_HL7,
   intoleranceType,
   MOTOR_CAPACITIES,
+  PREGNANCY_COUNTS,
   PSS_LIFESTYLE,
   PSS_VITALS,
   RELATIVES,
@@ -16,7 +17,7 @@ import {
   FSE_DICTIONARIES as D,
   fseDictionary,
   fseDictionaryEntry,
-  loincExtract,
+  loincCodes,
 } from '../src/fse/dictionaries';
 
 /** Ogni codice scritto nel programma è nel dizionario ufficiale del Ministero (D131). */
@@ -45,10 +46,12 @@ describe('codici del Profilo nei dizionari ufficiali', () => {
       expect(fseDictionaryEntry(D.motorCapacity, m.code)?.description, m.key).toBe(m.label);
   });
 
-  it('i codici LOINC del dominio e del documento sono nell’estratto del dizionario ufficiale', () => {
-    const codes = new Set(loincExtract().map((e) => e.code));
+  it('i codici LOINC del dominio e del documento sono nel dizionario ufficiale', () => {
+    const codes = new Set(loincCodes().map((e) => e.code));
     for (const v of Object.values(PSS_VITALS)) expect(codes.has(v.loinc), v.loinc).toBe(true);
     for (const l of PSS_LIFESTYLE) expect(codes.has(l.loinc), l.loinc).toBe(true);
+    // I numeri della storia ostetrica (D310).
+    for (const c of PREGNANCY_COUNTS) expect(codes.has(c.code), c.label).toBe(true);
     // Il documento: ogni codice LOINC scritto in cda.ts.
     const cda = readFileSync(join(import.meta.dirname, '..', 'src', 'fse', 'cda.ts'), 'utf8');
     const used = new Set([...cda.matchAll(/'(\d{3,6}-\d)'/g)].map((m) => m[1]!));

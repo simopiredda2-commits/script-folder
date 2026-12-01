@@ -10,7 +10,7 @@ Repository pubblico del Ministero della salute `ministero-salute/it-fse-catalogs
 | ------------------------------------ | ----------------------------------------- | --------------------------------------------------------------- |
 | `schematron/schematron_PSS_v4.0.sch` | `schematron/schematron_PSS_v4.0.sch`      | Regole del Profilo Sanitario Sintetico (schematron 4.0)         |
 | `dizionari/<OID>.csv`                | `terminology/<OID>.csv`                   | Dizionari dei codici usati dal Profilo, copiati senza modifiche |
-| `loinc/estratto.csv`                 | `terminology/2.16.840.1.113883.6.1.csv`   | Solo le righe dei codici LOINC che il programma scrive          |
+| `loinc/2.16.840.1.113883.6.1.csv`    | `terminology/2.16.840.1.113883.6.1.csv`   | Il dizionario LOINC intero, copiato senza modifiche (D310)      |
 | `icd9cm/procedure.csv`               | `terminology/2.16.840.1.113883.6.103.csv` | Solo le righe delle procedure ICD-9-CM (D309)                   |
 | `loinc/LOINC_short_license.txt`      | `LOINC_short_license.txt`                 | Avviso di licenza di LOINC                                      |
 | `xsd/CDA.xsd`                        | `schema/POCD_MT000040UV02/CDA.xsd`        | Schema del CDA2 con cui il Gateway controlla la sintassi (D305) |
@@ -39,10 +39,13 @@ I dizionari copiati:
 | 2.16.840.1.113883.5.25            | Riservatezza del documento                                    |
 | 2.16.840.1.113883.2.9.6.1.48      | Classificazione Nazionale dei Dispositivi medici (CND) (D309) |
 | 2.16.840.1.113883.2.9.77.22.11.14 | Tipi di visita e di ricovero (EncounterCode_PSSIT) (D309)     |
+| 2.16.840.1.113883.1.11.12839      | Unità di misura UCUM (D310)                                   |
 
 Le impronte SHA-256 sono in `SHA256SUMS`; una prova le controlla, così un file cambiato a mano si vede.
 
 L'1/12/2026, al commit `d130e730615c98c040ecdce6c156adf0e1937e1c`, per le sezioni del Profilo che mancavano al caso 476 (D309), aggiunti senza modifiche due dizionari: la Classificazione Nazionale dei Dispositivi medici (CND, `2.16.840.1.113883.2.9.6.1.48`, 8.343 codici) per protesi, impianti e ausili, e i tipi di visita e di ricovero (`2.16.840.1.113883.2.9.77.22.11.14`, 22 codici). Dal dizionario ICD-9-CM (`2.16.840.1.113883.6.103`, 20.696 righe) l'estratto `icd9cm/procedure.csv` tiene la prima riga e le 4.461 righe delle procedure (codici di due cifre, con al più due decimali), copiate byte per byte: le diagnosi il programma le ha dal catalogo del Ministero (D186). Rispetto al commit `d636fc6` del 26/11/2026 i file del Ministero sono identici.
+
+Per i dati in codice del Profilo (D310), lo stesso 1/12/2026 al commit `d130e73`: il dizionario LOINC intero (`loinc/2.16.840.1.113883.6.1.csv`, 109.334 codici, versione 2.82, 6,9 MB) prende il posto dell'estratto, perché gli esami si scelgono da tutto il dizionario e il simulatore del Gateway controlla ogni codice; e il dizionario delle unità UCUM (`2.16.840.1.113883.1.11.12839`, 1.357 unità). Le righe dell'estratto erano identiche a quelle del file intero. Le descrizioni del LOINC sono in inglese e abbreviate, e non si correggono: nel file intero una sola ha un carattere perso («Ta?? Forest», codice 103718-3).
 
 Nelle descrizioni del Ministero alcuni caratteri sono andati persi (`???` al posto dell'apostrofo, del trattino o della «À», `??` al posto di «à» o «ù»). I file restano come sono; il lettore li corregge solo per mostrarli, con le regole di D309, controllate sull'estrazione del manuale del Ministero.
 

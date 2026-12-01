@@ -940,6 +940,13 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await f.getByLabel(/Patologia cronica/).check();
     await f.getByRole('button', { name: 'Registra', exact: true }).click();
     await f.getByText('Voce registrata.').waitFor();
+    // Il dizionario LOINC del Ministero arriva a parte all'avvio (D310): la ricerca lo trova.
+    await f.getByRole('button', { name: 'Esami di laboratorio', exact: true }).click();
+    await f.getByRole('button', { name: 'Cerca l’esame nel dizionario LOINC' }).click();
+    await f
+      .getByLabel('Dizionario LOINC del Ministero: parole in inglese o codice')
+      .fill('glucose bld');
+    await f.getByRole('button', { name: 'Usa 2339-0', exact: true }).waitFor({ timeout: 30_000 });
 
     await go(`/pazienti/${id}/profilo-sanitario`);
     await f.getByRole('heading', { level: 1, name: 'Profilo sanitario sintetico' }).waitFor();

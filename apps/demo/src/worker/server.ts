@@ -19,6 +19,7 @@ import { singleSession, type SingleSession } from './database';
 import { prepareInterruptedSends } from './invii';
 import { prepareSentPrescriptions } from './ricette-inviate';
 import { getRequestHandler, IncomingMessage, ServerResponse } from './shims/http';
+import { writeFileSync } from './shims/fs';
 import type {
   AftHints,
   RegistryHints,
@@ -32,6 +33,8 @@ import type {
 export const DEMO_PASSWORD = 'dimostrazione';
 
 const SESSION_COOKIE_NAME = 'sessione';
+/** Dove il servizio legge il dizionario LOINC (dictionaries.ts), nel disco in memoria. */
+const LOINC_FILE = '/repo/packages/integrations/fse-ufficiale/loinc/2.16.840.1.113883.6.1.csv';
 
 /** Il barattolo dei cookie: uno solo, come un solo browser. */
 const cookies = new Map<string, string>();
@@ -87,14 +90,17 @@ export async function start(
   interrupted: InterruptedHints;
 }> {
   progress(
-    'Scarico il database e il programma (circa 58 MB, solo la prima volta che il browser li vede)…',
+    'Scarico il database e il programma (circa 62 MB, solo la prima volta che il browser li vede)…',
   );
-  const [wasm, initdb, data, dump] = await Promise.all([
+  const [wasm, initdb, data, dump, loinc] = await Promise.all([
     fetchBytes(base, 'pglite.wasm'),
     fetchBytes(base, 'initdb.wasm'),
     fetchBase64(base, 'pglite-dati.txt', true),
     fetchDatabase(base),
+    fetchBase64(base, 'loinc.txt', true),
   ]);
+  // Il dizionario LOINC del Ministero (D310) nel disco in memoria, dove il servizio lo legge.
+  writeFileSync(LOINC_FILE, new Uint8Array(loinc));
   progress('Avvio il database nel browser…');
   const [pgliteWasmModule, initdbWasmModule] = await Promise.all([
     WebAssembly.compile(wasm),

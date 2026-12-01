@@ -12,7 +12,13 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { DOMParser, type Element } from '@xmldom/xmldom';
 import * as xpathLib from 'xpath';
-import { FSE_DICTIONARIES, fseDictionaryEntry } from './dictionaries';
+import {
+  FSE_DICTIONARIES,
+  fseDictionaryEntry,
+  LOINC_SYSTEM,
+  loincEntry,
+  ucumUnit,
+} from './dictionaries';
 import type {
   FseActivity,
   FseCredentials,
@@ -463,7 +469,10 @@ export class SimulatedFseGateway implements FseTransport {
     };
   }
 
-  /** Codici dei dizionari copiati (errore «vocabolario»); LOINC e ICD-9-CM non si controllano. */
+  /**
+   * Codici dei dizionari copiati (errore «vocabolario»): i dizionari del Profilo, il LOINC intero e
+   * le unità UCUM dei valori (D310). ICD-9-CM non si controlla qui.
+   */
   private vocabulary(xml: string): string | null {
     const known = new Set<string>(Object.values(FSE_DICTIONARIES));
     const doc = new DOMParser().parseFromString(xml, 'text/xml');
@@ -471,8 +480,14 @@ export class SimulatedFseGateway implements FseTransport {
     for (const n of nodes) {
       const system = n.getAttribute('codeSystem')!;
       const code = n.getAttribute('code')!;
+      if (system === LOINC_SYSTEM && !loincEntry(code))
+        return `Il codice ${code} non è nel dizionario ${system}`;
       if (known.has(system) && !fseDictionaryEntry(system, code))
         return `Il codice ${code} non è nel dizionario ${system}`;
+    }
+    for (const n of select('//*[@unit]', doc) as Element[]) {
+      const unit = n.getAttribute('unit')!;
+      if (!ucumUnit(unit)) return `L'unità ${unit} non è nel dizionario ${FSE_DICTIONARIES.ucum}`;
     }
     return null;
   }
