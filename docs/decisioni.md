@@ -2898,3 +2898,33 @@ In più, rileggendo il pezzo di AURA: lo script delle schermate (`apps/api/test/
   - **versioni del prodotto** (domanda 6): coperta dalla numerazione dei rilasci, qui sopra.
 - **Ordine**, scelto: prima le sezioni del Profilo, con la numerazione dei rilasci; poi le lacune del nucleo, con ICD-10-IM per prima, e con loro le risposte della Lombardia (limiti, scadenzario, unità, stati). Dopo, come prima: AIR e governo clinico, strumenti con l'intelligenza artificiale, il SIAP con il CSI, AURA dopo le risposte del CSI.
 - **Promemoria della fermata**: la banca dati dei farmaci con licenza (D243, C5) resta «più avanti».
+
+**D307 · Profilo: le sezioni con i dati già in cartella, e la numerazione dei rilasci.** Fermata dell'1/12/2026 (D306): prima le sezioni che la cartella sa già riempire, poi si dice a Simone che cosa manca.
+
+- **Sezioni nuove nel CDA2**, secondo lo schematron 4.0 del Ministero e gli esempi OK (PSS476, PSS477); passano XSD, schematron e simulatore:
+  - Esenzioni (57827-8, b289–b298);
+  - Vaccinazioni (11369-6, b117–b145);
+  - Gravidanze e parto (10162-6, b194–b197);
+  - Indagini diagnostiche ed esami di laboratorio (30954-2, b278–b288). I suoi template sono gli stessi dello stato funzionale (`…4.3.14.1`, `…4.3.14.2`): lo schematron li controlla sezione per sezione.
+- **Composizione dalla cartella**; come prima, le voci oscurate non entrano mai e le riservate non si propongono:
+  - esenzioni non annullate: le valide alla data proposte, le scadute a scelta; la descrizione dal catalogo in vigore (D244), senza inventarla se manca;
+  - vaccinazioni: tutte proposte;
+  - gravidanze: le voci dell'anamnesi delle gravidanze, proposte;
+  - esami di laboratorio: a scelta del medico, nessuno proposto da sé.
+- **Scelte, dove la cartella non ha il dato codificato**:
+  - vaccino: la cartella ha il nome scritto, senza AIC né ATC; il codice è «OTH» con il testo (b123), il lotto «UNK» se manca (b125);
+  - gravidanze: come testo, con il codice «UNK» che lo schematron ammette (b196). La cartella non ha i dati del gruppo PregnancyObservation_PSSIT (numero di gravidanze, parti, aborti);
+  - esami: il valore come testo con l'unità, perché le unità della cartella sono scritte a mano e non sempre sono UCUM; codici «OTH», perché non ci sono i LOINC degli esami; l'intervallo di riferimento del laboratorio come testo. Nessun giudizio sul valore (regola 3): niente interpretationCode;
+  - esenzioni: il codice nel catalogo nazionale (`2.16.840.1.113883.2.9.6.1.22`). Il catalogo di una regione (`2.16.840.1.113883.2.9.2.[regione].6.22`) lo darà il suo pacchetto quando ci sarà l'elenco dei codici regionali (regola 9). Un'esenzione in corso non ha la fine nel codice (b294): la scadenza è nel testo.
+- **Profili salvati prima**: non hanno le sezioni nuove, e `readContent` le completa vuote.
+- **Estratto LOINC**: aggiunte cinque righe dal dizionario del Ministero (`it-fse-catalogs`, commit `d130e73`, versione 2.82): 11369-6, 10162-6, 30954-2, 57827-8, 30973-2.
+- **Fase 1 in locale**: 17 casi su 22 come atteso. Il 183 (vaccinazione senza stato) ora si produce e lo trova lo schematron; motivo di non applicabilità: «Campo valorizzato di default». Ai casi 476 e 477 mancano sei sezioni:
+  - protesi, impianti e ausili;
+  - piani di cura;
+  - trattamenti e procedure;
+  - visite e ricoveri;
+  - assenso o dissenso alla donazione degli organi;
+  - reti di patologia.
+- **Numerazione dei rilasci** (D306): `PROGRAM_VERSION` in `packages/domain/src/release.ts`, oggi 0.1.0, letta dal servizio per il token del Gateway e da `accreditamento:prova`; registro in `docs/rilasci.md`, con le aree toccate e l'impronta dei moduli del Gateway. Una prova vuole la versione nel formato X.Y.Z e uguale all'ultima del registro.
+- **Prova di provenienza**: tempo massimo di 30 secondi. Legge tutti i file del repository: da sola dura meno di un secondo, ma con le prove pesanti in parallelo ha superato i 5 secondi di difetto, due volte l'1/12/2026.
+- **Non provato**: il Gateway vero; la sua trasformazione dei documenti in FHIR con valori come testo e codici «OTH» e «UNK»; i dati veri della Dr.ssa Rocca nelle sezioni nuove (verifica clinica alla fine).

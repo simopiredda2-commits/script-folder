@@ -1,7 +1,7 @@
 /**
  * Fase 1 dell'accreditamento FSE 2.0 in locale (D305):
  *
- *   pnpm --filter @mmg/api accreditamento:prova -- --uscita DIR [--versione 1.0.0] [--fornitore NOME]
+ *   pnpm --filter @mmg/api accreditamento:prova -- --uscita DIR [--versione X.Y.Z] [--fornitore NOME]
  *
  * Esegue i casi del Profilo con il simulatore del Gateway e scrive in DIR (fuori dal repository):
  * `report-checklist.xlsx`, `data.json`, `riepilogo.md` e, in `documenti/`, CDA e PDF di ogni caso.
@@ -12,6 +12,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { COMPANY_BRAND, PRODUCT_NAME } from '@mmg/brand';
+import { PROGRAM_VERSION, VERSION_PATTERN } from '@mmg/domain';
 import { SIMULATED_FSE_AUDIENCE, SIMULATED_FSE_ORGANIZATIONS } from '@mmg/integrations';
 import { accreditationCases, runPssAccreditation } from '@mmg/integrations/accreditamento';
 import { accreditationInput } from './dataset';
@@ -27,11 +28,12 @@ if (!out) {
   console.error('Uso: accreditamento:prova -- --uscita DIR [--versione X.Y.Z] [--fornitore NOME]');
   process.exit(2);
 }
-const version = arg('--versione') ?? '0.0.0';
-if (!arg('--versione'))
-  console.warn(
-    'Versione del programma non indicata: «0.0.0» (la numerazione dei rilasci è da completare).',
-  );
+// Per difetto la versione del programma (D306); con --versione, quella del rilascio da provare.
+const version = arg('--versione') ?? PROGRAM_VERSION;
+if (!VERSION_PATTERN.test(version)) {
+  console.error(`Versione «${version}»: servono tre numeri, X.Y.Z (D306).`);
+  process.exit(2);
+}
 
 const data = accreditationCases();
 // Codici fiscali fittizi della lista del Ministero: il primo per l'assistito, il sesto per il medico.

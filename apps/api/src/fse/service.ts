@@ -1,5 +1,5 @@
 import { COMPANY_BRAND, PRODUCT_NAME } from '@mmg/brand';
-import { can, doctorIssues, patientIssues, PSS_STATUS_LABELS } from '@mmg/domain';
+import { can, doctorIssues, patientIssues, PROGRAM_VERSION, PSS_STATUS_LABELS } from '@mmg/domain';
 import {
   buildPssCda,
   pssSchematron,
@@ -252,7 +252,7 @@ export function createPssService(deps: PssDeps) {
       application: {
         id: PRODUCT_NAME.toUpperCase(),
         vendor: COMPANY_BRAND,
-        version: deps.applicationVersion ?? '0.0.0',
+        version: deps.applicationVersion ?? PROGRAM_VERSION,
       },
     };
   }
