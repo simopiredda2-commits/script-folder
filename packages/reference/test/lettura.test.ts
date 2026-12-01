@@ -4,7 +4,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { decodeText, detectSeparator, normalizeHeader, parseCsv, readCsv, readXlsx } from '../src';
+import {
+  decodeText,
+  detectSeparator,
+  normalizeHeader,
+  parseCsv,
+  readCsv,
+  readXlsx,
+  writeXlsx,
+} from '../src';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
 const SITE = join(ROOT, 'fixtures', 'banche-dati', 'sito');
@@ -210,6 +218,23 @@ describe('XLSX', () => {
     expect(readXlsx(bytes).rows).toEqual([['primo']]);
     expect(readXlsx(bytes, { sheet: 'Casi & esiti' }).rows).toEqual([['secondo']]);
     expect(() => readXlsx(bytes, { sheet: 'Altro' })).toThrow(/foglio «Altro» non trovato/);
+  });
+
+  it('un file scritto dal programma si rilegge uguale, con testi speciali e celle vuote (D305)', () => {
+    const rows = [
+      ['ID', 'NOME', 'NOTE'],
+      [],
+      ['476', 'A & B <c> "d"', ''],
+      ['', '', 'riga lunga\ncon a capo e àèé'],
+    ];
+    const bytes = writeXlsx('TestCases', rows);
+    const back = readXlsx(bytes, { sheet: 'TestCases' }).rows;
+    expect(back).toEqual([
+      ['ID', 'NOME', 'NOTE'],
+      [],
+      ['476', 'A & B <c> "d"'],
+      ['', '', 'riga lunga\ncon a capo e àèé'],
+    ]);
   });
 
   it('un archivio guasto dà un errore chiaro', () => {

@@ -116,7 +116,9 @@ function readMinistryCases(dir: string): AccreditationCases {
   const checklist = source(dir, join(TEST_DIR, checklistName));
   const okFile = source(dir, OK_FILE);
   const whitelist = source(dir, WHITELIST);
-  const cases = pssCases(readXlsx(checklist.content, { sheet: 'TestCases' }).rows);
+  const testCases = readXlsx(checklist.content, { sheet: 'TestCases' }).rows;
+  const cases = pssCases(testCases);
+  const columns = testCases.find((r) => r[0]?.trim() === 'ID')!.map((h) => h.trim());
   const requiredByCase: Record<string, RequiredSection[]> = {};
   for (const c of cases.filter((x) => x.expected === 'OK')) {
     const n = documentCaseNumber(c.name);
@@ -146,6 +148,7 @@ function readMinistryCases(dir: string): AccreditationCases {
       whitelist: plain(whitelist),
     },
     fiscalCodes,
+    columns,
     cases,
     requiredSections: requiredByCase,
   };

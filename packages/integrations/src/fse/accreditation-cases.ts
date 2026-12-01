@@ -46,6 +46,8 @@ export interface AccreditationCases {
   };
   /** Codici fiscali fittizi della lista del Ministero: solo questi nelle chiamate di prova. */
   fiscalCodes: string[];
+  /** Le intestazioni delle colonne del foglio TestCases, come nella checklist. */
+  columns: string[];
   cases: AccreditationCase[];
   /** Sezioni obbligatorie per ogni caso OK, per identificativo del caso. */
   requiredSections: Record<string, RequiredSection[]>;
