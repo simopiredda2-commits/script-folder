@@ -16,6 +16,8 @@ import { gzipSync } from 'node:zlib';
 import { basename, dirname, join } from 'node:path';
 
 const HERE = join(import.meta.dirname, '..');
+/** Il dizionario LOINC intero, come lo legge il servizio (dictionaries.ts). */
+const LOINC_FILE = 'packages/integrations/fse-ufficiale/loinc/2.16.840.1.113883.6.1.csv';
 const DIST = join(HERE, 'dist');
 const OUT = join(DIST, 'artifact');
 const require = createRequire(import.meta.url);
@@ -56,6 +58,12 @@ for (let i = 0; i * PART < encoded.length; i++) {
   databaseParts.push(name);
 }
 writeFileSync(join(OUT, 'database.txt'), `${databaseParts.join('\n')}\n`);
+// Il dizionario LOINC del Ministero (D310), quasi 7 MB: compresso e a parte, non nel codice della
+// pagina. server.ts lo scarica all'avvio e lo mette nel disco in memoria, dove il servizio lo legge.
+writeFileSync(
+  join(OUT, 'loinc.txt'),
+  gzipSync(readFileSync(join(HERE, '..', '..', LOINC_FILE)), { level: 9 }).toString('base64'),
+);
 
 const html = readFileSync(join(DIST, 'index.html'), 'utf8');
 const pick = (re: RegExp, what: string) => {
@@ -132,6 +140,7 @@ const files = [
   'pglite.wasm',
   'initdb.wasm',
   'pglite-dati.txt',
+  'loinc.txt',
   'database.txt',
   ...databaseParts,
 ].map((name) => ({
