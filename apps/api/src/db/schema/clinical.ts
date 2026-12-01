@@ -6,6 +6,8 @@ import {
   numeric,
   pgEnum,
   pgTable,
+  primaryKey,
+  smallint,
   text,
   timestamp,
   uuid,
@@ -194,6 +196,12 @@ export const vaccinationDetail = pgTable('vaccination_detail', {
   lot: text(),
   doseNumber: integer(),
   campaign: text(),
+  /**
+   * Il vaccino scelto dalla banca dati dei farmaci (D310): AIC della confezione e ATC, che il
+   * Profilo scrive come codice e traduzione. Senza, il vaccino è il nome scritto in cartella.
+   */
+  aicCode: text(),
+  atcCode: text(),
 });
 
 /** Risultato di laboratorio come valore strutturato. */
@@ -206,7 +214,26 @@ export const labResultDetail = pgTable('lab_result_detail', {
   referenceHigh: text(),
   referenceText: text(),
   serviceCode: text(),
+  /** L'esame nel dizionario LOINC del Ministero, con la sua descrizione di allora (D310). */
+  loincCode: text(),
+  loincDescription: text(),
 });
+
+/**
+ * I numeri della storia ostetrica di un'anamnesi «Gravidanze e parto» (D310): un codice LOINC del
+ * value set della guida per riga, con il numero che il medico ha scritto.
+ */
+export const anamnesisCount = pgTable(
+  'anamnesis_count',
+  {
+    entryId: uuid()
+      .notNull()
+      .references(() => clinicalEntry.id),
+    code: text().notNull(),
+    value: smallint().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.entryId, t.code] })],
+);
 
 /* Le sezioni del Profilo che mancavano al caso 476 (D309) -------------------------------------- */
 
@@ -257,6 +284,8 @@ export const carePlanActivity = pgEnum('care_plan_activity', [
   'medication',
   'encounter',
   'procedure',
+  // L'esame da fare, con il codice LOINC (D310).
+  'exam',
 ]);
 
 /**

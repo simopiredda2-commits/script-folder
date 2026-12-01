@@ -4,6 +4,7 @@ import {
   CRITICALITY_HL7,
   intoleranceType,
   MOTOR_CAPACITIES,
+  PREGNANCY_COUNTS,
   PSS_LIFESTYLE,
   PSS_VITALS,
   RELATIVES,
@@ -49,6 +50,8 @@ describe('codici del Profilo nei dizionari ufficiali', () => {
     const codes = new Set(loincCodes().map((e) => e.code));
     for (const v of Object.values(PSS_VITALS)) expect(codes.has(v.loinc), v.loinc).toBe(true);
     for (const l of PSS_LIFESTYLE) expect(codes.has(l.loinc), l.loinc).toBe(true);
+    // I numeri della storia ostetrica (D310).
+    for (const c of PREGNANCY_COUNTS) expect(codes.has(c.code), c.label).toBe(true);
     // Il documento: ogni codice LOINC scritto in cda.ts.
     const cda = readFileSync(join(import.meta.dirname, '..', 'src', 'fse', 'cda.ts'), 'utf8');
     const used = new Set([...cda.matchAll(/'(\d{3,6}-\d)'/g)].map((m) => m[1]!));

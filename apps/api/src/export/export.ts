@@ -61,6 +61,8 @@ export const ENTRY_TABLES = [
   'care_plan_detail',
   'organ_donation_detail',
   'disease_network_detail',
+  // I numeri della storia ostetrica di un'anamnesi (D310).
+  'anamnesis_count',
 ] as const;
 
 /** Tabelle collegate per ricetta: righe e invii esterni (richiesta, risposta, esito). */
@@ -153,7 +155,8 @@ export async function buildExport(db: Database, archiveId: string, generatedAt: 
   }
   const entryIds = tables.clinical_entry!.map((e) => e.id as string);
   for (const t of ENTRY_TABLES) {
-    const order = t === 'attachment' ? sql`id` : sql`entry_id`;
+    const order =
+      t === 'attachment' ? sql`id` : t === 'anamnesis_count' ? sql`entry_id, code` : sql`entry_id`;
     tables[t] = await rows(
       db,
       sql`select * from ${sql.identifier(t)} where entry_id = any(${pgArray(entryIds)}::uuid[]) order by ${order}`,
