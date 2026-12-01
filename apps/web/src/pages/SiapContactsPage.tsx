@@ -69,6 +69,8 @@ export interface Listing {
       descrizione: string;
       cronico: boolean;
       quesito: boolean;
+      /** Lo stato «sospetto» in cartella (D313). */
+      sospetto: boolean;
       inizio: string;
     }[]
   >;
@@ -618,7 +620,13 @@ function ContactForm({
             {problems.map((p) => (
               <option key={p.voce} value={p.voce}>
                 {p.codice} {p.descrizione}
-                {p.quesito ? ' (quesito aperto)' : p.cronico ? ' (cronico)' : ''}
+                {p.sospetto
+                  ? ' (sospetto)'
+                  : p.quesito
+                    ? ' (quesito aperto)'
+                    : p.cronico
+                      ? ' (cronico)'
+                      : ''}
               </option>
             ))}
           </select>

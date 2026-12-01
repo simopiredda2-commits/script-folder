@@ -4,6 +4,7 @@ import {
   CONTACT_LABELS,
   CONTACT_TYPES,
   MEASURES,
+  PROBLEM_STATUSES,
 } from './clinical';
 import { PATIENT_STATUSES, REMINDER_CHANNELS } from './patient-registry';
 import {
@@ -511,10 +512,8 @@ export const IMPORT_DESTINATIONS: readonly ImportDestination[] = [
         key: 'stato',
         label: 'Stato',
         kind: 'choice',
-        choices: [
-          { key: 'attivo', label: 'Attivo' },
-          { key: 'risolto', label: 'Risolto' },
-        ],
+        // I sei stati del problema (D313).
+        choices: PROBLEM_STATUSES.map((st) => ({ key: st.key, label: st.label })),
         synonyms: ['stato', 'statoproblema'],
       },
       {

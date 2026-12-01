@@ -570,7 +570,8 @@ export function createAftService({ db, now }: { db: Database; now: () => Date })
           .filter((i) => recent(entryDates.get(i.id)))
           .map(
             (i) =>
-              `${i.etichetta}${i.dati.chronic ? ', cronico' : ''}${i.dati.state === 'active' ? '' : ' (non attivo)'}`,
+              // Lo stato, se non è «attivo», è già nell'etichetta del Profilo (D313).
+              `${i.etichetta}${i.dati.chronic ? ', cronico' : ''}`,
           ),
         terapie: s.terapie
           .filter((i) => recent(i.dati.startOn))

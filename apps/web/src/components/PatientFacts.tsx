@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { ageText, date, maskedFiscalCode } from '../lib/format';
 import type { Patient, Summary } from '../pages/RecordPage';
 
@@ -10,10 +11,14 @@ export const PATIENT_STATUS: Record<string, string> = {
   temporary: 'temporaneo',
 };
 
+/** I problemi attivi mostrati nella fascia; gli altri si contano e si aprono nei problemi. */
+export const FACT_PROBLEMS = 6;
+
 /**
  * I dati del paziente sempre in vista: età, sesso, nascita, codice fiscale (mascherato), stato; poi
- * allergie ed esenzioni. Le esenzioni sono quelle in corso, con la descrizione del catalogo e la
- * scadenza (D244); se il servizio non le distingue, tutte, come prima.
+ * allergie, esenzioni e problemi attivi. Le esenzioni sono quelle in corso, con la descrizione del
+ * catalogo e la scadenza (D244); se il servizio non le distingue, tutte, come prima. I problemi
+ * sono quelli in corso, con lo stato se non è «attivo» (D313, F1.3 della Lombardia).
  */
 export function PatientFacts({
   patient,
@@ -30,6 +35,8 @@ export function PatientFacts({
     summary?.esenzioniInCorso ??
     summary?.esenzioni.map((e) => ({ codice: e.codice, descrizione: null, al: e.al })) ??
     [];
+  const problems = summary?.problemiAttivi ?? [];
+  const otherProblems = problems.length - FACT_PROBLEMS;
   return (
     <div className="testata-paziente">
       <p className="testata-dati">
@@ -77,6 +84,20 @@ export function PatientFacts({
               {e.al ? ` fino al ${date(e.al)}` : ''}
             </li>
           ))}
+          {problems.slice(0, FACT_PROBLEMS).map((pr) => (
+            <li key={pr.id} className="pillola pillola-problema" title={pr.descrizione}>
+              <span className="visivamente-nascosto">Problema: </span>
+              {pr.descrizione}
+              {pr.stato !== 'attivo' && ` (${pr.statoNome.toLowerCase()})`}
+            </li>
+          ))}
+          {otherProblems > 0 && (
+            <li className="pillola pillola-problema">
+              <Link to={`/pazienti/${patient.id}/voci?tipo=problema`}>
+                {otherProblems === 1 ? 'un altro problema' : `altri ${otherProblems} problemi`}
+              </Link>
+            </li>
+          )}
         </ul>
       )}
     </div>

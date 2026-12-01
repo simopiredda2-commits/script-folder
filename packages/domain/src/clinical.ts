@@ -293,9 +293,78 @@ export function checkMeasureLimits(def: MeasureDefinition, limits: MeasureLimits
   return out;
 }
 
+/**
+ * Stati del problema, scelti dal medico (D313): attivo e risolto dei requisiti, più sospetto,
+ * ricorrente, intermittente e non attivo chiesti alla fermata dell'1/12/2026 (F6.2.5).
+ *
+ * - `active`: il problema è in corso, e va fra i «problemi attivi» (riepilogo, fascia, indicazione
+ *   della terapia). Come nella gerarchia degli stati clinici di HL7 (CodeSystem condition-clinical
+ *   3.0.0), la ricorrenza sta dentro «attivo», la remissione e la risoluzione dentro «non attivo».
+ * - `pss`: lo stato clinico nel Profilo, dove il Ministero ha due codici, attivo e non attivo
+ *   (dizionario 2.16.840.1.113883.2.9.77.22.11.11, schematron 4.0, ERRORE-b166); «resolved» è un
+ *   problema non attivo chiuso, con la data di risoluzione. Il sospetto è una diagnosi provvisoria
+ *   (condition-ver-status di HL7), che il Profilo non sa dire: scritto come problema attivo si
+ *   leggerebbe come una diagnosi, e nel Profilo non entra (`null`).
+ */
+export const PROBLEM_STATUSES = [
+  { key: 'attivo', label: 'Attivo', active: true, pss: 'active' },
+  { key: 'sospetto', label: 'Sospetto', active: true, pss: null },
+  { key: 'ricorrente', label: 'Ricorrente', active: true, pss: 'active' },
+  { key: 'intermittente', label: 'Intermittente', active: true, pss: 'active' },
+  { key: 'non_attivo', label: 'Non attivo', active: false, pss: 'inactive' },
+  { key: 'risolto', label: 'Risolto', active: false, pss: 'resolved' },
+] as const satisfies readonly {
+  key: string;
+  label: string;
+  active: boolean;
+  pss: 'active' | 'inactive' | 'resolved' | null;
+}[];
+
+export type ProblemStatus = (typeof PROBLEM_STATUSES)[number]['key'];
+
+/** Le chiavi degli stati, nell'ordine in cui si scelgono. */
+export const PROBLEM_STATUS_KEYS = PROBLEM_STATUSES.map((s) => s.key) as [
+  ProblemStatus,
+  ...ProblemStatus[],
+];
+
+/** La definizione di uno stato del problema. */
+export function problemStatusDef(key: ProblemStatus) {
+  const def = PROBLEM_STATUSES.find((s) => s.key === key);
+  if (!def) throw new Error(`Stato del problema sconosciuto: ${key}`);
+  return def;
+}
+
+/** Il problema è in corso: va fra i problemi attivi. */
+export function isActiveProblemStatus(key: ProblemStatus): boolean {
+  return problemStatusDef(key).active;
+}
+
+/** Lo stato come lo conserva il database (enum `problem_state`). */
+export const PROBLEM_STATUS_KIND = {
+  attivo: 'active',
+  sospetto: 'suspected',
+  ricorrente: 'recurrent',
+  intermittente: 'intermittent',
+  non_attivo: 'inactive',
+  risolto: 'resolved',
+} as const satisfies Record<ProblemStatus, string>;
+
+/** Lo stato del dominio da quello del database. */
+export function problemStatusFromKind(kind: string): ProblemStatus {
+  const key = keyOf(PROBLEM_STATUS_KIND, kind);
+  if (!key) throw new Error(`Stato del problema sconosciuto nel database: ${kind}`);
+  return key;
+}
+
+/** Gli stati del database che vanno fra i problemi attivi. */
+export const ACTIVE_PROBLEM_KINDS = PROBLEM_STATUS_KEYS.filter(isActiveProblemStatus).map(
+  (k) => PROBLEM_STATUS_KIND[k],
+);
+
 /** Problema: stato con le date, come nei requisiti («attivi o risolti, con date»). */
 export interface ProblemDates {
-  state: 'attivo' | 'risolto';
+  state: ProblemStatus;
   onsetOn?: string | null;
   resolvedOn?: string | null;
 }
@@ -306,8 +375,10 @@ export function checkProblemDates(p: ProblemDates, today: string): string[] {
   if (p.onsetOn && p.onsetOn > today) out.push('Inizio del problema: la data è nel futuro');
   if (p.state === 'risolto' && !p.resolvedOn)
     out.push('Problema risolto: manca la data di risoluzione');
-  if (p.state === 'attivo' && p.resolvedOn)
-    out.push('Problema attivo: la data di risoluzione va solo sui problemi risolti');
+  if (p.state !== 'risolto' && p.resolvedOn)
+    out.push(
+      `Problema ${problemStatusDef(p.state).label.toLowerCase()}: la data di risoluzione va solo sui problemi risolti`,
+    );
   if (p.resolvedOn && p.resolvedOn > today) out.push('Risoluzione: la data è nel futuro');
   if (p.onsetOn && p.resolvedOn && p.resolvedOn < p.onsetOn)
     out.push('La risoluzione non può venire prima dell’inizio');

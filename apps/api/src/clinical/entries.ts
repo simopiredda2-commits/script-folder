@@ -22,6 +22,10 @@ import {
   MOTOR_CAPACITY_KEYS,
   PROBLEM_CATEGORIES,
   PROBLEM_CATEGORY_KIND,
+  PROBLEM_STATUS_KEYS,
+  PROBLEM_STATUS_KIND,
+  problemStatusFromKind,
+  type ProblemStatus,
   RELATIVE_KEYS,
   SMOKING_STATUS_LABELS,
   SMOKING_STATUSES,
@@ -118,7 +122,8 @@ const problem = z
      * lo vogliono ancora (D311).
      */
     codiceIcd9: z.string().trim().toUpperCase().max(10).optional(),
-    stato: z.enum(['attivo', 'risolto']).default('attivo'),
+    /** Stato del problema (D313): attivo, sospetto, ricorrente, intermittente, non attivo, risolto. */
+    stato: z.enum(PROBLEM_STATUS_KEYS).default('attivo'),
     dal: isoDate.optional(),
     risoltoIl: isoDate.optional(),
     quesitoAperto: z.boolean().optional(),
@@ -425,7 +430,7 @@ export const entryPatchBody = z
     riservata: z.boolean().optional(),
     oscurata: z.boolean().optional(),
     promemoria: isoDate.nullable().optional(),
-    stato: z.enum(['attivo', 'risolto']).optional(),
+    stato: z.enum(PROBLEM_STATUS_KEYS).optional(),
     risoltoIl: isoDate.nullable().optional(),
     quesitoAperto: z.boolean().optional(),
     /** Problema cronico o no (per il Profilo Sanitario Sintetico). */
@@ -624,7 +629,7 @@ export async function insertEntry(
             ? e.codiceIcd9 || null
             : null,
         description: e.descrizione,
-        state: e.stato === 'risolto' ? 'resolved' : 'active',
+        state: PROBLEM_STATUS_KIND[e.stato],
         onsetOn: e.dal ?? null,
         resolvedOn: e.risoltoIl ?? null,
         openQuestion: e.quesitoAperto ?? false,
@@ -831,7 +836,7 @@ export type EntryDetail =
       sistema: string;
       /** Con ICD-10-IM: il codice ICD-9-CM scelto per le uscite (D311). */
       codiceIcd9: string | null;
-      stato: 'attivo' | 'risolto';
+      stato: ProblemStatus;
       dal: string | null;
       risoltoIl: string | null;
       quesitoAperto: boolean;
@@ -932,7 +937,7 @@ async function loadDetails(db: Database | Tx, ids: string[]) {
       codice: r.icdCode,
       sistema: r.icdSystem,
       codiceIcd9: r.icd9OutputCode,
-      stato: r.state === 'resolved' ? 'risolto' : 'attivo',
+      stato: problemStatusFromKind(r.state),
       dal: r.onsetOn,
       risoltoIl: r.resolvedOn,
       quesitoAperto: r.openQuestion,
@@ -1266,19 +1271,19 @@ export async function patchEntry(
     .from(problemDetail)
     .where(eq(problemDetail.entryId, entry.id));
   if (!current) throw new HttpError(409, 'Problema senza dettaglio');
-  const state = patch.stato ?? (current.state === 'resolved' ? 'risolto' : 'attivo');
-  // Tornando attivo, la data di risoluzione si toglie se non se ne indica un'altra.
+  const state = patch.stato ?? problemStatusFromKind(current.state);
+  // Lasciando «risolto», la data di risoluzione si toglie se non se ne indica un'altra.
   const resolvedOn =
     patch.risoltoIl !== undefined
       ? patch.risoltoIl
-      : state === 'attivo'
+      : state !== 'risolto'
         ? null
         : current.resolvedOn;
   assertNoIssues(checkProblemDates({ state, onsetOn: current.onsetOn, resolvedOn }, today));
   await tx
     .update(problemDetail)
     .set({
-      state: state === 'risolto' ? 'resolved' : 'active',
+      state: PROBLEM_STATUS_KIND[state],
       resolvedOn,
       ...(patch.quesitoAperto !== undefined ? { openQuestion: patch.quesitoAperto } : {}),
       ...(patch.cronico !== undefined ? { chronic: patch.cronico } : {}),

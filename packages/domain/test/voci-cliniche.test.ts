@@ -18,6 +18,11 @@ import {
   checkPeriod,
   checkProblemDates,
   entryTypeOf,
+  isActiveProblemStatus,
+  PROBLEM_STATUS_KEYS,
+  PROBLEM_STATUSES,
+  problemStatusDef,
+  type ProblemStatus,
   checkMeasureLimits,
   compareWithLimit,
   keyOf,
@@ -186,6 +191,48 @@ describe('voci cliniche: tipi e controlli formali', () => {
         today,
       ),
     ).toEqual(['La risoluzione non può venire prima dell’inizio']);
+    // La data di risoluzione va solo sui problemi risolti, qualunque sia l'altro stato (D313).
+    expect(checkProblemDates({ state: 'non_attivo', resolvedOn: '2026-02-01' }, today)).toEqual([
+      'Problema non attivo: la data di risoluzione va solo sui problemi risolti',
+    ]);
+    for (const state of ['sospetto', 'ricorrente', 'intermittente', 'non_attivo'] as const)
+      expect(checkProblemDates({ state, onsetOn: '2026-01-01' }, today)).toEqual([]);
+  });
+
+  it('gli stati del problema: sei, nell’ordine; attivi e corrispondenza nel Profilo (D313)', () => {
+    expect(PROBLEM_STATUS_KEYS).toEqual([
+      'attivo',
+      'sospetto',
+      'ricorrente',
+      'intermittente',
+      'non_attivo',
+      'risolto',
+    ]);
+    expect(PROBLEM_STATUSES.map((s) => s.label)).toEqual([
+      'Attivo',
+      'Sospetto',
+      'Ricorrente',
+      'Intermittente',
+      'Non attivo',
+      'Risolto',
+    ]);
+    // In corso: attivo, sospetto, ricorrente, intermittente; non attivo e risolto no.
+    expect(PROBLEM_STATUS_KEYS.filter(isActiveProblemStatus)).toEqual([
+      'attivo',
+      'sospetto',
+      'ricorrente',
+      'intermittente',
+    ]);
+    // Nel Profilo: due codici del Ministero; il risolto chiuso con la data; il sospetto fuori.
+    expect(Object.fromEntries(PROBLEM_STATUSES.map((s) => [s.key, s.pss]))).toEqual({
+      attivo: 'active',
+      sospetto: null,
+      ricorrente: 'active',
+      intermittente: 'active',
+      non_attivo: 'inactive',
+      risolto: 'resolved',
+    });
+    expect(() => problemStatusDef('chiuso' as ProblemStatus)).toThrow(/sconosciuto/);
   });
 
   it('l’intervallo di un esame: minimo e massimo sono numeri, il minimo non supera il massimo', () => {

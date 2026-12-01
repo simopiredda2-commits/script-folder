@@ -38,7 +38,15 @@ export interface Patient {
 
 export interface Summary {
   allergie: { sostanza: string; reazione: string | null }[];
-  problemiAttivi: { id: string; descrizione: string; codice: string | null; dal: string | null }[];
+  /** I problemi in corso: attivi, sospetti, ricorrenti, intermittenti, con lo stato (D313). */
+  problemiAttivi: {
+    id: string;
+    descrizione: string;
+    codice: string | null;
+    dal: string | null;
+    stato: string;
+    statoNome: string;
+  }[];
   pianiTerapeutici: { farmaco: string; scadenza: string }[];
   esenzioni: { codice: string; dal: string; al: string | null }[];
   /** Le esenzioni in corso oggi, con la descrizione del catalogo, per la testata (D244). */
@@ -286,6 +294,9 @@ export function RecordPage() {
                   <li key={`${x.descrizione}-${x.codice}`}>
                     {x.descrizione}
                     {x.codice && <span className="codice tenue"> {x.codice}</span>}
+                    {x.stato !== 'attivo' && (
+                      <span className="tenue"> · {x.statoNome.toLowerCase()}</span>
+                    )}
                     {x.dal && <span className="tenue"> · dal {date(x.dal)}</span>}
                   </li>
                 ))}

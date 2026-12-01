@@ -183,7 +183,7 @@ export async function renderPssPdf(data: PssPrintData): Promise<Uint8Array> {
   if (!problems.length) absent('problemi');
   for (const pr of problems)
     w.line(
-      `${pr.text} (${pr.code.code}) – ${pr.state === 'active' ? 'attivo' : 'risolto'}${
+      `${pr.text} (${pr.code.code}) – ${(pr.stateLabel ?? (pr.state === 'active' ? 'Attivo' : pr.state === 'inactive' ? 'Non attivo' : 'Risolto')).toLowerCase()}${
         pr.chronic ? ', cronico' : ''
       }${pr.onsetOn ? ` – dal ${it(pr.onsetOn)}` : ''}`,
       { indent: 10 },

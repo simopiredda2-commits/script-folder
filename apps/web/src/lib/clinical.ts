@@ -14,6 +14,8 @@ export interface Catalog {
   parametri: (Named & { unita: string; massimo: number | null })[];
   fattori: string[];
   consensi: (Named & { fonte: string | null })[];
+  /** Gli stati del problema, nell'ordine in cui si scelgono (D313). */
+  statiProblema: Named[];
   /** Per il Profilo Sanitario Sintetico (tappa 11), dai dizionari ufficiali. */
   categorieProblema: Named[];
   organiMancanti: Coded[];

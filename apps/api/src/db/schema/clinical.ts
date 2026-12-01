@@ -74,7 +74,18 @@ const entryRef = () =>
     .primaryKey()
     .references(() => clinicalEntry.id);
 
-export const problemState = pgEnum('problem_state', ['active', 'resolved']);
+/**
+ * Stato del problema (D313): i quattro stati nuovi si aggiungono in fondo all'elenco del database;
+ * l'ordine in cui il medico li sceglie è quello del dominio (PROBLEM_STATUSES).
+ */
+export const problemState = pgEnum('problem_state', [
+  'active',
+  'resolved',
+  'suspected',
+  'recurrent',
+  'intermittent',
+  'inactive',
+]);
 /** Che cosa è il problema per il Profilo Sanitario Sintetico (DM 27/6/2025, allegato 1). */
 export const problemCategory = pgEnum('problem_category', [
   'diagnosis',

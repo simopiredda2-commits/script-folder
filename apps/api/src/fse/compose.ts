@@ -9,6 +9,8 @@ import {
   MOTOR_CAPACITIES,
   PREGNANCY_COUNTS,
   PROBLEM_CATEGORY_KIND,
+  problemStatusDef,
+  problemStatusFromKind,
   problemIcd9Code,
   PSS_UCUM,
   PSS_VITALS,
@@ -324,11 +326,13 @@ export async function composePss(
       };
     });
 
-  // Problemi: cronici attivi, organi mancanti, trapianti e malformazioni proposti; gli altri no.
+  // Problemi: cronici in corso o non attivi, organi mancanti, trapianti e malformazioni proposti;
+  // gli altri no. Il sospetto non entra: il Profilo non sa dire una diagnosi da confermare (D313).
   const problemi: PssItem<CdaProblem>[] = of(problems)
     .sort(order)
     .map(({ e, d }) => {
       const category = keyOf(PROBLEM_CATEGORY_KIND, d.category) ?? 'diagnosi';
+      const state = problemStatusDef(problemStatusFromKind(d.state));
       const organ = category === 'organo_mancante';
       const dictionary =
         organ && d.icdCode
@@ -337,19 +341,26 @@ export async function composePss(
       // Il Profilo vuole ICD-9-CM (schematron 4.0): per un problema in ICD-10-IM vale il codice
       // ICD-9-CM che il medico ha scelto (D311).
       const code = organ ? d.icdCode : problemIcd9Code(d);
-      const manca = !code
-        ? [
-            d.icdSystem === 'ICD-10-IM'
-              ? 'Manca il codice ICD-9-CM del problema: con ICD-10-IM si sceglie nel problema'
-              : 'Manca il codice ICD-9-CM del problema',
-          ]
-        : organ && !dictionary
-          ? ['Il codice non è nell’elenco ufficiale degli organi mancanti']
-          : [];
-      const proposed = category !== 'diagnosi' || (d.chronic && d.state === 'active');
+      const manca = !state.pss
+        ? ['Problema sospetto: il Profilo non ha uno stato per una diagnosi da confermare']
+        : !code
+          ? [
+              d.icdSystem === 'ICD-10-IM'
+                ? 'Manca il codice ICD-9-CM del problema: con ICD-10-IM si sceglie nel problema'
+                : 'Manca il codice ICD-9-CM del problema',
+            ]
+          : organ && !dictionary
+            ? ['Il codice non è nell’elenco ufficiale degli organi mancanti']
+            : [];
+      const proposed =
+        category !== 'diagnosi' ||
+        (d.chronic && (state.pss === 'active' || state.pss === 'inactive'));
       return {
         id: e.id,
-        etichetta: d.description,
+        etichetta:
+          state.key === 'attivo'
+            ? d.description
+            : `${d.description} (${state.label.toLowerCase()})`,
         incluso: proposed && !manca.length,
         manca,
         dati: {
@@ -360,7 +371,8 @@ export async function composePss(
             display: dictionary?.description ?? d.description,
           },
           text: d.description,
-          state: d.state,
+          state: state.pss ?? 'active',
+          stateLabel: state.label,
           chronic: d.chronic,
           onsetOn: d.onsetOn,
           resolvedOn: d.resolvedOn,

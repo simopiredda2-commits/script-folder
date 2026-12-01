@@ -477,6 +477,13 @@
       "when": 1796131758272,
       "tag": "0067_parametri_dello_studio",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1796140489977,
+      "tag": "0068_stati_del_problema",
+      "breakpoints": true
     }
   ]
 }

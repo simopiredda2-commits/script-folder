@@ -194,14 +194,15 @@ export function accessTypeOf(acts: readonly SiapAct[], hasAppointment: boolean):
 }
 
 /**
- * Lo stato del problema scelto dal medico: sospetto con il quesito aperto, associato alla
- * patologia cronica se cronico, in evoluzione negli altri casi; senza problema, non noto (D291).
+ * Lo stato del problema scelto dal medico: sospetto con il quesito aperto o con lo stato
+ * «sospetto» in cartella (D313), associato alla patologia cronica se cronico, in evoluzione negli
+ * altri casi; senza problema, non noto (D291).
  */
 export function problemStateOf(
-  problem: { openQuestion: boolean; chronic: boolean } | null,
+  problem: { openQuestion: boolean; chronic: boolean; suspected?: boolean } | null,
 ): ProblemState {
   if (!problem) return 'unknown';
-  if (problem.openQuestion) return 'suspected';
+  if (problem.openQuestion || problem.suspected) return 'suspected';
   if (problem.chronic) return 'chronic';
   return 'evolving';
 }

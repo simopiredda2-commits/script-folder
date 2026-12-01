@@ -16,6 +16,7 @@ import {
   MEASURES,
   MOTOR_CAPACITIES,
   PROBLEM_CATEGORIES,
+  PROBLEM_STATUSES,
   PROBLEM_CATEGORY_LABELS,
   RELATIVES,
   THERAPY_ROUTES,
@@ -207,6 +208,8 @@ export function registerClinicalRoutes(
     fattori: [...LIFESTYLE_FACTORS],
     consensi: CONSENT_KINDS.map((k) => ({ chiave: k.key, nome: k.label, fonte: k.source })),
     // Per il Profilo Sanitario Sintetico (tappa 11): elenchi dai dizionari ufficiali.
+    // Gli stati del problema, nell'ordine in cui si scelgono (D313).
+    statiProblema: PROBLEM_STATUSES.map((st) => ({ chiave: st.key, nome: st.label })),
     categorieProblema: PROBLEM_CATEGORIES.map((k) => ({
       chiave: k,
       nome: PROBLEM_CATEGORY_LABELS[k],

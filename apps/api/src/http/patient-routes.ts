@@ -1,7 +1,14 @@
 import { unseenLockCount } from '../auth/account-locks';
-import { ADVANCED_DRESSING_CODE, can, ROLE_LABELS } from '@mmg/domain';
+import {
+  ACTIVE_PROBLEM_KINDS,
+  ADVANCED_DRESSING_CODE,
+  can,
+  problemStatusDef,
+  problemStatusFromKind,
+  ROLE_LABELS,
+} from '@mmg/domain';
 import { painTherapyCodes, substitutionReasons } from '@mmg/rules';
-import { and, desc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { RegionalPrescription, RegistryNames } from '@mmg/integrations';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -231,23 +238,31 @@ export function registerPatientRoutes(
                 reservedAllowed ? undefined : eq(clinicalEntry.reserved, false),
               ),
             ),
-          problemiAttivi: await db
-            .select({
-              id: problemDetail.entryId,
-              descrizione: problemDetail.description,
-              codice: problemDetail.icdCode,
-              dal: problemDetail.onsetOn,
-            })
-            .from(problemDetail)
-            .innerJoin(clinicalEntry, eq(clinicalEntry.id, problemDetail.entryId))
-            .where(
-              and(
-                eq(clinicalEntry.patientId, id),
-                eq(clinicalEntry.status, 'active'),
-                eq(problemDetail.state, 'active'),
-                reservedAllowed ? undefined : eq(clinicalEntry.reserved, false),
-              ),
-            ),
+          // I problemi in corso: attivi, sospetti, ricorrenti, intermittenti, con lo stato (D313).
+          problemiAttivi: (
+            await db
+              .select({
+                id: problemDetail.entryId,
+                descrizione: problemDetail.description,
+                codice: problemDetail.icdCode,
+                dal: problemDetail.onsetOn,
+                stato: problemDetail.state,
+              })
+              .from(problemDetail)
+              .innerJoin(clinicalEntry, eq(clinicalEntry.id, problemDetail.entryId))
+              .where(
+                and(
+                  eq(clinicalEntry.patientId, id),
+                  eq(clinicalEntry.status, 'active'),
+                  inArray(problemDetail.state, ACTIVE_PROBLEM_KINDS),
+                  reservedAllowed ? undefined : eq(clinicalEntry.reserved, false),
+                ),
+              )
+              .orderBy(asc(problemDetail.description), asc(problemDetail.entryId))
+          ).map((r) => {
+            const stato = problemStatusFromKind(r.stato);
+            return { ...r, stato, statoNome: problemStatusDef(stato).label };
+          }),
           pianiTerapeutici: await db
             .select({ farmaco: therapeuticPlan.drugName, scadenza: therapeuticPlan.expiresOn })
             .from(therapeuticPlan)
