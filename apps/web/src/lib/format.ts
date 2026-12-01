@@ -136,21 +136,6 @@ export const APPOINTMENT_KIND: Record<string, string> = {
   televisit: 'Televisita',
 };
 
-export const TIMELINE_KIND: Record<string, string> = {
-  diary: 'Visita',
-  problem: 'Problema',
-  measurement: 'Parametro',
-  anamnesis: 'Anamnesi',
-  allergy: 'Allergia',
-  risk_factor: 'Stile di vita',
-  examination: 'Esame obiettivo',
-  vaccination: 'Vaccinazione',
-  lab_result: 'Esame di laboratorio',
-  report: 'Referto',
-  prescription: 'Ricetta',
-  historical_prescription: 'Ricetta di un altro programma',
-};
-
 export const REMINDER_CHANNEL: Record<string, string> = {
   paper: 'Promemoria stampato',
   email: 'Email',

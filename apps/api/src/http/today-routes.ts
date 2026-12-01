@@ -1,17 +1,38 @@
-import { INTERRUPTED_SEND_AFTER_MINUTES } from '@mmg/domain';
+import { entryTypeOf, INTERRUPTED_SEND_AFTER_MINUTES } from '@mmg/domain';
 import { rulesetAt, value } from '@mmg/rules';
-import { and, asc, count, eq, gte, inArray, isNotNull, lt, lte, or } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  ne,
+  notExists,
+  or,
+} from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import type { FastifyInstance } from 'fastify';
 import type { Database } from '../db/client';
 import {
   appointment,
+  clinicalEntry,
+  exemption,
   patient,
   patientRequest,
   prescription,
+  studio,
+  supplyPrescription,
   therapeuticPlan,
   therapy,
 } from '../db/schema';
 import { visibleArchives } from '../patients/access';
+import { entryKindLabel, entryTexts } from '../patients/timeline';
 import { countRedToFollow } from '../prescriptions/dpcm';
 import { studioDate } from '../prescriptions/rules-check';
 import type { AifaChange, DrugShortage, ReferenceData } from '../reference/lookup';
@@ -30,6 +51,20 @@ interface ChangedDrug extends ShortDrug {
 }
 
 const MS_PER_DAY = 86_400_000;
+
+/** Il giorno AAAA-MM-GG `days` giorni dopo `date` (prima, se negativo). */
+const plusDays = (date: string, days: number) =>
+  new Date(Date.parse(`${date}T12:00:00Z`) + days * MS_PER_DAY).toISOString().slice(0, 10);
+
+/** Un testo lungo accorciato a una riga di Oggi, sull'ultima parola intera (D314). */
+export function shortText(text: string | null, max = 140): string | null {
+  const t = text?.replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max);
+  const space = cut.lastIndexOf(' ');
+  return `${(space > max / 2 ? cut.slice(0, space) : cut).replace(/[\s,;:.]+$/, '')}…`;
+}
 
 /** Mezzanotte del giorno AAAA-MM-GG nel fuso dello studio, come istante. */
 export function startOfStudioDay(date: string): Date {
@@ -282,11 +317,181 @@ export function registerTodayRoutes(
       }
     }
 
+    // Lo scadenzario del medico (F6.4.5, D306, D314): le date «Promemoria il» scritte dal medico
+    // sulle voci, dal loro giorno finché il medico non le segna come fatte. Il programma non
+    // propone controlli da sé (D294). A chi legge le voci dell'archivio; le riservate a chi le legge.
+    const entryArchives = await visibleArchives(db, actor, 'clinical.diary.read');
+    const writeArchives = await visibleArchives(db, actor, 'clinical.write');
+    const reminders = entryArchives.length
+      ? await db
+          .select({
+            id: clinicalEntry.id,
+            kind: clinicalEntry.kind,
+            note: clinicalEntry.notes,
+            data: clinicalEntry.reminderOn,
+            pazienteId: patient.id,
+            nome: patient.firstName,
+            cognome: patient.lastName,
+            archivio: patient.archiveId,
+          })
+          .from(clinicalEntry)
+          .innerJoin(patient, eq(patient.id, clinicalEntry.patientId))
+          .where(
+            and(
+              inArray(patient.archiveId, entryArchives),
+              eq(clinicalEntry.status, 'active'),
+              isNotNull(clinicalEntry.reminderOn),
+              lte(clinicalEntry.reminderOn, date),
+              isNull(clinicalEntry.reminderDoneAt),
+              reservedArchives.length
+                ? or(
+                    eq(clinicalEntry.reserved, false),
+                    inArray(patient.archiveId, reservedArchives),
+                  )
+                : eq(clinicalEntry.reserved, false),
+            ),
+          )
+          // Dal più vecchio: prima quelli rimasti indietro, poi quelli di oggi.
+          .orderBy(
+            asc(clinicalEntry.reminderOn),
+            asc(patient.lastName),
+            asc(patient.firstName),
+            asc(clinicalEntry.id),
+          )
+      : [];
+    const reminderTexts = await entryTexts(
+      db,
+      reminders.map((r) => r.id),
+    );
+
+    // I giorni di preavviso scelti dallo studio (D314): vuoti, valori da completare.
+    const [warning] = await db
+      .select({ presidi: studio.supplyWarningDays, esenzioni: studio.exemptionWarningDays })
+      .from(studio)
+      .where(eq(studio.id, actor.studioId));
+    const supplyDays = warning?.presidi ?? null;
+    const exemptionDays = warning?.esenzioni ?? null;
+
+    // Presidi in scadenza (F6.5.2, D314): le prescrizioni in corso, cioè né rinnovate né concluse
+    // né annullate, già finite (da rinnovare) o che finiscono entro i giorni di preavviso. A chi
+    // legge le terapie, anche alla segreteria; le riservate a chi le legge.
+    const supplyArchives = await visibleArchives(db, actor, 'therapy.read');
+    const supplies = supplyArchives.length
+      ? await db
+          .select({
+            id: supplyPrescription.id,
+            prodotto: supplyPrescription.product,
+            al: supplyPrescription.endOn,
+            pazienteId: patient.id,
+            nome: patient.firstName,
+            cognome: patient.lastName,
+          })
+          .from(supplyPrescription)
+          .innerJoin(patient, eq(patient.id, supplyPrescription.patientId))
+          .where(
+            and(
+              inArray(patient.archiveId, supplyArchives),
+              eq(supplyPrescription.status, 'active'),
+              lte(
+                supplyPrescription.endOn,
+                supplyDays === null ? plusDays(date, -1) : plusDays(date, supplyDays),
+              ),
+              reservedArchives.length
+                ? or(
+                    eq(supplyPrescription.reserved, false),
+                    inArray(patient.archiveId, reservedArchives),
+                  )
+                : eq(supplyPrescription.reserved, false),
+            ),
+          )
+          .orderBy(
+            asc(supplyPrescription.endOn),
+            asc(patient.lastName),
+            asc(patient.firstName),
+            asc(supplyPrescription.product),
+            asc(supplyPrescription.id),
+          )
+      : [];
+
+    // Esenzioni in scadenza (requisiti, «Code di lavoro»; D314): quelle che finiscono entro i giorni
+    // di preavviso, se lo studio li ha scelti, e che non hanno un'altra esenzione dello stesso
+    // codice che dura di più (rinnovata). A chi legge l'anagrafica, anche alla segreteria.
+    const renewal = alias(exemption, 'rinnovo');
+    const exemptions =
+      exemptionDays !== null && registry.length
+        ? await db
+            .select({
+              id: exemption.id,
+              codice: exemption.code,
+              scadenza: exemption.validTo,
+              pazienteId: patient.id,
+              nome: patient.firstName,
+              cognome: patient.lastName,
+            })
+            .from(exemption)
+            .innerJoin(patient, eq(patient.id, exemption.patientId))
+            .where(
+              and(
+                inArray(patient.archiveId, registry),
+                isNull(exemption.annulledAt),
+                gte(exemption.validTo, date),
+                lte(exemption.validTo, plusDays(date, exemptionDays)),
+                notExists(
+                  db
+                    .select({ id: renewal.id })
+                    .from(renewal)
+                    .where(
+                      and(
+                        eq(renewal.patientId, exemption.patientId),
+                        eq(renewal.code, exemption.code),
+                        ne(renewal.id, exemption.id),
+                        isNull(renewal.annulledAt),
+                        or(isNull(renewal.validTo), gt(renewal.validTo, exemption.validTo)),
+                      ),
+                    ),
+                ),
+              ),
+            )
+            .orderBy(
+              asc(exemption.validTo),
+              asc(patient.lastName),
+              asc(patient.firstName),
+              asc(exemption.code),
+              asc(exemption.id),
+            )
+        : [];
+    const exemptionNames = reference
+      ? await reference.exemptionDescriptions(
+          exemptions.map((e) => e.codice),
+          date,
+        )
+      : new Map<string, string>();
+
     return {
       data: date,
       appuntamenti: appointments
         .filter((a) => !a.pazienteId || registry.includes(a.archivio!))
         .map(({ archivio: _a, ...rest }) => rest),
+      // Null a chi non legge le voci: niente scadenzario, non uno vuoto.
+      scadenzario:
+        entryArchives.length === 0
+          ? null
+          : reminders.map((r) => {
+              const text = reminderTexts.get(r.id);
+              return {
+                voceId: r.id,
+                pazienteId: r.pazienteId,
+                nome: r.nome,
+                cognome: r.cognome,
+                data: r.data!,
+                tipo: entryTypeOf(r.kind) ?? null,
+                etichetta: entryKindLabel(r.kind),
+                titolo: shortText(text?.titolo ?? entryKindLabel(r.kind))!,
+                testo: shortText(text?.testo ?? null),
+                note: shortText(r.note),
+                puoSegnare: writeArchives.includes(r.archivio),
+              };
+            }),
       code: {
         daFirmare: await countStatus(signArchives, 'to_sign'),
         inBozza: await countMyDrafts(),
@@ -297,6 +502,20 @@ export function registerTodayRoutes(
         richiesteAperte: openRequests,
         pianiInScadenza: plans,
         giorniAvvisoPiani: warnDays,
+        // Presidi ed esenzioni in scadenza, con i giorni di preavviso dello studio (D314). Null a
+        // chi non legge terapie o anagrafica.
+        presidiInScadenza:
+          supplyArchives.length === 0 ? null : supplies.map((s) => ({ ...s, finito: s.al < date })),
+        giorniPreavvisoPresidi: supplyDays,
+        esenzioniInScadenza:
+          registry.length === 0
+            ? null
+            : exemptions.map((e) => ({
+                ...e,
+                scadenza: e.scadenza!,
+                descrizione: exemptionNames.get(e.codice.trim()) ?? null,
+              })),
+        giorniPreavvisoEsenzioni: exemptionDays,
         farmaciCarenti: [...shortDrugs.values()].sort((a, b) =>
           a.farmaco.localeCompare(b.farmaco, 'it'),
         ),

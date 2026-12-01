@@ -84,7 +84,7 @@ Requisiti, «Utenti e ruoli»: l'amministratore non ha accesso clinico, a meno c
 
 ## Dati e impostazioni dello studio (D166)
 
-Nome, tipo, regione (obbligatoria: senza, nessuna ricetta SSN parte), indirizzo completo, telefono, email, PEC, intestazione dello studio, sicurezza dell'accesso, tempo di attesa degli invii, soglie degli avvisi sugli accessi anomali.
+Nome, tipo, regione (obbligatoria: senza, nessuna ricetta SSN parte), indirizzo completo, telefono, email, PEC, intestazione dello studio, sicurezza dell'accesso, tempo di attesa degli invii, soglie degli avvisi sugli accessi anomali, giorni di preavviso delle scadenze in Oggi.
 
 - **Intestazione dello studio:** vale nei certificati dai modelli quando il medico non ha la sua.
 - **Indirizzo completo:** è il luogo della visita in studio sulla copia INPS.
@@ -93,6 +93,7 @@ Nome, tipo, regione (obbligatoria: senza, nessuna ricetta SSN parte), indirizzo 
 - **Sicurezza:** 5 minuti di inattività, 50 password sbagliate o 5 codici sbagliati, 15 minuti di blocco (D29, D188); si cambiano qui, entro limiti di buon senso (le password da 20 a 100, i codici da 3 a 10, il blocco al più 60 minuti, perché non tenga fuori un medico per un giorno, D179). Le attese dopo le password sbagliate sono del servizio e si vedono nello stato del servizio.
 - **Tempo di attesa degli invii:** 8 secondi per difetto, quelli che la Regione indica nelle specifiche del SAR V06 (3.5.2; la V05 diceva 6–8, D94, D265). Si legge a ogni invio di ricette e certificati.
 - **Soglie degli avvisi sugli accessi anomali** (Garante, linee guida sul dossier sanitario, par. 7, lett. c): vuote, quindi avvisi spenti, finché qualcuno non dà i valori (da completare).
+- **Scadenze in Oggi** (D314): i giorni di preavviso dei presidi e delle esenzioni in scadenza, da 1 a 365. Vuoti per difetto (da completare): senza, in Oggi ci sono solo i presidi già finiti, da rinnovare, e nessuna esenzione.
 
 ## Segreteria per archivio (D181, D185)
 

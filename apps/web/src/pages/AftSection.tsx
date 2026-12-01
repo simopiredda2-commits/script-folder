@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { ErrorMessage, Loading, Notice } from '../components/common';
 import { Icon } from '../components/Icon';
 import { api, ApiError } from '../lib/api';
-import { date, dateTime, TIMELINE_KIND } from '../lib/format';
+import { date, dateTime } from '../lib/format';
 import { useApi } from '../lib/useApi';
 
 interface Member {
@@ -44,6 +44,8 @@ interface Summary {
     id: string;
     data: string;
     tipo: string;
+    /** Il tipo in una parola, dal servizio (D314). */
+    etichetta: string;
     titolo: string;
     testo: string | null;
     autore: string | null;
@@ -622,7 +624,7 @@ function ConsultForm({
                 {summary.scheda.map((v) => (
                   <li key={`${v.tipo}-${v.id}`}>
                     <span className="cronologia-data">{date(v.data)}</span>
-                    <span className="etichetta">{TIMELINE_KIND[v.tipo] ?? v.tipo}</span>
+                    <span className="etichetta">{v.etichetta}</span>
                     <span>
                       <strong>{v.titolo}</strong>
                       {v.testo && <span> · {v.testo}</span>}

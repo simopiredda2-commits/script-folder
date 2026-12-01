@@ -12,6 +12,7 @@ import {
   buildFiscalCode,
   parseStudioListData,
   studioListLabel,
+  supplyEndOn,
   type Role,
   type StudioListKind,
 } from '@mmg/domain';
@@ -50,6 +51,7 @@ import {
   prescriptionLine,
   problemDetail,
   studio,
+  supplyPrescription,
   therapy,
   printSetting,
   studioListItem,
@@ -141,6 +143,10 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
       pec: 'studio.pec@example.org',
       headerText:
         'Studio medico dimostrativo\nVia dell’Esempio 1 – 00000 Comune di prova (TO)\nTel. 000 0000001',
+      // I giorni di preavviso delle scadenze in Oggi (D314): nel programma vuoti per difetto; lo
+      // studio inventato ne ha scelti 30, per vedere presidi ed esenzioni in scadenza.
+      supplyWarningDays: 30,
+      exemptionWarningDays: 30,
     })
     .returning();
   // Postazioni dello studio (tappa 14): servono alle preferenze di stampa.
@@ -419,6 +425,8 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
   const midnight = startOfStudioDay(studioDate(new Date())).getTime();
   const secretaryId = users.get('segreteria')!;
   const toSign: { patientId: string; therapyId: string; drug: DemoTherapy }[] = [];
+  // I pazienti con l'esenzione «DEMO» senza scadenza: quella che scade va a un altro (D314).
+  const withDemoExemption = new Set<string>();
   const pids: string[] = [];
   await withActor(db, doctorId, async (tx) => {
     for (const [index, p] of people.entries()) {
@@ -532,6 +540,7 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
         await tx
           .insert(exemption)
           .values({ patientId: pid, code: 'DEMO', validFrom: '2026-01-01', source: 'manual' });
+        withDemoExemption.add(pid);
       }
       if (rnd.chance(0.4)) {
         for (const [occurredOn, value] of [
@@ -739,6 +748,61 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
         endOn: '2026-10-15',
         status: 'ended',
         createdBy: doctorId,
+      });
+    }
+    // Lo scadenzario e le scadenze di Oggi (D314), per i pazienti delle schermate: date relative
+    // al giorno in cui si apre la dimostrazione, nessuna estrazione casuale in più.
+    const [first] = toSign;
+    // L'esenzione che scade, a un paziente delle schermate senza un'altra «DEMO»: con quella,
+    // risulterebbe già rinnovata e non sarebbe in Oggi.
+    const second = toSign.find((r) => r !== first && !withDemoExemption.has(r.patientId));
+    if (first) {
+      // Un promemoria di oggi, uno di tre giorni fa non ancora fatto, uno fra una settimana.
+      await insertEntry(tx, first.patientId, doctorId, {
+        tipo: 'misura',
+        data: dayFrom(-30),
+        parametro: 'peso',
+        valore: '84',
+        note: 'Ricontrollare il peso dopo la dieta',
+        promemoria: dayFrom(0),
+      });
+      await insertEntry(tx, first.patientId, doctorId, {
+        tipo: 'diario',
+        data: dayFrom(-20),
+        contatto: 'telefono',
+        testo: 'Telefonata dimostrativa: da richiamare per l’esito degli esami.',
+        promemoria: dayFrom(-3),
+      });
+      await insertEntry(tx, first.patientId, doctorId, {
+        tipo: 'esame_obiettivo',
+        data: dayFrom(-10),
+        testo: 'Esame obiettivo dimostrativo',
+        promemoria: dayFrom(7),
+      });
+      // Presidi per tre mesi: uno finito da rinnovare, uno che finisce fra una decina di giorni.
+      for (const [product, startOn] of [
+        ['Strisce reattive dimostrative per la glicemia', dayFrom(-95)],
+        ['Lancette pungidito dimostrative', dayFrom(-80)],
+      ] as const)
+        await tx.insert(supplyPrescription).values({
+          patientId: first.patientId,
+          category: 'diabetici',
+          product,
+          monthlyQuantity: 50,
+          unit: 'pezzi',
+          months: 3,
+          startOn,
+          endOn: supplyEndOn(startOn, 3),
+          createdBy: doctorId,
+        });
+    }
+    if (second) {
+      await tx.insert(exemption).values({
+        patientId: second.patientId,
+        code: 'DEMO',
+        validFrom: dayFrom(-340),
+        validTo: dayFrom(20),
+        source: 'manual',
       });
     }
   });

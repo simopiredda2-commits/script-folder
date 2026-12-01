@@ -58,8 +58,14 @@ export const clinicalEntry = pgTable(
     reserved: boolean().notNull().default(false),
     /** Oscurato su richiesta del paziente (privacy, Fascicolo). */
     obscured: boolean().notNull().default(false),
-    /** Promemoria collegato alla voce. */
+    /** Promemoria collegato alla voce: la data la sceglie il medico (scadenzario di Oggi, D314). */
     reminderOn: date(),
+    /**
+     * Promemoria segnato come fatto dal medico (D314): esce dallo scadenzario di Oggi e resta sulla
+     * voce, con il giorno. Una data nuova lo riapre.
+     */
+    reminderDoneAt: timestamp({ withTimezone: true }),
+    reminderDoneBy: uuid().references(() => appUser.id),
     status: entryStatus().notNull().default('active'),
     annulledAt: timestamp({ withTimezone: true }),
     annulledBy: uuid().references(() => appUser.id),

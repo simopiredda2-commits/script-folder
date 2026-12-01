@@ -56,6 +56,12 @@ interface StudioView {
     daCompletare: string[];
     fonte: string;
   };
+  /** I giorni di preavviso delle scadenze in Oggi (D314); assente da un servizio di prima. */
+  scadenze?: {
+    giorniPresidi: number | null;
+    giorniEsenzioni: number | null;
+    daCompletare: string[];
+  };
   daCompletare: string[];
   limiti: {
     idleLockMinutes: Range;
@@ -65,6 +71,7 @@ interface StudioView {
     sendTimeoutSeconds: Range;
     alertDailyRecords: Range;
     alertAftDaily: Range;
+    warningDays?: Range;
     headerLines: number;
     headerLineLength: number;
   };
@@ -95,6 +102,8 @@ type Fields = {
   fasciaDalle: string;
   fasciaAlle: string;
   consultazioniAftAlGiorno: string;
+  giorniPresidi: string;
+  giorniEsenzioni: string;
 };
 
 const str = (v: string | number | null) => (v == null ? '' : String(v));
@@ -123,6 +132,8 @@ function initial(d: StudioView): Fields {
     fasciaDalle: str(d.avvisi.fasciaDalle),
     fasciaAlle: str(d.avvisi.fasciaAlle),
     consultazioniAftAlGiorno: str(d.avvisi.consultazioniAftAlGiorno),
+    giorniPresidi: str(d.scadenze?.giorniPresidi ?? null),
+    giorniEsenzioni: str(d.scadenze?.giorniEsenzioni ?? null),
   };
 }
 
@@ -242,6 +253,14 @@ function StudioForm({
                   fasciaAlle: number(f.fasciaAlle),
                   consultazioniAftAlGiorno: number(f.consultazioniAftAlGiorno),
                 },
+                ...(data.scadenze
+                  ? {
+                      scadenze: {
+                        giorniPresidi: number(f.giorniPresidi),
+                        giorniEsenzioni: number(f.giorniEsenzioni),
+                      },
+                    }
+                  : {}),
               }
             : {}),
           ...(data.puoModificareIntestazione
@@ -560,6 +579,36 @@ function StudioForm({
         </p>
         <p className="aiuto">Fonte: {data.avvisi.fonte}.</p>
       </fieldset>
+
+      {data.scadenze && l.warningDays && (
+        <fieldset disabled={busy}>
+          <legend>Scadenze in Oggi</legend>
+          {data.scadenze.daCompletare.length > 0 && (
+            <Notice kind="avviso">
+              <p>
+                <strong>I giorni di preavviso sono da completare.</strong> Finché sono vuoti:
+              </p>
+              <ul>
+                {data.scadenze.daCompletare.map((g) => (
+                  <li key={g}>{g}.</li>
+                ))}
+              </ul>
+            </Notice>
+          )}
+          <div className="campi-in-riga">
+            {input('giorniPresidi', 'Giorni di preavviso dei presidi', {
+              type: 'number',
+              range: l.warningDays,
+              help: `In Oggi i presidi in corso che finiscono entro questi giorni, oltre a quelli già finiti da rinnovare. Da ${l.warningDays.min} a ${l.warningDays.max}; vuoto: solo quelli finiti.`,
+            })}
+            {input('giorniEsenzioni', 'Giorni di preavviso delle esenzioni', {
+              type: 'number',
+              range: l.warningDays,
+              help: `In Oggi le esenzioni che finiscono entro questi giorni, se non sono già rinnovate. Da ${l.warningDays.min} a ${l.warningDays.max}; vuoto: nessuna.`,
+            })}
+          </div>
+        </fieldset>
+      )}
 
       {canSave && (
         <div className="azioni">

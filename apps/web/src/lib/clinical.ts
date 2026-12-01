@@ -80,6 +80,8 @@ export interface Entry {
   riservata: boolean;
   oscurata: boolean;
   promemoria: string | null;
+  /** Il giorno in cui il promemoria è stato segnato come fatto (D314). */
+  promemoriaFattoIl?: string | null;
   stato: 'attiva' | 'annullata';
   annullataIl: string | null;
   motivoAnnullamento: string | null;

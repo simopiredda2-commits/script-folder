@@ -571,6 +571,32 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await section.getByText(`Aggiornato ${registryNames.from}`, { exact: false }).waitFor();
   });
 
+  it('Oggi: lo scadenzario del medico, i presidi e le esenzioni in scadenza (D314)', async () => {
+    await go('/');
+    const deadlines = f.getByRole('region', { name: 'Scadenzario' });
+    const weight = deadlines
+      .locator('.agenda-voce')
+      .filter({ hasText: 'Ricontrollare il peso dopo la dieta' });
+    await weight.locator('.agenda-ora', { hasText: 'Oggi' }).waitFor();
+    // Quello di tre giorni fa, non ancora fatto, c'è ancora.
+    await deadlines
+      .locator('.agenda-voce')
+      .filter({ hasText: 'da richiamare per l’esito degli esami' })
+      .waitFor();
+    await weight.getByRole('button', { name: /^Fatto ?il promemoria di / }).click();
+    await weight.waitFor({ state: 'detached' });
+    // I presidi: uno finito da rinnovare, uno vicino alla fine; l'esenzione che scade.
+    await f
+      .getByText(/Strisce reattive dimostrative per la glicemia, finito il .+, da rinnovare/)
+      .waitFor();
+    await f.getByText(/Lancette pungidito dimostrative, finisce il /).waitFor();
+    await f
+      .getByRole('heading', { name: 'Esenzioni in scadenza' })
+      .locator('xpath=following-sibling::ul[1]')
+      .getByText(/DEMO.*scade il /)
+      .waitFor();
+  });
+
   it('ricetta: accesso regionale con SPID simulato, firma e invio, promemoria su A5 nel visore', async () => {
     await go('/profilo/credenziali');
     await f.getByRole('button', { name: 'Entra con SPID o CIE' }).click();

@@ -96,6 +96,13 @@ export const studio = pgTable(
     alertNightToHour: integer(),
     alertAftDaily: integer(),
     /**
+     * Scadenze in Oggi (D314): giorni di preavviso per i presidi e per le esenzioni, scelti dallo
+     * studio. Vuoti per difetto, come le soglie degli avvisi: valori da completare. Senza, dei
+     * presidi si vedono solo quelli finiti e da rinnovare, delle esenzioni nessuna.
+     */
+    supplyWarningDays: integer(),
+    exemptionWarningDays: integer(),
+    /**
      * Codice della struttura per il SIAP (D289): la codifica STS.11, 6 lettere maiuscole o cifre,
      * come lo dà la Regione o l'ASL. Nel transitorio è il codice progressivo delle specifiche del
      * Ministero (allegato 3), per uno studio di medicina generale «MM» e quattro cifre. Vuoto finché
