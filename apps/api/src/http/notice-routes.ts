@@ -52,7 +52,7 @@ export function registerNoticeRoutes(app: FastifyInstance, db: Database, now: ()
 
   app.put('/api/studio/informative/:tipo', async (req) => {
     const actor = req.actor!;
-    const { tipo } = parse(kindParams, req.params);
+    // Il permesso viene prima dei valori: chi non può scrivere non sa se andavano bene.
     const decision = can(actor, 'studio.notices', { now: now() });
     if (!decision.allowed) {
       await logAccess(db, {
@@ -65,13 +65,14 @@ export function registerNoticeRoutes(app: FastifyInstance, db: Database, now: ()
         details: {
           area: 'informative',
           azione: 'modifica',
-          tipo,
+          tipo: String((req.params as { tipo?: unknown }).tipo ?? ''),
           permesso: 'studio.notices',
           motivo: decision.reason,
         },
       });
       throw new HttpError(403, DENIED);
     }
+    const { tipo } = parse(kindParams, req.params);
     const body = parse(noticeBody, req.body);
     const issues = noticeIssues(body);
     if (issues.length) throw new HttpError(400, issues.join('. '), { problemi: issues });

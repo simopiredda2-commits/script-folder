@@ -168,6 +168,9 @@ describe('Informative per i pazienti e modulo del consenso (D317)', () => {
       expect(noTitle.json<{ errore: string }>().errore).toContain('Titolo: manca');
       const unknown = await write('ricetta', { titolo: 'T', testo: 'X', versione: null });
       expect(unknown.statusCode).toBe(400);
+      // Il permesso viene prima: chi non può scrivere non sa se il tipo andava bene.
+      const denied = await write('ricetta', { titolo: 'T', testo: 'X', versione: null }, secretary);
+      expect(denied.statusCode).toBe(403);
     });
 
     it('le versioni non si cambiano e non si cancellano, nemmeno dal database', async () => {
