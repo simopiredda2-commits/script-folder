@@ -20,6 +20,13 @@ export const ENTRY_TYPES = [
   'capacita_motoria',
   'vaccinazione',
   'esame_laboratorio',
+  // Le voci delle sezioni del Profilo che mancavano al caso 476 (D309).
+  'dispositivo',
+  'procedura',
+  'ricovero',
+  'piano_di_cura',
+  'donazione_organi',
+  'rete_di_patologia',
 ] as const;
 export type EntryType = (typeof ENTRY_TYPES)[number];
 
@@ -35,6 +42,12 @@ export const ENTRY_KIND = {
   capacita_motoria: 'functional_status',
   vaccinazione: 'vaccination',
   esame_laboratorio: 'lab_result',
+  dispositivo: 'device',
+  procedura: 'procedure',
+  ricovero: 'encounter',
+  piano_di_cura: 'care_plan',
+  donazione_organi: 'organ_donation',
+  rete_di_patologia: 'disease_network',
 } as const satisfies Record<EntryType, string>;
 export type EntryKind = (typeof ENTRY_KIND)[EntryType];
 
@@ -54,6 +67,12 @@ export const ENTRY_TYPE_LABELS: Record<EntryType, string> = {
   capacita_motoria: 'Capacità motoria',
   vaccinazione: 'Vaccinazione',
   esame_laboratorio: 'Esame di laboratorio',
+  dispositivo: 'Protesi, impianto o ausilio',
+  procedura: 'Intervento o procedura',
+  ricovero: 'Visita o ricovero',
+  piano_di_cura: 'Attività del piano di cura',
+  donazione_organi: 'Dichiarazione sulla donazione degli organi',
+  rete_di_patologia: 'Rete di patologia',
 };
 
 /** Tipo di contatto del diario: studio, domicilio, telefono, televisita. */
@@ -230,4 +249,87 @@ export function checkLabReference(r: LabReference): string[] {
     if (n(min) > n(max)) out.push('Intervallo: il minimo è più grande del massimo');
   }
   return out;
+}
+
+/* Le sezioni del Profilo che mancavano al caso 476 (D309) ---------------------------------- */
+
+/**
+ * Stato di un intervento o di una procedura, e dell'appartenenza a una rete di patologia: le
+ * parole dell'interfaccia e il valore del database, che è lo stato del Profilo (ActStatus).
+ */
+export const ACT_STATES = ['in_corso', 'conclusa', 'interrotta', 'sospesa'] as const;
+export type ActState = (typeof ACT_STATES)[number];
+export const ACT_STATE_DB = {
+  in_corso: 'active',
+  conclusa: 'completed',
+  interrotta: 'aborted',
+  sospesa: 'suspended',
+} as const satisfies Record<ActState, string>;
+export const ACT_STATE_LABELS: Record<ActState, string> = {
+  in_corso: 'In corso',
+  conclusa: 'Conclusa',
+  interrotta: 'Interrotta',
+  sospesa: 'Sospesa',
+};
+/** Un intervento è in corso, concluso o interrotto; «sospeso» vale solo per le reti. */
+export const PROCEDURE_STATES = ['conclusa', 'in_corso', 'interrotta'] as const;
+
+/** Che cosa prevede un'attività del piano di cura. */
+export const CARE_PLAN_ACTIVITIES = ['terapia', 'visita', 'procedura'] as const;
+export type CarePlanActivity = (typeof CARE_PLAN_ACTIVITIES)[number];
+export const CARE_PLAN_ACTIVITY_DB = {
+  terapia: 'medication',
+  visita: 'encounter',
+  procedura: 'procedure',
+} as const satisfies Record<CarePlanActivity, string>;
+export const CARE_PLAN_ACTIVITY_LABELS: Record<CarePlanActivity, string> = {
+  terapia: 'Terapia o vaccinazione',
+  visita: 'Visita o ricovero',
+  procedura: 'Intervento o procedura',
+};
+
+/** La scelta sulla donazione degli organi. */
+export const ORGAN_DONATION_CHOICES = ['assenso', 'dissenso'] as const;
+export type OrganDonationChoice = (typeof ORGAN_DONATION_CHOICES)[number];
+export const ORGAN_DONATION_DB = {
+  assenso: 'consent',
+  dissenso: 'refusal',
+} as const satisfies Record<OrganDonationChoice, string>;
+export const ORGAN_DONATION_LABELS: Record<OrganDonationChoice, string> = {
+  assenso: 'Assenso',
+  dissenso: 'Dissenso',
+};
+
+/**
+ * Controlli formali su un periodo (dal, al): il secondo non viene prima del primo. Per ciò che è
+ * già avvenuto (interventi, visite e ricoveri, appartenenza a una rete) nessuna data è nel futuro.
+ */
+export function checkPeriod(
+  label: string,
+  from: string | null | undefined,
+  to: string | null | undefined,
+  today: string | null,
+): string[] {
+  const out: string[] = [];
+  if (today && from && from > today) out.push(`${label}: l’inizio è nel futuro`);
+  if (today && to && to > today) out.push(`${label}: la fine è nel futuro`);
+  if (from && to && to < from) out.push(`${label}: la fine viene prima dell’inizio`);
+  return out;
+}
+
+/**
+ * Stato e fine di un atto (intervento, rete di patologia): con «conclusa» o «interrotta» la fine
+ * c'è; con «in corso» o «sospesa» no (regole b305 dello schematron e del Profilo).
+ */
+export function checkActEnd(
+  label: string,
+  state: ActState,
+  end: string | null | undefined,
+): string[] {
+  const closed = state === 'conclusa' || state === 'interrotta';
+  if (closed && !end)
+    return [`${label}: con lo stato «${ACT_STATE_LABELS[state]}» serve la data di fine`];
+  if (!closed && end)
+    return [`${label}: la data di fine va solo con lo stato «Conclusa» o «Interrotta»`];
+  return [];
 }
