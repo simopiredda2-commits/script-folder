@@ -1298,6 +1298,9 @@ try {
   await page.getByRole('button', { name: 'Nuovo certificato di infortunio' }).click();
   const injury = page.getByRole('form', { name: /^Certificato \d+ · primo$/ });
   await injury.waitFor();
+  const injuryId = /^Certificato (\d+)/.exec(
+    (await injury.getByRole('heading', { level: 2 }).innerText()).trim(),
+  )![1]!;
   const pickTown = async (scope: typeof injury, label: string, town: string) => {
     if (!(await scope.getByLabel(`${label}: nome del comune`).count()))
       await scope.getByRole('button', { name: `Cambia ${label.toLowerCase()}` }).click();
@@ -1341,7 +1344,9 @@ try {
   await injuryHome.evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await shot(page, '92-infortunio-lavoratore-e-residenza');
   await injury.getByRole('button', { name: 'Salva e chiudi' }).click();
-  const injuryCard = page.locator('.scheda-certificato').filter({ hasText: 'Bozza' }).first();
+  const injuryCard = page.locator('.scheda-certificato').filter({
+    has: page.getByRole('heading', { name: new RegExp(`identificativo ${injuryId}$`) }),
+  });
   await injuryCard.getByRole('button', { name: 'Prepara il file per l’INAIL' }).click();
   await injuryCard.getByText('Nel file per l’INAIL', { exact: true }).waitFor();
   await injuryCard.evaluate((el) => el.scrollIntoView({ block: 'start' }));

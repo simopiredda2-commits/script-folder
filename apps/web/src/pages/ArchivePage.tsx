@@ -286,7 +286,7 @@ export function ArchivePage() {
           </h2>
           <p>
             I certificati di infortunio ancora da mandare all’INAIL, i file per l’«Invio tramite
-            file» sul sito dell’INAIL e il numero dei certificati (D318).
+            file» sul sito dell’INAIL e il numero dei certificati.
           </p>
           <Link className="pulsante" to="/archivio/infortuni">
             <Icon name="firma" /> <span>Apri i certificati da inviare</span>

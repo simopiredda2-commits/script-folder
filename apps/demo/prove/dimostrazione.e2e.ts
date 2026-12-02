@@ -749,6 +749,9 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await f.getByRole('button', { name: 'Nuovo certificato di infortunio' }).click();
     const form = f.getByRole('form', { name: /^Certificato \d+ · primo$/ });
     await form.waitFor();
+    const identifier = /^Certificato (\d+)/.exec(
+      (await form.getByRole('heading', { level: 2 }).innerText()).trim(),
+    )![1]!;
     const today = new Date().toISOString().slice(0, 10);
     const pick = async (scope: typeof form, label: string, text: string, town: string) => {
       const search = scope.getByLabel(`${label}: nome del comune`);
@@ -789,7 +792,10 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       .getByText('Salvato. Nessun problema nei controlli: si può mettere nel file per l’INAIL.')
       .waitFor({ timeout: 30_000 });
     await form.getByRole('button', { name: 'Salva e chiudi' }).click();
-    const card = f.locator('.scheda-certificato').filter({ hasText: 'Bozza' }).first();
+    // La scheda per identificativo: lo stato cambia, l'identificativo resta.
+    const card = f.locator('.scheda-certificato').filter({
+      has: f.getByRole('heading', { name: new RegExp(`identificativo ${identifier}$`) }),
+    });
     await card.getByRole('button', { name: 'Prepara il file per l’INAIL' }).click();
     await card.getByText('Nel file per l’INAIL', { exact: true }).waitFor({ timeout: 30_000 });
     // La copia per il lavoratore, nel visore.
