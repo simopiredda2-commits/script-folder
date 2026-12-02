@@ -32,6 +32,18 @@ export function registerWorkInjuryRoutes(
   app.post('/api/infortuni/:id/protocollo', scoped, async (req) =>
     service.recordProtocol(req.actor!, id(req.params), req.body),
   );
+  // Copia per il lavoratore e foglio per il datore di lavoro, senza la diagnosi (circolare INAIL
+  // n. 10 del 2016).
+  app.get('/api/infortuni/:id/copia', scoped, async (req, reply) => {
+    const { per } = z
+      .object({ per: z.enum(['lavoratore', 'datore']).default('lavoratore') })
+      .parse(req.query);
+    const out = await service.printout(req.actor!, id(req.params), per);
+    reply.header('content-type', 'application/pdf');
+    reply.header('content-disposition', `inline; filename="${out.name}.pdf"`);
+    reply.header('cache-control', 'no-store');
+    return reply.send(Buffer.from(out.pdf));
+  });
   app.post('/api/infortuni/:id/riapri', scoped, async (req) =>
     service.reopen(req.actor!, id(req.params)),
   );

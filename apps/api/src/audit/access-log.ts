@@ -184,7 +184,10 @@ export type AccessAction =
   | 'scaricamento_file_infortunio'
   | 'protocollo_certificato_infortunio'
   | 'riapertura_certificato_infortunio'
-  | 'scarto_certificato_infortunio';
+  | 'scarto_certificato_infortunio'
+  /** Copia per il lavoratore e foglio per il datore di lavoro, senza la diagnosi (D318). */
+  | 'stampa_certificato_infortunio'
+  | 'stampa_dati_infortunio_datore';
 
 export interface AccessEntry {
   studioId?: string | null;

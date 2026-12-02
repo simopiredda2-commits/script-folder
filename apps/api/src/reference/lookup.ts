@@ -1461,6 +1461,14 @@ export class ReferenceData {
   }
 
   /**
+   * Se le quattro tabelle dell'INAIL sono in uso alla data: le ricerche e i controlli le vogliono
+   * tutte, e senza una rispondono vuoti. La pagina lo dice invece di «nessun comune trovato».
+   */
+  async inailAvailable(date: string): Promise<boolean> {
+    return (await this.inailIds(date)) !== null;
+  }
+
+  /**
    * Le tabelle dell'INAIL per i controlli del certificato di infortunio (D318), lette per i codici
    * del certificato dalle versioni in uso alla data. Undefined se una delle quattro tabelle non è
    * stata importata: i controlli con le tabelle non si possono fare, e il servizio lo dice.
@@ -1660,6 +1668,26 @@ export class ReferenceData {
       .orderBy(refInailMunicipality.name, refInailMunicipality.provinceAbbr)
       .limit(limit);
     return rows.map(inailMunicipality);
+  }
+
+  /** Nazione e cittadinanza dei codici dati, dalle tabelle dell'INAIL in uso (D318). */
+  async inailNationNames(codes: readonly string[], date: string) {
+    const out = new Map<string, { nation: string; citizenship: string | null }>();
+    const ids = await this.inailIds(date);
+    const wanted = [...new Set(codes.map((c) => c.trim().toUpperCase()).filter(Boolean))];
+    if (!ids || !wanted.length) return out;
+    for (const r of await this.db
+      .select({
+        code: refInailNation.code,
+        nation: refInailNation.nation,
+        citizenship: refInailNation.citizenship,
+      })
+      .from(refInailNation)
+      .where(
+        and(inArray(refInailNation.datasetId, ids.nazioni), inArray(refInailNation.code, wanted)),
+      ))
+      out.set(r.code, { nation: r.nation, citizenship: r.citizenship });
+    return out;
   }
 
   /** Nazioni e cittadinanze dell'INAIL per nome o codice, per il modulo del certificato (D318). */

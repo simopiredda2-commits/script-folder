@@ -4,6 +4,7 @@ import {
   checkWorkInjuryTables,
   fiscalCodeFacts,
   INAIL_ITALY,
+  italianDate,
   INAIL_PROTOCOL_PATTERN,
   WORK_INJURY_FILE_MAX,
   WORK_INJURY_STATUS_LABELS,
@@ -40,6 +41,15 @@ import { HttpError } from '../http/errors';
 import { guardPatient } from '../patients/access';
 import { studioDate } from '../prescriptions/rules-check';
 import type { ReferenceData } from '../reference/lookup';
+import { renderTemplatePdf } from '../templates/pdf';
+import { doctorPrintLayout } from '../templates/service';
+import {
+  employerSlipParagraphs,
+  NO_NAMES,
+  visitPlace,
+  workerCopyParagraphs,
+  type InailNames,
+} from './printout';
 
 /**
  * Certificato medico di infortunio sul lavoro all'INAIL (D318). Il medico che presta la prima
@@ -61,7 +71,11 @@ export interface WorkInjuryDeps {
   /** Le tabelle di decodifica dell'INAIL e i comuni: proposte e controlli dei codici. */
   reference?: Pick<
     ReferenceData,
-    'inailTables' | 'inailBirthPlace' | 'inailActiveMunicipalities' | 'inailMunicipalityCodes'
+    | 'inailTables'
+    | 'inailBirthPlace'
+    | 'inailActiveMunicipalities'
+    | 'inailMunicipalityCodes'
+    | 'inailNationNames'
   >;
   now?: () => Date;
 }
@@ -772,6 +786,85 @@ export function createWorkInjuryService(deps: WorkInjuryDeps) {
     return view(rows[0]!, await doctorOf(c.doctorUserId));
   }
 
+  /** I nomi dei codici del certificato, dalle tabelle dell'INAIL in uso; senza tabelle i codici. */
+  async function namesOf(input: WorkInjuryInput): Promise<InailNames> {
+    const ref = deps.reference;
+    if (!ref) return NO_NAMES;
+    const w = input.worker;
+    const places = [w.birthPlace, w.residence?.place, w.domicile?.place, w.careDomicile?.place];
+    const istat = [
+      input.visitIstat,
+      input.employer?.istatCode ?? '',
+      input.event.location?.istatCode ?? '',
+      ...places.map((p) => p?.istatCode ?? ''),
+    ];
+    const nations = [
+      w.citizenship,
+      input.event.location?.nation ?? '',
+      ...places.map((p) => p?.nation ?? ''),
+    ];
+    const [tables, nationNames] = await Promise.all([
+      ref.inailTables({ istat, nations: [] }, today()),
+      ref.inailNationNames(nations, today()),
+    ]);
+    return {
+      municipalities: (c) => tables?.municipalities(c) ?? [],
+      nation: (c) => nationNames.get(c.trim().toUpperCase()),
+    };
+  }
+
+  /**
+   * La copia del certificato per il lavoratore, con identificativo, data di rilascio e giorni di
+   * prognosi in testa (circolare INAIL n. 10 del 2016, § 9), e il foglio per il datore di lavoro
+   * con quei tre dati e senza la diagnosi (§ 10). Dal file in poi: prima il certificato può ancora
+   * cambiare. Impaginazione del medico che lo ha scritto, carta A4.
+   */
+  async function printout(actor: Actor, id: string, per: 'lavoratore' | 'datore') {
+    const c = await load(id, actor.studioId);
+    await guard(
+      actor,
+      c.patientId,
+      per === 'lavoratore' ? 'stampa_certificato_infortunio' : 'stampa_dati_infortunio_datore',
+    );
+    if (c.status !== 'file' && c.status !== 'sent')
+      throw new HttpError(
+        409,
+        'La copia si stampa quando il certificato è nel file per l’INAIL o è inviato: prima può ancora cambiare',
+      );
+    const input = inputOf(c, (c.content as Content).doctor);
+    const names = await namesOf(input);
+    const layout = await doctorPrintLayout(db, c.doctorUserId, actor.studioId);
+    const place = visitPlace(input, names) || layout.place;
+    const pdf = await renderTemplatePdf({
+      title:
+        per === 'lavoratore'
+          ? 'Certificato medico di infortunio – copia per il lavoratore'
+          : 'Certificato medico di infortunio – dati per il datore di lavoro',
+      paragraphs:
+        per === 'lavoratore'
+          ? workerCopyParagraphs(input, { protocol: c.protocol, sentOn: c.sentOn }, names)
+          : employerSlipParagraphs(input),
+      signature:
+        per === 'lavoratore'
+          ? `${input.doctor.firstName} ${input.doctor.lastName}`.trim() || 'Il medico'
+          : null,
+      layout,
+      // La data del documento è quella del certificato: la stessa copia dà lo stesso file.
+      createdAt: new Date(`${c.visitDate}T12:00:00Z`),
+      paper: 'A4',
+      parts: {
+        reference: 'Art. 53 del DPR 1124/1965; circolare INAIL n. 10 del 2016',
+        notes: [],
+        placeDate: [place, italianDate(c.visitDate)].filter(Boolean).join(', '),
+        otherSignatures: [],
+      },
+    });
+    return {
+      name: `${per === 'lavoratore' ? 'certificato-infortunio' : 'infortunio-datore'}-${c.identifier}`,
+      pdf,
+    };
+  }
+
   /**
    * I certificati del medico non ancora arrivati all'INAIL (bozze, nel file, in errore), con il
    * termine: per Oggi e per la pagina del file. Nomi e date, senza la diagnosi.
@@ -855,5 +948,6 @@ export function createWorkInjuryService(deps: WorkInjuryDeps) {
     pending,
     settings,
     saveSettings,
+    printout,
   };
 }

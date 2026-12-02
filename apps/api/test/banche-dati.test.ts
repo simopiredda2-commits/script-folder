@@ -1030,6 +1030,71 @@ describe('banche dati via HTTP e nelle regole', () => {
     expect((await get('/api/diagnosi-icd10im?q=asma', {})).statusCode).toBe(401);
   });
 
+  it('tabelle dell’INAIL (D318): comuni validi alla data, nazioni, ASL e CAP di un comune', async () => {
+    const now = (await get('/api/inail/comuni?q=assem')).json();
+    expect(now.disponibile).toBe(true);
+    expect(now.versioni.map((v: { kind: string }) => v.kind).sort()).toEqual([
+      'inail_asl',
+      'inail_cap',
+      'inail_comuni',
+      'inail_nazioni',
+    ]);
+    // Oggi Assemini è nella provincia nuova, con il codice ISTAT nuovo.
+    expect(now.comuni).toEqual([
+      expect.objectContaining({ istatCode: '118002', name: 'ASSEMINI', provinceAbbr: 'CA' }),
+    ]);
+    // Per chi è nato prima del 2026 vale il comune di allora, con il suo codice ISTAT.
+    const born = (await get('/api/inail/comuni?q=assem&al=1980-05-04')).json();
+    expect(born.al).toBe('1980-05-04');
+    expect(born.comuni).toEqual([
+      expect.objectContaining({ istatCode: '092003', name: 'ASSEMINI', validTo: '2025-12-31' }),
+    ]);
+    // Agrigento nel 1900 si chiamava Girgenti; oggi quel nome non c'è più.
+    expect((await get('/api/inail/comuni?q=girg&al=1900-01-01')).json().comuni).toEqual([
+      expect.objectContaining({ istatCode: '084001', name: 'GIRGENTI' }),
+    ]);
+    expect((await get('/api/inail/comuni?q=girg')).json().comuni).toEqual([]);
+    const roma = (await get('/api/inail/comuni/058091')).json();
+    expect(roma.periodi).toEqual([expect.objectContaining({ name: 'ROMA', status: 'A' })]);
+    expect(roma.asl).toEqual([
+      { code: 'RM201', name: 'ROMA 1' },
+      { code: 'RM202', name: 'ROMA 2' },
+      { code: 'RM203', name: 'ROMA 3' },
+    ]);
+    expect(roma.cap).toEqual([
+      { postalCode: '00118', branchCode: '24441', branchName: 'ROMA TUSCOLANO' },
+      { postalCode: '00120', branchCode: '24400', branchName: 'ROMA CENTRO' },
+    ]);
+    // Agliè ha due periodi: prima il più recente.
+    expect(
+      (await get('/api/inail/comuni/001001'))
+        .json()
+        .periodi.map((p: { validFrom: string }) => p.validFrom),
+    ).toEqual(['1945-10-05', '1861-03-17']);
+    // Un codice che le tabelle non hanno: nessun periodo, con le tabelle in uso.
+    expect((await get('/api/inail/comuni/999999')).json()).toMatchObject({
+      periodi: [],
+      asl: [],
+      cap: [],
+      disponibile: true,
+    });
+    // Nazioni per nome, per cittadinanza o per codice.
+    expect((await get('/api/inail/nazioni?q=tedes')).json().nazioni).toEqual([
+      { code: 'Z112', nation: 'GERMANIA', citizenship: 'TEDESCA' },
+    ]);
+    expect((await get('/api/inail/nazioni?q=z100')).json().nazioni).toEqual([
+      { code: 'Z100', nation: 'ALBANIA', citizenship: 'ALBANESE' },
+    ]);
+    // Prima che le tabelle fossero in uso: niente risultati, e la risposta lo dice.
+    expect((await get('/api/inail/comuni?q=roma&data=2000-01-01')).json()).toMatchObject({
+      comuni: [],
+      disponibile: false,
+    });
+    expect((await get('/api/inail/comuni/12')).statusCode).toBe(400);
+    expect((await get('/api/inail/comuni?q=roma&al=ieri')).statusCode).toBe(400);
+    expect((await get('/api/inail/nazioni?q=italia', {})).statusCode).toBe(401);
+  });
+
   it('servono una sessione', async () => {
     expect((await get('/api/farmaci?q=amlodipina', {})).statusCode).toBe(401);
     expect((await get('/api/banche-dati', {})).statusCode).toBe(401);

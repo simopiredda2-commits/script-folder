@@ -16,8 +16,10 @@ import {
   workInjuryFile,
 } from '../src/db/schema';
 import { studioDate } from '../src/prescriptions/rules-check';
+import { ReferenceData } from '../src/reference/lookup';
 import { createWorkInjuryService, phoneFromRegistry } from '../src/work-injury/service';
 import { middayOf } from './helpers/dates';
+import { pdfText } from './helpers/pdf-text';
 import { createScenario, login, type Scenario } from './helpers/scenario';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
 
@@ -379,6 +381,53 @@ describe('certificato di infortunio all’INAIL (D318)', () => {
     ).toBe(409);
   });
 
+  it('la copia per il lavoratore e il foglio per il datore di lavoro, senza la diagnosi', async () => {
+    const text = async (per: string) => {
+      const res = await req(titolare, 'GET', `/api/infortuni/${draftId}/copia?per=${per}`);
+      expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
+      expect(res.headers['content-type']).toBe('application/pdf');
+      return (await pdfText(res.rawPayload)).replace(/\s+/g, ' ');
+    };
+    const day = `${today.slice(8, 10)}/${today.slice(5, 7)}/${today.slice(0, 4)}`;
+    const copy = await text('lavoratore');
+    // In testa i tre dati che il lavoratore dà al datore di lavoro (circolare INAIL 10/2016).
+    expect(copy).toContain('Numero identificativo del certificato: 2');
+    expect(copy).toContain(`Data di rilascio: ${day}`);
+    expect(copy).toContain(`Giorni di prognosi: 1 giorno, dal ${day} al ${day}`);
+    // Il protocollo e i nomi dei codici, dalle tabelle dell'INAIL.
+    expect(copy).toMatch(/Protocollo dell’INAIL: E\.INAIL\.11500\./);
+    expect(copy).toContain('Comune della visita: TORINO (TO)');
+    expect(copy).toContain('Cittadinanza: ITALIANA');
+    expect(copy).toContain('Diagnosi: Distorsione della caviglia destra');
+    const slip = await text('datore');
+    expect(slip).toContain('Numero identificativo del certificato: 2');
+    expect(slip).toContain(`Giorni di prognosi: 1 giorno, dal ${day} al ${day}`);
+    expect(slip).toContain(WORKER_CF);
+    // Al datore di lavoro niente diagnosi, esame obiettivo, cause dell'evento.
+    for (const secret of ['Distorsione', 'Tumefazione', 'scala', 'Diagnosi'])
+      expect(slip, secret).not.toContain(secret);
+    // Nel registro, ognuna con la sua azione.
+    const rows = await t.db
+      .select({ action: accessLog.action })
+      .from(accessLog)
+      .where(
+        and(
+          eq(accessLog.userId, s.users.titolare.id),
+          sql`${accessLog.action} like 'stampa_%infortunio%'`,
+        ),
+      );
+    expect(rows.map((r) => r.action).sort()).toEqual([
+      'stampa_certificato_infortunio',
+      'stampa_dati_infortunio_datore',
+    ]);
+    // Una bozza può ancora cambiare: niente copia (la bozza vuota dello scenario).
+    expect(
+      (await req(titolare, 'GET', `/api/infortuni/${s.draftWorkInjury}/copia`)).statusCode,
+    ).toBe(409);
+    // La segreteria non la stampa.
+    expect((await req(segreteria, 'GET', `/api/infortuni/${draftId}/copia`)).statusCode).toBe(403);
+  });
+
   it('il continuativo dello stesso infortunio: stessi dati, prognosi nuova, il primo collegato', async () => {
     const res = await req(titolare, 'POST', `/api/pazienti/${s.richPatient}/infortuni`, {
       continuaDa: draftId,
@@ -517,6 +566,86 @@ describe('certificato di infortunio all’INAIL (D318)', () => {
     expect(res.avvisi).toEqual([
       'Le tabelle di decodifica dell’INAIL non sono nelle banche dati: comuni, ASL, CAP e nazioni non sono controllati',
     ]);
+  });
+});
+
+describe('tabelle dell’INAIL non tutte importate (D318)', () => {
+  let t: TestDatabase;
+  beforeAll(async () => {
+    t = await createTestDatabase();
+  });
+  afterAll(async () => {
+    await t?.drop();
+  });
+
+  const dataset = async (kind: string, series: string) =>
+    (
+      await t.db
+        .insert(referenceDataset)
+        .values({
+          kind,
+          series,
+          title: `Tabella INAIL di prova (${kind})`,
+          mappingVersion: '1',
+          origin: 'sync',
+          sha256: `prova-${series}`,
+          bytes: 1,
+          validFrom: '2026-05-22',
+          validFromBasis: 'scaricamento',
+          rows: 1,
+          importedBy: 'prova',
+        })
+        .returning()
+    )[0]!.id;
+
+  it('senza una delle quattro tabelle le ricerche rispondono vuote e la disponibilità lo dice', async () => {
+    const ref = new ReferenceData(t.db);
+    const day = studioDate(new Date());
+    await t.db.insert(refInailMunicipality).values({
+      datasetId: await dataset('inail_comuni', 'inail-comuni'),
+      provinceAbbr: 'TO',
+      istatCode: '001272',
+      name: 'TORINO',
+      cadastralCode: 'L219',
+      validFrom: '1889-08-12',
+      validTo: null,
+      status: 'A',
+    });
+    await t.db.insert(refInailPostalCode).values({
+      datasetId: await dataset('inail_cap', 'inail-cap'),
+      provinceAbbr: 'TO',
+      istatCode: '001272',
+      name: 'TORINO',
+      postalCode: '10121',
+      branchCode: '11500',
+      branchName: 'TORINO CENTRO',
+    });
+    await t.db.insert(refInailNation).values({
+      datasetId: await dataset('inail_nazioni', 'inail-nazioni'),
+      code: 'W001',
+      nation: 'ITALIA',
+      citizenship: 'ITALIANA',
+    });
+    // Manca la tabella delle ASL: i controlli non si possono fare, e nemmeno le ricerche.
+    expect(await ref.inailAvailable(day)).toBe(false);
+    expect(await ref.searchInailMunicipalities('tor', day, day)).toEqual([]);
+    expect(await ref.searchInailNations('ital', day)).toEqual([]);
+    expect(await ref.inailTables({ istat: ['001272'], nations: ['W001'] }, day)).toBeUndefined();
+    expect(await ref.inailBirthPlace('L219', '1985-07-09', day)).toBeUndefined();
+    await t.db.insert(refInailAsl).values({
+      datasetId: await dataset('inail_asl', 'inail-asl'),
+      provinceAbbr: 'TO',
+      istatCode: '001272',
+      name: 'TORINO',
+      aslCode: 'TO301',
+      aslName: "ASL CITTA' DI TORINO",
+    });
+    expect(await ref.inailAvailable(day)).toBe(true);
+    expect((await ref.searchInailMunicipalities('tor', day, day)).map((m) => m.name)).toEqual([
+      'TORINO',
+    ]);
+    // Prima che le tabelle fossero in uso non c'è niente.
+    expect(await ref.inailAvailable('2026-05-21')).toBe(false);
   });
 });
 
