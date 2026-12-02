@@ -87,7 +87,7 @@ export function InailSessionPanel({
             <fieldset disabled={busy}>
               <legend>Profilo con cui mandare i certificati</legend>
               {session.profili.map((p, i) => (
-                <div className="scelta" key={p.valore}>
+                <div className="casella" key={p.valore}>
                   <input
                     type="radio"
                     id={`${id}-profilo-${i}`}

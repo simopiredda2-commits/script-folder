@@ -42,7 +42,7 @@ function service(available: object, posts: { path: string; body: unknown }[] = [
       if (path === '/api/pazienti/p1/recapiti-promemoria')
         return Promise.resolve(
           json(200, {
-            paziente: { email: 'paziente@esempio.invalid', telefono: '3330000000' },
+            paziente: { email: 'paziente@esempio.invalid', telefono: '0000000000' },
             deleghe: [],
           }),
         );
