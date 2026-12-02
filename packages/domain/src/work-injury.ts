@@ -79,7 +79,11 @@ export const WORK_INJURY_PATTERNS = {
   email: /^[^@]+@[^.]+\..+$/,
   phonePrefix: /^[0-9+]{0,5}$/,
   phoneNumber: /^[0-9]{0,15}$/,
-  time: /^(([01][0-9])|(2[0-3]))(:[0-5][0-9]){2}(\.[0-9]+)?$/,
+  /**
+   * Ore e minuti: il servizio dei gestionali li vuole così (oraEvento e minutiEvento, specifiche
+   * IRest Gest 1.1); il file XML aggiunge i secondi «00» (xs:time).
+   */
+  time: /^([01][0-9]|2[0-3]):[0-5][0-9]$/,
 } as const;
 
 /** Data più antica ammessa (DateType: minInclusive 1900-01-01). */
@@ -138,7 +142,7 @@ export interface WorkInjuryInput {
   hospital?: string | null;
   event: {
     date: string;
-    /** hh:mm:ss */
+    /** hh:mm */
     time?: string | null;
     /** Località dei lavori, unità produttiva, struttura, nave o altro luogo. */
     place: string;
@@ -501,7 +505,7 @@ export function checkWorkInjury(c: WorkInjuryInput, ctx: { today: string }): Wor
 
   // Evento, come dichiarato dal lavoratore.
   if (!blank(c.event.time) && !WORK_INJURY_PATTERNS.time.test(c.event.time!.trim()))
-    add('Evento.OraEvento', 'Ora dell’evento: ore, minuti e secondi, da 00:00:00 a 23:59:59');
+    add('Evento.OraEvento', 'Ora dell’evento: ore e minuti, da 00:00 a 23:59');
   if (blank(c.event.place)) add('Evento.LuogoEvento', 'Manca il luogo dell’evento');
   checkText(
     c.event.place,
@@ -535,7 +539,7 @@ export function checkWorkInjury(c: WorkInjuryInput, ctx: { today: string }): Wor
   if (leftDate && event && c.event.leftWorkDate! < c.event.date)
     add('Evento.DataAbbandonoLavoro', 'Abbandono del lavoro: non prima dell’evento');
   if (!blank(c.event.leftWorkTime) && !WORK_INJURY_PATTERNS.time.test(c.event.leftWorkTime!.trim()))
-    add('Evento.OraAbbandonoLavoro', 'Ora di abbandono del lavoro: da 00:00:00 a 23:59:59');
+    add('Evento.OraAbbandonoLavoro', 'Ora di abbandono del lavoro: ore e minuti, da 00:00 a 23:59');
   if (blank(c.event.causes)) add('Evento.CauseCircostanze', 'Mancano le cause e le circostanze');
   checkText(
     c.event.causes,
