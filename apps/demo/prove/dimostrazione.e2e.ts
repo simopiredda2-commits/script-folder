@@ -1098,7 +1098,16 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await viewer().locator('canvas').first().waitFor({ timeout: 30_000 });
     await closeViewer();
 
-    await go(`/pazienti/${await patientId(name)}/certificati`);
+    // Il certificato da Oggi (D324): il conto porta all'elenco, il nome alla cartella.
+    await go('/');
+    await f
+      .getByRole('link', { name: /^Certificati di malattia da inviare all’INPS\s*\d+$/ })
+      .click();
+    await f
+      .getByRole('listitem')
+      .filter({ hasText: 'invio senza risposta' })
+      .getByRole('link', { name, exact: true })
+      .click();
     await f.getByRole('heading', { level: 1, name: 'Certificati di malattia' }).waitFor();
     await f.getByRole('button', { name: 'Non è arrivato: torna da inviare' }).click();
     await f
