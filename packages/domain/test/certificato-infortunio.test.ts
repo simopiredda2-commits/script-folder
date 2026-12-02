@@ -96,9 +96,9 @@ describe('Certificato di infortunio INAIL (D318)', () => {
     const c = valid();
     c.worker.email = null;
     expect(fields(c)).toContain('Lavoratore.Recapiti');
-    c.worker.mobile = { prefix: '39', number: '3330000000' };
+    c.worker.mobile = { prefix: '39', number: '0000000000' };
     expect(fields(c)).toEqual([]);
-    c.worker.mobile = { prefix: '0039', number: '3330000000' };
+    c.worker.mobile = { prefix: '0039', number: '0000000000' };
     expect(fields(c)).toContain(
       'Lavoratore.DomicilioLavoratore.RecapitiTelefonici.Cellulare.PrefissoInternazionale',
     );

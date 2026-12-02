@@ -86,7 +86,7 @@ describe('file XML dei certificati di infortunio (D318)', () => {
   it('il solo telefono, senza un domicilio diverso: il domicilio porta solo i recapiti', async () => {
     const c = minimalInjury();
     c.worker.email = null;
-    c.worker.phone = { prefix: '39', number: '0110000000' };
+    c.worker.phone = { prefix: '39', number: '0000000000' };
     const xml = buildWorkInjuryXml([c], ctx);
     await expectValid(xml);
     const dom = parse(xml).getElementsByTagName('DomicilioLavoratore')[0]!;

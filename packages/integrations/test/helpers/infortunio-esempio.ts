@@ -98,8 +98,8 @@ export function completeInjury(over: Partial<WorkInjuryInput> = {}): WorkInjuryI
     worker: {
       ...c.worker,
       pec: 'lavoratore@pec.example.invalid',
-      phone: { prefix: '39', number: '0110000000' },
-      mobile: { prefix: '39', number: '3330000000' },
+      phone: { prefix: '39', number: '0000000000' },
+      mobile: { prefix: '39', number: '0000000001' },
       domicile: {
         street: 'Via del Domicilio',
         number: '4',

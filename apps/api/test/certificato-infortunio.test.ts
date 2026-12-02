@@ -659,19 +659,19 @@ describe('tabelle dell’INAIL non tutte importate (D318)', () => {
 
 describe('telefono dall’anagrafica per il certificato di infortunio (D318)', () => {
   it('numeri italiani con il prefisso 39; gli altri li scrive il medico', () => {
-    expect(phoneFromRegistry('333 000 0000')).toEqual({
+    expect(phoneFromRegistry('300 0000')).toEqual({
       kind: 'mobile',
-      phone: { prefix: '39', number: '3330000000' },
+      phone: { prefix: '39', number: '3000000' },
     });
     expect(phoneFromRegistry('+39 000 000000')).toEqual({
       kind: 'phone',
       phone: { prefix: '39', number: '000000000' },
     });
-    expect(phoneFromRegistry('0039 333-0000000')).toEqual({
+    expect(phoneFromRegistry('0039 300-0000')).toEqual({
       kind: 'mobile',
-      phone: { prefix: '39', number: '3330000000' },
+      phone: { prefix: '39', number: '3000000' },
     });
-    for (const other of ['+41 79 000 00 00', '', null, '12345', '800 000 000'])
+    for (const other of ['+41 00 000 00 00', '', null, '12345', '800 000 000'])
       expect(phoneFromRegistry(other), String(other)).toBeNull();
   });
 });
