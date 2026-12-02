@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
 import { Icon } from '../components/Icon';
-import { api, ApiError } from '../lib/api';
+import { api, ApiError, asApiError } from '../lib/api';
 import { date, dateTime, studioToday, time } from '../lib/format';
 import { useSession } from '../lib/session';
 import { useApi } from '../lib/useApi';
@@ -139,7 +139,7 @@ export function ArchivePage() {
       settings.reload();
     } catch (e) {
       setLocal(null);
-      setError(e instanceof ApiError ? e : null);
+      setError(asApiError(e));
     } finally {
       setBusy(false);
     }

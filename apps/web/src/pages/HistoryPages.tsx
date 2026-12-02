@@ -6,7 +6,7 @@ import { AifaChangeNote, ShortageNote } from '../components/Shortage';
 import { PastPrescriptionsList } from '../components/PastPrescriptions';
 import type { PastPrescription } from '../components/Prescribed';
 import { ReminderPanel } from '../components/ReminderPanel';
-import { api, ApiError, query } from '../lib/api';
+import { api, ApiError, asApiError, query } from '../lib/api';
 import { useSession } from '../lib/session';
 import {
   ACCESS_TYPE,
@@ -158,7 +158,7 @@ function DispensingControl({
       setInfo(await api<DispensingInfo>(`/api/ricette/${prescriptionId}/stato-erogazione`));
       onChange();
     } catch (e) {
-      setError(e instanceof ApiError ? e : null);
+      setError(asApiError(e));
     }
   }
 
@@ -172,7 +172,7 @@ function DispensingControl({
       });
       onChange();
     } catch (e) {
-      setError(e instanceof ApiError ? e : null);
+      setError(asApiError(e));
     } finally {
       setBusy(false);
     }
@@ -443,7 +443,7 @@ function SuspendPanel({
               adverse,
             ),
           )
-          .catch((err: unknown) => setError(err instanceof ApiError ? err : null))
+          .catch((err: unknown) => setError(asApiError(err)))
           .finally(() => setBusy(false));
       }}
     >
@@ -580,7 +580,7 @@ export function TherapyPage() {
       setDone('Classe, nota e DPC della scheda aggiornati dalle banche dati in vigore oggi.');
       therapies.reload();
     } catch (e) {
-      setActionError(e instanceof ApiError ? e : null);
+      setActionError(asApiError(e));
     }
   }
 
@@ -591,7 +591,7 @@ export function TherapyPage() {
       setDone('Terapia ripresa: è di nuovo tra quelle in corso.');
       therapies.reload();
     } catch (e) {
-      setActionError(e instanceof ApiError ? e : null);
+      setActionError(asApiError(e));
     }
   }
 

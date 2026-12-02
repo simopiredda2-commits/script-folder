@@ -12,7 +12,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
     "tokens:css": "tsx scripts/genera-tokens-css.ts",
-    "logo:proposte": "tsx scripts/genera-proposte-logo.ts"
+    "logo:proposte": "tsx scripts/genera-proposte-logo.ts",
+    "inventario:componenti": "tsx scripts/inventario-componenti.ts"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.0",
@@ -20,6 +21,11 @@
     "@fontsource/special-gothic-expanded-one": "^5.3.0"
   },
   "devDependencies": {
+    "@cyclonedx/cyclonedx-library": "10.5.1",
+    "@mmg/domain": "workspace:*",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "ajv-formats-draft2019": "1.6.1",
     "opentype.js": "^2.0.0"
   }
 }

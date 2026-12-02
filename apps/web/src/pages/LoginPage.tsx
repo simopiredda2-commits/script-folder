@@ -3,7 +3,7 @@ import { ErrorMessage, Notice } from '../components/common';
 import { Logo } from '../components/Logo';
 import { QrCode } from '../components/QrCode';
 import { Signature } from '../components/Signature';
-import { api, ApiError } from '../lib/api';
+import { api, asApiError, type ApiError } from '../lib/api';
 import { useSession } from '../lib/session';
 import { rememberedWorkstation, rememberWorkstation } from '../lib/storage';
 
@@ -60,7 +60,7 @@ export function LoginPage() {
           : { kind: 'code', token: r.passaggio },
       );
     } catch (err) {
-      setError(err instanceof ApiError ? err : null);
+      setError(asApiError(err));
       retype(passwordInput.current);
     } finally {
       setBusy(false);
@@ -79,7 +79,7 @@ export function LoginPage() {
       });
       await refresh();
     } catch (err) {
-      setError(err instanceof ApiError ? err : null);
+      setError(asApiError(err));
       retype(codeInput.current);
     } finally {
       setBusy(false);
@@ -192,7 +192,7 @@ export function LockScreen() {
       setError(null);
       await refresh();
     } catch (err) {
-      setError(err instanceof ApiError ? err : null);
+      setError(asApiError(err));
     }
   }
 

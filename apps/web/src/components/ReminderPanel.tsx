@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api, ApiError } from '../lib/api';
+import { api, asApiError, type ApiError } from '../lib/api';
 import { dateTime } from '../lib/format';
 import { useApi } from '../lib/useApi';
 import { ErrorMessage, Notice } from './common';
@@ -125,7 +125,7 @@ export function ReminderPanel({
       );
       deliveries.reload();
     } catch (e) {
-      setError(e instanceof ApiError ? e : null);
+      setError(asApiError(e));
     } finally {
       setBusy(false);
     }
@@ -151,7 +151,7 @@ export function ReminderPanel({
       );
       deliveries.reload();
     } catch (e) {
-      setError(e instanceof ApiError ? e : null);
+      setError(asApiError(e));
       deliveries.reload();
     } finally {
       setBusy(false);

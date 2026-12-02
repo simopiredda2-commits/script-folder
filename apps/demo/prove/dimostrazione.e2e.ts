@@ -158,17 +158,37 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     f = page.frames().find((x) => x.parentFrame() === page.mainFrame())!;
     await f.getByLabel('Nome utente', { exact: true }).waitFor({ timeout: 90_000 });
     startMs = Date.now() - t0;
-    // Le chiamate al servizio che finiscono con un errore del servizio (5xx) sono un problema.
+    // Le chiamate al servizio che finiscono con un errore del servizio (5xx) o senza risposta
+    // (rifiutate) sono un problema. Le ultime chiamate restano scritte, con l'esito e il tempo:
+    // dicono che cosa è successo quando un'attesa scade (giro 737).
     await f.evaluate(() => {
-      const w = window as Window & { __errori?: string[] };
+      const w = window as Window & { __errori?: string[]; __chiamate?: Call[] };
+      type Call = { at: number; what: string };
       w.__errori = [];
+      w.__chiamate = [];
       const original = window.fetch.bind(window);
       window.fetch = async (...args: Parameters<typeof fetch>) => {
-        const res = await original(...args);
-        if (res.status >= 500) {
-          const url = args[0] instanceof Request ? args[0].url : String(args[0]);
-          w.__errori!.push(`${res.status} ${url} ${(await res.clone().text()).slice(0, 200)}`);
+        const url = args[0] instanceof Request ? args[0].url : String(args[0]);
+        const method = (args[0] instanceof Request ? args[0].method : args[1]?.method) ?? 'GET';
+        const path = new URL(url, location.href).pathname;
+        const at = performance.now();
+        const note = (outcome: string) => {
+          const ms = Math.round(performance.now() - at);
+          w.__chiamate!.push({ at, what: `${method} ${path}: ${outcome} in ${ms} ms` });
+          if (w.__chiamate!.length > 60) w.__chiamate!.shift();
+        };
+        let res: Response;
+        try {
+          res = await original(...args);
+        } catch (err) {
+          const why = err instanceof Error ? err.message : String(err);
+          note(`rifiutata (${why})`);
+          w.__errori!.push(`rifiutata ${method} ${path}: ${why}`);
+          throw err;
         }
+        note(String(res.status));
+        if (res.status >= 500)
+          w.__errori!.push(`${res.status} ${url} ${(await res.clone().text()).slice(0, 200)}`);
         return res;
       };
     });
@@ -208,6 +228,39 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       .first()
       .waitFor({ state: 'detached', timeout: 30_000 });
     if (item) await item.locator('.elenco-semplice li').first().waitFor({ timeout: 30_000 });
+  }
+
+  /**
+   * Che cosa mostra la pagina quando un'attesa scade (giro 737): indirizzo, chi è entrato, il
+   * pulsante premuto, i messaggi e le chiamate al servizio partite dal momento `since` (di
+   * `performance.now()` nella pagina), con l'esito e il tempo.
+   */
+  async function pageState(since: number, button: RegExp) {
+    return f.evaluate(
+      async ({ since, button }) => {
+        type Call = { at: number; what: string };
+        const calls = ((window as Window & { __chiamate?: Call[] }).__chiamate ?? [])
+          .filter((c) => c.at >= since)
+          .map((c) => c.what);
+        const me = (await fetch('/api/io')
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null)) as { nome: string; ruoli: { codice: string }[] } | null;
+        const pressed = [...document.querySelectorAll('main button')].find((b) =>
+          new RegExp(button).test(b.textContent?.trim() ?? ''),
+        ) as HTMLButtonElement | undefined;
+        const notes = [...document.querySelectorAll('.messaggio')].map((m) =>
+          (m.textContent ?? '').trim().slice(0, 160),
+        );
+        return [
+          `pagina: ${location.pathname}`,
+          `utente: ${me ? `${me.nome} (${me.ruoli.map((r) => r.codice).join(', ')})` : 'nessuno'}`,
+          `pulsante: ${pressed ? `«${pressed.textContent?.trim()}»${pressed.disabled ? ', spento' : ''}` : 'non c’è'}`,
+          `messaggi: ${notes.join(' | ') || 'nessuno'}`,
+          `chiamate dopo il clic: ${calls.join('; ') || 'nessuna'}`,
+        ].join('\n');
+      },
+      { since, button: button.source },
+    );
   }
 
   /** Un cambio di pagina dell'interfaccia, senza ricaricare (ricaricare riparte da capo). */
@@ -1543,12 +1596,21 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await settled();
     const pick = f.getByLabel(/^Seleziona .+ da ripetere$/).first();
     await pick.check();
+    const clickedAt = await f.evaluate(() => performance.now());
     await f.getByRole('button', { name: /Ripeti 1 terapia/ }).click();
     // Il servizio che rifiuta la ripetizione ferma subito la prova, con il suo errore; un clic
-    // che non arriva la fa aspettare e cadere come sul giro 722.
+    // che non arriva la fa aspettare e cadere come sul giro 722. Se l'attesa scade, la prova dice
+    // che cosa c'è nella pagina e quali chiamate sono partite dopo il clic (giro 737).
     const done = f.getByText(/coda «da firmare» del medico/);
     const refused = f.locator('main .messaggio-errore');
-    await done.or(refused).first().waitFor();
+    try {
+      await done.or(refused).first().waitFor();
+    } catch (err) {
+      throw new Error(
+        `Dopo «Ripeti» né la coda né un errore:\n${await pageState(clickedAt, /^Ripeti\b/)}`,
+        { cause: err },
+      );
+    }
     if (await refused.count())
       throw new Error(`Ripetizione rifiutata: ${await refused.first().innerText()}`);
     // Chi ha preparato e per chi: il medico firma proprio questa ricetta, non la prima della coda.
