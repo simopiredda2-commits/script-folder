@@ -49,6 +49,10 @@ jobs:
         # Di solito 2 minuti.
         timeout-minutes: 10
         run: pnpm lint
+      - name: Client di PostgreSQL per la prova di ripristino
+        # pg_dump e pg_restore sono nell'immagine ubuntu-24.04 (D324): qui si vede quale versione.
+        timeout-minutes: 1
+        run: pg_dump --version && pg_restore --version
       - name: Prove
         # Di solito 6 minuti.
         timeout-minutes: 20

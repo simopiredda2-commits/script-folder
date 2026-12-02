@@ -127,6 +127,24 @@ function open(key: Buffer, userId: string, service: CredentialService, data: Buf
   }
 }
 
+/**
+ * Se le credenziali salvate si aprono con la chiave dell'applicazione: il controllo dopo un
+ * ripristino (D324), senza mai restituire il segreto.
+ */
+export function credentialsOpen(
+  appKey: Buffer,
+  userId: string,
+  service: CredentialService,
+  data: Buffer,
+): boolean {
+  try {
+    open(credentialKey(appKey), userId, service, data);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Scrive le credenziali senza passare dalle rotte: dati dimostrativi e prove. */
 export async function storeCredentials(
   db: Database,
