@@ -15,5 +15,6 @@ Che cosa è vero:
 - **ISTAT**: le intestazioni e le due righe di Agliè e Airasca, lette il 18/11/2026 dal file aggiornato al 21/02/2026 (`istat-comuni-esempio.json`).
 
 - **ICD-10-IM** (D311): le intestazioni dell'elenco sistematico e della tabella di transcodifica del Ministero della Salute, lette l'1/12/2026 nei file della versione gamma 2.2. Le righe sono inventate: i codici sono quelli della classificazione dell'OMS, i titoli li abbiamo scritti noi, le coppie della transcodifica sono di prova. I file veri hanno la licenza CC BY-NC-ND 4.0 e non entrano nel repository (`docs/icd10im.md`).
+- **INAIL** (D318): nomi dei fogli, intestazioni e 33 righe delle tabelle di decodifica del certificato di infortunio, copiate senza cambiarle dai file letti il 2/12/2026 (comuni, ASL e CAP V4.0 del 22/05/2026; nazioni e cittadinanze V1.0 dell'11/06/2021), con le date di Excel dove le ha il file vero. Ogni riga è stata confrontata con il file vero. I fogli d'introduzione e la pagina sono nostri. Il sito dell'INAIL non dichiara una licenza: sono poche righe di fatti, solo per le prove.
 
 Inventato: catalogo delle prestazioni, esenzioni, righe ICD-10-IM, atti di prova, persone che trascrivono. I prezzi e le classi sono quelli dei file del 30/6/2026 e non si aggiornano: servono a provare il programma, non a prescrivere. Nessun dato di pazienti.

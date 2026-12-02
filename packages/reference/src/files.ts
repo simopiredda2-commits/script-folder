@@ -10,11 +10,17 @@ export function sha256(bytes: Uint8Array): string {
   return createHash('sha256').update(bytes).digest('hex');
 }
 
-/** Righe di un file tabellare, secondo l'estensione. */
-export function readTable(bytes: Uint8Array, fileName: string): string[][] {
+/**
+ * Righe di un file tabellare, secondo l'estensione. Per un XLSX, il foglio indicato o il primo
+ * (D318); un CSV non ha fogli.
+ */
+export function readTable(bytes: Uint8Array, fileName: string, sheet?: string): string[][] {
   const ext = extname(fileName).toLowerCase();
-  if (ext === '.csv' || ext === '.txt') return readCsv(bytes).rows;
-  if (ext === '.xlsx') return readXlsx(bytes).rows;
+  if (ext === '.csv' || ext === '.txt') {
+    if (sheet) throw new Error(`un file ${ext} non ha fogli: «${sheet}» non si può leggere`);
+    return readCsv(bytes).rows;
+  }
+  if (ext === '.xlsx') return readXlsx(bytes, sheet ? { sheet } : {}).rows;
   throw new Error(`formato non importabile: ${ext || 'senza estensione'}`);
 }
 

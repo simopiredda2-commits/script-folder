@@ -70,6 +70,34 @@
       "alimenta": "anagrafica, controllo del codice fiscale (la colonna del codice catastale è da confermare nel file)",
       "verificata": true,
       "nota": "Il link resta lo stesso a ogni aggiornamento del file."
+    },
+    {
+      "id": "inail_comuni",
+      "ente": "INAIL",
+      "titolo": "Certificato di infortunio: comuni con codice ISTAT, ASL, sedi INAIL e CAP",
+      "tipo": "pagina",
+      "url": "https://www.inail.it/portale/it/atti-e-documenti/moduli-e-modelli/assicurazione/moduli-prestazioni/certificati-medici/certificato-medico-di-infortunio---tabelle-di-decodifica-dei-dat.html",
+      "filtro": "/\\d{8}-Comuni-ASL-Sedi[^/]*Inail-CAP[^/]*\\.xlsx(?:$|[/?#])",
+      "chiave": "Comuni-ASL-Sedi_Inail-CAP.xlsx",
+      "licenza": "nessuna licenza dichiarata: il sito dell'INAIL ha solo l'avviso all'utenza nel piede delle pagine. Le tabelle servono a compilare i certificati che l'INAIL stesso chiede (docs/provenienze.md, D318)",
+      "cadenza_alla_fonte": "non dichiarata: le versioni seguono le variazioni di ISTAT, Poste, Ministero della Salute e INAIL; finora V1.0 del 28/01/2022, V2.0 del 30/03/2023, V3.0 del 6/03/2025 e V4.0 del 22/05/2026 (foglio «Tabella delle versioni»)",
+      "alimenta": "certificato di infortunio: luogo di nascita valido alla data di nascita, codice catastale del codice fiscale, ASL, CAP e sede INAIL competente (D318)",
+      "verificata": true,
+      "nota": "Pagina e link controllati il 2/12/2026 con un servizio che legge le pagine: il file sta nella cartella del mese (…/2026/04/20260522-Comuni-ASL-Sedi%20Inail-CAP.xlsx) e la cartella cambierebbe la chiave a ogni versione, per questo la chiave è fissa. Il filtro non prende il file delle variazioni, che elenca solo i cambiamenti. Il file ha cinque fogli: le mappature leggono per nome COMUNI, ISTAT_ASL e SEDI_INAIL_CAP."
+    },
+    {
+      "id": "inail_nazioni",
+      "ente": "INAIL",
+      "titolo": "Certificato di infortunio: nazioni e cittadinanze",
+      "tipo": "pagina",
+      "url": "https://www.inail.it/portale/it/atti-e-documenti/moduli-e-modelli/assicurazione/moduli-prestazioni/certificati-medici/certificato-medico-di-infortunio---tabelle-di-decodifica-dei-dat.html",
+      "filtro": "/\\d{8}-Nazioni-Cittadinanze[^/]*\\.xlsx(?:$|[/?#])",
+      "chiave": "Nazioni-Cittadinanze.xlsx",
+      "licenza": "nessuna licenza dichiarata: il sito dell'INAIL ha solo l'avviso all'utenza nel piede delle pagine. Le tabelle servono a compilare i certificati che l'INAIL stesso chiede (docs/provenienze.md, D318)",
+      "cadenza_alla_fonte": "non dichiarata (V1.0, in esercizio dall'11/06/2021)",
+      "alimenta": "certificato di infortunio: nazione di nascita o di residenza all'estero e cittadinanza, con il codice Belfiore (D318)",
+      "verificata": true,
+      "nota": "Pagina e link controllati il 2/12/2026 con un servizio che legge le pagine: il file è …/2022/02/20210611-Nazioni-Cittadinanze,0.xlsx, per questo la chiave è fissa. La stessa pagina della fonte inail_comuni."
     }
   ],
   "non_scaricabili": [

@@ -13,6 +13,8 @@ Lo script scarica le banche dati pubbliche che servono all'ambiente di test dell
 | `salute_icd9cm` | Ministero della Salute: manuale ICD-9-CM 2007 (PDF) e tabella sintetica dei codici; i dati entrano da una trascrizione controllata (D186) | da confermare al primo giro |
 | `salute_nsis_class` | Ministero della Salute: ICD-10-IM, elenco sistematico e tabella di transcodifica da e verso ICD-9-CM (licenza CC BY-NC-ND 4.0, D311) | verificata l'1/12/2026 |
 | `istat_comuni` | ISTAT: elenco dei comuni (link permanente) | verificata |
+| `inail_comuni` | INAIL, certificato di infortunio: comuni con i periodi di validità, ASL, CAP e sedi INAIL (un file, tre fogli letti per nome; chiave fissa, D318) | verificata il 2/12/2026 |
+| `inail_nazioni` | INAIL, certificato di infortunio: nazioni e cittadinanze (chiave fissa, D318) | verificata il 2/12/2026 |
 
 Le fonti di una regione (DPC, catalogo delle prestazioni, esenzioni, bollettino) stanno nel suo pacchetto, in `regions/<chiave>/fonti.json`, con il suo `LEGGIMI.md` (D292): lo script le legge insieme a `fonti.json`.
 

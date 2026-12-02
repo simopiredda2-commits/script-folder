@@ -118,6 +118,10 @@ describe('banche dati pubbliche: dall’output di sync al database', () => {
       'aifa_liste/825643_Lista_farmaci_equivalenti.csv',
       'aifa_liste/847339_elenco_medicinali_carenti.csv',
       'aifa_liste/confezioni_fornitura.csv',
+      // INAIL (D318): chiavi fisse, perché il file sta nella cartella del mese; le variazioni che la
+      // pagina elenca il filtro le lascia.
+      'inail_comuni/Comuni-ASL-Sedi_Inail-CAP.xlsx',
+      'inail_nazioni/Nazioni-Cittadinanze.xlsx',
       'istat_comuni/Elenco-comuni-italiani.xlsx',
       // ICD-10-IM (D311): i due file interi; la patch che la pagina elenca il filtro la lascia.
       'salute_nsis_class/ElencoSist_ICD10IM_v.Esempio.xlsx',
@@ -178,6 +182,35 @@ describe('banche dati pubbliche: dall’output di sync al database', () => {
       outcome: 'importato',
       rows: 9,
     });
+    // Tabelle INAIL (D318): un file con tre fogli dà tre righe del rapporto, una per foglio; le
+    // date di Excel della Sardegna diventano giornate e il rapporto lo dice.
+    const inail = 'inail_comuni/Comuni-ASL-Sedi_Inail-CAP.xlsx';
+    expect(r[inail]).toBeUndefined();
+    const comuni = r[`${inail} (COMUNI)`]!;
+    expect(comuni).toMatchObject({ outcome: 'importato', rows: 9 });
+    expect(comuni.notes).toEqual(
+      expect.arrayContaining([
+        'validFrom: 2 date di Excel lette come giornate secondo la mappatura inail-comuni',
+        'validTo: 1 data di Excel letta come giornata secondo la mappatura inail-comuni',
+      ]),
+    );
+    expect(r[`${inail} (ISTAT_ASL)`]).toMatchObject({ outcome: 'importato', rows: 8 });
+    expect(r[`${inail} (SEDI_INAIL_CAP)`]).toMatchObject({ outcome: 'importato', rows: 9 });
+    expect(r['inail_nazioni/Nazioni-Cittadinanze.xlsx']).toMatchObject({
+      outcome: 'importato',
+      rows: 7,
+    });
+    // Tre versioni dallo stesso file, una per serie, con la stessa impronta.
+    const versions = await t.db
+      .select({ series: referenceDataset.series, sha256: referenceDataset.sha256 })
+      .from(referenceDataset)
+      .where(eq(referenceDataset.source, 'inail_comuni'));
+    expect(versions.map((v) => v.series).sort()).toEqual([
+      'inail-asl',
+      'inail-cap',
+      'inail-comuni',
+    ]);
+    expect(new Set(versions.map((v) => v.sha256)).size).toBe(1);
   });
 
   it('una mappatura da completare ferma il file e il rapporto mostra le intestazioni vere', async () => {

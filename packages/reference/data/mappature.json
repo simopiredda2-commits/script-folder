@@ -1,5 +1,5 @@
 {
-  "versione": "2026-12-01.1",
+  "versione": "2026-12-02.1",
   "mappature": [
     {
       "id": "istat-comuni",
@@ -288,6 +288,80 @@
       },
       "vecchiaDopoGiorni": null,
       "nota": "Colonne lette l'1/12/2026 nella tabella della versione gamma 2.2 e nella sua patch (docs/icd10im.md, D311): le intestazioni dei codici ICD-10-IM portano la versione («Codice ICD-10-IM, versione Gamma 2.1 potenziata») e la data si chiama «Data validità» o «Data di validità»; per questo gli asterischi. La lettura del file intero non è sicura: le intestazioni vanno confermate al primo giro, e una colonna che non torna ferma l'importazione con il suo nome."
+    },
+    {
+      "id": "inail-comuni",
+      "titolo": "INAIL: comuni con i periodi di validità (tabelle del certificato di infortunio)",
+      "tipo": "inail_comuni",
+      "origine": "sync",
+      "fonte": "inail_comuni",
+      "chiave": "Comuni-ASL-Sedi_Inail-CAP.xlsx",
+      "foglio": "COMUNI",
+      "colonne": {
+        "provinceAbbr": "Prov.",
+        "istatCode": "ISTAT",
+        "name": "Comune",
+        "cadastralCode": "Codice Belfiore",
+        "validFrom": "Data inizio validità",
+        "validTo": "Data fine validità",
+        "status": "Stato"
+      },
+      "dateExcel": ["validFrom", "validTo"],
+      "vecchiaDopoGiorni": null,
+      "nota": "Colonne lette il 2/12/2026 nel foglio COMUNI della versione V4.0 (dati in esercizio dal 22/05/2026), scaricata dalla pagina delle tabelle di decodifica del certificato di infortunio (docs/provenienze.md, D318): 16.439 righe, una per nome e periodo, anche i comuni cessati. Le date sono testi GG/MM/AAAA, tranne 377 inizi (1/1/2026) e 377 fini (31/12/2025) scritti come date di Excel: i comuni della Sardegna passati alle province nuove; per questo dateExcel. Il file ha prima altri fogli (copertina, introduzione, versioni): si legge il foglio per nome. Nessuna soglia di vecchiaia: la pagina non dichiara una cadenza e le versioni seguono le variazioni di ISTAT, Poste, Ministero della Salute e INAIL (foglio «Tabella delle versioni»)."
+    },
+    {
+      "id": "inail-asl",
+      "titolo": "INAIL: ASL dei comuni (tabelle del certificato di infortunio)",
+      "tipo": "inail_asl",
+      "origine": "sync",
+      "fonte": "inail_comuni",
+      "chiave": "Comuni-ASL-Sedi_Inail-CAP.xlsx",
+      "foglio": "ISTAT_ASL",
+      "colonne": {
+        "provinceAbbr": "Prov.",
+        "istatCode": "ISTAT",
+        "name": "Comune",
+        "aslCode": "Codice ASL",
+        "aslName": "Denominazione ASL"
+      },
+      "vecchiaDopoGiorni": null,
+      "nota": "Foglio ISTAT_ASL dello stesso file, letto il 2/12/2026: 7.899 righe, una per comune attivo e ASL; solo Roma ne ha più d'una (tre). L'intestazione del file è «Denominazione ASL » con uno spazio in fondo, che il confronto delle intestazioni non conta."
+    },
+    {
+      "id": "inail-cap",
+      "titolo": "INAIL: CAP e sedi INAIL dei comuni (tabelle del certificato di infortunio)",
+      "tipo": "inail_cap",
+      "origine": "sync",
+      "fonte": "inail_comuni",
+      "chiave": "Comuni-ASL-Sedi_Inail-CAP.xlsx",
+      "foglio": "SEDI_INAIL_CAP",
+      "colonne": {
+        "provinceAbbr": "Prov.",
+        "istatCode": "ISTAT",
+        "name": "Comune",
+        "postalCode": "CAP",
+        "branchCode": "Codice Sede INAIL",
+        "branchName": "Sede INAIL"
+      },
+      "vecchiaDopoGiorni": null,
+      "nota": "Foglio SEDI_INAIL_CAP dello stesso file, letto il 2/12/2026: 8.456 righe, una per comune attivo e CAP, con la sede INAIL competente; un comune con più CAP ha più righe (Torino 33, Roma di più)."
+    },
+    {
+      "id": "inail-nazioni",
+      "titolo": "INAIL: nazioni e cittadinanze (tabelle del certificato di infortunio)",
+      "tipo": "inail_nazioni",
+      "origine": "sync",
+      "fonte": "inail_nazioni",
+      "chiave": "Nazioni-Cittadinanze.xlsx",
+      "foglio": "Nazioni e cittadinanza",
+      "colonne": {
+        "code": "Codice Belfiore",
+        "nation": "Denominazione nazione",
+        "citizenship": "Denominazione cittadinanza"
+      },
+      "vecchiaDopoGiorni": null,
+      "nota": "Colonne lette il 2/12/2026 nel foglio «Nazioni e cittadinanza» della versione V1.0 (in esercizio dall'11/06/2021), dalla stessa pagina dell'INAIL: 296 righe, con l'intestazione alla seconda riga sotto un titolo. Il codice Belfiore vale per la nazione e per la cittadinanza (W001 Italia, italiana; W002 nessuna nazione, apolide). Nessuna soglia di vecchiaia: la pagina non dichiara una cadenza."
     },
     {
       "id": "trascrizione-prestazioni-aggiuntive",
