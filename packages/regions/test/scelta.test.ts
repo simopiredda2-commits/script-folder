@@ -104,12 +104,13 @@ describe('scelta del pacchetto regionale (D292)', () => {
   });
 
   it('la prova dei testi trova codici e percorsi, e lascia stare gli atti', () => {
-    expect(regionalTextProblems('AURA: nuovi assistiti (D197–D200)')).toEqual(['codice']);
-    expect(regionalTextProblems('Tabelle RAO (D.D. 973/2019, D285)')).toEqual(['codice']);
-    expect(regionalTextProblems('Il catalogo in `regions/piemonte/data`')).toEqual(['percorso']);
+    expect(regionalTextProblems('Anagrafe: nuovi assistiti (D197–D200)')).toEqual(['codice']);
+    expect(regionalTextProblems('Tabelle RAO (DM 23/10/2025, D285)')).toEqual(['codice']);
+    expect(regionalTextProblems('Il catalogo in `data/catalogo`')).toEqual(['percorso']);
     expect(regionalTextProblems('Lettore in packages/reference/src')).toEqual(['percorso']);
     expect(regionalTextProblems('Dati in catalogo.json')).toEqual(['percorso']);
-    expect(regionalTextProblems('Validità (D.D. 710/2026, punto 4)')).toEqual([]);
+    expect(regionalTextProblems('Validità (D.D. n. 710 del 2026, punto 4)')).toEqual([]);
+    expect(regionalTextProblems('Fonte (D.Lgs. 502/1992)')).toEqual([]);
     expect(
       regionalTextProblems('Accessi domiciliari ADI/ADP e PHT/DPC, medico e/o pediatra'),
     ).toEqual([]);

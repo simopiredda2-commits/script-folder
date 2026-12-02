@@ -49,8 +49,8 @@ const withoutComments = (text: string) =>
 
 /**
  * Un codice di decisione: «D» e da una a tre cifre, come parola a sé. Lo trova fra parentesi
- * («(D212)», «(D197–D200)», «(D.D. 973/2019, D285)») e nel testo («la regola di D152»); non trova
- * le determine («D.D. 710/2026»), che sono atti.
+ * («(D212)», «(D197–D200)», «(DM 23/10/2025, D285)») e nel testo («la regola di D152»); non trova
+ * gli atti («D.D. n. 710 del 2026», «D.Lgs. 502/1992»).
  */
 const DECISION_CODE = /\bD\d{1,3}\b/;
 
@@ -68,13 +68,18 @@ describe('testi senza i codici delle decisioni', () => {
     expect(found, found.join('\n')).toEqual([]);
   });
 
-  it('la ricerca li trova davvero, e lascia stare i commenti e le determine', () => {
+  it('la ricerca li trova davvero, e lascia stare i commenti e gli atti', () => {
     expect(decisionCodes("const a = 'come si manda (D212).';")).toHaveLength(1);
     expect(decisionCodes('<p>Testo (D88)</p>')).toHaveLength(1);
-    expect(decisionCodes("what: 'AURA: nuovi assistiti (D197–D200)',")).toHaveLength(1);
-    expect(decisionCodes("what: 'Tabelle RAO (D.D. 973/2019 e 259/2019, D285)',")).toHaveLength(1);
+    expect(decisionCodes("what: 'Anagrafe: nuovi assistiti (D197–D200)',")).toHaveLength(1);
+    expect(
+      decisionCodes("what: 'Tabelle RAO (DM 23/10/2025 e D.Lgs. 502/1992, D285)',"),
+    ).toHaveLength(1);
     expect(decisionCodes('`visite secondo la regola di D152: ${n}`,')).toHaveLength(1);
     expect(decisionCodes('// nota (D212)\n/* blocco (D88) */\n{/* jsx (D1) */}')).toEqual([]);
-    expect(decisionCodes("what: 'Validità della ricetta (D.D. 710/2026, punto 4)',")).toEqual([]);
+    expect(
+      decisionCodes("what: 'Validità della ricetta (D.D. n. 710 del 2026, punto 4)',"),
+    ).toEqual([]);
+    expect(decisionCodes("what: 'Fonte (D.Lgs. 502/1992)',")).toEqual([]);
   });
 });

@@ -2263,6 +2263,8 @@ Visto rifacendo le schermate dell'1/12/2026 (sezione «ICD-10-IM»): il riquadro
 - `packages/rules/test/regole.test.ts` e `packages/rules/test/regions/piemonte/regole.test.ts`: dalla 2026-12-02.1 nessun titolo cita le decisioni, le decisioni tolte sono tutte accanto, il resto è quello della 2026-11-26.1;
 - `packages/rules/test/documentazione.test.ts`: `docs/regole.md` è quella generata, con le decisioni fra parentesi.
 
+Le prove complete del 2/12/2026: 2954 verdi e una caduta, la prova dei nomi regionali (D292). Gli esempi delle due prove nuove avevano parole della regione fuori dal pacchetto («AURA», una determina, una cartella del Piemonte): ora sono esempi neutri, e le due prove con la prova dei nomi sono verdi, come le prove di `sync/`.
+
 **Scelte** (D323): testi per chi lavora e note per chi sviluppa separati, anche nei pacchetti; le regole cambiano con una versione nuova, mai riscrivendo quelle di prima; la versione nuova vale dal giorno stesso, così le prove con la data di oggi girano già con lei e niente cambia a mezzanotte (D203).
 
 **Non fatto**: le note delle trascrizioni e la provenienza dei valori delle regole (`valuesSource`) tengono i codici: non arrivano nella pagina. Domanda per la fermata: «Scelta di Simone» nelle fonti delle regole.
