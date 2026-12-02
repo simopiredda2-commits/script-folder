@@ -83,19 +83,21 @@ export const PRINT_DOCUMENT_KINDS: readonly PrintDocumentKind[] = [
     output: 'pdf',
     paperChoices: ['A5', 'A4'],
     defaultPaper: 'A5',
+    // Metà foglio A4 dalle specifiche di stampa (D217); A5 per difetto, A4 come scelta (D222).
     paperBasis:
-      'Le specifiche di stampa del 28/02/2024 vogliono il promemoria grande metà foglio A4 (D217). A5 orizzontale, per difetto (D222); oppure A4 con il promemoria nella metà alta, per le stampanti senza A5: stampato al 100%, codici a barre nelle misure giuste.',
+      'Le specifiche di stampa del 28/02/2024 vogliono il promemoria grande metà foglio A4. A5 orizzontale, per difetto; oppure A4 con il promemoria nella metà alta, per le stampanti senza A5: stampato al 100%, codici a barre nelle misure giuste.',
     reminderVariant: true,
   },
   {
     key: 'promemoria_bianca',
     label: 'Promemoria della ricetta bianca elettronica',
+    // Il PDF del Sistema TS così com'è (D93).
     description:
-      'Il PDF prodotto dal Sistema TS, consegnato così com’è: per il disciplinare è l’unico promemoria ammesso (D93).',
+      'Il PDF prodotto dal Sistema TS, consegnato così com’è: per il disciplinare è l’unico promemoria ammesso.',
     output: 'pdf',
     paperChoices: [],
     defaultPaper: null,
-    paperBasis: 'Quella del PDF del Sistema TS: il programma non lo cambia (D93).',
+    paperBasis: 'Quella del PDF del Sistema TS: il programma non lo cambia.',
     reminderVariant: false,
   },
   {
@@ -113,8 +115,9 @@ export const PRINT_DOCUMENT_KINDS: readonly PrintDocumentKind[] = [
   {
     key: 'certificato_modello',
     label: 'Certificati dai modelli',
+    // Impaginazione scelta dal medico (D145).
     description:
-      'Sportivo non agonistico, porto d’armi, anamnestico per la patente e i modelli dello studio, con l’impaginazione del medico (D145).',
+      'Sportivo non agonistico, porto d’armi, anamnestico per la patente e i modelli dello studio, con l’impaginazione del medico.',
     output: 'pdf',
     paperChoices: ['A4', 'A5'],
     defaultPaper: 'A4',
@@ -125,13 +128,14 @@ export const PRINT_DOCUMENT_KINDS: readonly PrintDocumentKind[] = [
   {
     key: 'schema_orario',
     label: 'Schema orario della terapia',
+    // Stampato dal browser, non è un modulo ufficiale (D83).
     description:
-      'Il foglio per il paziente con che cosa prendere, quando e fino a quando, stampato dal browser (D83).',
+      'Il foglio per il paziente con che cosa prendere, quando e fino a quando, stampato dal browser.',
     output: 'pagina',
     paperChoices: ['A4', 'A5'],
     defaultPaper: null,
     paperBasis:
-      'Non è un modulo ufficiale (D83): A4 o A5, da scegliere nella finestra di stampa; senza preferenza, quella proposta dalla finestra.',
+      'Non è un modulo ufficiale: A4 o A5, da scegliere nella finestra di stampa; senza preferenza, quella proposta dalla finestra.',
     reminderVariant: false,
   },
   {
@@ -149,8 +153,9 @@ export const PRINT_DOCUMENT_KINDS: readonly PrintDocumentKind[] = [
   {
     key: 'informativa_consenso',
     label: 'Informative e moduli del consenso',
+    // Informative dello studio e modulo del consenso (D317).
     description:
-      'Le informative scritte dallo studio e il modulo di un consenso registrato, da firmare, con l’impaginazione del medico (D317).',
+      'Le informative scritte dallo studio e il modulo di un consenso registrato, da firmare, con l’impaginazione del medico.',
     output: 'pdf',
     paperChoices: ['A4', 'A5'],
     defaultPaper: 'A4',

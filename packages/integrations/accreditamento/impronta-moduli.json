@@ -1,5 +1,5 @@
 {
-  "description": "Impronta dei moduli del CDA2 e del colloquio con il Gateway FSE 2.0 (D305): se cambia, un rilascio non è equivalente a quello accreditato.",
+  "description": "Impronta dei moduli del CDA2 e del colloquio con il Gateway FSE 2.0: se cambia, un rilascio non è equivalente a quello accreditato.",
   "modules": [
     "packages/integrations/src/fse/cda.ts",
     "packages/integrations/src/fse/dictionaries.ts",

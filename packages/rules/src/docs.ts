@@ -20,8 +20,15 @@ const cellText = (s: string) => s.replace(/\|/g, '\\|');
 /** Un elenco non codificato fino a tante voci si scrive per intero; oltre, se ne dà il numero. */
 const SHORT_LIST = 5;
 
+/** Le fonti di una regola, con le decisioni del progetto fra parentesi (D323). */
 const sourcesText = (sources: readonly Source[]) =>
-  sources.map((s) => (s.url ? `[${cellText(s.title)}](${s.url})` : cellText(s.title))).join('; ');
+  sources
+    .map(
+      (s) =>
+        (s.url ? `[${cellText(s.title)}](${s.url})` : cellText(s.title)) +
+        (s.decisions ? ` (${s.decisions.join(', ')})` : ''),
+    )
+    .join('; ');
 
 /** Valori ed elenchi di una regola, come li scrive la tabella. */
 function valuesText(values: Rule['values'] | undefined, lists: Rule['lists']): string {

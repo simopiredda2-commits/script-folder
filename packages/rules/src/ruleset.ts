@@ -43,7 +43,19 @@ export type RuleId = (typeof RULE_IDS)[number];
 const REQUIRED_RULE_IDS = RULE_IDS.slice(0, RULE_IDS.indexOf('R17') + 1);
 
 const sourceSchema = z
-  .object({ title: z.string().trim().min(1), url: z.url().optional() })
+  .object({
+    /** Il titolo della fonte: il medico lo legge come «Fonte» nei controlli della ricetta. */
+    title: z.string().trim().min(1),
+    url: z.url().optional(),
+    /**
+     * Le decisioni del progetto da cui viene la fonte, per esempio D199: le legge chi rivede
+     * `docs/regole.md`. Il titolo non le cita, dalle versioni del 2/12/2026 (D239, D323).
+     */
+    decisions: z
+      .array(z.string().regex(/^D\d{1,3}$/))
+      .min(1)
+      .optional(),
+  })
   .strict();
 
 const ruleSchema = z

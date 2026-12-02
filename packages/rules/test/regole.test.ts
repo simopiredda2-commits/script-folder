@@ -7,7 +7,9 @@ import {
   substitutionReasons,
   type DrugFacts,
   type LineContext,
+  type Rule,
   type RuleContext,
+  type Ruleset,
   type SentLineContext,
 } from '../src';
 import { blocks, CF, ctx, line, of, run } from './helpers/contesto';
@@ -15,7 +17,7 @@ import { blocks, CF, ctx, line, of, run } from './helpers/contesto';
 describe('dati delle regole', () => {
   const [ruleset] = loadRulesets();
 
-  it('ogni versione è valida e contiene R1–R17 una volta ciascuna; R18 dalla .3, R19 e R20 dalla 2026-11-19.2, R21 dalla 2026-11-19.3, R22 dalla 2026-11-20.1, R23 dalla 2026-11-25.1, R24 e R25 dalla 2026-11-25.2; la 2026-11-26.1 senza le parti della regione', () => {
+  it('ogni versione è valida e contiene R1–R17 una volta ciascuna; R18 dalla .3, R19 e R20 dalla 2026-11-19.2, R21 dalla 2026-11-19.3, R22 dalla 2026-11-20.1, R23 dalla 2026-11-25.1, R24 e R25 dalla 2026-11-25.2; la 2026-11-26.1 senza le parti della regione; la 2026-12-02.1 con le decisioni fuori dai titoli delle fonti', () => {
     const all = loadRulesets();
     expect(all.map((r) => r.version)).toEqual([
       '2026-11-18.1',
@@ -29,6 +31,7 @@ describe('dati delle regole', () => {
       '2026-11-25.1',
       '2026-11-25.2',
       '2026-11-26.1',
+      '2026-12-02.1',
     ]);
     const upTo17 = RULE_IDS.filter(
       (id) => !['R18', 'R19', 'R20', 'R21', 'R22', 'R23', 'R24', 'R25'].includes(id),
@@ -193,6 +196,34 @@ describe('dati delle regole', () => {
     const [v1, v2] = loadRulesets();
     expect(v1!.rules.find((r) => r.id === 'R11')!.behavior).toBe('warn');
     expect(v2!.rules.find((r) => r.id === 'R11')!.behavior).toBe('inform');
+  });
+
+  it('dalla 2026-12-02.1 i titoli delle fonti, che il medico legge come «Fonte», non citano le decisioni: stanno accanto (D323); le regole sono quelle della 2026-11-26.1', () => {
+    const all = loadRulesets();
+    const before = all.find((r) => r.version === '2026-11-26.1')!;
+    const now = all.find((r) => r.version === '2026-12-02.1')!;
+    const DECISION_CODE = /\bD\d{1,3}\b/;
+    // Le stesse regole, con le fonti negli stessi indirizzi: cambiano solo i titoli e le decisioni.
+    const plainRule = (r: Rule) => ({
+      ...r,
+      sources: r.sources.map((s) => ({ url: s.url })),
+    });
+    expect(now.rules.map(plainRule)).toEqual(before.rules.map(plainRule));
+    for (const rs of all.filter((r) => r.effectiveFrom >= '2026-12-02')) {
+      for (const r of rs.rules)
+        for (const s of r.sources)
+          expect(s.title, `${rs.version} ${r.id}: ${s.title}`).not.toMatch(DECISION_CODE);
+    }
+    // Le decisioni tolte dai titoli restano accanto, una per una.
+    const fromTitles = (rs: Ruleset) =>
+      rs.rules
+        .flatMap((r) => r.sources.flatMap((s) => s.title.match(/\bD\d{1,3}\b/g) ?? []))
+        .sort();
+    const beside = now.rules.flatMap((r) => r.sources.flatMap((s) => s.decisions ?? [])).sort();
+    expect(beside).toEqual(fromTitles(before));
+    expect(beside.length).toBeGreaterThan(0);
+    // Le versioni di prima sono storia: restano come erano.
+    expect(fromTitles(before).length).toBeGreaterThan(0);
   });
 
   it('ogni regola ha una fonte; le regole che bloccano hanno valori non vuoti', () => {

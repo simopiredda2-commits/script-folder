@@ -31,56 +31,76 @@ export const piemonte: RegionalPackage = {
   // Codice della regione nell'elenco delle aziende sanitarie del Ministero (D267).
   regionCode: '010',
   name: 'Piemonte',
+  // Il testo di ogni parte («what») è quello che lo studio legge nel riquadro «Pacchetto regionale»
+  // dei dati dello studio: atti e servizi, senza codici delle decisioni né percorsi (D239, D323).
+  // Le note per chi sviluppa stanno nei commenti.
   parts: [
+    // SAR con lotti di NRE, ricetta rossa in DPCM e codice regionale nel promemoria (D300), codice
+    // del gestionale, accesso con SPID o CIE e credenziali RUPAR (D301), tempo di attesa della V06
+    // (D303), in `integrations/`; nel nucleo restano le regole di compilazione della ricetta rossa
+    // in DPCM della V06 (D264–D270).
     {
       part: 'prescription',
       where: 'core',
-      what: 'SAR del CSI Piemonte (SIRPED): ricetta dematerializzata, lotti di NRE, ricetta rossa in DPCM e codice regionale nel promemoria (D300), codice del gestionale, accesso con SPID o CIE e credenziali RUPAR (D301), tempo di attesa della V06 (D303), in `integrations/`; nel nucleo restano le regole di compilazione della ricetta rossa in DPCM della V06 (D264–D270)',
+      what: 'Ricetta dematerializzata con il SAR del CSI Piemonte (SIRPED): lotti di NRE, ricetta rossa in DPCM, codice regionale nel promemoria, codice del gestionale e tempo di attesa delle risposte; accesso con SPID o CIE e credenziali RUPAR. Le regole di compilazione della ricetta rossa in DPCM sono ancora fra le parti nazionali.',
     },
+    // AURA (D197–D200), con il simulatore, in `integrations/aura.ts` (D302); il servizio che allinea
+    // la cartella è nazionale.
     {
       part: 'registry',
       where: 'package',
-      what: 'AURA, anagrafe regionale degli assistiti: esenzioni, scelte, anagrafica, nuovi assistiti e cambi di medico (D197–D200), con il simulatore, in `integrations/aura.ts` (D302); il servizio che allinea la cartella è nazionale',
+      what: 'AURA, l’anagrafe regionale degli assistiti: esenzioni, scelte del medico, anagrafica, nuovi assistiti e cambi di medico. L’allineamento della cartella è nazionale.',
     },
+    // Pubblicazione con i servizi della V09 e le politiche di invio (D280), accesso dalla cartella
+    // con il modulo LCCE (D220, D265), in `integrations/` (D297); reti di patologia in `data/reti/`
+    // (D309).
     {
       part: 'health_record',
       where: 'package',
-      what: 'Fascicolo regionale: pubblicazione del Profilo con i servizi della V09 e le politiche di invio (D280) e accesso dalla cartella con il modulo LCCE (D220, D265), in `integrations/` (D297); catalogo delle reti di patologia per il Profilo, da completare con i codici della Regione, in `data/reti/` (D309)',
+      what: 'Fascicolo sanitario elettronico regionale: pubblicazione del Profilo Sanitario Sintetico con i servizi della Regione e le sue regole di invio, apertura del Fascicolo dalla cartella. Catalogo delle reti di patologia per il Profilo, da completare con i codici della Regione.',
     },
+    // AIR35.4 (`docs/ppip.md`), con la corrispondenza per il SIAP (D291), in `data/`; la
+    // trascrizione d'esempio in `fixtures/banche-dati/regions/piemonte/` (D303).
     {
       part: 'additional_services',
       where: 'package',
-      what: "Accordo integrativo regionale 2024, art. 35, comma 4 (AIR35.4, `docs/ppip.md`), con la corrispondenza per il SIAP (D291), in `data/`; la trascrizione d'esempio in `fixtures/banche-dati/regions/piemonte/` (D303)",
+      what: 'Prestazioni aggiuntive dell’accordo integrativo regionale 2024 (art. 35, comma 4), con la corrispondenza per il SIAP.',
     },
+    // D159, D260, in `data/`, con la fonte di `sync/regions/piemonte/` e i dati d'esempio (D303).
     {
       part: 'catalog',
       where: 'package',
-      what: "Catalogo regionale delle prestazioni (D.D. 590/2026 e 710/2026, D159, D260), in `data/`, con la fonte di `sync/regions/piemonte/` e i dati d'esempio (D303)",
+      what: 'Catalogo regionale delle prestazioni specialistiche (D.D. 590/2026 e 710/2026), aggiornato con le banche dati.',
     },
+    // D285, in `data/rao`.
     {
       part: 'waiting_groups',
       where: 'package',
-      what: 'Tabelle RAO della cardiologia e della gastroenterologia (D.D. 973/2019 e 259/2019, D285), in `data/rao`',
+      what: 'Tabelle RAO della cardiologia e della gastroenterologia (D.D. 973/2019 e 259/2019).',
     },
+    // Dalla fonte di `sync/regions/piemonte/`, con i dati d'esempio (D303).
     {
       part: 'distribution',
       where: 'package',
-      what: "Elenco dei farmaci in distribuzione per conto (PHT e DPC) della Regione, dalla fonte di `sync/regions/piemonte/`, con i dati d'esempio (D303)",
+      what: 'Elenco regionale dei farmaci in distribuzione per conto (PHT e DPC), aggiornato con le banche dati.',
     },
+    // D260, nelle aggiunte alle regole in `data/regole` (D296).
     {
       part: 'deadlines',
       where: 'package',
-      what: 'Validità della ricetta specialistica: 60 giorni per il primo accesso, 180 per gli altri (D.D. 710/2026, punto 4; D260), nelle aggiunte alle regole in `data/regole` (D296)',
+      what: 'Validità della ricetta specialistica: 60 giorni per il primo accesso, 180 per gli altri (D.D. 710/2026, punto 4).',
     },
+    // D296, in `data/regole`.
     {
       part: 'rules',
       where: 'package',
-      what: 'Aggiunte alle regole di prescrizione nazionali (D296), in `data/regole`: i termini della specialistica in R1, le fonti della Regione per R5, R9 e R17, il SAR in R18',
+      what: 'Aggiunte alle regole di prescrizione nazionali: i termini della ricetta specialistica in R1, le fonti della Regione per R5, R9 e R17, il servizio regionale della ricetta in R18.',
     },
+    // Fonti delle categorie dei presidi e medicazioni avanzate (D2, D238), in `supplies.ts` (D303).
     {
       part: 'supplies',
       where: 'package',
-      what: 'Vademecum per i malati cronici (2023), cap. 6: fonti delle categorie dei presidi e medicazioni avanzate, la prima volta dallo specialista e poi dal medico di famiglia per al massimo 6 mesi (D2, D238), in `supplies.ts` (D303)',
+      what: 'Vademecum per i malati cronici (2023), cap. 6: categorie dei presidi e delle medicazioni avanzate; la prima prescrizione è dello specialista, poi del medico di famiglia per al massimo 6 mesi.',
     },
   ],
   asl: [],

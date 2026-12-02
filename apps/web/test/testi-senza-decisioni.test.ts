@@ -6,16 +6,39 @@ import { describe, expect, it } from 'vitest';
 /**
  * I testi che vedono medico e segreteria non citano le decisioni del progetto («(D212)»): sono
  * per chi sviluppa, non per chi lavora (D239). Si guardano le stringhe dell'interfaccia e del
- * servizio, che arrivano nella pagina come messaggi; i commenti no.
+ * servizio, che arrivano nella pagina come messaggi, e quelle dei pacchetti, che arrivano nella
+ * pagina attraverso il servizio: testi di stampa e dell'importazione, manifesti delle regioni,
+ * messaggi delle integrazioni (D323). I commenti no, e nemmeno prove, script e dati: le fonti delle
+ * regole, che sono dati, le controlla la prova delle regole.
  */
 const ROOT = join(import.meta.dirname, '..', '..', '..');
-const DIRS = ['apps/web/src', 'apps/api/src'];
+
+/** Le cartelle dei pacchetti delle regioni, una per regione (D288), senza il nucleo. */
+const regionDirs = readdirSync(join(ROOT, 'packages/regions'), { withFileTypes: true })
+  .filter((e) => e.isDirectory() && !['node_modules', 'src', 'test', 'scripts'].includes(e.name))
+  .map((e) => `packages/regions/${e.name}`);
+
+const DIRS = [
+  'apps/web/src',
+  'apps/api/src',
+  'packages/domain/src',
+  'packages/rules/src',
+  'packages/reference/src',
+  'packages/integrations/src',
+  'packages/regions/src',
+  ...regionDirs,
+];
+
+/** Cartelle che non arrivano nella pagina: prove, dati (letti da altre prove), dipendenze. */
+const SKIP = new Set(['node_modules', 'test', 'data']);
 
 const listFiles = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory()
-      ? listFiles(join(dir, e.name))
-      : /\.(ts|tsx)$/.test(e.name)
+      ? SKIP.has(e.name)
+        ? []
+        : listFiles(join(dir, e.name))
+      : /\.(ts|tsx)$/.test(e.name) && !/\.test\.tsx?$/.test(e.name)
         ? [join(dir, e.name)]
         : [],
   );
@@ -24,22 +47,34 @@ const listFiles = (dir: string): string[] =>
 const withoutComments = (text: string) =>
   text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
 
+/**
+ * Un codice di decisione: «D» e da una a tre cifre, come parola a sé. Lo trova fra parentesi
+ * («(D212)», «(D197–D200)», «(D.D. 973/2019, D285)») e nel testo («la regola di D152»); non trova
+ * le determine («D.D. 710/2026»), che sono atti.
+ */
+const DECISION_CODE = /\bD\d{1,3}\b/;
+
 export const decisionCodes = (text: string) =>
   withoutComments(text)
     .split('\n')
-    .filter((line) => /\(D\d{2,3}[),.;\s]/.test(line));
+    .filter((line) => DECISION_CODE.test(line));
 
 describe('testi senza i codici delle decisioni', () => {
-  it('nessun «(Dnnn)» nelle stringhe dell’interfaccia e del servizio', () => {
+  it('nessun codice di decisione nelle stringhe dell’interfaccia, del servizio e dei pacchetti', () => {
+    expect(regionDirs.length).toBeGreaterThan(0);
     const found = DIRS.flatMap((d) => listFiles(join(ROOT, d))).flatMap((f) =>
       decisionCodes(readFileSync(f, 'utf8')).map((l) => `${relative(ROOT, f)}: ${l.trim()}`),
     );
     expect(found, found.join('\n')).toEqual([]);
   });
 
-  it('la ricerca li trova davvero, e lascia stare i commenti', () => {
+  it('la ricerca li trova davvero, e lascia stare i commenti e le determine', () => {
     expect(decisionCodes("const a = 'come si manda (D212).';")).toHaveLength(1);
     expect(decisionCodes('<p>Testo (D88)</p>')).toHaveLength(1);
+    expect(decisionCodes("what: 'AURA: nuovi assistiti (D197–D200)',")).toHaveLength(1);
+    expect(decisionCodes("what: 'Tabelle RAO (D.D. 973/2019 e 259/2019, D285)',")).toHaveLength(1);
+    expect(decisionCodes('`visite secondo la regola di D152: ${n}`,')).toHaveLength(1);
     expect(decisionCodes('// nota (D212)\n/* blocco (D88) */\n{/* jsx (D1) */}')).toEqual([]);
+    expect(decisionCodes("what: 'Validità della ricetta (D.D. 710/2026, punto 4)',")).toEqual([]);
   });
 });

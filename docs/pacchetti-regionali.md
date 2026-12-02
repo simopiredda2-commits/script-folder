@@ -20,6 +20,7 @@ Il programma deve poter servire, un domani, tutte le regioni (richiesta di Simon
 - Il pacchetto è quello con lo stesso codice di regione; la variante dell'ASL è quella del codice ASL del medico, se il pacchetto ne ha una.
 - Per una regione senza pacchetto, o non riconosciuta, il programma usa solo le parti nazionali.
 - Strumenti › Studio, riquadro «Pacchetto regionale»: la regione, il pacchetto, che cosa dà (con «nel programma, da spostare» per le parti ancora nel nucleo) e le parti che mancano.
+- Che cosa dà ogni parte è il testo del manifesto (`what`): lo legge lo studio, quindi dice atti e servizi con le parole della regione, senza i codici delle decisioni e senza i percorsi del programma; le note per chi sviluppa stanno nei commenti del manifesto, parte per parte. Lo controlla una prova del nucleo, per ogni pacchetto e per le varianti delle ASL (D323).
 
 Le parti che un pacchetto può dare:
 
@@ -174,7 +175,7 @@ Le domande per la fermata e per ARIA sono in `docs/avanzamento.md`; le lacune de
 
 Quando c'è l'elenco di che cosa serve dalla regione e dai suoi enti:
 
-1. la cartella `packages/regions/<chiave>/` con il manifesto: codice della regione dall'elenco del Ministero, parti, varianti delle ASL, parole;
+1. la cartella `packages/regions/<chiave>/` con il manifesto: codice della regione dall'elenco del Ministero, parti (con il testo per lo studio, D323), varianti delle ASL, parole;
 2. il pacchetto nell'elenco di `packages/regions/src/registry.ts`;
 3. le parti, ognuna con il suo simulatore (regola 7), nelle cartelle del pacchetto.
 

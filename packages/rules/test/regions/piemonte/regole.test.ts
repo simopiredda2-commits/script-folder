@@ -4,6 +4,7 @@ import {
   loadRulesets,
   rulesetAt,
   specialistValidityDays,
+  type RegionalRuleset,
   type Rule,
 } from '../../../src';
 import { ctx, of, run } from '../../helpers/contesto';
@@ -25,9 +26,10 @@ describe('aggiunte del Piemonte alle regole (D296)', () => {
   const rule = (id: string) => now.rules.find((r) => r.id === id);
   const old = (id: string) => before.rules.find((r) => r.id === id)!;
 
-  it('la prima versione vale dal 26/11/2026, sopra la versione nazionale 2026-11-26.1', () => {
+  it('la prima versione vale dal 26/11/2026, sopra la versione nazionale 2026-11-26.1; la seconda dal 2/12/2026', () => {
     expect(added.map((r) => [r.version, r.effectiveFrom])).toEqual([
       ['2026-11-26.1', '2026-11-26'],
+      ['2026-12-02.1', '2026-12-02'],
     ]);
     expect(now.version).toBe('2026-11-26.1+piemonte@2026-11-26.1');
     expect(rulesetAt('2026-11-26').version).toBe('2026-11-26.1');
@@ -67,6 +69,33 @@ describe('aggiunte del Piemonte alle regole (D296)', () => {
       if (!['R4', 'R9', 'R10', 'R11', 'R17', 'R23'].includes(r.id))
         expect(plain(r), r.id).toEqual(old(r.id));
     }
+  });
+
+  it('dalla 2026-12-02.1 i titoli delle fonti della Regione non citano le decisioni, che stanno accanto (D323); le aggiunte sono quelle della 2026-11-26.1', () => {
+    const first = added[0]!;
+    const second = added[1]!;
+    const DECISION_CODE = /\bD\d{1,3}\b/g;
+    const plainRule = (r: RegionalRuleset['rules'][number]) => ({
+      ...r,
+      sources: r.sources?.map((s) => ({ url: s.url })),
+    });
+    expect(second.rules.map(plainRule)).toEqual(first.rules.map(plainRule));
+    const titles = (rs: RegionalRuleset) =>
+      rs.rules.flatMap((r) => (r.sources ?? []).map((s) => s.title));
+    for (const t of titles(second)) expect(t).not.toMatch(DECISION_CODE);
+    const beside = second.rules
+      .flatMap((r) => (r.sources ?? []).flatMap((s) => s.decisions ?? []))
+      .sort();
+    expect(beside).toEqual(
+      titles(first)
+        .flatMap((t) => t.match(DECISION_CODE) ?? [])
+        .sort(),
+    );
+    expect(beside.length).toBeGreaterThan(0);
+    // Per uno studio del Piemonte, dal 2/12/2026, la versione nazionale e le aggiunte nuove.
+    expect(rulesetAt('2026-12-02', undefined, PIEMONTE).version).toBe(
+      '2026-12-02.1+piemonte@2026-12-02.1',
+    );
   });
 
   it('le fonti della Regione portano la versione delle aggiunte', () => {

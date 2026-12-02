@@ -159,11 +159,12 @@ const entryCommon: ImportField[] = [
     synonyms: ['note', 'annotazioni', 'notes'],
   },
   yesNo('riservata', 'Riservata (visibile solo al medico)', ['riservata', 'riservato']),
+  // L'oscuramento: fuori dal Fascicolo e dall'AFT (D116).
   yesNo(
     'oscurata',
     'Oscurata su richiesta del paziente',
     ['oscurata', 'oscurato', 'oscuramento'],
-    'Non va nel Fascicolo né ai colleghi dell’AFT (D116).',
+    'Non va nel Fascicolo né ai colleghi dell’AFT.',
   ),
 ];
 
