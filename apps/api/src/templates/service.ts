@@ -29,7 +29,7 @@ import { guardPatient } from '../patients/access';
 import { studioDate } from '../prescriptions/rules-check';
 import type { ReferenceData } from '../reference/lookup';
 import { officialTemplates } from './catalog';
-import { layoutOfficialForm, renderOfficialFormPdf } from './official-form';
+import { layoutOfficialForm, MissingOfficialForm, renderOfficialFormPdf } from './official-form';
 import { renderTemplatePdf } from './pdf';
 
 const STUDIO_PREFIX = 'studio:';
@@ -342,7 +342,7 @@ export function createTemplateService(deps: {
     try {
       return await renderOfficialFormPdf({ form, title, createdAt, annulled });
     } catch (e) {
-      if (e instanceof Error && e.message.includes('impronta'))
+      if (e instanceof MissingOfficialForm)
         throw new HttpError(
           409,
           'Il modulo ufficiale su cui è stato rilasciato il certificato non è più nel programma',

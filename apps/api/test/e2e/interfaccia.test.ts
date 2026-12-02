@@ -2781,7 +2781,11 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     expect(await meno.evaluate((e) => e.classList.contains('scelta-in-riga'))).toBe(false);
     expect(await meno.getByLabel('Nessuna scelta').isChecked()).toBe(true);
     await check(page, 'altri certificati, Mod. 500', true);
-    // Senza il CAP nella cartella il programma lo dice prima del rilascio.
+    // Senza il CAP nella cartella il programma lo dice prima del rilascio. Le prove di prima (il
+    // certificato di malattia) danno la residenza al paziente: qui il CAP si toglie apposta.
+    await withActor(t.db, s.users.titolare.id, (tx) =>
+      tx.update(patient).set({ residencePostalCode: null }).where(eq(patient.id, s.richPatient)),
+    );
     await page.getByRole('button', { name: 'Rilascia il certificato' }).click();
     await page.getByText('Paziente: manca cap di residenza').waitFor();
     await withActor(t.db, s.users.titolare.id, (tx) =>

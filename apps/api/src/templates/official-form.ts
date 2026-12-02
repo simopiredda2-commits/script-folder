@@ -61,12 +61,25 @@ interface ButtonGeometry {
 }
 type FieldGeometry = TextGeometry | ButtonGeometry;
 
+/**
+ * Il modulo di un certificato non c'è più nel programma, o non è lo stesso file: un certificato
+ * rilasciato non si ristampa su un altro modulo.
+ */
+export class MissingOfficialForm extends Error {}
+
 /** I byte del modulo, controllati con l'impronta del modello o del certificato rilasciato. */
 export function officialFormBytes(file: string, sha256: string): Uint8Array {
-  const bytes = readFileSync(join(OFFICIAL_TEMPLATES_DIR, file));
+  let bytes: Uint8Array;
+  try {
+    bytes = readFileSync(join(OFFICIAL_TEMPLATES_DIR, file));
+  } catch {
+    throw new MissingOfficialForm(`Il modulo ufficiale ${file} non c'è`);
+  }
   const actual = createHash('sha256').update(bytes).digest('hex');
   if (actual !== sha256)
-    throw new Error(`Il modulo ufficiale ${file} non ha l'impronta attesa: ${actual}`);
+    throw new MissingOfficialForm(
+      `Il modulo ufficiale ${file} non ha l'impronta attesa: ${actual}`,
+    );
   return bytes;
 }
 
@@ -114,6 +127,8 @@ function geometryOf(file: string, sha256: string) {
       }
       return { fields, font };
     })();
+    // Un errore non si ricorda: la volta dopo il modulo si rilegge.
+    cached.catch(() => geometryCache.delete(key));
     geometryCache.set(key, cached);
   }
   return cached;
