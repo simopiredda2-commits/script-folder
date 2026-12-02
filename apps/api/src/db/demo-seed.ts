@@ -57,6 +57,7 @@ import {
   therapy,
   printSetting,
   studioListItem,
+  studioNotice,
   workstation,
 } from './schema';
 import {
@@ -875,6 +876,25 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
     ];
     for (const r of demoRelatives)
       if (r) await tx.insert(patientRelative).values({ ...r, createdBy: doctorId });
+    // Informative per i pazienti (D317): testi d'esempio dichiarati come tali, perché si possano
+    // provare le stampe. Il programma non scrive testo legale: quello vero lo scrive lo studio.
+    // Quella sull'AFT resta da scrivere, come in uno studio appena avviato.
+    await tx.insert(studioNotice).values([
+      {
+        studioId: st!.id,
+        kind: 'studio',
+        title: 'Informativa dello studio (esempio)',
+        text: 'Testo d’esempio della dimostrazione. Qui lo studio scrive la sua informativa sul trattamento dei dati personali dei pazienti, che consegna da firmare.\n\nIl programma non propone testi: quello vero si scrive in Strumenti › Informative per i pazienti.',
+        authorUserId: doctorId,
+      },
+      {
+        studioId: st!.id,
+        kind: 'fascicolo',
+        title: 'Informativa sul Fascicolo sanitario elettronico (esempio)',
+        text: 'Testo d’esempio della dimostrazione. Qui lo studio mette l’informativa sul Fascicolo sanitario elettronico che consegna ai pazienti con i consensi alla consultazione.',
+        authorUserId: doctorId,
+      },
+    ]);
   });
 
   // Ripetizioni preparate dalla segreteria, in attesa della firma del medico.

@@ -5,8 +5,8 @@ import { toolsSectionsFor } from '../src/lib/tools-sections';
 describe('Strumenti: chi vede quale sezione', () => {
   const keys = (roles: string[]) => toolsSectionsFor(roles).map((s) => s.key);
 
-  it('la segreteria vede soltanto gli elenchi dello studio', () => {
-    expect(keys(['secretary'])).toEqual(['elenchi']);
+  it('la segreteria vede gli elenchi dello studio e le informative, che stampa (D317)', () => {
+    expect(keys(['secretary'])).toEqual(['elenchi', 'informative']);
   });
 
   it('il titolare ha AFT, importazione e registro; non utenti né stato del servizio', () => {

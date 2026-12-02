@@ -26,6 +26,7 @@ import {
   revokeConsent,
   revokeDelegation,
 } from '../patients/privacy';
+import { printableNotices } from '../patients/notices';
 import { representativesOf } from '../patients/relatives';
 import { studioDate } from '../prescriptions/rules-check';
 
@@ -55,6 +56,8 @@ export function registerPrivacyRoutes(app: FastifyInstance, db: Database, now: (
       ...(await privacyOf(db, id, studioDate(now()))),
       // Chi rappresenta il paziente oggi: le proposte per «Espresso da» (D316).
       rappresentanti: await representativesOf(db, id, patient.birthDate, studioDate(now())),
+      // Le informative dello studio che si possono stampare per il paziente (D317).
+      informative: await printableNotices(db, actor.studioId),
       puoScrivere: can(actor, 'registry.write', { ...context, now: now() }).allowed,
     };
   });

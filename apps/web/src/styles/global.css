@@ -2247,6 +2247,27 @@ textarea[aria-invalid='true'] {
   border: 1px dashed currentColor;
 }
 
+/* Informative per i pazienti (D317): il testo dello studio come va stampato, con i suoi a capo. */
+.testo-informativa {
+  white-space: pre-wrap;
+  max-width: 75ch;
+}
+
+.elenco-informative {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+
+.elenco-informative li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.375rem 0;
+  border-bottom: 1px solid var(--color-divider);
+}
+
 /* Genitori, tutori e familiari nei dati amministrativi (D316). */
 .elenco-familiari {
   list-style: none;

@@ -14,6 +14,7 @@ Tutto sta in **Strumenti**, una scheda per area. Ognuno vede le schede del suo r
 | Postazioni e stampa         | Modifica          | La sua postazione | La sua postazione            | —          |
 | Elenchi dello studio        | Modifica          | Modifica          | Modifica, mentre sostituisce | Legge      |
 | Modelli dei certificati     | Modifica          | Modifica          | Modifica                     | —          |
+| Informative per i pazienti  | Modifica          | Modifica          | Legge                        | Legge      |
 | Impaginazione               | —                 | La sua            | La sua                       | —          |
 | Fascicolo sanitario         | Modifica          | Legge             | Legge                        | —          |
 | Banche dati                 | «Aggiorna adesso» | Legge             | Legge                        | —          |
@@ -22,7 +23,7 @@ Tutto sta in **Strumenti**, una scheda per area. Ognuno vede le schede del suo r
 | Registro di amministrazione | Legge             | Legge             | —                            | —          |
 | Stato del servizio          | Legge             | —                 | —                            | —          |
 
-La segreteria vede in Strumenti solo gli elenchi dello studio, in sola lettura: le servono per preparare (D175, che aggiorna D146). La pagina della password è per tutti, dal menu dell'utente.
+La segreteria vede in Strumenti gli elenchi dello studio e le informative per i pazienti, in sola lettura: le servono per preparare e per stampare (D175, che aggiorna D146; D317). La pagina della password è per tutti, dal menu dell'utente.
 
 ## Primo avvio (D167)
 
@@ -122,6 +123,15 @@ Quattro elenchi comuni dello studio, in **Strumenti › Elenchi dello studio**: 
 - **Doppioni** fra le voci attive dello stesso tipo: stesso medico nella stessa struttura, stesso testo di posologia, stesso nome di pacchetto, stesso contatto dello stesso tipo.
 - **Registro:** ogni scrittura, con i campi cambiati, prima e dopo; i tentativi negati anche.
 - **Esportazione completa:** gli elenchi ci sono, anche le voci archiviate (regola 4).
+
+## Informative per i pazienti (D317)
+
+Tre testi dello studio, in **Strumenti › Informative per i pazienti**: l'informativa dello studio (va anche con «Altro consenso»), quella sul Fascicolo sanitario elettronico (con i consensi alla consultazione del Fascicolo) e quella sulla condivisione con i medici dell'AFT (con i consensi del D161). Li scrivono i titolari e l'amministratore (`studio.notices`); li leggono tutti, segreteria compresa. Il testo è dello studio: il programma non ne propone, e senza testo la stampa non c'è.
+
+- **Versioni:** ogni salvataggio è una versione nuova, con chi e quando; non si cambia e non si cancella. Il salvataggio si ferma se qualcuno ha salvato nel frattempo. Un testo vuoto toglie l'informativa.
+- **Stampa:** dalla pagina Privacy del paziente, con l'impaginazione del titolare dell'archivio e la carta di «Informative e moduli del consenso» (Postazioni e stampa); lì anche il modulo di ogni consenso registrato.
+- **Registro:** ogni salvataggio e ogni tentativo negato, come «amministrazione».
+- **Esportazione completa:** tutte le versioni (regola 4).
 
 ## Archivio del titolare: autorizzazioni e avvisi (D177)
 

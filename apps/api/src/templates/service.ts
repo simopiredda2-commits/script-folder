@@ -94,6 +94,22 @@ function layoutOf(p: typeof doctorProfile.$inferSelect | undefined): PrintLayout
   };
 }
 
+/**
+ * L'impaginazione di un medico, con l'intestazione dello studio se il medico non ne ha una (D145):
+ * per le stampe fatte a nome del titolare dell'archivio, anche dalla segreteria (D317).
+ */
+export async function doctorPrintLayout(
+  db: Database,
+  doctorUserId: string,
+  studioId: string,
+): Promise<PrintLayout> {
+  const [p] = await db.select().from(doctorProfile).where(eq(doctorProfile.userId, doctorUserId));
+  const layout = layoutOf(p);
+  if (layout.header.length) return layout;
+  const header = await studioHeaderLines(db, studioId);
+  return header.length ? { ...layout, header } : layout;
+}
+
 const layoutView = (l: PrintLayout) => ({
   carattere: l.font,
   dimensione: l.fontSize,

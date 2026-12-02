@@ -167,6 +167,8 @@ export interface Privacy {
   puoScrivere: boolean;
   /** Chi rappresenta il paziente oggi: le proposte per «Espresso da» (D316). */
   rappresentanti?: { id: string; etichetta: string }[];
+  /** Le informative dello studio, con il titolo e la data se si stampano (D317). */
+  informative?: { tipo: string; nome: string; titolo: string | null; del: string | null }[];
 }
 
 export interface Plan {

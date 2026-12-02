@@ -81,6 +81,9 @@ export type AccessAction =
   | 'nuovo_familiare'
   | 'modifica_familiare'
   | 'rimozione_familiare'
+  // Informative per i pazienti e modulo del consenso (D317).
+  | 'stampa_informativa'
+  | 'stampa_modulo_consenso'
   | 'lettura_piani'
   | 'nuovo_piano'
   | 'modifica_piano'

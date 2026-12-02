@@ -12,6 +12,7 @@ import { AdminLogSection } from './admin/AdminLogSection';
 import { ConfirmUsersSection } from './admin/ConfirmUsersSection';
 import { ImportSection } from './admin/ImportSection';
 import { ListsSection } from './admin/ListsSection';
+import { NoticesSection } from './admin/NoticesSection';
 import { PrintSection } from './admin/PrintSection';
 import { ServiceSection } from './admin/ServiceSection';
 import { StudioSection } from './admin/StudioSection';
@@ -123,6 +124,7 @@ export function StudioToolsPage() {
       {current.key === 'servizio' && <ServiceSection />}
       {current.key === 'importazione' && <ImportSection />}
       {current.key === 'modelli' && <TemplatesSection />}
+      {current.key === 'informative' && <NoticesSection />}
       {current.key === 'aft' && <AftSection />}
       {current.key === 'impaginazione' && <LayoutSection />}
       {current.key === 'fascicolo' && <FseSection />}

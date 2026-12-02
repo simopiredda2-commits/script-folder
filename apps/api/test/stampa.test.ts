@@ -169,6 +169,7 @@ describe('preferenze di stampa (tappa 14)', () => {
         'certificato_modello',
         'schema_orario',
         'profilo_sanitario',
+        'informativa_consenso',
       ]);
       for (const x of p.preferenze) {
         expect(Object.values(x.da), `${who} ${x.tipo}`).toEqual([
