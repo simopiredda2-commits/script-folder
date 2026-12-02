@@ -405,6 +405,125 @@ function checkPhone(
   return true;
 }
 
+/** Chi riceve un problema trovato dai controlli: il campo e il messaggio. */
+export type IssueSink = (field: string, message: string) => void;
+
+/**
+ * Il medico certificatore: codice fiscale, cognome e nome (schema 2.1, MedicoType). Vale anche per
+ * il certificato di malattia professionale (D320).
+ */
+export function checkInailDoctor(
+  d: { fiscalCode: string; lastName: string; firstName: string },
+  add: IssueSink,
+) {
+  if (!checkFiscalCode(d.fiscalCode ?? '').valid)
+    add('Medico.CodiceFiscale', 'Medico: codice fiscale non valido');
+  for (const [key, label] of [
+    ['lastName', 'cognome'],
+    ['firstName', 'nome'],
+  ] as const) {
+    const v = d[key]?.trim() ?? '';
+    const field = `Medico.${key === 'lastName' ? 'Cognome' : 'Nome'}`;
+    if (!v) add(field, `Medico: manca il ${label}`);
+    else if (v.length > WORK_INJURY_LIMITS.name)
+      add(field, `Medico: ${label} di al più ${WORK_INJURY_LIMITS.name} caratteri`);
+    checkChars(v, field, `Medico, ${label}`, add);
+  }
+}
+
+/**
+ * Il lavoratore: anagrafica, recapiti, residenza, domicilio e domicilio per le cure, con le regole
+ * dello schema 2.1. Vale anche per il certificato di malattia professionale (D320), che chiede gli
+ * stessi dati (manuale «Certificati di malattia professionale online» V1.1, § 4.1).
+ */
+export function checkInailWorker(w: WorkInjuryInput['worker'], add: IssueSink) {
+  if (!checkFiscalCode(w.fiscalCode ?? '').valid)
+    add('Lavoratore.Anagrafica.CodiceFiscale', 'Lavoratore: codice fiscale non valido');
+  for (const [key, field, label] of [
+    ['lastName', 'Cognome', 'cognome'],
+    ['firstName', 'Nome', 'nome'],
+  ] as const) {
+    const v = w[key]?.trim() ?? '';
+    if (!v) add(`Lavoratore.Anagrafica.${field}`, `Lavoratore: manca il ${label}`);
+    else if (v.length > WORK_INJURY_LIMITS.name)
+      add(
+        `Lavoratore.Anagrafica.${field}`,
+        `Lavoratore: ${label} di al più ${WORK_INJURY_LIMITS.name} caratteri`,
+      );
+    checkChars(v, `Lavoratore.Anagrafica.${field}`, `Lavoratore, ${label}`, add);
+  }
+  if (w.sex !== 'M' && w.sex !== 'F')
+    add('Lavoratore.Anagrafica.Sesso', 'Lavoratore: manca il sesso');
+  checkDate(w.birthDate, 'Lavoratore.Anagrafica.DataNascita', 'Data di nascita', add);
+  if (blank(w.citizenship))
+    add('Lavoratore.Anagrafica.Cittadinanza', 'Lavoratore: manca la cittadinanza');
+  checkText(
+    w.citizenship,
+    WORK_INJURY_LIMITS.citizenship,
+    'Lavoratore.Anagrafica.Cittadinanza',
+    'Cittadinanza',
+    add,
+  );
+  checkPlace(w.birthPlace, 'Lavoratore.Anagrafica.DatiComunali', 'Luogo di nascita', add);
+  for (const [value, field, label] of [
+    [w.email, 'Email', 'Email'],
+    [w.pec, 'Pec', 'PEC'],
+  ] as const) {
+    if (blank(value)) continue;
+    if (
+      value!.trim().length > WORK_INJURY_LIMITS.email ||
+      !WORK_INJURY_PATTERNS.email.test(value!.trim())
+    )
+      add(`Lavoratore.Anagrafica.${field}`, `${label} del lavoratore non valida`);
+    checkChars(value, `Lavoratore.Anagrafica.${field}`, `${label} del lavoratore`, add);
+  }
+  const phone = checkPhone(
+    w.phone,
+    'Lavoratore.DomicilioLavoratore.RecapitiTelefonici.Telefono',
+    'Telefono',
+    add,
+  );
+  const mobile = checkPhone(
+    w.mobile,
+    'Lavoratore.DomicilioLavoratore.RecapitiTelefonici.Cellulare',
+    'Cellulare',
+    add,
+  );
+  if (!phone && !mobile && blank(w.email) && blank(w.pec))
+    add(
+      'Lavoratore.Recapiti',
+      'Serve almeno un recapito del lavoratore: telefono, cellulare, email o PEC',
+    );
+
+  checkAddress(w.residence, 'Lavoratore.ResidenzaLavoratore', 'Residenza', true, add);
+  const abroad =
+    !!w.residence?.place?.nation?.trim() &&
+    w.residence.place.nation.trim().toUpperCase() !== INAIL_ITALY;
+  if (abroad) {
+    const domNation = w.domicile?.place?.nation?.trim().toUpperCase() ?? '';
+    if (domNation !== INAIL_ITALY)
+      add(
+        'Lavoratore.DomicilioLavoratore',
+        'Con la residenza all’estero serve il domicilio in Italia',
+      );
+  }
+  checkAddress(w.domicile, 'Lavoratore.DomicilioLavoratore', 'Domicilio', abroad, add);
+  checkAddress(
+    w.careDomicile,
+    'Lavoratore.DomicilioCureLavoratore',
+    'Domicilio per le cure',
+    false,
+    add,
+  );
+  checkText(
+    w.careDomicile?.careOf,
+    WORK_INJURY_LIMITS.careOf,
+    'Lavoratore.DomicilioCureLavoratore.Presso',
+    'Presso',
+    add,
+  );
+}
+
 /**
  * I controlli delle specifiche 2.1 ripetuti prima dell'invio, con le regole fra i campi (colonna
  * «Note/Controlli»). Restano dell'INAIL quelli che chiedono i suoi archivi: codici nelle sue
@@ -415,20 +534,7 @@ export function checkWorkInjury(c: WorkInjuryInput, ctx: { today: string }): Wor
   const issues: WorkInjuryIssue[] = [];
   const add = (field: string, message: string) => issues.push({ field, message });
 
-  // Medico certificatore.
-  if (!checkFiscalCode(c.doctor.fiscalCode ?? '').valid)
-    add('Medico.CodiceFiscale', 'Medico: codice fiscale non valido');
-  for (const [key, label] of [
-    ['lastName', 'cognome'],
-    ['firstName', 'nome'],
-  ] as const) {
-    const v = c.doctor[key]?.trim() ?? '';
-    const field = `Medico.${key === 'lastName' ? 'Cognome' : 'Nome'}`;
-    if (!v) add(field, `Medico: manca il ${label}`);
-    else if (v.length > WORK_INJURY_LIMITS.name)
-      add(field, `Medico: ${label} di al più ${WORK_INJURY_LIMITS.name} caratteri`);
-    checkChars(v, field, `Medico, ${label}`, add);
-  }
+  checkInailDoctor(c.doctor, add);
 
   // Dati del certificato.
   const id = c.identifier?.trim() ?? '';
@@ -636,93 +742,7 @@ export function checkWorkInjury(c: WorkInjuryInput, ctx: { today: string }): Wor
   if (!blank(c.employer.asl) && !WORK_INJURY_PATTERNS.asl.test(c.employer.asl!.trim()))
     add('DatoreLavoro.Domicilio.ASL', 'Datore di lavoro: l’ASL ha due lettere e tre cifre');
 
-  // Lavoratore.
-  const w = c.worker;
-  if (!checkFiscalCode(w.fiscalCode ?? '').valid)
-    add('Lavoratore.Anagrafica.CodiceFiscale', 'Lavoratore: codice fiscale non valido');
-  for (const [key, field, label] of [
-    ['lastName', 'Cognome', 'cognome'],
-    ['firstName', 'Nome', 'nome'],
-  ] as const) {
-    const v = w[key]?.trim() ?? '';
-    if (!v) add(`Lavoratore.Anagrafica.${field}`, `Lavoratore: manca il ${label}`);
-    else if (v.length > WORK_INJURY_LIMITS.name)
-      add(
-        `Lavoratore.Anagrafica.${field}`,
-        `Lavoratore: ${label} di al più ${WORK_INJURY_LIMITS.name} caratteri`,
-      );
-    checkChars(v, `Lavoratore.Anagrafica.${field}`, `Lavoratore, ${label}`, add);
-  }
-  if (w.sex !== 'M' && w.sex !== 'F')
-    add('Lavoratore.Anagrafica.Sesso', 'Lavoratore: manca il sesso');
-  checkDate(w.birthDate, 'Lavoratore.Anagrafica.DataNascita', 'Data di nascita', add);
-  if (blank(w.citizenship))
-    add('Lavoratore.Anagrafica.Cittadinanza', 'Lavoratore: manca la cittadinanza');
-  checkText(
-    w.citizenship,
-    WORK_INJURY_LIMITS.citizenship,
-    'Lavoratore.Anagrafica.Cittadinanza',
-    'Cittadinanza',
-    add,
-  );
-  checkPlace(w.birthPlace, 'Lavoratore.Anagrafica.DatiComunali', 'Luogo di nascita', add);
-  for (const [value, field, label] of [
-    [w.email, 'Email', 'Email'],
-    [w.pec, 'Pec', 'PEC'],
-  ] as const) {
-    if (blank(value)) continue;
-    if (
-      value!.trim().length > WORK_INJURY_LIMITS.email ||
-      !WORK_INJURY_PATTERNS.email.test(value!.trim())
-    )
-      add(`Lavoratore.Anagrafica.${field}`, `${label} del lavoratore non valida`);
-    checkChars(value, `Lavoratore.Anagrafica.${field}`, `${label} del lavoratore`, add);
-  }
-  const phone = checkPhone(
-    w.phone,
-    'Lavoratore.DomicilioLavoratore.RecapitiTelefonici.Telefono',
-    'Telefono',
-    add,
-  );
-  const mobile = checkPhone(
-    w.mobile,
-    'Lavoratore.DomicilioLavoratore.RecapitiTelefonici.Cellulare',
-    'Cellulare',
-    add,
-  );
-  if (!phone && !mobile && blank(w.email) && blank(w.pec))
-    add(
-      'Lavoratore.Recapiti',
-      'Serve almeno un recapito del lavoratore: telefono, cellulare, email o PEC',
-    );
-
-  checkAddress(w.residence, 'Lavoratore.ResidenzaLavoratore', 'Residenza', true, add);
-  const abroad =
-    !!w.residence?.place?.nation?.trim() &&
-    w.residence.place.nation.trim().toUpperCase() !== INAIL_ITALY;
-  if (abroad) {
-    const domNation = w.domicile?.place?.nation?.trim().toUpperCase() ?? '';
-    if (domNation !== INAIL_ITALY)
-      add(
-        'Lavoratore.DomicilioLavoratore',
-        'Con la residenza all’estero serve il domicilio in Italia',
-      );
-  }
-  checkAddress(w.domicile, 'Lavoratore.DomicilioLavoratore', 'Domicilio', abroad, add);
-  checkAddress(
-    w.careDomicile,
-    'Lavoratore.DomicilioCureLavoratore',
-    'Domicilio per le cure',
-    false,
-    add,
-  );
-  checkText(
-    w.careDomicile?.careOf,
-    WORK_INJURY_LIMITS.careOf,
-    'Lavoratore.DomicilioCureLavoratore.Presso',
-    'Presso',
-    add,
-  );
+  checkInailWorker(c.worker, add);
   return issues;
 }
 
@@ -767,52 +787,48 @@ const periodText = (r: InailMunicipality) =>
   `${r.name}, dal ${itDate(r.validFrom)}${r.validTo ? ` al ${itDate(r.validTo)}` : ''}`;
 const itDate = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
+const istatOk = (s: string | null | undefined): s is string =>
+  !!s && WORK_INJURY_PATTERNS.istat.test(s.trim());
+const nationOf = (p: WorkInjuryPlace | null | undefined) => p?.nation?.trim().toUpperCase() ?? '';
+
 /**
- * I controlli che chiedono le tabelle dell'INAIL, dalle specifiche 2.1 (colonne «Valori ammessi»
- * e «Note/Controlli») e dall'introduzione del file dei comuni: comune della visita fra quelli del
- * foglio ISTAT_ASL; comune di nascita valido alla data di nascita, con il suo codice Belfiore nel
- * codice fiscale (all'estero la nazione); comuni nel foglio COMUNI; ASL e CAP del comune scelto
- * (la coppia ISTAT–CAP è la chiave del foglio dei CAP); nazioni e cittadinanza nella tabella delle
- * nazioni. Solo i codici scritti bene: la forma la controlla `checkWorkInjury`.
+ * Un comune italiano o una nazione, nelle tabelle dell'INAIL. Restituisce le righe del comune
+ * (nessuna per una nazione estera o un codice scritto male: la forma la controlla checkPlace).
  */
-export function checkWorkInjuryTables(c: WorkInjuryInput, t: WorkInjuryTables): WorkInjuryIssue[] {
-  const issues: WorkInjuryIssue[] = [];
-  const add = (field: string, message: string) => issues.push({ field, message });
-  const istatOk = (s: string | null | undefined): s is string =>
-    !!s && WORK_INJURY_PATTERNS.istat.test(s.trim());
-  const nationOf = (p: WorkInjuryPlace | null | undefined) => p?.nation?.trim().toUpperCase() ?? '';
+export function inailPlaceRows(
+  p: WorkInjuryPlace | null | undefined,
+  field: string,
+  label: string,
+  t: WorkInjuryTables,
+  add: IssueSink,
+): readonly InailMunicipality[] {
+  const nation = nationOf(p);
+  if (!nation) return [];
+  if (nation === INAIL_ITALY) {
+    const istat = p?.istatCode;
+    if (!istatOk(istat)) return [];
+    const rows = t.municipalities(istat.trim());
+    if (!rows.length)
+      add(`${field}.CodiceISTAT`, `${label}: il codice ISTAT non è fra i comuni dell’INAIL`);
+    return rows;
+  }
+  if (!t.hasNation(nation))
+    add(`${field}.Nazione`, `${label}: il codice della nazione non è nella tabella dell’INAIL`);
+  return [];
+}
 
-  /** Un comune italiano o una nazione, nelle tabelle. Restituisce le righe del comune. */
-  const place = (
-    p: WorkInjuryPlace | null | undefined,
-    field: string,
-    label: string,
-  ): readonly InailMunicipality[] => {
-    const nation = nationOf(p);
-    if (!nation) return [];
-    if (nation === INAIL_ITALY) {
-      const istat = p?.istatCode;
-      if (!istatOk(istat)) return [];
-      const rows = t.municipalities(istat.trim());
-      if (!rows.length)
-        add(`${field}.CodiceISTAT`, `${label}: il codice ISTAT non è fra i comuni dell’INAIL`);
-      return rows;
-    }
-    if (!t.hasNation(nation))
-      add(`${field}.Nazione`, `${label}: il codice della nazione non è nella tabella dell’INAIL`);
-    return [];
-  };
-
-  if (istatOk(c.visitIstat) && !t.aslCodes(c.visitIstat.trim()).length)
-    add(
-      'CodiceISTAT',
-      'Comune della visita: il codice ISTAT non è fra i comuni dell’INAIL (foglio ISTAT_ASL)',
-    );
-
-  // Luogo di nascita, valido alla data di nascita, e codice fiscale.
-  const w = c.worker;
+/**
+ * Il lavoratore nelle tabelle dell'INAIL: luogo di nascita valido alla data di nascita e uguale a
+ * quello del codice fiscale, cittadinanza, ASL e CAP dei comuni di residenza, domicilio e
+ * domicilio per le cure. Vale anche per la malattia professionale (D320).
+ */
+export function checkInailWorkerTables(
+  w: WorkInjuryInput['worker'],
+  t: WorkInjuryTables,
+  add: IssueSink,
+) {
   const birthField = 'Lavoratore.Anagrafica.DatiComunali';
-  const birthRows = place(w.birthPlace, birthField, 'Luogo di nascita');
+  const birthRows = inailPlaceRows(w.birthPlace, birthField, 'Luogo di nascita', t, add);
   const facts = fiscalCodeFacts(w.fiscalCode ?? '');
   const birthNation = nationOf(w.birthPlace);
   if (birthRows.length && isoDate.test(w.birthDate ?? '')) {
@@ -843,7 +859,7 @@ export function checkWorkInjuryTables(c: WorkInjuryInput, t: WorkInjuryTables): 
   // Residenza, domicilio e domicilio per le cure: ASL e CAP del comune scelto.
   const address = (a: WorkInjuryAddress | null | undefined, field: string, label: string) => {
     if (!a) return;
-    const rows = place(a.place, `${field}.DatiComunali`, label);
+    const rows = inailPlaceRows(a.place, `${field}.DatiComunali`, label, t, add);
     if (!rows.length) return;
     const istat = rows[0]!.istatCode;
     const asl = a.asl?.trim().toUpperCase() ?? '';
@@ -872,31 +888,59 @@ export function checkWorkInjuryTables(c: WorkInjuryInput, t: WorkInjuryTables): 
   address(w.residence, 'Lavoratore.ResidenzaLavoratore', 'Residenza');
   address(w.domicile, 'Lavoratore.DomicilioLavoratore', 'Domicilio');
   address(w.careDomicile, 'Lavoratore.DomicilioCureLavoratore', 'Domicilio per le cure');
+}
 
-  place(c.event.location, 'Evento.DatiComunali', 'Comune dell’evento');
-
-  // Datore di lavoro: comune del foglio ISTAT_ASL, ASL e CAP del comune.
-  const e = c.employer;
-  if (istatOk(e.istatCode)) {
-    const istat = e.istatCode.trim();
-    const codes = t.aslCodes(istat);
-    if (!codes.length)
-      add(
-        'DatoreLavoro.Domicilio.CodiceISTAT',
-        'Datore di lavoro: il codice ISTAT non è fra i comuni dell’INAIL (foglio ISTAT_ASL)',
-      );
-    else {
-      const asl = e.asl?.trim().toUpperCase() ?? '';
-      if (WORK_INJURY_PATTERNS.asl.test(asl) && !codes.includes(asl))
-        add(
-          'DatoreLavoro.Domicilio.ASL',
-          `Datore di lavoro: l’ASL del comune è ${codes.join(' o ')}`,
-        );
-      const cap = e.postalCode?.trim() ?? '';
-      if (WORK_INJURY_PATTERNS.postalCode.test(cap) && !t.postalCodes(istat).includes(cap))
-        add('DatoreLavoro.Domicilio.Cap', `Datore di lavoro: il CAP ${cap} non è del comune`);
-    }
+/**
+ * Un comune italiano con ASL e CAP, come quello del datore di lavoro: il comune nel foglio
+ * ISTAT_ASL, l'ASL e il CAP del comune. Vale anche per la malattia professionale (D320).
+ */
+export function checkInailEmployerPlace(
+  e: { istatCode?: string | null; asl?: string | null; postalCode?: string | null },
+  field: string,
+  label: string,
+  t: WorkInjuryTables,
+  add: IssueSink,
+) {
+  if (!istatOk(e.istatCode)) return;
+  const istat = e.istatCode.trim();
+  const codes = t.aslCodes(istat);
+  if (!codes.length) {
+    add(
+      `${field}.CodiceISTAT`,
+      `${label}: il codice ISTAT non è fra i comuni dell’INAIL (foglio ISTAT_ASL)`,
+    );
+    return;
   }
+  const asl = e.asl?.trim().toUpperCase() ?? '';
+  if (WORK_INJURY_PATTERNS.asl.test(asl) && !codes.includes(asl))
+    add(`${field}.ASL`, `${label}: l’ASL del comune è ${codes.join(' o ')}`);
+  const cap = e.postalCode?.trim() ?? '';
+  if (WORK_INJURY_PATTERNS.postalCode.test(cap) && !t.postalCodes(istat).includes(cap))
+    add(`${field}.Cap`, `${label}: il CAP ${cap} non è del comune`);
+}
+
+/**
+ * I controlli che chiedono le tabelle dell'INAIL, dalle specifiche 2.1 (colonne «Valori ammessi»
+ * e «Note/Controlli») e dall'introduzione del file dei comuni: comune della visita fra quelli del
+ * foglio ISTAT_ASL; comune di nascita valido alla data di nascita, con il suo codice Belfiore nel
+ * codice fiscale (all'estero la nazione); comuni nel foglio COMUNI; ASL e CAP del comune scelto
+ * (la coppia ISTAT–CAP è la chiave del foglio dei CAP); nazioni e cittadinanza nella tabella delle
+ * nazioni. Solo i codici scritti bene: la forma la controlla `checkWorkInjury`.
+ */
+export function checkWorkInjuryTables(c: WorkInjuryInput, t: WorkInjuryTables): WorkInjuryIssue[] {
+  const issues: WorkInjuryIssue[] = [];
+  const add = (field: string, message: string) => issues.push({ field, message });
+
+  if (istatOk(c.visitIstat) && !t.aslCodes(c.visitIstat.trim()).length)
+    add(
+      'CodiceISTAT',
+      'Comune della visita: il codice ISTAT non è fra i comuni dell’INAIL (foglio ISTAT_ASL)',
+    );
+
+  checkInailWorkerTables(c.worker, t, add);
+  inailPlaceRows(c.event.location, 'Evento.DatiComunali', 'Comune dell’evento', t, add);
+  // Datore di lavoro: comune del foglio ISTAT_ASL, ASL e CAP del comune.
+  checkInailEmployerPlace(c.employer, 'DatoreLavoro.Domicilio', 'Datore di lavoro', t, add);
   return issues;
 }
 
