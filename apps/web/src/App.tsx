@@ -36,6 +36,8 @@ import { SiapContactsPage } from './pages/SiapContactsPage';
 import { HealthProfilePage } from './pages/HealthProfilePage';
 import { FseAccessPage } from './pages/FseAccessPage';
 import { TemplateCertificatesPage } from './pages/TemplateCertificatesPage';
+import { WorkInjuryFilesPage } from './pages/WorkInjuryFilesPage';
+import { WorkInjuryPage } from './pages/WorkInjuryPage';
 import { TherapyForm } from './pages/TherapyForm';
 import { TodayPage } from './pages/TodayPage';
 import { NewPatientPage } from './pages/NewPatientPage';
@@ -79,6 +81,7 @@ function Screens() {
             <Route path="fascicolo-regionale" element={<FseAccessPage />} />
             <Route path="registro" element={<AccessLogPage />} />
             <Route path="certificati-modelli" element={<TemplateCertificatesPage />} />
+            <Route path="infortuni" element={<WorkInjuryPage />} />
             <Route path="terapie/nuova" element={<TherapyForm />} />
             <Route path="terapie/:therapyId" element={<TherapyPage />} />
             <Route path="terapie/:therapyId/modifica" element={<TherapyForm />} />
@@ -94,6 +97,7 @@ function Screens() {
           <Route path="/archivio/riepiloghi" element={<ReportsPage />} />
           <Route path="/archivio/prestazioni-aggiuntive" element={<PpipReportPage />} />
           <Route path="/archivio/contatti-siap" element={<SiapContactsPage />} />
+          <Route path="/archivio/infortuni" element={<WorkInjuryFilesPage />} />
           <Route path="/profilo/credenziali" element={<ServiceCredentialsPage />} />
           <Route path="/profilo/recapiti" element={<DoctorContactsPage />} />
           <Route path="/profilo/password" element={<PasswordPage />} />

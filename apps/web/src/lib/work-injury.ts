@@ -1,0 +1,333 @@
+import {
+  INAIL_ITALY,
+  type InailMunicipality,
+  type WorkInjuryAddress,
+  type WorkInjuryInput,
+  type WorkInjuryPhone,
+  type WorkInjuryPlace,
+  type WorkInjuryStatus,
+  type WorkInjuryType,
+} from '@mmg/domain';
+
+/**
+ * Certificato di infortunio all'INAIL (D318): i tipi della risposta del servizio e le funzioni
+ * che preparano il modulo. Il contenuto ha la forma del dominio (`WorkInjuryInput`) senza il medico,
+ * che il servizio prende dal profilo.
+ */
+
+/** Il certificato come lo scrive la pagina: il dominio senza identificativo, tipo, visita e medico. */
+export type WorkInjuryContent = Omit<
+  WorkInjuryInput,
+  'identifier' | 'type' | 'visitDate' | 'doctor'
+>;
+
+export interface WorkInjury {
+  id: string;
+  pazienteId: string;
+  medicoId: string;
+  stato: WorkInjuryStatus;
+  etichettaStato: string;
+  identificativo: string;
+  tipo: WorkInjuryType;
+  etichettaTipo: string;
+  dataVisita: string;
+  termine: { il: string; stato: 'in_time' | 'last_day' | 'late' | null };
+  giorniPrognosi: number | null;
+  certificato: WorkInjuryContent;
+  medico: WorkInjuryInput['doctor'];
+  primoId: string | null;
+  fileId: string | null;
+  protocollo: string | null;
+  inviatoIl: string | null;
+  scarto: { il: string; motivo: string | null } | null;
+  modificabile: boolean;
+  riapribile: boolean;
+  scartabile: boolean;
+  protocolloDaSegnare: boolean;
+  continuabile: boolean;
+}
+
+export interface WorkInjuryIssue {
+  field: string;
+  message: string;
+}
+
+/** Il termine in parole: le 24 del giorno dopo la visita (art. 53 del DPR 1124/1965). */
+export const DEADLINE_LABELS = {
+  in_time: 'In tempo',
+  last_day: 'Ultimo giorno',
+  late: 'Termine passato',
+} as const;
+
+/** Un comune delle tabelle dell'INAIL, come lo restituisce il servizio. */
+export type InailTown = InailMunicipality;
+
+export interface InailNation {
+  code: string;
+  nation: string;
+  citizenship: string | null;
+}
+
+/** I dati di un comune: i suoi nomi nei periodi, le ASL e i CAP con la sede dell'INAIL. */
+export interface InailTownCodes {
+  periodi: InailTown[];
+  asl: { code: string; name: string | null }[];
+  cap: { postalCode: string; branchCode: string | null; branchName: string | null }[];
+  disponibile: boolean;
+}
+
+/** Il nome di un comune con la provincia, come lo scrivono le tabelle dell'INAIL. */
+export const townLabel = (m: Pick<InailTown, 'name' | 'provinceAbbr'>) =>
+  `${m.name}${m.provinceAbbr ? ` (${m.provinceAbbr})` : ''}`;
+
+const s = (v: string | null | undefined) => v ?? '';
+
+function place(p: WorkInjuryPlace | null | undefined): WorkInjuryPlace {
+  return {
+    nation: s(p?.nation),
+    istatCode: s(p?.istatCode),
+    foreignTown: s(p?.foreignTown),
+  };
+}
+
+function address(a: WorkInjuryAddress | null | undefined): WorkInjuryAddress {
+  return {
+    street: s(a?.street),
+    number: s(a?.number),
+    postalCode: s(a?.postalCode),
+    place: place(a?.place ?? { nation: INAIL_ITALY }),
+    asl: s(a?.asl),
+  };
+}
+
+const phone = (p: WorkInjuryPhone | null | undefined): WorkInjuryPhone => ({
+  prefix: s(p?.prefix) || '39',
+  number: s(p?.number),
+});
+
+/** Il modulo: ogni testo è una stringa, ogni parte facoltativa c'è, così i campi sono controllati. */
+export interface WorkInjuryForm {
+  tipo: WorkInjuryType;
+  dataVisita: string;
+  c: WorkInjuryContent & {
+    worker: WorkInjuryContent['worker'] & {
+      phone: WorkInjuryPhone;
+      mobile: WorkInjuryPhone;
+      residence: WorkInjuryAddress;
+      domicile: WorkInjuryAddress;
+      careDomicile: WorkInjuryAddress & { careOf: string };
+    };
+  };
+  /** Domicilio diverso dalla residenza, domicilio per le cure: si mandano solo se scelti. */
+  conDomicilio: boolean;
+  conDomicilioCure: boolean;
+}
+
+/**
+ * Le parti del certificato come possono arrivare: complete dal servizio, ma una registrazione
+ * incompleta (dati importati, una bozza vuota) non deve fermare la pagina.
+ */
+type Loose = Partial<Omit<WorkInjuryContent, 'event' | 'worker' | 'employer'>> & {
+  event?: Partial<WorkInjuryContent['event']>;
+  worker?: Partial<WorkInjuryContent['worker']>;
+  employer?: Partial<WorkInjuryContent['employer']>;
+};
+
+export function formOf(w: WorkInjury): WorkInjuryForm {
+  const loose = w.certificato as Loose;
+  const c = {
+    ...loose,
+    infectiousDisease: loose.infectiousDisease ?? false,
+    event: { ...loose.event },
+    employer: { ...loose.employer },
+    worker: {
+      fiscalCode: '',
+      lastName: '',
+      firstName: '',
+      sex: 'M' as const,
+      birthDate: '',
+      ...loose.worker,
+    },
+  };
+  const prognosis = c.prognosis ?? { kind: 'none' };
+  return {
+    tipo: w.tipo,
+    dataVisita: w.dataVisita,
+    conDomicilio: !!c.worker.domicile,
+    conDomicilioCure: !!c.worker.careDomicile,
+    c: {
+      ...c,
+      visitIstat: s(c.visitIstat),
+      deathDate: s(c.deathDate),
+      priorInjuriesNotes: s(c.priorInjuriesNotes),
+      objectiveExam: s(c.objectiveExam),
+      diagnosis: s(c.diagnosis),
+      prognosis:
+        prognosis.kind === 'normal'
+          ? { kind: 'normal', start: s(prognosis.start), end: s(prognosis.end) }
+          : prognosis.kind === 'reserved'
+            ? { kind: 'reserved', start: s(prognosis.start) }
+            : prognosis,
+      prescriptions: s(c.prescriptions),
+      doctorNotes: s(c.doctorNotes),
+      recognizedDisabilitiesNotes: s(c.recognizedDisabilitiesNotes),
+      hospital: s(c.hospital),
+      event: {
+        date: s(c.event.date),
+        time: s(c.event.time),
+        place: s(c.event.place),
+        location: place(c.event.location ?? { nation: INAIL_ITALY }),
+        street: s(c.event.street),
+        number: s(c.event.number),
+        leftWorkDate: s(c.event.leftWorkDate),
+        leftWorkTime: s(c.event.leftWorkTime),
+        causes: s(c.event.causes),
+        examsDone: s(c.event.examsDone),
+      },
+      employer: {
+        name: s(c.employer.name),
+        street: s(c.employer.street),
+        number: s(c.employer.number),
+        postalCode: s(c.employer.postalCode),
+        istatCode: s(c.employer.istatCode),
+        asl: s(c.employer.asl),
+        task: s(c.employer.task),
+      },
+      worker: {
+        ...c.worker,
+        sex: c.worker.sex === 'F' ? 'F' : 'M',
+        citizenship: s(c.worker.citizenship),
+        birthPlace: place(c.worker.birthPlace),
+        email: s(c.worker.email),
+        pec: s(c.worker.pec),
+        phone: phone(c.worker.phone),
+        mobile: phone(c.worker.mobile),
+        residence: address(c.worker.residence),
+        domicile: address(c.worker.domicile),
+        careDomicile: {
+          ...address(c.worker.careDomicile),
+          careOf: s(c.worker.careDomicile?.careOf),
+        },
+      },
+    },
+  };
+}
+
+const orNull = (v: string | null | undefined) => (v?.trim() ? v.trim() : null);
+
+function placeBody(p: WorkInjuryPlace): WorkInjuryPlace {
+  const italy = p.nation.trim().toUpperCase() === INAIL_ITALY;
+  return {
+    nation: p.nation.trim().toUpperCase(),
+    istatCode: italy ? orNull(p.istatCode) : null,
+    foreignTown: italy ? null : orNull(p.foreignTown),
+  };
+}
+
+function addressBody(a: WorkInjuryAddress): WorkInjuryAddress {
+  const italy = (a.place?.nation ?? '').trim().toUpperCase() === INAIL_ITALY;
+  return {
+    street: orNull(a.street),
+    number: orNull(a.number),
+    postalCode: italy ? orNull(a.postalCode) : null,
+    place: a.place ? placeBody(a.place) : null,
+    asl: italy ? orNull(a.asl) : null,
+  };
+}
+
+const phoneBody = (p: WorkInjuryPhone) =>
+  p.number.trim() ? { prefix: p.prefix.trim(), number: p.number.replace(/\s/g, '') } : null;
+
+/** Il corpo per il servizio: i testi vuoti diventano null, le parti non scelte non si mandano. */
+export function bodyOf(f: WorkInjuryForm) {
+  const c = f.c;
+  const w = c.worker;
+  return {
+    tipo: f.tipo,
+    dataVisita: f.dataVisita,
+    certificato: {
+      visitIstat: c.visitIstat.trim(),
+      infectiousDisease: c.infectiousDisease,
+      deathDate: orNull(c.deathDate),
+      judicialAutopsy: orNull(c.deathDate) ? (c.judicialAutopsy ?? null) : null,
+      diagnosticFinding: orNull(c.deathDate) ? (c.diagnosticFinding ?? null) : null,
+      priorInjuries: c.priorInjuries ?? null,
+      priorInjuriesNotes: c.priorInjuries ? orNull(c.priorInjuriesNotes) : null,
+      objectiveExam: orNull(c.objectiveExam),
+      diagnosis: c.diagnosis.trim(),
+      prognosis:
+        c.prognosis.kind === 'normal'
+          ? { kind: 'normal', start: orNull(c.prognosis.start), end: orNull(c.prognosis.end) }
+          : c.prognosis.kind === 'reserved'
+            ? { kind: 'reserved', start: orNull(c.prognosis.start) }
+            : { kind: c.prognosis.kind },
+      prescriptions: orNull(c.prescriptions),
+      doctorNotes: orNull(c.doctorNotes),
+      recognizedDisabilities: c.recognizedDisabilities ?? null,
+      recognizedDisabilitiesNotes: c.recognizedDisabilities
+        ? orNull(c.recognizedDisabilitiesNotes)
+        : null,
+      hospitalized: c.hospitalized ?? null,
+      hospital: c.hospitalized ? orNull(c.hospital) : null,
+      event: {
+        date: c.event.date.trim(),
+        time: orNull(c.event.time),
+        place: c.event.place.trim(),
+        location: placeBody(c.event.location),
+        street: orNull(c.event.street),
+        number: orNull(c.event.number),
+        leftWorkDate: orNull(c.event.leftWorkDate),
+        leftWorkTime: orNull(c.event.leftWorkTime),
+        causes: c.event.causes.trim(),
+        examsDone: orNull(c.event.examsDone),
+      },
+      employer: {
+        name: orNull(c.employer.name),
+        street: orNull(c.employer.street),
+        number: orNull(c.employer.number),
+        postalCode: orNull(c.employer.postalCode),
+        istatCode: orNull(c.employer.istatCode),
+        asl: orNull(c.employer.asl),
+        task: orNull(c.employer.task),
+      },
+      worker: {
+        fiscalCode: w.fiscalCode.trim().toUpperCase(),
+        lastName: w.lastName.trim(),
+        firstName: w.firstName.trim(),
+        sex: w.sex,
+        birthDate: w.birthDate,
+        citizenship: w.citizenship.trim().toUpperCase(),
+        birthPlace: placeBody(w.birthPlace),
+        email: orNull(w.email),
+        pec: orNull(w.pec),
+        phone: phoneBody(w.phone),
+        mobile: phoneBody(w.mobile),
+        residence: addressBody(w.residence),
+        domicile: f.conDomicilio ? addressBody(w.domicile) : null,
+        careDomicile: f.conDomicilioCure
+          ? { ...addressBody(w.careDomicile), careOf: orNull(w.careDomicile.careOf) }
+          : null,
+      },
+    },
+  };
+}
+
+/**
+ * La sezione del modulo di un problema dei controlli, dal nome del campo dello schema dell'INAIL:
+ * i problemi si mostrano anche accanto alla loro sezione.
+ */
+export function sectionOf(
+  field: string,
+): 'certificato' | 'evento' | 'sanitari' | 'lavoratore' | 'datore' | 'medico' {
+  if (field.startsWith('Evento')) return 'evento';
+  if (field.startsWith('Lavoratore')) return 'lavoratore';
+  if (field.startsWith('DatoreLavoro')) return 'datore';
+  if (field.startsWith('Medico')) return 'medico';
+  if (
+    ['IdentificativoCertificatoUtente', 'TipoCertificato', 'CodiceISTAT', 'DataVisita'].includes(
+      field,
+    )
+  )
+    return 'certificato';
+  return 'sanitari';
+}

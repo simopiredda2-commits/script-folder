@@ -4109,4 +4109,158 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await registered.getByText(/^Inviata all’ASL \(SIM-PPIP-\d{4}-\d{2}-0001\)$/).waitFor();
     expect(await registered.getByRole('button', { name: /^Annulla/ }).count()).toBe(0);
   });
+  it('certificato di infortunio (D318): modulo con le tabelle dell’INAIL, file per l’invio, protocollo, copie e Oggi', async () => {
+    const today = studioDate(s.clock.now());
+    const day = today.split('-').reverse().join('/');
+    const plus = (n: number) =>
+      new Date(Date.parse(`${today}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+    // Il paziente nato a Torino e residente a Roma: comuni delle tabelle d'esempio dell'INAIL, con
+    // il codice fiscale che dice Torino.
+    const [rich] = await t.db.select().from(patient).where(eq(patient.id, s.richPatient));
+    await t.db
+      .update(patient)
+      .set({
+        fiscalCode: buildFiscalCode({
+          surname: rich!.lastName,
+          name: rich!.firstName,
+          birthDate: rich!.birthDate,
+          sex: rich!.sex === 'F' ? 'F' : 'M',
+          placeCode: 'L219',
+        }),
+        birthPlaceCode: 'L219',
+        birthPlaceName: 'Torino',
+        residenceStreet: 'Via di Prova',
+        residenceNumber: '1',
+        residencePostalCode: '00120',
+        residenceTown: 'Roma',
+        residenceProvince: 'RM',
+      })
+      .where(eq(patient.id, s.richPatient));
+
+    await gotoNewPage(page, `${base}/pazienti/${s.richPatient}`);
+    await page
+      .getByRole('navigation', { name: 'Sezioni della cartella' })
+      .getByRole('link', { name: 'Infortunio sul lavoro' })
+      .click();
+    await page
+      .getByRole('heading', { level: 1, name: 'Certificati di infortunio sul lavoro' })
+      .waitFor();
+    await page.getByRole('button', { name: 'Nuovo certificato di infortunio' }).click();
+    const form = page.getByRole('form', { name: /^Certificato \d+ · primo$/ });
+    await form.waitFor();
+    const identifier = /^Certificato (\d+)/.exec(
+      (await form.getByRole('heading', { level: 2 }).innerText()).trim(),
+    )![1]!;
+
+    // Il comune della visita: lo studio di prova non ne ha uno, si cerca nelle tabelle dell'INAIL.
+    await form.getByLabel('Comune della visita: nome del comune').fill('torin');
+    await form.getByRole('button', { name: 'Usa TORINO' }).click();
+    await form.getByText('TORINO (TO)').first().waitFor();
+
+    const event = form.getByRole('group', { name: 'Evento, come dichiarato dal lavoratore' });
+    await event.getByLabel('Data dell’evento').fill(today);
+    await event.getByLabel('Ora dell’evento').fill('10:30');
+    await event.getByLabel('Luogo dell’evento', { exact: true }).fill('Magazzino');
+    await event.getByLabel('Comune dell’evento: nome del comune').fill('roma');
+    await event.getByRole('button', { name: 'Usa ROMA' }).click();
+    await event
+      .getByLabel('Cause e circostanze')
+      .fill('Caduta da una scala durante lo scarico della merce');
+
+    const health = form.getByRole('group', { name: 'Dati sanitari' });
+    await health.getByLabel('Esame obiettivo').fill('Tumefazione e dolore alla mobilizzazione');
+    await health.getByLabel('Diagnosi').fill('Distorsione della caviglia destra');
+    await health.getByLabel('Periodo').check();
+    await health.getByLabel('Fine della prognosi').fill(plus(4));
+    await health.getByText('5 giorni di prognosi').waitFor();
+
+    // Il lavoratore dalla cartella: nato a Torino, residente a Roma con il CAP dell'anagrafica.
+    const worker = form.getByRole('group', { name: 'Lavoratore', exact: true });
+    await worker.getByText('TORINO (TO)').waitFor();
+    await worker.getByLabel('Cittadinanza: nome o codice').fill('ital');
+    await worker.getByRole('button', { name: 'Usa ITALIANA' }).click();
+    const residence = worker.getByRole('group', { name: 'Residenza', exact: true });
+    await residence.getByText('ROMA (RM)').waitFor();
+    expect(await residence.getByLabel('CAP').inputValue()).toBe('00120');
+    // Roma ha tre ASL: la sceglie il medico, fra quelle della tabella.
+    await residence.getByLabel('ASL').selectOption('RM202');
+    await check(page, 'certificato di infortunio, modulo', true);
+
+    await form.getByRole('button', { name: 'Salva e controlla' }).click();
+    await form
+      .getByText('Salvato. Nessun problema nei controlli: si può mettere nel file per l’INAIL.')
+      .waitFor();
+    await form.getByRole('button', { name: 'Salva e chiudi' }).click();
+    await form.waitFor({ state: 'detached' });
+
+    const card = page.getByRole('listitem').filter({
+      has: page.getByRole('heading', { name: new RegExp(`identificativo ${identifier}$`) }),
+    });
+    await card.getByText('Bozza', { exact: true }).waitFor();
+    await card
+      .getByText(`In tempo: entro le 24 del ${plus(1).split('-').reverse().join('/')}`)
+      .waitFor();
+    await card.getByText('5 giorni di prognosi', { exact: false }).waitFor();
+    await check(page, 'certificati di infortunio in cartella', true);
+
+    // Il file per l'«Invio tramite file» sul sito dell'INAIL.
+    await card.getByRole('button', { name: 'Prepara il file per l’INAIL' }).click();
+    const download = card.getByRole('link', {
+      name: `scarica certificati-infortunio-${today}-1.xml`,
+    });
+    await download.waitFor();
+    const xml = await page.request.get(`${base}${await download.getAttribute('href')}`);
+    expect(xml.status()).toBe(200);
+    expect(await xml.text()).toContain(
+      `<IdentificativoCertificatoUtente>${identifier}</IdentificativoCertificatoUtente>`,
+    );
+    await card.getByText('Nel file per l’INAIL', { exact: true }).waitFor();
+
+    // In Oggi, finché il protocollo non c'è.
+    await gotoNewPage(page, base);
+    await page
+      .getByRole('link', { name: /^Certificati di infortunio da inviare all’INAIL \d+$/ })
+      .waitFor();
+    await page
+      .getByRole('listitem')
+      .filter({ hasText: `certificato ${identifier}, stato «Nel file per l’INAIL».` })
+      .getByRole('link', { name: `${firstName} ${lastName}` })
+      .waitFor();
+
+    // La pagina dei file: il certificato nel file, il file fatto, il numero dei certificati.
+    await gotoNewPage(page, `${base}/archivio/infortuni`);
+    await page
+      .getByRole('heading', { level: 1, name: 'Certificati di infortunio da inviare' })
+      .waitFor();
+    await page
+      .getByRole('table', { name: 'Certificati di infortunio non ancora arrivati all’INAIL' })
+      .getByRole('row')
+      .filter({ hasText: `certificato ${identifier}` })
+      .getByText('Nel file per l’INAIL')
+      .waitFor();
+    await page.getByRole('link', { name: `certificati-infortunio-${today}-1.xml` }).waitFor();
+    await page.getByText(/^Il prossimo certificato avrà il numero \d+\.$/).waitFor();
+    await check(page, 'certificati di infortunio da inviare', true);
+
+    // Il protocollo che il sito dell'INAIL ha dato: il certificato è inviato.
+    await gotoNewPage(page, `${base}/pazienti/${s.richPatient}/infortuni`);
+    await card.getByLabel('Protocollo', { exact: true }).fill(`E.INAIL.24400.${day}.0000001`);
+    await card.getByLabel('Inviato il').fill(today);
+    await card.getByRole('button', { name: 'Segna il protocollo' }).click();
+    await card.getByText('Protocollo registrato: il certificato è inviato.').waitFor();
+    await card.getByText('Inviato', { exact: true }).waitFor();
+    await card
+      .getByText(`Protocollo dell’INAIL E.INAIL.24400.${day}.0000001 · inviato il ${day}`)
+      .waitFor();
+    // La copia per il lavoratore e il foglio per il datore di lavoro, in PDF.
+    for (const name of ['Copia per il lavoratore (PDF)', 'Dati per il datore di lavoro (PDF)']) {
+      const href = await card.getByRole('link', { name }).getAttribute('href');
+      const pdf = await page.request.get(`${base}${href}`);
+      expect(pdf.status(), name).toBe(200);
+      expect(pdf.headers()['content-type'], name).toBe('application/pdf');
+    }
+    // Inviato: il continuativo dello stesso infortunio.
+    await card.getByRole('button', { name: 'Continuativo' }).waitFor();
+    await check(page, 'certificato di infortunio inviato', true);
+  });
 });
