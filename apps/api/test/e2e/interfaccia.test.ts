@@ -2739,6 +2739,70 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     );
   });
 
+  it('Mod. 500 dell’INAIL: si stampa sul modulo, i «quali» compaiono con «SI», niente luogo (D321)', async () => {
+    await page.goto(`${base}/pazienti/${s.richPatient}/certificati-modelli`);
+    await page.getByRole('heading', { level: 1, name: 'Altri certificati' }).waitFor();
+    await page.getByLabel('Modello').selectOption('mod-500-medico');
+    await page.getByText(/^Si stampa sul modulo ufficiale dell’ente/).waitFor();
+    // Il modulo non stampa il luogo del rilascio: il campo non c'è.
+    await expect(page.getByLabel('Luogo del rilascio').count()).resolves.toBe(0);
+    await page
+      .getByRole('group', { name: /^Prestazione/ })
+      .getByLabel('Rendita diretta')
+      .check();
+    await page.getByLabel('Infortunio avvenuto il').fill('2026-06-03');
+    await page.getByLabel('Data della prima visita').fill('2026-06-03');
+    await page
+      .getByLabel('Struttura dove è stata effettuata la prima visita')
+      .fill('Pronto soccorso di prova');
+    await page.getByLabel('Data della guarigione clinica').fill('2026-09-30');
+    await page.getByLabel('Esame obiettivo e diagnosi').fill('Esame obiettivo di prova.');
+    await page
+      .getByLabel('Descrizione dei postumi invalidanti conseguenti all’evento')
+      .fill('Postumi di prova.');
+    await page.getByLabel('Valutazione medico legale dei postumi (%)').fill('18 per cento');
+    // «Quali» si vede solo con «SI»; tornando a «NO» sparisce e non si manda.
+    const esiti = page.getByRole('group', {
+      name: /^Sono presenti esiti di altre lesioni o patologie pregresse/,
+    });
+    const quali = page.getByLabel('Quali esiti di altre lesioni o patologie pregresse');
+    await esiti.getByLabel('NO', { exact: true }).check();
+    await expect(quali.count()).resolves.toBe(0);
+    await esiti.getByLabel('SI', { exact: true }).check();
+    await quali.fill('Esiti di prova');
+    // Scritto un «quali» e poi tornati a «NO», il testo scritto non si manda: il rilascio riesce.
+    const invalid = page.getByRole('group', { name: /^Invalidità riconosciute/ });
+    await invalid.getByLabel('SI', { exact: true }).check();
+    await page.getByLabel('Quali invalidità riconosciute').fill('Invalidità civile di prova');
+    await invalid.getByLabel('NO', { exact: true }).check();
+    await expect(page.getByLabel('Quali invalidità riconosciute').count()).resolves.toBe(0);
+    // Le menomazioni sono frasi: in colonna, con «Nessuna scelta» perché la scelta è facoltativa.
+    const meno = page.getByRole('group', { name: /^Menomazione per l’assegno/ });
+    expect(await meno.evaluate((e) => e.classList.contains('scelta-in-riga'))).toBe(false);
+    expect(await meno.getByLabel('Nessuna scelta').isChecked()).toBe(true);
+    await check(page, 'altri certificati, Mod. 500', true);
+    // Senza il CAP nella cartella il programma lo dice prima del rilascio.
+    await page.getByRole('button', { name: 'Rilascia il certificato' }).click();
+    await page.getByText('Paziente: manca cap di residenza').waitFor();
+    await withActor(t.db, s.users.titolare.id, (tx) =>
+      tx.update(patient).set({ residencePostalCode: '10100' }).where(eq(patient.id, s.richPatient)),
+    );
+    await page.getByRole('button', { name: 'Rilascia il certificato' }).click();
+    await page
+      .getByText('Certificato rilasciato: è nella cartella, da stampare e firmare.')
+      .waitFor();
+    const item = page.locator('.voce').filter({ hasText: 'Mod. 500' }).first();
+    await item.getByText('Modello ufficiale, sul modulo dell’ente').waitFor();
+    await item
+      .getByText(/Quali esiti di altre lesioni o patologie pregresse: Esiti di prova/)
+      .waitFor();
+    await expect(item.getByText(/Quali invalidità riconosciute/).count()).resolves.toBe(0);
+    const href = await item.getByRole('link', { name: /PDF/ }).getAttribute('href');
+    expect((await page.request.get(`${base}${href}`)).headers()['content-type']).toBe(
+      'application/pdf',
+    );
+  });
+
   it('AFT: il titolare crea l’AFT e condivide, il collega accetta l’invito e consulta la scheda (tappa 12, D187)', async () => {
     await page.goto(`${base}/strumenti?sezione=aft`);
     await page

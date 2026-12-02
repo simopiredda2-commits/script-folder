@@ -702,7 +702,7 @@ export function buildApp({
     }),
   );
   // Modelli dei certificati (tappa 13): modelli ufficiali dagli atti, modelli dello studio.
-  registerTemplateRoutes(app, createTemplateService({ db, now }));
+  registerTemplateRoutes(app, createTemplateService({ db, now, reference }));
   registerCertificateRoutes(
     app,
     createCertificateService({

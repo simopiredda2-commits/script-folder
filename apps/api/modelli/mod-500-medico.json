@@ -1,0 +1,536 @@
+{
+  "key": "mod-500-medico",
+  "title": "Mod. 500 – Medico (assicurazione infortuni in ambito domestico)",
+  "version": "2021-02-11",
+  "official": true,
+  "source": {
+    "act": "INAIL, Mod. 500 – Medico, «Da compilarsi a cura del medico e da allegare alla domanda dell’assicurato», modulo aggiornato all’11/02/2021",
+    "publication": "allegato 4 della circolare INAIL n. 6 dell’11/02/2021",
+    "url": "https://www.inail.it/portale/it/atti-e-documenti/moduli-e-modelli/assicurazione/moduli-prestazioni/prestazioni-economiche/domanda-di-erogazione-della-rendita-per-infortuni-in-ambito-dome.html",
+    "checkedOn": "2026-12-02",
+    "note": "Si stampa sul PDF della pagina della modulistica dell’INAIL (apps/api/modelli/moduli/), compilato nei suoi campi: il testo del modulo non si trascrive. Le date nei campi sono scritte GG/MM/AA, come le formatta il modulo."
+  },
+  "validityMonths": null,
+  "forDoctor": [
+    "Sul modulo: «Da compilarsi a cura del medico e da allegare alla domanda dell’assicurato» (Mod. 500 – Medico).",
+    "Per la domanda va usata la modulistica della circolare, «compilata in ogni sua parte sia dall’assicurato che dal medico certificatore, ognuno per quanto di propria competenza» (circolare INAIL n. 6 dell’11/02/2021).",
+    "«La predetta domanda deve essere presentata entro il termine di 90 giorni dalla data di compilazione del certificato medico attestante la stabilizzazione dei postumi» (circolare n. 6/2021).",
+    "Prestazioni (circolare n. 6/2021): «prestazione una tantum per inabilità permanente compresa tra il 6 e il 15 per cento (a decorrere dal 1° gennaio 2019)»; «rendita diretta per inabilità permanente (non inferiore al 16 per cento a decorrere dal 1° gennaio 2019)»; per l’assegno per l’assistenza personale continuativa, «La prestazione è corrisposta quando il titolare di rendita per inabilità permanente assoluta al 100 per cento, che versi in una o più condizioni di menomazione elencate nella tabella allegato n. 3 del decreto del Presidente della Repubblica 30 giugno 1965, n. 1124, necessita di assistenza personale continuativa e non sia già titolare di altri assegni di accompagnamento corrisposti dallo Stato o da altri Enti». «Tutte le prestazioni sono subordinate all’accertamento da parte dei sanitari medico legali dell’Istituto».",
+    "«Il medico deve apporre il timbro o, in alternativa, indicare il codice identificativo della Asl di appartenenza o quello regionale» (nota 3 del modulo). «Email – Pec: Campi facoltativi» (nota 2)."
+  ],
+  "fields": [
+    {
+      "key": "sede_inail",
+      "label": "Alla sede INAIL di",
+      "type": "testo",
+      "required": false,
+      "max": 80,
+      "help": "La sede che tratta la domanda è «individuata in relazione al domicilio dell’infortunato» (circolare n. 6/2021)."
+    },
+    {
+      "key": "prestazione",
+      "label": "Prestazione",
+      "type": "scelta",
+      "required": true,
+      "boxes": true,
+      "options": [
+        "Prestazione una tantum",
+        "Rendita diretta",
+        "Assegno per l’assistenza personale continuativa (Apc)"
+      ]
+    },
+    {
+      "key": "data_infortunio",
+      "label": "Infortunio avvenuto il",
+      "type": "data",
+      "required": true,
+      "notAfterIssue": true
+    },
+    {
+      "key": "data_prima_visita",
+      "label": "Data della prima visita",
+      "type": "data",
+      "required": true,
+      "notBefore": "data_infortunio",
+      "notAfterIssue": true
+    },
+    {
+      "key": "struttura_prima_visita",
+      "label": "Struttura dove è stata effettuata la prima visita",
+      "type": "testo",
+      "required": true,
+      "max": 100
+    },
+    {
+      "key": "data_guarigione",
+      "label": "Data della guarigione clinica",
+      "type": "data",
+      "required": true,
+      "notBefore": "data_prima_visita",
+      "notAfterIssue": true
+    },
+    {
+      "key": "esame_diagnosi",
+      "label": "Esame obiettivo e diagnosi",
+      "type": "testo_lungo",
+      "required": true,
+      "max": 300,
+      "help": "Sul modulo ci sono tre righe: il testo va a capo da solo, e se non entra il programma lo dice prima del rilascio."
+    },
+    {
+      "key": "postumi",
+      "label": "Descrizione dei postumi invalidanti conseguenti all’evento",
+      "type": "testo_lungo",
+      "required": true,
+      "max": 250,
+      "help": "Sul modulo ci sono tre righe: il testo va a capo da solo, e se non entra il programma lo dice prima del rilascio."
+    },
+    {
+      "key": "valutazione_postumi",
+      "label": "Valutazione medico legale dei postumi (%)",
+      "type": "testo_lungo",
+      "required": true,
+      "max": 150,
+      "help": "Sul modulo ci sono tre righe: il testo va a capo da solo, e se non entra il programma lo dice prima del rilascio."
+    },
+    {
+      "key": "esiti_pregressi",
+      "label": "Sono presenti esiti di altre lesioni o patologie pregresse",
+      "type": "scelta",
+      "required": true,
+      "boxes": true,
+      "options": ["SI", "NO"]
+    },
+    {
+      "key": "esiti_pregressi_quali",
+      "label": "Quali esiti di altre lesioni o patologie pregresse",
+      "type": "testo",
+      "required": true,
+      "max": 100,
+      "onlyWhen": {
+        "field": "esiti_pregressi",
+        "value": "SI"
+      }
+    },
+    {
+      "key": "invalidita",
+      "label": "Invalidità riconosciute (invalidità civile, altre)",
+      "type": "scelta",
+      "required": true,
+      "boxes": true,
+      "options": ["SI", "NO"]
+    },
+    {
+      "key": "invalidita_quali",
+      "label": "Quali invalidità riconosciute",
+      "type": "testo_lungo",
+      "required": true,
+      "max": 300,
+      "onlyWhen": {
+        "field": "invalidita",
+        "value": "SI"
+      },
+      "help": "Sul modulo ci sono tre righe: il testo va a capo da solo, e se non entra il programma lo dice prima del rilascio."
+    },
+    {
+      "key": "menomazione_apc",
+      "label": "Menomazione per l’assegno per l’assistenza personale continuativa (allegato 3 al DPR 30 giugno 1965 n. 1124)",
+      "type": "scelta",
+      "required": false,
+      "boxes": true,
+      "requiredWhen": {
+        "field": "prestazione",
+        "value": "Assegno per l’assistenza personale continuativa (Apc)"
+      },
+      "options": [
+        "riduzione dell’acutezza visiva, tale da permettere soltanto il conteggio delle dita alla distanza della visione ordinaria da vicino (cm 30) o più grave",
+        "perdita di nove dita delle mani, compresi i due pollici",
+        "lesioni del sistema nervoso centrale che abbiano prodotto paralisi totale flaccida dei due arti inferiori",
+        "amputazione bilaterale degli arti inferiori: a) di cui uno sopra il terzo inferiore della coscia e l’altro all’altezza del collo del piede o al di sopra",
+        "amputazione bilaterale degli arti inferiori: b) all’altezza del collo del piede o al di sopra, quando sia impossibile l’applicazione di protesi",
+        "perdita di una mano e di ambedue i piedi, anche se sia possibile l’applicazione di protesi",
+        "perdita di un arto superiore e di un arto inferiore: a) sopra il terzo inferiore, rispettivamente, del braccio e della coscia",
+        "perdita di un arto superiore e di un arto inferiore: b) sopra il terzo inferiore, rispettivamente, dell’avambraccio e della coscia",
+        "alterazione delle facoltà mentali che apportino gravi e profondi perturbamenti alla vita organica e sociale",
+        "malattie o infermità che rendono necessaria la continua o quasi continua degenza a letto"
+      ],
+      "help": "Sul modulo: «Al fine della concessione dell’Assegno per l’assistenza personale continuativa (Apc) si certifica che l’assicurato è affetto da una delle seguenti menomazioni»."
+    }
+  ],
+  "body": [],
+  "signature": "Firma del medico",
+  "officialForm": {
+    "file": "moduli/Mod-500-Prest econ Medico.pdf",
+    "sha256": "0bf084fade44aa2c27030bc456cb2db51b8a48db144eb1d3a6e2b0873ee224ac",
+    "texts": [
+      {
+        "label": "Alla sede Inail di",
+        "fields": ["Alla sede Inail di"],
+        "value": "{{campo.sede_inail}}",
+        "optional": true
+      },
+      {
+        "label": "Cognome",
+        "fields": ["Cognome"],
+        "value": "{{paziente.cognome}}"
+      },
+      {
+        "label": "Nome",
+        "fields": ["Nome"],
+        "value": "{{paziente.nome}}"
+      },
+      {
+        "label": "Nato/a a",
+        "fields": ["Natoa a"],
+        "value": "{{paziente.nato_a}}"
+      },
+      {
+        "label": "Prov. di nascita",
+        "fields": ["Prov"],
+        "value": "{{paziente.provincia_nascita}}",
+        "optional": true
+      },
+      {
+        "label": "Nato/a il",
+        "fields": ["il GGMMAA"],
+        "value": "{{paziente.nato_il}}",
+        "dateFormat": "GG/MM/AA"
+      },
+      {
+        "label": "Residente in",
+        "fields": ["Residente in"],
+        "value": "{{paziente.comune_residenza}}"
+      },
+      {
+        "label": "Prov. di residenza",
+        "fields": ["Prov_2"],
+        "value": "{{paziente.provincia_residenza}}"
+      },
+      {
+        "label": "Via/P.zza",
+        "fields": ["ViaPzza"],
+        "value": "{{paziente.indirizzo}}"
+      },
+      {
+        "label": "N.",
+        "fields": ["N"],
+        "value": "{{paziente.numero_civico}}",
+        "optional": true
+      },
+      {
+        "label": "Cap",
+        "fields": ["Cap"],
+        "value": "{{paziente.cap}}"
+      },
+      {
+        "label": "Codice fiscale",
+        "fields": ["Codice fiscale"],
+        "value": "{{paziente.codice_fiscale}}"
+      },
+      {
+        "label": "Tel.",
+        "fields": ["Tel"],
+        "value": "{{paziente.telefono}}",
+        "optional": true
+      },
+      {
+        "label": "Email",
+        "fields": ["Email 2"],
+        "value": "{{paziente.email}}",
+        "optional": true
+      },
+      {
+        "label": "Infortunio avvenuto il",
+        "fields": ["Infortunio avvenuto il GGMMAA"],
+        "value": "{{campo.data_infortunio}}",
+        "dateFormat": "GG/MM/AA"
+      },
+      {
+        "label": "Data della prima visita",
+        "fields": ["In che data è stata effettuata la prima visita GGMMAA"],
+        "value": "{{campo.data_prima_visita}}",
+        "dateFormat": "GG/MM/AA"
+      },
+      {
+        "label": "Presso quale struttura è stata effettuata",
+        "fields": ["Presso quale struttura è stata effettuata"],
+        "value": "{{campo.struttura_prima_visita}}"
+      },
+      {
+        "label": "Data della guarigione clinica",
+        "fields": ["In che data è avvenuta la guarigione clinica GGMMAA"],
+        "value": "{{campo.data_guarigione}}",
+        "dateFormat": "GG/MM/AA"
+      },
+      {
+        "label": "Esame obiettivo e diagnosi",
+        "fields": ["Esame obiettivo", "Esame obiettivo2", "Esame obiettivo3"],
+        "value": "{{campo.esame_diagnosi}}"
+      },
+      {
+        "label": "Descrizione dei postumi invalidanti conseguenti all’evento",
+        "fields": [
+          "Descrizione dei postumi invalidanti conseguenti allevento",
+          "Descrizione dei postumi invalidanti conseguenti allevento2",
+          "Descrizione dei postumi invalidanti conseguenti allevento3"
+        ],
+        "value": "{{campo.postumi}}"
+      },
+      {
+        "label": "Valutazione medico legale dei postumi (%)",
+        "fields": [
+          "Valutazione medico legale dei postumi",
+          "Valutazione medico legale dei postumi2",
+          "Valutazione medico legale dei postumi3"
+        ],
+        "value": "{{campo.valutazione_postumi}}"
+      },
+      {
+        "label": "Esiti di altre lesioni o patologie pregresse, quali",
+        "fields": ["Se si quali"],
+        "value": "{{campo.esiti_pregressi_quali}}",
+        "optional": true
+      },
+      {
+        "label": "Invalidità riconosciute, quali",
+        "fields": ["Se si quali_2", "SI", "SI2"],
+        "value": "{{campo.invalidita_quali}}",
+        "optional": true
+      },
+      {
+        "label": "Data",
+        "fields": ["data3"],
+        "value": "{{rilascio.data}}",
+        "dateFormat": "GG/MM/AA"
+      },
+      {
+        "label": "Timbro identificativo",
+        "fields": ["Timbro identificativo"],
+        "value": "{{medico.timbro}}",
+        "optional": true
+      }
+    ],
+    "marks": [
+      {
+        "when": {
+          "field": "prestazione",
+          "value": "Prestazione una tantum"
+        },
+        "boxes": [
+          {
+            "field": "altre lesioni",
+            "state": "Scelta1"
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "prestazione",
+          "value": "Rendita diretta"
+        },
+        "boxes": [
+          {
+            "field": "altre lesioni",
+            "state": "Scelta2"
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "prestazione",
+          "value": "Assegno per l’assistenza personale continuativa (Apc)"
+        },
+        "boxes": [
+          {
+            "field": "altre lesioni",
+            "state": "Scelta3"
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "esiti_pregressi",
+          "value": "SI"
+        },
+        "boxes": [
+          {
+            "field": "altre lesioni",
+            "state": "Scelta4"
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "esiti_pregressi",
+          "value": "NO"
+        },
+        "boxes": [
+          {
+            "field": "altre lesioni",
+            "state": "Scelta5"
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "invalidita",
+          "value": "SI"
+        },
+        "boxes": [
+          {
+            "field": "invalidità",
+            "state": "Scelta6"
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "invalidita",
+          "value": "NO"
+        },
+        "boxes": [
+          {
+            "field": "invalidità",
+            "state": "Scelta7"
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "menomazione_apc",
+          "value": "riduzione dell’acutezza visiva, tale da permettere soltanto il conteggio delle dita alla distanza della visione ordinaria da vicino (cm 30) o più grave"
+        },
+        "boxes": [
+          {
+            "field": "menomazioni",
+            "state": "Scelta1"
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "menomazione_apc",
+          "value": "perdita di nove dita delle mani, compresi i due pollici"
+        },
+        "boxes": [
+          {
+            "field": "menomazioni",
+            "state": "Scelta2"
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "menomazione_apc",
+          "value": "lesioni del sistema nervoso centrale che abbiano prodotto paralisi totale flaccida dei due arti inferiori"
+        },
+        "boxes": [
+          {
+            "field": "menomazioni",
+            "state": "Scelta3"
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "menomazione_apc",
+          "value": "amputazione bilaterale degli arti inferiori: a) di cui uno sopra il terzo inferiore della coscia e l’altro all’altezza del collo del piede o al di sopra"
+        },
+        "boxes": [
+          {
+            "field": "menomazioni",
+            "state": "Scelta4"
+          },
+          {
+            "field": "arti inferiori",
+            "state": "Scelta9"
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "menomazione_apc",
+          "value": "amputazione bilaterale degli arti inferiori: b) all’altezza del collo del piede o al di sopra, quando sia impossibile l’applicazione di protesi"
+        },
+        "boxes": [
+          {
+            "field": "menomazioni",
+            "state": "Scelta4"
+          },
+          {
+            "field": "arti inferiori",
+            "state": "Scelta1"
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "menomazione_apc",
+          "value": "perdita di una mano e di ambedue i piedi, anche se sia possibile l’applicazione di protesi"
+        },
+        "boxes": [
+          {
+            "field": "menomazioni",
+            "state": "Scelta5"
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "menomazione_apc",
+          "value": "perdita di un arto superiore e di un arto inferiore: a) sopra il terzo inferiore, rispettivamente, del braccio e della coscia"
+        },
+        "boxes": [
+          {
+            "field": "menomazioni",
+            "state": "Scelta6"
+          },
+          {
+            "field": "perdita arto",
+            "state": "Scelta9"
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "menomazione_apc",
+          "value": "perdita di un arto superiore e di un arto inferiore: b) sopra il terzo inferiore, rispettivamente, dell’avambraccio e della coscia"
+        },
+        "boxes": [
+          {
+            "field": "menomazioni",
+            "state": "Scelta6"
+          },
+          {
+            "field": "perdita arto",
+            "state": "Scelta1"
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "menomazione_apc",
+          "value": "alterazione delle facoltà mentali che apportino gravi e profondi perturbamenti alla vita organica e sociale"
+        },
+        "boxes": [
+          {
+            "field": "menomazioni",
+            "state": "Scelta7"
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "menomazione_apc",
+          "value": "malattie o infermità che rendono necessaria la continua o quasi continua degenza a letto"
+        },
+        "boxes": [
+          {
+            "field": "menomazioni",
+            "state": "Scelta8"
+          }
+        ]
+      }
+    ]
+  }
+}

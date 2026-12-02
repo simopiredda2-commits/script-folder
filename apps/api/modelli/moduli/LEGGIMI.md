@@ -1,0 +1,15 @@
+# Moduli ufficiali degli enti
+
+Moduli in PDF pubblicati da un ente, su cui il programma stampa i certificati di alcuni modelli (D321). Il modulo non si riscrive: il programma riempie i suoi campi e segna le sue caselle con l'aspetto che il modulo stesso prevede. I file sono copiati senza cambiarli, con il loro nome.
+
+`SHA256SUMS` contiene le impronte. Il modello che usa un modulo ripete l'impronta: se il file è diverso il servizio non parte, invece di stampare un certificato su un modulo sbagliato. Una prova controlla che nella cartella non ci siano file estranei.
+
+Quando l'ente pubblica un modulo nuovo, il file nuovo si aggiunge accanto al vecchio, con la sua impronta. Il vecchio resta, così i certificati già rilasciati si ristampano com'erano.
+
+## Provenienza
+
+| Qui                             | Dove                                                                                                                                                                                                                                                      | Che cos'è                                                                                                                                                             |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Mod-500-Prest econ Medico.pdf` | INAIL, Atti e documenti → Moduli e modelli → Assicurazione → Moduli prestazioni → Prestazioni economiche, pagina «Domanda di erogazione della rendita per infortuni in ambito domestico» (aggiornamento: 11 febbraio 2021), letta il 02/12/2026; 252.212 byte | Mod. 500 – Medico, «Da compilarsi a cura del medico e da allegare alla domanda dell'assicurato», assicurazione infortuni in ambito domestico; «Modulo aggiornato all'11/02/2021»; due pagine, con i campi da compilare |
+
+Lo stesso modulo è l'allegato 4 della circolare INAIL n. 6 dell'11/02/2021, che dice di usare la modulistica allegata, «compilata in ogni sua parte sia dall'assicurato che dal medico certificatore, ognuno per quanto di propria competenza». L'allegato 4 della circolare (`allegato 4.pdf`, 504.011 byte, SHA-256 `f820af3ae72e259b61580a534018541129bf3d5c9a0a7a5bf392441eed5851a4`) non ha campi da compilare, e il file della modulistica è stato modificato dopo (2/3/2021, contro l'11/2/2021). Fra i due cambia solo la scrittura: «Apc» e «APC», «Cap» e «CAP», «co.» e «comma», la data della firma «(GG/MM/AA)» e «(GG/MM/AAAA)», la riga «Modulo aggiornato all'11/02/2021». Usiamo il file della modulistica, che è quello che l'INAIL pubblica oggi fra i moduli (controllato il 02/12/2026: stessa impronta). Le date si scrivono come le formatta il modulo stesso nei suoi campi, GG/MM/AA.

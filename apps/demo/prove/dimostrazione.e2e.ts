@@ -922,6 +922,58 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await card.getByText('Denuncia registrata.').waitFor({ timeout: 30_000 });
   });
 
+  it('Mod. 500 dell’INAIL (D321): il modulo ufficiale compilato, nel visore e nella cartella', async () => {
+    const id = (await patients()).find(
+      (p) => p.dataNascita >= '1966-01-01' && p.dataNascita <= '1996-12-31',
+    )!.id;
+    await go(`/pazienti/${id}/certificati-modelli`);
+    await f.getByRole('heading', { level: 1, name: 'Altri certificati' }).waitFor();
+    await f.getByLabel('Modello').selectOption('mod-500-medico');
+    // Date nel passato, contate da oggi: il modulo non accetta date dopo il rilascio.
+    const ago = (days: number) =>
+      new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+    await f
+      .getByRole('group', { name: /^Prestazione/ })
+      .getByLabel('Prestazione una tantum')
+      .check();
+    await f.getByLabel('Infortunio avvenuto il').fill(ago(120));
+    await f.getByLabel('Data della prima visita').fill(ago(120));
+    await f
+      .getByLabel('Struttura dove è stata effettuata la prima visita')
+      .fill('Pronto soccorso (dimostrazione)');
+    await f.getByLabel('Data della guarigione clinica').fill(ago(10));
+    await f
+      .getByLabel('Esame obiettivo e diagnosi')
+      .fill('Esame obiettivo e diagnosi (dimostrazione)');
+    await f
+      .getByLabel('Descrizione dei postumi invalidanti conseguenti all’evento')
+      .fill('Postumi (dimostrazione)');
+    await f
+      .getByLabel('Valutazione medico legale dei postumi (%)')
+      .fill('10 per cento (dimostrazione)');
+    await f
+      .getByRole('group', { name: /^Sono presenti esiti di altre lesioni/ })
+      .getByLabel('NO', { exact: true })
+      .check();
+    await f
+      .getByRole('group', { name: /^Invalidità riconosciute/ })
+      .getByLabel('NO', { exact: true })
+      .check();
+    // Il PDF ufficiale dell'INAIL, compilato, nel visore.
+    await f.getByRole('button', { name: 'Anteprima (PDF)' }).click();
+    await viewer().locator('canvas').first().waitFor({ timeout: 30_000 });
+    await closeViewer();
+    await f.getByRole('button', { name: 'Rilascia il certificato' }).click();
+    await f
+      .getByText('Certificato rilasciato: è nella cartella, da stampare e firmare.')
+      .waitFor({ timeout: 30_000 });
+    const item = f.locator('.voce').filter({ hasText: 'Mod. 500' }).first();
+    await item.getByText('Modello ufficiale, sul modulo dell’ente').waitFor();
+    await item.getByRole('link', { name: /PDF/ }).click();
+    await viewer().locator('canvas').first().waitFor({ timeout: 30_000 });
+    await closeViewer();
+  });
+
   // Dopo le credenziali dei servizi (accesso regionale e codice del Sistema TS): il certificato si
   // rimanda all'INPS.
   it('invii senza risposta: la ricetta arrivata con il promemoria; il certificato non arrivato, rimandato', async () => {

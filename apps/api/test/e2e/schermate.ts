@@ -1438,6 +1438,46 @@ try {
   await occupationalCard.evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await shot(page, '98-malattia-professionale-numero-e-denuncia');
 
+  // Il Mod. 500 dell'INAIL fra i modelli (D321): si stampa sul modulo dell'ente; «quali» con «SI».
+  const daysAgo = (days: number) =>
+    new Date(Date.parse(`${injuryDay}T12:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
+  await page.goto(`${base}/pazienti/${injured}/certificati-modelli`);
+  await page.getByRole('heading', { level: 1, name: 'Altri certificati' }).waitFor();
+  await page.getByLabel('Modello').selectOption('mod-500-medico');
+  await page
+    .getByRole('group', { name: /^Prestazione/ })
+    .getByLabel('Rendita diretta')
+    .check();
+  await page.getByLabel('Infortunio avvenuto il').fill(daysAgo(150));
+  await page.getByLabel('Data della prima visita').fill(daysAgo(150));
+  await page
+    .getByLabel('Struttura dove è stata effettuata la prima visita')
+    .fill('Pronto soccorso dell’ospedale');
+  await page.getByLabel('Data della guarigione clinica').fill(daysAgo(20));
+  await page
+    .getByLabel('Esame obiettivo e diagnosi')
+    .fill('Esiti di frattura scomposta del polso destro trattata chirurgicamente.');
+  await page
+    .getByLabel('Descrizione dei postumi invalidanti conseguenti all’evento')
+    .fill('Limitazione della flesso-estensione del polso destro.');
+  await page.getByLabel('Valutazione medico legale dei postumi (%)').fill('16 per cento');
+  await page
+    .getByRole('group', { name: /^Sono presenti esiti di altre lesioni/ })
+    .getByLabel('SI', { exact: true })
+    .check();
+  await page
+    .getByLabel('Quali esiti di altre lesioni o patologie pregresse')
+    .fill('Distorsione della caviglia sinistra');
+  await page
+    .getByRole('group', { name: /^Invalidità riconosciute/ })
+    .getByLabel('NO', { exact: true })
+    .check();
+  // Dalla domanda sugli esiti: «quali» dopo «SI» e le menomazioni in colonna, con «Nessuna scelta».
+  await page
+    .getByRole('group', { name: /^Sono presenti esiti di altre lesioni/ })
+    .evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await shot(page, '99-mod-500-medico');
+
   await browser.close();
   await new Promise((ok) => web.close(ok));
   console.log(`Schermate in ${OUT}`);

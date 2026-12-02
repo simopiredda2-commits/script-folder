@@ -69,14 +69,25 @@ function demoAifaSums(): Map<string, string> {
 }
 const DEMO_AIFA_SUMS = demoAifaSums();
 
+/** I nomi dei file di un `SHA256SUMS`. */
+const namesIn = (sums: string) =>
+  new Set(
+    read(sums)
+      .split('\n')
+      .map((line) => /^[0-9a-f]{64} [ *](.+)$/.exec(line.trim())?.[1])
+      .filter((name): name is string => Boolean(name)),
+  );
+
 /** File ufficiali dell'INAIL copiati senza modifiche (D318, D319), con l'impronta in SHA256SUMS. */
 const INAIL_OFFICIAL = 'packages/integrations/inail-ufficiale/';
-const INAIL_OFFICIAL_NAMES = new Set(
-  read(`${INAIL_OFFICIAL}SHA256SUMS`)
-    .split('\n')
-    .map((line) => /^[0-9a-f]{64} [ *](.+)$/.exec(line.trim())?.[1])
-    .filter((name): name is string => Boolean(name)),
-);
+const INAIL_OFFICIAL_NAMES = namesIn(`${INAIL_OFFICIAL}SHA256SUMS`);
+
+/**
+ * Moduli ufficiali degli enti su cui si stampano i certificati di alcuni modelli (D321), copiati
+ * senza modifiche, con l'impronta in SHA256SUMS.
+ */
+const OFFICIAL_FORMS = 'apps/api/modelli/moduli/';
+const OFFICIAL_FORMS_NAMES = namesIn(`${OFFICIAL_FORMS}SHA256SUMS`);
 
 /** Da dove viene un file; `null` se non ha una provenienza dichiarata. */
 function originOf(path: string, shots: Set<string>, examples: Set<string>): string | null {
@@ -95,6 +106,11 @@ function originOf(path: string, shots: Set<string>, examples: Set<string>): stri
     INAIL_OFFICIAL_NAMES.has(path.slice(INAIL_OFFICIAL.length))
   )
     return 'file ufficiale dell’INAIL (packages/integrations/inail-ufficiale/README.md)';
+  if (
+    path.startsWith(OFFICIAL_FORMS) &&
+    OFFICIAL_FORMS_NAMES.has(path.slice(OFFICIAL_FORMS.length))
+  )
+    return 'modulo ufficiale di un ente (apps/api/modelli/moduli/LEGGIMI.md)';
   return null;
 }
 
@@ -222,6 +238,11 @@ describe('provenienza dei file (regola 2)', () => {
     expect(
       originOf('packages/integrations/inail-ufficiale/altro.xlsx', shots, examples),
     ).toBeNull();
+    expect(
+      originOf('apps/api/modelli/moduli/Mod-500-Prest econ Medico.pdf', shots, examples),
+    ).not.toBeNull();
+    expect(originOf('apps/api/modelli/moduli/altro-modulo.pdf', shots, examples)).toBeNull();
+    expect(originOf('apps/api/modelli/Mod-500-Prest econ Medico.pdf', shots, examples)).toBeNull();
   });
 
   it('estratti AIFA della dimostrazione: il contenuto ha l’impronta di SHA256SUMS (D256)', () => {

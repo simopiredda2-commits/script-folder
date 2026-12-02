@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_PRINT_LAYOUT,
   fieldIssues,
+  fillOfficialForm,
   fillTemplate,
   layoutIssues,
   missingData,
   templateIssues,
+  usesPlace,
   type CertificateTemplate,
   type TemplateContext,
 } from '../src/certificate-templates';
@@ -51,9 +53,116 @@ const context = (): TemplateContext => ({
     nato_il: '01/02/1980',
     codice_fiscale: 'RSSPRV80B41X001X',
     residenza: 'Via di prova 1, Comune di prova',
+    provincia_nascita: 'XX',
+    comune_residenza: 'Comune di prova',
+    provincia_residenza: 'XX',
+    indirizzo: 'Via di prova',
+    numero_civico: '1',
+    cap: '10100',
+    telefono: '',
+    email: '',
   },
-  doctor: { nome_cognome: 'Medica Inventata', codice_fiscale: 'X', codice_regionale: '' },
+  doctor: {
+    nome_cognome: 'Medica Inventata',
+    codice_fiscale: 'X',
+    codice_regionale: '',
+    timbro: '',
+  },
   issue: { luogo: 'Comune di prova', data: '18/11/2026' },
+});
+
+/**
+ * Un modello sul modulo ufficiale di un ente (D321), di prova: nomi dei campi del PDF inventati,
+ * come le scelte. Il PDF non serve qui: lo legge il servizio.
+ */
+const onForm = (): CertificateTemplate => ({
+  key: 'modulo-di-prova',
+  title: 'Modulo di prova',
+  version: '2026-12-02',
+  official: true,
+  source: {
+    act: 'Modulo di prova',
+    url: 'https://www.esempio.invalid/modulo',
+    checkedOn: '2026-12-02',
+  },
+  validityMonths: null,
+  forDoctor: [],
+  fields: [
+    {
+      key: 'richiesta',
+      label: 'Richiesta',
+      type: 'scelta',
+      required: true,
+      boxes: true,
+      options: ['Prima', 'Seconda'],
+    },
+    { key: 'evento', label: 'Data dell’evento', type: 'data', required: true, notAfterIssue: true },
+    {
+      key: 'visita',
+      label: 'Data della visita',
+      type: 'data',
+      required: true,
+      notBefore: 'evento',
+      notAfterIssue: true,
+    },
+    { key: 'altro', label: 'Altro', type: 'scelta', required: true, options: ['SI', 'NO'] },
+    {
+      key: 'quale',
+      label: 'Quale',
+      type: 'testo',
+      required: true,
+      onlyWhen: { field: 'altro', value: 'SI' },
+    },
+    {
+      key: 'dettaglio',
+      label: 'Dettaglio',
+      type: 'scelta',
+      required: false,
+      requiredWhen: { field: 'richiesta', value: 'Seconda' },
+      options: ['uno', 'due'],
+    },
+  ],
+  body: [],
+  signature: 'Firma del medico',
+  officialForm: {
+    file: 'moduli/modulo-di-prova.pdf',
+    sha256: 'a'.repeat(64),
+    texts: [
+      { label: 'Cognome', fields: ['Cognome'], value: '{{paziente.cognome}}' },
+      {
+        label: 'Nato il',
+        fields: ['Nascita'],
+        value: '{{paziente.nato_il}}',
+        dateFormat: 'GG/MM/AA',
+      },
+      { label: 'Telefono', fields: ['Tel'], value: '{{paziente.telefono}}', optional: true },
+      { label: 'Evento', fields: ['Evento'], value: '{{campo.evento}}', dateFormat: 'GG/MM/AA' },
+      { label: 'Visita', fields: ['Visita'], value: '{{campo.visita}}' },
+      { label: 'Quale', fields: ['Quale1', 'Quale2'], value: '{{campo.quale}}', optional: true },
+      { label: 'Data', fields: ['Data'], value: '{{rilascio.data}}', dateFormat: 'GG/MM/AA' },
+      { label: 'Timbro', fields: ['Timbro'], value: '{{medico.timbro}}', optional: true },
+    ],
+    marks: [
+      { when: { field: 'richiesta', value: 'Prima' }, boxes: [{ field: 'Gruppo', state: 'S1' }] },
+      { when: { field: 'richiesta', value: 'Seconda' }, boxes: [{ field: 'Gruppo', state: 'S2' }] },
+      { when: { field: 'altro', value: 'SI' }, boxes: [{ field: 'Gruppo', state: 'S3' }] },
+      { when: { field: 'altro', value: 'NO' }, boxes: [{ field: 'Gruppo', state: 'S4' }] },
+      {
+        when: { field: 'dettaglio', value: 'uno' },
+        boxes: [
+          { field: 'Dettagli', state: 'D1' },
+          { field: 'Sotto', state: 'A' },
+        ],
+      },
+      {
+        when: { field: 'dettaglio', value: 'due' },
+        boxes: [
+          { field: 'Dettagli', state: 'D1' },
+          { field: 'Sotto', state: 'B' },
+        ],
+      },
+    ],
+  },
 });
 
 describe('modelli dei certificati (tappa 13)', () => {
@@ -192,6 +301,145 @@ describe('modelli dei certificati (tappa 13)', () => {
       'Le note non hanno segnaposto: sono uguali in ogni certificato',
       'Una delle altre firme è vuota',
     ]);
+  });
+
+  it('modulo ufficiale (D321): un modello ben fatto, senza testo suo e senza luogo', () => {
+    expect(templateIssues(onForm())).toEqual([]);
+    expect(usesPlace(onForm())).toBe(false);
+    expect(usesPlace(sample())).toBe(true);
+    // Senza i segnaposto del rilascio nel testo, la riga comune «Luogo e data» stampa il luogo.
+    expect(usesPlace({ ...sample(), body: ['Testo'] })).toBe(true);
+    // Con la sola data nel testo, il luogo non si stampa.
+    expect(usesPlace({ ...sample(), body: ['Il {{rilascio.data}}'] })).toBe(false);
+    const withPlace = onForm();
+    withPlace.officialForm!.texts.push({
+      label: 'Luogo',
+      fields: ['Luogo'],
+      value: '{{rilascio.luogo}}',
+    });
+    expect(usesPlace(withPlace)).toBe(true);
+  });
+
+  it('modulo ufficiale (D321): file, impronta, campi del PDF, date e caselle si controllano', () => {
+    const t = onForm();
+    t.body = ['Un testo'];
+    t.officialForm!.file = 'altro/modulo.doc';
+    t.officialForm!.sha256 = 'abc';
+    t.officialForm!.texts.push(
+      { label: 'Doppio', fields: ['Cognome'], value: '{{paziente.nome}}' },
+      {
+        label: 'Non data',
+        fields: ['Libero'],
+        value: 'Il {{campo.evento}}',
+        dateFormat: 'GG/MM/AA',
+      },
+      { label: 'Ignoto', fields: ['Ignoto'], value: '{{paziente.segreto}}' },
+    );
+    t.officialForm!.marks = t.officialForm!.marks.filter((m) => m.when.value !== 'due');
+    t.officialForm!.marks.push({ when: { field: 'evento', value: 'x' }, boxes: [] });
+    expect(templateIssues(t)).toEqual([
+      'Un modello sul modulo ufficiale non ha un testo suo',
+      'Modulo ufficiale: il file è un PDF della cartella «moduli»',
+      'Modulo ufficiale: serve l’impronta SHA-256 del file',
+      'Modulo ufficiale: il campo del PDF «Cognome» è ripetuto',
+      'Modulo ufficiale, «Non data»: il formato della data è per una data sola',
+      'Segnaposto sconosciuto: {{paziente.segreto}}',
+      'Modulo ufficiale, caselle di «evento»: la condizione è su una scelta del modello, con uno dei suoi valori',
+      'Modulo ufficiale, caselle di «evento»: servono il campo e lo stato',
+      'Modulo ufficiale: il valore «due» di «dettaglio» non segna nessuna casella',
+    ]);
+    // Il modulo di un ente è solo dei modelli ufficiali.
+    expect(templateIssues({ ...onForm(), official: false, source: null })).toEqual([
+      'Il modulo ufficiale di un ente è solo dei modelli ufficiali',
+    ]);
+  });
+
+  it('condizioni e limiti di data (D321): su una scelta del modello e su un’altra data', () => {
+    const t = onForm();
+    t.fields[4]!.onlyWhen = { field: 'quale', value: 'SI' };
+    t.fields[5]!.requiredWhen = { field: 'richiesta', value: 'Terza' };
+    t.fields[2]!.notBefore = 'altro';
+    t.fields[3]!.notAfterIssue = true;
+    expect(templateIssues(t)).toEqual([
+      'Campo «Data della visita»: «non prima di» vuole un’altra data del modello',
+      'Campo «Altro»: i limiti di data sono per le date',
+      'Campo «Quale»: la condizione è su una scelta del modello, con uno dei suoi valori',
+      'Campo «Dettaglio»: la condizione è su una scelta del modello, con uno dei suoi valori',
+    ]);
+  });
+
+  it('valori (D321): campi che valgono solo con una scelta, obbligatori con una scelta, date', () => {
+    const t = onForm();
+    const ok = { richiesta: 'Prima', evento: '2026-11-01', visita: '2026-11-02', altro: 'NO' };
+    expect(fieldIssues(t, ok, '2026-12-02')).toEqual([]);
+    // «Quale» vale solo con «SI»: con «NO» resta vuoto; con «SI» è obbligatorio.
+    expect(fieldIssues(t, { ...ok, quale: 'Qualcosa' }, '2026-12-02')).toEqual([
+      'Quale: si compila solo con «SI» in «Altro»',
+    ]);
+    expect(fieldIssues(t, { ...ok, altro: 'SI' }, '2026-12-02')).toEqual(['Quale: da compilare']);
+    expect(fieldIssues(t, { ...ok, altro: 'SI', quale: 'Qualcosa' }, '2026-12-02')).toEqual([]);
+    // «Dettaglio» è facoltativo, ma obbligatorio con «Seconda».
+    expect(fieldIssues(t, { ...ok, richiesta: 'Seconda' }, '2026-12-02')).toEqual([
+      'Dettaglio: da compilare con «Seconda»',
+    ]);
+    expect(fieldIssues(t, { ...ok, dettaglio: 'uno' }, '2026-12-02')).toEqual([]);
+    // Le date: la visita non prima dell'evento, nessuna dopo il rilascio.
+    expect(
+      fieldIssues(t, { ...ok, evento: '2026-12-03', visita: '2026-10-01' }, '2026-12-02'),
+    ).toEqual([
+      'Data dell’evento: non può essere dopo la data del rilascio',
+      'Data della visita: non può essere prima di «Data dell’evento»',
+    ]);
+    // Senza la data del rilascio, il limite non si controlla (le prove di prima restano uguali).
+    expect(fieldIssues(t, { ...ok, evento: '2026-12-03', visita: '2026-12-03' })).toEqual([]);
+  });
+
+  it('modulo ufficiale (D321): i dati facoltativi non fermano il rilascio, gli altri sì', () => {
+    const t = onForm();
+    expect(missingData(t, context())).toEqual([]);
+    const ctx = context();
+    ctx.patient.cognome = '';
+    ctx.patient.telefono = '';
+    ctx.doctor.timbro = '';
+    expect(missingData(t, ctx)).toEqual(['Paziente: manca cognome']);
+  });
+
+  it('modulo ufficiale compilato (D321): date come le vuole il modulo, caselle delle scelte', () => {
+    const t = onForm();
+    const ctx = context();
+    ctx.doctor.timbro = 'Medica Inventata\nVia dello studio 1';
+    const values = {
+      richiesta: 'Seconda',
+      evento: '2026-11-01',
+      visita: '2026-11-02',
+      altro: 'SI',
+      quale: '  Qualcosa  ',
+      dettaglio: 'due',
+    };
+    const f = fillOfficialForm(t, ctx, values);
+    expect(f.texts.map((x) => [x.label, x.text])).toEqual([
+      ['Cognome', 'Rossi'],
+      ['Nato il', '01/02/80'],
+      ['Telefono', ''],
+      ['Evento', '01/11/26'],
+      // Senza il formato del modulo, la data resta intera.
+      ['Visita', '02/11/2026'],
+      ['Quale', 'Qualcosa'],
+      ['Data', '18/11/26'],
+      ['Timbro', 'Medica Inventata\nVia dello studio 1'],
+    ]);
+    expect(f.texts[5]!.fields).toEqual(['Quale1', 'Quale2']);
+    expect(f.boxes).toEqual([
+      { field: 'Gruppo', state: 'S2' },
+      { field: 'Gruppo', state: 'S3' },
+      { field: 'Dettagli', state: 'D1' },
+      { field: 'Sotto', state: 'B' },
+    ]);
+    // Una scelta non fatta non segna niente.
+    expect(
+      fillOfficialForm(t, ctx, { ...values, dettaglio: '' }).boxes.map((b) => b.state),
+    ).toEqual(['S2', 'S3']);
+    expect(() => fillOfficialForm(sample(), ctx, {})).toThrow('non ha un modulo ufficiale');
   });
 
   it('impaginazione: carattere, dimensione, margini, righe dell’intestazione', () => {

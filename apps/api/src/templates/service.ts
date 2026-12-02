@@ -1,13 +1,16 @@
 import {
   DEFAULT_PRINT_LAYOUT,
   fieldIssues,
+  fillOfficialForm,
   fillTemplate,
   italianDate,
   layoutIssues,
   missingData,
   PRINT_FONTS,
   templateIssues,
+  usesPlace,
   type CertificateTemplate,
+  type IssuedOfficialForm,
   type PrintFont,
   type PrintLayout,
   type TemplateContext,
@@ -24,7 +27,9 @@ import { withActor } from '../db/tx';
 import { HttpError } from '../http/errors';
 import { guardPatient } from '../patients/access';
 import { studioDate } from '../prescriptions/rules-check';
+import type { ReferenceData } from '../reference/lookup';
 import { officialTemplates } from './catalog';
+import { layoutOfficialForm, renderOfficialFormPdf } from './official-form';
 import { renderTemplatePdf } from './pdf';
 
 const STUDIO_PREFIX = 'studio:';
@@ -56,7 +61,8 @@ const issueBody = z
   .object({
     modello: z.string().min(1).max(100),
     valori: z.record(z.string(), z.string().max(4000)).default({}),
-    luogo: z.string().trim().min(1, 'Luogo del rilascio: da compilare').max(100),
+    // Il luogo serve solo se il certificato lo stampa: il modulo di un ente può non averlo (D321).
+    luogo: z.string().trim().max(100).default(''),
   })
   .strict();
 
@@ -132,6 +138,9 @@ const templateView = (t: CertificateTemplate) => ({
   campi: t.fields,
   testo: t.body,
   firma: t.signature,
+  // Si stampa sul modulo ufficiale dell'ente (D321); il luogo del rilascio solo se si stampa.
+  moduloUfficiale: Boolean(t.officialForm),
+  chiedeLuogo: usesPlace(t),
 });
 
 const certificateView = (r: typeof templateCertificate.$inferSelect) => ({
@@ -146,6 +155,7 @@ const certificateView = (r: typeof templateCertificate.$inferSelect) => ({
   validoFinoAl: r.validUntil,
   annullatoIl: r.annulledAt,
   motivoAnnullamento: r.annulReason,
+  moduloUfficiale: Boolean(r.officialForm),
 });
 
 /** Le parti della struttura comune di un certificato compilato (D158). */
@@ -166,7 +176,12 @@ export function validityEnd(issuedOn: string, months: number): string {
   return end.toISOString().slice(0, 10);
 }
 
-export function createTemplateService(deps: { db: Database; now?: () => Date }) {
+export function createTemplateService(deps: {
+  db: Database;
+  now?: () => Date;
+  /** Banca dati dei comuni, per la provincia di nascita dei moduli degli enti (D321). */
+  reference?: Pick<ReferenceData, 'municipality'>;
+}) {
   const { db } = deps;
   const now = deps.now ?? (() => new Date());
 
@@ -232,6 +247,17 @@ export function createTemplateService(deps: { db: Database; now?: () => Date }) 
   ): Promise<TemplateContext> {
     const [u] = await db.select().from(appUser).where(eq(appUser.id, actor.userId));
     const d = await profileOf(actor.userId);
+    // La provincia di nascita dalla banca dati dei comuni, come nel certificato di malattia: senza
+    // la banca dati, o per i nati all'estero, resta vuota.
+    let birthProvince = '';
+    if (p.birthPlaceCode && deps.reference) {
+      try {
+        birthProvince =
+          (await deps.reference.municipality(p.birthPlaceCode, issuedOn))?.provinceAbbr ?? '';
+      } catch {
+        birthProvince = '';
+      }
+    }
     const residence = [
       [p.residenceStreet, p.residenceNumber].filter(Boolean).join(' '),
       [p.residencePostalCode, p.residenceTown].filter(Boolean).join(' '),
@@ -247,14 +273,23 @@ export function createTemplateService(deps: { db: Database; now?: () => Date }) 
         sesso: p.sex,
         nato_a: p.birthPlaceName ?? '',
         nato_il: italianDate(p.birthDate),
+        provincia_nascita: birthProvince,
         codice_fiscale: p.fiscalCode,
         residenza: residence,
+        comune_residenza: p.residenceTown ?? '',
+        provincia_residenza: p.residenceProvince ?? '',
+        indirizzo: p.residenceStreet ?? '',
+        numero_civico: p.residenceNumber ?? '',
+        cap: p.residencePostalCode ?? '',
+        telefono: p.phone ?? '',
+        email: p.email ?? '',
       },
       doctor: {
         nome_cognome:
           d?.firstName && d.lastName ? `${d.firstName} ${d.lastName}` : (u?.displayName ?? ''),
         codice_fiscale: d?.fiscalCode ?? '',
         codice_regionale: d?.regionalCode ?? '',
+        timbro: layoutOf(d).stamp,
       },
       issue: { luogo: place, data: italianDate(issuedOn) },
     };
@@ -278,10 +313,42 @@ export function createTemplateService(deps: { db: Database; now?: () => Date }) 
     const template = await templateFor(actor, b.modello);
     const issuedOn = studioDate(now());
     const ctx = await contextFor(actor, patient, b.luogo, issuedOn);
-    const problems = [...fieldIssues(template, b.valori), ...missingData(template, ctx)];
+    const problems = [
+      ...fieldIssues(template, b.valori, issuedOn),
+      ...missingData(template, ctx),
+      ...(usesPlace(template) && !b.luogo ? ['Luogo del rilascio: da compilare'] : []),
+    ];
     if (problems.length) throw new HttpError(400, problems.join('. '), { problemi: problems });
     const filled = fillTemplate(template, ctx, b.valori);
-    return { template, filled, values: b.valori, issuedOn };
+    // Sul modulo di un ente i testi si impaginano nei suoi campi: quelli che non entrano si dicono
+    // prima del rilascio (D321).
+    let form: IssuedOfficialForm | null = null;
+    if (template.officialForm) {
+      const laid = await layoutOfficialForm(template, fillOfficialForm(template, ctx, b.valori));
+      if (laid.problems.length)
+        throw new HttpError(400, laid.problems.join('. '), { problemi: laid.problems });
+      form = laid.form;
+    }
+    return { template, filled, values: b.valori, issuedOn, form };
+  }
+
+  /** Il PDF sul modulo dell'ente; se il modulo del rilascio non c'è più, lo si dice. */
+  async function officialPdf(
+    form: IssuedOfficialForm,
+    title: string,
+    createdAt: Date,
+    annulled: { on: string; reason: string } | null,
+  ) {
+    try {
+      return await renderOfficialFormPdf({ form, title, createdAt, annulled });
+    } catch (e) {
+      if (e instanceof Error && e.message.includes('impronta'))
+        throw new HttpError(
+          409,
+          'Il modulo ufficiale su cui è stato rilasciato il certificato non è più nel programma',
+        );
+      throw e;
+    }
   }
 
   return {
@@ -441,7 +508,8 @@ export function createTemplateService(deps: { db: Database; now?: () => Date }) 
 
     /** Il PDF come verrebbe, senza rilasciarlo. */
     async preview(actor: Actor, patientId: string, body: unknown) {
-      const { template, filled } = await compose(actor, patientId, body, 'anteprima');
+      const { template, filled, form } = await compose(actor, patientId, body, 'anteprima');
+      if (form) return officialPdf(form, filled.title, now(), null);
       return renderTemplatePdf({
         paper: await paperOf(actor),
         title: filled.title,
@@ -454,7 +522,7 @@ export function createTemplateService(deps: { db: Database; now?: () => Date }) 
     },
 
     async issue(actor: Actor, patientId: string, body: unknown) {
-      const { template, filled, values, issuedOn } = await compose(
+      const { template, filled, values, issuedOn, form } = await compose(
         actor,
         patientId,
         body,
@@ -480,8 +548,10 @@ export function createTemplateService(deps: { db: Database; now?: () => Date }) 
             })),
             paragraphs: filled.paragraphs,
             signature: template.signature,
-            parts: partsOf(filled),
+            // Sul modulo dell'ente la struttura comune non c'è: c'è il modulo compilato (D321).
+            parts: form ? null : partsOf(filled),
             layout,
+            officialForm: form,
             issuedOn,
             validUntil: template.validityMonths
               ? validityEnd(issuedOn, template.validityMonths)
@@ -503,6 +573,10 @@ export function createTemplateService(deps: { db: Database; now?: () => Date }) 
         'stampa_certificato_modello',
       );
       const r = await load(patientId, certificateId);
+      const annulled = r.annulledAt
+        ? { on: italianDate(studioDate(r.annulledAt)), reason: r.annulReason ?? '' }
+        : null;
+      if (r.officialForm) return officialPdf(r.officialForm, r.templateTitle, r.issuedAt, annulled);
       return renderTemplatePdf({
         // La carta è quella della postazione che stampa: testo e impaginazione restano quelli del
         // rilascio (D145).
@@ -513,9 +587,7 @@ export function createTemplateService(deps: { db: Database; now?: () => Date }) 
         layout: r.layout,
         createdAt: r.issuedAt,
         parts: r.parts,
-        annulled: r.annulledAt
-          ? { on: italianDate(studioDate(r.annulledAt)), reason: r.annulReason ?? '' }
-          : null,
+        annulled,
       });
     },
 

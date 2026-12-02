@@ -11,6 +11,19 @@ export interface TemplateField {
   max?: number;
   /** Scelta stampata con le caselle del modello cartaceo: sullo schermo, una riga di pulsanti. */
   boxes?: boolean;
+  /** Il campo vale solo con questo valore di una scelta: altrimenti non si vede (D321). */
+  onlyWhen?: TemplateCondition;
+  /** Il campo diventa obbligatorio con questo valore di una scelta (D321). */
+  requiredWhen?: TemplateCondition;
+  /** Per una data: non prima della data di un altro campo (D321). */
+  notBefore?: string;
+  /** Per una data: non dopo il rilascio (D321). */
+  notAfterIssue?: boolean;
+}
+
+export interface TemplateCondition {
+  field: string;
+  value: string;
 }
 
 export interface TemplateSource {
@@ -34,6 +47,10 @@ export interface Template {
   campi: TemplateField[];
   testo: string[];
   firma: string;
+  /** Si stampa sul modulo ufficiale dell'ente, compilato dal programma (D321). */
+  moduloUfficiale?: boolean;
+  /** Il certificato stampa il luogo del rilascio: per il modulo di un ente può non servire. */
+  chiedeLuogo?: boolean;
   /** Solo per i modelli dello studio. */
   id?: string;
 }
@@ -73,9 +90,18 @@ export const PLACEHOLDERS: { code: string; label: string }[] = [
   { code: '{{paziente.nato_il}}', label: 'Data di nascita' },
   { code: '{{paziente.codice_fiscale}}', label: 'Codice fiscale' },
   { code: '{{paziente.residenza}}', label: 'Residenza' },
+  { code: '{{paziente.provincia_nascita}}', label: 'Provincia di nascita' },
+  { code: '{{paziente.comune_residenza}}', label: 'Comune di residenza' },
+  { code: '{{paziente.provincia_residenza}}', label: 'Provincia di residenza' },
+  { code: '{{paziente.indirizzo}}', label: 'Indirizzo di residenza' },
+  { code: '{{paziente.numero_civico}}', label: 'Numero civico' },
+  { code: '{{paziente.cap}}', label: 'CAP di residenza' },
+  { code: '{{paziente.telefono}}', label: 'Telefono' },
+  { code: '{{paziente.email}}', label: 'Email' },
   { code: '{{medico.nome_cognome}}', label: 'Nome e cognome del medico' },
   { code: '{{medico.codice_fiscale}}', label: 'Codice fiscale del medico' },
   { code: '{{medico.codice_regionale}}', label: 'Codice regionale del medico' },
+  { code: '{{medico.timbro}}', label: 'Testo del timbro del medico' },
   { code: '{{rilascio.luogo}}', label: 'Luogo del rilascio' },
   { code: '{{rilascio.data}}', label: 'Data del rilascio' },
   { code: '{{campo.testo}}', label: 'Testo scritto al rilascio' },
@@ -93,6 +119,27 @@ export interface IssuedCertificate {
   validoFinoAl: string | null;
   annullatoIl: string | null;
   motivoAnnullamento: string | null;
+  /** Stampato sul modulo ufficiale dell'ente (D321). */
+  moduloUfficiale?: boolean;
+}
+
+/** Se un campo si vede: quelli che valgono solo con una scelta, solo con quella scelta (D321). */
+export const fieldShown = (f: TemplateField, values: Record<string, string>) =>
+  !f.onlyWhen || (values[f.onlyWhen.field] ?? '') === f.onlyWhen.value;
+
+/** Se un campo è obbligatorio adesso: sempre, o con la scelta che lo rende obbligatorio. */
+export const fieldRequired = (f: TemplateField, values: Record<string, string>) =>
+  f.required || (!!f.requiredWhen && (values[f.requiredWhen.field] ?? '') === f.requiredWhen.value);
+
+/**
+ * I valori da mandare: senza quelli dei campi che non si vedono più, perché è cambiata la scelta da
+ * cui dipendono (D321).
+ */
+export function shownValues(fields: TemplateField[], values: Record<string, string>) {
+  const out: Record<string, string> = {};
+  for (const f of fields)
+    if (fieldShown(f, values) && values[f.key] !== undefined) out[f.key] = values[f.key]!;
+  return out;
 }
 
 /** Il testo di un modello dello studio: paragrafi separati da una riga vuota. */

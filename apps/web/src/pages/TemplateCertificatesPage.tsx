@@ -6,7 +6,15 @@ import { PrintHint } from '../components/PrintHint';
 import { api, ApiError, apiPdf, openPdf } from '../lib/api';
 import { date, studioToday } from '../lib/format';
 import { usePersistentState } from '../lib/storage';
-import { useTemplates, type IssuedCertificate, type Template } from '../lib/templates';
+import {
+  fieldRequired,
+  fieldShown,
+  shownValues,
+  useTemplates,
+  type IssuedCertificate,
+  type Template,
+  type TemplateField,
+} from '../lib/templates';
 import { useApi } from '../lib/useApi';
 import { PatientBanner, type Patient, type Summary } from './RecordPage';
 import { Problems, SourceLine } from './TemplatesTools';
@@ -52,7 +60,12 @@ export function TemplateCertificatesPage() {
   const all = [...(catalog.data?.ufficiali ?? []), ...(catalog.data?.studio ?? [])];
   const template = all.find((t) => t.chiave === draft.modello) ?? null;
   const place = draft.luogo ?? overview.data?.luogo ?? '';
-  const body = () => ({ modello: draft.modello, valori: draft.valori, luogo: place });
+  // Si mandano solo i campi che si vedono, e il luogo solo se il certificato lo stampa (D321).
+  const body = () => ({
+    modello: draft.modello,
+    valori: template ? shownValues(template.campi, draft.valori) : draft.valori,
+    luogo: template?.chiedeLuogo === false ? '' : place,
+  });
 
   async function run(fn: () => Promise<unknown>, message: string | null) {
     setBusy(true);
@@ -203,9 +216,25 @@ function IssueForm({
   const value = (k: string) => draft.valori[k] ?? '';
   const set = (k: string, v: string) => onChange({ ...draft, valori: { ...draft.valori, [k]: v } });
   const fid = (k: string) => `certificato-campo-${k}`;
+  // I campi che valgono solo con una scelta si vedono solo con quella scelta (D321).
+  const shown = t.campi.filter((f) => fieldShown(f, draft.valori));
+  const required = (f: TemplateField) => fieldRequired(f, draft.valori);
+  const optionalMark = (f: TemplateField) =>
+    required(f)
+      ? ''
+      : f.requiredWhen
+        ? ` (obbligatorio con «${f.requiredWhen.value}»)`
+        : ' (facoltativo)';
   return (
     <form onSubmit={onSubmit} aria-label={`Rilascio: ${t.titolo}`}>
       <SourceLine t={t} />
+      {t.moduloUfficiale && (
+        <p className="tenue">
+          Si stampa sul modulo ufficiale dell’ente, compilato dal programma: i dati del paziente
+          vengono dalla cartella, il riquadro del timbro dal testo del timbro dell’impaginazione
+          (Strumenti). La firma è a mano.
+        </p>
+      )}
       {t.perIlMedico.length > 0 && (
         <Notice kind="info">
           <p>Prima del rilascio (dall’atto):</p>
@@ -221,25 +250,38 @@ function IssueForm({
         {t.campi.length === 0 && (
           <p className="tenue">Questo modello non ha campi: i dati li mette il programma.</p>
         )}
-        {t.campi.map((f) =>
+        {shown.map((f) =>
           f.type === 'scelta' && f.boxes ? (
-            // Le caselle del modello cartaceo: una riga di pulsanti, uno per valore.
+            // Le caselle del modello cartaceo: una riga di pulsanti, uno per valore; in colonna se
+            // i valori sono frasi lunghe. Una scelta facoltativa si può anche togliere.
             <fieldset
               key={f.key}
-              className="scelta scelta-in-riga"
+              className={f.options?.some((o) => o.length > 40) ? 'scelta' : 'scelta scelta-in-riga'}
               aria-describedby={f.help ? `${fid(f.key)}-aiuto` : undefined}
             >
               <legend>
                 {f.label}
-                {f.required ? '' : ' (facoltativo)'}
+                {optionalMark(f)}
               </legend>
+              {!required(f) && (
+                <div className="casella">
+                  <input
+                    type="radio"
+                    id={`${fid(f.key)}-nessuna`}
+                    name={fid(f.key)}
+                    checked={value(f.key) === ''}
+                    onChange={() => set(f.key, '')}
+                  />
+                  <label htmlFor={`${fid(f.key)}-nessuna`}>Nessuna scelta</label>
+                </div>
+              )}
               {f.options?.map((o, i) => (
                 <div key={o} className="casella">
                   <input
                     type="radio"
                     id={`${fid(f.key)}-${i}`}
                     name={fid(f.key)}
-                    required={f.required}
+                    required={required(f)}
                     checked={value(f.key) === o}
                     onChange={() => set(f.key, o)}
                   />
@@ -256,13 +298,13 @@ function IssueForm({
             <div key={f.key} className="campo">
               <label htmlFor={fid(f.key)}>
                 {f.label}
-                {f.required ? '' : ' (facoltativo)'}
+                {optionalMark(f)}
               </label>
               {f.type === 'testo_lungo' ? (
                 <textarea
                   id={fid(f.key)}
                   rows={4}
-                  required={f.required}
+                  required={required(f)}
                   maxLength={f.max}
                   aria-describedby={f.help ? `${fid(f.key)}-aiuto` : undefined}
                   value={value(f.key)}
@@ -271,7 +313,7 @@ function IssueForm({
               ) : f.type === 'scelta' ? (
                 <select
                   id={fid(f.key)}
-                  required={f.required}
+                  required={required(f)}
                   aria-describedby={f.help ? `${fid(f.key)}-aiuto` : undefined}
                   value={value(f.key)}
                   onChange={(e) => set(f.key, e.target.value)}
@@ -288,8 +330,11 @@ function IssueForm({
                   id={fid(f.key)}
                   type={f.type === 'data' ? 'date' : 'text'}
                   inputMode={f.type === 'numero' ? 'decimal' : undefined}
+                  min={
+                    f.type === 'data' && f.notBefore ? value(f.notBefore) || undefined : undefined
+                  }
                   max={f.type === 'data' ? studioToday() : undefined}
-                  required={f.required}
+                  required={required(f)}
                   maxLength={f.type === 'data' ? undefined : f.max}
                   aria-describedby={f.help ? `${fid(f.key)}-aiuto` : undefined}
                   value={value(f.key)}
@@ -304,16 +349,18 @@ function IssueForm({
             </div>
           ),
         )}
-        <div className="campo">
-          <label htmlFor="certificato-luogo">Luogo del rilascio</label>
-          <input
-            id="certificato-luogo"
-            required
-            maxLength={100}
-            value={place}
-            onChange={(e) => onChange({ ...draft, luogo: e.target.value })}
-          />
-        </div>
+        {t.chiedeLuogo !== false && (
+          <div className="campo">
+            <label htmlFor="certificato-luogo">Luogo del rilascio</label>
+            <input
+              id="certificato-luogo"
+              required
+              maxLength={100}
+              value={place}
+              onChange={(e) => onChange({ ...draft, luogo: e.target.value })}
+            />
+          </div>
+        )}
         <p className="aiuto">
           La data è quella di oggi. I dati del paziente vengono dalla cartella: se manca qualcosa,
           il programma lo dice prima del rilascio.
@@ -372,11 +419,13 @@ function IssuedItem({
           <span className="etichetta">Valido fino al {date(c.validoFinoAl)}</span>
         )}
         <span className="tenue">
-          {c.ufficiale
-            ? 'Modello ufficiale'
-            : c.fonte
-              ? 'Modello proposto'
-              : 'Modello dello studio'}
+          {c.moduloUfficiale
+            ? 'Modello ufficiale, sul modulo dell’ente'
+            : c.ufficiale
+              ? 'Modello ufficiale'
+              : c.fonte
+                ? 'Modello proposto'
+                : 'Modello dello studio'}
         </span>
       </p>
       {c.campi.filter((f) => f.value).length > 0 && (

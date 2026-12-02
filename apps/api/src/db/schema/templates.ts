@@ -1,4 +1,4 @@
-import type { FilledParts, PrintLayout, TemplateSource } from '@mmg/domain';
+import type { FilledParts, IssuedOfficialForm, PrintLayout, TemplateSource } from '@mmg/domain';
 import { boolean, date, index, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { patient } from './patients';
 import { studio } from './studio';
@@ -62,6 +62,12 @@ export const templateCertificate = pgTable(
      */
     parts: jsonb().$type<FilledParts>(),
     layout: jsonb().$type<PrintLayout>().notNull(),
+    /**
+     * Certificato stampato sul modulo ufficiale di un ente (D321): il file con l'impronta, i testi
+     * dei campi del PDF e le caselle segnate, com'erano al rilascio. Vuoto per gli altri certificati,
+     * che hanno il testo in `paragraphs`.
+     */
+    officialForm: jsonb().$type<IssuedOfficialForm>(),
     issuedOn: date().notNull(),
     /** Fino a quando vale, se il modello ha una validità. */
     validUntil: date(),
