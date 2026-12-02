@@ -1,4 +1,8 @@
-import { WORK_INJURY_FILE_MAX, WORK_INJURY_TYPE_LABELS, type WorkInjuryType } from '@mmg/domain';
+import {
+  WORK_INJURY_FILE_MAX,
+  WORK_INJURY_TYPE_LABELS,
+  type WorkInjuryType,
+} from '@mmg/domain/work-injury';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';

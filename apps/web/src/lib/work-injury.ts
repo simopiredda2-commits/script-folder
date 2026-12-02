@@ -7,7 +7,7 @@ import {
   type WorkInjuryPlace,
   type WorkInjuryStatus,
   type WorkInjuryType,
-} from '@mmg/domain';
+} from '@mmg/domain/work-injury';
 
 /**
  * Certificato di infortunio all'INAIL (D318): i tipi della risposta del servizio e le funzioni

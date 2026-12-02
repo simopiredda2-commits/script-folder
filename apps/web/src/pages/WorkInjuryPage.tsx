@@ -4,7 +4,7 @@ import {
   WORK_INJURY_TYPES,
   workInjuryPrognosisDays,
   type WorkInjuryType,
-} from '@mmg/domain';
+} from '@mmg/domain/work-injury';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';

@@ -3,7 +3,7 @@ import {
   municipalityAt,
   type WorkInjuryAddress,
   type WorkInjuryPlace,
-} from '@mmg/domain';
+} from '@mmg/domain/work-injury';
 import { useEffect, useId, useState } from 'react';
 import { query } from '../lib/api';
 import { useApi } from '../lib/useApi';

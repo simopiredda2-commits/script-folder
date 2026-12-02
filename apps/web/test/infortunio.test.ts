@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { INAIL_ITALY } from '@mmg/domain';
+import { INAIL_ITALY } from '@mmg/domain/work-injury';
 import { describe, expect, it } from 'vitest';
 import { bodyOf, formOf, type WorkInjury } from '../src/lib/work-injury';
 
