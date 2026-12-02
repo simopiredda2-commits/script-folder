@@ -141,6 +141,12 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Dove**: cartella › «Malattia professionale», poi «Oggi»
 - **Che cosa guardare**: il modulo nell'ordine delle pagine del servizio online dell'INAIL, con il lavoratore proposto dalla cartella come per l'infortunio; l'anamnesi lavorativa con il datore di lavoro e il rischio; la ricerca nell'elenco dell'art. 139 per parole, codice o ICD-10 e «Aggiungi al certificato»; «Salva e controlla»; la scheda in PDF con cui compilare il servizio dell'INAIL; il numero dato dal servizio, da segnare; la denuncia dell'art. 139 all'ASL e all'Ispettorato, da registrare; il continuativo; in Oggi le bozze con il termine e le denunce da registrare. Con la scheda si compila il servizio senza tornare alla cartella? Nella dimostrazione l'elenco è la copia «da controllare» (D320).
 
+### G21 · Mod. 500 – Medico per gli infortuni in ambito domestico
+
+- **Chi**: Dr.ssa Rocca
+- **Dove**: cartella › «Altri certificati», modello «Mod. 500 – Medico»
+- **Che cosa guardare**: i campi che il medico compila, con i «quali» che compaiono solo dopo «SI» e le menomazioni dell'allegato 3 in colonna; «Anteprima (PDF)»: il PDF ufficiale dell'INAIL compilato dal programma, con i dati del paziente dalla cartella, le date come le scrive il modulo (GG/MM/AA), i testi lunghi nelle righe del modulo, le caselle segnate, il testo del timbro nel riquadro; un testo troppo lungo detto prima del rilascio; il rilascio, la ristampa e l'annullamento. I campi sono quelli che il medico compila? Il PDF si legge bene? (D321)
+
 ## Parte 2 · Contenuti da controllare
 
 Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).
@@ -185,7 +191,7 @@ Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma 
 
 - **Chi**: Dr.ssa Rocca
 - **Dove**: «Strumenti › Modelli dei certificati»
-- **Che cosa guardare**: sportivo non agonistico e porto d'armi dagli atti ufficiali; il certificato anamnestico per la patente, proposto e segnato «da verificare» con la sua base di legge (D158, D160).
+- **Che cosa guardare**: sportivo non agonistico e porto d'armi dagli atti ufficiali; il certificato anamnestico per la patente, proposto e segnato «da verificare» con la sua base di legge (D158, D160); il Mod. 500 – Medico dell'INAIL, che si stampa sul PDF ufficiale: le parole dei campi sullo schermo e le note per il medico, prese dalla circolare INAIL n. 6/2021 e dal modulo (D321).
 
 ### K8 · Testi delle variazioni e dei registri AIFA
 
@@ -343,6 +349,13 @@ Quando arrivano le risposte, ogni voce diventa lavoro da fare qui, con le sue pr
 - **Dove**: servizio online «Certificati di malattia professionale» dell'INAIL, con le credenziali del medico; `docs/infortuni.md`
 - **Che cosa guardare**: al primo certificato vero, il servizio compilato con la scheda del programma: l'ordine delle pagine e i nomi dei campi; quale elenco usano le tabelle del servizio (DM 11/12/2009 o DM 15/11/2023) e se i codici della scheda ci sono; il numero del certificato da riportare nel programma; la denuncia da scaricare (modello 92 bis) per l'ASL e l'Ispettorato. L'invio dal programma viene con le specifiche di CMP Gest, chieste all'INAIL con la mail del 2/12/2026 (D320).
 - **Quando**: al primo certificato di malattia professionale vero
+
+### E11 · Mod. 500 – Medico vero
+
+- **Chi**: Dr.ssa Rocca
+- **Dove**: una stampante dello studio, poi la sede dell'INAIL con la domanda dell'assicurato; `docs/infortuni.md`
+- **Che cosa guardare**: il Mod. 500 stampato dal programma su carta A4, con margini e caselle come il modulo; firmato a mano, allegato alla domanda dell'assicurato e accettato dalla sede dell'INAIL senza richieste (D321).
+- **Quando**: al primo infortunio domestico vero
 
 ## Parte 5 · Prove tecniche che restano
 

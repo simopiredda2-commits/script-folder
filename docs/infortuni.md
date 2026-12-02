@@ -4,6 +4,8 @@ Il medico che presta la prima assistenza scrive il certificato medico di infortu
 
 Il certificato di malattia professionale ha una sezione sua, più sotto (D320): l'INAIL lo riceve solo dal suo servizio online, e il programma prepara la scheda con cui compilarlo, tiene il numero che l'INAIL dà e ricorda la denuncia all'ASL e all'Ispettorato del lavoro.
 
+Il Mod. 500 – Medico per l'assicurazione infortuni in ambito domestico è fra i «Modelli» (D321): sezione in fondo.
+
 ## Fonti
 
 Tutte in `docs/provenienze.md`, sezione «Certificati medici dell'INAIL», con byte e impronte.
@@ -163,6 +165,25 @@ Dopo il numero il certificato non si modifica più, come sul servizio (§ 4.5.3)
 - **Cartella › Malattia professionale**: i certificati del paziente con lo stato e il termine, il modulo, la scheda, il numero, la denuncia. Solo medici (`certificate.sign_send`), con il registro degli accessi per ogni azione. Il certificato è del medico che lo scrive: gli altri medici dell'archivio lo leggono e ne stampano la scheda, non lo cambiano; il tentativo va nel registro come negato.
 - **Oggi**: «Certificati di malattia professionale da inviare», con l'avviso quando il termine è all'ultimo giorno o passato, e «Denunce dell'art. 139 da registrare». Solo al medico, solo i suoi.
 
+## Mod. 500 – Medico, infortuni in ambito domestico (D321)
+
+Il certificato del medico da allegare alla domanda dell'assicurato all'assicurazione contro gli infortuni in ambito domestico (legge 493/1999): prestazione una tantum, rendita diretta o assegno per l'assistenza personale continuativa. Non va all'INAIL dal programma: lo consegna l'assicurato con la sua domanda.
+
+### Fonti
+
+In `docs/provenienze.md`, «Mod. 500 – Medico dell'INAIL», con byte e impronte:
+
+- **Mod. 500 – Medico**, «Modulo aggiornato all'11/02/2021», dalla pagina della modulistica dell'INAIL «Domanda di erogazione della rendita per infortuni in ambito domestico» (aggiornamento: 11 febbraio 2021), verificato il 2/12/2026: è il PDF nel repository (`apps/api/modelli/moduli/`).
+- **Circolare INAIL n. 6 dell'11/02/2021**: prestazioni e soglie (pagine 9 e 10), accertamento dei medici dell'INAIL (pagina 12), domanda entro 90 giorni dal certificato che attesta la stabilizzazione dei postumi e modulistica da usare (pagina 13). Il suo allegato 4 è lo stesso modulo, senza campi da compilare e più vecchio: si usa quello della pagina della modulistica.
+
+### Come si fa
+
+Cartella › Altri certificati › Modello «Mod. 500 – Medico». Il medico sceglie la prestazione e scrive le date (infortunio, prima visita, guarigione clinica), la struttura della prima visita, l'esame obiettivo con la diagnosi, i postumi e la loro valutazione, gli esiti pregressi e le invalidità riconosciute (con i «quali», che si vedono solo con «SI»), e per l'assegno la menomazione dell'allegato 3 del DPR 1124/1965. I dati anagrafici e la residenza vengono dalla cartella; la provincia di nascita dalla banca dati dei comuni; il riquadro del timbro dal testo del timbro dell'impaginazione. Il luogo non serve: il modulo ha solo la data.
+
+Il programma stampa sul PDF dell'INAIL, compilato nei suoi campi, con le caselle segnate come le segna il modulo; i testi lunghi vanno a capo nelle righe del modulo. Prima del rilascio dice che cosa manca o non va: i dati della cartella, i campi obbligatori, le date (la prima visita non prima dell'infortunio, la guarigione non prima della prima visita, nessuna dopo il rilascio), i testi che non entrano nelle righe del modulo. Sono controlli di forma: quale prestazione spetta lo decide l'INAIL con i suoi medici.
+
+Il certificato rilasciato resta nella cartella con il modulo compilato com'era; si ristampa uguale e si annulla con un motivo, come gli altri certificati dai modelli. La firma è a mano; cellulare e PEC, che la cartella non ha, si scrivono a mano se servono.
+
 ## Prove
 
 - Dominio: controlli dello schema e delle tabelle, termine, stati (`packages/domain/test/certificato-infortunio*.test.ts`).
@@ -171,12 +192,13 @@ Dopo il numero il certificato non si modifica più, come sul servizio (§ 4.5.3)
 - Servizio: bozza dalla cartella, controlli, file, protocollo, copie, permessi, registro, Oggi (`apps/api/test/certificato-infortunio.test.ts`).
 - Invio dal programma: messaggio confrontato con il descrittore ufficiale, codifica degli errori confrontata con il file dell'INAIL, simulatore della catena (`packages/integrations/test/inail-cmi-*.test.ts`, `apps/api/test/inail-codifica-errori.test.ts`); servizio con sessione, esiti, invio rimasto senza risposta, permessi e registro (`apps/api/test/certificato-infortunio-invio.test.ts`).
 - Browser: dal menu della cartella al protocollo, e la sessione con l'INAIL fino all'invio dal programma, con accessibilità e misure dei bersagli (`apps/api/test/e2e/interfaccia.test.ts`); nella dimostrazione fino al file, alla copia nel visore e all'invio dal programma.
+- Mod. 500 (D321): il motore dei modelli con il modulo ufficiale, le condizioni e le date (`packages/domain/test/certificate-templates.test.ts`); il PDF con tutti i campi e le caselle del modello, il rilascio, le caselle disegnate con l'aspetto del modulo, i testi che non entrano, l'annullamento e la protezione del database (`apps/api/test/mod-500-medico.test.ts`); nel browser e nella dimostrazione, dalla scelta del modello al PDF.
 - Malattia professionale (D320): elenco dell'art. 139 trascritto, lettore e ricerca (`packages/reference/test/malattie-professionali.test.ts`, `apps/api/test/elenco-malattie-professionali.test.ts`); controlli, termine e stati (`packages/domain/test/certificato-malattia-professionale.test.ts`); servizio con proposta, permessi, scheda, numero, denuncia, continuativo, scarto, registro e Oggi (`apps/api/test/certificato-malattia-professionale.test.ts`); nel browser dal menu della cartella alla denuncia, con l'elenco, la scheda e Oggi.
 
 I pazienti di prova nascono in comuni immaginari (codici con la X): le banche dati d'esempio aggiungono questi comuni alle tabelle dell'INAIL, in una serie a sé che uno studio vero non ha.
 
 ## Da completare, non provato
 
-- **Mod. 500** per gli infortuni domestici: dopo, tra i «Modelli».
+- **Mod. 500, non provato**: la domanda vera all'INAIL con il modulo stampato e la stampa su una stampante dello studio (collaudo).
 - **Malattia professionale, non fatto**: l'invio dal programma con CMP Gest (servono specifiche, tabelle e codifica degli errori, chieste all'INAIL); gli allegati PDF del servizio (fino a 1 MB); il modulo per il consenso del lavoratore e le copie in PDF, che dà il servizio dopo l'invio; i certificati di malattia professionale nell'importazione da altri programmi.
 - **Non provato**: il servizio online vero della malattia professionale, compilato con la scheda (serve il medico con le sue credenziali); l'elenco dell'art. 139 controllato da una persona; il file caricato sul sito vero dell'INAIL, che vuole il medico con le sue credenziali (collaudo, E8); l'invio dal programma con il servizio vero, che vuole l'adesione di SCRIPT (collaudo, E9); `sync/` sul sito vero dell'INAIL; le tabelle vere importate nel database.

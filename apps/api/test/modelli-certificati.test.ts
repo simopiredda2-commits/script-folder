@@ -105,6 +105,7 @@ describe('modelli dei certificati (tappa 13)', () => {
     for (const m of officialTemplates()) expect(m.source?.url, m.key).toMatch(/^https:\/\//);
     // Ufficiali, con il testo dell'atto, o proposti, con che cosa resta da verificare (D160).
     expect(officialTemplates().map((m) => [m.key, m.official, Boolean(m.proposal)])).toEqual([
+      ['mod-500-medico', true, false],
       ['patente-anamnestico', false, true],
       ['porto-armi-anamnestico', true, false],
       ['sportivo-non-agonistico', true, false],

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { TEMPLATE_FIELD_TYPES, templateIssues, type CertificateTemplate } from '@mmg/domain';
@@ -13,6 +14,8 @@ export const OFFICIAL_TEMPLATES_DIR = join(import.meta.dirname, '..', '..', 'mod
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data AAAA-MM-GG');
 
+const conditionSchema = z.object({ field: z.string(), value: z.string() }).strict();
+
 const fieldSchema = z
   .object({
     key: z.string(),
@@ -23,6 +26,38 @@ const fieldSchema = z
     help: z.string().optional(),
     max: z.number().int().positive().optional(),
     boxes: z.boolean().optional(),
+    // Campi condizionati e limiti di data (D321).
+    onlyWhen: conditionSchema.optional(),
+    requiredWhen: conditionSchema.optional(),
+    notBefore: z.string().optional(),
+    notAfterIssue: z.boolean().optional(),
+  })
+  .strict();
+
+/** Il modulo ufficiale di un ente su cui si stampa il certificato (D321). */
+const officialFormSchema = z
+  .object({
+    file: z.string(),
+    sha256: z.string(),
+    texts: z.array(
+      z
+        .object({
+          label: z.string(),
+          fields: z.array(z.string().min(1)),
+          value: z.string(),
+          optional: z.boolean().optional(),
+          dateFormat: z.literal('GG/MM/AA').optional(),
+        })
+        .strict(),
+    ),
+    marks: z.array(
+      z
+        .object({
+          when: conditionSchema,
+          boxes: z.array(z.object({ field: z.string(), state: z.string() }).strict()),
+        })
+        .strict(),
+    ),
   })
   .strict();
 
@@ -44,7 +79,8 @@ const templateSchema = z
     validityMonths: z.number().int().positive().nullable(),
     forDoctor: z.array(z.string().min(1)),
     fields: z.array(fieldSchema),
-    body: z.array(z.string().min(1)).min(1),
+    // Vuoto solo per i modelli sul modulo ufficiale di un ente: lo controlla templateIssues.
+    body: z.array(z.string().min(1)),
     signature: z.string().min(1),
     // Struttura comune (D158): riferimento, note, luogo e data, altre firme.
     reference: z.string().min(1).optional(),
@@ -53,6 +89,7 @@ const templateSchema = z
     otherSignatures: z.array(z.string().min(1)).optional(),
     // Modello proposto (D160): che cosa resta da verificare.
     proposal: z.string().min(1).optional(),
+    officialForm: officialFormSchema.optional(),
   })
   .strict()
   .refine((t) => t.official !== (t.proposal !== undefined), {
@@ -72,6 +109,19 @@ export function loadOfficialTemplates(dir = OFFICIAL_TEMPLATES_DIR): Certificate
     const t: CertificateTemplate = parsed.data;
     const issues = templateIssues(t);
     if (`${t.key}.json` !== f) issues.push(`il file deve chiamarsi ${t.key}.json`);
+    // Il modulo dell'ente è quello verificato: un file diverso, o mancante, ferma l'avvio (D321).
+    if (t.officialForm && !issues.length) {
+      let actual: string;
+      try {
+        actual = createHash('sha256')
+          .update(readFileSync(join(dir, t.officialForm.file)))
+          .digest('hex');
+      } catch {
+        actual = 'file mancante';
+      }
+      if (actual !== t.officialForm.sha256)
+        issues.push(`il modulo ${t.officialForm.file} non ha l'impronta del modello (${actual})`);
+    }
     if (issues.length) throw new Error(`Modello ${f}: ${issues.join('; ')}`);
     return t;
   });

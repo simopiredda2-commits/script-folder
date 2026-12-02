@@ -547,6 +547,13 @@
       "when": 1796227673810,
       "tag": "0077_certificati_malattia_professionale",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1796235995563,
+      "tag": "0078_modulo_ufficiale_dei_modelli",
+      "breakpoints": true
     }
   ]
 }

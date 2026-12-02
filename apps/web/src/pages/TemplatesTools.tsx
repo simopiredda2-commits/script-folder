@@ -60,8 +60,11 @@ export function SourceLine({ t }: { t: Template }) {
       <a href={t.fonte.url} target="_blank" rel="noreferrer">
         {t.fonte.act}
       </a>
-      {t.fonte.publication ? ` (${t.fonte.publication})` : ''}. Testo confrontato con l’atto il{' '}
-      {date(t.fonte.checkedOn)}.
+      {t.fonte.publication ? ` (${t.fonte.publication})` : ''}.{' '}
+      {t.moduloUfficiale
+        ? // Sul modulo dell'ente il testo non si trascrive: il PDF è quello pubblicato (D321).
+          `Si stampa sul PDF dell’ente, verificato sul sito dell’ente il ${date(t.fonte.checkedOn)}.`
+        : `Testo confrontato con l’atto il ${date(t.fonte.checkedOn)}.`}
       {t.validitaMesi ? ` Validità: ${t.validitaMesi} mesi dal rilascio.` : ''}
     </p>
   );
@@ -98,7 +101,8 @@ export function TemplatesSection() {
           Il testo viene dall’atto indicato e non si cambia. Dove un modello ufficiale non c’è, il
           programma propone un testo scritto dai requisiti di legge, da verificare. Al rilascio si
           compilano i dati del paziente e i campi che il modello prevede; carattere, intestazione e
-          margini sono quelli dell’impaginazione del medico.
+          margini sono quelli dell’impaginazione del medico. I moduli degli enti, come il Mod. 500
+          dell’INAIL, si stampano sul PDF pubblicato dall’ente, compilato dal programma.
         </p>
         {c.ufficiali.length === 0 ? (
           <p className="tenue">
@@ -337,7 +341,8 @@ function LayoutForm({
       </h2>
       <p>
         Vale per i certificati che rilasci dai modelli. Il testo dei modelli non cambia: cambiano
-        carattere, dimensione, intestazione, margini e timbro.
+        carattere, dimensione, intestazione, margini e timbro. Sui moduli degli enti vale solo il
+        testo del timbro, scritto nel riquadro del timbro.
       </p>
       <fieldset disabled={busy}>
         <legend className="visivamente-nascosto">Impaginazione</legend>

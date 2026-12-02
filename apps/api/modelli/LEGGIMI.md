@@ -25,15 +25,36 @@ Il servizio legge e controlla i file all'avvio (`apps/api/src/templates/catalog.
 | `source`        | Fonte: `act` (atto e allegato), `publication` (GU o BUR), `url`, `checkedOn` (data del confronto), `note`       |
 | `validityMonths`| Validità in mesi, se l'atto la fissa; altrimenti `null`                                                         |
 | `forDoctor`     | Note per il medico, non stampate: che cosa chiede l'atto prima del rilascio                                     |
-| `fields`        | Campi che il medico compila: `key`, `label`, `type` (`testo`, `testo_lungo`, `data`, `scelta`, `numero`), `required`, `options`, `help`, `max` |
-| `body`          | Paragrafi del testo, con i segnaposto; dentro un paragrafo `\n` va a capo senza spazio in più                    |
+| `fields`        | Campi che il medico compila: `key`, `label`, `type` (`testo`, `testo_lungo`, `data`, `scelta`, `numero`), `required`, `options`, `help`, `max`; e, dal D321, `onlyWhen`, `requiredWhen`, `notBefore`, `notAfterIssue` (sotto) |
+| `body`          | Paragrafi del testo, con i segnaposto; dentro un paragrafo `\n` va a capo senza spazio in più. Vuoto solo con `officialForm` |
 | `signature`     | Riga sotto lo spazio della firma del medico                                                                     |
 | `reference`     | Facoltativo: riferimento normativo sotto il titolo; per difetto l'atto e la pubblicazione della fonte           |
 | `notes`         | Facoltativo: note del modello, stampate in fondo in corpo più piccolo, senza segnaposto                         |
 | `placeDateLabel`| Facoltativo: parola davanti a luogo e data (per difetto «Luogo e data:»; vuota per non scriverla)               |
 | `otherSignatures`| Facoltativo: altre firme, a sinistra di quella del medico (per esempio «In fede, il dichiarante»)              |
+| `officialForm`  | Facoltativo, solo per gli ufficiali: il modulo dell'ente su cui si stampa il certificato (D321, sotto)            |
 
-Una scelta con `"boxes": true` si stampa come nel modello cartaceo, una casella per valore con la X su quello scelto («[X] No   [ ] Pregressa   [ ] In atto»); sullo schermo è una riga di pulsanti.
+Una scelta con `"boxes": true` si stampa come nel modello cartaceo, una casella per valore con la X su quello scelto («[X] No   [ ] Pregressa   [ ] In atto»); sullo schermo è una riga di pulsanti, in colonna se i valori sono frasi lunghe. Se la scelta è facoltativa, sullo schermo c'è anche «Nessuna scelta».
+
+Campi condizionati e date (D321):
+
+- `onlyWhen: { "field": "esiti", "value": "SI" }`: il campo vale solo con quel valore di una scelta del modello; con un altro resta vuoto e sullo schermo non si vede. `required` vale quando si vede;
+- `requiredWhen: { "field": "prestazione", "value": "…" }`: il campo, facoltativo, diventa obbligatorio con quel valore;
+- `notBefore: "data_infortunio"`: una data che non può essere prima di un'altra data del modello;
+- `notAfterIssue: true`: una data che non può essere dopo il rilascio.
+
+## Modelli sul modulo ufficiale di un ente (D321)
+
+Un modello ufficiale con `officialForm` non ha un testo suo (`body` vuoto): il certificato si stampa sul PDF dell'ente, nella cartella `moduli/` con il suo `LEGGIMI.md` e le impronte, compilato nei suoi campi. Il programma scrive i testi nei campi e segna le caselle con l'aspetto «segnato» del modulo; poi il PDF non resta compilabile.
+
+| Chiave    | Che cosa                                                                                                                                                                                                                                       |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `file`    | Il PDF, relativo a questa cartella: `moduli/<nome>.pdf`                                                                                                                                                                                       |
+| `sha256`  | L'impronta del PDF: se il file è diverso il servizio non parte                                                                                                                                                                                 |
+| `texts`   | I testi: `label` (la parola del modulo, per i messaggi), `fields` (i campi di testo del PDF, nell'ordine delle righe: un testo lungo continua nel campo dopo), `value` (con i segnaposto), `optional` (i dati mancanti non fermano il rilascio), `dateFormat` (`GG/MM/AA`, per una data sola) |
+| `marks`   | Le caselle: `when` (una scelta del modello e un suo valore) e `boxes` (i campi del PDF, pulsanti o caselle, con lo stato «segnato»). Ogni valore di una scelta segnata sul modulo ha le sue caselle                                               |
+
+Il testo nei campi è in Helvetica, a 10 punti o meno se non entra; il numero di caratteri di ogni campo del PDF si rispetta. Un testo che non entra si dice prima del rilascio. Una prova controlla che il PDF abbia tutti i campi e le caselle che il modello nomina. Un modulo nuovo dell'ente si aggiunge accanto al vecchio, che resta per ristampare i certificati già rilasciati.
 
 ## Struttura comune (D158)
 
@@ -45,6 +66,7 @@ Tutti i modelli si stampano con la stessa struttura: intestazione del medico, ti
 | ------------------------------- | ------------------------------------------------------- | -------- |
 | `sportivo-non-agonistico.json`  | DM Salute 8 agosto 2014, allegato 2 (GU n. 243/2014)     | 12 mesi  |
 | `porto-armi-anamnestico.json`   | DM Sanità 28 aprile 1998, allegato 1 (GU n. 143/1998)    | 3 mesi   |
+| `mod-500-medico.json`           | INAIL, Mod. 500 – Medico, aggiornato all'11/02/2021 (allegato 4 della circolare n. 6/2021), sul PDF ufficiale (D321) | —        |
 
 ## Modelli proposti presenti
 
@@ -54,7 +76,7 @@ Tutti i modelli si stampano con la stessa struttura: intestazione del medico, ti
 
 ## Segnaposto
 
-- Paziente: `{{paziente.cognome}}`, `{{paziente.nome}}`, `{{paziente.sesso}}`, `{{paziente.nato_a}}`, `{{paziente.nato_il}}`, `{{paziente.codice_fiscale}}`, `{{paziente.residenza}}`.
-- Medico: `{{medico.nome_cognome}}`, `{{medico.codice_fiscale}}`, `{{medico.codice_regionale}}`.
+- Paziente: `{{paziente.cognome}}`, `{{paziente.nome}}`, `{{paziente.sesso}}`, `{{paziente.nato_a}}`, `{{paziente.nato_il}}`, `{{paziente.codice_fiscale}}`, `{{paziente.residenza}}`; dal D321 `{{paziente.provincia_nascita}}` (dalla banca dati dei comuni), `{{paziente.comune_residenza}}`, `{{paziente.provincia_residenza}}`, `{{paziente.indirizzo}}`, `{{paziente.numero_civico}}`, `{{paziente.cap}}`, `{{paziente.telefono}}`, `{{paziente.email}}`.
+- Medico: `{{medico.nome_cognome}}`, `{{medico.codice_fiscale}}`, `{{medico.codice_regionale}}`; dal D321 `{{medico.timbro}}`, il testo del timbro dell'impaginazione.
 - Rilascio: `{{rilascio.luogo}}`, `{{rilascio.data}}`.
 - Campi del modello: `{{campo.<key>}}`; le date si stampano come GG/MM/AAAA.
