@@ -99,6 +99,8 @@ import {
   type FseCredentials,
   type RegionalContextCall,
   type RegionalFsePublication,
+  SimulatedInailCmi,
+  type InailCmiGateway,
 } from '@mmg/integrations';
 import { gatewayChoice } from './fse/gateways';
 import { createRegionalQueue, type RegionalQueue } from './fse/regional-queue';
@@ -266,6 +268,11 @@ export interface AppDeps {
    * in produzione, restano spente.
    */
   contextCalls?: readonly RegionalContextCall[];
+  /**
+   * Il servizio dei gestionali dell'INAIL per il certificato di infortunio (D319): per difetto il
+   * simulatore. `software` è il programma nel tracciamento, `timeoutMs` il tempo massimo di un invio.
+   */
+  inail?: { gateway: InailCmiGateway; software?: string; timeoutMs?: number };
 }
 
 export function buildApp({
@@ -293,6 +300,7 @@ export function buildApp({
   registryTimes = {},
   ppipPortal = new SimulatedAdditionalServicesPortal(),
   contextCalls,
+  inail = { gateway: new SimulatedInailCmi(now ? { now } : {}) },
 }: AppDeps): FastifyInstance {
   // Indirizzo della richiesta (`req.ip`, nel registro dei tentativi falliti): senza proxy fidati
   // è quello della connessione e X-Forwarded-For non conta; con APP_PROXY_FIDATI è quello del
@@ -705,7 +713,21 @@ export function buildApp({
     }),
   );
   // Certificati di infortunio all'INAIL (D318): file XML per l'invio dal sito dell'INAIL.
-  registerWorkInjuryRoutes(app, createWorkInjuryService({ db, reference, now }));
+  // Invio dal programma con il servizio dei gestionali dell'INAIL (D319), oggi con il simulatore.
+  registerWorkInjuryRoutes(
+    app,
+    createWorkInjuryService({
+      db,
+      reference,
+      now,
+      credentials,
+      inail: {
+        gateway: inail.gateway,
+        software: inail.software ?? 'SIMULATORE',
+        ...(inail.timeoutMs !== undefined ? { timeoutMs: inail.timeoutMs } : {}),
+      },
+    }),
+  );
   // Chiamate di contesto, come il Fascicolo regionale aperto dalla cartella (D220): le pagine dei
   // servizi della regione dello studio, oggi i simulatori del pacchetto (D297).
   registerContextCallRoutes(app, {

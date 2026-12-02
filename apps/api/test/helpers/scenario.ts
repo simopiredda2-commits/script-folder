@@ -133,6 +133,8 @@ export async function createScenario(
   > & {
     /** Aggiornamento delle banche dati (D156), costruito con l'orologio della prova. */
     referenceUpdates?: (now: () => Date) => NonNullable<AppDeps['referenceUpdates']>;
+    /** Il servizio dei gestionali dell'INAIL (D319), costruito con l'orologio della prova. */
+    inail?: (now: () => Date) => NonNullable<AppDeps['inail']>;
     /**
      * Da dove parte l'orologio del servizio. Le prove che preparano dati «di oggi» e li guardano
      * più tardi passano `middayOf(new Date())` e usano lo stesso istante: a mezzogiorno, i minuti
@@ -464,7 +466,7 @@ export async function createScenario(
   );
 
   // L'ora di partenza è già nell'orologio: al servizio vanno le altre opzioni.
-  const { referenceUpdates, clockAt, environment, dpcm, fseQueue, ...deps } = appOptions;
+  const { referenceUpdates, inail, clockAt, environment, dpcm, fseQueue, ...deps } = appOptions;
   void clockAt;
   const app = buildApp({
     db,
@@ -481,6 +483,7 @@ export async function createScenario(
     // Anche la coda del Fascicolo regionale (D280): gira con le azioni del medico o a mano.
     fseQueue: fseQueue ?? { intervalMs: null, minIntervalMs: 0 },
     ...(referenceUpdates ? { referenceUpdates: referenceUpdates(clock.now) } : {}),
+    ...(inail ? { inail: inail(clock.now) } : {}),
     secondFactor,
   });
   return {

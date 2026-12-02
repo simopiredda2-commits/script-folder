@@ -188,6 +188,8 @@ describe('esportazione completa dei dati del medico', () => {
       // Per archivio, con i loro certificati (D318).
       'work_injury_file',
       'work_injury_file_item',
+      // Per certificato di infortunio, gli invii all'INAIL (D319).
+      'work_injury_submission',
     ]) {
       expect(doc.tabelle, tname).toHaveProperty(tname);
     }

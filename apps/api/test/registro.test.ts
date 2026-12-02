@@ -237,6 +237,8 @@ describe('storico delle modifiche e dati mai cancellati', () => {
       'patient_archive_move',
       // I certificati di un file per l'INAIL (D318): il file resta com'è stato scritto.
       'work_injury_file_item',
+      // Gli invii all'INAIL dei certificati di infortunio (D319), come quelli all'INPS.
+      'work_injury_submission',
     ];
     for (const { table_name } of res.rows) {
       if (appendOnly.includes(table_name)) continue;

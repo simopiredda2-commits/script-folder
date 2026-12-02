@@ -204,7 +204,11 @@ export interface InailCmiGateway {
 export const INAIL_CMI_TEST_ENDPOINT =
   'https://spc.test.inail.it/pdd/api/CMI-CertificatoMedicoInfortunioGest';
 
-export type SimulatedInailOutcome = 'accepted' | 'unreachable' | 'timeout' | null;
+/**
+ * Esito simulato di un invio: arriva, rete assente, nessuna risposta in tempo, voucher revocato
+ * dall'INAIL (l'allegato prevede che anche l'INAIL possa chiudere la sessione).
+ */
+export type SimulatedInailOutcome = 'accepted' | 'unreachable' | 'timeout' | 'revoked' | null;
 
 export interface SimulatedInailOptions {
   now?: () => Date;
@@ -385,6 +389,15 @@ export class SimulatedInailCmi implements InailCmiGateway {
         raw: { simulatore: true },
       };
     const decided = this.options.decide?.(input.request) ?? 'accepted';
+    if (decided === 'revoked') {
+      v.revoked = true;
+      return {
+        outcome: 'auth',
+        status: 401,
+        message: 'L’INAIL ha chiuso la sessione (simulato)',
+        raw: { simulatore: true },
+      };
+    }
     if (decided === 'unreachable')
       return {
         outcome: 'unreachable',

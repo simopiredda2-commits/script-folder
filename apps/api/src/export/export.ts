@@ -117,6 +117,9 @@ export const HANDLED_SEPARATELY: Record<string, string> = {
     'i contatti del SIAP dei pazienti dell’archivio e quelli del titolare con pazienti passati poi a un altro archivio',
   // I file per l'INAIL hanno i certificati di un archivio solo (D318).
   work_injury_file_item: 'i certificati dei file per l’INAIL dell’archivio, insieme ai file',
+  // Per certificato di infortunio (D319), come gli invii dei certificati di malattia.
+  work_injury_submission:
+    'gli invii all’INAIL dei certificati di infortunio, insieme ai certificati',
 };
 
 type Row = Record<string, unknown>;
@@ -264,6 +267,14 @@ export async function buildExport(db: Database, archiveId: string, generatedAt: 
     db,
     sql`select * from work_injury_file_item
         where file_id = any(${pgArray(workInjuryFileIds)}::uuid[]) order by file_id, position`,
+  );
+  // Invii dei certificati di infortunio al servizio dei gestionali dell'INAIL (D319): messaggio,
+  // tracciamento ed esito, mai voucher o credenziali.
+  const workInjuryIds = tables.work_injury_certificate!.map((c) => c.id as string);
+  tables.work_injury_submission = await rows(
+    db,
+    sql`select * from work_injury_submission
+        where certificate_id = any(${pgArray(workInjuryIds)}::uuid[]) order by at, id`,
   );
   // Invii della distinta delle prestazioni aggiuntive (D212), con la distinta come è partita.
   tables.ppip_report = await rows(

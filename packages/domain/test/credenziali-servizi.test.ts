@@ -31,13 +31,15 @@ describe('credenziali dei servizi', () => {
 
   it('ogni invio è del Sistema TS o della regione dello studio, una volta sola', () => {
     expect([...NATIONAL_USES, ...REGIONAL_USES].sort()).toEqual([...SERVICE_USES].sort());
-    expect(NATIONAL_USES).toEqual(['ricetta_bianca', 'certificato_inps']);
+    expect(NATIONAL_USES).toEqual(['ricetta_bianca', 'certificato_inps', 'certificato_infortunio']);
   });
 
   it('secondo fattore per legge per le ricette SSN e bianca, in ogni regione; per gli altri invii della regione lo dice la regione', () => {
     expect(needsSecondFactor('ricetta_ssn')).toBe(true);
     expect(needsSecondFactor('ricetta_bianca')).toBe(true);
     expect(needsSecondFactor('certificato_inps')).toBe(false);
+    // L'INAIL vuole un ID-SESSIONE suo, con la sessione dell'INAIL (D319).
+    expect(needsSecondFactor('certificato_infortunio')).toBe(false);
     // Una regione non può togliere il secondo fattore che chiede la legge.
     expect(needsSecondFactor('ricetta_ssn', [])).toBe(true);
     for (const use of [
