@@ -2,15 +2,17 @@ import { sniffAttachmentType } from '@mmg/domain';
 import { readCsvStrict } from './csv';
 import { readJsonFile } from './json';
 import { MAX_FILE_BYTES } from './limits';
+import { isDocumentName, readPssArchive, readPssDocument } from './pss-cda';
 import { Deadline, FileRejected, type ReadFile } from './table';
 import { readXlsxStrict } from './xlsx';
-import { isZip } from './zip';
+import { isZip, listZip } from './zip';
 
 /**
  * Riconosce il tipo di un file caricato dal suo contenuto, mai dal nome, e lo legge in modalità
  * «file non fidato». Si leggono CSV e TSV (testo delimitato), XLSX, JSON (un elenco di oggetti,
- * oppure la nostra esportazione completa). Gli altri formati hanno un messaggio che dice che cosa
- * fare.
+ * oppure la nostra esportazione completa) e il Profilo Sanitario Sintetico in CDA2, da solo o in un
+ * archivio ZIP con un Profilo per paziente (D322). Gli altri formati hanno un messaggio che dice
+ * che cosa fare.
  */
 export function readImportFile(
   bytes: Uint8Array,
@@ -24,6 +26,15 @@ export function readImportFile(
       413,
     );
   if (isZip(bytes)) {
+    // Un foglio di calcolo ha le sue parti (XLSX, o ODS per il messaggio); un archivio di Profili
+    // ha dei file .xml e nessuna di quelle.
+    const entries = listZip(bytes);
+    const names = new Set(entries.map((e) => e.name));
+    const spreadsheet = ['xl/workbook.xml', '[Content_Types].xml', 'mimetype', 'content.xml'].some(
+      (n) => names.has(n),
+    );
+    if (!spreadsheet && entries.some((e) => isDocumentName(e.name)))
+      return readPssArchive(bytes, entries, deadline);
     const x = readXlsxStrict(bytes, deadline);
     return { format: 'xlsx', tables: x.tables, date1904: x.date1904, notes: x.notes };
   }
@@ -42,6 +53,8 @@ export function readImportFile(
   )
     k++;
   if (bytes[k] === 0x5b /* [ */ || bytes[k] === 0x7b /* { */) return readJsonFile(bytes, deadline);
+  // XML: il primo carattere visibile apre un elemento; si legge solo il Profilo in CDA2.
+  if (bytes[k] === 0x3c /* < */) return readPssDocument(bytes, deadline);
   const csv = readCsvStrict(bytes, options, deadline);
   return {
     format: 'csv',

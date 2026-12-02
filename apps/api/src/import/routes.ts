@@ -102,7 +102,7 @@ const profileBody = z
   .object({
     nome: z.string().trim().min(1).max(100),
     programma: z.string().trim().max(100).nullable().optional(),
-    formato: z.enum(['csv', 'xlsx', 'json', 'mmg-esportazione']),
+    formato: z.enum(['csv', 'xlsx', 'json', 'mmg-esportazione', 'cda-pss']),
     mappatura: mappingSchema,
   })
   .strict();

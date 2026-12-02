@@ -137,7 +137,9 @@ export function readXlsxStrict(bytes: Uint8Array, deadline: Deadline): XlsxRead 
       throw new FileRejected(
         'È un foglio di calcolo OpenDocument (.ods): salvalo come XLSX o CSV e caricalo di nuovo.',
       );
-    throw new FileRejected('L’archivio ZIP non è un foglio di calcolo XLSX.');
+    throw new FileRejected(
+      'L’archivio ZIP non è un foglio di calcolo XLSX né un archivio di Profili Sanitari Sintetici in CDA2 (file .xml).',
+    );
   }
   const first = readZipEntries(
     bytes,

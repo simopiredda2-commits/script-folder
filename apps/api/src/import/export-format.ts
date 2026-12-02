@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import {
+  ACT_STATE_DB,
   ALLERGY_AGENT_DB,
   ALLERGY_CRITICALITY_DB,
   ALLERGY_KIND_DB,
@@ -10,6 +11,7 @@ import {
   MEASURES,
   MOTOR_CAPACITIES,
   PATIENT_STATUSES,
+  pregnancyCountField,
   PROBLEM_CATEGORY_KIND,
   PROBLEM_STATUS_KIND,
   relativeByCode,
@@ -31,8 +33,9 @@ import { columnLetter, FileRejected, type ImportTable } from './table';
  *
  * Restano fuori, e il rapporto lo dice: voci annullate, referti con gli allegati, piani
  * terapeutici, consensi, deleghe, scelte, nuclei familiari, appuntamenti, certificati, Profilo
- * sanitario, la nota del paziente e i problemi collegati alle voci (D315), registro e storico
- * dello studio d'origine (restano nel file, verificabili).
+ * sanitario, la nota del paziente e i problemi collegati alle voci (D315), piano di cura,
+ * donazione degli organi, reti di patologia e le visite legate agli interventi (D322), il codice
+ * AIC dei vaccini, registro e storico dello studio d'origine (restano nel file, verificabili).
  */
 
 type Row = Record<string, unknown>;
@@ -52,8 +55,11 @@ const yes = (v: unknown) => (v === true ? '1' : v === false ? '0' : '');
 /** Una data o un istante del database come data AAAA-MM-GG. */
 const day = (v: unknown) => text(v).slice(0, 10);
 
-/** Le righe di una destinazione, con le intestazioni uguali alle etichette del catalogo. */
-function table(
+/**
+ * Le righe di una destinazione, con le intestazioni uguali alle etichette del catalogo, e la parte
+ * della mappatura già fatta (anche per il Profilo in CDA2, D322).
+ */
+export function destinationTable(
   name: string,
   destination: ImportDestinationKey,
   rows: Record<string, string>[],
@@ -182,6 +188,10 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     measurement: byEntry('measurement_detail'),
     vaccination: byEntry('vaccination_detail'),
     lab_result: byEntry('lab_result_detail'),
+    // Le sezioni del Profilo aggiunte per il caso 476 (D309), importate dal D322.
+    device: byEntry('device_detail'),
+    procedure: byEntry('procedure_detail'),
+    encounter: byEntry('encounter_detail'),
   };
   const of = (kind: keyof typeof details) =>
     active
@@ -203,30 +213,35 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     notes.push(
       `${linked} voci collegate a problemi: i collegamenti non si importano da qui (restano nell’esportazione)`,
     );
-  // Le voci delle sezioni del Profilo aggiunte per il caso 476 (D309) non hanno ancora un posto
-  // nell'importazione: restano nell'esportazione, e si dice quante sono.
+  // Protesi, interventi, visite e ricoveri si importano (D322); piano di cura, donazione degli
+  // organi e reti di patologia no: restano nell'esportazione, e si dice quante sono.
   const profileOnly = active.filter((e) =>
-    ['device', 'encounter', 'procedure', 'care_plan', 'organ_donation', 'disease_network'].includes(
-      text(e.kind),
-    ),
+    ['care_plan', 'organ_donation', 'disease_network'].includes(text(e.kind)),
   ).length;
   if (profileOnly)
     notes.push(
-      `${profileOnly} voci di protesi, interventi, visite e ricoveri, piano di cura, donazione degli organi o reti di patologia: non si importano da qui (restano nell’esportazione)`,
+      `${profileOnly} voci di piano di cura, donazione degli organi o reti di patologia: non si importano da qui (restano nell’esportazione)`,
     );
-  // I dati in codice (D310): le voci si importano con i nomi, i codici restano nell'esportazione.
-  const codedVaccines = of('vaccination').filter(({ d }) => d.aic_code).length;
-  const codedLabs = of('lab_result').filter(({ d }) => d.loinc_code).length;
-  const activeIds = new Set(active.map((e) => text(e.id)));
-  const countedAnamnesis = new Set(
-    rows('anamnesis_count')
-      .map((r) => text(r.entry_id))
-      .filter((id) => activeIds.has(id)),
-  ).size;
-  if (codedVaccines || codedLabs || countedAnamnesis)
+  // Gli interventi si importano; il loro legame con una visita o un ricovero no, come i problemi
+  // collegati.
+  const linkedProcedures = of('procedure').filter(({ d }) => text(d.encounter_entry_id)).length;
+  if (linkedProcedures)
     notes.push(
-      `${codedVaccines} vaccini con l’AIC, ${codedLabs} esami con il codice LOINC, ${countedAnamnesis} anamnesi con i numeri della storia ostetrica: le voci si importano con i nomi, i codici no (restano nell’esportazione)`,
+      `${linkedProcedures} interventi legati a una visita o a un ricovero: il legame non si importa da qui (resta nell’esportazione)`,
     );
+  // I dati in codice (D310): il LOINC degli esami e i numeri della storia ostetrica si importano
+  // (D322); il codice AIC del vaccino no, perché l'importazione delle vaccinazioni non lo ha.
+  const codedVaccines = of('vaccination').filter(({ d }) => d.aic_code).length;
+  if (codedVaccines)
+    notes.push(
+      `${codedVaccines} vaccini con l’AIC: le voci si importano con il nome del vaccino, il codice no (resta nell’esportazione)`,
+    );
+  // I numeri della storia ostetrica di ogni anamnesi (D310), per codice.
+  const counts = new Map<string, Record<string, string>>();
+  for (const r of rows('anamnesis_count')) {
+    const id = text(r.entry_id);
+    counts.set(id, { ...counts.get(id), [pregnancyCountField(text(r.code))]: text(r.value) });
+  }
 
   const problems = of('problem').map(({ e, d }) => ({
     ...common(e),
@@ -267,6 +282,7 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     parente: relativeByCode(text(d.relative_code))?.key ?? '',
     codice: text(d.icd_code),
     etaEsordio: text(d.onset_age),
+    ...counts.get(text(e.id)),
   }));
   const lifestyle = of('risk_factor').map(({ e, d }) => ({
     ...common(e),
@@ -306,6 +322,30 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     massimo: text(d.reference_high),
     riferimento: text(d.reference_text),
     codicePrestazione: text(d.service_code),
+    codiceLoinc: text(d.loinc_code),
+  }));
+  const prostheses = of('device').map(({ e, d }) => ({
+    ...common(e),
+    codiceCnd: text(d.cnd_code),
+    descrizione: text(d.description),
+    dal: day(d.supplied_on),
+  }));
+  const procedures = of('procedure').map(({ e, d }) => ({
+    ...common(e),
+    descrizione: text(d.description),
+    codice: text(d.code),
+    stato: keyOf(ACT_STATE_DB, text(d.state)) ?? '',
+    al: day(d.ended_on),
+    codiceDiagnosi: text(d.reason_code),
+    diagnosi: text(d.reason_description),
+    struttura: text(d.facility),
+  }));
+  const encounters = of('encounter').map(({ e, d }) => ({
+    ...common(e),
+    tipoIncontro: text(d.type_code),
+    struttura: text(d.facility),
+    al: day(d.ended_on),
+    motivo: text(d.reason),
   }));
 
   const kinds = { chronic: 'cronica', as_needed: 'al_bisogno', cycle: 'ciclo' } as const;
@@ -411,20 +451,23 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
       notes.push(`Tabella «${t}» (${rows(t).length} righe): non si importa ancora da qui`);
 
   const built = [
-    table('Pazienti', 'pazienti', patients),
-    table('Esenzioni', 'esenzioni', exemptions),
-    table('Problemi e diagnosi', 'problemi', problems),
-    table('Allergie e reazioni avverse', 'allergie', allergies),
-    table('Diario clinico', 'diario', diary),
-    table('Anamnesi', 'anamnesi', anamnesis),
-    table('Stili di vita', 'stili_di_vita', lifestyle),
-    table('Esame obiettivo', 'esame_obiettivo', examination),
-    table('Capacità motoria', 'capacita_motoria', motor),
-    table('Parametri', 'parametri', measures),
-    table('Vaccinazioni', 'vaccinazioni', vaccinations),
-    table('Esami di laboratorio', 'esami_laboratorio', labs),
-    table('Terapie', 'terapie', therapies),
-    table('Ricette passate', 'ricette_passate', past),
+    destinationTable('Pazienti', 'pazienti', patients),
+    destinationTable('Esenzioni', 'esenzioni', exemptions),
+    destinationTable('Problemi e diagnosi', 'problemi', problems),
+    destinationTable('Allergie e reazioni avverse', 'allergie', allergies),
+    destinationTable('Diario clinico', 'diario', diary),
+    destinationTable('Anamnesi', 'anamnesi', anamnesis),
+    destinationTable('Stili di vita', 'stili_di_vita', lifestyle),
+    destinationTable('Esame obiettivo', 'esame_obiettivo', examination),
+    destinationTable('Capacità motoria', 'capacita_motoria', motor),
+    destinationTable('Parametri', 'parametri', measures),
+    destinationTable('Vaccinazioni', 'vaccinazioni', vaccinations),
+    destinationTable('Esami di laboratorio', 'esami_laboratorio', labs),
+    destinationTable('Terapie', 'terapie', therapies),
+    destinationTable('Ricette passate', 'ricette_passate', past),
+    destinationTable('Protesi, impianti e ausili', 'protesi', prostheses),
+    destinationTable('Interventi e procedure', 'interventi', procedures),
+    destinationTable('Visite e ricoveri', 'visite_ricoveri', encounters),
   ].flatMap((x) => (x ? [x] : []));
   if (!built.length) throw new FileRejected('L’esportazione non contiene dati da importare.');
   return {

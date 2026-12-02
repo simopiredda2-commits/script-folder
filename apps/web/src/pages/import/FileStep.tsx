@@ -18,6 +18,7 @@ const FORMATS: Record<string, string> = {
   xlsx: 'Foglio di calcolo (XLSX)',
   json: 'JSON',
   'mmg-esportazione': 'Esportazione completa di questo programma',
+  'cda-pss': 'Profilo Sanitario Sintetico in CDA2',
 };
 
 export const size = (n: number) =>

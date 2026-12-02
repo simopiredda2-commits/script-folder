@@ -1,10 +1,13 @@
 import {
+  ACT_STATE_LABELS,
   ANAMNESIS_LABELS,
   ANAMNESIS_SECTIONS,
   CONTACT_LABELS,
   CONTACT_TYPES,
   MEASURES,
+  PREGNANCY_COUNTS,
   PROBLEM_STATUSES,
+  PROCEDURE_STATES,
 } from './clinical';
 import { PATIENT_STATUSES, REMINDER_CHANNELS } from './patient-registry';
 import {
@@ -73,6 +76,10 @@ export const IMPORT_DESTINATION_KEYS = [
   'esami_laboratorio',
   'terapie',
   'ricette_passate',
+  // Le voci delle sezioni del Profilo che mancavano al caso 476 (D309), dal Profilo in CDA2 (D322).
+  'protesi',
+  'interventi',
+  'visite_ricoveri',
 ] as const;
 export type ImportDestinationKey = (typeof IMPORT_DESTINATION_KEYS)[number];
 
@@ -687,6 +694,14 @@ export const IMPORT_DESTINATIONS: readonly ImportDestination[] = [
         kind: 'integer',
         synonyms: ['etaesordio', 'eta'],
       },
+      // I numeri della storia ostetrica (D310), solo per «Gravidanze»: uno per codice (D322).
+      ...PREGNANCY_COUNTS.map((c): ImportField => ({
+        key: pregnancyCountField(c.code),
+        label: `Storia ostetrica: ${c.label}`,
+        kind: 'integer',
+        synonyms: [`numero${normalizeHeaderName(c.label)}`],
+        hint: 'Solo per la sezione «Gravidanze»: un numero intero da 0 a 99.',
+      })),
       ...entryCommon,
       sourceId,
     ],
@@ -908,6 +923,14 @@ export const IMPORT_DESTINATIONS: readonly ImportDestination[] = [
         label: 'Codice della prestazione',
         kind: 'code',
         synonyms: ['codiceprestazione', 'codicenomenclatore'],
+      },
+      // Il codice LOINC dell'esame (D310), anche dal Profilo in CDA2 (D322).
+      {
+        key: 'codiceLoinc',
+        label: 'Codice LOINC dell’esame',
+        kind: 'code',
+        synonyms: ['loinc', 'codiceloinc'],
+        hint: 'Facoltativo: si controlla sul dizionario LOINC del Ministero, come nel modulo.',
       },
       ...entryCommon,
       sourceId,
@@ -1151,7 +1174,157 @@ export const IMPORT_DESTINATIONS: readonly ImportDestination[] = [
       sourceId,
     ],
   },
+  // Le voci delle sezioni del Profilo che mancavano al caso 476 (D309), che arrivano anche dal
+  // Profilo di un altro medico in CDA2 (D322): con gli stessi controlli del modulo.
+  {
+    key: 'protesi',
+    label: 'Protesi, impianti e ausili',
+    menu: 'Voci cliniche › Protesi e impianti',
+    order: 17,
+    naturalKey: ['data', 'codiceCnd'],
+    notes:
+      'Il codice della Classificazione Nazionale dei Dispositivi medici (CND) si controlla sul dizionario del Ministero, come nel modulo.',
+    fields: [
+      patientKey,
+      entryDate,
+      {
+        key: 'codiceCnd',
+        label: 'Codice CND del dispositivo',
+        kind: 'code',
+        required: true,
+        synonyms: ['cnd', 'codicecnd', 'codicedispositivo'],
+      },
+      {
+        key: 'descrizione',
+        label: 'Descrizione',
+        kind: 'text',
+        max: 500,
+        synonyms: ['descrizione', 'dispositivo', 'protesi', 'impianto', 'ausilio'],
+      },
+      {
+        key: 'dal',
+        label: 'Impiantato o fornito il',
+        kind: 'date',
+        synonyms: ['dal', 'dataimpianto', 'datafornitura'],
+      },
+      ...entryCommon,
+      sourceId,
+    ],
+  },
+  {
+    key: 'interventi',
+    label: 'Interventi e procedure',
+    menu: 'Voci cliniche › Interventi e procedure',
+    order: 18,
+    naturalKey: ['data', 'descrizione', 'codice'],
+    notes:
+      'Il codice della procedura si controlla fra le procedure ICD-9-CM, come nel modulo. Un intervento in corso non ha la data di fine.',
+    fields: [
+      patientKey,
+      { ...entryDate, label: 'Inizio dell’intervento o della procedura' },
+      {
+        key: 'descrizione',
+        label: 'Descrizione',
+        kind: 'text',
+        required: true,
+        max: 300,
+        synonyms: ['descrizione', 'intervento', 'procedura'],
+      },
+      {
+        key: 'codice',
+        label: 'Codice della procedura (ICD-9-CM)',
+        kind: 'code',
+        synonyms: ['codice', 'codiceprocedura', 'codiceintervento'],
+      },
+      {
+        key: 'stato',
+        label: 'Stato',
+        kind: 'choice',
+        choices: PROCEDURE_STATES.map((key) => ({ key, label: ACT_STATE_LABELS[key] })),
+        synonyms: ['stato', 'statointervento'],
+        hint: 'Se vuoto, l’intervento è concluso.',
+      },
+      {
+        key: 'al',
+        label: 'Fine',
+        kind: 'date',
+        synonyms: ['al', 'datafine', 'fine'],
+      },
+      {
+        key: 'codiceDiagnosi',
+        label: 'Codice ICD-9-CM della diagnosi',
+        kind: 'code',
+        synonyms: ['codicediagnosi'],
+      },
+      {
+        key: 'diagnosi',
+        label: 'Diagnosi',
+        kind: 'text',
+        max: 300,
+        synonyms: ['diagnosi', 'motivo'],
+      },
+      {
+        key: 'struttura',
+        label: 'Struttura',
+        kind: 'text',
+        max: 200,
+        synonyms: ['struttura', 'ospedale', 'presidio'],
+      },
+      ...entryCommon,
+      sourceId,
+    ],
+  },
+  {
+    key: 'visite_ricoveri',
+    label: 'Visite e ricoveri',
+    menu: 'Voci cliniche › Visite e ricoveri',
+    order: 19,
+    naturalKey: ['data', 'tipoIncontro'],
+    notes:
+      'Visite e ricoveri già avvenuti. Il tipo si controlla sull’elenco ufficiale del Profilo, come nel modulo.',
+    fields: [
+      patientKey,
+      { ...entryDate, label: 'Inizio della visita o del ricovero' },
+      {
+        key: 'tipoIncontro',
+        label: 'Tipo di visita o di ricovero (codice dell’elenco ufficiale)',
+        kind: 'code',
+        required: true,
+        synonyms: ['tipoincontro', 'tipovisita', 'tiporicovero', 'codicetipo'],
+      },
+      {
+        key: 'struttura',
+        label: 'Struttura',
+        kind: 'text',
+        max: 200,
+        synonyms: ['struttura', 'ospedale', 'reparto'],
+      },
+      {
+        key: 'al',
+        label: 'Fine',
+        kind: 'date',
+        synonyms: ['al', 'datafine', 'fine', 'dimissione', 'datadimissione'],
+      },
+      {
+        key: 'motivo',
+        label: 'Motivo',
+        kind: 'text',
+        max: 500,
+        synonyms: ['motivo', 'motivoricovero', 'diagnosi'],
+      },
+      ...entryCommon,
+      sourceId,
+    ],
+  },
 ];
+
+/**
+ * Il campo dell'importazione di un numero della storia ostetrica (D310, D322): «numero_» e il
+ * codice LOINC con «_» al posto del trattino, come «numero_11996_6».
+ */
+export function pregnancyCountField(code: string): string {
+  return `numero_${code.replace(/-/g, '_')}`;
+}
 
 export function importDestination(key: string): ImportDestination | undefined {
   return IMPORT_DESTINATIONS.find((d) => d.key === key);

@@ -4,9 +4,10 @@ import type { Deadline } from './table';
 import { FileRejected } from './table';
 
 /**
- * Lettura di un archivio ZIP non fidato (gli XLSX sono archivi ZIP). La struttura delle
- * intestazioni è quella che legge e scrive fflate 0.8.3 (`unzipSync`, `zh`, `slzh`, `wzh` nel suo
- * sorgente): qui si legge l'indice centrale per avere anche il CRC-32, che fflate non controlla.
+ * Lettura di un archivio ZIP non fidato (gli XLSX sono archivi ZIP, e lo è un archivio di Profili
+ * in CDA2, D322). La struttura delle intestazioni è quella che legge e scrive fflate 0.8.3
+ * (`unzipSync`, `zh`, `slzh`, `wzh` nel suo sorgente): qui si legge l'indice centrale per avere
+ * anche il CRC-32, che fflate non controlla.
  * Prima di decomprimere si controllano numero di voci e dimensioni dichiarate; dopo, che la
  * dimensione e il CRC tornino. Con una dimensione dichiarata falsa fflate restituisce un contenuto
  * troncato senza errore (provato il 19/11/2026): il CRC lo scopre.
@@ -22,7 +23,24 @@ export interface ZipEntry {
   localOffset: number;
 }
 
-const BAD = 'Il file XLSX è danneggiato o non è un foglio di calcolo';
+/** Le parole dei messaggi: un foglio di calcolo XLSX o un archivio di documenti (D322). */
+export interface ZipWords {
+  /** Archivio danneggiato. */
+  bad: string;
+  /** Contenuto decompresso oltre il tetto, in MB. */
+  tooBig: (mb: number) => string;
+}
+
+export const XLSX_ZIP_WORDS: ZipWords = {
+  bad: 'Il file XLSX è danneggiato o non è un foglio di calcolo',
+  tooBig: (mb) =>
+    `Il foglio di calcolo, decompresso, supera ${mb} MB: dividilo in file più piccoli.`,
+};
+
+export const ARCHIVE_ZIP_WORDS: ZipWords = {
+  bad: 'L’archivio ZIP è danneggiato',
+  tooBig: (mb) => `L’archivio, decompresso, supera ${mb} MB: dividilo in archivi più piccoli.`,
+};
 
 const u16 = (d: Uint8Array, o: number) => d[o]! | (d[o + 1]! << 8);
 const u32 = (d: Uint8Array, o: number) =>
@@ -52,7 +70,8 @@ export function crc32(bytes: Uint8Array): number {
 }
 
 /** Indice centrale dell'archivio: nomi, dimensioni dichiarate, CRC, posizione dei dati. */
-export function listZip(bytes: Uint8Array): ZipEntry[] {
+export function listZip(bytes: Uint8Array, words: ZipWords = XLSX_ZIP_WORDS): ZipEntry[] {
+  const BAD = words.bad;
   if (bytes.length < 22) throw new FileRejected(BAD);
   let e = bytes.length - 22;
   // Fine dell'indice centrale, eventualmente seguita da un commento (al più 65535 byte).
@@ -111,14 +130,13 @@ export function readZipEntries(
   entries: ZipEntry[],
   wanted: (name: string) => boolean,
   deadline: Deadline,
+  words: ZipWords = XLSX_ZIP_WORDS,
 ): Map<string, Uint8Array> {
+  const BAD = words.bad;
   const chosen = entries.filter((x) => wanted(x.name));
   const declared = chosen.reduce((n, x) => n + x.size, 0);
   if (declared > MAX_UNCOMPRESSED_BYTES)
-    throw new FileRejected(
-      `Il foglio di calcolo, decompresso, supera ${Math.round(MAX_UNCOMPRESSED_BYTES / 1048576)} MB: dividilo in file più piccoli.`,
-      413,
-    );
+    throw new FileRejected(words.tooBig(Math.round(MAX_UNCOMPRESSED_BYTES / 1048576)), 413);
   const out = new Map<string, Uint8Array>();
   for (const x of chosen) {
     deadline.check();

@@ -12,6 +12,8 @@ import {
   periodsOverlap,
   patientAdminSchema,
   patientIdentitySchema,
+  PREGNANCY_COUNTS,
+  pregnancyCountField,
   REMINDER_CHANNELS,
   surnameCode,
   type DoctorChoicePeriodInput,
@@ -153,10 +155,27 @@ const ENTRY_FIELDS = {
   vaccinazioni: { tipo: 'vaccinazione', keys: ['vaccino', 'lotto', 'dose', 'campagna'] },
   esami_laboratorio: {
     tipo: 'esame_laboratorio',
-    keys: ['analita', 'valore', 'unita', 'minimo', 'massimo', 'riferimento', 'codicePrestazione'],
+    keys: [
+      'analita',
+      'valore',
+      'unita',
+      'minimo',
+      'massimo',
+      'riferimento',
+      'codicePrestazione',
+      // Il codice LOINC (D310), anche dal Profilo in CDA2 (D322).
+      'codiceLoinc',
+    ],
     // Nomi del catalogo dell'importazione → nomi del corpo della voce scritta a mano.
     rename: { analita: 'esame', riferimento: 'intervallo' },
   },
+  // Le voci delle sezioni del Profilo del caso 476 (D309), dal Profilo in CDA2 (D322).
+  protesi: { tipo: 'dispositivo', keys: ['codiceCnd', 'descrizione', 'dal'] },
+  interventi: {
+    tipo: 'procedura',
+    keys: ['descrizione', 'codice', 'stato', 'al', 'codiceDiagnosi', 'diagnosi', 'struttura'],
+  },
+  visite_ricoveri: { tipo: 'ricovero', keys: ['tipoIncontro', 'struttura', 'al', 'motivo'] },
 } as const;
 type EntryDestination = keyof typeof ENTRY_FIELDS;
 const renameOf = (dest: EntryDestination): Record<string, string> => {
@@ -203,7 +222,20 @@ function entryHandler(dest: EntryDestination): EntryHandler<EntryBody> {
     table: 'clinical_entry',
     prepare(v, today) {
       const rename = renameOf(dest);
-      const raw = { tipo: def.tipo, ...pick(v, [...COMMON_KEYS, ...def.keys], rename) };
+      const raw: Record<string, unknown> = {
+        tipo: def.tipo,
+        ...pick(v, [...COMMON_KEYS, ...def.keys], rename),
+      };
+      // I numeri della storia ostetrica (D310): una colonna per numero, insieme nella voce (D322).
+      if (dest === 'anamnesi') {
+        const counts = Object.fromEntries(
+          PREGNANCY_COUNTS.flatMap((c) => {
+            const value = v[pregnancyCountField(c.code)];
+            return value === null || value === undefined ? [] : [[c.code, value]];
+          }),
+        );
+        if (Object.keys(counts).length) raw.conteggi = counts;
+      }
       const r = validateEntry(dest, raw, today, rename);
       if (!r.ok) return r;
       const inactive = dest === 'allergie' && v.attiva === false;
@@ -707,6 +739,9 @@ export function entryHandlers(
     esami_laboratorio: entryHandler('esami_laboratorio'),
     terapie: therapiesHandler,
     ricette_passate: historicalHandler,
+    protesi: entryHandler('protesi'),
+    interventi: entryHandler('interventi'),
+    visite_ricoveri: entryHandler('visite_ricoveri'),
   };
 }
 
