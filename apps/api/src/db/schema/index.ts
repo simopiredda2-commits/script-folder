@@ -22,3 +22,4 @@ export * from './regional-registry';
 export * from './ppip';
 export * from './siap';
 export * from './work-injury';
+export * from './occupational-disease';

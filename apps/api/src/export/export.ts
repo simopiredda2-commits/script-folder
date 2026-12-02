@@ -45,6 +45,8 @@ export const PATIENT_TABLES = [
   'patient_relative',
   // Certificati di infortunio all'INAIL, anche scartati (D318).
   'work_injury_certificate',
+  // Certificati di malattia professionale all'INAIL, anche scartati (D320).
+  'occupational_disease_certificate',
 ] as const;
 
 export const ENTRY_TABLES = [

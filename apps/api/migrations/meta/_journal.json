@@ -540,6 +540,13 @@
       "when": 1796226927384,
       "tag": "0076_elenco_malattie_professionali",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1796227673810,
+      "tag": "0077_certificati_malattia_professionale",
+      "breakpoints": true
     }
   ]
 }

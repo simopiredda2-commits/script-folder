@@ -4,6 +4,11 @@ import {
   WORK_INJURY_STATUS_LABELS,
   workInjuryDeadline,
   workInjuryDeadlineState,
+  art139Due,
+  occupationalDiseaseDeadline,
+  OCCUPATIONAL_DISEASE_TYPE_LABELS,
+  type OccupationalDiseaseInput,
+  type OccupationalDiseaseType,
 } from '@mmg/domain';
 import { rulesetAt, value } from '@mmg/rules';
 import {
@@ -37,6 +42,7 @@ import {
   therapeuticPlan,
   therapy,
   workInjuryCertificate,
+  occupationalDiseaseCertificate,
 } from '../db/schema';
 import { visibleArchives } from '../patients/access';
 import { entryKindLabel, entryTexts } from '../patients/timeline';
@@ -503,6 +509,35 @@ export function registerTodayRoutes(
           )
       : null;
 
+    // Certificati di malattia professionale del medico (D320): le bozze, con il termine delle 24
+    // del giorno dopo il rilascio, e gli inviati con una malattia dell'elenco ancora senza la
+    // denuncia dell'art. 139 all'ASL e all'Ispettorato del lavoro.
+    const od = occupationalDiseaseCertificate;
+    const occupational = doctor
+      ? await db
+          .select({
+            id: od.id,
+            pazienteId: od.patientId,
+            nome: patient.firstName,
+            cognome: patient.lastName,
+            tipo: od.type,
+            stato: od.status,
+            dataRilascio: od.issueDate,
+            inviatoIl: od.sentOn,
+            content: od.content,
+          })
+          .from(od)
+          .innerJoin(patient, eq(patient.id, od.patientId))
+          .where(
+            and(
+              eq(patient.studioId, actor.studioId),
+              eq(od.doctorUserId, actor.userId),
+              or(eq(od.status, 'draft'), and(eq(od.status, 'sent'), isNull(od.art139SentOn))),
+            ),
+          )
+          .orderBy(asc(od.issueDate), asc(patient.lastName), asc(patient.firstName))
+      : null;
+
     return {
       data: date,
       appuntamenti: appointments
@@ -560,6 +595,27 @@ export function registerTodayRoutes(
             termine: workInjuryDeadline(c.dataVisita),
             statoTermine: workInjuryDeadlineState(c.dataVisita, date),
           })) ?? null,
+        // Null a chi non è medico, come per l'infortunio (D320).
+        malattieProfessionali: occupational
+          ? {
+              bozze: occupational
+                .filter((c) => c.stato === 'draft')
+                .map(({ content: _c, ...c }) => ({
+                  ...c,
+                  etichettaTipo:
+                    OCCUPATIONAL_DISEASE_TYPE_LABELS[c.tipo as OccupationalDiseaseType],
+                  termine: occupationalDiseaseDeadline(c.dataRilascio),
+                  statoTermine: workInjuryDeadlineState(c.dataRilascio, date),
+                })),
+              denunce139: occupational
+                .filter(
+                  (c) =>
+                    c.stato === 'sent' &&
+                    art139Due(c.content as Pick<OccupationalDiseaseInput, 'diseases'>),
+                )
+                .map(({ content: _c, ...c }) => c),
+            }
+          : null,
         farmaciCarenti: [...shortDrugs.values()].sort((a, b) =>
           a.farmaco.localeCompare(b.farmaco, 'it'),
         ),
