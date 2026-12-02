@@ -4,10 +4,15 @@ import {
   encodeInailRole,
   inailRoleLabel,
   inailTracking,
+  SIMULATED_INAIL_AUDIENCE,
   SimulatedInailCmi,
   type InailTracking,
 } from '../src/work-injury/cmi-gateway';
-import { cmiRequestOf, decodeInailMessage } from '../src/work-injury/cmi-gest';
+import {
+  cmiRequestOf,
+  decodeInailMessage,
+  INAIL_DUPLICATE_CERTIFICATE,
+} from '../src/work-injury/cmi-gest';
 import { minimalInjury } from './helpers/infortunio-esempio';
 
 /**
@@ -32,7 +37,7 @@ function tracking(fiscalCode: string, role: string, jti?: string): InailTracking
     role,
     hostname: 'postazione-di-prova',
     address: '127.0.0.1',
-    audience: 'https://spc.test.inail.it/pdd/api/CMI-CertificatoMedicoInfortunioGest',
+    audience: SIMULATED_INAIL_AUDIENCE,
     now: NOW,
     ...(jti ? { jti } : {}),
   });
@@ -210,5 +215,29 @@ describe('simulatore del servizio dei gestionali dell’INAIL (D319)', () => {
     next = 'timeout';
     expect((await send()).outcome).toBe('timeout');
     expect(sim.received).toEqual([]);
+  });
+
+  it('risposta persa: il certificato arriva, e il secondo invio è un duplicato', async () => {
+    let next: 'lost' | null = 'lost';
+    const sim = new SimulatedInailCmi({ now: () => NOW, decide: () => next });
+    const s = await opened(sim, doctor);
+    const send = () =>
+      sim.send({
+        voucher: s.voucher,
+        tracking: tracking(doctor, s.roles[0]!.value),
+        request: cmiRequestOf(c),
+      });
+    // Per il programma è nessuna risposta in tempo; l'INAIL il certificato ce l'ha.
+    expect((await send()).outcome).toBe('timeout');
+    expect(sim.received).toHaveLength(1);
+    next = null;
+    const again = await send();
+    expect(again).toMatchObject({
+      outcome: 'rejected',
+      response: { errors: [INAIL_DUPLICATE_CERTIFICATE] },
+    });
+    expect(decodeInailMessage(INAIL_DUPLICATE_CERTIFICATE).text).toBe(
+      'GENERALE, IDENTIFICATIVO ESTERNO ASSEGNATO DALLA STRUTTURA: Certificato duplicato',
+    );
   });
 });

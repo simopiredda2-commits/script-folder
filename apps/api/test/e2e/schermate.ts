@@ -1351,11 +1351,29 @@ try {
   await injuryCard.getByText('Nel file per l’INAIL', { exact: true }).waitFor();
   await injuryCard.evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await shot(page, '93-certificato-di-infortunio-nel-file');
+  const injuryPage = page.url();
   await page.goto(`${base}/archivio/infortuni`);
   await page
     .getByRole('heading', { level: 1, name: 'Certificati di infortunio da inviare' })
     .waitFor();
   await shot(page, '94-certificati-di-infortunio-da-inviare', true);
+  // D319: la sessione con l'INAIL del simulatore e il certificato mandato dal programma.
+  await page.goto(injuryPage);
+  const inailPanel = page.getByRole('region', { name: 'Invio dal programma all’INAIL' });
+  await inailPanel.getByRole('button', { name: 'Chiedi il codice per l’INAIL' }).click();
+  await inailPanel.getByRole('button', { name: 'Apri la sessione' }).waitFor();
+  await inailPanel.getByRole('button', { name: 'Apri la sessione' }).click();
+  await inailPanel.getByText('Sessione aperta').waitFor();
+  await inailPanel.getByLabel(/convenzionato con il Servizio sanitario$/).check();
+  await inailPanel.getByText(/Profilo: regione/).waitFor();
+  await inailPanel.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await shot(page, '95-sessione-con-l-inail');
+  await injuryCard.getByRole('button', { name: 'Riapri per correggere' }).click();
+  await injuryCard.getByText('Bozza', { exact: true }).waitFor();
+  await injuryCard.getByRole('button', { name: 'Invia all’INAIL' }).click();
+  await injuryCard.getByText(/^Inviato all’INAIL: protocollo/).waitFor();
+  await injuryCard.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await shot(page, '96-certificato-di-infortunio-inviato-dal-programma');
 
   await browser.close();
   await new Promise((ok) => web.close(ok));

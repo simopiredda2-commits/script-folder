@@ -266,8 +266,11 @@ describe('invio del certificato di infortunio dal programma all’INAIL (D319)',
       stato: 'error',
       modificabile: true,
       inviabile: false,
+      // Un rifiuto vero: il protocollo non c'è e non si segna.
+      protocolloDaSegnare: false,
       invio: {
         tipoErrore: 'rejected',
+        giaRicevuto: false,
         errori: [
           {
             code: 'E1201220003',
@@ -314,6 +317,41 @@ describe('invio del certificato di infortunio dal programma all’INAIL (D319)',
     }
     res = await req(titolare, 'POST', `/api/infortuni/${id}/invia`);
     expect(res.json()).toMatchObject({ stato: 'sent' });
+  });
+
+  it('risposta persa: il nuovo invio è un duplicato, e il medico segna il protocollo', async () => {
+    const id = await draft();
+    next = 'lost';
+    let res = await req(titolare, 'POST', `/api/infortuni/${id}/invia`);
+    next = null;
+    // Per il programma nessuna risposta in tempo: il certificato può essere arrivato.
+    expect(res.json()).toMatchObject({
+      stato: 'error',
+      inviabile: true,
+      protocolloDaSegnare: true,
+      invio: { tipoErrore: 'timeout', giaRicevuto: false },
+    });
+    res = await req(titolare, 'POST', `/api/infortuni/${id}/invia`);
+    expect(res.json()).toMatchObject({
+      stato: 'error',
+      inviabile: false,
+      protocolloDaSegnare: true,
+      invio: {
+        tipoErrore: 'rejected',
+        giaRicevuto: true,
+        errori: [{ code: 'E0001300039' }],
+      },
+    });
+    const recorded = await req(titolare, 'POST', `/api/infortuni/${id}/protocollo`, {
+      protocollo: 'E.INAIL.99999.01/01/2026.0000007',
+      inviatoIl: today,
+    });
+    expect(recorded.statusCode, recorded.body).toBe(200);
+    expect(recorded.json()).toMatchObject({
+      stato: 'sent',
+      protocollo: 'E.INAIL.99999.01/01/2026.0000007',
+      invio: { canale: 'servizio' },
+    });
   });
 
   it('l’INAIL chiude la sessione: il certificato aspetta una sessione nuova', async () => {
@@ -388,8 +426,18 @@ describe('invio del certificato di infortunio dal programma all’INAIL (D319)',
   });
 
   it('in Oggi anche i certificati «in invio»; la sessione si chiude con la revoca', async () => {
+    const id = await draft();
+    await withActor(t.db, s.users.titolare.id, (tx) =>
+      tx
+        .update(workInjuryCertificate)
+        .set({ status: 'sending', sendStartedAt: s.clock.now() })
+        .where(eq(workInjuryCertificate.id, id)),
+    );
     const pending = await req(titolare, 'GET', '/api/infortuni-da-inviare');
     expect(pending.statusCode, pending.body).toBe(200);
+    expect(pending.json().certificati).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id, stato: 'sending' })]),
+    );
     const closed = await req(titolare, 'DELETE', '/api/sessione-inail');
     expect(closed.json()).toMatchObject({ attiva: false });
     const log = await t.db

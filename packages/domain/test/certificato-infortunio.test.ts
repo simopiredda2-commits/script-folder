@@ -291,6 +291,24 @@ describe('Certificato di infortunio INAIL (D318)', () => {
       ok: true,
       to: 'sending',
     });
+    // Dopo una risposta persa il protocollo si segna anche dall'errore: senza risposta in tempo,
+    // o con l'INAIL che dice di averlo già (D319). Non dopo un rifiuto o con la rete assente.
+    expect(workInjuryTransition('error', 'record_protocol', { lastErrorKind: 'timeout' })).toEqual({
+      ok: true,
+      to: 'sent',
+    });
+    expect(
+      workInjuryTransition('error', 'record_protocol', {
+        lastErrorKind: 'rejected',
+        duplicate: true,
+      }),
+    ).toEqual({ ok: true, to: 'sent' });
+    expect(workInjuryTransition('error', 'record_protocol', { lastErrorKind: 'rejected' }).ok).toBe(
+      false,
+    );
+    expect(
+      workInjuryTransition('error', 'record_protocol', { lastErrorKind: 'unreachable' }).ok,
+    ).toBe(false);
     expect(workInjuryTransition('sent', 'discard').ok).toBe(false);
     expect(workInjuryTransition('draft', 'discard')).toEqual({ ok: true, to: 'discarded' });
   });

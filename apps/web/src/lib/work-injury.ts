@@ -70,6 +70,8 @@ export interface WorkInjurySending {
   messaggio: string | null;
   errori: InailMessage[];
   avvisi: InailMessage[];
+  /** L'INAIL ha risposto «Certificato duplicato»: lo aveva già ricevuto. */
+  giaRicevuto: boolean;
 }
 
 /** La sessione dell'INAIL del medico, senza voucher né token (D319). */
@@ -82,12 +84,16 @@ export interface InailSessionView {
   profilo: string | null;
 }
 
+/** Dopo una risposta persa, il nuovo invio torna «Certificato duplicato»: era arrivato. */
+export const ALREADY_RECEIVED_HINT =
+  'L’INAIL ha già questo certificato: il primo invio era arrivato. Segna il protocollo che vedi sul sito dell’INAIL.';
+
 /** Che cosa fare dopo un invio non riuscito, detto al medico. */
 export const SEND_ERROR_HINTS: Record<NonNullable<WorkInjurySending['tipoErrore']>, string> = {
   rejected: 'L’INAIL ha rifiutato il certificato: correggilo e rimandalo.',
   unreachable: 'L’INAIL non è raggiungibile: riprova più tardi, il certificato è pronto.',
   timeout:
-    'L’INAIL non ha risposto in tempo: riprova; se intanto è arrivato, sul sito dell’INAIL lo vedi già.',
+    'L’INAIL non ha risposto in tempo: il certificato può essere arrivato. Se sul sito dell’INAIL lo vedi, segna il protocollo; se no, rimandalo.',
   auth: 'La sessione con l’INAIL si è chiusa: riaprila e rimanda il certificato.',
 };
 

@@ -311,7 +311,7 @@ export function cmiRequestOf(c: WorkInjuryInput): CmiCertificateRequest {
       invaliditaRiconosciuteDesc: opt(c.recognizedDisabilitiesNotes),
       osservazioni: opt(c.doctorNotes),
       comuneInvio: clean(c.visitIstat),
-    } as CmiMedical),
+    }),
     medico: {
       cognomeMedCert: clean(c.doctor.lastName),
       nomeMedCert: clean(c.doctor.firstName),
@@ -351,6 +351,13 @@ export function cmiResponseOf(body: unknown): CmiCertificateResponse {
  * «errato e/o contenente caratteri non validi».
  */
 export const INAIL_ERRORS_VERSION = '1.5';
+
+/**
+ * «Certificato duplicato» sull'identificativo dato dal programma (codifica v1.5: soggetto 000
+ * «GENERALE», campo 1300 «IDENTIFICATIVO ESTERNO ASSEGNATO DALLA STRUTTURA», messaggio 039): l'INAIL
+ * ha già quel certificato. Dopo una risposta persa vuol dire che il primo invio era arrivato.
+ */
+export const INAIL_DUPLICATE_CERTIFICATE = 'E0001300039';
 
 /** Foglio «Tipologia»: E errore, W avviso. */
 export const INAIL_ERROR_KINDS: Readonly<Record<string, string>> = {

@@ -947,7 +947,11 @@ export type WorkInjuryTransition =
 export function workInjuryTransition(
   from: WorkInjuryStatus,
   event: WorkInjuryEvent,
-  ctx: { lastErrorKind?: WorkInjuryErrorKind | null } = {},
+  ctx: {
+    lastErrorKind?: WorkInjuryErrorKind | null;
+    /** L'INAIL ha risposto «Certificato duplicato»: lo aveva già ricevuto (D319). */
+    duplicate?: boolean;
+  } = {},
 ): WorkInjuryTransition {
   const ok = (to: WorkInjuryStatus): WorkInjuryTransition => ({ ok: true, to });
   const no = (reason: string): WorkInjuryTransition => ({ ok: false, reason });
@@ -980,9 +984,14 @@ export function workInjuryTransition(
       if (from === 'error' && kind !== null) return ok('file');
       return no('Il file si prepara da una bozza');
     case 'record_protocol':
-      // Il protocollo che il sito dell'INAIL ha dato al file, o all'invio rimasto senza risposta.
+      // Il protocollo che il sito dell'INAIL ha dato al file o all'invio rimasto senza risposta; o a
+      // un invio senza risposta in tempo, o che l'INAIL dice già ricevuto: la risposta si è persa,
+      // il certificato può essere arrivato (D319).
       if (from === 'file' || from === 'sending') return ok('sent');
-      return no('Il protocollo si segna per un certificato nel file o rimasto in invio');
+      if (from === 'error' && (kind === 'timeout' || ctx.duplicate === true)) return ok('sent');
+      return no(
+        'Il protocollo si segna per un certificato nel file, rimasto in invio o senza risposta dell’INAIL',
+      );
     case 'reopen':
       if (from === 'file' || from === 'error') return ok('draft');
       return no('Si riapre un certificato nel file o in errore');

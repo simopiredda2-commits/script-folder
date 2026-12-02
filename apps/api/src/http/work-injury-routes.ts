@@ -67,7 +67,6 @@ export function registerWorkInjuryRoutes(
   app.get('/api/infortuni-da-inviare', async (req) => ({
     certificati: await service.pending(req.actor!),
   }));
-  // Il primo numero dei certificati del medico (chi ne ha mandati con un altro programma).
   // Invio dal programma con il servizio dei gestionali dell'INAIL (D319).
   app.post('/api/infortuni/:id/invia', scoped, async (req) =>
     service.sendToInail(req.actor!, id(req.params), { address: req.ip }),
@@ -76,13 +75,12 @@ export function registerWorkInjuryRoutes(
     service.settleNotArrived(req.actor!, id(req.params)),
   );
   // La sessione dell'INAIL del medico: codice del Sistema TS, apertura, profilo, chiusura.
-  app.get('/api/sessione-inail', async (req) => service.inailSession(req.actor!));
+  app.get('/api/sessione-inail', (req) => service.inailSession(req.actor!));
   app.post('/api/sessione-inail/codice', async (req) => service.requestInailCode(req.actor!));
   app.post('/api/sessione-inail', async (req) => service.openInailSession(req.actor!, req.body));
-  app.put('/api/sessione-inail/profilo', async (req) =>
-    service.chooseInailRole(req.actor!, req.body),
-  );
+  app.put('/api/sessione-inail/profilo', (req) => service.chooseInailRole(req.actor!, req.body));
   app.delete('/api/sessione-inail', async (req) => service.closeInailSession(req.actor!));
+  // Il primo numero dei certificati del medico (chi ne ha mandati con un altro programma).
   app.get('/api/infortuni-impostazioni', async (req) => service.settings(req.actor!));
   app.put('/api/infortuni-impostazioni', async (req) => service.saveSettings(req.actor!, req.body));
 }

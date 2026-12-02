@@ -18,6 +18,7 @@ import { useSession } from '../lib/session';
 import { usePersistentState } from '../lib/storage';
 import { useApi } from '../lib/useApi';
 import {
+  ALREADY_RECEIVED_HINT,
   bodyOf,
   DEADLINE_LABELS,
   formOf,
@@ -1045,7 +1046,11 @@ function WorkInjuryCard({
         );
       throw new ApiError(
         0,
-        r.invio.tipoErrore ? SEND_ERROR_HINTS[r.invio.tipoErrore] : 'Invio non riuscito',
+        r.invio.giaRicevuto
+          ? ALREADY_RECEIVED_HINT
+          : r.invio.tipoErrore
+            ? SEND_ERROR_HINTS[r.invio.tipoErrore]
+            : 'Invio non riuscito',
       );
     });
 
@@ -1117,7 +1122,9 @@ function WorkInjuryCard({
       )}
       {c.stato === 'error' && c.invio.tipoErrore && (
         <Notice kind="errore">
-          <p>{SEND_ERROR_HINTS[c.invio.tipoErrore]}</p>
+          <p>
+            {c.invio.giaRicevuto ? ALREADY_RECEIVED_HINT : SEND_ERROR_HINTS[c.invio.tipoErrore]}
+          </p>
           {c.invio.errori.length > 0 ? (
             <ul>
               {c.invio.errori.map((e) => (
@@ -1254,7 +1261,7 @@ function WorkInjuryCard({
       {mine && c.protocolloDaSegnare && (
         <fieldset disabled={busy}>
           <legend>
-            {c.invioInterrotto
+            {c.invioInterrotto || c.stato === 'error'
               ? 'Protocollo dell’INAIL, se è arrivato'
               : 'Protocollo dato dal sito dell’INAIL'}
           </legend>

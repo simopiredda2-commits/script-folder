@@ -76,6 +76,7 @@ function certificate(over: Partial<WorkInjury['certificato']> = {}): WorkInjury 
       messaggio: null,
       errori: [],
       avvisi: [],
+      giaRicevuto: false,
     },
   };
 }

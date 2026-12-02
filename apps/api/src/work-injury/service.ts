@@ -29,6 +29,7 @@ import {
   cmiDateToIso,
   cmiRequestOf,
   decodeInailMessage,
+  INAIL_DUPLICATE_CERTIFICATE,
   inailRoleLabel,
   inailTracking,
   WorkInjuryFileError,
@@ -315,10 +316,14 @@ export function createWorkInjuryService(deps: WorkInjuryDeps) {
       throw new HttpError(403, 'I certificati di infortunio sono del medico');
   }
 
-  /** Il passo è ammesso? Dopo un invio non riuscito conta che errore era (D319). */
+  /**
+   * Il passo è ammesso? Dopo un invio non riuscito conta che errore era, e se l'INAIL ha detto che
+   * il certificato ce l'ha già (D319).
+   */
   const can = (c: Row, event: WorkInjuryEvent) =>
     workInjuryTransition(c.status, event, {
-      lastErrorKind: c.lastErrorKind as WorkInjuryErrorKind | null,
+      lastErrorKind: c.lastErrorKind,
+      duplicate: codesOf(c.lastErrors).includes(INAIL_DUPLICATE_CERTIFICATE),
     });
 
   /**
@@ -378,7 +383,12 @@ export function createWorkInjuryService(deps: WorkInjuryDeps) {
       modificabile: can(c, 'edit').ok,
       riapribile: can(c, 'reopen').ok,
       scartabile: can(c, 'discard').ok,
-      protocolloDaSegnare: c.status === 'file' || interrupted(c),
+      // Dal file; dall'invio rimasto senza risposta; da un invio senza risposta in tempo o che
+      // l'INAIL dice già ricevuto (D319).
+      protocolloDaSegnare:
+        c.status === 'file' ||
+        interrupted(c) ||
+        (c.status === 'error' && can(c, 'record_protocol').ok),
       continuabile: c.status === 'sent',
       /** Invio dal programma (D319): se si può mandare, com'è andato l'ultimo invio. */
       inviabile: Boolean(deps.inail) && can(c, 'start_sending').ok,
@@ -392,6 +402,9 @@ export function createWorkInjuryService(deps: WorkInjuryDeps) {
         messaggio: c.lastErrorMessage,
         errori: codesOf(c.lastErrors).map(decodeInailMessage),
         avvisi: codesOf(c.lastWarnings).map(decodeInailMessage),
+        /** L'INAIL ha risposto «Certificato duplicato»: ce l'ha già. */
+        giaRicevuto:
+          c.status === 'error' && codesOf(c.lastErrors).includes(INAIL_DUPLICATE_CERTIFICATE),
       },
     };
   }
@@ -802,7 +815,8 @@ export function createWorkInjuryService(deps: WorkInjuryDeps) {
           status: to,
           protocol: b.protocollo,
           sentOn: b.inviatoIl,
-          sentChannel: c.status === 'sending' ? 'servizio' : 'file',
+          // Dal file, il file; altrimenti l'invio dal programma di cui si è persa la risposta.
+          sentChannel: c.status === 'file' ? 'file' : 'servizio',
           lastErrorKind: null,
           lastErrors: null,
           lastErrorMessage: null,
@@ -936,8 +950,8 @@ export function createWorkInjuryService(deps: WorkInjuryDeps) {
   }
 
   /**
-   * I certificati del medico non ancora arrivati all'INAIL (bozze, nel file, in errore), con il
-   * termine: per Oggi e per la pagina del file. Nomi e date, senza la diagnosi.
+   * I certificati del medico non ancora arrivati all'INAIL (bozze, nel file, in invio, in errore),
+   * con il termine: per Oggi e per la pagina del file. Nomi e date, senza la diagnosi.
    */
   async function pending(actor: Actor) {
     const rows = await db
@@ -1085,7 +1099,7 @@ export function createWorkInjuryService(deps: WorkInjuryDeps) {
     return doctor;
   }
 
-  async function inailSession(actor: Actor) {
+  function inailSession(actor: Actor) {
     doctorOnly(actor);
     return sessionView(actor.userId);
   }
@@ -1174,7 +1188,7 @@ export function createWorkInjuryService(deps: WorkInjuryDeps) {
   }
 
   /** Il profilo con cui il medico manda i certificati: uno di quelli del Token TS. */
-  async function chooseInailRole(actor: Actor, body: unknown) {
+  function chooseInailRole(actor: Actor, body: unknown) {
     doctorOnly(actor);
     const s = liveSession(actor.userId);
     if (!s) throw new HttpError(409, 'La sessione con l’INAIL non è aperta');
@@ -1295,7 +1309,7 @@ export function createWorkInjuryService(deps: WorkInjuryDeps) {
       environment: inail.gateway.environment,
       request,
       tracking,
-      response: 'raw' in result ? (result.raw as object) : null,
+      response: 'raw' in result ? result.raw : null,
       outcome: result.outcome,
       errorCodes: response?.errors.length ? response.errors : null,
       errorMessage: 'message' in result ? result.message : null,

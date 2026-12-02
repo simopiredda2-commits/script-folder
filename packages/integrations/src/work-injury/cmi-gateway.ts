@@ -8,6 +8,7 @@ import {
 import {
   cmiDate,
   cmiResponseOf,
+  INAIL_DUPLICATE_CERTIFICATE,
   type CmiCertificateRequest,
   type CmiCertificateResponse,
 } from './cmi-gest';
@@ -122,7 +123,11 @@ export interface InailTracking {
   aud: string;
 }
 
-/** Il JWT di tracciamento di un invio; vale cinque minuti. */
+/**
+ * Il JWT di tracciamento di un invio. Vale cinque minuti: le fonti non dicono quanto, e serve a un
+ * solo invio (scelta di D319, da verificare al collaudo). «loa», che c'è solo nella tabella
+ * dell'allegato, non si manda finché l'INAIL non ne dice il valore per chi entra con il Sistema TS.
+ */
 export function inailTracking(input: {
   software: string;
   fiscalCode: string;
@@ -200,15 +205,20 @@ export interface InailCmiGateway {
   revoke(input: { voucher: string; tokenTs: string }): Promise<InailRevokeResult>;
 }
 
-/** Indirizzo del servizio di collaudo nel descrittore 1.0; il simulatore lo usa come destinatario. */
-export const INAIL_CMI_TEST_ENDPOINT =
-  'https://spc.test.inail.it/pdd/api/CMI-CertificatoMedicoInfortunioGest';
+/**
+ * Il destinatario («aud») del tracciamento nel simulatore. Quello vero è l'indirizzo del servizio,
+ * nel descrittore 1.0 quello di collaudo: lo darà la configurazione dell'adattatore vero, non il
+ * codice, che non contiene indirizzi di rete (regola 7).
+ */
+export const SIMULATED_INAIL_AUDIENCE = 'simulatore-inail-cmi-gest/v1';
 
 /**
- * Esito simulato di un invio: arriva, rete assente, nessuna risposta in tempo, voucher revocato
+ * Esito simulato di un invio: arriva, rete assente, nessuna risposta in tempo (il certificato non
+ * arriva), risposta persa (il certificato arriva, il programma non lo sa), voucher revocato
  * dall'INAIL (l'allegato prevede che anche l'INAIL possa chiudere la sessione).
  */
-export type SimulatedInailOutcome = 'accepted' | 'unreachable' | 'timeout' | 'revoked' | null;
+export type SimulatedInailOutcome =
+  'accepted' | 'unreachable' | 'timeout' | 'lost' | 'revoked' | null;
 
 export interface SimulatedInailOptions {
   now?: () => Date;
@@ -278,7 +288,7 @@ function ageAt(birth: string, at: string): number | null {
  */
 export class SimulatedInailCmi implements InailCmiGateway {
   readonly environment = 'simulator' as const;
-  readonly endpoint = INAIL_CMI_TEST_ENDPOINT;
+  readonly endpoint = SIMULATED_INAIL_AUDIENCE;
   private readonly codes = new Map<string, { code: string; until: number; used: boolean }>();
   private readonly vouchers = new Map<
     string,
@@ -298,10 +308,36 @@ export class SimulatedInailCmi implements InailCmiGateway {
     return this.options.now?.() ?? new Date();
   }
 
-  async requestSessionCode(input: {
+  requestSessionCode(input: {
     auth: ServiceAuth;
     fiscalCode: string;
   }): Promise<SessionRequestResult> {
+    return Promise.resolve(this.issueCode(input));
+  }
+
+  openSession(input: {
+    auth: ServiceAuth;
+    fiscalCode: string;
+    sessionCode: string;
+  }): Promise<InailOpenResult> {
+    return Promise.resolve(this.open(input));
+  }
+
+  send(input: {
+    voucher: string;
+    tracking: InailTracking;
+    request: CmiCertificateRequest;
+  }): Promise<InailSendResult> {
+    return Promise.resolve(this.receive(input));
+  }
+
+  revoke(input: { voucher: string; tokenTs: string }): Promise<InailRevokeResult> {
+    const v = this.vouchers.get(input.voucher);
+    if (v) v.revoked = true;
+    return Promise.resolve({ outcome: 'revoked', raw: { result: 'revoked' } });
+  }
+
+  private issueCode(input: { auth: ServiceAuth; fiscalCode: string }): SessionRequestResult {
     const shape = authShapeProblem(input.auth);
     if (shape)
       return {
@@ -320,11 +356,11 @@ export class SimulatedInailCmi implements InailCmiGateway {
     return { outcome: 'sent', testCode: code, raw: { simulatore: true, ...INAIL_TS_CONTEXT } };
   }
 
-  async openSession(input: {
+  private open(input: {
     auth: ServiceAuth;
     fiscalCode: string;
     sessionCode: string;
-  }): Promise<InailOpenResult> {
+  }): InailOpenResult {
     if (this.options.decideOpen?.() === 'unreachable')
       return { outcome: 'unreachable', message: 'Sistema TS non raggiungibile (simulato)' };
     const shape = authShapeProblem(input.auth);
@@ -366,11 +402,11 @@ export class SimulatedInailCmi implements InailCmiGateway {
     };
   }
 
-  async send(input: {
+  private receive(input: {
     voucher: string;
     tracking: InailTracking;
     request: CmiCertificateRequest;
-  }): Promise<InailSendResult> {
+  }): InailSendResult {
     const v = this.vouchers.get(input.voucher);
     const now = this.now();
     if (!v || v.revoked || v.until <= now.getTime())
@@ -421,12 +457,13 @@ export class SimulatedInailCmi implements InailCmiGateway {
       errors.push('E1201220003');
     const key = `${v.fiscalCode}|${r.idEsterno}`;
     // Più certificati con lo stesso identificativo: i successivi al primo non sono acquisiti.
-    if (r.idEsterno && this.identifiers.has(key)) errors.push('E0001300039');
+    if (r.idEsterno && this.identifiers.has(key)) errors.push(INAIL_DUPLICATE_CERTIFICATE);
     if (this.jtis.has(t.jti)) errors.push('E0000000039');
     const today = cmiDate(now.toISOString().slice(0, 10));
     const warnings: string[] = [];
     const age = r.anagrafica?.dataNascita ? ageAt(r.anagrafica.dataNascita, today) : null;
     if (age !== null && (age > 81 || age < 10)) warnings.push('W0100050140');
+    let result: InailSendResult;
     if (errors.length) {
       const raw = {
         idCertificato: null,
@@ -439,28 +476,30 @@ export class SimulatedInailCmi implements InailCmiGateway {
         warnings,
         errors,
       };
-      return { outcome: 'rejected', response: cmiResponseOf(raw), raw };
+      result = { outcome: 'rejected', response: cmiResponseOf(raw), raw };
+    } else {
+      this.identifiers.add(key);
+      this.jtis.add(t.jti);
+      this.counter += 1;
+      const raw = {
+        idCertificato: String(9_000_000 + this.counter),
+        idEsterno: r.idEsterno,
+        protocollo: `E.INAIL.99999.${today}.${String(this.counter).padStart(7, '0')}`,
+        sedeInail: '99999-SEDE SIMULATA',
+        codFis: r.anagrafica.codiceFiscale,
+        dataEvento: r.infortunio.dataEvento,
+        dataInvio: today,
+        warnings,
+        errors: [],
+      };
+      result = { outcome: 'accepted', response: cmiResponseOf(raw), raw };
     }
-    this.identifiers.add(key);
-    this.jtis.add(t.jti);
-    this.counter += 1;
-    const raw = {
-      idCertificato: String(9_000_000 + this.counter),
-      idEsterno: r.idEsterno,
-      protocollo: `E.INAIL.99999.${today}.${String(this.counter).padStart(7, '0')}`,
-      sedeInail: '99999-SEDE SIMULATA',
-      codFis: r.anagrafica.codiceFiscale,
-      dataEvento: r.infortunio.dataEvento,
-      dataInvio: today,
-      warnings,
-      errors: [],
-    };
-    return { outcome: 'accepted', response: cmiResponseOf(raw), raw };
-  }
-
-  async revoke(input: { voucher: string; tokenTs: string }): Promise<InailRevokeResult> {
-    const v = this.vouchers.get(input.voucher);
-    if (v) v.revoked = true;
-    return { outcome: 'revoked', raw: { result: 'revoked' } };
+    // Risposta persa: l'INAIL ha fatto il suo lavoro, il programma non riceve niente.
+    if (decided === 'lost')
+      return {
+        outcome: 'timeout',
+        message: 'Servizio dell’INAIL: risposta persa (simulato)',
+      };
+    return result;
   }
 }
