@@ -183,8 +183,10 @@ describe('Certificato di malattia professionale INAIL (D320)', () => {
     expect(fields(withPrognosis)).toEqual([]);
     withPrognosis.prognosis = { kind: 'normal', start: TODAY, end: '2026-12-01' };
     expect(fields(withPrognosis)).toEqual(['prognosiAl']);
+    // Anche con la prognosi riservata la data di abbandono del lavoro è obbligatoria.
     const reserved = valid();
     reserved.prognosis = { kind: 'reserved', start: null };
+    expect(fields(reserved)).toEqual(['prognosiDal', 'lavoro.dataAbbandonoLavoro']);
     reserved.leftWorkDate = '2026-11-30';
     expect(fields(reserved)).toEqual(['prognosiDal']);
     const missing = valid();

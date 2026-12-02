@@ -822,6 +822,106 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await card.getByText('Inviato', { exact: true }).waitFor();
   });
 
+  it('certificato di malattia professionale (D320): elenco dell’art. 139 da controllare, scheda nel visore, numero dell’INAIL e denuncia', async () => {
+    // Un adulto in età da lavoro, come per l'infortunio.
+    const id = (await patients()).find(
+      (p) => p.dataNascita >= '1966-01-01' && p.dataNascita <= '1996-12-31',
+    )!.id;
+    await go(`/pazienti/${id}/malattie-professionali`);
+    await f
+      .getByRole('heading', { level: 1, name: 'Certificati di malattia professionale' })
+      .waitFor();
+    await f.getByRole('button', { name: 'Nuovo certificato di malattia professionale' }).click();
+    const form = f.getByRole('form', { name: 'Certificato di malattia professionale · primo' });
+    await form.waitFor();
+    const today = new Date().toISOString().slice(0, 10);
+    const day = today.split('-').reverse().join('/');
+    const pick = async (scope: typeof form, label: string, text: string, town: string) => {
+      const search = scope.getByLabel(`${label}: nome del comune`);
+      if (!(await search.count())) {
+        await scope.getByRole('button', { name: `Cambia ${label.toLowerCase()}` }).click();
+      }
+      await scope.getByLabel(`${label}: nome del comune`).fill(text);
+      await scope.getByRole('button', { name: `Usa ${town}` }).click();
+    };
+    await pick(form, 'Comune del rilascio', 'torin', 'TORINO');
+    const worker = form.getByRole('group', { name: 'Lavoratore', exact: true });
+    await worker.getByText(/^COMUNE IMMAGINARIO \d+$/).waitFor();
+    await worker.getByLabel('Cittadinanza: nome o codice').fill('ital');
+    await worker.getByRole('button', { name: 'Usa ITALIANA' }).click();
+    const residence = worker.getByRole('group', { name: 'Residenza', exact: true });
+    await pick(residence, 'Comune di residenza', 'torin', 'TORINO');
+    await expect
+      .poll(() => residence.getByLabel('CAP').evaluate((el) => el.tagName))
+      .toBe('SELECT');
+    await residence.getByLabel('CAP').selectOption('10121');
+    await expect.poll(() => residence.getByLabel('ASL').inputValue()).toBe('TO301');
+    await residence.getByLabel('Via o piazza').fill('Via della Dimostrazione');
+    await residence.getByLabel('Numero civico').fill('1');
+
+    const job = form.getByRole('group', { name: 'Ultimo o attuale datore di lavoro' });
+    await job.getByLabel('Cognome e nome o ragione sociale').fill('Officina (dimostrazione)');
+    await job.getByLabel('Dal').fill('2001-03-01');
+    await pick(job, 'Comune della sede', 'torin', 'TORINO');
+    await job.getByLabel('Settore lavorativo').selectOption('industria');
+    await job.getByLabel('Sotto-settore').fill('Fabbricazione di prodotti in metallo');
+    await job.getByLabel('Attività lavorativa o mansione').fill('Saldatore');
+
+    // L'elenco dell'art. 139 c'è anche se nessuno l'ha ancora controllato: è la copia della
+    // dimostrazione (D236, D320).
+    const disease = form.getByRole('group', { name: 'Malattia professionale' });
+    await disease.getByLabel('Cerca nell’elenco dell’art. 139').fill('rumore');
+    await disease.getByRole('button', { name: 'Cerca' }).click();
+    await disease
+      .getByRole('listitem')
+      .filter({ hasText: 'IPOACUSIA PERCETTIVA BILATERALE' })
+      .getByRole('button', { name: 'Aggiungi al certificato' })
+      .click({ timeout: 30_000 });
+    await expect
+      .poll(() =>
+        disease
+          .getByRole('group', { name: /^Malattia 1 · Lista I/ })
+          .getByLabel('Codice identificativo')
+          .inputValue(),
+      )
+      .toBe('I.2.01.');
+    await form.getByLabel('Senza prognosi').check();
+    await form
+      .getByLabel('Esame obiettivo, con particolare riferimento alla malattia')
+      .fill('Deficit percettivo bilaterale (dimostrazione)');
+    await form.getByRole('button', { name: 'Salva e controlla' }).click();
+    await form
+      .getByText(
+        'Salvato. Nessun problema nei controlli: si può compilare sul servizio online dell’INAIL con la scheda.',
+      )
+      .waitFor({ timeout: 30_000 });
+    await form.getByRole('button', { name: 'Salva e chiudi' }).click();
+
+    const card = f
+      .locator('.scheda-certificato')
+      .filter({ has: f.getByRole('heading', { name: `Primo · rilascio del ${day}` }) })
+      .filter({ hasText: 'IPOACUSIA PERCETTIVA BILATERALE' });
+    // La scheda per il servizio online, nel visore.
+    await card.getByRole('link', { name: 'Scheda per il servizio dell’INAIL (PDF)' }).click();
+    await viewer().locator('canvas').first().waitFor({ timeout: 30_000 });
+    await closeViewer();
+
+    // Il numero dato dal servizio online, poi la denuncia all'ASL e all'Ispettorato.
+    await card.getByLabel('Numero del certificato').fill('MP-DIMOSTRAZIONE-1');
+    await card.getByLabel('Inviato il').fill(today);
+    await card.getByRole('button', { name: 'Segna il numero' }).click();
+    await card
+      .getByText('Registrato: il certificato è inviato all’INAIL e non si modifica più.')
+      .waitFor({ timeout: 30_000 });
+    const art139 = card.getByRole('group', {
+      name: 'Denuncia dell’art. 139 all’ASL e all’Ispettorato del lavoro',
+    });
+    await art139.getByLabel('Inviata il').fill(today);
+    await art139.getByLabel('A chi').fill('ASL e Ispettorato (dimostrazione)');
+    await art139.getByRole('button', { name: 'Registra la denuncia' }).click();
+    await card.getByText('Denuncia registrata.').waitFor({ timeout: 30_000 });
+  });
+
   // Dopo le credenziali dei servizi (accesso regionale e codice del Sistema TS): il certificato si
   // rimanda all'INPS.
   it('invii senza risposta: la ricetta arrivata con il promemoria; il certificato non arrivato, rimandato', async () => {

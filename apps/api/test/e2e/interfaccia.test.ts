@@ -4418,6 +4418,20 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     ).toBe('RUMORE OTOLESIVO');
     await check(page, 'certificato di malattia professionale, modulo', true);
 
+    // Una malattia scritta a mano e segnata come dell'elenco (senza l'elenco in uso è la sola
+    // strada, A8): lista e codice si scrivono, e il servizio controlla il codice con l'elenco.
+    await disease.getByRole('button', { name: 'Aggiungi una malattia scritta a mano' }).click();
+    const second = disease.getByRole('group', { name: /^Malattia 2 · / });
+    await second.getByLabel('Nell’elenco dell’art. 139', { exact: true }).check();
+    await second.getByLabel('Codice identificativo').fill('I.2.99.');
+    await second.getByLabel('Malattia', { exact: true }).fill('Malattia scritta a mano');
+    await second.getByLabel('Lista', { exact: true }).selectOption('I');
+    await disease.getByRole('group', { name: /^Malattia 2 · Lista I/ }).waitFor();
+    await form.getByRole('button', { name: 'Salva e controlla' }).click();
+    await form.getByText('Malattia 2: il codice I.2.99. non è nell’elenco in uso').waitFor();
+    await second.getByRole('button', { name: 'Togli la malattia 2' }).click();
+    await second.waitFor({ state: 'detached' });
+
     await form.getByLabel('Senza prognosi').check();
     await form
       .getByLabel('Esame obiettivo, con particolare riferimento alla malattia')

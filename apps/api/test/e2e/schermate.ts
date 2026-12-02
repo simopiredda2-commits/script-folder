@@ -30,6 +30,7 @@ import { DEMO_REFERENCE_DATE } from '../../src/db/demo';
 import { studioDate } from '../../src/prescriptions/rules-check';
 import { base32Decode } from '../../src/security/base32';
 import { totp } from '../../src/security/totp';
+import { importOccupationalDiseaseList } from '../helpers/occupational-list';
 import { regionalCredentials, regionalRegistry } from '../helpers/regional-gateway';
 import { buildWeb, serveWeb } from './serve-web';
 import { settle, settling } from './settle';
@@ -1374,6 +1375,68 @@ try {
   await injuryCard.getByText(/^Inviato all’INAIL: protocollo/).waitFor();
   await injuryCard.evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await shot(page, '96-certificato-di-infortunio-inviato-dal-programma');
+
+  // Certificato di malattia professionale (D320): l'elenco dell'art. 139 copiato con chi lo ha
+  // controllato, come nelle prove (nella dimostrazione è la copia «da controllare»); il modulo con
+  // la malattia scelta dall'elenco, poi la scheda con il numero dell'INAIL e la denuncia.
+  await importOccupationalDiseaseList(db, work);
+  await page.goto(`${base}/pazienti/${injured}/malattie-professionali`);
+  await page.getByRole('button', { name: 'Nuovo certificato di malattia professionale' }).click();
+  const occupational = page.getByRole('form', {
+    name: 'Certificato di malattia professionale · primo',
+  });
+  await occupational.waitFor();
+  await pickTown(occupational, 'Comune del rilascio', 'TORINO');
+  const occupationalWorker = occupational.getByRole('group', { name: 'Lavoratore', exact: true });
+  await occupationalWorker.getByLabel('Cittadinanza: nome o codice').fill('ital');
+  await occupationalWorker.getByRole('button', { name: 'Usa ITALIANA' }).click();
+  const occupationalHome = occupationalWorker.getByRole('group', {
+    name: 'Residenza',
+    exact: true,
+  });
+  await pickTown(occupationalHome, 'Comune di residenza', 'TORINO');
+  await occupationalHome.locator('select[id$="-cap"]').waitFor();
+  await occupationalHome.getByLabel('CAP').selectOption('10121');
+  const employer = occupational.getByRole('group', { name: 'Ultimo o attuale datore di lavoro' });
+  await employer.getByLabel('Cognome e nome o ragione sociale').fill('Officina meccanica');
+  await employer.getByLabel('Dal').fill('2001-03-01');
+  await pickTown(employer, 'Comune della sede', 'TORINO');
+  await employer.getByLabel('Settore lavorativo').selectOption('industria');
+  await employer.getByLabel('Sotto-settore').fill('Fabbricazione di prodotti in metallo');
+  await employer.getByLabel('Attività lavorativa o mansione').fill('Saldatore');
+  const occupationalDisease = occupational.getByRole('group', { name: 'Malattia professionale' });
+  await occupationalDisease.getByLabel('Cerca nell’elenco dell’art. 139').fill('rumore');
+  await occupationalDisease.getByRole('button', { name: 'Cerca' }).click();
+  await occupationalDisease
+    .getByRole('listitem')
+    .filter({ hasText: 'IPOACUSIA PERCETTIVA BILATERALE' })
+    .getByRole('button', { name: 'Aggiungi al certificato' })
+    .click();
+  await occupationalDisease.getByRole('group', { name: /^Malattia 1 · Lista I/ }).waitFor();
+  await occupational.getByLabel('Senza prognosi').check();
+  await occupational
+    .getByLabel('Esame obiettivo, con particolare riferimento alla malattia')
+    .fill('Esame audiometrico con deficit percettivo bilaterale');
+  await occupational.getByRole('button', { name: 'Salva e controlla' }).click();
+  await occupational
+    .getByText(
+      'Salvato. Nessun problema nei controlli: si può compilare sul servizio online dell’INAIL con la scheda.',
+    )
+    .waitFor();
+  await occupationalDisease.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await shot(page, '97-certificato-di-malattia-professionale');
+  await occupational.getByRole('button', { name: 'Salva e chiudi' }).click();
+  const occupationalCard = page
+    .locator('.scheda-certificato')
+    .filter({ hasText: 'IPOACUSIA PERCETTIVA BILATERALE' });
+  await occupationalCard.getByLabel('Numero del certificato').fill('1234567');
+  await occupationalCard.getByLabel('Inviato il').fill(injuryDay);
+  await occupationalCard.getByRole('button', { name: 'Segna il numero' }).click();
+  await occupationalCard
+    .getByText('Registrato: il certificato è inviato all’INAIL e non si modifica più.')
+    .waitFor();
+  await occupationalCard.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await shot(page, '98-malattia-professionale-numero-e-denuncia');
 
   await browser.close();
   await new Promise((ok) => web.close(ok));

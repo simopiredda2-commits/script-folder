@@ -60,7 +60,10 @@ describe('elenco delle malattie dell’art. 139 nel servizio (D320)', () => {
       join(TRANSCRIPTIONS_DIR, 'malattie-professionali', `${BASE}.${ext}`);
     cpSync(from('csv'), join(dir, `${BASE}.csv`));
     const sheet = JSON.parse(readFileSync(from('json'), 'utf-8')) as Record<string, unknown>;
-    writeFileSync(join(dir, `${BASE}.json`), JSON.stringify({ ...sheet, controllato_da: checkedBy }));
+    writeFileSync(
+      join(dir, `${BASE}.json`),
+      JSON.stringify({ ...sheet, controllato_da: checkedBy }),
+    );
     return join(work, name);
   }
   const load = async (dir: string) =>

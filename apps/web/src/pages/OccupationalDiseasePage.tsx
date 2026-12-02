@@ -323,27 +323,6 @@ function ListSearchBox({
   return (
     <div className="ricerca-elenco-139">
       <div className="campi-in-riga">
-        <div className="campo">
-          <label htmlFor={`${idPrefix}-q`}>Cerca nell’elenco dell’art. 139</label>
-          <input
-            id={`${idPrefix}-q`}
-            type="search"
-            value={q}
-            disabled={disabled}
-            aria-describedby={`${idPrefix}-q-aiuto`}
-            onChange={(e) => setQ(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                void search();
-              }
-            }}
-          />
-          <p className="aiuto" id={`${idPrefix}-q-aiuto`}>
-            Agente, lavorazione o malattia («rumore», «spalla tendin»), codice («I.2.04») o ICD-10
-            («M75.1»).
-          </p>
-        </div>
         <div className="campo campo-stretto">
           <label htmlFor={`${idPrefix}-lista`}>Lista</label>
           <select
@@ -360,20 +339,44 @@ function ListSearchBox({
             ))}
           </select>
         </div>
-        <button
-          type="button"
-          className="pulsante"
-          disabled={disabled || busy || !q.trim()}
-          onClick={() => void search()}
-        >
-          <Icon name="cerca" /> <span>Cerca</span>
-        </button>
+        <div className="campo">
+          <label htmlFor={`${idPrefix}-q`}>Cerca nell’elenco dell’art. 139</label>
+          <div className="campo-con-pulsante">
+            <input
+              id={`${idPrefix}-q`}
+              type="search"
+              value={q}
+              disabled={disabled}
+              aria-describedby={`${idPrefix}-q-aiuto`}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  void search();
+                }
+              }}
+            />
+            <button
+              type="button"
+              className="pulsante"
+              disabled={disabled || busy || !q.trim()}
+              onClick={() => void search()}
+            >
+              <Icon name="cerca" /> <span>Cerca</span>
+            </button>
+          </div>
+          <p className="aiuto" id={`${idPrefix}-q-aiuto`}>
+            Agente, lavorazione o malattia («rumore», «spalla tendin»), codice («I.2.04») o ICD-10
+            («M75.1»).
+          </p>
+        </div>
       </div>
       <ErrorMessage error={error} />
       {found && !found.disponibile && (
         <Notice kind="avviso">
           L’elenco delle malattie dell’art. 139 non è nelle banche dati: entra quando una persona ha
-          controllato la trascrizione. Le malattie si scrivono a mano, con lista e codice.
+          controllato la trascrizione. Le malattie si scrivono a mano; per una malattia dell’elenco
+          si spunta «Nell’elenco dell’art. 139» e si scrivono lista e codice.
         </Notice>
       )}
       {found?.disponibile && (
@@ -384,18 +387,20 @@ function ListSearchBox({
               : `${found.totale} ${found.totale === 1 ? 'malattia' : 'malattie'}${found.totale > found.malattie.length ? `, le prime ${found.malattie.length}: precisa la ricerca` : ''}.`}{' '}
             {found.controllatoDa && `Elenco controllato da: ${found.controllatoDa}.`}
           </p>
-          <ul className="risultati-elenco-139">
+          <ul className="risultati">
             {found.malattie.map((r) => (
-              <li key={`${r.codice}-${r.malattia ?? ''}-${r.icd10 ?? ''}`}>
-                <p>
-                  <span className="codice">{r.codice}</span>{' '}
-                  {r.icd10 && <span className="codice">{r.icd10}</span>}{' '}
-                  <strong>{listedDisease(r) || '(malattia non scritta nell’elenco)'}</strong>
-                </p>
-                <p className="tenue">
-                  Lista {r.lista} · {listedAgent(r) || 'agente non scritto'}
-                  {r.notaTrascrizione && ` · ${r.notaTrascrizione}`}
-                </p>
+              <li key={`${r.codice}-${r.malattia ?? ''}-${r.icd10 ?? ''}`} className="risultato">
+                <div>
+                  <p>
+                    <span className="codice">{r.codice}</span>{' '}
+                    {r.icd10 && <span className="codice">{r.icd10}</span>}{' '}
+                    <strong>{listedDisease(r) || '(malattia non scritta nell’elenco)'}</strong>
+                  </p>
+                  <p className="tenue">
+                    Lista {r.lista} · {listedAgent(r) || 'agente non scritto'}
+                    {r.notaTrascrizione && ` · ${r.notaTrascrizione}`}
+                  </p>
+                </div>
                 <button
                   type="button"
                   className="pulsante"
@@ -743,6 +748,7 @@ function OccupationalDiseaseFormView({
                     label="A (mese)"
                     narrow
                     value={w.to}
+                    help="AAAA-MM"
                     onChange={(v) =>
                       set({ previous: f.previous.map((x, j) => (j === i ? { ...x, to: v } : x)) })
                     }
@@ -828,7 +834,8 @@ function OccupationalDiseaseFormView({
           <p className="aiuto">
             Fino a {OCCUPATIONAL_DISEASE_MAX_DISEASES} malattie dello stesso rischio. Dall’elenco
             dell’art. 139 la malattia arriva con la lista, il codice e l’ICD-10 come li stampa il
-            decreto; fuori dall’elenco si scrive.
+            decreto; altrimenti si scrive a mano, e per una malattia dell’elenco si scrivono anche
+            lista e codice.
           </p>
           <ListSearchBox
             idPrefix={k('elenco')}
@@ -844,10 +851,33 @@ function OccupationalDiseaseFormView({
             <fieldset key={i} className="malattia-certificato">
               <legend>
                 Malattia {i + 1}
-                {d.inList
-                  ? ` · ${OCCUPATIONAL_DISEASE_LIST_LABELS[d.list || 'I'].split(':')[0]}`
-                  : ' · fuori dall’elenco'}
+                {!d.inList
+                  ? ' · fuori dall’elenco'
+                  : d.list
+                    ? ` · ${OCCUPATIONAL_DISEASE_LIST_LABELS[d.list].split(':')[0]}`
+                    : ' · nell’elenco dell’art. 139'}
               </legend>
+              {/* Senza l'elenco in uso (A8) lista e codice si scrivono a mano: la casella dice che la
+                  malattia è dell'elenco, e quindi che serve la denuncia dell'art. 139. */}
+              <div className="casella">
+                <input
+                  type="checkbox"
+                  id={k(`mal-${i}-elenco`)}
+                  checked={d.inList}
+                  onChange={(e) =>
+                    set({
+                      diseases: f.diseases.map((x, j) =>
+                        j === i
+                          ? e.target.checked
+                            ? { ...x, inList: true }
+                            : { ...x, inList: false, list: '', code: '' }
+                          : x,
+                      ),
+                    })
+                  }
+                />
+                <label htmlFor={k(`mal-${i}-elenco`)}>Nell’elenco dell’art. 139</label>
+              </div>
               {d.inList && (
                 <div className="campi-in-riga">
                   <div className="campo campo-stretto">
@@ -859,12 +889,13 @@ function OccupationalDiseaseFormView({
                         set({
                           diseases: f.diseases.map((x, j) =>
                             j === i
-                              ? { ...x, list: e.target.value as OccupationalDiseaseListName }
+                              ? { ...x, list: e.target.value as OccupationalDiseaseListName | '' }
                               : x,
                           ),
                         })
                       }
                     >
+                      <option value="">—</option>
                       {OCCUPATIONAL_DISEASE_LISTS.map((l) => (
                         <option key={l} value={l}>
                           Lista {l}
@@ -956,7 +987,7 @@ function OccupationalDiseaseFormView({
                 })
               }
             >
-              <Icon name="aggiungi" /> <span>Aggiungi una malattia fuori dall’elenco</span>
+              <Icon name="aggiungi" /> <span>Aggiungi una malattia scritta a mano</span>
             </button>
           )}
         </Section>
@@ -1324,6 +1355,8 @@ function OccupationalDiseaseCard({
                 onChange={(e) => setSentOn(e.target.value)}
               />
             </div>
+          </div>
+          <div className="azioni">
             <button
               type="button"
               className="pulsante pulsante-primario"
@@ -1370,6 +1403,8 @@ function OccupationalDiseaseCard({
                 onChange={(e) => setRecipients(e.target.value)}
               />
             </div>
+          </div>
+          <div className="azioni">
             <button
               type="button"
               className="pulsante"
@@ -1393,29 +1428,32 @@ function OccupationalDiseaseCard({
       {mine && c.scartabile && !editing && (
         <fieldset disabled={busy}>
           <legend>Scarta la bozza</legend>
-          <div className="campi-in-riga">
-            <div className="campo">
-              <label htmlFor={k('motivo')}>Motivo</label>
+          <div className="campo">
+            <label htmlFor={k('motivo')}>Motivo</label>
+            <div className="campo-con-pulsante">
               <input
                 id={k('motivo')}
                 maxLength={500}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
               />
+              <button
+                type="button"
+                className="pulsante"
+                disabled={busy || reason.trim().length < 3}
+                onClick={() =>
+                  void run(async () => {
+                    await api(`${base}/scarta`, {
+                      method: 'POST',
+                      body: { motivo: reason.trim() },
+                    });
+                    return 'Scartato: resta nella cartella con il motivo.';
+                  })
+                }
+              >
+                <Icon name="annulla" /> <span>Scarta</span>
+              </button>
             </div>
-            <button
-              type="button"
-              className="pulsante"
-              disabled={busy || reason.trim().length < 3}
-              onClick={() =>
-                void run(async () => {
-                  await api(`${base}/scarta`, { method: 'POST', body: { motivo: reason.trim() } });
-                  return 'Scartato: resta nella cartella con il motivo.';
-                })
-              }
-            >
-              <Icon name="annulla" /> <span>Scarta</span>
-            </button>
           </div>
         </fieldset>
       )}

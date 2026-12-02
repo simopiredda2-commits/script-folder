@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildFiscalCode, INAIL_ITALY } from '@mmg/domain';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { accessLog, doctorProfile, patient, studio } from '../src/db/schema';
 import { studioDate } from '../src/prescriptions/rules-check';
@@ -400,9 +400,14 @@ describe('certificato di malattia professionale all’INAIL (D320)', () => {
   });
 
   it('i certificati non si cancellano e lo storico li tiene', async () => {
+    // Il messaggio è quello del trigger: un rifiuto per un altro motivo (un legame con un altro
+    // certificato) non basta.
     await expect(
-      t.db.execute(sql`delete from occupational_disease_certificate where id = ${draftId}`),
-    ).rejects.toThrow();
+      t.pool.query('delete from occupational_disease_certificate where id = $1', [draftId]),
+    ).rejects.toThrow(/I dati dei pazienti non si cancellano/);
+    await expect(t.pool.query('truncate occupational_disease_certificate cascade')).rejects.toThrow(
+      /I dati dei pazienti non si cancellano/,
+    );
     const actions = (
       await t.db
         .select({ action: accessLog.action })
