@@ -61,7 +61,12 @@ export type PartLocation = 'package' | 'core';
 export interface RegionalPartEntry {
   part: RegionalPart;
   where: PartLocation;
-  /** Che cosa dà la regione per questa parte, con gli atti e i servizi. */
+  /**
+   * Che cosa dà la regione per questa parte, con gli atti e i servizi, come lo legge lo studio nel
+   * riquadro «Pacchetto regionale» dei dati dello studio: senza i codici delle decisioni e senza i
+   * percorsi del programma, che stanno nei commenti del manifesto (D239, D323). Lo controlla una
+   * prova del nucleo.
+   */
   what: string;
 }
 

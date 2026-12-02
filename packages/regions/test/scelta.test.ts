@@ -88,4 +88,43 @@ describe('scelta del pacchetto regionale (D292)', () => {
     }
     for (const part of REGIONAL_PARTS) expect(REGIONAL_PART_LABELS[part].length).toBeGreaterThan(5);
   });
+
+  it('i testi delle parti li legge lo studio: niente codici delle decisioni né percorsi del programma (D323)', () => {
+    const entries = REGIONAL_PACKAGES.flatMap((p) => [
+      ...p.parts.map((x) => ({ where: `${p.key}/${x.part}`, what: x.what })),
+      ...p.asl.flatMap((a) =>
+        a.parts.map((x) => ({ where: `${p.key}/${a.code}/${x.part}`, what: x.what })),
+      ),
+    ]);
+    expect(entries.length).toBeGreaterThan(0);
+    for (const e of entries) {
+      expect(e.what.trim().length, e.where).toBeGreaterThan(20);
+      expect(regionalTextProblems(e.what), `${e.where}: ${e.what}`).toEqual([]);
+    }
+  });
+
+  it('la prova dei testi trova codici e percorsi, e lascia stare gli atti', () => {
+    expect(regionalTextProblems('Anagrafe: nuovi assistiti (D197–D200)')).toEqual(['codice']);
+    expect(regionalTextProblems('Tabelle RAO (DM 23/10/2025, D285)')).toEqual(['codice']);
+    expect(regionalTextProblems('Il catalogo in `data/catalogo`')).toEqual(['percorso']);
+    expect(regionalTextProblems('Lettore in packages/reference/src')).toEqual(['percorso']);
+    expect(regionalTextProblems('Dati in catalogo.json')).toEqual(['percorso']);
+    expect(regionalTextProblems('Validità (D.D. n. 710 del 2026, punto 4)')).toEqual([]);
+    expect(regionalTextProblems('Fonte (D.Lgs. 502/1992)')).toEqual([]);
+    expect(
+      regionalTextProblems('Accessi domiciliari ADI/ADP e PHT/DPC, medico e/o pediatra'),
+    ).toEqual([]);
+  });
 });
+
+/**
+ * Che cosa non va in un testo del manifesto, che lo studio legge nel riquadro «Pacchetto regionale»:
+ * un codice delle decisioni (D e da una a tre cifre, come parola a sé, non le determine «D.D.»),
+ * un percorso del programma (fra apici inversi, una cartella come «regions/», un nome di file).
+ */
+function regionalTextProblems(text: string): ('codice' | 'percorso')[] {
+  const problems: ('codice' | 'percorso')[] = [];
+  if (/\bD\d{1,3}\b/.test(text)) problems.push('codice');
+  if (/`|\b[a-z][a-z-]+\/[a-z]|\.(?:tsx?|json|md|csv|xlsx)\b/.test(text)) problems.push('percorso');
+  return problems;
+}

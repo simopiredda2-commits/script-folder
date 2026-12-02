@@ -88,9 +88,10 @@ export function recordedFingerprint(): RecordedFingerprint {
 }
 
 if (process.argv[1]?.endsWith('module-fingerprint.ts') && process.argv.includes('--aggiorna')) {
+  // D305: la descrizione scritta nel file dell'impronta.
   const recorded: RecordedFingerprint = {
     description:
-      'Impronta dei moduli del CDA2 e del colloquio con il Gateway FSE 2.0 (D305): se cambia, un rilascio non è equivalente a quello accreditato.',
+      'Impronta dei moduli del CDA2 e del colloquio con il Gateway FSE 2.0: se cambia, un rilascio non è equivalente a quello accreditato.',
     modules: [...ACCREDITED_MODULES],
     sha256: moduleFingerprint(),
   };

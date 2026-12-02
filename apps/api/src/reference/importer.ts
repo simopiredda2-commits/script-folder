@@ -263,7 +263,8 @@ function visitNotes(records: DataRecord[]): string[] {
   const named = records.filter((r) => /VISIT/i.test(text(r)) && serviceGroup(text(r)) !== 'visita');
   const listed = named.slice(0, MAX_LISTED_PROBLEMS).map((r) => String(r.regionalCode));
   return [
-    `visite secondo la regola di D152: ${visits} su ${records.length} voci`,
+    // La regola delle visite di D152, rifatta a ogni importazione.
+    `voci riconosciute come visite dalla descrizione: ${visits} su ${records.length}`,
     ...(named.length
       ? [
           `${named.length} voci nominano la visita senza essere visite, da controllare: ${listed.join(', ')}${named.length > listed.length ? ', …' : ''}`,
