@@ -22,6 +22,7 @@ import { loadMappings, overrideMappings, TRANSCRIPTION_DIRS } from '@mmg/referen
 import { createDatabase, createPool } from '../db/client';
 import { runMigrations } from '../db/migrate';
 import { EXAMPLE_TRANSCRIPTIONS, runSyncOnExample, serveExampleSite } from './example-site';
+import { addImaginaryInailTowns } from './imaginary-towns';
 import { ERRORS, importReferenceData, NEEDS_ATTENTION, type ImportLine } from './importer';
 
 const LABELS: Record<ImportLine['outcome'], string> = {
@@ -95,6 +96,11 @@ try {
     for (const n of r.notes) console.log(`  - ${n}`);
     for (const w of r.warnings ?? []) console.log(`  ! ${w}`);
   }
+  // Con le banche dati d'esempio, i comuni immaginari dei pazienti inventati (D318).
+  if (values.esempio)
+    console.log(
+      `\nComuni immaginari nelle tabelle dell'INAIL: ${await addImaginaryInailTowns(createDatabase(pool), `riga di comando (${userInfo().username})`)} righe aggiunte`,
+    );
   const outcomes = new Set(report.map((r) => r.outcome));
   const warned = report.some((r) => r.warnings?.length);
   process.exitCode = [...outcomes].some((o) => ERRORS.has(o))

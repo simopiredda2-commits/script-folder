@@ -19,22 +19,23 @@ import {
 
 /**
  * Certificato medico di infortunio all'INAIL (D318): le regole dello schema 2.1 e del servizio per
- * i gestionali ripetute prima dell'invio. Medico e lavoratore inventati; codici di comune e di ASL
- * solo nel formato (sei cifre, due lettere e tre cifre).
+ * i gestionali ripetute prima dell'invio. Medico e lavoratore inventati, nati in comuni che non
+ * esistono (X001, X002: il codice fiscale non può essere di una persona vera, regola 1); codici di
+ * comune e di ASL solo nel formato (sei cifre, due lettere e tre cifre).
  */
 const doctorCf = buildFiscalCode({
   surname: 'Prova',
   name: 'Medica',
   birthDate: '1970-03-04',
   sex: 'F',
-  placeCode: 'L219',
+  placeCode: 'X002',
 });
 const workerCf = buildFiscalCode({
   surname: 'Inventato',
   name: 'Lavoratore',
   birthDate: '1985-07-09',
   sex: 'M',
-  placeCode: 'L219',
+  placeCode: 'X001',
 });
 const TODAY = '2026-12-02';
 

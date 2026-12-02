@@ -49,6 +49,7 @@ import {
   runSyncOnExample,
   serveExampleSite,
 } from '../../src/reference/example-site';
+import { addImaginaryInailTowns } from '../../src/reference/imaginary-towns';
 import { importReferenceData } from '../../src/reference/importer';
 import { ReferenceUpdates, sourceNamesOf } from '../../src/reference/updates-service';
 import { base32Decode } from '../../src/security/base32';
@@ -4114,21 +4115,13 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     const day = today.split('-').reverse().join('/');
     const plus = (n: number) =>
       new Date(Date.parse(`${today}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
-    // Il paziente nato a Torino e residente a Roma: comuni delle tabelle d'esempio dell'INAIL, con
-    // il codice fiscale che dice Torino.
-    const [rich] = await t.db.select().from(patient).where(eq(patient.id, s.richPatient));
+    // Il paziente è nato in un comune immaginario (codice con la X, regola 1): nelle banche dati
+    // d'esempio quei comuni ci sono, come nella dimostrazione. Lo si fa abitare a Roma, comune delle
+    // tabelle d'esempio dell'INAIL.
+    await addImaginaryInailTowns(t.db, 'prova');
     await t.db
       .update(patient)
       .set({
-        fiscalCode: buildFiscalCode({
-          surname: rich!.lastName,
-          name: rich!.firstName,
-          birthDate: rich!.birthDate,
-          sex: rich!.sex === 'F' ? 'F' : 'M',
-          placeCode: 'L219',
-        }),
-        birthPlaceCode: 'L219',
-        birthPlaceName: 'Torino',
         residenceStreet: 'Via di Prova',
         residenceNumber: '1',
         residencePostalCode: '00120',
@@ -4174,9 +4167,10 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await health.getByLabel('Fine della prognosi').fill(plus(4));
     await health.getByText('5 giorni di prognosi').waitFor();
 
-    // Il lavoratore dalla cartella: nato a Torino, residente a Roma con il CAP dell'anagrafica.
+    // Il lavoratore dalla cartella: nato nel suo comune immaginario, residente a Roma con il CAP
+    // dell'anagrafica.
     const worker = form.getByRole('group', { name: 'Lavoratore', exact: true });
-    await worker.getByText('TORINO (TO)').waitFor();
+    await worker.getByText(/^COMUNE IMMAGINARIO \d+$/).waitFor();
     await worker.getByLabel('Cittadinanza: nome o codice').fill('ital');
     await worker.getByRole('button', { name: 'Usa ITALIANA' }).click();
     const residence = worker.getByRole('group', { name: 'Residenza', exact: true });

@@ -16,6 +16,7 @@ import {
   workInjuryFile,
 } from '../src/db/schema';
 import { studioDate } from '../src/prescriptions/rules-check';
+import { addImaginaryInailTowns } from '../src/reference/imaginary-towns';
 import { ReferenceData } from '../src/reference/lookup';
 import { createWorkInjuryService, phoneFromRegistry } from '../src/work-injury/service';
 import { middayOf } from './helpers/dates';
@@ -29,19 +30,21 @@ import { createTestDatabase, type TestDatabase } from './helpers/test-db';
  * scarto, permessi, registro degli accessi e Oggi. Le righe delle tabelle sono quelle vere dei file
  * dell'INAIL (le stesse dei dati d'esempio delle banche dati); il lavoratore è inventato.
  */
+// Nati in comuni immaginari (X001, X002), come i pazienti generati: il codice fiscale non può
+// essere di una persona vera (regola 1).
 const WORKER_CF = buildFiscalCode({
   surname: 'Inventato',
   name: 'Lavoratore',
   birthDate: '1985-07-09',
   sex: 'M',
-  placeCode: 'L219',
+  placeCode: 'X001',
 });
 const DOCTOR_CF = buildFiscalCode({
   surname: 'Marchi',
   name: 'Elena',
   birthDate: '1970-03-04',
   sex: 'F',
-  placeCode: 'L219',
+  placeCode: 'X002',
 });
 
 /** Un errore del database con il suo messaggio, che Drizzle mette nella causa. */
@@ -156,7 +159,11 @@ describe('certificato di infortunio all’INAIL (D318)', () => {
     s = await createScenario(t.db, {}, { clockAt: middayOf(new Date()) });
     today = studioDate(s.clock.now());
     await inailTables();
-    // Il paziente ricco con i dati che le tabelle conoscono: nato e residente a Torino.
+    // I comuni immaginari dei pazienti di prova, come nelle banche dati d'esempio.
+    expect(await addImaginaryInailTowns(t.db, 'prova')).toBe(999);
+    expect(await addImaginaryInailTowns(t.db, 'prova')).toBe(0);
+    // Il paziente ricco con i dati che le tabelle conoscono: nato nel comune immaginario 1, residente
+    // a Torino.
     await t.db
       .update(patient)
       .set({
@@ -165,8 +172,8 @@ describe('certificato di infortunio all’INAIL (D318)', () => {
         firstName: 'Lavoratore',
         sex: 'M',
         birthDate: '1985-07-09',
-        birthPlaceCode: 'L219',
-        birthPlaceName: 'Torino',
+        birthPlaceCode: 'X001',
+        birthPlaceName: 'Comune immaginario 1',
         residenceStreet: 'Via delle Prove',
         residenceNumber: '1',
         residencePostalCode: '10121',
@@ -230,7 +237,7 @@ describe('certificato di infortunio all’INAIL (D318)', () => {
       employer: { task: 'Magazziniere' },
       worker: {
         fiscalCode: WORKER_CF,
-        birthPlace: { nation: INAIL_ITALY, istatCode: '001272' },
+        birthPlace: { nation: INAIL_ITALY, istatCode: '999001' },
         mobile: { prefix: '39', number: '3330000000' },
         phone: null,
         email: 'lavoratore@example.invalid',

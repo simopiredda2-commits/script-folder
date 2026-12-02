@@ -14,7 +14,10 @@ import {
 /**
  * I controlli del certificato di infortunio che chiedono le tabelle di decodifica dell'INAIL
  * (D318). Le righe delle tabelle sono quelle vere dei file dell'INAIL (le stesse dei dati d'esempio
- * delle banche dati, fixtures/banche-dati/genera.py); medico e lavoratore sono inventati.
+ * delle banche dati, fixtures/banche-dati/genera.py); medico e lavoratore sono inventati e nascono
+ * in comuni immaginari (codici con la X, ISTAT 999…) o in una nazione immaginaria (X900): il loro
+ * codice fiscale non può essere di una persona vera (regola 1). Il comune immaginario 1 cambia
+ * codice ISTAT il 01/01/2026, come i comuni della Sardegna passati alle province nuove.
  */
 const COMUNI: InailMunicipality[] = [
   row('084001', 'AGRIGENTO', 'AG', 'A089', '1927-07-27', null, 'A'),
@@ -23,6 +26,9 @@ const COMUNI: InailMunicipality[] = [
   row('118002', 'ASSEMINI', 'CA', 'A474', '2026-01-01', null, 'A'),
   row('058091', 'ROMA', 'RM', 'H501', '1884-09-11', null, 'A'),
   row('001272', 'TORINO', 'TO', 'L219', '1889-08-12', null, 'A'),
+  row('999001', 'COMUNE IMMAGINARIO 1', 'XX', 'X001', '1900-01-01', '2025-12-31', 'I'),
+  row('999101', 'COMUNE IMMAGINARIO 1', 'XX', 'X001', '2026-01-01', null, 'A'),
+  row('999002', 'COMUNE IMMAGINARIO 2', 'XX', 'X002', '1900-01-01', null, 'A'),
 ];
 const ASL: Record<string, string[]> = {
   '084001': ['AG201'],
@@ -36,7 +42,8 @@ const CAP: Record<string, string[]> = {
   '058091': ['00118', '00120'],
   '001272': ['10121', '10122', '10156'],
 };
-const NAZIONI = new Set(['W001', 'W002', 'Z100', 'Z112', 'Z200', 'Z356', 'Z404']);
+// X900: una nazione immaginaria, per il lavoratore nato all'estero.
+const NAZIONI = new Set(['W001', 'W002', 'Z100', 'Z112', 'Z200', 'Z356', 'Z404', 'X900']);
 
 function row(
   istatCode: string,
@@ -95,19 +102,19 @@ function valid(): WorkInjuryInput {
         name: 'Medica',
         birthDate: '1970-03-04',
         sex: 'F',
-        placeCode: 'L219',
+        placeCode: 'X002',
       }),
       lastName: 'Prova',
       firstName: 'Medica',
     },
     worker: {
-      fiscalCode: cf('1985-07-09', 'L219'),
+      fiscalCode: cf('1985-07-09', 'X002'),
       lastName: 'Inventato',
       firstName: 'Lavoratore',
       sex: 'M',
       birthDate: '1985-07-09',
       citizenship: INAIL_ITALY,
-      birthPlace: { nation: INAIL_ITALY, istatCode: '001272' },
+      birthPlace: { nation: INAIL_ITALY, istatCode: '999002' },
       email: 'lavoratore@example.invalid',
       residence: {
         street: 'Via delle Prove',
@@ -145,25 +152,27 @@ describe('certificato di infortunio: i controlli con le tabelle dell’INAIL (D3
 
   it('il comune di nascita valido alla data di nascita, con il suo codice Belfiore nel codice fiscale', () => {
     const c = valid();
-    // Nato ad Assemini nel 1990: il codice ISTAT di allora, non quello del 2026.
+    // Nato nel 1990 nel comune immaginario 1: il codice ISTAT di allora, non quello del 2026 (come
+    // per Assemini, passato alla provincia nuova).
     c.worker.birthDate = '1990-05-06';
-    c.worker.fiscalCode = cf('1990-05-06', 'A474');
-    c.worker.birthPlace = { nation: INAIL_ITALY, istatCode: '118002' };
+    c.worker.fiscalCode = cf('1990-05-06', 'X001');
+    c.worker.birthPlace = { nation: INAIL_ITALY, istatCode: '999101' };
     expect(issues(c)).toEqual([
       {
         field: 'Lavoratore.Anagrafica.DatiComunali.CodiceISTAT',
         message:
-          'Luogo di nascita: il comune non era valido alla data di nascita (ASSEMINI, dal 01/01/2026)',
+          'Luogo di nascita: il comune non era valido alla data di nascita (COMUNE IMMAGINARIO 1, dal 01/01/2026)',
       },
     ]);
-    c.worker.birthPlace = { nation: INAIL_ITALY, istatCode: '092003' };
+    c.worker.birthPlace = { nation: INAIL_ITALY, istatCode: '999001' };
     expect(issues(c)).toEqual([]);
     // Il codice fiscale con un altro comune.
-    c.worker.fiscalCode = cf('1990-05-06', 'L219');
+    c.worker.fiscalCode = cf('1990-05-06', 'X002');
     expect(issues(c)).toEqual([
       {
         field: 'Lavoratore.Anagrafica.CodiceFiscale',
-        message: 'Codice fiscale: il codice del luogo di nascita è L219, quello di ASSEMINI è A474',
+        message:
+          'Codice fiscale: il codice del luogo di nascita è X002, quello di COMUNE IMMAGINARIO 1 è X001',
       },
     ]);
     // Un codice ISTAT che l'INAIL non ha.
@@ -173,8 +182,8 @@ describe('certificato di infortunio: i controlli con le tabelle dell’INAIL (D3
 
   it('nel codice fiscale le lettere dell’omocodia valgono come cifre', () => {
     const c = valid();
-    // L219 con l'ultima cifra scritta «V» (9) e il carattere di controllo rifatto.
-    const omocode = `${c.worker.fiscalCode.slice(0, 14)}V`;
+    // X002 con l'ultima cifra scritta «N» (2) e il carattere di controllo rifatto.
+    const omocode = `${c.worker.fiscalCode.slice(0, 14)}N`;
     c.worker.fiscalCode = omocode + checkCharacter(omocode);
     expect(checkWorkInjury(c, { today: TODAY }).map((i) => i.field)).toEqual([]);
     expect(issues(c)).toEqual([]);
@@ -182,15 +191,15 @@ describe('certificato di infortunio: i controlli con le tabelle dell’INAIL (D3
 
   it('nato all’estero: la nazione nella tabella e nel codice fiscale', () => {
     const c = valid();
-    c.worker.birthPlace = { nation: 'Z404', foreignTown: 'Boston' };
-    c.worker.fiscalCode = cf('1985-07-09', 'Z404');
+    c.worker.birthPlace = { nation: 'X900', foreignTown: 'Città immaginaria' };
+    c.worker.fiscalCode = cf('1985-07-09', 'X900');
     expect(issues(c)).toEqual([]);
-    c.worker.fiscalCode = cf('1985-07-09', 'L219');
+    c.worker.fiscalCode = cf('1985-07-09', 'X002');
     expect(issues(c)).toEqual([
       {
         field: 'Lavoratore.Anagrafica.CodiceFiscale',
         message:
-          'Codice fiscale: il codice del luogo di nascita è L219, quello della nazione di nascita è Z404',
+          'Codice fiscale: il codice del luogo di nascita è X002, quello della nazione di nascita è X900',
       },
     ]);
     c.worker.birthPlace = { nation: 'Z999', foreignTown: 'Altrove' };
