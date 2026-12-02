@@ -18,39 +18,74 @@ Sotto la procedura ci sono la **storia delle importazioni** (con l'annullamento)
 
 ## Formati
 
-| Formato                                | Come si legge                                                                                                                                                                                                                                                                   |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CSV e TSV                              | Codifica UTF-8 (con o senza BOM), Windows-1252 o Latin-1; separatore contato fuori dalle virgolette su più righe, oppure scelto a mano, oppure dalla riga «sep=». Virgolette non chiuse e righe con un numero di campi diverso dall'intestazione: errore con il numero di riga. |
-| XLSX                                   | Tutti i fogli, con i tipi di cella e le date. Indice dello ZIP letto dal programma, con il numero di voci e le dimensioni controllati prima di decomprimere e il CRC dopo; ZIP64, parti cifrate e compressioni sconosciute rifiutate.                                           |
-| JSON                                   | Un elenco di oggetti, o un oggetto con elenchi; oggetti annidati di un livello come «esterna.interna»; chiavi pericolose scartate.                                                                                                                                              |
-| La nostra esportazione completa (JSON) | Impronte di ogni tabella verificate (un file cambiato non entra), mappatura già proposta: serve a trasferire un archivio fra studi che usano il programma.                                                                                                                      |
-| ODS, XLS, ZIP qualsiasi                | Non letti: «salva come XLSX o CSV».                                                                                                                                                                                                                                             |
-| PDF e immagini                         | Non sono dati da smistare: si allegano come referto.                                                                                                                                                                                                                            |
+| Formato                                | Come si legge                                                                                                                                                                                                                                                                                               |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CSV e TSV                              | Codifica UTF-8 (con o senza BOM), Windows-1252 o Latin-1; separatore contato fuori dalle virgolette su più righe, oppure scelto a mano, oppure dalla riga «sep=». Virgolette non chiuse e righe con un numero di campi diverso dall'intestazione: errore con il numero di riga.                             |
+| XLSX                                   | Tutti i fogli, con i tipi di cella e le date. Indice dello ZIP letto dal programma, con il numero di voci e le dimensioni controllati prima di decomprimere e il CRC dopo; ZIP64, parti cifrate e compressioni sconosciute rifiutate.                                                                       |
+| JSON                                   | Un elenco di oggetti, o un oggetto con elenchi; oggetti annidati di un livello come «esterna.interna»; chiavi pericolose scartate.                                                                                                                                                                          |
+| La nostra esportazione completa (JSON) | Impronte di ogni tabella verificate (un file cambiato non entra), mappatura già proposta: serve a trasferire un archivio fra studi che usano il programma.                                                                                                                                                  |
+| Profilo Sanitario Sintetico in CDA2    | Un file XML con un Profilo, o un archivio ZIP di Profili, uno o più per paziente (D322): un foglio per destinazione e la mappatura già proposta. Il tipo si riconosce dal contenuto; uno ZIP con le parti di un foglio di calcolo resta un foglio di calcolo. Sotto, «Profilo Sanitario Sintetico in CDA2». |
+| ODS, XLS, ZIP senza Profili            | Non letti: «salva come XLSX o CSV».                                                                                                                                                                                                                                                                         |
+| PDF e immagini                         | Non sono dati da smistare: si allegano come referto.                                                                                                                                                                                                                                                        |
 
-Non letti, per ora: il CSV in ZIP della nostra esportazione, il Profilo Sanitario Sintetico in CDA2, HL7 FHIR (la specifica non si è potuta leggere da questa sessione).
+Non letti, per ora: il CSV in ZIP della nostra esportazione; il Profilo dentro il PDF firmato del Fascicolo, con il CDA2 allegato (si importa il CDA2); HL7 FHIR (la specifica non si è potuta leggere da questa sessione).
+
+## Profilo Sanitario Sintetico in CDA2 (D322)
+
+Il Profilo si legge come il file di un altro programma: un foglio per destinazione, con la mappatura già proposta. Il medico la guarda, la cambia se vuole, prova senza scrivere e importa. Le sezioni si riconoscono dal codice LOINC della guida HL7 Italia.
+
+| Sezione del Profilo                                      | Destinazione                                               | Che cosa resta fuori (contato nelle note)                                                                               |
+| -------------------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Paziente (intestazione)                                  | Pazienti: anagrafica e dati amministrativi                 | Con più Profili dello stesso paziente, l'anagrafica viene dal più recente, per data e ora del documento con il suo fuso |
+| Esenzioni                                                | Esenzioni                                                  | Un'esenzione senza la data d'inizio si scarta: il programma non la ricostruisce                                         |
+| Lista dei problemi                                       | Problemi e diagnosi                                        | Il codice di un'altra classificazione (il testo sì); gravità                                                            |
+| Allergie e intolleranze                                  | Allergie e reazioni avverse                                | Gravità e reazioni senza un campo in cartella                                                                           |
+| Anamnesi familiare                                       | Anamnesi (familiare)                                       | L'età al decesso dei familiari                                                                                          |
+| Gravidanze e parto                                       | Anamnesi (gravidanze), con i numeri della storia ostetrica | Altre osservazioni della sezione                                                                                        |
+| Stili di vita                                            | Stili di vita e fattori di rischio                         |                                                                                                                         |
+| Stato funzionale                                         | Capacità motoria                                           | Le altre valutazioni dello stato funzionale                                                                             |
+| Parametri vitali                                         | Parametri e misure                                         | I parametri che la cartella non ha fra quelli del Profilo                                                               |
+| Vaccinazioni                                             | Vaccinazioni                                               | I codici AIC e ATC del vaccino (il nome sì); le reazioni                                                                |
+| Risultati degli esami                                    | Esami di laboratorio, con il codice LOINC                  | I giudizi sui valori (alto, basso)                                                                                      |
+| Terapie farmacologiche                                   | Farmaci in terapia                                         | Dose e frequenza codificate: si importa il testo della posologia                                                        |
+| Protesi, impianti e ausili                               | Protesi, impianti e ausili                                 |                                                                                                                         |
+| Interventi e procedure                                   | Interventi e procedure                                     | Visite o ricoveri dentro un intervento (si importano dalla loro sezione)                                                |
+| Visite e ricoveri                                        | Visite e ricoveri                                          |                                                                                                                         |
+| Piano di cura, donazione degli organi, reti di patologia | Nessuna                                                    | Tutto: non sono destinazioni dell'importazione                                                                          |
+
+- **Tipo di terapia e confezioni per ricetta** non sono nel Profilo: si scelgono nella mappatura, uguali per tutte le terapie del file, con «Lo stesso valore per tutte le righe». Il file lo dice in testa.
+- **Assenze** («nessuna allergia nota»): non si importano.
+- **Testi**: quello del rimando alla parte leggibile, se si risolve; altrimenti quello scritto nella voce o la descrizione del codice.
+- **Date**: quella della voce; se manca, quella del documento, e la nota lo conta.
+- **Doppioni**: l'identificativo della voce nel documento, se è unico, diventa l'identificativo d'origine. Lo stesso Profilo importato due volte non aggiunge niente; in un archivio con più Profili dello stesso paziente, la voce con lo stesso identificativo si prende una volta, dal Profilo più recente.
+- **Gravidanze e parto**: i numeri della storia ostetrica vanno con la nota a cui il documento li lega con il rimando; senza la nota, in una riga loro. Mai uniti per la sola data.
+- **Archivio ZIP**: i file che non sono Profili si contano e si saltano, senza i loro nomi; un archivio senza Profili si respinge.
 
 ## Destinazioni
 
 Ogni riga passa dagli **stessi controlli dell'inserimento a mano**. Il paziente si trova dal codice fiscale, nell'archivio del titolare.
 
-| Destinazione                                         | Menu                                                                    | Campi obbligatori                                                        |
-| ---------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Pazienti: anagrafica e dati amministrativi           | Pannello amministrativo del paziente                                    | Codice fiscale, cognome, nome, sesso, data di nascita                    |
-| Esenzioni                                            | Pannello amministrativo › Esenzioni                                     | Codice fiscale, codice dell'esenzione, valida dal                        |
-| Scelta del medico                                    | Pannello amministrativo › Scelta del medico                             | Codice fiscale, data della scelta                                        |
-| Nucleo familiare                                     | Pannello amministrativo › Nucleo familiare                              | Codice fiscale, nucleo (codice o nome nel file)                          |
-| Problemi e diagnosi                                  | Patologie › Problemi e diagnosi                                         | Codice fiscale, data della voce, descrizione                             |
-| Allergie e reazioni avverse                          | Cartella › Allergie (anche in testata)                                  | Codice fiscale, data della voce, sostanza o agente                       |
-| Diario clinico                                       | Storia clinica › Diario                                                 | Codice fiscale, data della voce, tipo di contatto, testo                 |
-| Anamnesi                                             | Storia clinica › Anamnesi                                               | Codice fiscale, data della voce, sezione, testo                          |
-| Stili di vita e fattori di rischio                   | Storia clinica › Stili di vita                                          | Codice fiscale, data della voce, fattore, valore                         |
-| Esame obiettivo e valutazioni                        | Storia clinica › Esame obiettivo                                        | Codice fiscale, data della voce, testo                                   |
-| Capacità motoria                                     | Storia clinica › Capacità motoria                                       | Codice fiscale, data della voce, capacità motoria                        |
-| Parametri e misure                                   | Cartella › Parametri                                                    | Codice fiscale, data della voce (e almeno un parametro)                  |
-| Vaccinazioni                                         | Storia clinica › Vaccinazioni                                           | Codice fiscale, data di somministrazione, vaccino                        |
-| Esami di laboratorio                                 | Cartella › Esami                                                        | Codice fiscale, data, analita, valore                                    |
-| Farmaci in terapia                                   | Farmaci › Terapie (in corso, concluse o sospese)                        | Codice fiscale, farmaco, tipo di terapia, inizio, confezioni per ricetta |
-| Farmaci e prestazioni prescritti con altri programmi | Farmaci prescritti · Visite ed esami prescritti (storico, sola lettura) | Codice fiscale, data della ricetta, farmaco o prestazione                |
+| Destinazione                                         | Menu                                                                    | Campi obbligatori                                                                   |
+| ---------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Pazienti: anagrafica e dati amministrativi           | Pannello amministrativo del paziente                                    | Codice fiscale, cognome, nome, sesso, data di nascita                               |
+| Esenzioni                                            | Pannello amministrativo › Esenzioni                                     | Codice fiscale, codice dell'esenzione, valida dal                                   |
+| Scelta del medico                                    | Pannello amministrativo › Scelta del medico                             | Codice fiscale, data della scelta                                                   |
+| Nucleo familiare                                     | Pannello amministrativo › Nucleo familiare                              | Codice fiscale, nucleo (codice o nome nel file)                                     |
+| Problemi e diagnosi                                  | Patologie › Problemi e diagnosi                                         | Codice fiscale, data della voce, descrizione                                        |
+| Allergie e reazioni avverse                          | Cartella › Allergie (anche in testata)                                  | Codice fiscale, data della voce, sostanza o agente                                  |
+| Diario clinico                                       | Storia clinica › Diario                                                 | Codice fiscale, data della voce, tipo di contatto, testo                            |
+| Anamnesi                                             | Storia clinica › Anamnesi                                               | Codice fiscale, data della voce, sezione, testo                                     |
+| Stili di vita e fattori di rischio                   | Storia clinica › Stili di vita                                          | Codice fiscale, data della voce, fattore, valore                                    |
+| Esame obiettivo e valutazioni                        | Storia clinica › Esame obiettivo                                        | Codice fiscale, data della voce, testo                                              |
+| Capacità motoria                                     | Storia clinica › Capacità motoria                                       | Codice fiscale, data della voce, capacità motoria                                   |
+| Parametri e misure                                   | Cartella › Parametri                                                    | Codice fiscale, data della voce (e almeno un parametro)                             |
+| Vaccinazioni                                         | Storia clinica › Vaccinazioni                                           | Codice fiscale, data di somministrazione, vaccino                                   |
+| Esami di laboratorio                                 | Cartella › Esami                                                        | Codice fiscale, data, analita, valore                                               |
+| Farmaci in terapia                                   | Farmaci › Terapie (in corso, concluse o sospese)                        | Codice fiscale, farmaco, tipo di terapia, inizio, confezioni per ricetta            |
+| Farmaci e prestazioni prescritti con altri programmi | Farmaci prescritti · Visite ed esami prescritti (storico, sola lettura) | Codice fiscale, data della ricetta, farmaco o prestazione                           |
+| Protesi, impianti e ausili (D322)                    | Voci cliniche › Protesi e impianti                                      | Codice fiscale, data della voce, codice CND del dispositivo                         |
+| Interventi e procedure (D322)                        | Voci cliniche › Interventi e procedure                                  | Codice fiscale, inizio, descrizione                                                 |
+| Visite e ricoveri (D322)                             | Voci cliniche › Visite e ricoveri                                       | Codice fiscale, inizio, tipo di visita o di ricovero (codice dell'elenco ufficiale) |
 
 - **Paziente già in cartella:** si completano solo i campi vuoti; le differenze sono avvisi con il nome del campo, senza valori; lo stato non cambia.
 - **Paziente di un altro archivio dello studio:** la riga si scarta con un messaggio senza dati, e nel registro di quel paziente resta un accesso negato.
@@ -69,13 +104,14 @@ Ogni riga passa dagli **stessi controlli dell'inserimento a mano**. Il paziente 
 ## Sicurezza
 
 - **Tetti** come costanti nominate (`apps/api/src/import/limits.ts`): 16 MiB per file, 100.000 righe e 200 colonne per foglio, 1.000.000 di celle, 50.000 caratteri per cella, 50 fogli, 2.000 voci ZIP, 256 MiB decompressi, 20 secondi di lettura. Sono scelte d'ingegneria, da rivedere con file veri.
+- **Profilo in CDA2** (D322): lettore XML del programma, senza DOCTYPE (quindi senza entità definite dal file), solo UTF-8, al più 100 livelli, 300.000 nodi e 8 MiB per documento; messaggi e note senza valori del file e, per un archivio, senza i nomi dei file.
 - **Il file non si conserva.** Le tabelle lette restano in memoria per un'ora (al più 3 file per utente e 64 MiB in tutto il servizio), poi si dimenticano. Nel database ci sono solo nome, impronta e dimensione del file.
 - **Registro:** prova, importazione e letture, con l'id e i conteggi, mai contenuti; una riga per ogni paziente toccato.
 - **Regola 1:** in prova si importano solo pazienti inventati, con la X in dodicesima posizione del codice fiscale (D12, D170).
 
 ## Come provarlo
 
-`apps/api/test/importazione.test.ts`, `importazione-lettori.test.ts`, `importazione-esportazione.test.ts`, `importazione-pannello.test.ts`, `packages/domain/test/import-destinations.test.ts`; la prova nel browser «importazione a passi»; in Strumenti › Importazione, come titolare, con un CSV di pazienti inventati.
+`apps/api/test/importazione.test.ts`, `importazione-lettori.test.ts`, `importazione-esportazione.test.ts`, `importazione-pannello.test.ts`, `importazione-pss.test.ts` e `importazione-pss-servizio.test.ts` (D322), `packages/domain/test/import-destinations.test.ts`; le prove nel browser «importazione a passi» e «importazione del Profilo Sanitario Sintetico in CDA2», anche nella dimostrazione; in Strumenti › Importazione, come titolare, con un CSV di pazienti inventati o con il Profilo di un paziente inventato.
 
 ## Domande della fermata dopo la tappa 15, con le risposte
 
@@ -90,7 +126,7 @@ Fatte alla fermata del 19/11/2026 (D181). Dove la risposta non dice altro, resta
 
 ## Che cosa non è stato provato
 
-- File veri di altri programmi (per regola, solo file inventati).
+- File veri di altri programmi (per regola, solo file inventati). Per il Profilo in CDA2: solo quelli del programma e i tre d'esempio del Ministero, letti in locale fuori dal repository con un codice fiscale inventato (D322).
 - Archivi grandi: la scrittura è riga per riga, in una richiesta sola, senza lavoro in background.
 - Più istanze del servizio: il file sta nella memoria dell'istanza che l'ha ricevuto.
 - La specifica ECMA-376: date e formati degli XLSX presi da openpyxl.

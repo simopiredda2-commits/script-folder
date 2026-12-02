@@ -229,6 +229,61 @@ describe('Profilo secondo la guida HL7 Italia v1.5', () => {
     expect(a.filter((x) => b.includes(x))).toEqual([]);
   });
 
+  it('ogni rimando porta a un testo della sua sezione, e proprio a quello della voce (D322)', () => {
+    const xml = buildPssCda(sampleInput());
+    // I testi con l'ID, tolti i segni dei caratteri speciali.
+    const unescape = (t: string) =>
+      t
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&amp;/g, '&');
+    for (const sec of xml.split('<section').slice(1)) {
+      const body = sec.slice(0, sec.indexOf('</section>'));
+      const [narrative = '', entries = ''] = body.split('</text>');
+      const ids = new Set([...narrative.matchAll(/ ID="([^"]+)"/g)].map((m) => m[1]));
+      const refs = [...entries.matchAll(/<reference value="#([^"]+)"\/>/g)].map((m) => m[1]!);
+      expect(refs.filter((r) => !ids.has(r))).toEqual([]);
+    }
+    const texts = new Map(
+      [...xml.matchAll(/<content ID="([^"]+)">([^<]*)<\/content>/g)].map((m) => [
+        m[1]!,
+        unescape(m[2]!),
+      ]),
+    );
+    const entry = (template: string, n = 0) => {
+      const parts = xml.split(`<templateId root="${template}"/>`);
+      return parts[n + 1]!;
+    };
+    const firstRef = (part: string, before: string) =>
+      /#([^"]+)"/.exec(part.slice(part.indexOf(before)))![1]!;
+    // La reazione dell'allergia: il commento rimanda alla sua cella, non al nome dell'agente.
+    const allergyComment = entry('2.16.840.1.113883.2.9.10.1.4.3.1.7');
+    expect(texts.get(firstRef(allergyComment, '<text>'))).toBe(
+      'Orticaria diffusa & prurito <grave>',
+    );
+    // La terapia: la descrizione è come si prende; il farmaco ha il suo rimando nel codice.
+    const therapy = entry('2.16.840.1.113883.2.9.10.1.4.3.2.1');
+    expect(texts.get(firstRef(therapy, '<text>'))).toBe('1 compressa al mattino');
+    const therapies = sampleInput().therapies;
+    expect(Array.isArray(therapies)).toBe(true);
+    expect(texts.get(firstRef(therapy, '<originalText>'))).toBe(
+      Array.isArray(therapies) ? therapies[0]!.drug.name : null,
+    );
+    // Lo stile di vita: il valore rimanda a che cosa, non al fattore.
+    const lifestyle = xml.slice(xml.indexOf('29762-2'));
+    expect(
+      texts.get(firstRef(lifestyle.slice(lifestyle.indexOf('<value')), '<originalText>')),
+    ).toBe('Ex fumatrice dal 2015');
+    // Il ricovero: la descrizione è il motivo, quando c'è; senza motivo, il tipo.
+    const encounters = xml.slice(xml.indexOf('46240-8'));
+    const encounterTexts = [
+      ...encounters.matchAll(/<encounter[^>]*>[\s\S]*?<text><reference value="#([^"]+)"/g),
+    ].map((m) => texts.get(m[1]!));
+    const input = sampleInput();
+    expect(encounterTexts).toEqual(input.encounters!.map((e) => e.reason ?? e.type.display));
+  });
+
   it('l’identificativo ricavato è un UUID della versione 5', () => {
     const u = derivedUuid('prova');
     expect(u).toMatch(/^[\da-f]{8}-[\da-f]{4}-5[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/);

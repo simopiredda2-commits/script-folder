@@ -16,6 +16,7 @@ import { createRequire } from 'node:module';
 import type { AddressInfo } from 'node:net';
 import { extname, join, resolve, sep } from 'node:path';
 import { generatePatients } from '@mmg/fixtures';
+import { buildPssCda } from '@mmg/integrations';
 import { REGIONAL_PACKAGES, regionalPackageKey } from '@mmg/regions';
 import {
   chromium,
@@ -29,6 +30,7 @@ import {
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { DEMO_REGION } from '../../api/src/db/demo-seed';
 import { raoSources, raoTablesFor } from '../../api/src/rao/tables';
+import { sampleInput } from '../../../packages/integrations/test/helpers/pss-esempio';
 
 /**
  * Le parole dell'anagrafe regionale della regione dello studio dimostrativo, dal suo pacchetto
@@ -1657,6 +1659,58 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await f.getByRole('button', { name: 'Importa', exact: true }).click();
     await f.getByText('Importazione finita.').waitFor({ timeout: 30_000 });
     expect(await patientId(`${nuovi[0]!.firstName} ${nuovi[0]!.lastName}`)).not.toBeNull();
+  });
+
+  it('importazione di un Profilo Sanitario Sintetico in CDA2 (D322)', async () => {
+    // Il Profilo che scrive il programma, con un paziente inventato (D12).
+    const [nuovo] = generatePatients({ seed: 'profilo-della-dimostrazione', count: 1 });
+    const profilo = buildPssCda(
+      sampleInput({
+        patient: {
+          ...sampleInput().patient,
+          fiscalCode: nuovo!.fiscalCode,
+          firstName: nuovo!.firstName,
+          lastName: nuovo!.lastName,
+          sex: nuovo!.sex,
+          birthDate: nuovo!.birthDate,
+        },
+      }),
+    );
+    await go('/strumenti?sezione=importazione');
+    await f.getByRole('heading', { level: 2, name: 'Importazione da altri programmi' }).waitFor();
+    // Dopo l'importazione di prima la pagina resta all'esito: se ne comincia una nuova.
+    const again = f.getByRole('button', { name: 'Nuova importazione' });
+    if (await again.isVisible()) await again.click();
+    await f.getByLabel('File da importare').setInputFiles({
+      name: 'profilo-sanitario-sintetico.xml',
+      mimeType: 'application/xml',
+      buffer: Buffer.from(profilo, 'utf-8'),
+    });
+    await f.getByRole('button', { name: 'Carica e leggi il file' }).click();
+    await f.getByRole('heading', { level: 4, name: 'File letto' }).waitFor();
+    await f
+      .getByRole('definition')
+      .filter({ hasText: 'Profilo Sanitario Sintetico in CDA2' })
+      .waitFor();
+    await f.getByRole('button', { name: 'Avanti: dove vanno i dati' }).click();
+    await f.getByRole('button', { name: 'Avanti: colonne e campi' }).click();
+    // Tipo di terapia e confezioni non sono nel Profilo: li sceglie il medico.
+    const terapie = f.getByRole('region', { name: 'Foglio «Terapie» → Farmaci in terapia' });
+    await terapie.getByLabel('Da dove arriva «Tipo di terapia»').selectOption('costante');
+    await terapie
+      .getByLabel('Valore di «Tipo di terapia» per tutte le righe')
+      .selectOption({ label: 'Cronica' });
+    await terapie.getByLabel('Da dove arriva «Confezioni per ricetta»').selectOption('costante');
+    await terapie.getByLabel('Valore di «Confezioni per ricetta» per tutte le righe').fill('1');
+    await f.getByRole('button', { name: 'Mostra l’anteprima' }).click();
+    await f.getByRole('button', { name: 'Avanti: prova senza scrivere' }).click();
+    await f.getByRole('button', { name: 'Fai la prova (non scrive nulla)' }).click();
+    await f.getByText('Prova finita: nessun dato è stato scritto.').waitFor({ timeout: 30_000 });
+    await f.getByRole('button', { name: 'Avanti: importa' }).click();
+    await f.getByLabel('Ho controllato la prova: importa i dati nel mio archivio').check();
+    await f.getByRole('button', { name: 'Importa', exact: true }).click();
+    await f.getByText('Importazione finita.').waitFor({ timeout: 30_000 });
+    expect(await patientId(`${nuovo!.firstName} ${nuovo!.lastName}`)).not.toBeNull();
   });
 
   it('cambio di medico dentro lo studio: in Oggi «Sposta», e il paziente passa alla collega', async () => {

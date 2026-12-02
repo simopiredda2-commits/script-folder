@@ -198,6 +198,8 @@ Condividere la cartella tra i medici dell'AFT che usano il programma: le voci os
 
 Il Profilo si compone dalla cartella. Il medico lo controlla, lo valida, lo firma e lo pubblica nel simulatore del Gateway; poi lo stato della transazione conferma l'invio a INI. Le scelte sono in `docs/decisioni.md` (D130–D141); che cosa manca e che cosa non è stato provato, in `docs/avanzamento.md`.
 
+**Rimandi alla parte leggibile** (D322, rilascio 0.15.0). Ogni voce rimanda con `reference` alla sua riga della tabella leggibile. Dal D322 la nota di un'allergia, la posologia di una terapia, il valore di uno stile di vita e il motivo di una visita o di un ricovero hanno un ID loro nella cella, e la parte della voce che li descrive rimanda a quello (`text` e `originalText`, come nella guida HL7 Italia): chi legge il documento, compreso il programma quando lo importa (`docs/importazione.md`), ritrova il testo dal rimando. Cambia `cda.ts`, quindi l'impronta dei moduli del Gateway; la fase 1 in locale, rifatta, dà lo stesso esito (22 casi, 20 come atteso).
+
 ## Pubblicazione con i servizi del Fascicolo regionale (D280)
 
 Dal 26/11/2026 il Profilo non si pubblica più direttamente sul Gateway: va al Fascicolo della Regione Piemonte, che lo pubblica sul Gateway. Fonti: le specifiche del CSI per le cartelle dei medici, FSE-PSS-SRS-01-V09 (maggio 2026), e le politiche di invio FSE-INT-SRS-01-V02 (`docs/provenienze.md`). Le scelte sono in D280.

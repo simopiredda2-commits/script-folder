@@ -25,7 +25,8 @@ export interface ImportTable {
   width: number;
 }
 
-export type FileFormat = 'csv' | 'xlsx' | 'json' | 'mmg-esportazione';
+/** I formati che si leggono; «cda-pss» è il Profilo Sanitario Sintetico in CDA2 (D322). */
+export type FileFormat = 'csv' | 'xlsx' | 'json' | 'mmg-esportazione' | 'cda-pss';
 
 export interface ReadFile {
   format: FileFormat;

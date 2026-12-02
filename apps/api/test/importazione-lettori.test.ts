@@ -448,6 +448,8 @@ describe('campi obbligatori del catalogo e controlli dell’inserimento a mano',
   const extra: Record<string, Record<string, string>> = {
     parametri: { parametro: 'peso', valore: '70' },
     ricette_passate: { farmaco: 'Farmaco di prova' },
+    protesi: { codiceCnd: 'P0908' },
+    visite_ricoveri: { tipoIncontro: 'IMP' },
   };
 
   for (const d of IMPORT_DESTINATIONS) {

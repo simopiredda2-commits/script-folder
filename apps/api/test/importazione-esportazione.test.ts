@@ -1,9 +1,14 @@
+import { FSE_DICTIONARIES, fseDictionaryEntry } from '@mmg/integrations';
 import { and, eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   allergyDetail,
+  anamnesisCount,
+  anamnesisDetail,
   clinicalEntry,
+  deviceDetail,
   diaryDetail,
+  encounterDetail,
   exemption,
   historicalPrescription,
   labResultDetail,
@@ -12,6 +17,7 @@ import {
   prescription,
   prescriptionLine,
   problemDetail,
+  procedureDetail,
   therapy,
   vaccinationDetail,
 } from '../src/db/schema';
@@ -114,6 +120,51 @@ describe('importazione della nostra esportazione in un altro studio', () => {
         value: '5,4',
         unit: 'mmol/L',
       });
+      // I dati in codice (D310) e le voci del caso 476 (D309) tornano dall'esportazione (D322):
+      // l'esame con il LOINC, i numeri della storia ostetrica, protesi, intervento e ricovero.
+      await tx.insert(labResultDetail).values({
+        entryId: await entry('lab_result'),
+        analyte: 'Glicemia di prova',
+        value: '98',
+        unit: 'mg/dL',
+        loincCode: '2345-7',
+      });
+      const pregnancy = await entry('anamnesis');
+      await tx
+        .insert(anamnesisDetail)
+        .values({ entryId: pregnancy, section: 'pregnancies', text: 'Due gravidanze di prova' });
+      await tx.insert(anamnesisCount).values([
+        { entryId: pregnancy, code: '11996-6', value: 2 },
+        { entryId: pregnancy, code: '11639-2', value: 2 },
+      ]);
+      await tx.insert(deviceDetail).values({
+        entryId: await entry('device'),
+        cndCode: 'J010103',
+        cndDescription: fseDictionaryEntry(FSE_DICTIONARIES.devices, 'J010103')!.description,
+        description: 'Pacemaker di prova',
+        suppliedOn: '2019-05-10',
+      });
+      const stay = await entry('encounter');
+      await tx.insert(encounterDetail).values({
+        entryId: stay,
+        typeCode: 'IMP',
+        typeDescription: fseDictionaryEntry(FSE_DICTIONARIES.encounterTypes, 'IMP')!.description,
+        facility: 'Ospedale di prova',
+        endedOn: '2026-10-05',
+        reason: 'Ricovero di prova',
+      });
+      // L'intervento durante il ricovero: il legame resta nell'esportazione.
+      await tx.insert(procedureDetail).values({
+        entryId: await entry('procedure'),
+        code: '37.80',
+        description: 'Impianto di pacemaker di prova',
+        state: 'completed',
+        endedOn: '2026-10-03',
+        reasonCode: '426.0',
+        reasonDescription: 'Diagnosi di prova',
+        encounterEntryId: stay,
+        facility: 'Ospedale di prova',
+      });
       const [p] = await tx
         .insert(prescription)
         .values({
@@ -193,8 +244,11 @@ describe('importazione della nostra esportazione in un altro studio', () => {
   }
 
   it('pazienti, voci cliniche, esenzioni, terapie e ricette arrivano nell’archivio del nuovo titolare', async () => {
-    const { result } = await importAll(exported);
+    const { analysis, result } = await importAll(exported);
     expect(result.conteggi).toMatchObject({ scartate: 0, pazientiNuovi: 5 });
+    expect(analysis.note).toContain(
+      '1 interventi legati a una visita o a un ricovero: il legame non si importa da qui (resta nell’esportazione)',
+    );
     const sourcePatients = await t.db
       .select()
       .from(patient)
@@ -230,8 +284,12 @@ describe('importazione della nostra esportazione in un altro studio', () => {
     expect(entries.map((e) => e.kind).sort()).toEqual(
       [
         'allergy',
+        'anamnesis',
+        'device',
         'diary',
         'diary',
+        'encounter',
+        'lab_result',
         'lab_result',
         'measurement',
         'measurement',
@@ -239,6 +297,7 @@ describe('importazione della nostra esportazione in un altro studio', () => {
         'problem',
         'problem',
         'problem',
+        'procedure',
         'vaccination',
       ].sort(),
     );
@@ -296,9 +355,71 @@ describe('importazione della nostra esportazione in un altro studio', () => {
         await t.db.select().from(vaccinationDetail).where(inArray(vaccinationDetail.entryId, ids))
       )[0],
     ).toMatchObject({ vaccine: 'Vaccino inventato', lot: 'L-1', doseNumber: 2 });
+    const labs = await t.db
+      .select()
+      .from(labResultDetail)
+      .where(inArray(labResultDetail.entryId, ids));
+    expect(labs.find((l) => l.analyte === 'Analita inventato')).toMatchObject({
+      value: '5,4',
+      unit: 'mmol/L',
+      loincCode: null,
+    });
+    // Il codice LOINC torna, con la descrizione del dizionario (D310, D322).
+    expect(labs.find((l) => l.analyte === 'Glicemia di prova')).toMatchObject({
+      value: '98',
+      loincCode: '2345-7',
+      loincDescription: expect.any(String),
+    });
+    // I numeri della storia ostetrica tornano con l'anamnesi (D322).
+    const [pregnancyNote] = await t.db
+      .select()
+      .from(anamnesisDetail)
+      .where(
+        and(inArray(anamnesisDetail.entryId, ids), eq(anamnesisDetail.section, 'pregnancies')),
+      );
+    expect(pregnancyNote!.text).toBe('Due gravidanze di prova');
     expect(
-      (await t.db.select().from(labResultDetail).where(inArray(labResultDetail.entryId, ids)))[0],
-    ).toMatchObject({ analyte: 'Analita inventato', value: '5,4', unit: 'mmol/L' });
+      (
+        await t.db
+          .select()
+          .from(anamnesisCount)
+          .where(eq(anamnesisCount.entryId, pregnancyNote!.entryId))
+      )
+        .map((c) => [c.code, c.value])
+        .sort(),
+    ).toEqual([
+      ['11639-2', 2],
+      ['11996-6', 2],
+    ]);
+    // Protesi, ricovero e intervento (D309, D322); il legame dell'intervento con il ricovero no.
+    expect(
+      (await t.db.select().from(deviceDetail).where(inArray(deviceDetail.entryId, ids)))[0],
+    ).toMatchObject({
+      cndCode: 'J010103',
+      cndDescription: fseDictionaryEntry(FSE_DICTIONARIES.devices, 'J010103')!.description,
+      description: 'Pacemaker di prova',
+      suppliedOn: '2019-05-10',
+    });
+    expect(
+      (await t.db.select().from(encounterDetail).where(inArray(encounterDetail.entryId, ids)))[0],
+    ).toMatchObject({
+      typeCode: 'IMP',
+      facility: 'Ospedale di prova',
+      endedOn: '2026-10-05',
+      reason: 'Ricovero di prova',
+    });
+    expect(
+      (await t.db.select().from(procedureDetail).where(inArray(procedureDetail.entryId, ids)))[0],
+    ).toMatchObject({
+      code: '37.80',
+      description: 'Impianto di pacemaker di prova',
+      state: 'completed',
+      endedOn: '2026-10-03',
+      reasonCode: '426.0',
+      reasonDescription: 'Diagnosi di prova',
+      encounterEntryId: null,
+      facility: 'Ospedale di prova',
+    });
     expect(await t.db.select().from(exemption).where(eq(exemption.patientId, rich.id))).toEqual([
       expect.objectContaining({ code: 'P00', validFrom: '2026-01-01' }),
     ]);

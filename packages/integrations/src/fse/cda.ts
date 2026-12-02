@@ -563,8 +563,20 @@ export function itDate(iso: string): string {
 const UCUM_LABELS: Record<string, string> = { 'mm[Hg]': 'mmHg', 'kg/m2': 'kg/m²' };
 export const unitLabel = (ucum: string) => UCUM_LABELS[ucum] ?? ucum;
 
-/** Tabella del testo leggibile; la prima colonna porta l'ID richiamato dalle voci. */
-function table(head: string[], rows: { id: string; cells: string[] }[]): string {
+/** Cella con il suo ID, per una voce che rimanda proprio a quel testo (D322). */
+type Cell = string | { id: string; text: string };
+
+/** Cella con l'ID solo se ha un testo: un rimando a un testo vuoto non serve. */
+const cellWithId = (id: string, text: string | null | undefined): Cell =>
+  text ? { id, text } : (text ?? '');
+
+/**
+ * Tabella del testo leggibile; la prima colonna porta l'ID richiamato dalle voci, e una cella
+ * con il suo ID porta il testo a cui rimanda un'altra parte della voce (la reazione di
+ * un'allergia, il valore di uno stile di vita, come si prende un farmaco, il motivo di una
+ * visita): così chi legge il documento ritrova ogni testo dal rimando, non dalla colonna.
+ */
+function table(head: string[], rows: { id: string; cells: Cell[] }[]): string {
   return el(
     'table',
     {},
@@ -579,7 +591,15 @@ function table(head: string[], rows: { id: string; cells: string[] }[]): string 
               {},
               r.cells
                 .map((c, i) =>
-                  el('td', {}, i === 0 ? el('content', { ID: r.id }, xmlText(c)) : xmlText(c)),
+                  el(
+                    'td',
+                    {},
+                    typeof c !== 'string'
+                      ? el('content', { ID: c.id }, xmlText(c.text))
+                      : i === 0
+                        ? el('content', { ID: r.id }, xmlText(c))
+                        : xmlText(c),
+                  ),
                 )
                 .join(''),
             ),
@@ -698,7 +718,7 @@ function allergiesSection(input: PssCdaInput['allergies'], doc: string): string 
       a.type.label ?? a.type.display,
       a.status === 'active' ? 'Attiva' : 'Non attiva',
       a.criticality ? CRITICALITY_IT[a.criticality] : '',
-      a.comment ?? '',
+      cellWithId(`all-${i + 1}-nota`, a.comment),
     ],
   }));
   const entries = input
@@ -800,7 +820,7 @@ function allergiesSection(input: PssCdaInput['allergies'], doc: string): string 
                       )
                     : '') +
                   statusObservation(refId, a.status === 'active') +
-                  (a.comment ? commentAct(refId) : ''),
+                  (a.comment ? commentAct(`${refId}-nota`) : ''),
               ),
             ),
         ),
@@ -865,7 +885,7 @@ function therapiesSection(input: PssCdaInput['therapies'], doc: string): string 
       t.drug.name,
       t.drug.aic ?? '',
       t.drug.atc ?? '',
-      t.dosage ?? '',
+      cellWithId(`ter-${i + 1}-pos`, t.dosage),
       t.route.label ?? t.route.display,
       `dal ${itDate(t.startOn)}${t.endOn ? ` al ${itDate(t.endOn)}` : ''}`,
     ],
@@ -903,7 +923,9 @@ function therapiesSection(input: PssCdaInput['therapies'], doc: string): string 
           { classCode: 'SBADM', moodCode: 'EVN' },
           tid(TPL.medication) +
             entryId(t.id) +
-            el('text', {}, ref(refId)) +
+            // La descrizione della terapia (guida HL7 Italia, substanceAdministration/text): come
+            // si prende, se scritto; il farmaco ha il suo rimando nel codice (D322).
+            el('text', {}, ref(t.dosage ? `${refId}-pos` : refId)) +
             el('statusCode', { code: t.status }) +
             el(
               'effectiveTime',
@@ -1305,7 +1327,7 @@ function lifestyleSection(input: CdaLifestyle[]): string {
   if (!input.length) return '';
   const rows = input.map((l, i) => ({
     id: `sti-${i + 1}`,
-    cells: [l.label, l.text, itDate(l.recordedOn)],
+    cells: [l.label, cellWithId(`sti-${i + 1}-val`, l.text), itDate(l.recordedOn)],
   }));
   const entries = input
     .map((l, i) => {
@@ -1330,7 +1352,7 @@ function lifestyleSection(input: CdaLifestyle[]): string {
             el(
               'value',
               { 'xsi:type': 'CD', nullFlavor: 'OTH' },
-              el('originalText', {}, ref(refId)),
+              el('originalText', {}, ref(l.text ? `${refId}-val` : refId)),
             ),
         ),
       );
@@ -2119,10 +2141,16 @@ function encountersSection(input: CdaEncounter[]): string {
       e.toOn && e.toOn !== e.fromOn
         ? `dal ${itDate(e.fromOn)} al ${itDate(e.toOn)}`
         : itDate(e.fromOn),
-      e.reason ?? '',
+      cellWithId(`vis-${i + 1}-mot`, e.reason),
     ],
   }));
-  const entries = input.map((e, i) => el('entry', {}, encounterEntry(e, `vis-${i + 1}`))).join('');
+  // La descrizione della visita o del ricovero (guida HL7 Italia, encounter/text): il motivo,
+  // se scritto; il tipo ha il suo codice (D322).
+  const entries = input
+    .map((e, i) =>
+      el('entry', {}, encounterEntry(e, e.reason ? `vis-${i + 1}-mot` : `vis-${i + 1}`)),
+    )
+    .join('');
   return section(
     'VISITE_RICOVERI',
     TPL.encounters,
