@@ -404,6 +404,8 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     'patient_relative',
     // Certificati di infortunio (D318).
     'work_injury_certificate',
+    // Certificati di malattia professionale (D320).
+    'occupational_disease_certificate',
   ])
     if (rows(t).length)
       notes.push(`Tabella «${t}» (${rows(t).length} righe): non si importa ancora da qui`);

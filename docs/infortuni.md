@@ -1,6 +1,8 @@
-# Certificati di infortunio all'INAIL
+# Certificati di infortunio e di malattia professionale all'INAIL
 
 Il medico che presta la prima assistenza scrive il certificato medico di infortunio sul lavoro e lo manda all'INAIL entro le 24 del giorno dopo la visita. Il programma lo propone dalla cartella, lo controlla come le specifiche e le tabelle dell'INAIL, e lo manda all'INAIL in due modi: dal programma, con il servizio dell'INAIL per i programmi dei medici (oggi con un simulatore), o nel file XML per l'«Invio tramite file» sul sito dell'INAIL; tiene il protocollo che l'INAIL dà. Decisioni D318 e D319; fonti lette e verificate il 2/12/2026.
+
+Il certificato di malattia professionale ha una sezione sua, più sotto (D320): l'INAIL lo riceve solo dal suo servizio online, e il programma prepara la scheda con cui compilarlo, tiene il numero che l'INAIL dà e ricorda la denuncia all'ASL e all'Ispettorato del lavoro.
 
 ## Fonti
 
@@ -100,6 +102,67 @@ Si stampano dal file in poi. Prima il certificato può ancora cambiare.
 
 Il certificato contiene la diagnosi: lo scrivono e lo leggono solo i medici, con il registro degli accessi per ogni azione. Il certificato è del medico che lo scrive: gli altri medici dell'archivio lo leggono e ne stampano le copie, ma non lo cambiano; il tentativo va nel registro come negato. Il file lo scarica solo il medico che lo ha preparato. La sessione con l'INAIL è di ogni medico, e un medico manda solo i suoi certificati; il registro ha la sessione (codice, apertura, chiusura) e ogni invio con l'esito. La segreteria non vede i certificati di infortunio.
 
+## Malattia professionale (D320)
+
+### Fonti
+
+In `docs/provenienze.md`, sezione «Certificati medici dell'INAIL», con byte e impronte:
+
+- **Art. 53 del DPR 1124/1965** e **art. 21 del d.lgs. 151/2015**: certificato solo telematico, contestuale alla compilazione; per le malattie dell'elenco dell'art. 139 vale come denuncia ai fini del Registro nazionale (comma 3).
+- **Manuale «Certificati di malattia professionale online» V1.1** (08/11/2016, l'ultimo pubblicato): pagine del servizio (§ 4.1–4.5), regole fra i campi (§ 4.3.1), numero del certificato, nessuna modifica dopo l'invio (§ 4.5.3), denuncia da scaricare (§ 4.6).
+- **Mod. 5 SS bis** (aggiornato al 10/10/2014) con le istruzioni: i campi del certificato, il medico «di famiglia» (nota 4), il sotto-settore per esteso (nota 3).
+- **Circolari INAIL** n. 10 del 21/03/2016 (§ 6: resta l'obbligo della denuncia all'ASL e all'Ispettorato) e n. 25 del 14/06/2022 (termine).
+- **DM 15 novembre 2023** (Gazzetta n. 10 del 13/01/2024): l'elenco delle malattie dell'art. 139, l'ultimo aggiornamento.
+- **Descrittore OpenAPI 1.0 di «CMP-CertificatiMediciMalattiaProfessionaleGest»**, il servizio per i programmi: c'è solo il tracciato, senza specifiche, tabelle e codifica degli errori, chieste all'INAIL.
+
+### Come arriva all'INAIL
+
+Per la malattia professionale l'INAIL non ha l'invio tramite file. Il medico entra nel servizio online dell'INAIL con le sue credenziali e lo compila; il programma gli dà la **scheda per il servizio online** (PDF), con i dati scritti in cartella nell'ordine delle pagine del servizio, i nomi dei comuni e delle nazioni dalle tabelle dell'INAIL e, in testa, che cosa manca ancora. Finito l'invio, il medico segna nella cartella il numero che il servizio gli ha dato. L'invio dal programma, come per l'infortunio, viene quando l'INAIL manda le specifiche di CMP Gest; il programma non chiama il servizio (regola 7).
+
+### Il certificato
+
+| Sezione                | Che cosa                                                                                                                                                                                                                                                                                                                               |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dati del certificato   | Tipo (primo, continuativo, definitivo, riammissione in temporanea), data del rilascio (la prima assistenza), comune del rilascio.                                                                                                                                                                                                      |
+| Lavoratore             | Come per l'infortunio: stessi campi, stessa proposta dalla cartella, stessi controlli con le tabelle dell'INAIL.                                                                                                                                                                                                                       |
+| Anamnesi lavorativa    | Attività in corso; assicurato dipendente, autonomo o altro; ultimo datore di lavoro con periodo, sede, settore, sotto-settore e mansione; luogo di lavoro abituale; datore dell'attività che ha causato la malattia, se diverso; attività presso un'altra azienda; rischio con la sua lista; fino a sei attività precedenti, per mesi. |
+| Malattia professionale | Da una a dieci malattie dello stesso rischio: dall'elenco dell'art. 139 (lista, codice identificativo, ICD-10) o fuori dall'elenco, con la data della prima diagnosi.                                                                                                                                                                  |
+| Prognosi               | Morte causata dalla malattia e autopsia; altrimenti con prognosi (inabilità dal… fino a tutto il…), riservata o senza; data dell'eventuale abbandono del lavoro.                                                                                                                                                                       |
+| Anamnesi ed esame      | Anamnesi patologica remota e prossima, postumi di altre lesioni o malattie, invalidità riconosciute, esame obiettivo, accertamenti, terapia, invalidità permanente presunta, ricovero, osservazioni.                                                                                                                                   |
+
+Il medico è sempre «Medico di famiglia» (nota 4 del modulo). Il sotto-settore si scrive per esteso, come chiede la nota 3: le 62 voci della nota non diventano un elenco del programma.
+
+### Controlli
+
+Dalle regole del manuale (§ 4.3.1) e del modulo: con la morte la prognosi non si indica e l'autopsia sì; con la prognosi o la prognosi riservata la data di abbandono del lavoro è obbligatoria; con la prognosi le date dell'inabilità, in ordine. Poi le forme: codice dell'elenco «lista.gruppo.agente.» coerente con la lista, ICD-10, date non future, mesi delle attività precedenti. Con l'elenco in uso, un codice che non c'è è un problema; senza l'elenco, la pagina dice che i codici non si controllano.
+
+Il manuale dice che i campi sono obbligatori «dove non esplicitamente indicato»: il programma chiede quelli che il modulo e il manuale nominano. Le lunghezze il servizio non le pubblica: un limite di 2000 caratteri ferma solo i testi incollati per errore. Sono controlli di forma (regola 3). Il numero dell'INAIL si registra anche con un controllo aperto, perché decide il servizio dell'INAIL; la scheda dice che cosa mancava.
+
+### L'elenco dell'art. 139
+
+L'elenco del DM 15/11/2023 è una banca dati del programma (`docs/banche-dati.md`, «Elenco delle malattie professionali (art. 139)»). Nel modulo si cerca per parole, per codice identificativo («I.2.04», anche solo «III.6.10») o per codice ICD-10 («M75.1»: trova anche le righe con un intervallo che lo contiene); «Aggiungi al certificato» porta lista, codice, malattia e ICD-10 nella malattia, e l'agente nel rischio se il rischio è vuoto. Una malattia si può anche scrivere a mano («Aggiungi una malattia scritta a mano»): se è dell'elenco si spunta «Nell'elenco dell'art. 139» e si scrivono lista e codice, che il servizio controlla con l'elenco in uso. Finché la trascrizione non è controllata da una persona (A8), in produzione la ricerca non c'è: è l'unica strada, e il codice non si controlla. Nella dimostrazione c'è la copia «da controllare».
+
+Il manuale del 2016 e il modulo citano l'elenco del DM 11/12/2009: il programma usa quello in vigore. Quale elenco usino oggi le tabelle dell'INAIL lo diranno quelle di CMP Gest.
+
+### La denuncia dell'art. 139
+
+Con l'invio telematico il certificato vale come denuncia ai fini del Registro nazionale, per le malattie dell'elenco; resta l'obbligo del medico di mandare la denuncia all'ASL e all'Ispettorato del lavoro (circolare n. 10 del 2016, § 6), che il servizio online dà da scaricare dopo l'invio (modello 92 bis). Il programma la tiene come passo a sé: con una malattia dell'elenco, dopo il numero dell'INAIL, il medico registra il giorno dell'invio e a chi; finché manca, è in Oggi. La scheda lo ricorda in fondo.
+
+### Ciclo
+
+| Stato    | Come si arriva                                                                                         | Che cosa si fa                                                                       |
+| -------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Bozza    | «Nuovo certificato di malattia professionale», o continuativo, definitivo e riammissione da un inviato | Modifica, controlli, scheda, «Segna il numero», scarto con il motivo                 |
+| Inviato  | Il numero dato dal servizio online, con il giorno dell'invio                                           | Scheda, denuncia dell'art. 139, continuativo, definitivo, riammissione in temporanea |
+| Scartato | Mai arrivato all'INAIL                                                                                 | Nulla: i dati restano, con il motivo                                                 |
+
+Dopo il numero il certificato non si modifica più, come sul servizio (§ 4.5.3). Il continuativo, il definitivo e la riammissione ripartono dai dati di prima, con la prognosi nuova, e restano legati al primo. Il termine è quello dell'infortunio: le 24 del giorno dopo la prima assistenza (circolari n. 10/2016 e n. 25/2022).
+
+### Dove si vede e chi
+
+- **Cartella › Malattia professionale**: i certificati del paziente con lo stato e il termine, il modulo, la scheda, il numero, la denuncia. Solo medici (`certificate.sign_send`), con il registro degli accessi per ogni azione. Il certificato è del medico che lo scrive: gli altri medici dell'archivio lo leggono e ne stampano la scheda, non lo cambiano; il tentativo va nel registro come negato.
+- **Oggi**: «Certificati di malattia professionale da inviare», con l'avviso quando il termine è all'ultimo giorno o passato, e «Denunce dell'art. 139 da registrare». Solo al medico, solo i suoi.
+
 ## Prove
 
 - Dominio: controlli dello schema e delle tabelle, termine, stati (`packages/domain/test/certificato-infortunio*.test.ts`).
@@ -108,10 +171,12 @@ Il certificato contiene la diagnosi: lo scrivono e lo leggono solo i medici, con
 - Servizio: bozza dalla cartella, controlli, file, protocollo, copie, permessi, registro, Oggi (`apps/api/test/certificato-infortunio.test.ts`).
 - Invio dal programma: messaggio confrontato con il descrittore ufficiale, codifica degli errori confrontata con il file dell'INAIL, simulatore della catena (`packages/integrations/test/inail-cmi-*.test.ts`, `apps/api/test/inail-codifica-errori.test.ts`); servizio con sessione, esiti, invio rimasto senza risposta, permessi e registro (`apps/api/test/certificato-infortunio-invio.test.ts`).
 - Browser: dal menu della cartella al protocollo, e la sessione con l'INAIL fino all'invio dal programma, con accessibilità e misure dei bersagli (`apps/api/test/e2e/interfaccia.test.ts`); nella dimostrazione fino al file, alla copia nel visore e all'invio dal programma.
+- Malattia professionale (D320): elenco dell'art. 139 trascritto, lettore e ricerca (`packages/reference/test/malattie-professionali.test.ts`, `apps/api/test/elenco-malattie-professionali.test.ts`); controlli, termine e stati (`packages/domain/test/certificato-malattia-professionale.test.ts`); servizio con proposta, permessi, scheda, numero, denuncia, continuativo, scarto, registro e Oggi (`apps/api/test/certificato-malattia-professionale.test.ts`); nel browser dal menu della cartella alla denuncia, con l'elenco, la scheda e Oggi.
 
 I pazienti di prova nascono in comuni immaginari (codici con la X): le banche dati d'esempio aggiungono questi comuni alle tabelle dell'INAIL, in una serie a sé che uno studio vero non ha.
 
 ## Da completare, non provato
 
-- **Certificato di malattia professionale** (Mod. 5 SS bis) e **Mod. 500** per gli infortuni domestici: dopo.
-- **Non provato**: il file caricato sul sito vero dell'INAIL, che vuole il medico con le sue credenziali (collaudo, E8); l'invio dal programma con il servizio vero, che vuole l'adesione di SCRIPT (collaudo, E9); `sync/` sul sito vero dell'INAIL; le tabelle vere importate nel database.
+- **Mod. 500** per gli infortuni domestici: dopo, tra i «Modelli».
+- **Malattia professionale, non fatto**: l'invio dal programma con CMP Gest (servono specifiche, tabelle e codifica degli errori, chieste all'INAIL); gli allegati PDF del servizio (fino a 1 MB); il modulo per il consenso del lavoratore e le copie in PDF, che dà il servizio dopo l'invio; i certificati di malattia professionale nell'importazione da altri programmi.
+- **Non provato**: il servizio online vero della malattia professionale, compilato con la scheda (serve il medico con le sue credenziali); l'elenco dell'art. 139 controllato da una persona; il file caricato sul sito vero dell'INAIL, che vuole il medico con le sue credenziali (collaudo, E8); l'invio dal programma con il servizio vero, che vuole l'adesione di SCRIPT (collaudo, E9); `sync/` sul sito vero dell'INAIL; le tabelle vere importate nel database.

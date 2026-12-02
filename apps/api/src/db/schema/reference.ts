@@ -446,6 +446,38 @@ export const refInailNation = pgTable(
   (t) => [index().on(t.datasetId, t.code)],
 );
 
+/**
+ * Elenco delle malattie dell'art. 139 del DPR 1124/1965 (DM 15 novembre 2023, D320): una riga per
+ * malattia, con lista, gruppo, agente o lavorazione, codice identificativo e ICD-10 come stampati.
+ */
+export const refOccupationalDisease = pgTable(
+  'ref_occupational_disease',
+  {
+    id: rowId(),
+    datasetId: datasetId(),
+    list: text().notNull(),
+    group: text().notNull(),
+    groupTitle: text().notNull(),
+    agentNumber: text().notNull(),
+    agent: text(),
+    /** La lavorazione, quando lo stesso agente ne ha più d'una. */
+    work: text(),
+    section: text(),
+    heading: text(),
+    /** Vuota dove la Gazzetta non la stampa. */
+    disease: text(),
+    code: text().notNull(),
+    printedCode: text(),
+    icd10: text(),
+    /** L'ordine della Gazzetta. */
+    position: integer().notNull(),
+    pdfPage: integer(),
+    transcriptionNote: text(),
+    decreeNote: text(),
+  },
+  (t) => [index().on(t.datasetId, t.code), index().on(t.datasetId, t.position)],
+);
+
 /** Tabella dei dati di ogni tipo di banca dati. */
 export const REFERENCE_TABLES = {
   farmaci: refDrug,
@@ -468,6 +500,7 @@ export const REFERENCE_TABLES = {
   inail_asl: refInailAsl,
   inail_cap: refInailPostalCode,
   inail_nazioni: refInailNation,
+  malattie_professionali: refOccupationalDisease,
 } as const;
 
 /**

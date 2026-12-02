@@ -11,6 +11,7 @@ export * from './files';
 export * from './icd10im';
 export * from './kinds';
 export * from './mapping';
+export * from './occupational-diseases';
 export * from './pack-units';
 export * from './search';
 export * from './text';
@@ -20,7 +21,7 @@ export const DATA_DIR = join(import.meta.dirname, '..', 'data');
 
 /**
  * Trascrizioni nazionali che il programma porta con sé: le diagnosi ICD-9-CM (D186), gli allegati
- * del DPCM LEA, le prestazioni aggiuntive dell'ACN. Entrano in uso quando una persona le ha
+ * del DPCM LEA, le prestazioni aggiuntive dell'ACN, l'elenco delle malattie dell'art. 139 (D320). Entrano in uso quando una persona le ha
  * controllate. Quelle delle regioni stanno nei pacchetti regionali (D295).
  */
 export const TRANSCRIPTIONS_DIR = join(DATA_DIR, 'trascrizioni');

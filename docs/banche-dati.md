@@ -31,6 +31,7 @@ sync/banche_dati.py  →  dati-pubblici/correnti/…, stato.json  →  importazi
 | `inail_asl`              | INAIL, stesso file: ASL dei comuni attivi (foglio ISTAT_ASL)                                                                 | file di `sync/` | ASL di residenza e domicilio nel certificato di infortunio (D318)                        |
 | `inail_cap`              | INAIL, stesso file: CAP e sede INAIL competente dei comuni attivi (foglio SEDI_INAIL_CAP)                                    | file di `sync/` | CAP e sede INAIL (D318)                                                                  |
 | `inail_nazioni`          | INAIL, nazioni e cittadinanze (XLSX)                                                                                         | file di `sync/` | nazione e cittadinanza con il codice Belfiore (D318)                                     |
+| `malattie_professionali` | DM 15/11/2023, elenco delle malattie dell'art. 139 (Gazzetta del 13/01/2024, PDF)                                            | trascrizione    | lista, codice identificativo e ICD-10 nel certificato di malattia professionale (D320)   |
 
 Non importati per ora: l'elenco dei registri AIFA chiusi. Si aggiungono con un tipo e una mappatura nuovi. Le diagnosi ICD-9-CM: `docs/icd9cm.md`. ICD-10-IM: `docs/icd10im.md`; i dati veri non sono nel programma, per la licenza (D311).
 
@@ -139,6 +140,12 @@ Gli allegati 7 e 8 sono estratti in automatico dai PDF della pagina del Minister
 
 Trascritte qui dalle pagine 146 e 147 del supplemento della Gazzetta (lettura ottica, controllata a vista voce per voce) e dal PDF della delibera; restano **da controllare**. Il catalogo di un giorno unisce le serie in vigore nella regione e nell'ASL dell'archivio (`ambito`); a parità di codice vale la serie più recente, e a parità di data l'atto più vicino: ASL, poi regione, poi Italia (D213, D232). Così un accordo aziendale si aggiunge come serie nuova, con il suo ambito. Colonne: `codice`, `sezione`, `descrizione`, `autorizzazione` (sì/no), `compenso` (euro, con la virgola), `note`. Che cosa è diverso dagli atti e che cosa controllare: `docs/ppip.md`.
 
+| File (in `malattie-professionali/`) | Atto                                                      | In vigore dal | Voci |
+| ----------------------------------- | --------------------------------------------------------- | ------------- | ---- |
+| `dm-2023-11-15-elenco-art-139`      | DM 15/11/2023, elenco delle malattie dell'art. 139 (D320) | 13/01/2024    | 380  |
+
+Trascritta dalla griglia delle tabelle del PDF della Gazzetta n. 10 del 13/01/2024; resta **da controllare** (sotto, «Elenco delle malattie professionali (art. 139)»).
+
 ### Esenzioni del DPCM LEA (D190)
 
 Che cosa c'è nella trascrizione dell'allegato 8:
@@ -233,6 +240,32 @@ Nella dimostrazione nel browser i due nomenclatori si vedono prima del controllo
 **Farmaci nella dimostrazione** (D257, D261): le liste intere di AIFA di classe A e H del 30/6/2026 e l'anagrafica intera delle confezioni del 20/11/2026, più le 13 confezioni d'esempio, entrano con `sync/` e l'importazione veri al posto dei file del sito d'esempio. L'anagrafica ha 160.100 confezioni: 13.053 nelle due liste e 147.047 fuori, 68.474 con obbligo di prescrizione e 78.568 senza (di cui 74.301 omeopatici). La classe di quelle fuori non si deduce (D59): il programma dice che non sono negli elenchi. I file e la loro provenienza sono in `apps/demo/dati/aifa/`.
 
 **Regime di fornitura** (D261): la colonna FORNITURA dell'anagrafica si mostra accanto al farmaco, con le parole di AIFA («Medicinali soggetti a prescrizione medica», «Medicinali non soggetti a prescrizione medica, da banco.»…), nella ricetta, nella scheda della terapia e in «Farmaci e prestazioni». Per i farmaci fuori dalle liste A e H è ciò che dice se serve la ricetta. Sulla ricetta SSN la R8 informa che il farmaco non è negli elenchi di classe A e H (`docs/regole.md`).
+
+### Elenco delle malattie professionali (art. 139) (D320)
+
+L'elenco delle malattie per cui la denuncia dell'art. 139 del DPR 1124/1965 è obbligatoria è l'allegato del DM 15 novembre 2023, pubblicato nella Gazzetta Ufficiale, Serie generale n. 10 del 13/01/2024 (pagine 18–32 della Gazzetta, 22–36 del PDF; impronta in `docs/provenienze.md`). È l'ultimo aggiornamento: il 2/12/2026 non risultano decreti successivi. Il decreto non scrive una data da cui vale: `in_vigore_dal` è il giorno della pubblicazione. Serve al certificato di malattia professionale (`docs/infortuni.md`): lista, codice identificativo e ICD-10 della malattia.
+
+Il codice identificativo, dice la nota (#) del decreto, è numero della lista, numero del gruppo, numero progressivo dell'agente e codice della malattia (ICD-10): nella colonna del codice sta «lista.gruppo.agente.», per esempio «I.2.04.»; le righe dell'agente III.6.10 hanno un numero in più («III.6.10.02.»). Le liste sono tre (I: origine lavorativa di elevata probabilità; II: di limitata probabilità; III: possibile); nessuna lista ha un gruppo 3.
+
+Che cosa c'è nella trascrizione (`malattie-professionali/dm-2023-11-15-elenco-art-139`), 380 righe, una per malattia, nell'ordine della Gazzetta:
+
+| Gruppo | I.1 | I.2 | I.4 | I.5 | I.6 | II.1 | II.2 | II.6 | II.7 | III.1 | III.2 | III.6 |
+| ------ | --- | --- | --- | --- | --- | ---- | ---- | ---- | ---- | ----- | ----- | ----- |
+| Righe  | 131 | 28  | 23  | 6   | 72  | 7    | 8    | 62   | 2    | 4     | 2     | 35    |
+
+- colonne: `lista`, `gruppo`, `titolo_gruppo`, `numero_agente`, `agente`, `lavorazione` (quando l'agente ne ha più d'una: I.2.03, I.2.04, I.2.05, I.2.12, con il testo dell'agente vuoto), `sezione` (il sottotitolo della tabella che vale per gli agenti che seguono), `titolo` (per esempio «SINDROME DA SOVRACCARICO BIOMECCANICO DELLA SPALLA:»), `malattia`, `codice`, `codice_stampato`, `icd10`, `ordine`, `pagina_pdf`, `nota` (della trascrizione), `nota_del_decreto` (la nota (°) del gruppo 7 della lista II, con le sue otto voci);
+- il testo come stampato; le parole spezzate a fine riga sono unite senza spazio dopo il trattino, che resta («IMMUNO-ALLERGICO», «TIO-ACIDI»); «1,3- BUTADIENE» resta con lo spazio, come stampato;
+- dove la Gazzetta non stampa il codice (I.1.26 tre righe, I.1.27 sette, I.1.52 una, I.6.15 una) la colonna `codice` lo compone da lista, gruppo e numero dell'agente e `codice_stampato` resta vuota;
+- i codici stampati senza il punto finale (I.1.18, I.1.25, I.4.21, I.6.08, I.6.30, II.1.05, II.2.01–II.2.04, III.6.13) o con «1» al posto di «I» (1.6.30, il tumore della vescica) sono nella forma regolare, con lo stampato accanto;
+- sotto l'agente 42 della lista II, gruppo 6, la Gazzetta stampa II.6.43. (tumore del polmone) e I.6.14. (sarcoma dei tessuti molli, linfoma non Hodgkin), che non corrispondono all'agente: restano come stampati, con la nota;
+- III.2.01 non ha l'ICD-10; III.6.10.02–III.6.10.18 e III.6.13 non hanno la malattia (le prime hanno lo stesso ICD-10 di III.6.10.01);
+- l'ICD-10 come stampato: un codice, più codici separati da spazi o un intervallo («C82-C96»).
+
+Come si è controllata la trascrizione: le righe vengono dalla griglia delle tabelle del PDF, confrontata con una seconda lettura per posizione del testo; dove il testo è anomalo (49 righe: i codici non stampati o stampati male, le righe dell'agente II.6.42, le righe senza malattia o senza ICD-10) le pagine sono state guardate come immagine. Nessuna correzione.
+
+Nel programma, quando la trascrizione è controllata e importata (A8): nel certificato di malattia professionale si cerca per parole, per codice identificativo (anche solo l'inizio, «III.6.10») o per ICD-10 (un codice trova anche gli intervalli che lo contengono), e la riga scelta porta lista, codice, malattia e ICD-10; il servizio controlla che il codice scritto sia nell'elenco in uso. Fino ad allora lista e codice si scrivono a mano e i codici non si controllano. Nella dimostrazione c'è la copia «da controllare», come per i nomenclatori dei presidi.
+
+Che cosa controllare: le 380 righe con le pagine 22–36 del PDF, in particolare i codici composti, le righe dell'agente II.6.42, le lavorazioni del gruppo 2 della lista I, i titoli e le sezioni, la nota (°) della lista II, gruppo 7. Da sapere: il manuale del servizio online dell'INAIL (2016) e il Mod. 5 SS bis citano l'elenco del DM 11/12/2009 «e s.m.i.»; quale elenco usino oggi le tabelle del servizio lo diranno quelle di CMP Gest, chieste all'INAIL (D320).
 
 ### Atti che modificano una tabella (D157)
 
@@ -368,19 +401,20 @@ Con un fatto non noto le regole si comportano come senza banca dati (D42): non b
 
 Servono una sessione; non sono dati dei pazienti, quindi niente registro degli accessi alla cartella. Parametro facoltativo `data=AAAA-MM-GG` per consultare le banche dati a una data (A5).
 
-| Rotta                                 | Risposta                                                                                                                 |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `GET /api/banche-dati`                | versioni in uso                                                                                                          |
-| `GET /api/farmaci?q=`                 | farmaci per nome, principio attivo, AIC o ATC, con versioni                                                              |
-| `GET /api/farmaci/:aic`               | il farmaco e gli equivalenti del suo gruppo, dalle liste di classe e dalla lista di trasparenza (D202)                   |
-| `GET /api/prestazioni?q=`             | prestazioni per descrizione, branca, codice regionale o nazionale                                                        |
-| `GET /api/esenzioni?q=`               | esenzioni per codice o descrizione                                                                                       |
-| `GET /api/comuni/:codice`             | comune per codice catastale                                                                                              |
-| `GET /api/diagnosi?q=`                | diagnosi ICD-9-CM per parole o codice, con i padri, se è una categoria, quante voci in tutto e le versioni (D186)        |
-| `GET /api/diagnosi/:codice`           | la voce di un codice (con o senza punto); `disponibile: false` se nessun catalogo è in uso                               |
-| `GET /api/presidi/nomenclatore`       | presidi del nomenclatore con il codice e malattie rare che danno diritto a quelli dell'allegato 3, in vigore oggi (D218) |
-| `GET /api/banche-dati/aggiornamenti`  | ora e prossimo aggiornamento, giro in corso, ultimo giro con le cose da controllare, ultimi dieci giri                   |
-| `POST /api/banche-dati/aggiornamenti` | avvia subito un giro (solo l'amministratore dello studio); 409 se uno è in corso o se il servizio non è configurato      |
+| Rotta                                       | Risposta                                                                                                                                                                                                          |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/banche-dati`                      | versioni in uso                                                                                                                                                                                                   |
+| `GET /api/farmaci?q=`                       | farmaci per nome, principio attivo, AIC o ATC, con versioni                                                                                                                                                       |
+| `GET /api/farmaci/:aic`                     | il farmaco e gli equivalenti del suo gruppo, dalle liste di classe e dalla lista di trasparenza (D202)                                                                                                            |
+| `GET /api/prestazioni?q=`                   | prestazioni per descrizione, branca, codice regionale o nazionale                                                                                                                                                 |
+| `GET /api/esenzioni?q=`                     | esenzioni per codice o descrizione                                                                                                                                                                                |
+| `GET /api/comuni/:codice`                   | comune per codice catastale                                                                                                                                                                                       |
+| `GET /api/diagnosi?q=`                      | diagnosi ICD-9-CM per parole o codice, con i padri, se è una categoria, quante voci in tutto e le versioni (D186)                                                                                                 |
+| `GET /api/diagnosi/:codice`                 | la voce di un codice (con o senza punto); `disponibile: false` se nessun catalogo è in uso                                                                                                                        |
+| `GET /api/presidi/nomenclatore`             | presidi del nomenclatore con il codice e malattie rare che danno diritto a quelli dell'allegato 3, in vigore oggi (D218)                                                                                          |
+| `GET /api/malattie-professionali?q=&lista=` | righe dell'elenco dell'art. 139 per parole, codice identificativo o ICD-10, con lista facoltativa (I, II, III), quante in tutto, atto, chi l'ha controllato; `disponibile: false` se l'elenco non è in uso (D320) |
+| `GET /api/banche-dati/aggiornamenti`        | ora e prossimo aggiornamento, giro in corso, ultimo giro con le cose da controllare, ultimi dieci giri                                                                                                            |
+| `POST /api/banche-dati/aggiornamenti`       | avvia subito un giro (solo l'amministratore dello studio); 409 se uno è in corso o se il servizio non è configurato                                                                                               |
 
 Le banche dati pubbliche non sono dati del medico: non entrano nella sua esportazione.
 

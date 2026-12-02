@@ -395,6 +395,32 @@
       },
       "vecchiaDopoGiorni": null,
       "nota": "Formato della trascrizione definito in docs/banche-dati.md, «Presidi del DPCM LEA» (D218, D236, D237). Nessuna soglia di vecchiaia: il nomenclatore cambia solo con un decreto."
+    },
+    {
+      "id": "trascrizione-malattie-professionali",
+      "titolo": "Elenco delle malattie professionali dell'art. 139 (trascrizione)",
+      "tipo": "malattie_professionali",
+      "origine": "trascrizione",
+      "colonne": {
+        "list": "lista",
+        "group": "gruppo",
+        "groupTitle": "titolo_gruppo",
+        "agentNumber": "numero_agente",
+        "agent": "agente",
+        "work": "lavorazione",
+        "section": "sezione",
+        "heading": "titolo",
+        "disease": "malattia",
+        "code": "codice",
+        "printedCode": "codice_stampato",
+        "icd10": "icd10",
+        "position": "ordine",
+        "pdfPage": "pagina_pdf",
+        "transcriptionNote": "nota",
+        "decreeNote": "nota_del_decreto"
+      },
+      "vecchiaDopoGiorni": null,
+      "nota": "Formato della trascrizione definito in docs/banche-dati.md, «Elenco delle malattie professionali (art. 139)» (D320). Nessuna soglia di vecchiaia: l'elenco cambia solo con un decreto del Ministro del lavoro."
     }
   ]
 }

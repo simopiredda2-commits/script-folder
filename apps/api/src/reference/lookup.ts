@@ -12,15 +12,21 @@ import {
   type Icd9Equivalent,
   indexDiagnoses,
   indexIcd10im,
+  indexOccupationalDiseases,
   indexTranscoding,
   indexServices,
   KINDS,
   loadServiceSearchData,
   type MappingSet,
+  type OccupationalDiseaseIndex,
+  type OccupationalDiseaseList,
+  type OccupationalDiseaseRow,
+  occupationalDiseasesByCode,
   packUnits,
   SERVICE_SEARCH_DATA,
   searchDiagnoses,
   searchIcd10im,
+  searchOccupationalDiseases,
   scopeKey,
   searchServices,
   type ServiceIndex,
@@ -53,6 +59,7 @@ import {
   refInailNation,
   refInailPostalCode,
   refMunicipality,
+  refOccupationalDisease,
   refService,
   refServiceNote,
   referenceDataset,
@@ -289,6 +296,12 @@ const DIAGNOSIS_SEARCH_LIMIT = 50;
 const ICD10IM_INDEXES = new Map<string, Icd10imIndex>();
 const TRANSCODING_INDEXES = new Map<string, TranscodingIndex>();
 const MAX_ICD10IM_INDEXES = 4;
+/** Indici dell'elenco delle malattie dell'art. 139 (D320), per versione. */
+const OCCUPATIONAL_INDEXES = new Map<string, OccupationalDiseaseIndex>();
+const MAX_OCCUPATIONAL_INDEXES = 2;
+/** Quante malattie dell'elenco mostra al più una ricerca: oltre, si precisa la domanda. */
+export const OCCUPATIONAL_SEARCH_LIMIT = 50;
+
 /** I giorni in cui cambiano le righe valide, per versione: gli inizi e i giorni dopo le fini. */
 const VALIDITY_BOUNDS = new Map<string, string[]>();
 
@@ -1395,6 +1408,82 @@ export class ReferenceData {
   async icd10im(code: string, date: string): Promise<Icd10imHit | null | undefined> {
     const index = await this.icd10imIndex(date);
     return index ? icd10imByCode(index, code) : undefined;
+  }
+
+  /**
+   * L'elenco delle malattie dell'art. 139 in uso alla data (D320), con l'atto e chi l'ha
+   * controllato; undefined se nessuna versione è in uso. Una serie sola: l'elenco intero del
+   * decreto più recente.
+   */
+  private async occupationalIndex(
+    date: string,
+  ): Promise<
+    { index: OccupationalDiseaseIndex; act: string | null; checkedBy: string | null } | undefined
+  > {
+    const sets = await this.inEffect('malattie_professionali', date);
+    const d = sets[0];
+    if (!d) return undefined;
+    const meta = { act: d.act, checkedBy: d.checkedBy };
+    const cached = OCCUPATIONAL_INDEXES.get(d.id);
+    if (cached) return { index: cached, ...meta };
+    const t = refOccupationalDisease;
+    const rows = await this.db.select().from(t).where(eq(t.datasetId, d.id)).orderBy(t.position);
+    const index = indexOccupationalDiseases(
+      rows.map((r): OccupationalDiseaseRow => ({
+        list: r.list,
+        group: r.group,
+        groupTitle: r.groupTitle,
+        agentNumber: r.agentNumber,
+        agent: r.agent || null,
+        work: r.work || null,
+        section: r.section || null,
+        heading: r.heading || null,
+        disease: r.disease || null,
+        code: r.code,
+        printedCode: r.printedCode || null,
+        icd10: r.icd10 || null,
+        position: r.position,
+        transcriptionNote: r.transcriptionNote || null,
+        decreeNote: r.decreeNote || null,
+      })),
+    );
+    return {
+      index: remember(OCCUPATIONAL_INDEXES, d.id, index, MAX_OCCUPATIONAL_INDEXES),
+      ...meta,
+    };
+  }
+
+  /**
+   * Malattie dell'elenco dell'art. 139 per parole, codice identificativo o ICD-10 (D320), nella
+   * versione in uso alla data; `list` restringe a una lista. Disponibile false: nessuna versione.
+   */
+  async searchOccupationalDiseases(
+    q: string,
+    date: string,
+    list?: OccupationalDiseaseList,
+    limit = OCCUPATIONAL_SEARCH_LIMIT,
+  ): Promise<{
+    available: boolean;
+    hits: OccupationalDiseaseRow[];
+    total: number;
+    act: string | null;
+    checkedBy: string | null;
+  }> {
+    const found = await this.occupationalIndex(date);
+    if (!found) return { available: false, hits: [], total: 0, act: null, checkedBy: null };
+    const { hits, total } = q.trim()
+      ? searchOccupationalDiseases(found.index, q, limit, list)
+      : { hits: [], total: 0 };
+    return { available: true, hits, total, act: found.act, checkedBy: found.checkedBy };
+  }
+
+  /** Le righe di un codice identificativo nella versione in uso; undefined senza versione. */
+  async occupationalDiseasesByCode(
+    code: string,
+    date: string,
+  ): Promise<OccupationalDiseaseRow[] | undefined> {
+    const found = await this.occupationalIndex(date);
+    return found ? occupationalDiseasesByCode(found.index, code) : undefined;
   }
 
   /**

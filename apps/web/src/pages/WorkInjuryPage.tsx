@@ -9,7 +9,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
 import { Icon } from '../components/Icon';
-import { AddressFields, NationPicker, PlaceFields, TownPicker } from '../components/InailPlaces';
+import { InailWorkerSection, IssueList, Section, Text, YesNo } from '../components/InailForm';
+import { PlaceFields, TownPicker } from '../components/InailPlaces';
 import { InailSessionPanel } from '../components/InailSession';
 import { useBand } from '../components/PatientLayout';
 import { api, ApiError } from '../lib/api';
@@ -46,30 +47,6 @@ export function Deadline({
         {DEADLINE_LABELS[state]}: entro le 24 del {date(on)}
       </span>
     </span>
-  );
-}
-
-/** I problemi dei controlli, prima del file: il messaggio dice già di quale parte si tratta. */
-function IssueList({ issues, title }: { issues: WorkInjuryIssue[]; title: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  // Il fuoco va all'elenco: il pulsante premuto resta, ma chi usa la tastiera deve sapere che
-  // cosa correggere (WCAG 2.4.3, audit D259).
-  useEffect(() => {
-    if (issues.length) ref.current?.focus();
-  }, [issues]);
-  if (!issues.length) return null;
-  return (
-    <div ref={ref} tabIndex={-1} className="messaggio messaggio-errore" role="alert">
-      <Icon name="blocco" />
-      <div>
-        <p>{title}</p>
-        <ul>
-          {issues.map((p) => (
-            <li key={`${p.field}-${p.message}`}>{p.message}</li>
-          ))}
-        </ul>
-      </div>
-    </div>
   );
 }
 
@@ -200,93 +177,6 @@ export function WorkInjuryPage() {
         )}
       </section>
     </>
-  );
-}
-
-/** Un campo di testo del modulo, con l'etichetta e il limite dello schema dell'INAIL. */
-function Text({
-  id,
-  label,
-  value,
-  onChange,
-  max,
-  help,
-  area = false,
-  narrow = false,
-  type,
-}: {
-  id: string;
-  label: string;
-  value: string | null | undefined;
-  onChange: (v: string) => void;
-  max?: number;
-  help?: string;
-  area?: boolean;
-  narrow?: boolean;
-  type?: 'date' | 'time' | 'email';
-}) {
-  const props = {
-    id,
-    value: value ?? '',
-    maxLength: max,
-    'aria-describedby': help ? `${id}-aiuto` : undefined,
-    onChange: (e: { target: { value: string } }) => onChange(e.target.value),
-  };
-  return (
-    <div className={narrow ? 'campo campo-stretto' : 'campo'}>
-      <label htmlFor={id}>{label}</label>
-      {area ? <textarea rows={3} {...props} /> : <input type={type ?? 'text'} {...props} />}
-      {help && (
-        <p className="aiuto" id={`${id}-aiuto`}>
-          {help}
-        </p>
-      )}
-    </div>
-  );
-}
-
-/** Una domanda sì/no dello schema: sì, no o non indicato. */
-function YesNo({
-  id,
-  label,
-  value,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  value: boolean | null | undefined;
-  onChange: (v: boolean | null) => void;
-}) {
-  const options: [string, boolean | null][] = [
-    ['Sì', true],
-    ['No', false],
-    ['Non indicato', null],
-  ];
-  return (
-    <fieldset className="scelta-in-riga">
-      <legend>{label}</legend>
-      {options.map(([text, v]) => (
-        <div className="casella" key={text}>
-          <input
-            type="radio"
-            id={`${id}-${text}`}
-            name={id}
-            checked={(value ?? null) === v}
-            onChange={() => onChange(v)}
-          />
-          <label htmlFor={`${id}-${text}`}>{text}</label>
-        </div>
-      ))}
-    </fieldset>
-  );
-}
-
-function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-  return (
-    <fieldset id={id} className="sezione-modulo">
-      <legend>{title}</legend>
-      {children}
-    </fieldset>
   );
 }
 
@@ -696,196 +586,16 @@ function WorkInjuryFormView({
           )}
         </Section>
 
-        <Section id={k('lavoratore')} title="Lavoratore">
-          <p className="aiuto">Dalla cartella; si correggono qui solo per questo certificato.</p>
-          <div className="campi-in-riga">
-            <Text
-              id={k('cf')}
-              label="Codice fiscale"
-              max={16}
-              value={w.fiscalCode}
-              onChange={(v) => setWorker({ fiscalCode: v.toUpperCase() })}
-            />
-            <Text
-              id={k('cognome')}
-              label="Cognome"
-              max={L.name}
-              value={w.lastName}
-              onChange={(v) => setWorker({ lastName: v })}
-            />
-            <Text
-              id={k('nome')}
-              label="Nome"
-              max={L.name}
-              value={w.firstName}
-              onChange={(v) => setWorker({ firstName: v })}
-            />
-          </div>
-          <div className="campi-in-riga">
-            <div className="campo campo-stretto">
-              <label htmlFor={k('sesso')}>Sesso</label>
-              <select
-                id={k('sesso')}
-                value={w.sex}
-                onChange={(e) => setWorker({ sex: e.target.value as 'M' | 'F' })}
-              >
-                <option value="M">Maschile</option>
-                <option value="F">Femminile</option>
-              </select>
-            </div>
-            <Text
-              id={k('nascita')}
-              label="Data di nascita"
-              type="date"
-              narrow
-              value={w.birthDate}
-              onChange={(v) => setWorker({ birthDate: v })}
-            />
-            <NationPicker
-              id={k('cittadinanza')}
-              label="Cittadinanza"
-              code={w.citizenship}
-              show="citizenship"
-              onPick={(citizenship) => setWorker({ citizenship })}
-            />
-          </div>
-          <PlaceFields
-            idPrefix={k('nascita-luogo')}
-            label="Luogo di nascita"
-            what="di nascita"
-            value={w.birthPlace}
-            at={w.birthDate}
-            onChange={(birthPlace) => setWorker({ birthPlace })}
-          />
-          <p className="aiuto">
-            Il comune di nascita è quello valido alla data di nascita, con il suo codice ISTAT di
-            allora: la ricerca mostra i comuni di quella data.
-          </p>
-          <fieldset>
-            <legend>Recapiti (almeno uno)</legend>
-            <div className="campi-in-riga">
-              <div className="campo campo-stretto">
-                <label htmlFor={k('tel-prefisso')}>Telefono: prefisso</label>
-                <input
-                  id={k('tel-prefisso')}
-                  inputMode="numeric"
-                  maxLength={5}
-                  value={w.phone.prefix}
-                  onChange={(e) => setWorker({ phone: { ...w.phone, prefix: e.target.value } })}
-                />
-              </div>
-              <div className="campo">
-                <label htmlFor={k('tel-numero')}>Telefono: numero</label>
-                <input
-                  id={k('tel-numero')}
-                  inputMode="tel"
-                  maxLength={15}
-                  value={w.phone.number}
-                  onChange={(e) => setWorker({ phone: { ...w.phone, number: e.target.value } })}
-                />
-              </div>
-              <div className="campo campo-stretto">
-                <label htmlFor={k('cell-prefisso')}>Cellulare: prefisso</label>
-                <input
-                  id={k('cell-prefisso')}
-                  inputMode="numeric"
-                  maxLength={5}
-                  value={w.mobile.prefix}
-                  onChange={(e) => setWorker({ mobile: { ...w.mobile, prefix: e.target.value } })}
-                />
-              </div>
-              <div className="campo">
-                <label htmlFor={k('cell-numero')}>Cellulare: numero</label>
-                <input
-                  id={k('cell-numero')}
-                  inputMode="tel"
-                  maxLength={15}
-                  value={w.mobile.number}
-                  onChange={(e) => setWorker({ mobile: { ...w.mobile, number: e.target.value } })}
-                />
-              </div>
-            </div>
-            <p className="aiuto">
-              Il prefisso internazionale senza gli zeri iniziali: 39 per l’Italia.
-            </p>
-            <div className="campi-in-riga">
-              <Text
-                id={k('email')}
-                label="Email"
-                type="email"
-                max={L.email}
-                value={w.email}
-                onChange={(v) => setWorker({ email: v })}
-              />
-              <Text
-                id={k('pec')}
-                label="PEC"
-                type="email"
-                max={L.email}
-                value={w.pec}
-                onChange={(v) => setWorker({ pec: v })}
-              />
-            </div>
-          </fieldset>
-          <AddressFields
-            idPrefix={k('residenza')}
-            label="Residenza"
-            what="di residenza"
-            value={w.residence}
-            at={f.dataVisita}
-            onChange={(residence) => setWorker({ residence })}
-          />
-          <div className="casella">
-            <input
-              type="checkbox"
-              id={k('con-domicilio')}
-              checked={f.conDomicilio}
-              onChange={(e) => setF({ ...f, conDomicilio: e.target.checked })}
-            />
-            <label htmlFor={k('con-domicilio')}>
-              Domicilio diverso dalla residenza (obbligatorio, in Italia, con la residenza
-              all’estero)
-            </label>
-          </div>
-          {f.conDomicilio && (
-            <AddressFields
-              idPrefix={k('domicilio')}
-              label="Domicilio"
-              what="del domicilio"
-              value={w.domicile}
-              at={f.dataVisita}
-              onChange={(domicile) => setWorker({ domicile })}
-            />
-          )}
-          <div className="casella">
-            <input
-              type="checkbox"
-              id={k('con-cure')}
-              checked={f.conDomicilioCure}
-              onChange={(e) => setF({ ...f, conDomicilioCure: e.target.checked })}
-            />
-            <label htmlFor={k('con-cure')}>Domicilio per le cure diverso</label>
-          </div>
-          {f.conDomicilioCure && (
-            <>
-              <AddressFields
-                idPrefix={k('cure')}
-                label="Domicilio per le cure"
-                what="del domicilio per le cure"
-                value={w.careDomicile}
-                at={f.dataVisita}
-                onChange={(a) => setWorker({ careDomicile: { ...w.careDomicile, ...a } })}
-              />
-              <Text
-                id={k('presso')}
-                label="Presso"
-                max={L.careOf}
-                value={w.careDomicile.careOf}
-                onChange={(v) => setWorker({ careDomicile: { ...w.careDomicile, careOf: v } })}
-              />
-            </>
-          )}
-        </Section>
+        <InailWorkerSection
+          k={k}
+          worker={w}
+          at={f.dataVisita}
+          withDomicile={f.conDomicilio}
+          withCareDomicile={f.conDomicilioCure}
+          onWorker={setWorker}
+          onDomicile={(v) => setF({ ...f, conDomicilio: v })}
+          onCareDomicile={(v) => setF({ ...f, conDomicilioCure: v })}
+        />
 
         <Section id={k('datore')} title="Rapporto di lavoro (facoltativo)">
           <Text

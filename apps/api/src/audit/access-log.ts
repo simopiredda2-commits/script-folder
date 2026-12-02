@@ -195,7 +195,19 @@ export type AccessAction =
    */
   | 'sessione_inail'
   | 'invio_certificato_infortunio'
-  | 'esito_invio_infortunio';
+  | 'esito_invio_infortunio'
+  /**
+   * Certificato di malattia professionale all'INAIL (D320): lettura, bozza, modifica, controllo,
+   * scheda per il servizio online dell'INAIL, numero dell'INAIL, scarto, denuncia dell'art. 139.
+   */
+  | 'lettura_certificati_malattia_professionale'
+  | 'bozza_certificato_malattia_professionale'
+  | 'modifica_certificato_malattia_professionale'
+  | 'controllo_certificato_malattia_professionale'
+  | 'scheda_certificato_malattia_professionale'
+  | 'protocollo_certificato_malattia_professionale'
+  | 'scarto_certificato_malattia_professionale'
+  | 'denuncia_art139_malattia_professionale';
 
 export interface AccessEntry {
   studioId?: string | null;

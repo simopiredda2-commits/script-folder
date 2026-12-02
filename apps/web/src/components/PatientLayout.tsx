@@ -81,6 +81,13 @@ export const RECORD_SECTIONS: readonly Section[] = [
   { to: 'certificati-modelli', label: 'Altri certificati', icon: 'ricette' },
   // Il certificato di infortunio all'INAIL contiene la diagnosi: solo il medico (D318).
   { to: 'infortuni', label: 'Infortunio sul lavoro', icon: 'firma', doctorOnly: true },
+  // Anche il certificato di malattia professionale contiene la diagnosi (D320).
+  {
+    to: 'malattie-professionali',
+    label: 'Malattia professionale',
+    icon: 'firma',
+    doctorOnly: true,
+  },
   { to: 'profilo-sanitario', label: 'Profilo sanitario sintetico', icon: 'archivio' },
   { to: 'fascicolo-regionale', label: 'Fascicolo regionale', icon: 'archivio', doctorOnly: true },
   // Lo legge il titolare dell'archivio (audit D259); agli altri la pagina lo dice.

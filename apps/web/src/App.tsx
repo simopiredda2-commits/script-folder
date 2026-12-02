@@ -38,6 +38,7 @@ import { FseAccessPage } from './pages/FseAccessPage';
 import { TemplateCertificatesPage } from './pages/TemplateCertificatesPage';
 import { WorkInjuryFilesPage } from './pages/WorkInjuryFilesPage';
 import { WorkInjuryPage } from './pages/WorkInjuryPage';
+import { OccupationalDiseasePage } from './pages/OccupationalDiseasePage';
 import { TherapyForm } from './pages/TherapyForm';
 import { TodayPage } from './pages/TodayPage';
 import { NewPatientPage } from './pages/NewPatientPage';
@@ -82,6 +83,7 @@ function Screens() {
             <Route path="registro" element={<AccessLogPage />} />
             <Route path="certificati-modelli" element={<TemplateCertificatesPage />} />
             <Route path="infortuni" element={<WorkInjuryPage />} />
+            <Route path="malattie-professionali" element={<OccupationalDiseasePage />} />
             <Route path="terapie/nuova" element={<TherapyForm />} />
             <Route path="terapie/:therapyId" element={<TherapyPage />} />
             <Route path="terapie/:therapyId/modifica" element={<TherapyForm />} />

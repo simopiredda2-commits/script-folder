@@ -127,12 +127,29 @@ const addressFields = {
 };
 const addressBody = z.strictObject(addressFields);
 const phoneBody = z.strictObject({ prefix: str(10), number: str(30) });
-const prognosisBody = z.discriminatedUnion('kind', [
+export const prognosisBody = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('normal'), start: optDay, end: optDay }),
   z.strictObject({ kind: z.literal('absent') }),
   z.strictObject({ kind: z.literal('reserved'), start: optDay }),
   z.strictObject({ kind: z.literal('none') }),
 ]);
+/** Il lavoratore come lo vuole il dominio: vale anche per la malattia professionale (D320). */
+export const inailWorkerBody = z.strictObject({
+  fiscalCode: str(16),
+  lastName: str(100),
+  firstName: str(100),
+  sex: z.enum(['M', 'F']),
+  birthDate: z.iso.date(),
+  citizenship: str(10),
+  birthPlace: placeBody,
+  email: opt(200),
+  pec: opt(200),
+  phone: phoneBody.nullish(),
+  mobile: phoneBody.nullish(),
+  residence: addressBody,
+  domicile: addressBody.nullish(),
+  careDomicile: z.strictObject({ ...addressFields, careOf: opt(200) }).nullish(),
+});
 /**
  * Il certificato come lo vuole il dominio (packages/domain, `WorkInjuryInput`), senza il medico,
  * che il programma prende dal suo profilo. Una bozza può essere incompleta: i controlli dicono che
@@ -176,22 +193,7 @@ const contentBody = z.strictObject({
     asl: opt(10),
     task: opt(200),
   }),
-  worker: z.strictObject({
-    fiscalCode: str(16),
-    lastName: str(100),
-    firstName: str(100),
-    sex: z.enum(['M', 'F']),
-    birthDate: z.iso.date(),
-    citizenship: str(10),
-    birthPlace: placeBody,
-    email: opt(200),
-    pec: opt(200),
-    phone: phoneBody.nullish(),
-    mobile: phoneBody.nullish(),
-    residence: addressBody,
-    domicile: addressBody.nullish(),
-    careDomicile: z.strictObject({ ...addressFields, careOf: opt(200) }).nullish(),
-  }),
+  worker: inailWorkerBody,
 });
 const typeBody = z.enum(WORK_INJURY_TYPES as unknown as [WorkInjuryType, ...WorkInjuryType[]]);
 const createBody = z
@@ -244,15 +246,87 @@ export function phoneFromRegistry(
   return null;
 }
 
+/** Un testo vuoto come null, per le parti facoltative della bozza. */
+const orNull = (s: string | null | undefined) => (s?.trim() ? s.trim() : null);
+
+/** Le banche dati che le proposte dalla cartella usano: tabelle dell'INAIL e comuni. */
+type ProposalReference = Pick<
+  ReferenceData,
+  'inailBirthPlace' | 'inailActiveMunicipalities' | 'inailMunicipalityCodes'
+>;
+
+/**
+ * Il comune dello studio nelle tabelle dell'INAIL (codice ISTAT), se ce n'è uno solo con quel nome:
+ * il comune della visita dell'infortunio e del rilascio della malattia professionale (D320).
+ */
+export async function inailStudioTown(
+  db: Database,
+  ref: ProposalReference | undefined,
+  studioId: string,
+  at: string,
+): Promise<string> {
+  const [s] = await db
+    .select({ municipality: studio.municipality, province: studio.province })
+    .from(studio)
+    .where(eq(studio.id, studioId));
+  const towns =
+    ref && s?.municipality
+      ? await ref.inailActiveMunicipalities(s.municipality, s.province, at)
+      : undefined;
+  return towns?.length === 1 ? towns[0]!.istatCode : '';
+}
+
+/**
+ * Il lavoratore proposto dalla cartella: anagrafica, luogo di nascita valido alla data di nascita e
+ * comune di residenza dalle tabelle dell'INAIL, ASL quando il comune ne ha una sola, recapiti. Vale
+ * per l'infortunio e per la malattia professionale (D320).
+ */
+export async function inailWorkerProposal(
+  p: PatientRow,
+  ref: ProposalReference | undefined,
+  t: string,
+): Promise<WorkInjuryInput['worker']> {
+  const birthCode = p.birthPlaceCode?.trim() || fiscalCodeFacts(p.fiscalCode)?.placeCode || '';
+  const birth = ref && birthCode ? await ref.inailBirthPlace(birthCode, p.birthDate, t) : null;
+  const towns =
+    ref && p.residenceTown
+      ? await ref.inailActiveMunicipalities(p.residenceTown, p.residenceProvince, t)
+      : undefined;
+  const town = towns?.length === 1 ? towns[0]! : null;
+  const codes = town && ref ? await ref.inailMunicipalityCodes(town.istatCode, t) : undefined;
+  const phone = phoneFromRegistry(p.phone);
+  const residence: WorkInjuryAddress = {
+    street: orNull(p.residenceStreet),
+    number: orNull(p.residenceNumber),
+    postalCode: orNull(p.residencePostalCode),
+    place: town ? { nation: INAIL_ITALY, istatCode: town.istatCode } : null,
+    asl: codes?.asl.length === 1 ? codes.asl[0]!.code : null,
+  };
+  return {
+    fiscalCode: p.fiscalCode,
+    lastName: p.lastName,
+    firstName: p.firstName,
+    sex: p.sex === 'F' ? 'F' : 'M',
+    birthDate: p.birthDate,
+    citizenship: '',
+    birthPlace: birth
+      ? birth.istatCode
+        ? { nation: INAIL_ITALY, istatCode: birth.istatCode }
+        : { nation: birth.nation, foreignTown: null }
+      : { nation: '', istatCode: null },
+    email: orNull(p.email),
+    phone: phone?.kind === 'phone' ? phone.phone : null,
+    mobile: phone?.kind === 'mobile' ? phone.phone : null,
+    residence,
+  };
+}
+
 /** Il contenuto senza il medico, come lo scrive la pagina. */
 function withoutDoctor(content: Content): Omit<Content, 'doctor'> {
   const rest: Partial<Content> = { ...content };
   delete rest.doctor;
   return rest as Omit<Content, 'doctor'>;
 }
-
-/** Un testo vuoto come null, per le parti facoltative della bozza. */
-const orNull = (s: string | null | undefined) => (s?.trim() ? s.trim() : null);
 
 /** Il certificato composto: colonne e contenuto, con il medico del profilo. */
 function inputOf(c: Row, doctor: WorkInjuryInput['doctor']): WorkInjuryInput {
@@ -435,33 +509,8 @@ export function createWorkInjuryService(deps: WorkInjuryDeps) {
    */
   async function proposal(p: PatientRow, studioId: string): Promise<Content> {
     const t = today();
-    const ref = deps.reference;
-    const [s] = await db
-      .select({ municipality: studio.municipality, province: studio.province })
-      .from(studio)
-      .where(eq(studio.id, studioId));
-    const visitTowns =
-      ref && s?.municipality
-        ? await ref.inailActiveMunicipalities(s.municipality, s.province, t)
-        : undefined;
-    const birthCode = p.birthPlaceCode?.trim() || fiscalCodeFacts(p.fiscalCode)?.placeCode || '';
-    const birth = ref && birthCode ? await ref.inailBirthPlace(birthCode, p.birthDate, t) : null;
-    const towns =
-      ref && p.residenceTown
-        ? await ref.inailActiveMunicipalities(p.residenceTown, p.residenceProvince, t)
-        : undefined;
-    const town = towns?.length === 1 ? towns[0]! : null;
-    const codes = town && ref ? await ref.inailMunicipalityCodes(town.istatCode, t) : undefined;
-    const phone = phoneFromRegistry(p.phone);
-    const residence: WorkInjuryAddress = {
-      street: orNull(p.residenceStreet),
-      number: orNull(p.residenceNumber),
-      postalCode: orNull(p.residencePostalCode),
-      place: town ? { nation: INAIL_ITALY, istatCode: town.istatCode } : null,
-      asl: codes?.asl.length === 1 ? codes.asl[0]!.code : null,
-    };
     return {
-      visitIstat: visitTowns?.length === 1 ? visitTowns[0]!.istatCode : '',
+      visitIstat: await inailStudioTown(db, deps.reference, studioId, t),
       infectiousDisease: false,
       diagnosis: '',
       prognosis: { kind: 'none' },
@@ -473,23 +522,7 @@ export function createWorkInjuryService(deps: WorkInjuryDeps) {
       },
       employer: { task: orNull(p.occupation) },
       doctor: { fiscalCode: '', lastName: '', firstName: '' },
-      worker: {
-        fiscalCode: p.fiscalCode,
-        lastName: p.lastName,
-        firstName: p.firstName,
-        sex: p.sex === 'F' ? 'F' : 'M',
-        birthDate: p.birthDate,
-        citizenship: '',
-        birthPlace: birth
-          ? birth.istatCode
-            ? { nation: INAIL_ITALY, istatCode: birth.istatCode }
-            : { nation: birth.nation, foreignTown: null }
-          : { nation: '', istatCode: null },
-        email: orNull(p.email),
-        phone: phone?.kind === 'phone' ? phone.phone : null,
-        mobile: phone?.kind === 'mobile' ? phone.phone : null,
-        residence,
-      },
+      worker: await inailWorkerProposal(p, deps.reference, t),
     };
   }
 

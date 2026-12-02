@@ -155,19 +155,23 @@ const phone = (p: WorkInjuryPhone | null | undefined): WorkInjuryPhone => ({
   number: s(p?.number),
 });
 
+/**
+ * Il lavoratore nel modulo: ogni testo è una stringa, ogni indirizzo c'è. Vale per l'infortunio e
+ * per la malattia professionale (D320).
+ */
+export type InailWorkerForm = WorkInjuryContent['worker'] & {
+  phone: WorkInjuryPhone;
+  mobile: WorkInjuryPhone;
+  residence: WorkInjuryAddress;
+  domicile: WorkInjuryAddress;
+  careDomicile: WorkInjuryAddress & { careOf: string };
+};
+
 /** Il modulo: ogni testo è una stringa, ogni parte facoltativa c'è, così i campi sono controllati. */
 export interface WorkInjuryForm {
   tipo: WorkInjuryType;
   dataVisita: string;
-  c: WorkInjuryContent & {
-    worker: WorkInjuryContent['worker'] & {
-      phone: WorkInjuryPhone;
-      mobile: WorkInjuryPhone;
-      residence: WorkInjuryAddress;
-      domicile: WorkInjuryAddress;
-      careDomicile: WorkInjuryAddress & { careOf: string };
-    };
-  };
+  c: WorkInjuryContent & { worker: InailWorkerForm };
   /** Domicilio diverso dalla residenza, domicilio per le cure: si mandano solo se scelti. */
   conDomicilio: boolean;
   conDomicilioCure: boolean;
@@ -243,22 +247,37 @@ export function formOf(w: WorkInjury): WorkInjuryForm {
         asl: s(c.employer.asl),
         task: s(c.employer.task),
       },
-      worker: {
-        ...c.worker,
-        sex: c.worker.sex === 'F' ? 'F' : 'M',
-        citizenship: s(c.worker.citizenship),
-        birthPlace: place(c.worker.birthPlace),
-        email: s(c.worker.email),
-        pec: s(c.worker.pec),
-        phone: phone(c.worker.phone),
-        mobile: phone(c.worker.mobile),
-        residence: address(c.worker.residence),
-        domicile: address(c.worker.domicile),
-        careDomicile: {
-          ...address(c.worker.careDomicile),
-          careOf: s(c.worker.careDomicile?.careOf),
-        },
-      },
+      worker: workerFormOf(c.worker),
+    },
+  };
+}
+
+/** Il lavoratore del certificato nel modulo (anche una bozza incompleta). */
+export function workerFormOf(
+  raw: Partial<WorkInjuryContent['worker']> | undefined,
+): InailWorkerForm {
+  const w = {
+    fiscalCode: '',
+    lastName: '',
+    firstName: '',
+    sex: 'M' as const,
+    birthDate: '',
+    ...raw,
+  };
+  return {
+    ...w,
+    sex: w.sex === 'F' ? 'F' : 'M',
+    citizenship: s(w.citizenship),
+    birthPlace: place(w.birthPlace),
+    email: s(w.email),
+    pec: s(w.pec),
+    phone: phone(w.phone),
+    mobile: phone(w.mobile),
+    residence: address(w.residence),
+    domicile: address(w.domicile),
+    careDomicile: {
+      ...address(w.careDomicile),
+      careOf: s(w.careDomicile?.careOf),
     },
   };
 }
@@ -340,25 +359,30 @@ export function bodyOf(f: WorkInjuryForm) {
         asl: orNull(c.employer.asl),
         task: orNull(c.employer.task),
       },
-      worker: {
-        fiscalCode: w.fiscalCode.trim().toUpperCase(),
-        lastName: w.lastName.trim(),
-        firstName: w.firstName.trim(),
-        sex: w.sex,
-        birthDate: w.birthDate,
-        citizenship: w.citizenship.trim().toUpperCase(),
-        birthPlace: placeBody(w.birthPlace),
-        email: orNull(w.email),
-        pec: orNull(w.pec),
-        phone: phoneBody(w.phone),
-        mobile: phoneBody(w.mobile),
-        residence: addressBody(w.residence),
-        domicile: f.conDomicilio ? addressBody(w.domicile) : null,
-        careDomicile: f.conDomicilioCure
-          ? { ...addressBody(w.careDomicile), careOf: orNull(w.careDomicile.careOf) }
-          : null,
-      },
+      worker: workerBodyOf(w, f.conDomicilio, f.conDomicilioCure),
     },
+  };
+}
+
+/** Il lavoratore per il servizio: domicilio e domicilio per le cure solo se scelti. */
+export function workerBodyOf(w: InailWorkerForm, withDomicile: boolean, withCareDomicile: boolean) {
+  return {
+    fiscalCode: w.fiscalCode.trim().toUpperCase(),
+    lastName: w.lastName.trim(),
+    firstName: w.firstName.trim(),
+    sex: w.sex,
+    birthDate: w.birthDate,
+    citizenship: w.citizenship.trim().toUpperCase(),
+    birthPlace: placeBody(w.birthPlace),
+    email: orNull(w.email),
+    pec: orNull(w.pec),
+    phone: phoneBody(w.phone),
+    mobile: phoneBody(w.mobile),
+    residence: addressBody(w.residence),
+    domicile: withDomicile ? addressBody(w.domicile) : null,
+    careDomicile: withCareDomicile
+      ? { ...addressBody(w.careDomicile), careOf: orNull(w.careDomicile.careOf) }
+      : null,
   };
 }
 

@@ -1,0 +1,13 @@
+{
+  "tipo": "malattie_professionali",
+  "serie": "dm-elenco-art-139",
+  "fonte": null,
+  "chiave": null,
+  "sha256_origine": null,
+  "atto": "Decreto del Ministro del lavoro e delle politiche sociali 15 novembre 2023, «Aggiornamento dell'elenco delle malattie professionali» per le quali è obbligatoria la denuncia ai sensi dell'art. 139 del DPR 30 giugno 1965, n. 1124: allegato (GU Serie generale n. 10 del 13/01/2024, codice redazionale 24A00095, pagine 18-32 della Gazzetta, 22-36 del PDF)",
+  "in_vigore_dal": "2024-01-13",
+  "trascritto_da": "Claude Code, dalla griglia delle tabelle del PDF della Gazzetta, confrontata con una seconda lettura per posizione del testo e, dove il testo stampato è anomalo, con le pagine viste come immagine",
+  "trascritto_il": "2026-12-02",
+  "controllato_da": null,
+  "nota": "PDF della Gazzetta con la SHA-256 in docs/provenienze.md. Una riga per malattia, nell'ordine della Gazzetta (colonna ordine): lista, gruppo con il suo titolo, numero e testo dell'agente, lavorazione quando l'agente ne ha più d'una (I.2.03, I.2.04, I.2.05, I.2.12: il testo dell'agente è vuoto), sottotitolo della tabella che vale per gli agenti che seguono (sezione), titolo delle malattie che seguono (per esempio «SINDROME DA SOVRACCARICO BIOMECCANICO DELLA SPALLA:»), malattia, codice identificativo e ICD-10 come stampati. Il testo è come stampato; le parole spezzate a fine riga sono unite senza spazio dopo il trattino. Nessuna correzione: dove la Gazzetta non stampa il codice (I.1.26 tre righe, I.1.27 sette, I.1.52 una, I.6.15 una) la colonna codice lo compone da lista, gruppo e numero dell'agente e codice_stampato resta vuota; i codici stampati senza il punto finale o con «1» al posto di «I» (1.6.30) sono scritti nella forma regolare, con lo stampato accanto; sotto l'agente 42 della lista II, gruppo 6, la Gazzetta stampa II.6.43. e I.6.14., che non corrispondono all'agente: restano come stampati, con la nota. III.2.01 non ha l'ICD-10; III.6.10.02-III.6.10.18 e III.6.13 non hanno la malattia (le prime hanno lo stesso ICD-10 di III.6.10.01). La nota (°) del gruppo 7 della lista II è nella colonna nota_del_decreto; la nota (#) dice che il codice identificativo è numero della lista, numero del gruppo, numero progressivo dell'agente e codice della malattia (ICD-10). Non c'è un gruppo 3 in nessuna lista. in_vigore_dal è il giorno della pubblicazione: il decreto non scrive una data da cui vale. Il decreto aggiorna l'elenco del DM 10/06/2014; il 02/12/2026 non risulta un aggiornamento successivo (docs/provenienze.md). Che cosa controllare: docs/banche-dati.md, «Elenco delle malattie professionali (art. 139)»."
+}

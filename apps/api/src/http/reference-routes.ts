@@ -141,6 +141,39 @@ export function registerReferenceRoutes(
     };
   });
 
+  // Elenco delle malattie dell'art. 139 (D320), per il certificato di malattia professionale: per
+  // parole, codice identificativo o ICD-10, nella versione in uso alla data. Disponibile false:
+  // l'elenco non è importato (la trascrizione entra in uso quando una persona l'ha controllata).
+  app.get('/api/malattie-professionali', async (req) => {
+    const q = searchQuery.extend({ lista: z.enum(['I', 'II', 'III']).optional() }).parse(req.query);
+    const date = dateOf(q);
+    const found = await reference.searchOccupationalDiseases(q.q, date, q.lista);
+    return {
+      data: date,
+      malattie: found.hits.map((r) => ({
+        lista: r.list,
+        gruppo: r.group,
+        titoloGruppo: r.groupTitle,
+        numeroAgente: r.agentNumber,
+        agente: r.agent,
+        lavorazione: r.work,
+        sezione: r.section,
+        titolo: r.heading,
+        malattia: r.disease,
+        codice: r.code,
+        codiceStampato: r.printedCode,
+        icd10: r.icd10,
+        notaTrascrizione: r.transcriptionNote,
+        notaDecreto: r.decreeNote,
+      })),
+      totale: found.total,
+      disponibile: found.available,
+      atto: found.act,
+      controllatoDa: found.checkedBy,
+      versioni: await reference.versions(date, ['malattie_professionali']),
+    };
+  });
+
   // Tabelle di decodifica dell'INAIL (D318), per il modulo del certificato di infortunio: i comuni
   // validi alla data `al` (la data di nascita per il luogo di nascita, oggi per gli indirizzi), le
   // nazioni con le cittadinanze, e di un comune i nomi nei suoi periodi, le ASL e i CAP con la sede

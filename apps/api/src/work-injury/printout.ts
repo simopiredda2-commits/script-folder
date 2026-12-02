@@ -46,12 +46,13 @@ export function prognosisText(p: WorkInjuryPrognosis | null | undefined): string
   }
 }
 
-const t = (s: string | null | undefined) => s?.trim() ?? '';
-const yesNo = (v: boolean | null | undefined) => (v === true ? 'sì' : v === false ? 'no' : '');
-const day = (iso: string | null | undefined) => (t(iso) ? italianDate(t(iso)) : '');
+export const t = (s: string | null | undefined) => s?.trim() ?? '';
+export const yesNo = (v: boolean | null | undefined) =>
+  v === true ? 'sì' : v === false ? 'no' : '';
+export const day = (iso: string | null | undefined) => (t(iso) ? italianDate(t(iso)) : '');
 
 /** Il comune valido alla data (o il periodo più recente), con la provincia; altrimenti il codice. */
-function town(istat: string | null | undefined, at: string, names: InailNames): string {
+export function town(istat: string | null | undefined, at: string, names: InailNames): string {
   const code = t(istat);
   if (!code) return '';
   const rows = names.municipalities(code);
@@ -60,25 +61,33 @@ function town(istat: string | null | undefined, at: string, names: InailNames): 
   return m ? `${m.name}${m.provinceAbbr ? ` (${m.provinceAbbr})` : ''}` : `comune ISTAT ${code}`;
 }
 
-function placeText(p: WorkInjuryPlace | null | undefined, at: string, names: InailNames): string {
+export function placeText(
+  p: WorkInjuryPlace | null | undefined,
+  at: string,
+  names: InailNames,
+): string {
   const nation = t(p?.nation).toUpperCase();
   if (!nation) return '';
   if (nation === INAIL_ITALY) return town(p?.istatCode, at, names);
   return [t(p?.foreignTown), names.nation(nation)?.nation ?? nation].filter(Boolean).join(', ');
 }
 
-function addressText(a: WorkInjuryAddress | null | undefined, at: string, names: InailNames) {
+export function addressText(
+  a: WorkInjuryAddress | null | undefined,
+  at: string,
+  names: InailNames,
+) {
   if (!a) return '';
   const street = [t(a.street), t(a.number)].filter(Boolean).join(' ');
   const where = [t(a.postalCode), placeText(a.place, at, names)].filter(Boolean).join(' ');
   return [street, where, t(a.asl) ? `ASL ${t(a.asl)}` : ''].filter(Boolean).join(', ');
 }
 
-const phoneText = (p: WorkInjuryPhone | null | undefined) =>
+export const phoneText = (p: WorkInjuryPhone | null | undefined) =>
   p && t(p.number) ? `+${t(p.prefix)} ${t(p.number)}` : '';
 
 /** Un gruppo di righe: il titolo, poi «etichetta: valore» per i valori che ci sono. */
-function section(title: string, rows: [string, string][]): string {
+export function section(title: string, rows: [string, string][]): string {
   return [title, ...rows.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`)].join('\n');
 }
 
