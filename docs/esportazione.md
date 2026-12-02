@@ -29,6 +29,8 @@ Le righe sono quelle del database, con i nomi delle colonne (in inglese, `snake_
 
 Colonne nuove nelle stesse tabelle non cambiano la versione: dal D314 la voce clinica ha `reminder_done_at` e `reminder_done_by`, quando e da chi il promemoria è stato segnato come fatto. Valori nuovi negli stessi campi non la cambiano: dal D313 lo stato del problema (`problem_detail.state`) è uno di `active`, `suspected`, `recurrent`, `intermittent`, `inactive`, `resolved`, e la reimportazione lo riporta com'era.
 
+**Reimportazione** (D173, D322). L'importazione legge l'esportazione completa con la mappatura già proposta. Dal D322 riporta anche protesi, impianti e ausili (`device_detail`), interventi e procedure (`procedure_detail`), visite e ricoveri (`encounter_detail`), il codice LOINC degli esami (`lab_result_detail.loinc_code`) e i numeri della storia ostetrica (`anamnesis_count`). Restano nell'esportazione e non si reimportano, e le note della lettura li contano: il legame di un intervento con la sua visita o il suo ricovero (`procedure_detail.encounter_entry_id`), i codici AIC e ATC del vaccino (il nome sì), il piano di cura, la donazione degli organi e le reti di patologia.
+
 ## CSV
 
 Chiesto da Simone alla prima fermata. Un archivio `esportazione-AAAA-MM-GG-csv.zip` con:

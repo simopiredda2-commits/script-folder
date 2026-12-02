@@ -20,7 +20,7 @@ import { ARCHIVE_ZIP_WORDS, readZipEntries, type ZipEntry } from './zip';
 
 /**
  * Il Profilo Sanitario Sintetico in CDA2 come file da importare (D322; Lombardia, F3.3): un
- * documento XML, o un archivio ZIP con un documento per paziente. Si leggono le voci codificate
+ * documento XML, o un archivio ZIP di documenti, uno o più per paziente. Si leggono le voci codificate
  * delle sezioni (entry) e i testi a cui rimandano (`reference`), o il loro testo diretto; il testo
  * leggibile della sezione che nessuna voce richiama non si legge. Ogni sezione diventa una tabella
  * già smistata, con le intestazioni uguali alle etichette del catalogo, e la mappatura è proposta
@@ -157,6 +157,23 @@ export function hl7Day(v: string): string | null {
   return `${m[1]}-${m[2]}-${m[3]}`;
 }
 
+/**
+ * L'istante di una data HL7 (AAAAMMGG, con ora, minuti, secondi e fuso se ci sono) in millisecondi,
+ * per confrontare documenti scritti con fusi diversi: «20261118093000+0100» è prima di
+ * «20261118090000+0000». Senza fuso vale come UTC; null se la data non si legge.
+ */
+export function hl7Instant(v: string): number | null {
+  const m =
+    /^(\d{4})(\d{2})(\d{2})(?:(\d{2})(?:(\d{2})(?:(\d{2})(?:\.\d{1,4})?)?)?)?(?:([+-])(\d{2})(\d{2}))?$/.exec(
+      v,
+    );
+  if (!m || !hl7Day(v)) return null;
+  const n = (s: string | undefined) => Number(s ?? 0);
+  const local = Date.UTC(n(m[1]), n(m[2]) - 1, n(m[3]), n(m[4]), n(m[5]), n(m[6]));
+  const offset = m[7] ? (m[7] === '-' ? -1 : 1) * (n(m[8]) * 60 + n(m[9])) * 60_000 : 0;
+  return local - offset;
+}
+
 interface Period {
   start: string | null;
   end: string | null;
@@ -285,8 +302,11 @@ interface PssRead {
   cf: string;
   /** Data del documento (AAAA-MM-GG). */
   date: string;
-  /** Istante del documento, per scegliere il più recente dello stesso paziente. */
-  stamp: string;
+  /**
+   * Istante del documento in millisecondi, con il suo fuso, per scegliere il più recente dello
+   * stesso paziente (il testo della data non basta: due programmi possono scrivere fusi diversi).
+   */
+  stamp: number;
   patient: Row;
   rows: Partial<Record<ImportDestinationKey, Row[]>>;
 }
@@ -926,7 +946,7 @@ function readPss(root: El, deadline: Deadline, notes: Notes): PssRead {
     });
   }
 
-  return { cf, date, stamp: stampRaw, patient, rows };
+  return { cf, date, stamp: hl7Instant(stampRaw) ?? Date.parse(date), patient, rows };
 }
 
 /* Le tabelle ------------------------------------------------------------------------------------ */
@@ -950,7 +970,7 @@ const TABLES: [ImportDestinationKey, string][] = [
 function toFile(docs: PssRead[], notes: Notes, header: string[]): ReadFile {
   // Il Profilo più recente di ogni paziente per l'anagrafica; le voci di tutti, senza ripetere
   // quelle con lo stesso identificativo.
-  const ordered = [...docs].sort((a, b) => (a.stamp < b.stamp ? 1 : a.stamp > b.stamp ? -1 : 0));
+  const ordered = [...docs].sort((a, b) => b.stamp - a.stamp);
   const patients = new Map<string, Row>();
   const byDest = new Map<ImportDestinationKey, Row[]>();
   const seen = new Set<string>();

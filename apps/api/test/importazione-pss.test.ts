@@ -5,7 +5,7 @@ import { sampleInput } from '../../../packages/integrations/test/helpers/pss-ese
 import { entryHandlers } from '../src/import/destinations';
 import { convertRow, prepareRow } from '../src/import/engine';
 import { type ImportMapping, resolveMapping } from '../src/import/mapping';
-import { hl7Day } from '../src/import/pss-cda';
+import { hl7Day, hl7Instant } from '../src/import/pss-cda';
 import { readImportFile } from '../src/import/read';
 import { FileRejected, type ReadFile } from '../src/import/table';
 import { buildXlsx } from './helpers/importazione-xlsx';
@@ -413,6 +413,11 @@ describe('Profilo in CDA2 non fidato', () => {
     expect(hl7Day('20261118093000+0100')).toBe('2026-11-18');
     expect(hl7Day('2026')).toBeNull();
     expect(hl7Day('20260231')).toBeNull();
+    // L'istante, con il fuso: le 9:30 a Roma d'inverno sono le 8:30 UTC.
+    expect(hl7Instant('20261118093000+0100')).toBe(Date.parse('2026-11-18T08:30:00Z'));
+    expect(hl7Instant('20261118')).toBe(Date.parse('2026-11-18T00:00:00Z'));
+    expect(hl7Instant('20260231093000+0100')).toBeNull();
+    expect(hl7Instant('20261118093000+01')).toBeNull();
   });
 });
 
@@ -455,6 +460,24 @@ describe('archivio ZIP di Profili', () => {
     expect(rows(f, 'Pazienti').map((r) => r.Cognome)).toEqual(['Di Prova Nuovo']);
     expect(rows(f, 'Problemi e diagnosi')).toHaveLength(2);
     expect(f.notes.join('\n')).toMatch(/Profili più vecchi dello stesso paziente[^\n]*: 1/);
+  });
+
+  it('il più recente per istante, con il fuso del documento, non per il testo della data', () => {
+    // Le 9:30 a Roma (8:30 UTC) vengono prima delle 9:00 UTC, anche se il testo dice il contrario.
+    const at = (value: string, lastName: string) =>
+      enc(
+        buildPssCda(sampleInput({ patient: { ...sampleInput().patient, lastName } })).replace(
+          /<effectiveTime value="[^"]*"\s*\/>/,
+          `<effectiveTime value="${value}"/>`,
+        ),
+      );
+    const f = readImportFile(
+      zipSync({
+        'a.xml': at('20261118093000+0100', 'Di Prova Prima'),
+        'b.xml': at('20261118090000+0000', 'Di Prova Dopo'),
+      }),
+    );
+    expect(rows(f, 'Pazienti').map((r) => r.Cognome)).toEqual(['Di Prova Dopo']);
   });
 
   it('un archivio senza Profili che si leggono è rifiutato', () => {

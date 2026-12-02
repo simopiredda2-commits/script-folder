@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildFiscalCode } from '@mmg/domain';
 import { generatePatients } from '@mmg/fixtures';
-import { EMPTY_DEMOGRAPHICS } from '@mmg/integrations';
+import { buildPssCda, EMPTY_DEMOGRAPHICS } from '@mmg/integrations';
 import { loadMappings } from '@mmg/reference';
 import { and, eq } from 'drizzle-orm';
 import {
@@ -56,6 +56,7 @@ import { ReferenceUpdates, sourceNamesOf } from '../../src/reference/updates-ser
 import { base32Decode } from '../../src/security/base32';
 import { totp } from '../../src/security/totp';
 import { importOccupationalDiseaseList } from '../helpers/occupational-list';
+import { sampleInput } from '../../../../packages/integrations/test/helpers/pss-esempio';
 import { regionalCredentials, regionalRegistry } from '../helpers/regional-gateway';
 import { createScenario, PASSWORD, SCENARIO_REGION, type Scenario } from '../helpers/scenario';
 import { createTestDatabase, type TestDatabase } from '../helpers/test-db';
@@ -3248,6 +3249,95 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       .locator('.paziente-riga', { hasText: new RegExp(nuovi[0]!.lastName, 'i') })
       .first()
       .waitFor();
+  });
+
+  it('importazione del Profilo Sanitario Sintetico in CDA2: mappatura proposta, tipo di terapia e confezioni scelti dal medico (D322)', async () => {
+    // Il Profilo che scrive il programma, con un paziente inventato (D12).
+    const [nuovo] = generatePatients({ seed: `pss-e2e-${s.studioId}`, count: 1 });
+    const profilo = buildPssCda(
+      sampleInput({
+        patient: {
+          ...sampleInput().patient,
+          fiscalCode: nuovo!.fiscalCode,
+          firstName: nuovo!.firstName,
+          lastName: nuovo!.lastName,
+          sex: nuovo!.sex,
+          birthDate: nuovo!.birthDate,
+        },
+      }),
+    );
+    await page.goto(`${base}/strumenti?sezione=importazione`);
+    await page
+      .getByRole('heading', { level: 2, name: 'Importazione da altri programmi' })
+      .waitFor();
+    await page.getByLabel('File da importare').setInputFiles({
+      name: 'profilo-sanitario-sintetico.xml',
+      mimeType: 'application/xml',
+      buffer: Buffer.from(profilo, 'utf-8'),
+    });
+    await page.getByRole('button', { name: 'Carica e leggi il file' }).click();
+    await page.getByRole('heading', { level: 4, name: 'File letto' }).waitFor();
+    await page
+      .getByRole('definition')
+      .filter({ hasText: 'Profilo Sanitario Sintetico in CDA2' })
+      .waitFor();
+    // Le note dicono che cosa resta fuori, con i conteggi.
+    await page.getByText(/^Voci del piano di cura: non si importano: \d+$/).waitFor();
+    await check(page, 'importazione: Profilo Sanitario Sintetico letto', true);
+
+    // Le destinazioni sono già proposte; tipo di terapia e confezioni li sceglie il medico.
+    await page.getByRole('button', { name: 'Avanti: dove vanno i dati' }).click();
+    await page.getByRole('heading', { level: 3, name: '2. Dove vanno i dati' }).waitFor();
+    await page.getByRole('button', { name: 'Avanti: colonne e campi' }).click();
+    await page.getByRole('heading', { level: 3, name: '3. Colonne e campi' }).waitFor();
+    const terapie = page.getByRole('region', { name: 'Foglio «Terapie» → Farmaci in terapia' });
+    await terapie.getByLabel('Da dove arriva «Tipo di terapia»').selectOption('costante');
+    await terapie
+      .getByLabel('Valore di «Tipo di terapia» per tutte le righe')
+      .selectOption({ label: 'Cronica' });
+    await terapie.getByLabel('Da dove arriva «Confezioni per ricetta»').selectOption('costante');
+    await terapie.getByLabel('Valore di «Confezioni per ricetta» per tutte le righe').fill('1');
+    await check(page, 'importazione: Profilo, tipo di terapia e confezioni', true);
+
+    await page.getByRole('button', { name: 'Mostra l’anteprima' }).click();
+    await page.getByRole('heading', { level: 3, name: '4. Anteprima' }).waitFor();
+    await page.getByRole('button', { name: 'Avanti: prova senza scrivere' }).click();
+    await page.getByRole('heading', { level: 3, name: '5. Prova senza scrivere' }).waitFor();
+    await page.getByRole('button', { name: 'Fai la prova (non scrive nulla)' }).click();
+    await page.getByText('Prova finita: nessun dato è stato scritto.').waitFor();
+    await page.getByRole('button', { name: 'Avanti: importa' }).click();
+    await page.getByRole('heading', { level: 3, name: '6. Importa' }).waitFor();
+    await page.getByLabel('Ho controllato la prova: importa i dati nel mio archivio').check();
+    await page.getByRole('button', { name: 'Importa', exact: true }).click();
+    await page.getByRole('heading', { level: 3, name: '7. Esito' }).waitFor();
+    await page.getByText('Importazione finita.').waitFor();
+    await check(page, 'importazione: esito del Profilo', true);
+
+    // Le voci del Profilo sono nella cartella del paziente nuovo.
+    const [importato] = await t.db
+      .select()
+      .from(patient)
+      .where(eq(patient.fiscalCode, nuovo!.fiscalCode));
+    expect(importato).toBeDefined();
+    const voci = await t.db
+      .select({ kind: clinicalEntry.kind })
+      .from(clinicalEntry)
+      .where(eq(clinicalEntry.patientId, importato!.id));
+    expect(new Set(voci.map((v) => v.kind))).toEqual(
+      new Set([
+        'allergy',
+        'anamnesis',
+        'device',
+        'encounter',
+        'functional_status',
+        'lab_result',
+        'measurement',
+        'problem',
+        'procedure',
+        'risk_factor',
+        'vaccination',
+      ]),
+    );
   });
 
   it('elenchi dello studio: il medico aggiunge un contatto utile (tappa 14, D175)', async () => {

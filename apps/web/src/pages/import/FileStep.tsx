@@ -55,7 +55,7 @@ export function FileStep({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
 
-  const limits = `Si leggono CSV e TSV, fogli di calcolo XLSX e JSON, fino a ${size(catalog.limiti.dimensione)}, ${catalog.limiti.righe.toLocaleString('it-IT')} righe e ${catalog.limiti.colonne} colonne per foglio.`;
+  const limits = `Si leggono CSV e TSV, fogli di calcolo XLSX, JSON e Profili Sanitari Sintetici in CDA2 (un file XML, o un archivio ZIP di Profili), fino a ${size(catalog.limiti.dimensione)}, ${catalog.limiti.righe.toLocaleString('it-IT')} righe e ${catalog.limiti.colonne} colonne per foglio.`;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -101,7 +101,7 @@ export function FileStep({
           <input
             id={`${id}-file`}
             type="file"
-            accept=".csv,.tsv,.txt,.xlsx,.json,text/csv,text/tab-separated-values,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            accept=".csv,.tsv,.txt,.xlsx,.json,.xml,.zip,text/csv,text/tab-separated-values,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/xml,text/xml,application/zip"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           />
         </div>

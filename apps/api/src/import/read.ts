@@ -11,7 +11,7 @@ import { isZip, listZip } from './zip';
  * Riconosce il tipo di un file caricato dal suo contenuto, mai dal nome, e lo legge in modalità
  * «file non fidato». Si leggono CSV e TSV (testo delimitato), XLSX, JSON (un elenco di oggetti,
  * oppure la nostra esportazione completa) e il Profilo Sanitario Sintetico in CDA2, da solo o in un
- * archivio ZIP con un Profilo per paziente (D322). Gli altri formati hanno un messaggio che dice
+ * archivio ZIP di Profili, uno o più per paziente (D322). Gli altri formati hanno un messaggio che dice
  * che cosa fare.
  */
 export function readImportFile(
