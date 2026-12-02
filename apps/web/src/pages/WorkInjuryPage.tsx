@@ -10,6 +10,7 @@ import { Link, useParams } from 'react-router';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
 import { Icon } from '../components/Icon';
 import { AddressFields, NationPicker, PlaceFields, TownPicker } from '../components/InailPlaces';
+import { InailSessionPanel } from '../components/InailSession';
 import { useBand } from '../components/PatientLayout';
 import { api, ApiError } from '../lib/api';
 import { date, dateTime } from '../lib/format';
@@ -20,6 +21,8 @@ import {
   bodyOf,
   DEADLINE_LABELS,
   formOf,
+  SEND_ERROR_HINTS,
+  type InailSessionView,
   type WorkInjury,
   type WorkInjuryForm,
   type WorkInjuryIssue,
@@ -84,6 +87,8 @@ export function WorkInjuryPage() {
   const list = useApi<{ certificati: WorkInjury[] }>(
     isDoctor ? `/api/pazienti/${id}/infortuni` : null,
   );
+  // La sessione con l'INAIL per l'invio dal programma (D319).
+  const inail = useApi<InailSessionView>(isDoctor ? '/api/sessione-inail' : null);
   // Il certificato aperto nel modulo resta aperto se si ricarica la pagina.
   const [openId, setOpenId] = usePersistentState<string | null>(`infortunio-aperto-${id}`, null);
   const [busy, setBusy] = useState(false);
@@ -141,10 +146,12 @@ export function WorkInjuryPage() {
       {header}
       <p className="aiuto">
         Il certificato va all’INAIL entro le 24 del giorno dopo la visita. Il programma lo controlla
-        e lo mette nel file per l’«Invio tramite file» sul sito dell’INAIL; il protocollo che il
-        sito dà al certificato si segna qui. I certificati di tutti i pazienti ancora da mandare
-        sono in <Link to="/archivio/infortuni">Certificati di infortunio da inviare</Link>.
+        e lo manda all’INAIL, con la sessione qui sotto, o lo mette nel file per l’«Invio tramite
+        file» sul sito dell’INAIL, e allora il protocollo che il sito dà si segna qui. I certificati
+        di tutti i pazienti ancora da mandare sono in{' '}
+        <Link to="/archivio/infortuni">Certificati di infortunio da inviare</Link>.
       </p>
+      {inail.data && <InailSessionPanel session={inail.data} onChange={inail.reload} />}
       {open ? (
         <WorkInjuryFormView
           key={open.id}
@@ -182,7 +189,10 @@ export function WorkInjuryPage() {
                 editing={c.id === open?.id}
                 onEdit={() => setOpenId(c.id)}
                 onContinue={(tipo) => void create({ continuaDa: c.id, tipo })}
-                onChange={list.reload}
+                onChange={() => {
+                  list.reload();
+                  inail.reload();
+                }}
               />
             ))}
           </ul>
@@ -1023,6 +1033,28 @@ function WorkInjuryCard({
     }
   }
 
+  /** L'invio dal programma (D319): l'esito non riuscito è un errore, con che cosa fare. */
+  const sendNow = () =>
+    run(async () => {
+      const r = await api<WorkInjury>(`${base}/invia`, { method: 'POST' });
+      if (r.stato === 'sent')
+        return (
+          <>
+            Inviato all’INAIL: protocollo <span className="codice">{r.protocollo}</span>.
+          </>
+        );
+      throw new ApiError(
+        0,
+        r.invio.tipoErrore ? SEND_ERROR_HINTS[r.invio.tipoErrore] : 'Invio non riuscito',
+      );
+    });
+
+  const notArrived = () =>
+    run(async () => {
+      await api(`${base}/non-arrivato`, { method: 'POST' });
+      return 'Segnato come non arrivato: il certificato si può rimandare.';
+    });
+
   const prepareFile = () =>
     run(async () => {
       const f = await api<{ id: string; nome: string }>('/api/infortuni-file', {
@@ -1061,6 +1093,56 @@ function WorkInjuryCard({
           {c.inviatoIl ? ` · inviato il ${date(c.inviatoIl)}` : ''}
         </p>
       )}
+      {c.stato === 'sent' && c.invio.canale === 'servizio' && (
+        <p>
+          Inviato dal programma
+          {c.invio.sede ? ` · sede dell’INAIL ${c.invio.sede}` : ''}
+          {c.invio.idInail && (
+            <>
+              {' '}
+              · identificativo dell’INAIL <span className="codice">{c.invio.idInail}</span>
+            </>
+          )}
+        </p>
+      )}
+      {c.stato === 'sending' && !c.invioInterrotto && (
+        <p className="tenue">Invio all’INAIL in corso.</p>
+      )}
+      {c.invioInterrotto && (
+        <Notice kind="avviso">
+          L’invio è partito alle {c.invio.partitoIl ? dateTime(c.invio.partitoIl) : '—'} e l’INAIL
+          non ha risposto. Se il certificato è arrivato (sul sito dell’INAIL lo vedi fra i
+          certificati inviati), segna il protocollo; se no, segnalo come non arrivato e rimandalo.
+        </Notice>
+      )}
+      {c.stato === 'error' && c.invio.tipoErrore && (
+        <Notice kind="errore">
+          <p>{SEND_ERROR_HINTS[c.invio.tipoErrore]}</p>
+          {c.invio.errori.length > 0 ? (
+            <ul>
+              {c.invio.errori.map((e) => (
+                <li key={e.code}>
+                  {e.text} <span className="codice">({e.code})</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            c.invio.messaggio && <p>{c.invio.messaggio}</p>
+          )}
+        </Notice>
+      )}
+      {c.invio.avvisi.length > 0 && (
+        <Notice kind="avviso">
+          <p>Avvisi dell’INAIL:</p>
+          <ul>
+            {c.invio.avvisi.map((e) => (
+              <li key={e.code}>
+                {e.text} <span className="codice">({e.code})</span>
+              </li>
+            ))}
+          </ul>
+        </Notice>
+      )}
       {c.scarto && (
         <p className="tenue">
           Scartato il {dateTime(c.scarto.il)}: {c.scarto.motivo}
@@ -1077,14 +1159,34 @@ function WorkInjuryCard({
             <Icon name="firma" /> <span>Modifica</span>
           </button>
         )}
-        {mine && c.stato === 'draft' && (
+        {mine && c.inviabile && (
           <button
             type="button"
             className="pulsante pulsante-primario"
             disabled={busy || editing}
+            onClick={() => void sendNow()}
+          >
+            <Icon name="firma" /> <span>Invia all’INAIL</span>
+          </button>
+        )}
+        {mine && c.stato === 'draft' && (
+          <button
+            type="button"
+            className={c.inviabile ? 'pulsante' : 'pulsante pulsante-primario'}
+            disabled={busy || editing}
             onClick={() => void prepareFile()}
           >
             <Icon name="archivio" /> <span>Prepara il file per l’INAIL</span>
+          </button>
+        )}
+        {mine && c.invioInterrotto && (
+          <button
+            type="button"
+            className="pulsante"
+            disabled={busy}
+            onClick={() => void notArrived()}
+          >
+            <Icon name="annulla" /> <span>Non è arrivato all’INAIL</span>
           </button>
         )}
         {mine && c.fileId && c.stato === 'file' && (
@@ -1151,7 +1253,11 @@ function WorkInjuryCard({
 
       {mine && c.protocolloDaSegnare && (
         <fieldset disabled={busy}>
-          <legend>Protocollo dato dal sito dell’INAIL</legend>
+          <legend>
+            {c.invioInterrotto
+              ? 'Protocollo dell’INAIL, se è arrivato'
+              : 'Protocollo dato dal sito dell’INAIL'}
+          </legend>
           <div className="campi-in-riga">
             <div className="campo">
               <label htmlFor={k('protocollo')}>Protocollo</label>

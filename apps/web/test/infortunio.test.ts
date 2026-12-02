@@ -65,6 +65,18 @@ function certificate(over: Partial<WorkInjury['certificato']> = {}): WorkInjury 
     scartabile: true,
     protocolloDaSegnare: false,
     continuabile: false,
+    inviabile: true,
+    invioInterrotto: false,
+    invio: {
+      canale: null,
+      idInail: null,
+      sede: null,
+      partitoIl: null,
+      tipoErrore: null,
+      messaggio: null,
+      errori: [],
+      avvisi: [],
+    },
   };
 }
 

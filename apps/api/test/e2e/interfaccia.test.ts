@@ -4261,4 +4261,72 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await card.getByRole('button', { name: 'Continuativo' }).waitFor();
     await check(page, 'certificato di infortunio inviato', true);
   });
+
+  it('certificato di infortunio dal programma (D319): sessione con l’INAIL, profilo, invio con il protocollo', async () => {
+    const today = studioDate(s.clock.now());
+    // Un certificato completo, scritto come nella prova di prima, con le richieste del servizio.
+    const created = await page.request.post(`${base}/api/pazienti/${s.richPatient}/infortuni`);
+    expect(created.status()).toBe(201);
+    const draft = (await created.json()) as {
+      id: string;
+      identificativo: string;
+      certificato: { worker: Record<string, unknown> & { residence: object } };
+    };
+    const saved = await page.request.put(`${base}/api/infortuni/${draft.id}`, {
+      data: {
+        certificato: {
+          ...draft.certificato,
+          visitIstat: '001272',
+          diagnosis: 'Contusione della mano sinistra',
+          objectiveExam: 'Ecchimosi del dorso della mano',
+          prognosis: { kind: 'normal', start: today, end: today },
+          event: {
+            date: today,
+            time: '09:15',
+            place: 'Officina',
+            location: { nation: 'W001', istatCode: '058091' },
+            causes: 'Urto contro un banco di lavoro',
+          },
+          worker: {
+            ...draft.certificato.worker,
+            citizenship: 'W001',
+            residence: { ...draft.certificato.worker.residence, asl: 'RM202' },
+          },
+        },
+      },
+    });
+    expect(saved.status(), await saved.text()).toBe(200);
+
+    await gotoNewPage(page, `${base}/pazienti/${s.richPatient}/infortuni`);
+    const panel = page.getByRole('region', { name: 'Invio dal programma all’INAIL' });
+    await panel.getByRole('button', { name: 'Chiedi il codice per l’INAIL' }).click();
+    // Nel simulatore il codice torna anche alla pagina, già scritto nel campo.
+    await expect
+      .poll(() => panel.getByLabel('Codice ricevuto per email').inputValue())
+      .not.toBe('');
+    await check(page, 'sessione con l’INAIL, codice', true);
+    await panel.getByRole('button', { name: 'Apri la sessione' }).click();
+    await panel.getByText('Sessione aperta').waitFor();
+    // Due profili nel Token TS del simulatore: si sceglie quello convenzionato.
+    await panel.getByLabel(/convenzionato con il Servizio sanitario$/).check();
+    await panel
+      .getByText(/Profilo: regione REGIONE SIMULATA · ASL SIMULATA · convenzionato/)
+      .first()
+      .waitFor();
+    await check(page, 'sessione con l’INAIL, profilo', true);
+
+    const card = page.getByRole('listitem').filter({
+      has: page.getByRole('heading', {
+        name: new RegExp(`identificativo ${draft.identificativo}$`),
+      }),
+    });
+    await card.getByRole('button', { name: 'Invia all’INAIL' }).click();
+    await card.getByText(/^Inviato all’INAIL: protocollo E\.INAIL\.99999\./).waitFor();
+    await card.getByText('Inviato', { exact: true }).waitFor();
+    await card.getByText(/^Inviato dal programma · sede dell’INAIL 99999-SEDE SIMULATA/).waitFor();
+    await check(page, 'certificato di infortunio inviato dal programma', true);
+
+    await panel.getByRole('button', { name: 'Chiudi la sessione con l’INAIL' }).click();
+    await panel.getByRole('button', { name: 'Chiedi il codice per l’INAIL' }).waitFor();
+  });
 });
