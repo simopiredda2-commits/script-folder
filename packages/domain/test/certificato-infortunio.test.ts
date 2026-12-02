@@ -356,8 +356,9 @@ function complete(): WorkInjuryInput {
     task: 'Magazziniere',
   };
   c.worker.pec = 'lavoratore@pec.example.invalid';
-  c.worker.phone = { prefix: '39', number: '0110000000' };
-  c.worker.mobile = { prefix: '39', number: '3330000000' };
+  // Prefisso 000, come i pazienti generati: nessun numero vero comincia così.
+  c.worker.phone = { prefix: '39', number: '0000000000' };
+  c.worker.mobile = { prefix: '39', number: '0000000001' };
   c.worker.domicile = {
     street: 'Via del Domicilio',
     number: '4',

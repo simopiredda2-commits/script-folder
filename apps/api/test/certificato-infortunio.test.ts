@@ -179,7 +179,8 @@ describe('certificato di infortunio all’INAIL (D318)', () => {
         residencePostalCode: '10121',
         residenceTown: 'Torino',
         residenceProvince: 'TO',
-        phone: '333 000 0000',
+        // Come i pazienti generati: prefisso 000, che nessun numero vero ha.
+        phone: '+39 000 0000000',
         email: 'lavoratore@example.invalid',
         occupation: 'Magazziniere',
       })
@@ -220,7 +221,7 @@ describe('certificato di infortunio all’INAIL (D318)', () => {
   let draftId: string;
   let proposed: Record<string, unknown>;
 
-  it('la bozza proposta dalla cartella: comuni dalle tabelle dell’INAIL, ASL unica, cellulare', async () => {
+  it('la bozza proposta dalla cartella: comuni dalle tabelle dell’INAIL, ASL unica, telefono', async () => {
     const res = await req(titolare, 'POST', `/api/pazienti/${s.richPatient}/infortuni`);
     expect(res.statusCode, res.body).toBe(201);
     const c = res.json();
@@ -238,8 +239,8 @@ describe('certificato di infortunio all’INAIL (D318)', () => {
       worker: {
         fiscalCode: WORKER_CF,
         birthPlace: { nation: INAIL_ITALY, istatCode: '999001' },
-        mobile: { prefix: '39', number: '3330000000' },
-        phone: null,
+        phone: { prefix: '39', number: '0000000000' },
+        mobile: null,
         email: 'lavoratore@example.invalid',
         citizenship: '',
         residence: {
@@ -662,9 +663,9 @@ describe('telefono dall’anagrafica per il certificato di infortunio (D318)', (
       kind: 'mobile',
       phone: { prefix: '39', number: '3330000000' },
     });
-    expect(phoneFromRegistry('+39 011 000000')).toEqual({
+    expect(phoneFromRegistry('+39 000 000000')).toEqual({
       kind: 'phone',
-      phone: { prefix: '39', number: '011000000' },
+      phone: { prefix: '39', number: '000000000' },
     });
     expect(phoneFromRegistry('0039 333-0000000')).toEqual({
       kind: 'mobile',

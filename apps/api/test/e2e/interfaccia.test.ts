@@ -4175,6 +4175,10 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await worker.getByRole('button', { name: 'Usa ITALIANA' }).click();
     const residence = worker.getByRole('group', { name: 'Residenza', exact: true });
     await residence.getByText('ROMA (RM)').waitFor();
+    // CAP e ASL del comune arrivano con una richiesta loro: poi i campi sono scelte fra quelli.
+    await expect
+      .poll(() => residence.getByLabel('ASL').evaluate((el) => el.tagName))
+      .toBe('SELECT');
     expect(await residence.getByLabel('CAP').inputValue()).toBe('00120');
     // Roma ha tre ASL: la sceglie il medico, fra quelle della tabella.
     await residence.getByLabel('ASL').selectOption('RM202');

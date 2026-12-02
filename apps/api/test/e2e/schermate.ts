@@ -1284,6 +1284,74 @@ try {
   await page.getByRole('table', { name: /, una riga per prestazione$/ }).waitFor();
   await shot(page, '73-distinta-prestazioni-aggiuntive', true);
 
+  // Certificato di infortunio all'INAIL (D318): un paziente dimostrativo in età da lavoro, nato in
+  // un comune immaginario delle banche dati d'esempio; il modulo con i comuni delle tabelle
+  // dell'INAIL, la scheda con il file per l'INAIL e la pagina dei certificati da inviare.
+  const injured = (
+    await db.execute<{ id: string }>(sql`
+      select p.id from patient p join archive a on a.id = p.archive_id
+      where a.owner_user_id = ${me.id} and p.status = 'active' and p.deceased_on is null
+        and p.birth_date between '1966-01-01' and '1996-12-31'
+      order by p.last_name, p.first_name limit 1`)
+  ).rows[0]!.id;
+  await page.goto(`${base}/pazienti/${injured}/infortuni`);
+  await page.getByRole('button', { name: 'Nuovo certificato di infortunio' }).click();
+  const injury = page.getByRole('form', { name: /^Certificato \d+ · primo$/ });
+  await injury.waitFor();
+  const pickTown = async (scope: typeof injury, label: string, town: string) => {
+    if (!(await scope.getByLabel(`${label}: nome del comune`).count()))
+      await scope.getByRole('button', { name: `Cambia ${label.toLowerCase()}` }).click();
+    await scope.getByLabel(`${label}: nome del comune`).fill(town.slice(0, 5).toLowerCase());
+    await scope.getByRole('button', { name: `Usa ${town}` }).click();
+  };
+  const injuryDay = studioDate(new Date());
+  await pickTown(injury, 'Comune della visita', 'TORINO');
+  const injuryEvent = injury.getByRole('group', { name: 'Evento, come dichiarato dal lavoratore' });
+  await injuryEvent.getByLabel('Data dell’evento').fill(injuryDay);
+  await injuryEvent.getByLabel('Ora dell’evento').fill('10:30');
+  await injuryEvent.getByLabel('Luogo dell’evento', { exact: true }).fill('Magazzino');
+  await pickTown(injuryEvent, 'Comune dell’evento', 'TORINO');
+  await injuryEvent
+    .getByLabel('Cause e circostanze')
+    .fill('Caduta da una scala durante lo scarico della merce');
+  const injuryHealth = injury.getByRole('group', { name: 'Dati sanitari' });
+  await injuryHealth
+    .getByLabel('Esame obiettivo')
+    .fill('Tumefazione e dolore alla mobilizzazione della caviglia destra');
+  await injuryHealth.getByLabel('Diagnosi').fill('Distorsione della caviglia destra');
+  await injuryHealth.getByLabel('Periodo').check();
+  await injuryHealth
+    .getByLabel('Fine della prognosi')
+    .fill(
+      new Date(Date.parse(`${injuryDay}T12:00:00Z`) + 6 * 86_400_000).toISOString().slice(0, 10),
+    );
+  const injuryWorker = injury.getByRole('group', { name: 'Lavoratore', exact: true });
+  await injuryWorker.getByLabel('Cittadinanza: nome o codice').fill('ital');
+  await injuryWorker.getByRole('button', { name: 'Usa ITALIANA' }).click();
+  const injuryHome = injuryWorker.getByRole('group', { name: 'Residenza', exact: true });
+  await pickTown(injuryHome, 'Comune di residenza', 'TORINO');
+  await injuryHome.locator('select[id$="-cap"]').waitFor();
+  await injuryHome.getByLabel('CAP').selectOption('10121');
+  await injury.getByRole('button', { name: 'Salva e controlla' }).click();
+  await injury
+    .getByText('Salvato. Nessun problema nei controlli: si può mettere nel file per l’INAIL.')
+    .waitFor();
+  await injury.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await shot(page, '91-certificato-di-infortunio');
+  await injuryHome.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await shot(page, '92-infortunio-lavoratore-e-residenza');
+  await injury.getByRole('button', { name: 'Salva e chiudi' }).click();
+  const injuryCard = page.locator('.scheda-certificato').filter({ hasText: 'Bozza' }).first();
+  await injuryCard.getByRole('button', { name: 'Prepara il file per l’INAIL' }).click();
+  await injuryCard.getByText('Nel file per l’INAIL', { exact: true }).waitFor();
+  await injuryCard.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await shot(page, '93-certificato-di-infortunio-nel-file');
+  await page.goto(`${base}/archivio/infortuni`);
+  await page
+    .getByRole('heading', { level: 1, name: 'Certificati di infortunio da inviare' })
+    .waitFor();
+  await shot(page, '94-certificati-di-infortunio-da-inviare', true);
+
   await browser.close();
   await new Promise((ok) => web.close(ok));
   console.log(`Schermate in ${OUT}`);
