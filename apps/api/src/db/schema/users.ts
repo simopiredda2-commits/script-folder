@@ -149,6 +149,12 @@ export const doctorProfile = pgTable('doctor_profile', {
   printHeaderAlign: text().notNull().default('left'),
   printMarginMm: integer().notNull().default(20),
   printPlace: text(),
+  /**
+   * Primo numero dei certificati di infortunio all'INAIL (D318): l'identificativo è un progressivo
+   * del medico che l'INAIL non accetta due volte. Chi ne ha già mandati con un altro programma
+   * mette qui il numero dopo l'ultimo usato; vuoto vale 1.
+   */
+  workInjuryFirstNumber: integer(),
 });
 
 /** Archivio dei pazienti di un medico titolare. In medicina di gruppo ce n'è uno per titolare. */

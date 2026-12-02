@@ -14,6 +14,7 @@ import {
 import { createIdentityService } from './auth/identity-service';
 import { LOGIN_SOURCE_LIMITS, type LoginSourceLimits } from './auth/login-sources';
 import { createCertificateService } from './certificates/service';
+import { createWorkInjuryService } from './work-injury/service';
 import type { Config } from './config';
 import { REGIONAL_PACKAGES } from '@mmg/regions';
 import { regionalCredentialsOf } from './credentials/registry';
@@ -30,6 +31,7 @@ import { ReferenceUpdateScheduler } from './reference/scheduler';
 import { registerIdentitySimulatorRoutes } from './http/identity-simulator-routes';
 import { registerLockRoutes } from './http/lock-routes';
 import { registerCertificateRoutes } from './http/certificate-routes';
+import { registerWorkInjuryRoutes } from './http/work-injury-routes';
 import { registerClinicalRoutes } from './http/clinical-routes';
 import { registerFollowUpRoutes } from './http/followup-routes';
 import { registerFseRoutes } from './http/fse-routes';
@@ -702,6 +704,8 @@ export function buildApp({
       now,
     }),
   );
+  // Certificati di infortunio all'INAIL (D318): file XML per l'invio dal sito dell'INAIL.
+  registerWorkInjuryRoutes(app, createWorkInjuryService({ db, reference, now }));
   // Chiamate di contesto, come il Fascicolo regionale aperto dalla cartella (D220): le pagine dei
   // servizi della regione dello studio, oggi i simulatori del pacchetto (D297).
   registerContextCallRoutes(app, {

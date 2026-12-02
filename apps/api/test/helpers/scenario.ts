@@ -31,6 +31,7 @@ import {
   patient,
   prescription,
   sickLeaveCertificate,
+  workInjuryCertificate,
   prescriptionLine,
   problemDetail,
   studio,
@@ -93,6 +94,8 @@ export interface Scenario {
   draftPrescription: string;
   /** Bozza di certificato di malattia del paziente ricco. */
   draftCertificate: string;
+  /** Bozza di certificato di infortunio all'INAIL del paziente ricco, del titolare (D318). */
+  draftWorkInjury: string;
   /** Codici TOTP: il segreto di ogni utente dopo l'attivazione. */
   secrets: Map<string, Buffer>;
   /** Chiave dell'applicazione delle prove (credenziali cifrate). */
@@ -443,6 +446,22 @@ export async function createScenario(
       })
       .returning({ id: sickLeaveCertificate.id }),
   );
+  // Una bozza vuota di certificato di infortunio: i dati li scrivono le prove che servono.
+  const [workInjury] = await withActor(db, users.titolare.id, (tx) =>
+    tx
+      .insert(workInjuryCertificate)
+      .values({
+        patientId: rich,
+        archiveId: a1!.id,
+        doctorUserId: users.titolare.id,
+        identifier: '1',
+        type: 'P',
+        visitDate: studioDate(clock.now()),
+        content: {},
+        preparedBy: users.titolare.id,
+      })
+      .returning({ id: workInjuryCertificate.id }),
+  );
 
   // L'ora di partenza è già nell'orologio: al servizio vanno le altre opzioni.
   const { referenceUpdates, clockAt, environment, dpcm, fseQueue, ...deps } = appOptions;
@@ -475,6 +494,7 @@ export async function createScenario(
     richPatient: rich,
     draftPrescription: draft!.id,
     draftCertificate: certificate!.id,
+    draftWorkInjury: workInjury!.id,
     secrets: new Map(),
     encryptionKey,
     secondFactor,

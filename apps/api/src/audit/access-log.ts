@@ -171,7 +171,20 @@ export type AccessAction =
   | 'lettura_contatti_siap'
   | 'conferma_contatto_siap'
   | 'modifica_contatto_siap'
-  | 'scarto_contatto_siap';
+  | 'scarto_contatto_siap'
+  /**
+   * Certificato di infortunio all'INAIL (D318): lettura, bozza, modifica, controllo, file per
+   * l'invio dal sito dell'INAIL (preparato e scaricato), protocollo, riapertura e scarto.
+   */
+  | 'lettura_certificati_infortunio'
+  | 'bozza_certificato_infortunio'
+  | 'modifica_certificato_infortunio'
+  | 'controllo_certificato_infortunio'
+  | 'file_certificati_infortunio'
+  | 'scaricamento_file_infortunio'
+  | 'protocollo_certificato_infortunio'
+  | 'riapertura_certificato_infortunio'
+  | 'scarto_certificato_infortunio';
 
 export interface AccessEntry {
   studioId?: string | null;

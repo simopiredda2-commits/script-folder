@@ -1,4 +1,4 @@
-import { checkFiscalCode } from './codice-fiscale';
+import { checkFiscalCode, fiscalCodeFacts } from './codice-fiscale';
 
 /**
  * Certificato medico di infortunio sul lavoro all'INAIL (D318). Il medico che presta la prima
@@ -723,6 +723,180 @@ export function checkWorkInjury(c: WorkInjuryInput, ctx: { today: string }): Wor
     'Presso',
     add,
   );
+  return issues;
+}
+
+/** Una riga del foglio COMUNI delle tabelle dell'INAIL: un nome di comune in un periodo. */
+export interface InailMunicipality {
+  istatCode: string;
+  name: string;
+  provinceAbbr: string | null;
+  cadastralCode: string;
+  validFrom: string;
+  /** Null se il comune c'è ancora. */
+  validTo: string | null;
+  /** «A» attivo, «I» cessato. */
+  status: string;
+}
+
+/**
+ * Le tabelle di decodifica dell'INAIL che servono ai controlli (D318), lette dal servizio per i
+ * codici del certificato: i fogli COMUNI, ISTAT_ASL e SEDI_INAIL_CAP del file dei comuni e la
+ * tabella delle nazioni e cittadinanze.
+ */
+export interface WorkInjuryTables {
+  /** Le righe del foglio COMUNI con il codice ISTAT, di tutti i periodi. */
+  municipalities(istatCode: string): readonly InailMunicipality[];
+  /** I codici delle ASL del comune (foglio ISTAT_ASL); nessuno se il comune non c'è. */
+  aslCodes(istatCode: string): readonly string[];
+  /** I CAP del comune (foglio SEDI_INAIL_CAP); nessuno se il comune non c'è. */
+  postalCodes(istatCode: string): readonly string[];
+  /** Il codice Belfiore c'è nella tabella delle nazioni e cittadinanze. */
+  hasNation(code: string): boolean;
+}
+
+/** La riga del comune che vale alla data: il periodo la comprende. */
+export function municipalityAt(
+  rows: readonly InailMunicipality[],
+  date: string,
+): InailMunicipality | null {
+  return rows.find((r) => r.validFrom <= date && (r.validTo === null || date <= r.validTo)) ?? null;
+}
+
+const periodText = (r: InailMunicipality) =>
+  `${r.name}, dal ${itDate(r.validFrom)}${r.validTo ? ` al ${itDate(r.validTo)}` : ''}`;
+const itDate = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+
+/**
+ * I controlli che chiedono le tabelle dell'INAIL, dalle specifiche 2.1 (colonne «Valori ammessi»
+ * e «Note/Controlli») e dall'introduzione del file dei comuni: comune della visita fra quelli del
+ * foglio ISTAT_ASL; comune di nascita valido alla data di nascita, con il suo codice Belfiore nel
+ * codice fiscale (all'estero la nazione); comuni nel foglio COMUNI; ASL e CAP del comune scelto
+ * (la coppia ISTAT–CAP è la chiave del foglio dei CAP); nazioni e cittadinanza nella tabella delle
+ * nazioni. Solo i codici scritti bene: la forma la controlla `checkWorkInjury`.
+ */
+export function checkWorkInjuryTables(c: WorkInjuryInput, t: WorkInjuryTables): WorkInjuryIssue[] {
+  const issues: WorkInjuryIssue[] = [];
+  const add = (field: string, message: string) => issues.push({ field, message });
+  const istatOk = (s: string | null | undefined): s is string =>
+    !!s && WORK_INJURY_PATTERNS.istat.test(s.trim());
+  const nationOf = (p: WorkInjuryPlace | null | undefined) => p?.nation?.trim().toUpperCase() ?? '';
+
+  /** Un comune italiano o una nazione, nelle tabelle. Restituisce le righe del comune. */
+  const place = (
+    p: WorkInjuryPlace | null | undefined,
+    field: string,
+    label: string,
+  ): readonly InailMunicipality[] => {
+    const nation = nationOf(p);
+    if (!nation) return [];
+    if (nation === INAIL_ITALY) {
+      const istat = p?.istatCode;
+      if (!istatOk(istat)) return [];
+      const rows = t.municipalities(istat.trim());
+      if (!rows.length)
+        add(`${field}.CodiceISTAT`, `${label}: il codice ISTAT non è fra i comuni dell’INAIL`);
+      return rows;
+    }
+    if (!t.hasNation(nation))
+      add(`${field}.Nazione`, `${label}: il codice della nazione non è nella tabella dell’INAIL`);
+    return [];
+  };
+
+  if (istatOk(c.visitIstat) && !t.aslCodes(c.visitIstat.trim()).length)
+    add(
+      'CodiceISTAT',
+      'Comune della visita: il codice ISTAT non è fra i comuni dell’INAIL (foglio ISTAT_ASL)',
+    );
+
+  // Luogo di nascita, valido alla data di nascita, e codice fiscale.
+  const w = c.worker;
+  const birthField = 'Lavoratore.Anagrafica.DatiComunali';
+  const birthRows = place(w.birthPlace, birthField, 'Luogo di nascita');
+  const facts = fiscalCodeFacts(w.fiscalCode ?? '');
+  const birthNation = nationOf(w.birthPlace);
+  if (birthRows.length && isoDate.test(w.birthDate ?? '')) {
+    const at = municipalityAt(birthRows, w.birthDate);
+    if (!at)
+      add(
+        `${birthField}.CodiceISTAT`,
+        `Luogo di nascita: il comune non era valido alla data di nascita (${birthRows.map(periodText).join('; ')})`,
+      );
+    else if (facts && facts.placeCode !== at.cadastralCode)
+      add(
+        'Lavoratore.Anagrafica.CodiceFiscale',
+        `Codice fiscale: il codice del luogo di nascita è ${facts.placeCode}, quello di ${at.name} è ${at.cadastralCode}`,
+      );
+  } else if (birthNation && birthNation !== INAIL_ITALY && facts && facts.placeCode !== birthNation)
+    add(
+      'Lavoratore.Anagrafica.CodiceFiscale',
+      `Codice fiscale: il codice del luogo di nascita è ${facts.placeCode}, quello della nazione di nascita è ${birthNation}`,
+    );
+
+  const citizenship = w.citizenship?.trim().toUpperCase() ?? '';
+  if (citizenship && !t.hasNation(citizenship))
+    add(
+      'Lavoratore.Anagrafica.Cittadinanza',
+      'Cittadinanza: il codice non è nella tabella delle nazioni e cittadinanze dell’INAIL',
+    );
+
+  // Residenza, domicilio e domicilio per le cure: ASL e CAP del comune scelto.
+  const address = (a: WorkInjuryAddress | null | undefined, field: string, label: string) => {
+    if (!a) return;
+    const rows = place(a.place, `${field}.DatiComunali`, label);
+    if (!rows.length) return;
+    const istat = rows[0]!.istatCode;
+    const asl = a.asl?.trim().toUpperCase() ?? '';
+    if (WORK_INJURY_PATTERNS.asl.test(asl)) {
+      const codes = t.aslCodes(istat);
+      if (!codes.includes(asl))
+        add(
+          `${field}.ASL`,
+          codes.length
+            ? `${label}: l’ASL del comune è ${codes.join(' o ')}`
+            : `${label}: il comune non ha un’ASL nelle tabelle dell’INAIL (è cessato?)`,
+        );
+    }
+    const cap = a.postalCode?.trim() ?? '';
+    if (WORK_INJURY_PATTERNS.postalCode.test(cap)) {
+      const caps = t.postalCodes(istat);
+      if (!caps.includes(cap))
+        add(
+          `${field}.Cap`,
+          caps.length
+            ? `${label}: il CAP ${cap} non è del comune (${caps.length === 1 ? caps[0] : `${caps.length} CAP: ${caps.slice(0, 3).join(', ')}${caps.length > 3 ? ', …' : ''}`})`
+            : `${label}: il comune non ha CAP nelle tabelle dell’INAIL (è cessato?)`,
+        );
+    }
+  };
+  address(w.residence, 'Lavoratore.ResidenzaLavoratore', 'Residenza');
+  address(w.domicile, 'Lavoratore.DomicilioLavoratore', 'Domicilio');
+  address(w.careDomicile, 'Lavoratore.DomicilioCureLavoratore', 'Domicilio per le cure');
+
+  place(c.event.location, 'Evento.DatiComunali', 'Comune dell’evento');
+
+  // Datore di lavoro: comune del foglio ISTAT_ASL, ASL e CAP del comune.
+  const e = c.employer;
+  if (istatOk(e.istatCode)) {
+    const istat = e.istatCode.trim();
+    const codes = t.aslCodes(istat);
+    if (!codes.length)
+      add(
+        'DatoreLavoro.Domicilio.CodiceISTAT',
+        'Datore di lavoro: il codice ISTAT non è fra i comuni dell’INAIL (foglio ISTAT_ASL)',
+      );
+    else {
+      const asl = e.asl?.trim().toUpperCase() ?? '';
+      if (WORK_INJURY_PATTERNS.asl.test(asl) && !codes.includes(asl))
+        add(
+          'DatoreLavoro.Domicilio.ASL',
+          `Datore di lavoro: l’ASL del comune è ${codes.join(' o ')}`,
+        );
+      const cap = e.postalCode?.trim() ?? '';
+      if (WORK_INJURY_PATTERNS.postalCode.test(cap) && !t.postalCodes(istat).includes(cap))
+        add('DatoreLavoro.Domicilio.Cap', `Datore di lavoro: il CAP ${cap} non è del comune`);
+    }
+  }
   return issues;
 }
 
