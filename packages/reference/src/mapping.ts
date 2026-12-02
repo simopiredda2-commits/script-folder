@@ -17,6 +17,12 @@ const mappingSchema = z.object({
   fonte: z.string().optional(),
   chiave: z.string().optional(),
   /**
+   * Per un XLSX: il foglio con i dati, se non è il primo. Lo stesso file può alimentare più tipi,
+   * una mappatura per foglio: le tabelle dell'INAIL hanno copertina, introduzione e versioni, poi
+   * comuni, ASL e CAP in tre fogli (D318).
+   */
+  foglio: z.string().min(1).optional(),
+  /**
    * Campo → intestazione della colonna; null = da completare. Con «*» l'intestazione vale per
    * qualunque testo in quel punto e gli spazi non contano: solo dove il file mette nel nome della
    * colonna la versione o la spiegazione dei valori («Codice ICD-10-IM, versione Gamma 2.1»,
@@ -50,6 +56,12 @@ const mappingSchema = z.object({
    * nella nota della mappatura (D206). Le righe saltate si contano nel rapporto.
    */
   saltaRigheSenza: z.array(z.string()).default([]),
+  /**
+   * Campi data che il file può scrivere come data di Excel, cioè il numero dei giorni dal
+   * 30/12/1899 in una cella con il formato data (46023 è l'1/1/2026): solo dove il file vero lo fa
+   * (le tabelle dell'INAIL, nelle righe delle variazioni, D318), con il motivo nella nota.
+   */
+  dateExcel: z.array(z.string()).default([]),
   /**
    * Oltre quanti giorni dal download la versione in uso è più vecchia del previsto (A6). Solo
    * dove la fonte dichiara una cadenza regolare; null = nessuna soglia d'età, vale il controllo di
@@ -85,9 +97,14 @@ export function parseMappings(data: unknown): MappingSet {
       ...Object.keys(m.zeriDavanti),
       ...Object.keys(m.valori),
       ...m.saltaRigheSenza,
+      ...m.dateExcel,
     ]) {
       if (!(f in fields))
         throw new Error(`Mappatura ${m.id}: il tipo ${m.tipo} non ha il campo ${f}`);
+    }
+    for (const f of m.dateExcel) {
+      if (fields[f]!.type !== 'date')
+        throw new Error(`Mappatura ${m.id}: il campo ${f} non è una data, non può essere di Excel`);
     }
     for (const [f, patterns] of Object.entries(m.nessunValore)) {
       if (fields[f]!.required)
@@ -119,15 +136,32 @@ function keyMatches(pattern: string, key: string): boolean {
   return new RegExp(`^${pattern.split('*').map(escape).join('.*')}$`).test(key);
 }
 
-/** La mappatura di un file di sync, se c'è. */
+/**
+ * Le mappature di un file di sync: di solito una; più d'una quando il file ha i dati di più tipi in
+ * fogli diversi (D318).
+ */
+export function mappingsForSyncFile(set: MappingSet, source: string, key: string): Mapping[] {
+  return set.mappings.filter(
+    (m) => m.origine === 'sync' && m.fonte === source && keyMatches(m.chiave!, key),
+  );
+}
+
+/** La prima mappatura di un file di sync, se c'è: per i file con un solo foglio da leggere. */
 export function mappingForSyncFile(
   set: MappingSet,
   source: string,
   key: string,
 ): Mapping | undefined {
-  return set.mappings.find(
-    (m) => m.origine === 'sync' && m.fonte === source && keyMatches(m.chiave!, key),
-  );
+  return mappingsForSyncFile(set, source, key)[0];
+}
+
+/** La giornata di una data di Excel (giorni dal 30/12/1899), dal 1/3/1900 in poi; se no null. */
+export function excelSerialDate(text: string): string | null {
+  if (!/^\d+$/.test(text)) return null;
+  const serial = Number(text);
+  // Prima del 1/3/1900 Excel conta anche il 29/2/1900, che non esiste: quei numeri non si leggono.
+  if (serial < 61 || serial > 2958465) return null;
+  return new Date(Date.UTC(1899, 11, 30) + serial * 86_400_000).toISOString().slice(0, 10);
 }
 
 /** La mappatura delle trascrizioni di un tipo. */
@@ -168,6 +202,8 @@ export interface Extraction {
   noValue: Record<string, number>;
   /** Per campo, quante celle hanno ricevuto gli zeri davanti secondo la mappatura (D202). */
   padded: Record<string, number>;
+  /** Per campo, quante date di Excel sono diventate giornate secondo la mappatura (D318). */
+  excelDates: Record<string, number>;
   /** Righe saltate perché senza uno dei campi di `saltaRigheSenza` (D206). */
   skipped: number;
 }
@@ -225,9 +261,11 @@ export function extractRecords(m: Mapping, rows: string[][]): Extraction {
       headerLine: best.line >= 0 ? best.line + 1 : null,
       noValue: {},
       padded: {},
+      excelDates: {},
       skipped: 0,
     };
   }
+  const excelDateFields = new Set(m.dateExcel);
   const empty = Object.fromEntries(
     Object.entries(m.nessunValore).map(([f, ps]) => [
       f,
@@ -236,6 +274,7 @@ export function extractRecords(m: Mapping, rows: string[][]): Extraction {
   );
   const noValue: Record<string, number> = {};
   const padded: Record<string, number> = {};
+  const excelDates: Record<string, number> = {};
   const records: DataRecord[] = [];
   const problems: RowProblem[] = [];
   let skipped = 0;
@@ -267,6 +306,13 @@ export function extractRecords(m: Mapping, rows: string[][]): Extraction {
         raw = raw.trim().padStart(width, '0');
         padded[field] = (padded[field] ?? 0) + 1;
       }
+      if (excelDateFields.has(field)) {
+        const day = excelSerialDate(raw.trim());
+        if (day) {
+          raw = day;
+          excelDates[field] = (excelDates[field] ?? 0) + 1;
+        }
+      }
       const converted = convertCell(spec, raw);
       if ('problem' in converted) {
         problems.push({ line: i + 1, field, problem: converted.problem });
@@ -282,6 +328,7 @@ export function extractRecords(m: Mapping, rows: string[][]): Extraction {
     headerLine: best.line + 1,
     noValue,
     padded,
+    excelDates,
     skipped,
   };
 }

@@ -26,6 +26,24 @@
       "titolo": "Elenco dei comuni d'esempio",
       "tipo": "file",
       "url": "__BASE__/istat/Elenco-comuni-italiani.xlsx"
+    },
+    {
+      "id": "inail_comuni",
+      "ente": "INAIL (prova)",
+      "titolo": "Comuni, ASL, CAP e sedi d'esempio, righe vere",
+      "tipo": "pagina",
+      "url": "__BASE__/inail/tabelle-di-decodifica",
+      "filtro": "/\\d{8}-Comuni-ASL-Sedi[^/]*Inail-CAP[^/]*\\.xlsx(?:$|[/?#])",
+      "chiave": "Comuni-ASL-Sedi_Inail-CAP.xlsx"
+    },
+    {
+      "id": "inail_nazioni",
+      "ente": "INAIL (prova)",
+      "titolo": "Nazioni e cittadinanze d'esempio, righe vere",
+      "tipo": "pagina",
+      "url": "__BASE__/inail/tabelle-di-decodifica",
+      "filtro": "/\\d{8}-Nazioni-Cittadinanze[^/]*\\.xlsx(?:$|[/?#])",
+      "chiave": "Nazioni-Cittadinanze.xlsx"
     }
   ]
 }

@@ -43,6 +43,8 @@ export const PATIENT_TABLES = [
   'patient_note',
   // Genitori, tutori e familiari di riferimento, anche quelli tolti (D316).
   'patient_relative',
+  // Certificati di infortunio all'INAIL, anche scartati (D318).
+  'work_injury_certificate',
 ] as const;
 
 export const ENTRY_TABLES = [
@@ -113,6 +115,8 @@ export const HANDLED_SEPARATELY: Record<string, string> = {
   // Per paziente e per medico (D291), come le prestazioni aggiuntive.
   siap_contact:
     'i contatti del SIAP dei pazienti dell’archivio e quelli del titolare con pazienti passati poi a un altro archivio',
+  // I file per l'INAIL hanno i certificati di un archivio solo (D318).
+  work_injury_file_item: 'i certificati dei file per l’INAIL dell’archivio, insieme ai file',
 };
 
 type Row = Record<string, unknown>;
@@ -249,6 +253,17 @@ export async function buildExport(db: Database, archiveId: string, generatedAt: 
         where patient_id = any(${pgArray(patientIds)}::uuid[])
            or from_archive_id = ${archiveId} or to_archive_id = ${archiveId}
         order by moved_at, id`,
+  );
+  // File per l'INAIL dell'archivio (D318), come sono stati scritti, con i loro certificati.
+  tables.work_injury_file = await rows(
+    db,
+    sql`select * from work_injury_file where archive_id = ${archiveId} order by created_at, id`,
+  );
+  const workInjuryFileIds = tables.work_injury_file.map((f) => f.id as string);
+  tables.work_injury_file_item = await rows(
+    db,
+    sql`select * from work_injury_file_item
+        where file_id = any(${pgArray(workInjuryFileIds)}::uuid[]) order by file_id, position`,
   );
   // Invii della distinta delle prestazioni aggiuntive (D212), con la distinta come è partita.
   tables.ppip_report = await rows(

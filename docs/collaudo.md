@@ -123,6 +123,12 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Dove**: «Archivio › Contatti per il SIAP» con l'utente `medico`; per il `sostituto`, «Contatti SIAP» nel menu
 - **Che cosa guardare**: dopo una nota del diario o una ricetta, il contatto del giorno proposto dagli atti, con modalità, accesso e attività con i nomi del Ministero; «Conferma», «Cambia e conferma» con un problema della cartella, «Scarta» con il motivo; un atto nuovo dopo la conferma lo fa vedere «da aggiornare». Al Ministero non parte niente: l'invio viene con il modulo del CSI (D291).
 
+### G18 · Certificato di infortunio all'INAIL
+
+- **Chi**: Dr.ssa Rocca
+- **Dove**: cartella › «Infortunio sul lavoro», poi «Archivio › Certificati di infortunio» e «Oggi»
+- **Che cosa guardare**: il modulo a sezioni come quello dell'INAIL, con i dati proposti dalla cartella; comuni e nazioni cercati nelle tabelle dell'INAIL (il comune di nascita alla data di nascita), CAP e ASL del comune; «Salva e controlla» con i problemi detti in chiaro; «Prepara il file per l'INAIL» e il file XML; il protocollo da segnare; la copia per il lavoratore e i dati per il datore di lavoro, senza la diagnosi; il continuativo; in Oggi i certificati da inviare con il termine delle 24 del giorno dopo. I passaggi sono quelli che servono? I testi sono giusti? Nella dimostrazione i pazienti nascono in comuni immaginari, che le tabelle d'esempio hanno (D318).
+
 ## Parte 2 · Contenuti da controllare
 
 Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).
@@ -294,6 +300,13 @@ Quando arrivano le risposte, ogni voce diventa lavoro da fare qui, con le sue pr
 - **Chi**: Simone, con l'ASL
 - **Dove**: `docs/interfaccia.md`, «Che cosa manca»
 - **Che cosa guardare**: il modulo da consegnare all'ASL e i percorsi dematerializzati (D123).
+
+### E8 · Certificato di infortunio vero all'INAIL
+
+- **Chi**: Dr.ssa Rocca, con Simone
+- **Dove**: sito dell'INAIL, con le credenziali del medico; `docs/infortuni.md`
+- **Che cosa guardare**: al primo infortunio vero, il file preparato dal programma caricato con l'«Invio tramite file»: l'esito del sito, il protocollo da riportare nel programma, il PDF del certificato che il sito dà, confrontato con la copia del programma. L'invio dal programma con il servizio dei gestionali dell'INAIL viene dopo, con le credenziali di SCRIPT (D319).
+- **Quando**: al primo certificato di infortunio vero
 
 ## Parte 5 · Prove tecniche che restano
 

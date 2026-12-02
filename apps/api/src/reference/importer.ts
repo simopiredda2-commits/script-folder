@@ -13,7 +13,7 @@ import {
   periodBounds,
   periodField,
   findTranscriptions,
-  mappingForSyncFile,
+  mappingsForSyncFile,
   mappingForTranscription,
   missingFields,
   readSyncState,
@@ -292,7 +292,7 @@ async function importRecords(
       ],
     };
   }
-  const out = extractRecords(mapping, readTable(bytes, fileName));
+  const out = extractRecords(mapping, readTable(bytes, fileName, mapping.foglio));
   if (out.missingColumns.length) {
     return {
       ...line,
@@ -338,6 +338,11 @@ async function importRecords(
   const padded = Object.entries(out.padded).map(
     ([field, n]) => `${field}: ${n} valori con gli zeri davanti secondo la mappatura ${mapping.id}`,
   );
+  // Le date che il file scrive come numero dei giorni di Excel (D318): quante, per campo.
+  const excelDates = Object.entries(out.excelDates).map(
+    ([field, n]) =>
+      `${field}: ${n} ${n === 1 ? 'data di Excel letta come giornata' : 'date di Excel lette come giornate'} secondo la mappatura ${mapping.id}`,
+  );
   const skipped = out.skipped
     ? [
         `${out.skipped} righe saltate perché senza ${mapping.saltaRigheSenza.join(', ')} secondo la mappatura ${mapping.id}`,
@@ -356,6 +361,7 @@ async function importRecords(
         : []),
       ...noValue,
       ...padded,
+      ...excelDates,
       ...skipped,
       ...visits,
       ...(discarded ? [`${discarded} righe scartate e accettate`] : []),
@@ -388,7 +394,7 @@ async function importChanges(
       ],
     };
   }
-  const parsed = parseChanges(mapping, readTable(bytes, fileName));
+  const parsed = parseChanges(mapping, readTable(bytes, fileName, mapping.foglio));
   if (parsed.missingColumns.length) {
     return {
       ...line,
@@ -522,59 +528,65 @@ export async function importReferenceData(opts: ImportOptions): Promise<ImportLi
       }
       continue;
     }
-    const mapping = mappingForSyncFile(opts.mappings, e.fonte, e.chiave);
-    if (!mapping) {
+    const mappings = mappingsForSyncFile(opts.mappings, e.fonte, e.chiave);
+    if (!mappings.length) {
       report.push({ ...line, outcome: 'senza_mappatura', notes: pending });
       continue;
     }
-    const missing = missingFields(mapping);
-    if (missing.length) {
-      report.push({
-        ...line,
-        outcome: 'mappatura_da_completare',
-        notes: [
-          `mappatura ${mapping.id}: mancano le colonne per ${missing.join(', ')}`,
-          ...(e.intestazione ? [`intestazione del file: ${e.intestazione.join(' | ')}`] : []),
-          ...pending,
-        ],
-      });
-      continue;
+    let bytes: Uint8Array | null = null;
+    for (const mapping of mappings) {
+      // Un file con più fogli ha una riga del rapporto per foglio (D318).
+      const sheetLine: ImportLine =
+        mappings.length > 1 ? { ...line, file: `${name} (${mapping.foglio ?? mapping.id})` } : line;
+      const missing = missingFields(mapping);
+      if (missing.length) {
+        report.push({
+          ...sheetLine,
+          outcome: 'mappatura_da_completare',
+          notes: [
+            `mappatura ${mapping.id}: mancano le colonne per ${missing.join(', ')}`,
+            ...(e.intestazione ? [`intestazione del file: ${e.intestazione.join(' | ')}`] : []),
+            ...pending,
+          ],
+        });
+        continue;
+      }
+      bytes ??= new Uint8Array(readFileSync(join(opts.syncDir, e.corrente)));
+      const hash = sha256(bytes);
+      if (hash !== e.sha256) {
+        report.push({
+          ...sheetLine,
+          outcome: 'impronta_diversa',
+          notes: [
+            `il file in uso non ha l'impronta registrata da sync (${e.sha256}): non si importa`,
+          ],
+        });
+        continue;
+      }
+      report.push(
+        await importRecords(opts, { ...sheetLine, notes: pending }, mapping, bytes, e.chiave, {
+          kind: mapping.tipo,
+          series: mapping.id,
+          title: mapping.titolo,
+          origin: 'sync',
+          source: e.fonte,
+          fileKey: e.chiave,
+          originalName: e.nome_originale ?? null,
+          url: e.url ?? null,
+          sha256: hash,
+          bytes: bytes.length,
+          originSha256: null,
+          downloadedAt: e.scaricato_il ? new Date(e.scaricato_il) : null,
+          // Il giorno del download, nell'ora locale con cui sync lo ha scritto.
+          validFrom: (e.scaricato_il ?? '').slice(0, 10),
+          validFromBasis: 'scaricamento',
+          act: null,
+          transcribedBy: null,
+          transcribedOn: null,
+          checkedBy: null,
+        }),
+      );
     }
-    const bytes = new Uint8Array(readFileSync(join(opts.syncDir, e.corrente)));
-    const hash = sha256(bytes);
-    if (hash !== e.sha256) {
-      report.push({
-        ...line,
-        outcome: 'impronta_diversa',
-        notes: [
-          `il file in uso non ha l'impronta registrata da sync (${e.sha256}): non si importa`,
-        ],
-      });
-      continue;
-    }
-    report.push(
-      await importRecords(opts, { ...line, notes: pending }, mapping, bytes, e.chiave, {
-        kind: mapping.tipo,
-        series: mapping.id,
-        title: mapping.titolo,
-        origin: 'sync',
-        source: e.fonte,
-        fileKey: e.chiave,
-        originalName: e.nome_originale ?? null,
-        url: e.url ?? null,
-        sha256: hash,
-        bytes: bytes.length,
-        originSha256: null,
-        downloadedAt: e.scaricato_il ? new Date(e.scaricato_il) : null,
-        // Il giorno del download, nell'ora locale con cui sync lo ha scritto.
-        validFrom: (e.scaricato_il ?? '').slice(0, 10),
-        validFromBasis: 'scaricamento',
-        act: null,
-        transcribedBy: null,
-        transcribedOn: null,
-        checkedBy: null,
-      }),
-    );
   }
 
   for (const bad of transcriptions.invalid) {

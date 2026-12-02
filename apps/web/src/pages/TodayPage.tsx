@@ -14,6 +14,8 @@ import {
   RegistryDoctorChangesToday,
   RegistryNewPatientsToday,
 } from './RegionalRegistrySection';
+import type { PendingWorkInjury } from './WorkInjuryFilesPage';
+import { Deadline } from './WorkInjuryPage';
 
 interface Today {
   data: string;
@@ -77,6 +79,8 @@ interface Today {
         }[]
       | null;
     giorniPreavvisoEsenzioni?: number | null;
+    /** I certificati di infortunio del medico non ancora arrivati all'INAIL; null agli altri (D318). */
+    infortuniDaInviare?: PendingWorkInjury[] | null;
     /** Farmaci delle terapie in corso nell'elenco AIFA dei carenti, con i pazienti (A7, D202). */
     farmaciCarenti?: {
       aic: string;
@@ -209,6 +213,28 @@ export function TodayPage() {
                 </Link>
               </li>
             )}
+            {(code.infortuniDaInviare ?? []).length > 0 && (
+              <li>
+                <Link
+                  to="/archivio/infortuni"
+                  className={
+                    code.infortuniDaInviare!.some((c) => c.statoTermine !== 'in_time')
+                      ? 'coda coda-avviso'
+                      : 'coda'
+                  }
+                >
+                  <Icon
+                    name={
+                      code.infortuniDaInviare!.some((c) => c.statoTermine !== 'in_time')
+                        ? 'avviso'
+                        : 'firma'
+                    }
+                  />
+                  <span>Certificati di infortunio da inviare all’INAIL</span>
+                  <strong>{code.infortuniDaInviare!.length}</strong>
+                </Link>
+              </li>
+            )}
             {code.richiesteAperte !== null && (
               <li className="coda coda-statica">
                 <Icon name="info" />
@@ -217,6 +243,25 @@ export function TodayPage() {
               </li>
             )}
           </ul>
+          {(code.infortuniDaInviare ?? []).length > 0 && (
+            <>
+              <h3>Certificati di infortunio da inviare</h3>
+              <p className="tenue">
+                All’INAIL entro le 24 del giorno dopo la visita: bozze e file non ancora caricati.
+              </p>
+              <ul className="elenco-semplice">
+                {code.infortuniDaInviare!.map((c) => (
+                  <li key={c.id}>
+                    <Link to={`/pazienti/${c.pazienteId}/infortuni`}>
+                      {c.nome} {c.cognome}
+                    </Link>
+                    : certificato {c.identificativo}, stato «{c.etichettaStato}».{' '}
+                    <Deadline on={c.termine} state={c.statoTermine} />
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           {code.pianiInScadenza.length > 0 && (
             <>
               <h3>Piani terapeutici in scadenza</h3>

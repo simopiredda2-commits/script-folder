@@ -118,6 +118,10 @@ describe('banche dati pubbliche: dall’output di sync al database', () => {
       'aifa_liste/825643_Lista_farmaci_equivalenti.csv',
       'aifa_liste/847339_elenco_medicinali_carenti.csv',
       'aifa_liste/confezioni_fornitura.csv',
+      // INAIL (D318): chiavi fisse, perché il file sta nella cartella del mese; le variazioni che la
+      // pagina elenca il filtro le lascia.
+      'inail_comuni/Comuni-ASL-Sedi_Inail-CAP.xlsx',
+      'inail_nazioni/Nazioni-Cittadinanze.xlsx',
       'istat_comuni/Elenco-comuni-italiani.xlsx',
       // ICD-10-IM (D311): i due file interi; la patch che la pagina elenca il filtro la lascia.
       'salute_nsis_class/ElencoSist_ICD10IM_v.Esempio.xlsx',
@@ -178,6 +182,35 @@ describe('banche dati pubbliche: dall’output di sync al database', () => {
       outcome: 'importato',
       rows: 9,
     });
+    // Tabelle INAIL (D318): un file con tre fogli dà tre righe del rapporto, una per foglio; le
+    // date di Excel della Sardegna diventano giornate e il rapporto lo dice.
+    const inail = 'inail_comuni/Comuni-ASL-Sedi_Inail-CAP.xlsx';
+    expect(r[inail]).toBeUndefined();
+    const comuni = r[`${inail} (COMUNI)`]!;
+    expect(comuni).toMatchObject({ outcome: 'importato', rows: 9 });
+    expect(comuni.notes).toEqual(
+      expect.arrayContaining([
+        'validFrom: 2 date di Excel lette come giornate secondo la mappatura inail-comuni',
+        'validTo: 1 data di Excel letta come giornata secondo la mappatura inail-comuni',
+      ]),
+    );
+    expect(r[`${inail} (ISTAT_ASL)`]).toMatchObject({ outcome: 'importato', rows: 8 });
+    expect(r[`${inail} (SEDI_INAIL_CAP)`]).toMatchObject({ outcome: 'importato', rows: 9 });
+    expect(r['inail_nazioni/Nazioni-Cittadinanze.xlsx']).toMatchObject({
+      outcome: 'importato',
+      rows: 7,
+    });
+    // Tre versioni dallo stesso file, una per serie, con la stessa impronta.
+    const versions = await t.db
+      .select({ series: referenceDataset.series, sha256: referenceDataset.sha256 })
+      .from(referenceDataset)
+      .where(eq(referenceDataset.source, 'inail_comuni'));
+    expect(versions.map((v) => v.series).sort()).toEqual([
+      'inail-asl',
+      'inail-cap',
+      'inail-comuni',
+    ]);
+    expect(new Set(versions.map((v) => v.sha256)).size).toBe(1);
   });
 
   it('una mappatura da completare ferma il file e il rapporto mostra le intestazioni vere', async () => {
@@ -995,6 +1028,71 @@ describe('banche dati via HTTP e nelle regole', () => {
     });
     expect((await get('/api/diagnosi-icd10im?q=')).statusCode).toBe(400);
     expect((await get('/api/diagnosi-icd10im?q=asma', {})).statusCode).toBe(401);
+  });
+
+  it('tabelle dell’INAIL (D318): comuni validi alla data, nazioni, ASL e CAP di un comune', async () => {
+    const now = (await get('/api/inail/comuni?q=assem')).json();
+    expect(now.disponibile).toBe(true);
+    expect(now.versioni.map((v: { kind: string }) => v.kind).sort()).toEqual([
+      'inail_asl',
+      'inail_cap',
+      'inail_comuni',
+      'inail_nazioni',
+    ]);
+    // Oggi Assemini è nella provincia nuova, con il codice ISTAT nuovo.
+    expect(now.comuni).toEqual([
+      expect.objectContaining({ istatCode: '118002', name: 'ASSEMINI', provinceAbbr: 'CA' }),
+    ]);
+    // Per chi è nato prima del 2026 vale il comune di allora, con il suo codice ISTAT.
+    const born = (await get('/api/inail/comuni?q=assem&al=1980-05-04')).json();
+    expect(born.al).toBe('1980-05-04');
+    expect(born.comuni).toEqual([
+      expect.objectContaining({ istatCode: '092003', name: 'ASSEMINI', validTo: '2025-12-31' }),
+    ]);
+    // Agrigento nel 1900 si chiamava Girgenti; oggi quel nome non c'è più.
+    expect((await get('/api/inail/comuni?q=girg&al=1900-01-01')).json().comuni).toEqual([
+      expect.objectContaining({ istatCode: '084001', name: 'GIRGENTI' }),
+    ]);
+    expect((await get('/api/inail/comuni?q=girg')).json().comuni).toEqual([]);
+    const roma = (await get('/api/inail/comuni/058091')).json();
+    expect(roma.periodi).toEqual([expect.objectContaining({ name: 'ROMA', status: 'A' })]);
+    expect(roma.asl).toEqual([
+      { code: 'RM201', name: 'ROMA 1' },
+      { code: 'RM202', name: 'ROMA 2' },
+      { code: 'RM203', name: 'ROMA 3' },
+    ]);
+    expect(roma.cap).toEqual([
+      { postalCode: '00118', branchCode: '24441', branchName: 'ROMA TUSCOLANO' },
+      { postalCode: '00120', branchCode: '24400', branchName: 'ROMA CENTRO' },
+    ]);
+    // Agliè ha due periodi: prima il più recente.
+    expect(
+      (await get('/api/inail/comuni/001001'))
+        .json()
+        .periodi.map((p: { validFrom: string }) => p.validFrom),
+    ).toEqual(['1945-10-05', '1861-03-17']);
+    // Un codice che le tabelle non hanno: nessun periodo, con le tabelle in uso.
+    expect((await get('/api/inail/comuni/999999')).json()).toMatchObject({
+      periodi: [],
+      asl: [],
+      cap: [],
+      disponibile: true,
+    });
+    // Nazioni per nome, per cittadinanza o per codice.
+    expect((await get('/api/inail/nazioni?q=tedes')).json().nazioni).toEqual([
+      { code: 'Z112', nation: 'GERMANIA', citizenship: 'TEDESCA' },
+    ]);
+    expect((await get('/api/inail/nazioni?q=z100')).json().nazioni).toEqual([
+      { code: 'Z100', nation: 'ALBANIA', citizenship: 'ALBANESE' },
+    ]);
+    // Prima che le tabelle fossero in uso: niente risultati, e la risposta lo dice.
+    expect((await get('/api/inail/comuni?q=roma&data=2000-01-01')).json()).toMatchObject({
+      comuni: [],
+      disponibile: false,
+    });
+    expect((await get('/api/inail/comuni/12')).statusCode).toBe(400);
+    expect((await get('/api/inail/comuni?q=roma&al=ieri')).statusCode).toBe(400);
+    expect((await get('/api/inail/nazioni?q=italia', {})).statusCode).toBe(401);
   });
 
   it('servono una sessione', async () => {

@@ -1,3 +1,4 @@
+import { INAIL_ITALY, type InailMunicipality, type WorkInjuryTables } from '@mmg/domain';
 import {
   type DatasetKind,
   diagnosisByCode,
@@ -47,6 +48,10 @@ import {
   refSupply,
   refExemption,
   refExemptionService,
+  refInailAsl,
+  refInailMunicipality,
+  refInailNation,
+  refInailPostalCode,
   refMunicipality,
   refService,
   refServiceNote,
@@ -1440,6 +1445,277 @@ export class ReferenceData {
     return out;
   }
 
+  // ------------------------------------------------------------ tabelle dell'INAIL (D318)
+
+  /** Le versioni in uso delle quattro tabelle dell'INAIL; null se ne manca una. */
+  private async inailIds(date: string) {
+    const [comuni, asl, cap, nazioni] = await Promise.all([
+      this.ids('inail_comuni', date),
+      this.ids('inail_asl', date),
+      this.ids('inail_cap', date),
+      this.ids('inail_nazioni', date),
+    ]);
+    return comuni.length && asl.length && cap.length && nazioni.length
+      ? { comuni, asl, cap, nazioni }
+      : null;
+  }
+
+  /**
+   * Se le quattro tabelle dell'INAIL sono in uso alla data: le ricerche e i controlli le vogliono
+   * tutte, e senza una rispondono vuoti. La pagina lo dice invece di «nessun comune trovato».
+   */
+  async inailAvailable(date: string): Promise<boolean> {
+    return (await this.inailIds(date)) !== null;
+  }
+
+  /**
+   * Le tabelle dell'INAIL per i controlli del certificato di infortunio (D318), lette per i codici
+   * del certificato dalle versioni in uso alla data. Undefined se una delle quattro tabelle non è
+   * stata importata: i controlli con le tabelle non si possono fare, e il servizio lo dice.
+   */
+  async inailTables(
+    codes: { istat: readonly string[]; nations: readonly string[] },
+    date: string,
+  ): Promise<WorkInjuryTables | undefined> {
+    const ids = await this.inailIds(date);
+    if (!ids) return undefined;
+    const istat = [...new Set(codes.istat.map((c) => c.trim()).filter((c) => /^\d{6}$/.test(c)))];
+    const nations = [
+      ...new Set(codes.nations.map((c) => c.trim().toUpperCase()).filter((c) => c.length > 0)),
+    ];
+    const [towns, asls, caps, known] = await Promise.all([
+      istat.length
+        ? this.db
+            .select()
+            .from(refInailMunicipality)
+            .where(
+              and(
+                inArray(refInailMunicipality.datasetId, ids.comuni),
+                inArray(refInailMunicipality.istatCode, istat),
+              ),
+            )
+        : [],
+      istat.length
+        ? this.db
+            .select({ istatCode: refInailAsl.istatCode, aslCode: refInailAsl.aslCode })
+            .from(refInailAsl)
+            .where(
+              and(inArray(refInailAsl.datasetId, ids.asl), inArray(refInailAsl.istatCode, istat)),
+            )
+        : [],
+      istat.length
+        ? this.db
+            .select({
+              istatCode: refInailPostalCode.istatCode,
+              postalCode: refInailPostalCode.postalCode,
+            })
+            .from(refInailPostalCode)
+            .where(
+              and(
+                inArray(refInailPostalCode.datasetId, ids.cap),
+                inArray(refInailPostalCode.istatCode, istat),
+              ),
+            )
+        : [],
+      nations.length
+        ? this.db
+            .select({ code: refInailNation.code })
+            .from(refInailNation)
+            .where(
+              and(
+                inArray(refInailNation.datasetId, ids.nazioni),
+                inArray(refInailNation.code, nations),
+              ),
+            )
+        : [],
+    ]);
+    const group = <T>(rows: T[], key: (r: T) => string) => {
+      const out = new Map<string, T[]>();
+      for (const r of rows) out.set(key(r), [...(out.get(key(r)) ?? []), r]);
+      return out;
+    };
+    const byTown = group(towns.map(inailMunicipality), (r) => r.istatCode);
+    const byAsl = group(asls, (r) => r.istatCode);
+    const byCap = group(caps, (r) => r.istatCode);
+    const nationSet = new Set(known.map((n) => n.code));
+    return {
+      municipalities: (c) => byTown.get(c.trim()) ?? [],
+      aslCodes: (c) => [...new Set((byAsl.get(c.trim()) ?? []).map((r) => r.aslCode))],
+      postalCodes: (c) => [...new Set((byCap.get(c.trim()) ?? []).map((r) => r.postalCode))],
+      hasNation: (c) => nationSet.has(c.trim().toUpperCase()),
+    };
+  }
+
+  /**
+   * Il luogo di nascita per il certificato di infortunio (D318) dal codice catastale scritto
+   * nell'anagrafica o nel codice fiscale: in Italia il comune che aveva quel codice alla data di
+   * nascita, con il codice ISTAT di allora (l'INAIL vuole il comune valido alla data di nascita);
+   * all'estero la nazione, con il suo codice. Null se le tabelle non lo hanno, undefined se non ci
+   * sono.
+   */
+  async inailBirthPlace(
+    code: string,
+    birthDate: string,
+    date: string,
+  ): Promise<{ nation: string; istatCode: string | null; name: string } | null | undefined> {
+    const ids = await this.inailIds(date);
+    if (!ids) return undefined;
+    const c = code.trim().toUpperCase();
+    if (/^Z\d{3}$/.test(c)) {
+      const [n] = await this.db
+        .select({ nation: refInailNation.nation })
+        .from(refInailNation)
+        .where(and(inArray(refInailNation.datasetId, ids.nazioni), eq(refInailNation.code, c)))
+        .limit(1);
+      return n ? { nation: c, istatCode: null, name: n.nation } : null;
+    }
+    const [m] = await this.db
+      .select({ istatCode: refInailMunicipality.istatCode, name: refInailMunicipality.name })
+      .from(refInailMunicipality)
+      .where(
+        and(
+          inArray(refInailMunicipality.datasetId, ids.comuni),
+          eq(refInailMunicipality.cadastralCode, c),
+          lte(refInailMunicipality.validFrom, birthDate),
+          or(
+            sql`${refInailMunicipality.validTo} is null`,
+            gte(refInailMunicipality.validTo, birthDate),
+          ),
+        ),
+      )
+      .orderBy(refInailMunicipality.istatCode)
+      .limit(1);
+    return m ? { nation: INAIL_ITALY, istatCode: m.istatCode, name: m.name } : null;
+  }
+
+  /**
+   * I comuni attivi oggi con quel nome, per la residenza del paziente e il comune dello studio
+   * (D318): il nome si confronta senza maiuscole, accenti, apostrofi e spazi («Agliè» è «AGLIE'»),
+   * la sigla della provincia, se c'è, restringe. Undefined se le tabelle non ci sono.
+   */
+  async inailActiveMunicipalities(
+    name: string,
+    provinceAbbr: string | null,
+    date: string,
+  ): Promise<InailMunicipality[] | undefined> {
+    const ids = await this.inailIds(date);
+    if (!ids) return undefined;
+    const wanted = scopeKey(name);
+    if (!wanted) return [];
+    const province = provinceAbbr?.trim().toUpperCase() || null;
+    const rows = await this.db
+      .select()
+      .from(refInailMunicipality)
+      .where(
+        and(
+          inArray(refInailMunicipality.datasetId, ids.comuni),
+          eq(refInailMunicipality.status, 'A'),
+          province
+            ? eq(refInailMunicipality.provinceAbbr, province)
+            : ilike(refInailMunicipality.name, `${likeText(name.trim().slice(0, 2))}%`),
+        ),
+      );
+    return rows.map(inailMunicipality).filter((r) => scopeKey(r.name) === wanted);
+  }
+
+  /** ASL e CAP (con la sede INAIL) di un comune, dalle tabelle in uso (D318). */
+  async inailMunicipalityCodes(istatCode: string, date: string) {
+    const ids = await this.inailIds(date);
+    if (!ids) return undefined;
+    const [asl, cap] = await Promise.all([
+      this.db
+        .select({ code: refInailAsl.aslCode, name: refInailAsl.aslName })
+        .from(refInailAsl)
+        .where(and(inArray(refInailAsl.datasetId, ids.asl), eq(refInailAsl.istatCode, istatCode)))
+        .orderBy(refInailAsl.aslCode),
+      this.db
+        .select({
+          postalCode: refInailPostalCode.postalCode,
+          branchCode: refInailPostalCode.branchCode,
+          branchName: refInailPostalCode.branchName,
+        })
+        .from(refInailPostalCode)
+        .where(
+          and(
+            inArray(refInailPostalCode.datasetId, ids.cap),
+            eq(refInailPostalCode.istatCode, istatCode),
+          ),
+        )
+        .orderBy(refInailPostalCode.postalCode),
+    ]);
+    return { asl, cap };
+  }
+
+  /**
+   * Comuni per nome nelle tabelle dell'INAIL, validi alla data `at` (per il luogo di nascita la
+   * data di nascita, per gli indirizzi oggi), per la ricerca nel modulo del certificato (D318).
+   */
+  async searchInailMunicipalities(q: string, at: string, date: string, limit = SEARCH_LIMIT) {
+    const ids = await this.inailIds(date);
+    const text = q.trim();
+    if (!ids || text.length < 2) return [];
+    const rows = await this.db
+      .select()
+      .from(refInailMunicipality)
+      .where(
+        and(
+          inArray(refInailMunicipality.datasetId, ids.comuni),
+          ilike(refInailMunicipality.name, `${likeText(text)}%`),
+          lte(refInailMunicipality.validFrom, at),
+          or(sql`${refInailMunicipality.validTo} is null`, gte(refInailMunicipality.validTo, at)),
+        ),
+      )
+      .orderBy(refInailMunicipality.name, refInailMunicipality.provinceAbbr)
+      .limit(limit);
+    return rows.map(inailMunicipality);
+  }
+
+  /** Nazione e cittadinanza dei codici dati, dalle tabelle dell'INAIL in uso (D318). */
+  async inailNationNames(codes: readonly string[], date: string) {
+    const out = new Map<string, { nation: string; citizenship: string | null }>();
+    const ids = await this.inailIds(date);
+    const wanted = [...new Set(codes.map((c) => c.trim().toUpperCase()).filter(Boolean))];
+    if (!ids || !wanted.length) return out;
+    for (const r of await this.db
+      .select({
+        code: refInailNation.code,
+        nation: refInailNation.nation,
+        citizenship: refInailNation.citizenship,
+      })
+      .from(refInailNation)
+      .where(
+        and(inArray(refInailNation.datasetId, ids.nazioni), inArray(refInailNation.code, wanted)),
+      ))
+      out.set(r.code, { nation: r.nation, citizenship: r.citizenship });
+    return out;
+  }
+
+  /** Nazioni e cittadinanze dell'INAIL per nome o codice, per il modulo del certificato (D318). */
+  async searchInailNations(q: string, date: string, limit = SEARCH_LIMIT) {
+    const ids = await this.inailIds(date);
+    const text = q.trim();
+    if (!ids || !text) return [];
+    return this.db
+      .select({
+        code: refInailNation.code,
+        nation: refInailNation.nation,
+        citizenship: refInailNation.citizenship,
+      })
+      .from(refInailNation)
+      .where(
+        and(
+          inArray(refInailNation.datasetId, ids.nazioni),
+          or(
+            ilike(refInailNation.nation, `${likeText(text)}%`),
+            ilike(refInailNation.citizenship, `${likeText(text)}%`),
+            eq(refInailNation.code, text.toUpperCase()),
+          ),
+        ),
+      )
+      .orderBy(refInailNation.nation)
+      .limit(limit);
+  }
+
   async municipality(cadastralCode: string, date: string) {
     const ids = await this.ids('comuni', date);
     if (!ids.length) return undefined;
@@ -1589,4 +1865,17 @@ export class ReferenceData {
       exemptionServices: (code) => services.get(code),
     };
   }
+}
+
+/** Una riga del foglio COMUNI come la vuole il dominio (D318). */
+function inailMunicipality(r: typeof refInailMunicipality.$inferSelect): InailMunicipality {
+  return {
+    istatCode: r.istatCode,
+    name: r.name,
+    provinceAbbr: r.provinceAbbr,
+    cadastralCode: r.cadastralCode,
+    validFrom: r.validFrom,
+    validTo: r.validTo,
+    status: r.status,
+  };
 }

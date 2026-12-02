@@ -99,6 +99,7 @@ const SECTIONS = [
   { key: 'riepiloghi', label: 'Riepiloghi' },
   { key: 'prestazioni', label: 'Prestazioni aggiuntive' },
   { key: 'siap', label: 'Contatti per il SIAP' },
+  { key: 'infortuni', label: 'Certificati di infortunio' },
   { key: 'autorizzazioni', label: 'Autorizzazioni' },
   { key: 'avvisi', label: 'Avvisi sugli accessi' },
   { key: 'registro', label: 'Registro degli accessi' },
@@ -275,6 +276,20 @@ export function ArchivePage() {
           </p>
           <Link className="pulsante" to="/archivio/contatti-siap">
             <Icon name="oggi" /> <span>Apri i contatti</span>
+          </Link>
+        </section>
+      )}
+      {open.key === 'infortuni' && (
+        <section className="riquadro" aria-labelledby="titolo-infortuni-archivio">
+          <h2 id="titolo-infortuni-archivio">
+            <Icon name="firma" /> Certificati di infortunio
+          </h2>
+          <p>
+            I certificati di infortunio ancora da mandare all’INAIL, i file per l’«Invio tramite
+            file» sul sito dell’INAIL e il numero dei certificati.
+          </p>
+          <Link className="pulsante" to="/archivio/infortuni">
+            <Icon name="firma" /> <span>Apri i certificati da inviare</span>
           </Link>
         </section>
       )}

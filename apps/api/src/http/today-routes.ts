@@ -1,4 +1,10 @@
-import { entryTypeOf, INTERRUPTED_SEND_AFTER_MINUTES } from '@mmg/domain';
+import {
+  entryTypeOf,
+  INTERRUPTED_SEND_AFTER_MINUTES,
+  WORK_INJURY_STATUS_LABELS,
+  workInjuryDeadline,
+  workInjuryDeadlineState,
+} from '@mmg/domain';
 import { rulesetAt, value } from '@mmg/rules';
 import {
   and,
@@ -30,6 +36,7 @@ import {
   supplyPrescription,
   therapeuticPlan,
   therapy,
+  workInjuryCertificate,
 } from '../db/schema';
 import { visibleArchives } from '../patients/access';
 import { entryKindLabel, entryTexts } from '../patients/timeline';
@@ -467,6 +474,35 @@ export function registerTodayRoutes(
         )
       : new Map<string, string>();
 
+    // Certificati di infortunio del medico non ancora arrivati all'INAIL, con il termine delle 24
+    // del giorno dopo la visita (D318): i suoi, perché sono le sue credenziali a mandarli.
+    const injuries = doctor
+      ? await db
+          .select({
+            id: workInjuryCertificate.id,
+            pazienteId: workInjuryCertificate.patientId,
+            nome: patient.firstName,
+            cognome: patient.lastName,
+            identificativo: workInjuryCertificate.identifier,
+            stato: workInjuryCertificate.status,
+            dataVisita: workInjuryCertificate.visitDate,
+          })
+          .from(workInjuryCertificate)
+          .innerJoin(patient, eq(patient.id, workInjuryCertificate.patientId))
+          .where(
+            and(
+              eq(patient.studioId, actor.studioId),
+              eq(workInjuryCertificate.doctorUserId, actor.userId),
+              inArray(workInjuryCertificate.status, ['draft', 'file', 'error']),
+            ),
+          )
+          .orderBy(
+            asc(workInjuryCertificate.visitDate),
+            asc(patient.lastName),
+            asc(patient.firstName),
+          )
+      : null;
+
     return {
       data: date,
       appuntamenti: appointments
@@ -516,6 +552,14 @@ export function registerTodayRoutes(
                 descrizione: exemptionNames.get(e.codice.trim()) ?? null,
               })),
         giorniPreavvisoEsenzioni: exemptionDays,
+        // Null a chi non è medico: i certificati di infortunio li manda il medico (D318).
+        infortuniDaInviare:
+          injuries?.map((c) => ({
+            ...c,
+            etichettaStato: WORK_INJURY_STATUS_LABELS[c.stato],
+            termine: workInjuryDeadline(c.dataVisita),
+            statoTermine: workInjuryDeadlineState(c.dataVisita, date),
+          })) ?? null,
         farmaciCarenti: [...shortDrugs.values()].sort((a, b) =>
           a.farmaco.localeCompare(b.farmaco, 'it'),
         ),

@@ -386,6 +386,77 @@ export const KINDS = {
       serviceCode: { type: 'text', required: true },
     },
   },
+  /**
+   * Comuni nelle tabelle dell'INAIL per i certificati di infortunio (D318), anche quelli cessati,
+   * ognuno con il suo periodo di validità: il comune di nascita deve essere valido alla data di
+   * nascita (specifiche dello schema 2.1). Una riga per nome e periodo; senza fine se è attivo.
+   */
+  inail_comuni: {
+    label: 'Comuni dell’INAIL, con i periodi di validità',
+    fields: {
+      provinceAbbr: { type: 'text', pattern: /^[A-Z]{2}$/, patternLabel: 'due lettere' },
+      istatCode: { type: 'text', required: true, pattern: /^\d{6}$/, patternLabel: '6 cifre' },
+      name: { type: 'text', required: true },
+      cadastralCode: {
+        type: 'text',
+        required: true,
+        pattern: /^[A-Z]\d{3}$/,
+        patternLabel: 'una lettera e tre cifre',
+      },
+      validFrom: { type: 'date', required: true },
+      validTo: { type: 'date' },
+      /** «Stato»: A attivo, I inattivo o cessato. */
+      status: { type: 'text', required: true, pattern: /^[AI]$/, patternLabel: '«A» o «I»' },
+    },
+  },
+  /** L'ASL di ogni comune attivo, come la conosce l'INAIL (D318); Roma ne ha più d'una. */
+  inail_asl: {
+    label: 'ASL dei comuni (INAIL)',
+    fields: {
+      provinceAbbr: { type: 'text', pattern: /^[A-Z]{2}$/, patternLabel: 'due lettere' },
+      istatCode: { type: 'text', required: true, pattern: /^\d{6}$/, patternLabel: '6 cifre' },
+      name: { type: 'text', required: true },
+      aslCode: {
+        type: 'text',
+        required: true,
+        pattern: /^[A-Z]{2}\d{3}$/,
+        patternLabel: 'due lettere e tre cifre',
+      },
+      aslName: { type: 'text' },
+    },
+  },
+  /**
+   * CAP e sede INAIL competente di ogni comune attivo (D318): una riga per coppia di comune e CAP,
+   * perché un comune può avere più CAP e un CAP più comuni.
+   */
+  inail_cap: {
+    label: 'CAP e sedi INAIL dei comuni',
+    fields: {
+      provinceAbbr: { type: 'text', pattern: /^[A-Z]{2}$/, patternLabel: 'due lettere' },
+      istatCode: { type: 'text', required: true, pattern: /^\d{6}$/, patternLabel: '6 cifre' },
+      name: { type: 'text', required: true },
+      postalCode: { type: 'text', required: true, pattern: /^\d{5}$/, patternLabel: '5 cifre' },
+      branchCode: { type: 'text', pattern: /^\d+$/, patternLabel: 'cifre' },
+      branchName: { type: 'text' },
+    },
+  },
+  /**
+   * Nazioni e cittadinanze dell'INAIL (D318): il codice Belfiore vale per la nazione e per la
+   * cittadinanza (W001 Italia, italiana; W002 nessuna nazione, apolide).
+   */
+  inail_nazioni: {
+    label: 'Nazioni e cittadinanze (INAIL)',
+    fields: {
+      code: {
+        type: 'text',
+        required: true,
+        pattern: /^[A-Z]\d{3}$/,
+        patternLabel: 'una lettera e tre cifre',
+      },
+      nation: { type: 'text', required: true },
+      citizenship: { type: 'text' },
+    },
+  },
 } as const satisfies Record<
   string,
   { label: string; changeKey?: readonly string[]; fields: Record<string, FieldSpec> }

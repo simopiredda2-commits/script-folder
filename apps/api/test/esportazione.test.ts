@@ -185,6 +185,9 @@ describe('esportazione completa dei dati del medico', () => {
       'patient_archive_move',
       // Per paziente e per medico (D291).
       'siap_contact',
+      // Per archivio, con i loro certificati (D318).
+      'work_injury_file',
+      'work_injury_file_item',
     ]) {
       expect(doc.tabelle, tname).toHaveProperty(tname);
     }

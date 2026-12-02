@@ -737,6 +737,73 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await closeViewer();
   });
 
+  it('certificato di infortunio (D318): controllato con le tabelle dell’INAIL, file per l’INAIL e copia nel visore', async () => {
+    // Un adulto in età da lavoro: nato in un comune immaginario, che le tabelle d'esempio hanno.
+    const id = (await patients()).find(
+      (p) => p.dataNascita >= '1966-01-01' && p.dataNascita <= '1996-12-31',
+    )!.id;
+    await go(`/pazienti/${id}/infortuni`);
+    await f
+      .getByRole('heading', { level: 1, name: 'Certificati di infortunio sul lavoro' })
+      .waitFor();
+    await f.getByRole('button', { name: 'Nuovo certificato di infortunio' }).click();
+    const form = f.getByRole('form', { name: /^Certificato \d+ · primo$/ });
+    await form.waitFor();
+    const identifier = /^Certificato (\d+)/.exec(
+      (await form.getByRole('heading', { level: 2 }).innerText()).trim(),
+    )![1]!;
+    const today = new Date().toISOString().slice(0, 10);
+    const pick = async (scope: typeof form, label: string, text: string, town: string) => {
+      const search = scope.getByLabel(`${label}: nome del comune`);
+      if (!(await search.count())) {
+        await scope.getByRole('button', { name: `Cambia ${label.toLowerCase()}` }).click();
+      }
+      await scope.getByLabel(`${label}: nome del comune`).fill(text);
+      await scope.getByRole('button', { name: `Usa ${town}` }).click();
+    };
+    await pick(form, 'Comune della visita', 'torin', 'TORINO');
+    const event = form.getByRole('group', { name: 'Evento, come dichiarato dal lavoratore' });
+    await event.getByLabel('Data dell’evento').fill(today);
+    await event.getByLabel('Luogo dell’evento', { exact: true }).fill('Magazzino (dimostrazione)');
+    await pick(event, 'Comune dell’evento', 'torin', 'TORINO');
+    await event.getByLabel('Cause e circostanze').fill('Caduta da una scala (dimostrazione)');
+    const health = form.getByRole('group', { name: 'Dati sanitari' });
+    await health.getByLabel('Esame obiettivo').fill('Tumefazione della caviglia (dimostrazione)');
+    await health.getByLabel('Diagnosi').fill('Distorsione della caviglia (dimostrazione)');
+    await health.getByLabel('Periodo').check();
+    await health.getByLabel('Fine della prognosi').fill(today);
+    const worker = form.getByRole('group', { name: 'Lavoratore', exact: true });
+    await worker.getByText(/^COMUNE IMMAGINARIO \d+$/).waitFor();
+    await worker.getByLabel('Cittadinanza: nome o codice').fill('ital');
+    await worker.getByRole('button', { name: 'Usa ITALIANA' }).click();
+    // La residenza a Torino, con il CAP e l'ASL delle tabelle d'esempio.
+    const residence = worker.getByRole('group', { name: 'Residenza', exact: true });
+    await pick(residence, 'Comune di residenza', 'torin', 'TORINO');
+    // I CAP del comune arrivano dopo la scelta: il campo diventa una scelta fra quelli del comune.
+    await expect
+      .poll(() => residence.getByLabel('CAP').evaluate((el) => el.tagName))
+      .toBe('SELECT');
+    await residence.getByLabel('CAP').selectOption('10121');
+    await expect.poll(() => residence.getByLabel('ASL').inputValue()).toBe('TO301');
+    await residence.getByLabel('Via o piazza').fill('Via della Dimostrazione');
+    await residence.getByLabel('Numero civico').fill('1');
+    await form.getByRole('button', { name: 'Salva e controlla' }).click();
+    await form
+      .getByText('Salvato. Nessun problema nei controlli: si può mettere nel file per l’INAIL.')
+      .waitFor({ timeout: 30_000 });
+    await form.getByRole('button', { name: 'Salva e chiudi' }).click();
+    // La scheda per identificativo: lo stato cambia, l'identificativo resta.
+    const card = f.locator('.scheda-certificato').filter({
+      has: f.getByRole('heading', { name: new RegExp(`identificativo ${identifier}$`) }),
+    });
+    await card.getByRole('button', { name: 'Prepara il file per l’INAIL' }).click();
+    await card.getByText('Nel file per l’INAIL', { exact: true }).waitFor({ timeout: 30_000 });
+    // La copia per il lavoratore, nel visore.
+    await card.getByRole('link', { name: 'Copia per il lavoratore (PDF)' }).click();
+    await viewer().locator('canvas').first().waitFor({ timeout: 30_000 });
+    await closeViewer();
+  });
+
   // Dopo le credenziali dei servizi (accesso regionale e codice del Sistema TS): il certificato si
   // rimanda all'INPS.
   it('invii senza risposta: la ricetta arrivata con il promemoria; il certificato non arrivato, rimandato', async () => {

@@ -38,6 +38,7 @@ import {
   serveExampleSite,
   type ExampleSite,
 } from '../../api/src/reference/example-site';
+import { addImaginaryInailTowns } from '../../api/src/reference/imaginary-towns';
 import { importReferenceData } from '../../api/src/reference/importer';
 
 const dest = process.argv[2];
@@ -198,6 +199,11 @@ try {
       importedBy:
         'dimostrazione nel browser (presidi e note del nomenclatore del DPCM LEA e catalogo regionale, da controllare)',
     })),
+  );
+  // I comuni immaginari dove nascono i pazienti inventati, nelle tabelle dell'INAIL (D318): senza,
+  // il controllo fra codice fiscale e comune di nascita fermerebbe ogni certificato di infortunio.
+  console.log(
+    `Comuni immaginari nelle tabelle dell'INAIL: ${await addImaginaryInailTowns(db, 'dimostrazione nel browser (comuni immaginari dei pazienti inventati)')}`,
   );
   const refused = report.filter((r) => r.outcome !== 'importato' && r.outcome !== 'gia_importato');
   for (const r of report)

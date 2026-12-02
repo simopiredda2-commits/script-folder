@@ -44,7 +44,8 @@ describe('registro degli accessi', () => {
       (r) =>
         r.url.startsWith('/api/pazienti/:id') ||
         r.url.startsWith('/api/ricette/:id') ||
-        r.url.startsWith('/api/certificati/:id'),
+        r.url.startsWith('/api/certificati/:id') ||
+        r.url.startsWith('/api/infortuni/:id'),
     );
     expect(patientRoutes.length).toBeGreaterThanOrEqual(5);
     for (const r of patientRoutes)
@@ -64,7 +65,9 @@ describe('registro degli accessi', () => {
               ? s.draftPrescription
               : route.url.startsWith('/api/certificati/')
                 ? s.draftCertificate
-                : id,
+                : route.url.startsWith('/api/infortuni/')
+                  ? s.draftWorkInjury
+                  : id,
           ),
           headers: { cookie },
           payload:
@@ -232,6 +235,8 @@ describe('storico delle modifiche e dati mai cancellati', () => {
       'aft_activity',
       'registry_change',
       'patient_archive_move',
+      // I certificati di un file per l'INAIL (D318): il file resta com'è stato scritto.
+      'work_injury_file_item',
     ];
     for (const { table_name } of res.rows) {
       if (appendOnly.includes(table_name)) continue;

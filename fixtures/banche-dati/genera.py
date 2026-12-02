@@ -18,6 +18,10 @@ Che cosa è vero e che cosa è inventato (docs/provenienze.md):
 - ICD-10-IM: le intestazioni dei file del Ministero della Salute della versione gamma 2.2, lette
   l'1/12/2026; le righe sono inventate (codici dell'OMS, titoli nostri), perché i file veri hanno la
   licenza CC BY-NC-ND 4.0 (D311).
+- INAIL: nomi dei fogli, intestazioni e alcune righe copiate senza cambiarle dalle tabelle di
+  decodifica del certificato di infortunio lette il 2/12/2026 (comuni V4.0 del 22/05/2026, nazioni
+  V1.0 dell'11/06/2021), con le date di Excel dove le ha il file vero; i fogli d'introduzione e la
+  pagina sono nostri (D318).
 - Tutto il resto delle esenzioni è inventato.
 
 I dati d'esempio di una regione stanno nel suo pacchetto, in regions/<chiave>/ con il loro genera.py
@@ -27,6 +31,7 @@ I dati d'esempio di una regione stanno nel suo pacchetto, in regions/<chiave>/ c
 import hashlib
 import importlib.util
 import json
+from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -296,6 +301,110 @@ def genera_icd10im() -> None:
     scrivi(SITO / "salute" / "documentazione-tecnica.html", pagina.encode("utf-8"))
 
 
+# --------------------------------------------------------------------------- INAIL (righe vere)
+
+# Tabelle di decodifica del certificato di infortunio (D318). Le righe sono copiate dai file
+# dell'INAIL letti il 2/12/2026; nel foglio COMUNI le date dei comuni della Sardegna passati alle
+# province nuove sono, come nel file vero, celle data di Excel e non testi.
+INAIL_COMUNI_INTESTAZIONE = ["Prov.", "ISTAT", "Comune", "Codice Belfiore", "Data inizio validità",
+                             "Data fine validità", "Stato"]
+INAIL_COMUNI = [
+    ("AG", "084001", "AGRIGENTO", "A089", "27/07/1927", None, "A"),
+    ("AG", "084001", "GIRGENTI", "A089", "17/03/1861", "26/07/1927", "I"),
+    ("CA", "092003", "ASSEMINI", "A474", "20/08/1974", datetime(2025, 12, 31), "I"),
+    ("CA", "118001", "ARMUNGIA", "A419", datetime(2026, 1, 1), None, "A"),
+    ("CA", "118002", "ASSEMINI", "A474", datetime(2026, 1, 1), None, "A"),
+    ("RM", "058091", "ROMA", "H501", "11/09/1884", None, "A"),
+    ("TO", "001001", "AGLIE'", "A074", "17/03/1861", "11/01/1927", "I"),
+    ("TO", "001001", "AGLIE'", "A074", "05/10/1945", None, "A"),
+    ("TO", "001272", "TORINO", "L219", "12/08/1889", None, "A"),
+]
+# L'intestazione dell'ultima colonna ha uno spazio in fondo, come nel file vero.
+INAIL_ASL_INTESTAZIONE = ["Prov.", "ISTAT", "Comune", "Codice ASL", "Denominazione ASL "]
+INAIL_ASL = [
+    ("AG", "084001", "AGRIGENTO", "AG201", "ASP AGRIGENTO"),
+    ("CA", "118001", "ARMUNGIA", "CA308", "ASL8 DI CAGLIARI"),
+    ("CA", "118002", "ASSEMINI", "CA308", "ASL8 DI CAGLIARI"),
+    ("RM", "058091", "ROMA", "RM203", "ROMA 3"),
+    ("RM", "058091", "ROMA", "RM201", "ROMA 1"),
+    ("RM", "058091", "ROMA", "RM202", "ROMA 2"),
+    ("TO", "001001", "AGLIE'", "TO204", "TO4"),
+    ("TO", "001272", "TORINO", "TO301", "ASL CITTA' DI TORINO"),
+]
+INAIL_CAP_INTESTAZIONE = ["Prov.", "ISTAT", "Comune", "CAP", "Codice Sede INAIL", "Sede INAIL"]
+INAIL_CAP = [
+    ("AG", "084001", "AGRIGENTO", "92100", "41100", "AGRIGENTO"),
+    ("CA", "118001", "ARMUNGIA", "09040", "42100", "CAGLIARI"),
+    ("CA", "118002", "ASSEMINI", "09032", "42100", "CAGLIARI"),
+    ("RM", "058091", "ROMA", "00118", "24441", "ROMA TUSCOLANO"),
+    ("RM", "058091", "ROMA", "00120", "24400", "ROMA CENTRO"),
+    ("TO", "001001", "AGLIE'", "10011", "11520", "IVREA"),
+    ("TO", "001272", "TORINO", "10121", "11500", "TORINO CENTRO"),
+    ("TO", "001272", "TORINO", "10122", "11500", "TORINO CENTRO"),
+    ("TO", "001272", "TORINO", "10156", "11580", "TORINO NORD"),
+]
+# Nel file vero il titolo sta nella seconda colonna della prima riga, l'intestazione nella seconda.
+INAIL_NAZIONI_TITOLO = "Nazioni e cittadinanze\nIn colore giallo sono evidenziati gli aggiornamenti"
+INAIL_NAZIONI_INTESTAZIONE = ["Codice Belfiore", "Denominazione nazione", "Denominazione cittadinanza"]
+INAIL_NAZIONI = [
+    ("W002", "(NESSUNA)", "APOLIDE"),
+    ("Z200", "AFGHANISTAN", "AFGANA"),
+    ("Z100", "ALBANIA", "ALBANESE"),
+    ("Z112", "GERMANIA", "TEDESCA"),
+    ("W001", "ITALIA", "ITALIANA"),
+    ("Z404", "STATI UNITI D'AMERICA", "STATUNITENSE"),
+    ("Z356", "ZANZIBAR", "TANZANIANA (ZANZIBAR)"),
+]
+INAIL_NOTA = "Foglio d'esempio: nel file vero qui c'è il testo dell'INAIL."
+
+
+def foglio_inail(wb: Workbook, titolo: str, intestazione: list[str], righe: list[tuple]) -> None:
+    ws = wb.create_sheet(titolo)
+    ws.append(intestazione)
+    for riga in righe:
+        ws.append(list(riga))
+        for cella in ws[ws.max_row]:
+            if isinstance(cella.value, datetime):
+                cella.number_format = "mm-dd-yy"  # il formato data 14 di Excel, come nel file vero
+
+
+def genera_inail() -> None:
+    wb = Workbook()
+    wb.active.title = "Copertina"
+    for titolo in ("Introduzione", "Tabella delle versioni"):
+        wb.create_sheet(titolo).append([INAIL_NOTA])
+    foglio_inail(wb, "COMUNI", INAIL_COMUNI_INTESTAZIONE, INAIL_COMUNI)
+    foglio_inail(wb, "ISTAT_ASL", INAIL_ASL_INTESTAZIONE, INAIL_ASL)
+    foglio_inail(wb, "SEDI_INAIL_CAP", INAIL_CAP_INTESTAZIONE, INAIL_CAP)
+    cartella = SITO / "inail" / "documenti" / "modulistica-assicurazione" / "2026" / "04"
+    cartella.mkdir(parents=True, exist_ok=True)
+    wb.save(cartella / "20260522-Comuni-ASL-Sedi Inail-CAP.xlsx")
+
+    wb = Workbook()
+    wb.active.title = "Copertina"
+    wb.create_sheet("Tabella delle versioni").append([INAIL_NOTA])
+    ws = wb.create_sheet("Nazioni e cittadinanza")
+    ws.append([None, INAIL_NAZIONI_TITOLO])
+    ws.append(INAIL_NAZIONI_INTESTAZIONE)
+    for riga in INAIL_NAZIONI:
+        ws.append(list(riga))
+    cartella = SITO / "inail" / "documenti" / "2022" / "02"
+    cartella.mkdir(parents=True, exist_ok=True)
+    wb.save(cartella / "20210611-Nazioni-Cittadinanze,0.xlsx")
+
+    # I collegamenti come nella pagina vera (letta il 2/12/2026): lo spazio del nome scritto %20 e il
+    # file delle variazioni, che i filtri delle fonti non prendono e che qui non c'è.
+    base = "/inail/documenti/modulistica-assicurazione/2026/04"
+    pagina = f"""<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Tabelle di decodifica (esempio)</title></head>
+<body><h1>Tabelle di decodifica dei dati per certificati medici di infortunio (pagina d'esempio)</h1><ul>
+<li><a href="{base}/20260522-Comuni-ASL-Sedi%20Inail-CAP.xlsx">Comuni, ASL, sedi INAIL e CAP</a></li>
+<li><a href="{base}/20260522-Variazioni%20Comuni%20CAP%20ASL%20Sedi%20Inail.xlsx">Variazioni (i filtri non la prendono)</a></li>
+<li><a href="/inail/documenti/2022/02/20210611-Nazioni-Cittadinanze,0.xlsx">Nazioni e cittadinanze</a></li>
+</ul></body></html>
+"""
+    scrivi(SITO / "inail" / "tabelle-di-decodifica.html", pagina.encode("utf-8"))
+
+
 # --------------------------------------------------------------------------- pagine con un link
 
 def pagina_con_link(titolo: str, href: str) -> bytes:
@@ -359,6 +468,7 @@ if __name__ == "__main__":
     genera_istat()
     genera_aifa()
     genera_icd10im()
+    genera_inail()
     genera_trascrizioni()
     regioni = genera_regioni()
     print(f"File d'esempio scritti in {SITO} e {TRASCRIZIONI}, e per {len(regioni)} pacchetti regionali")

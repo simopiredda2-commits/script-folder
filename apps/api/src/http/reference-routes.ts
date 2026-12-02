@@ -4,14 +4,15 @@ import { z } from 'zod';
 import { studioDate } from '../prescriptions/rules-check';
 import { SEARCH_LIMIT, type ReferenceData } from '../reference/lookup';
 
+const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const dateQuery = z.object({
   /** Data a cui consultare le banche dati (A5); per difetto oggi nello studio. */
-  data: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .optional(),
+  data: isoDay.optional(),
 });
 const searchQuery = dateQuery.extend({ q: z.string().trim().min(1).max(100) });
+
+/** Le quattro tabelle di decodifica dell'INAIL (D318): i controlli vogliono tutte e quattro. */
+const INAIL_KINDS: DatasetKind[] = ['inail_comuni', 'inail_asl', 'inail_cap', 'inail_nazioni'];
 
 /** Le banche dati che i dati di un farmaco usano: tutte nelle versioni in uso (A6), anche le liste di D202. */
 const DRUG_KINDS: DatasetKind[] = [
@@ -137,6 +138,54 @@ export function registerReferenceRoutes(
       // null: nessuna tabella di transcodifica in uso.
       icd9: icd9 ?? null,
       versioni: await reference.versions(date, ['diagnosi_icd10im', 'transcodifica_icd10im']),
+    };
+  });
+
+  // Tabelle di decodifica dell'INAIL (D318), per il modulo del certificato di infortunio: i comuni
+  // validi alla data `al` (la data di nascita per il luogo di nascita, oggi per gli indirizzi), le
+  // nazioni con le cittadinanze, e di un comune i nomi nei suoi periodi, le ASL e i CAP con la sede
+  // dell'INAIL. Disponibile false: le quattro tabelle non sono tutte importate.
+  const inailVersions = async (date: string) => ({
+    versioni: await reference.versions(date, INAIL_KINDS),
+    disponibile: await reference.inailAvailable(date),
+  });
+
+  app.get('/api/inail/comuni', async (req) => {
+    const q = searchQuery.extend({ al: isoDay.optional() }).parse(req.query);
+    const date = dateOf(q);
+    const at = q.al ?? date;
+    return {
+      data: date,
+      al: at,
+      comuni: await reference.searchInailMunicipalities(q.q, at, date),
+      ...(await inailVersions(date)),
+    };
+  });
+
+  app.get('/api/inail/comuni/:istat', async (req) => {
+    const { istat } = z.object({ istat: z.string().regex(/^\d{6}$/) }).parse(req.params);
+    const date = dateOf(dateQuery.parse(req.query));
+    const tables = await reference.inailTables({ istat: [istat], nations: [] }, date);
+    const codes = tables ? await reference.inailMunicipalityCodes(istat, date) : undefined;
+    return {
+      data: date,
+      // Dal periodo più recente: un comune può avere avuto altri nomi o un'altra provincia.
+      periodi: tables
+        ? [...tables.municipalities(istat)].sort((a, b) => b.validFrom.localeCompare(a.validFrom))
+        : [],
+      asl: codes?.asl ?? [],
+      cap: codes?.cap ?? [],
+      ...(await inailVersions(date)),
+    };
+  });
+
+  app.get('/api/inail/nazioni', async (req) => {
+    const q = searchQuery.parse(req.query);
+    const date = dateOf(q);
+    return {
+      data: date,
+      nazioni: await reference.searchInailNations(q.q, date),
+      ...(await inailVersions(date)),
     };
   });
 

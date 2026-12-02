@@ -381,6 +381,71 @@ export const refIcd10imTranscoding = pgTable(
   (t) => [index().on(t.datasetId)],
 );
 
+/**
+ * Le tabelle dell'INAIL per i certificati di infortunio (D318): i comuni con i periodi di validità,
+ * anche cessati, l'ASL e i CAP con la sede di ogni comune attivo, le nazioni con la cittadinanza.
+ * Il certificato usa solo questi codici: l'INAIL scarta quelli che le sue tabelle non hanno.
+ */
+export const refInailMunicipality = pgTable(
+  'ref_inail_municipality',
+  {
+    id: rowId(),
+    datasetId: datasetId(),
+    provinceAbbr: text(),
+    istatCode: text().notNull(),
+    name: text().notNull(),
+    cadastralCode: text().notNull(),
+    validFrom: date().notNull(),
+    /** Vuota per i comuni attivi. */
+    validTo: date(),
+    /** A attivo, I inattivo o cessato. */
+    status: text().notNull(),
+  },
+  (t) => [index().on(t.datasetId, t.istatCode)],
+);
+
+export const refInailAsl = pgTable(
+  'ref_inail_asl',
+  {
+    id: rowId(),
+    datasetId: datasetId(),
+    provinceAbbr: text(),
+    istatCode: text().notNull(),
+    name: text().notNull(),
+    aslCode: text().notNull(),
+    aslName: text(),
+  },
+  (t) => [index().on(t.datasetId, t.istatCode)],
+);
+
+export const refInailPostalCode = pgTable(
+  'ref_inail_postal_code',
+  {
+    id: rowId(),
+    datasetId: datasetId(),
+    provinceAbbr: text(),
+    istatCode: text().notNull(),
+    name: text().notNull(),
+    postalCode: text().notNull(),
+    branchCode: text(),
+    branchName: text(),
+  },
+  (t) => [index().on(t.datasetId, t.istatCode)],
+);
+
+export const refInailNation = pgTable(
+  'ref_inail_nation',
+  {
+    id: rowId(),
+    datasetId: datasetId(),
+    /** Codice Belfiore: vale per la nazione e per la cittadinanza. */
+    code: text().notNull(),
+    nation: text().notNull(),
+    citizenship: text(),
+  },
+  (t) => [index().on(t.datasetId, t.code)],
+);
+
 /** Tabella dei dati di ogni tipo di banca dati. */
 export const REFERENCE_TABLES = {
   farmaci: refDrug,
@@ -399,6 +464,10 @@ export const REFERENCE_TABLES = {
   transcodifica_icd10im: refIcd10imTranscoding,
   prestazioni_aggiuntive: refAdditionalService,
   presidi: refSupply,
+  inail_comuni: refInailMunicipality,
+  inail_asl: refInailAsl,
+  inail_cap: refInailPostalCode,
+  inail_nazioni: refInailNation,
 } as const;
 
 /**

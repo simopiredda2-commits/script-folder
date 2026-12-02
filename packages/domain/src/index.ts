@@ -3,6 +3,7 @@ export * from './permissions';
 export * from './permissions-matrix';
 export * from './prescription';
 export * from './sick-leave';
+export * from './work-injury';
 export * from './service-credentials';
 export * from './clinical';
 export * from './notices';
