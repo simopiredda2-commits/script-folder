@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   buildFiscalCode,
   checkWorkInjury,
+  hasInvalidXmlCharacter,
   INAIL_ITALY,
   INAIL_PROTOCOL_PATTERN,
   WORK_INJURY_LIMITS,
+  WORK_INJURY_PROGNOSIS_KINDS,
   WORK_INJURY_TYPE_LABELS,
   WORK_INJURY_TYPES,
   workInjuryDeadline,
@@ -291,4 +293,103 @@ describe('Certificato di infortunio INAIL (D318)', () => {
     expect(workInjuryTransition('sent', 'discard').ok).toBe(false);
     expect(workInjuryTransition('draft', 'discard')).toEqual({ ok: true, to: 'discarded' });
   });
+
+  it('quali caratteri un file XML non ammette', () => {
+    expect(hasInvalidXmlCharacter('Riga uno\nriga due\tcon tabulazione\r\n')).toBe(false);
+    // Lettere accentate, apostrofo tipografico e un carattere fatto di due metà.
+    expect(hasInvalidXmlCharacter('Nicolò d’Aragona 😀')).toBe(false);
+    expect(hasInvalidXmlCharacter('a\u0000b')).toBe(true);
+    expect(hasInvalidXmlCharacter('a\u001Fb')).toBe(true);
+    expect(hasInvalidXmlCharacter('a￾b')).toBe(true);
+    expect(hasInvalidXmlCharacter('a\uD83Db')).toBe(true);
+    expect(hasInvalidXmlCharacter('a\uDE00b')).toBe(true);
+    const c = valid();
+    c.diagnosis = 'Distorsione\u0007';
+    expect(checkWorkInjury(c, { today: TODAY })).toEqual([
+      { field: 'Diagnosi', message: 'Diagnosi: contiene un carattere non ammesso' },
+    ]);
+  });
+
+  it('un carattere che il file XML non ammette, in qualunque testo del certificato, è un problema', () => {
+    const base = complete();
+    expect(checkWorkInjury(base, { today: TODAY })).toEqual([]);
+    const paths = stringPaths(base);
+    expect(paths.length).toBeGreaterThan(50);
+    for (const path of paths) {
+      const c = structuredClone(base);
+      setAt(c, path, `${String(getAt(c, path))}\u0001`);
+      expect(checkWorkInjury(c, { today: TODAY }), path.join('.')).not.toEqual([]);
+    }
+  });
+
+  it('una prognosi di un tipo che non esiste è un problema', () => {
+    const c = valid();
+    (c.prognosis as { kind: string }).kind = 'altra';
+    expect(fields(c)).toContain('PrognosiNormale');
+    expect(WORK_INJURY_PROGNOSIS_KINDS).toEqual(['normal', 'absent', 'reserved', 'none']);
+  });
 });
+
+/** Il certificato con tutti i campi facoltativi scritti, ancora senza problemi. */
+function complete(): WorkInjuryInput {
+  const c = valid();
+  c.type = 'C';
+  c.priorInjuries = true;
+  c.priorInjuriesNotes = 'Frattura dello stesso arto anni fa';
+  c.prescriptions = 'Riposo e ghiaccio';
+  c.doctorNotes = 'Controllo fra una settimana';
+  c.recognizedDisabilities = true;
+  c.recognizedDisabilitiesNotes = 'Invalidità riconosciuta in passato';
+  c.hospitalized = true;
+  c.hospital = 'Ospedale di prova';
+  c.event.street = 'Via del Magazzino';
+  c.event.number = '2/A';
+  c.event.examsDone = 'Radiografia della caviglia';
+  c.employer = {
+    name: 'Azienda di prova',
+    street: 'Via dell’Azienda',
+    number: '3',
+    postalCode: '00000',
+    istatCode: '000001',
+    asl: 'XX001',
+    task: 'Magazziniere',
+  };
+  c.worker.pec = 'lavoratore@pec.example.invalid';
+  c.worker.phone = { prefix: '39', number: '0110000000' };
+  c.worker.mobile = { prefix: '39', number: '3330000000' };
+  c.worker.domicile = {
+    street: 'Via del Domicilio',
+    number: '4',
+    postalCode: '00000',
+    place: { nation: INAIL_ITALY, istatCode: '000002' },
+    asl: 'XX002',
+  };
+  c.worker.careDomicile = {
+    street: 'Via delle Cure',
+    number: '5',
+    postalCode: '00000',
+    place: { nation: INAIL_ITALY, istatCode: '000003' },
+    asl: 'XX003',
+    careOf: 'Citofono Prova',
+  };
+  return c;
+}
+
+type Path = (string | number)[];
+
+/** I percorsi di tutti i testi dentro un oggetto. */
+function stringPaths(o: unknown, at: Path = []): Path[] {
+  if (typeof o === 'string') return [at];
+  if (o && typeof o === 'object')
+    return Object.entries(o).flatMap(([k, v]) => stringPaths(v, [...at, k]));
+  return [];
+}
+
+function getAt(o: unknown, path: Path): unknown {
+  return path.reduce<unknown>((x, k) => (x as Record<string | number, unknown>)[k], o);
+}
+
+function setAt(o: unknown, path: Path, value: unknown) {
+  const parent = getAt(o, path.slice(0, -1)) as Record<string | number, unknown>;
+  parent[path[path.length - 1]!] = value;
+}

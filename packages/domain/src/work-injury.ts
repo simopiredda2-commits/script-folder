@@ -112,6 +112,9 @@ export interface WorkInjuryPhone {
   number: string;
 }
 
+/** I quattro casi della prognosi (la scelta dello schema 2.1, più «nessuna»). */
+export const WORK_INJURY_PROGNOSIS_KINDS = ['normal', 'absent', 'reserved', 'none'] as const;
+
 /** Prognosi: normale (periodo), assente, riservata; nessuna solo con malattia infettiva o decesso. */
 export type WorkInjuryPrognosis =
   | { kind: 'normal'; start?: string | null; end?: string | null }
@@ -251,6 +254,7 @@ function checkPlace(
   }
   if (p.nation.trim().length > WORK_INJURY_LIMITS.nation)
     add(`${field}.Nazione`, `${label}: codice della nazione di al più 4 caratteri`);
+  checkChars(p.nation, `${field}.Nazione`, `${label}, nazione`, add);
   const italy = p.nation.trim().toUpperCase() === INAIL_ITALY;
   if (italy) {
     if (blank(p.istatCode)) add(`${field}.CodiceISTAT`, `${label}: manca il comune (codice ISTAT)`);
@@ -262,12 +266,45 @@ function checkPlace(
     if (!blank(p.istatCode))
       add(`${field}.CodiceISTAT`, `${label}: il codice ISTAT solo per un comune italiano`);
     if (blank(p.foreignTown)) add(`${field}.ComuneEstero`, `${label}: manca il comune estero`);
-    else if (p.foreignTown!.trim().length > WORK_INJURY_LIMITS.foreignTown)
-      add(
+    else
+      checkText(
+        p.foreignTown,
+        WORK_INJURY_LIMITS.foreignTown,
         `${field}.ComuneEstero`,
-        `${label}: comune estero di al più ${WORK_INJURY_LIMITS.foreignTown} caratteri`,
+        `${label}, comune estero`,
+        add,
       );
   }
+}
+
+/**
+ * Un carattere che XML 1.0 non ammette: i controlli diversi da tabulazione, a capo e ritorno
+ * carrello, U+FFFE, U+FFFF e le metà di un carattere senza l'altra metà. Un testo incollato da un
+ * altro programma può portarne uno, e nel file per l'INAIL renderebbe illeggibile tutto il file.
+ */
+export function hasInvalidXmlCharacter(s: string): boolean {
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c < 0x20 && c !== 0x09 && c !== 0x0a && c !== 0x0d) return true;
+    if (c === 0xfffe || c === 0xffff) return true;
+    if (c >= 0xdc00 && c <= 0xdfff) return true;
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const next = s.charCodeAt(i + 1);
+      if (!(next >= 0xdc00 && next <= 0xdfff)) return true;
+      i++;
+    }
+  }
+  return false;
+}
+
+function checkChars(
+  value: string | null | undefined,
+  field: string,
+  label: string,
+  add: (field: string, message: string) => void,
+) {
+  if (value && hasInvalidXmlCharacter(value))
+    add(field, `${label}: contiene un carattere non ammesso`);
 }
 
 function checkText(
@@ -278,6 +315,7 @@ function checkText(
   add: (field: string, message: string) => void,
 ) {
   if (value && value.trim().length > max) add(field, `${label}: al più ${max} caratteri`);
+  checkChars(value, field, label, add);
 }
 
 function checkDate(
@@ -385,12 +423,11 @@ export function checkWorkInjury(c: WorkInjuryInput, ctx: { today: string }): Wor
     ['firstName', 'nome'],
   ] as const) {
     const v = c.doctor[key]?.trim() ?? '';
-    if (!v) add(`Medico.${key === 'lastName' ? 'Cognome' : 'Nome'}`, `Medico: manca il ${label}`);
+    const field = `Medico.${key === 'lastName' ? 'Cognome' : 'Nome'}`;
+    if (!v) add(field, `Medico: manca il ${label}`);
     else if (v.length > WORK_INJURY_LIMITS.name)
-      add(
-        `Medico.${key === 'lastName' ? 'Cognome' : 'Nome'}`,
-        `Medico: ${label} di al più ${WORK_INJURY_LIMITS.name} caratteri`,
-      );
+      add(field, `Medico: ${label} di al più ${WORK_INJURY_LIMITS.name} caratteri`);
+    checkChars(v, field, `Medico, ${label}`, add);
   }
 
   // Dati del certificato.
@@ -401,6 +438,7 @@ export function checkWorkInjury(c: WorkInjuryInput, ctx: { today: string }): Wor
       'IdentificativoCertificatoUtente',
       `Identificativo di al più ${WORK_INJURY_LIMITS.identifier} caratteri`,
     );
+  checkChars(id, 'IdentificativoCertificatoUtente', 'Identificativo', add);
   if (!WORK_INJURY_TYPES.includes(c.type))
     add('TipoCertificato', 'Tipo di certificato: primo, continuativo o definitivo');
   if (blank(c.visitIstat)) add('CodiceISTAT', 'Manca il comune della visita (codice ISTAT)');
@@ -433,7 +471,7 @@ export function checkWorkInjury(c: WorkInjuryInput, ctx: { today: string }): Wor
     'Esiti di altre lesioni o malattie',
     add,
   );
-  const reserved = c.prognosis.kind === 'reserved';
+  const reserved = c.prognosis?.kind === 'reserved';
   if (blank(c.objectiveExam) && !death && !c.infectiousDisease && !reserved)
     add('EsameObiettivo', 'Manca l’esame obiettivo');
   checkText(
@@ -447,7 +485,9 @@ export function checkWorkInjury(c: WorkInjuryInput, ctx: { today: string }): Wor
   checkText(c.diagnosis, WORK_INJURY_LIMITS.diagnosis, 'Diagnosi', 'Diagnosi', add);
 
   // Prognosi: normale, assente o riservata; nessuna solo con malattia infettiva o decesso.
-  const p = c.prognosis;
+  const p: WorkInjuryPrognosis = c.prognosis ?? { kind: 'none' };
+  if (!(WORK_INJURY_PROGNOSIS_KINDS as readonly string[]).includes(p.kind))
+    add('PrognosiNormale', 'Prognosi: periodo, assenza di prognosi, prognosi riservata o nessuna');
   if (p.kind === 'none' && !c.infectiousDisease && !death)
     add('PrognosiNormale', 'Manca la prognosi: periodo, assenza di prognosi o prognosi riservata');
   if (p.kind === 'absent' && death)
@@ -607,7 +647,11 @@ export function checkWorkInjury(c: WorkInjuryInput, ctx: { today: string }): Wor
     const v = w[key]?.trim() ?? '';
     if (!v) add(`Lavoratore.Anagrafica.${field}`, `Lavoratore: manca il ${label}`);
     else if (v.length > WORK_INJURY_LIMITS.name)
-      add(`Lavoratore.Anagrafica.${field}`, `Lavoratore: ${label} di al più 30 caratteri`);
+      add(
+        `Lavoratore.Anagrafica.${field}`,
+        `Lavoratore: ${label} di al più ${WORK_INJURY_LIMITS.name} caratteri`,
+      );
+    checkChars(v, `Lavoratore.Anagrafica.${field}`, `Lavoratore, ${label}`, add);
   }
   if (w.sex !== 'M' && w.sex !== 'F')
     add('Lavoratore.Anagrafica.Sesso', 'Lavoratore: manca il sesso');
@@ -632,6 +676,7 @@ export function checkWorkInjury(c: WorkInjuryInput, ctx: { today: string }): Wor
       !WORK_INJURY_PATTERNS.email.test(value!.trim())
     )
       add(`Lavoratore.Anagrafica.${field}`, `${label} del lavoratore non valida`);
+    checkChars(value, `Lavoratore.Anagrafica.${field}`, `${label} del lavoratore`, add);
   }
   const phone = checkPhone(
     w.phone,
