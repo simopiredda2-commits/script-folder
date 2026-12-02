@@ -6,7 +6,7 @@ Ogni procedura dice che cosa fa già il programma, con il file o la prova che lo
 
 | Procedura                                             | Requisito | Che cosa c'è nel programma                                                                                  |
 | ----------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------- |
-| [Emergenze](emergenze.md)                             | NF4.4     | Ricetta rossa, code di invio, esiti segnati dal medico, file per l'INAIL, esportazione completa             |
+| [Emergenze](emergenze.md)                             | NF4.4     | Ricetta rossa, code di invio, esiti segnati dal medico, file per l'INAIL, invii da seguire in Oggi          |
 | [Vulnerabilità e aggiornamenti](vulnerabilita.md)     | NF4.10    | Controllo degli avvisi a ogni invio e ogni lunedì, override registrati, licenze controllate                 |
 | [Salvataggio e ripristino](salvataggio-ripristino.md) | NF4.11    | Prova di ripristino a ogni invio; controllo del database ripristinato da usare sul server                   |
 | [Malware e ransomware](malware-ransomware.md)         | NF4.12    | Registro e storico non modificabili, protezioni controllate dopo il ripristino, file caricati controllati   |
