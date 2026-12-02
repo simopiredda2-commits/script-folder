@@ -49,7 +49,7 @@ import {
   registerRegionalSimulatorRoutes,
   type SimulatedAccessPage,
 } from './http/regional-simulator-routes';
-import { HttpError } from './http/errors';
+import { HttpError, isClientError } from './http/errors';
 import { registerPatientRoutes } from './http/patient-routes';
 import { registerPrescriptionRoutes } from './http/prescription-routes';
 import { registerRaoRoutes } from './http/rao-routes';
@@ -117,6 +117,7 @@ import { studioRegion, studioRegionCode } from './regions/region';
 import { loadMappings } from '@mmg/reference';
 import { ReferenceData } from './reference/lookup';
 import { ReferenceUpdates } from './reference/updates-service';
+import { technicalLogOptions } from './logging';
 import { createReminderService } from './reminders/service';
 
 // I messaggi di validazione arrivano all'interfaccia: in italiano, come il resto (D85).
@@ -145,7 +146,11 @@ export interface AppDeps {
   config: Pick<Config, 'encryptionKey' | 'sessionMaxHours' | 'cookieSecure'> &
     Partial<Pick<Config, 'environment' | 'trustedProxies' | 'regionalSoftwareCodes'>>;
   now?: () => Date;
-  logger?: boolean;
+  /**
+   * Registro tecnico del servizio sull'uscita standard, senza dati dei pazienti (`logging.ts`).
+   * Le prove gli passano un flusso da leggere.
+   */
+  logger?: boolean | { stream: NodeJS.WritableStream };
   /**
    * I servizi delle ricette. Per difetto i simulatori, legati ai simulatori del secondo fattore:
    * nessuna chiamata a servizi reali (regola 7). `sistema_ts` riceve la ricetta bianca; `regional`,
@@ -308,7 +313,11 @@ export function buildApp({
   // è quello della connessione e X-Forwarded-For non conta; con APP_PROXY_FIDATI è quello del
   // cliente, scritto dal proxy fidato (tappa 14, revisione dei poteri dell'amministratore).
   const trusted = config.trustedProxies ?? [];
-  const app = Fastify({ logger, trustProxy: trusted.length > 0 ? [...trusted] : false });
+  const app = Fastify({
+    logger:
+      logger === false ? false : technicalLogOptions(logger === true ? undefined : logger.stream),
+    trustProxy: trusted.length > 0 ? [...trusted] : false,
+  });
   const auth = createAuthService({
     db,
     encryptionKey: config.encryptionKey,
@@ -350,9 +359,26 @@ export function buildApp({
       req.log.warn('nessuna connessione libera al database entro l’attesa massima');
       return reply.status(503).send({ errore: SERVICE_BUSY_ERROR });
     }
-    req.log.error(err);
+    // Una richiesta che Fastify rifiuta prima della rotta (corpo che non è JSON, troppo grande, di
+    // un tipo non ammesso): l'errore è di chi chiede, con il suo codice. Nel registro tecnico basta
+    // la riga della richiesta: il messaggio di JSON.parse cita il testo ricevuto.
+    if (isClientError(err)) {
+      return reply.status(err.statusCode).send({
+        errore: err.statusCode === 413 ? 'Dati inviati troppo grandi' : 'Richiesta non valida',
+      });
+    }
+    // Con l'errore come oggetto: passa dal serializzatore, che non scrive i valori (logging.ts);
+    // con la rotta, che dice dove (il modello del percorso, senza identificativi).
+    // Con `req.log.error(err)` pino scriverebbe il messaggio intero.
+    req.log.error({ err, route: req.routeOptions.url }, 'Errore interno');
     return reply.status(500).send({ errore: 'Errore interno' });
   });
+
+  // Una richiesta senza rotta: la risposta di Fastify scriverebbe nel registro tecnico l'indirizzo
+  // intero, con il testo di una ricerca nei parametri (logging.ts).
+  app.setNotFoundHandler((_req, reply) =>
+    reply.status(404).send({ errore: 'Indirizzo non trovato' }),
+  );
 
   // Ogni rotta non pubblica richiede una sessione valida e non bloccata.
   app.addHook('preHandler', async (req) => {

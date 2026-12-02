@@ -117,6 +117,7 @@ export async function createScenario(
   appOptions: Pick<
     AppDeps,
     | 'gateways'
+    | 'logger'
     | 'preSendChecks'
     | 'reminderSender'
     | 'sendTimeoutMs'
