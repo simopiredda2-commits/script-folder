@@ -111,6 +111,8 @@ snapshots:
   '@ambito/primo@2.0.0(pari-x@3.1.0)':
     dependencies:
       poi-obbligatorio: 1.0.0
+    optionalDependencies:
+      soprannome: vero@4.0.0
 
   pari-x@3.0.0: {}
 `;
@@ -218,7 +220,8 @@ describe('inventario dei componenti (NF4.14)', () => {
       'pari-x@3.0.0': 'sha512-pari==',
     });
     // Le due varianti «peer» di primo si uniscono; un facoltativo in una variante e obbligatorio
-    // nell'altra conta come obbligatorio. L'alias porta al pacchetto vero.
+    // nell'altra conta come obbligatorio, in tutti e due gli ordini. L'alias porta al pacchetto
+    // vero, anche fra i facoltativi.
     expect(Object.fromEntries(lock.dependencies.get('@ambito/primo@2.0.0')!)).toEqual({
       'pari-x@3.0.0': false,
       'vero@4.0.0': false,

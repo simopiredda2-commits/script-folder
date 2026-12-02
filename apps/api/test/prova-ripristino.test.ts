@@ -151,6 +151,28 @@ describe('salvataggio e ripristino del database', () => {
       .map((t) => t.table);
     expect(changed).toEqual(['access_log']);
     expect(now.digest).not.toBe(before.digest);
+    // Anche un valore cambiato, con le stesse righe, cambia l'impronta della sua tabella.
+    const [first] = (
+      await restored.pool.query<{ tag: string; sha256: string }>(
+        'select tag, sha256 from schema_migrations order by tag limit 1',
+      )
+    ).rows;
+    const setSha = (sha256: string) =>
+      restored.pool.query('update schema_migrations set sha256 = $1 where tag = $2', [
+        sha256,
+        first!.tag,
+      ]);
+    await setSha('0'.repeat(64));
+    try {
+      const edited = await inSnapshot(restored.pool, readFingerprint);
+      expect(
+        edited.tables
+          .filter((t) => t.digest !== now.tables.find((b) => b.table === t.table)?.digest)
+          .map((t) => t.table),
+      ).toEqual(['schema_migrations']);
+    } finally {
+      await setSha(first!.sha256);
+    }
   });
 
   it('il controllo trova la chiave sbagliata, le protezioni spente o tolte e la catena rotta', async () => {
