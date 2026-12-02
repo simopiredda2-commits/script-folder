@@ -23,3 +23,4 @@ export * from './fse/jwt';
 export * from './fse/signer';
 export * from './regional-registry';
 export * from './additional-services-portal';
+export * from './work-injury/xml';
