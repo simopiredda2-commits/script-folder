@@ -1,16 +1,15 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildFiscalCode, INAIL_ITALY } from '@mmg/domain';
-import { loadMappings, TRANSCRIPTIONS_DIR } from '@mmg/reference';
 import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { accessLog, doctorProfile, patient, studio } from '../src/db/schema';
 import { studioDate } from '../src/prescriptions/rules-check';
 import { addImaginaryInailTowns } from '../src/reference/imaginary-towns';
-import { importReferenceData } from '../src/reference/importer';
 import { middayOf } from './helpers/dates';
 import { insertInailTestTables } from './helpers/inail-tables';
+import { importOccupationalDiseaseList } from './helpers/occupational-list';
 import { pdfText } from './helpers/pdf-text';
 import { createScenario, login, type Scenario } from './helpers/scenario';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
@@ -35,7 +34,6 @@ const DOCTOR_CF = buildFiscalCode({
   sex: 'F',
   placeCode: 'X002',
 });
-const LIST_BASE = 'dm-2023-11-15-elenco-art-139';
 
 describe('certificato di malattia professionale all’INAIL (D320)', () => {
   let t: TestDatabase;
@@ -94,30 +92,8 @@ describe('certificato di malattia professionale all’INAIL (D320)', () => {
     if (work) rmSync(work, { recursive: true, force: true });
   });
 
-  /** L'elenco dell'art. 139 del repository, copiato con chi lo ha controllato, e importato. */
-  async function importList() {
-    const dir = join(work, 'trascrizioni', 'malattie-professionali');
-    mkdirSync(dir, { recursive: true });
-    const from = (ext: string) =>
-      join(TRANSCRIPTIONS_DIR, 'malattie-professionali', `${LIST_BASE}.${ext}`);
-    cpSync(from('csv'), join(dir, `${LIST_BASE}.csv`));
-    const sheet = JSON.parse(readFileSync(from('json'), 'utf-8')) as Record<string, unknown>;
-    writeFileSync(
-      join(dir, `${LIST_BASE}.json`),
-      JSON.stringify({ ...sheet, controllato_da: 'Persona di prova' }),
-    );
-    const syncDir = join(work, 'dati-pubblici');
-    mkdirSync(syncDir, { recursive: true });
-    writeFileSync(join(syncDir, 'stato.json'), JSON.stringify({ versione: 1, file: {} }));
-    const report = await importReferenceData({
-      db: t.db,
-      syncDir,
-      transcriptionsDir: join(work, 'trascrizioni'),
-      mappings: loadMappings(),
-      importedBy: 'prova',
-    });
-    expect(report.map((r) => r.outcome)).toEqual(['importato']);
-  }
+  const importList = async () =>
+    expect(await importOccupationalDiseaseList(t.db, work)).toEqual(['importato']);
 
   /** Il certificato completo: la bozza proposta più quello che scrive il medico. */
   const complete = (proposed: Record<string, unknown>) => ({

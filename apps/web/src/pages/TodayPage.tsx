@@ -81,6 +81,29 @@ interface Today {
     giorniPreavvisoEsenzioni?: number | null;
     /** I certificati di infortunio del medico non ancora arrivati all'INAIL; null agli altri (D318). */
     infortuniDaInviare?: PendingWorkInjury[] | null;
+    /**
+     * Certificati di malattia professionale del medico: bozze con il termine e inviati con la
+     * denuncia dell'art. 139 ancora da registrare; null agli altri (D320).
+     */
+    malattieProfessionali?: {
+      bozze: {
+        id: string;
+        pazienteId: string;
+        nome: string;
+        cognome: string;
+        etichettaTipo: string;
+        dataRilascio: string;
+        termine: string;
+        statoTermine: 'in_time' | 'last_day' | 'late';
+      }[];
+      denunce139: {
+        id: string;
+        pazienteId: string;
+        nome: string;
+        cognome: string;
+        inviatoIl: string | null;
+      }[];
+    } | null;
     /** Farmaci delle terapie in corso nell'elenco AIFA dei carenti, con i pazienti (A7, D202). */
     farmaciCarenti?: {
       aic: string;
@@ -257,6 +280,44 @@ export function TodayPage() {
                     </Link>
                     : certificato {c.identificativo}, stato «{c.etichettaStato}».{' '}
                     <Deadline on={c.termine} state={c.statoTermine} />
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {(code.malattieProfessionali?.bozze ?? []).length > 0 && (
+            <>
+              <h3>Certificati di malattia professionale da inviare</h3>
+              <p className="tenue">
+                All’INAIL, dal suo servizio online, entro le 24 del giorno dopo la prima assistenza.
+              </p>
+              <ul className="elenco-semplice">
+                {code.malattieProfessionali!.bozze.map((c) => (
+                  <li key={c.id}>
+                    <Link to={`/pazienti/${c.pazienteId}/malattie-professionali`}>
+                      {c.nome} {c.cognome}
+                    </Link>
+                    : {c.etichettaTipo.toLowerCase()} del {date(c.dataRilascio)}.{' '}
+                    <Deadline on={c.termine} state={c.statoTermine} />
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {(code.malattieProfessionali?.denunce139 ?? []).length > 0 && (
+            <>
+              <h3>Denunce dell’art. 139 da registrare</h3>
+              <p className="tenue">
+                All’ASL e all’Ispettorato del lavoro, per le malattie dell’elenco: con l’invio
+                all’INAIL la denuncia vale solo per il Registro nazionale.
+              </p>
+              <ul className="elenco-semplice">
+                {code.malattieProfessionali!.denunce139.map((c) => (
+                  <li key={c.id}>
+                    <Link to={`/pazienti/${c.pazienteId}/malattie-professionali`}>
+                      {c.nome} {c.cognome}
+                    </Link>
+                    {c.inviatoIl ? `: certificato inviato all’INAIL il ${date(c.inviatoIl)}` : ''}
                   </li>
                 ))}
               </ul>

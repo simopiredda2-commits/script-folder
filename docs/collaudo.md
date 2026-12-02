@@ -135,6 +135,12 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Dove**: cartella › «Infortunio sul lavoro», riquadro «Invio dal programma all'INAIL»
 - **Che cosa guardare**: «Chiedi il codice per l'INAIL», il codice (nella dimostrazione già scritto nel campo; in studio arriva per email dal Sistema TS), «Apri la sessione», la scelta del profilo fra quelli del Sistema TS; poi «Invia all'INAIL» su un certificato e l'esito con il protocollo, la sede e l'identificativo dell'INAIL. Le parole del riquadro e degli esiti sono chiare? Il percorso è quello che il medico si aspetta dal suo programma di oggi? Nella dimostrazione il servizio dell'INAIL è un simulatore (D319).
 
+### G20 · Certificato di malattia professionale
+
+- **Chi**: Dr.ssa Rocca
+- **Dove**: cartella › «Malattia professionale», poi «Oggi»
+- **Che cosa guardare**: il modulo nell'ordine delle pagine del servizio online dell'INAIL, con il lavoratore proposto dalla cartella come per l'infortunio; l'anamnesi lavorativa con il datore di lavoro e il rischio; la ricerca nell'elenco dell'art. 139 per parole, codice o ICD-10 e «Aggiungi al certificato»; «Salva e controlla»; la scheda in PDF con cui compilare il servizio dell'INAIL; il numero dato dal servizio, da segnare; la denuncia dell'art. 139 all'ASL e all'Ispettorato, da registrare; il continuativo; in Oggi le bozze con il termine e le denunce da registrare. Con la scheda si compila il servizio senza tornare alla cartella? Nella dimostrazione l'elenco è la copia «da controllare» (D320).
+
 ## Parte 2 · Contenuti da controllare
 
 Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).
@@ -208,6 +214,16 @@ Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma 
   - i presidi come «Prescrizioni di specialistica, altro»;
   - le visite riconosciute dalla descrizione della prestazione, i vaccini stagionali dal nome o dalla campagna;
   - la scelta del medico, che da sola non fa un contatto.
+
+### K11 · Elenco delle malattie professionali (art. 139)
+
+- **Chi**: Dr.ssa Rocca, o chi lei indica
+- **Dove**: `docs/banche-dati.md`, «Elenco delle malattie professionali (art. 139)»
+- **Che cosa guardare**:
+  - le 380 righe della trascrizione con le pagine 22–36 del PDF della Gazzetta n. 10 del 13/01/2024 (DM 15/11/2023);
+  - i codici che la Gazzetta non stampa, composti da lista, gruppo e numero dell'agente (I.1.26, I.1.27, I.1.52, I.6.15);
+  - le righe dell'agente 42 della lista II, gruppo 6, con i codici II.6.43. e I.6.14. come stampati;
+  - le lavorazioni del gruppo 2 della lista I, i titoli e le sezioni, la nota (°) della lista II, gruppo 7.
 
 ## Parte 3 · Decisioni e materiali di Simone
 
@@ -320,6 +336,13 @@ Quando arrivano le risposte, ogni voce diventa lavoro da fare qui, con le sue pr
 - **Dove**: ambiente di collaudo dell'INAIL e del Sistema TS, con le credenziali che l'INAIL dà a SCRIPT e quelle del medico; `docs/infortuni.md`
 - **Che cosa guardare**: il codice del Sistema TS per l'INAIL che arriva per email; i profili del medico nel Token TS; un certificato di prova mandato dal programma, con il protocollo e la sede; un errore voluto, con il codice dell'INAIL detto in chiaro; il nome dell'intestazione della chiave dell'API e i nomi del tracciamento, che le fonti non scrivono tutte allo stesso modo; la scadenza del tracciamento (cinque minuti, scelta del programma) e il campo «loa», che c'è solo nella tabella dell'allegato (D319). Le prove con l'INAIL si fanno solo dopo la decisione di Simone sugli ambienti di prova, come per il Fascicolo.
 - **Quando**: dopo l'adesione di SCRIPT al servizio
+
+### E10 · Certificato di malattia professionale vero all'INAIL
+
+- **Chi**: Dr.ssa Rocca, con Simone
+- **Dove**: servizio online «Certificati di malattia professionale» dell'INAIL, con le credenziali del medico; `docs/infortuni.md`
+- **Che cosa guardare**: al primo certificato vero, il servizio compilato con la scheda del programma: l'ordine delle pagine e i nomi dei campi; quale elenco usano le tabelle del servizio (DM 11/12/2009 o DM 15/11/2023) e se i codici della scheda ci sono; il numero del certificato da riportare nel programma; la denuncia da scaricare (modello 92 bis) per l'ASL e l'Ispettorato. L'invio dal programma viene con le specifiche di CMP Gest, chieste all'INAIL con la mail del 2/12/2026 (D320).
+- **Quando**: al primo certificato di malattia professionale vero
 
 ## Parte 5 · Prove tecniche che restano
 
