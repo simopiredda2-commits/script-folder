@@ -51,6 +51,7 @@ if (!dest) throw new Error('Indica il file da scrivere (.tar.gz)');
  */
 const UNCHECKED_TRANSCRIPTIONS: Record<string, string[]> = {
   lea: ['allegato-2-ausili-monouso', 'allegato-3-presidi', 'allegato-4-note'],
+  'malattie-professionali': ['dm-2023-11-15-elenco-art-139'],
   ...regionalCatalogs(),
 };
 
@@ -197,7 +198,7 @@ try {
       transcriptionsDir: unchecked,
       mappings: loadMappings(),
       importedBy:
-        'dimostrazione nel browser (presidi e note del nomenclatore del DPCM LEA e catalogo regionale, da controllare)',
+        'dimostrazione nel browser (presidi e note del nomenclatore del DPCM LEA, elenco delle malattie dell’art. 139 e catalogo regionale, da controllare)',
     })),
   );
   // I comuni immaginari dove nascono i pazienti inventati, nelle tabelle dell'INAIL (D318): senza,

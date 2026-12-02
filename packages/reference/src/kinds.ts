@@ -457,6 +457,66 @@ export const KINDS = {
       citizenship: { type: 'text' },
     },
   },
+  /**
+   * Elenco delle malattie per le quali è obbligatoria la denuncia ai sensi dell'art. 139 del DPR
+   * 1124/1965 (DM 15 novembre 2023, D320): una riga per malattia, con la lista, il gruppo,
+   * l'agente o la lavorazione e il codice identificativo stampato nella Gazzetta. Il certificato di
+   * malattia professionale ne prende lista, codice e malattia.
+   */
+  malattie_professionali: {
+    label: 'Elenco delle malattie professionali (art. 139)',
+    /** Campi che identificano una voce negli atti che aggiungono e tolgono voci (D157). */
+    changeKey: ['code', 'disease', 'icd10'],
+    fields: {
+      list: {
+        type: 'text',
+        required: true,
+        pattern: /^(?:I|II|III)$/,
+        patternLabel: 'I, II o III',
+      },
+      group: { type: 'text', required: true, pattern: /^[1-7]$/, patternLabel: 'da 1 a 7' },
+      groupTitle: { type: 'text', required: true },
+      /** Il numero dell'agente come lo stampa la tabella: «01», o «10.01» per i sottonumeri. */
+      agentNumber: {
+        type: 'text',
+        required: true,
+        pattern: /^\d{2}(?:\.\d{2})?$/,
+        patternLabel: 'due cifre, o due cifre, punto e due cifre',
+      },
+      agent: { type: 'text' },
+      /** La lavorazione, quando lo stesso agente ne ha più d'una (I.2.04: spalla, gomito…). */
+      work: { type: 'text' },
+      /** Il sottotitolo della tabella che vale per gli agenti che seguono. */
+      section: { type: 'text' },
+      /** Il titolo delle malattie che seguono, come lo stampa la tabella (finisce con «:»). */
+      heading: { type: 'text' },
+      /** Vuota dove la Gazzetta non la stampa (III.6.10.02 e seguenti, III.6.13). */
+      disease: { type: 'text' },
+      /** Il codice identificativo nella forma regolare: lista, gruppo e agente, col punto finale. */
+      code: {
+        type: 'text',
+        required: true,
+        pattern: /^(?:I|II|III)\.[1-7]\.\d{2}\.(?:\d{2}\.)?$/,
+        patternLabel: 'lista, gruppo e agente (per esempio I.1.01. o III.6.10.01.)',
+      },
+      /** Il codice come stampato; vuoto dove la Gazzetta non lo stampa. */
+      printedCode: { type: 'text' },
+      /** Uno o più codici o intervalli ICD-10 separati da uno spazio (C82-C85 C90). */
+      icd10: {
+        type: 'text',
+        pattern:
+          /^[A-Z]\d{2}(?:\.\d{1,2})?(?:-[A-Z]\d{2}(?:\.\d{1,2})?)?(?: [A-Z]\d{2}(?:\.\d{1,2})?(?:-[A-Z]\d{2}(?:\.\d{1,2})?)?)*$/,
+        patternLabel: 'codici o intervalli ICD-10 (per esempio J63.8, C82-C96)',
+      },
+      /** Posizione della riga nella Gazzetta: l'ordine dell'elenco. */
+      position: { type: 'number', required: true },
+      pdfPage: { type: 'number' },
+      /** Che cosa la trascrizione dice della riga (codice non stampato, stampato diverso…). */
+      transcriptionNote: { type: 'text' },
+      /** Una nota del decreto per la riga, come la (°) del gruppo 7 della lista II. */
+      decreeNote: { type: 'text' },
+    },
+  },
 } as const satisfies Record<
   string,
   { label: string; changeKey?: readonly string[]; fields: Record<string, FieldSpec> }

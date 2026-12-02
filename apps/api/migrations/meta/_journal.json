@@ -533,6 +533,13 @@
       "when": 1796217645513,
       "tag": "0075_invio_infortuni_inail",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1796226927384,
+      "tag": "0076_elenco_malattie_professionali",
+      "breakpoints": true
     }
   ]
 }
