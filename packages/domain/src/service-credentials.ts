@@ -79,6 +79,7 @@ export const SERVICE_USES = [
   'ricetta_ssn',
   'ricetta_bianca',
   'certificato_inps',
+  'certificato_infortunio',
   'fascicolo_regionale',
   'lotto_nre',
   'ricetta_dpcm',
@@ -90,6 +91,11 @@ export type ServiceUse = (typeof SERVICE_USES)[number];
 export const NATIONAL_USES = [
   'ricetta_bianca',
   'certificato_inps',
+  /**
+   * Il certificato di infortunio inviato dal programma all'INAIL (D319): utente, password e PIN del
+   * Sistema TS chiedono l'ID-SESSIONE per l'INAIL e il Token TS.
+   */
+  'certificato_infortunio',
 ] as const satisfies readonly ServiceUse[];
 export type NationalUse = (typeof NATIONAL_USES)[number];
 
@@ -119,6 +125,9 @@ export const NATIONAL_SECOND_FACTOR: Readonly<Record<'ricetta_ssn' | NationalUse
   ricetta_ssn: true,
   ricetta_bianca: true,
   certificato_inps: false,
+  // L'INAIL vuole un ID-SESSIONE suo (contesto INAIL, applicazione CERT-MED), chiesto e usato con
+  // la sessione dell'INAIL del medico, non il codice di sessione delle ricette (D319).
+  certificato_infortunio: false,
 };
 
 /**

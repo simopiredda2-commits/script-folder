@@ -12,9 +12,11 @@ import {
   WORK_INJURY_TYPES,
   workInjuryDeadline,
   workInjuryDeadlineState,
+  INTERRUPTED_SEND_AFTER_MINUTES,
   workInjuryPrognosisDays,
   workInjuryTransition,
   type WorkInjuryAddress,
+  type WorkInjuryErrorKind,
   type WorkInjuryEvent,
   type WorkInjuryInput,
   type WorkInjuryIssue,
@@ -22,11 +24,24 @@ import {
   type WorkInjuryStatus,
   type WorkInjuryType,
 } from '@mmg/domain';
-import { buildWorkInjuryXml, WorkInjuryFileError } from '@mmg/integrations';
+import {
+  buildWorkInjuryXml,
+  cmiDateToIso,
+  cmiRequestOf,
+  decodeInailMessage,
+  INAIL_DUPLICATE_CERTIFICATE,
+  inailRoleLabel,
+  inailTracking,
+  WorkInjuryFileError,
+  type InailCmiGateway,
+  type InailRole,
+  type InailSendResult,
+} from '@mmg/integrations';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { logAccess, logAccessForPatients, type AccessAction } from '../audit/access-log';
 import type { Actor } from '../auth/service';
+import type { createCredentialService } from '../credentials/service';
 import type { Database } from '../db/client';
 import {
   doctorProfile,
@@ -35,6 +50,7 @@ import {
   workInjuryCertificate,
   workInjuryFile,
   workInjuryFileItem,
+  workInjurySubmission,
 } from '../db/schema';
 import { withActor, type Tx } from '../db/tx';
 import { HttpError } from '../http/errors';
@@ -78,7 +94,18 @@ export interface WorkInjuryDeps {
     | 'inailNationNames'
   >;
   now?: () => Date;
+  /**
+   * Invio dal programma con il servizio dei gestionali dell'INAIL (D319): il colloquio (simulatore
+   * o adattatore vero), il codice del programma per il tracciamento e il tempo massimo di un invio.
+   * Senza, resta l'invio tramite file.
+   */
+  inail?: { gateway: InailCmiGateway; software: string; timeoutMs?: number };
+  /** Utente, password e PIN del Sistema TS del medico, per la sessione dell'INAIL. */
+  credentials?: Pick<ReturnType<typeof createCredentialService>, 'authFor' | 'authRefused'>;
 }
+
+/** Tempo massimo di un invio all'INAIL, se la configurazione non ne dice un altro. */
+const INAIL_TIMEOUT_MS = 30_000;
 
 // --------------------------------------------------------------------------- corpo delle richieste
 
@@ -184,6 +211,12 @@ const protocolBody = z.strictObject({
 });
 const discardBody = z.strictObject({ motivo: z.string().trim().min(3).max(500) });
 const settingsBody = z.strictObject({ primoNumero: z.int().min(1).max(999_999_999).nullable() });
+const sessionCodeBody = z.strictObject({ codice: z.string().trim().min(1).max(200) });
+const roleBody = z.strictObject({ profilo: z.string().min(1).max(4000) });
+
+/** I codici dell'INAIL salvati con il certificato (errori o avvisi). */
+const codesOf = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
 
 // --------------------------------------------------------------------------- proposte dalla cartella
 
@@ -283,8 +316,27 @@ export function createWorkInjuryService(deps: WorkInjuryDeps) {
       throw new HttpError(403, 'I certificati di infortunio sono del medico');
   }
 
+  /**
+   * Il passo è ammesso? Dopo un invio non riuscito conta che errore era, e se l'INAIL ha detto che
+   * il certificato ce l'ha già (D319).
+   */
+  const can = (c: Row, event: WorkInjuryEvent) =>
+    workInjuryTransition(c.status, event, {
+      lastErrorKind: c.lastErrorKind,
+      duplicate: codesOf(c.lastErrors).includes(INAIL_DUPLICATE_CERTIFICATE),
+    });
+
+  /**
+   * Un certificato «in invio» da più di INTERRUPTED_SEND_AFTER_MINUTES: l'invio si è interrotto e
+   * l'esito lo segna il medico, come per le ricette e i certificati di malattia (D233).
+   */
+  const interrupted = (c: Row) =>
+    c.status === 'sending' &&
+    c.sendStartedAt !== null &&
+    now().getTime() - c.sendStartedAt.getTime() >= INTERRUPTED_SEND_AFTER_MINUTES * 60_000;
+
   function check(c: Row, event: WorkInjuryEvent): WorkInjuryStatus {
-    const r = workInjuryTransition(c.status, event);
+    const r = can(c, event);
     if (!r.ok) throw new HttpError(409, r.reason);
     return r.to;
   }
@@ -328,11 +380,32 @@ export function createWorkInjuryService(deps: WorkInjuryDeps) {
       protocollo: c.protocol,
       inviatoIl: c.sentOn,
       scarto: c.discardedAt ? { il: c.discardedAt, motivo: c.discardReason } : null,
-      modificabile: workInjuryTransition(c.status, 'edit').ok,
-      riapribile: workInjuryTransition(c.status, 'reopen').ok,
-      scartabile: workInjuryTransition(c.status, 'discard').ok,
-      protocolloDaSegnare: c.status === 'file',
+      modificabile: can(c, 'edit').ok,
+      riapribile: can(c, 'reopen').ok,
+      scartabile: can(c, 'discard').ok,
+      // Dal file; dall'invio rimasto senza risposta; da un invio senza risposta in tempo o che
+      // l'INAIL dice già ricevuto (D319).
+      protocolloDaSegnare:
+        c.status === 'file' ||
+        interrupted(c) ||
+        (c.status === 'error' && can(c, 'record_protocol').ok),
       continuabile: c.status === 'sent',
+      /** Invio dal programma (D319): se si può mandare, com'è andato l'ultimo invio. */
+      inviabile: Boolean(deps.inail) && can(c, 'start_sending').ok,
+      invioInterrotto: interrupted(c),
+      invio: {
+        canale: c.sentChannel,
+        idInail: c.inailCertificateId,
+        sede: c.inailOffice,
+        partitoIl: c.sendStartedAt,
+        tipoErrore: c.lastErrorKind,
+        messaggio: c.lastErrorMessage,
+        errori: codesOf(c.lastErrors).map(decodeInailMessage),
+        avvisi: codesOf(c.lastWarnings).map(decodeInailMessage),
+        /** L'INAIL ha risposto «Certificato duplicato»: ce l'ha già. */
+        giaRicevuto:
+          c.status === 'error' && codesOf(c.lastErrors).includes(INAIL_DUPLICATE_CERTIFICATE),
+      },
     };
   }
 
@@ -728,6 +801,12 @@ export function createWorkInjuryService(deps: WorkInjuryDeps) {
       throw new HttpError(400, 'La data dell’invio non può essere dopo oggi');
     if (b.inviatoIl < c.visitDate)
       throw new HttpError(400, 'La data dell’invio non può essere prima della visita');
+    // Un invio dal programma ancora in corso aspetta la risposta dell'INAIL (D319).
+    if (c.status === 'sending' && !interrupted(c))
+      throw new HttpError(
+        409,
+        `L’invio all’INAIL è in corso: il protocollo si segna a mano solo dopo ${INTERRUPTED_SEND_AFTER_MINUTES} minuti senza risposta`,
+      );
     const to = check(c, 'record_protocol');
     const rows = await withActor(db, actor.userId, (tx) =>
       tx
@@ -736,6 +815,11 @@ export function createWorkInjuryService(deps: WorkInjuryDeps) {
           status: to,
           protocol: b.protocollo,
           sentOn: b.inviatoIl,
+          // Dal file, il file; altrimenti l'invio dal programma di cui si è persa la risposta.
+          sentChannel: c.status === 'file' ? 'file' : 'servizio',
+          lastErrorKind: null,
+          lastErrors: null,
+          lastErrorMessage: null,
           protocolRecordedAt: now(),
           protocolRecordedBy: actor.userId,
           updatedAt: now(),
@@ -866,8 +950,8 @@ export function createWorkInjuryService(deps: WorkInjuryDeps) {
   }
 
   /**
-   * I certificati del medico non ancora arrivati all'INAIL (bozze, nel file, in errore), con il
-   * termine: per Oggi e per la pagina del file. Nomi e date, senza la diagnosi.
+   * I certificati del medico non ancora arrivati all'INAIL (bozze, nel file, in invio, in errore),
+   * con il termine: per Oggi e per la pagina del file. Nomi e date, senza la diagnosi.
    */
   async function pending(actor: Actor) {
     const rows = await db
@@ -888,7 +972,7 @@ export function createWorkInjuryService(deps: WorkInjuryDeps) {
         and(
           eq(patient.studioId, actor.studioId),
           eq(workInjuryCertificate.doctorUserId, actor.userId),
-          inArray(workInjuryCertificate.status, ['draft', 'file', 'error']),
+          inArray(workInjuryCertificate.status, ['draft', 'file', 'sending', 'error']),
         ),
       )
       .orderBy(asc(workInjuryCertificate.visitDate), asc(patient.lastName), asc(patient.firstName));
@@ -933,6 +1017,401 @@ export function createWorkInjuryService(deps: WorkInjuryDeps) {
     return settings(actor);
   }
 
+  // ---------------------------------------------------------- invio dal programma all'INAIL (D319)
+
+  interface InailSession {
+    /** Il codice fiscale con cui il medico è entrato: è l'utente del tracciamento. */
+    fiscalCode: string;
+    voucher: string;
+    tokenTs: string;
+    expiresAt: number;
+    roles: InailRole[];
+    /** Il profilo scelto dal medico, uguale a uno del Token TS. */
+    role: string | null;
+  }
+
+  /**
+   * Le sessioni dell'INAIL dei medici, solo nella memoria del servizio: il voucher vale un'ora e
+   * non entra mai nel database, nel registro o nelle risposte. Se il servizio riparte, il medico la
+   * riapre con un codice nuovo.
+   */
+  const sessions = new Map<string, InailSession>();
+
+  function inailOf(): NonNullable<WorkInjuryDeps['inail']> {
+    if (!deps.inail)
+      throw new HttpError(
+        503,
+        'L’invio dal programma all’INAIL non è configurato: usa il file per l’INAIL',
+      );
+    return deps.inail;
+  }
+
+  function credentialsOf(): NonNullable<WorkInjuryDeps['credentials']> {
+    if (!deps.credentials)
+      throw new HttpError(503, 'Le credenziali dei servizi non sono configurate');
+    return deps.credentials;
+  }
+
+  function liveSession(userId: string): InailSession | null {
+    const s = sessions.get(userId);
+    if (!s) return null;
+    if (s.expiresAt <= now().getTime()) {
+      sessions.delete(userId);
+      return null;
+    }
+    return s;
+  }
+
+  /** Lo stato della sessione per la pagina: mai il voucher o il Token TS. */
+  function sessionView(userId: string) {
+    const s = liveSession(userId);
+    return {
+      configurato: Boolean(deps.inail),
+      ambiente: deps.inail?.gateway.environment ?? null,
+      attiva: Boolean(s),
+      scade: s ? new Date(s.expiresAt).toISOString() : null,
+      profili: (s?.roles ?? []).map((r) => ({ valore: r.value, etichetta: inailRoleLabel(r) })),
+      profilo: s?.role ?? null,
+    };
+  }
+
+  async function logSession(
+    actor: Actor,
+    outcome: 'consentito' | 'negato',
+    details: Record<string, unknown>,
+  ) {
+    await logAccess(db, {
+      studioId: actor.studioId,
+      userId: actor.userId,
+      patientId: null,
+      action: 'sessione_inail',
+      outcome,
+      workstation: actor.workstation,
+      details,
+    });
+  }
+
+  async function signerOf(actor: Actor) {
+    doctorOnly(actor);
+    const doctor = await doctorOf(actor.userId);
+    if (!doctor.fiscalCode)
+      throw new HttpError(422, 'Manca il codice fiscale del medico nel suo profilo');
+    return doctor;
+  }
+
+  function inailSession(actor: Actor) {
+    doctorOnly(actor);
+    return sessionView(actor.userId);
+  }
+
+  /**
+   * Passo 1: l'ID-SESSIONE del Sistema TS per l'INAIL, con utente, password e PIN del medico. Arriva
+   * per email; nel simulatore e nell'ambiente di prova anche nella risposta, come nel Sistema TS
+   * di prova, perché si possa provare (in produzione mai).
+   */
+  async function requestInailCode(actor: Actor) {
+    const inail = inailOf();
+    const doctor = await signerOf(actor);
+    const auth = await credentialsOf().authFor(actor.userId, 'certificato_infortunio');
+    const r = await inail.gateway.requestSessionCode({ auth, fiscalCode: doctor.fiscalCode });
+    if (r.outcome === 'unreachable') throw new HttpError(503, r.message);
+    if (r.outcome === 'rejected') {
+      if (r.authProblem === 'credentials')
+        await credentialsOf().authRefused(
+          actor,
+          'certificato_infortunio',
+          'credentials',
+          `${r.code}: ${r.message}`,
+        );
+      await logSession(actor, 'negato', { passo: 'codice', codice: r.code });
+      throw new HttpError(
+        422,
+        `${r.message}. Controlla utente, password e PIN del Sistema TS in «Credenziali dei servizi».`,
+        { codice: 'CREDENZIALI_RIFIUTATE', servizio: 'sistema-ts' },
+      );
+    }
+    await logSession(actor, 'consentito', { passo: 'codice' });
+    return {
+      inviato: true,
+      codiceDiProva: inail.gateway.environment === 'production' ? null : r.testCode,
+    };
+  }
+
+  /** Passi 2 e 3: con il codice, il Token TS e il voucher. Una sessione nuova chiude la vecchia. */
+  async function openInailSession(actor: Actor, body: unknown) {
+    const inail = inailOf();
+    const { codice } = sessionCodeBody.parse(body ?? {});
+    const doctor = await signerOf(actor);
+    const auth = await credentialsOf().authFor(actor.userId, 'certificato_infortunio');
+    const r = await inail.gateway.openSession({
+      auth,
+      fiscalCode: doctor.fiscalCode,
+      sessionCode: codice,
+    });
+    if (r.outcome === 'unreachable') throw new HttpError(503, r.message);
+    if (r.outcome === 'rejected') {
+      // Un codice sbagliato non tocca il codice di sessione delle ricette: è un altro.
+      if (r.authProblem === 'credentials')
+        await credentialsOf().authRefused(
+          actor,
+          'certificato_infortunio',
+          'credentials',
+          `${r.code}: ${r.message}`,
+        );
+      await logSession(actor, 'negato', { passo: 'apertura', codice: r.code });
+      throw new HttpError(
+        422,
+        r.authProblem === 'session'
+          ? `${r.message}: chiedi un codice nuovo`
+          : `${r.message}. Controlla utente, password e PIN del Sistema TS in «Credenziali dei servizi».`,
+        r.authProblem === 'session'
+          ? { codice: 'CODICE_INAIL' }
+          : { codice: 'CREDENZIALI_RIFIUTATE', servizio: 'sistema-ts' },
+      );
+    }
+    const old = sessions.get(actor.userId);
+    if (old) await inail.gateway.revoke({ voucher: old.voucher, tokenTs: old.tokenTs });
+    sessions.set(actor.userId, {
+      fiscalCode: doctor.fiscalCode,
+      voucher: r.voucher,
+      tokenTs: r.tokenTs,
+      expiresAt: Date.parse(r.expiresAt),
+      roles: r.roles,
+      role: r.roles.length === 1 ? r.roles[0]!.value : null,
+    });
+    await logSession(actor, 'consentito', {
+      passo: 'apertura',
+      scade: r.expiresAt,
+      profili: r.roles.length,
+    });
+    return sessionView(actor.userId);
+  }
+
+  /** Il profilo con cui il medico manda i certificati: uno di quelli del Token TS. */
+  function chooseInailRole(actor: Actor, body: unknown) {
+    doctorOnly(actor);
+    const s = liveSession(actor.userId);
+    if (!s) throw new HttpError(409, 'La sessione con l’INAIL non è aperta');
+    const { profilo } = roleBody.parse(body ?? {});
+    if (!s.roles.some((r) => r.value === profilo))
+      throw new HttpError(400, 'Il profilo non è fra quelli che il Sistema TS dà al medico');
+    s.role = profilo;
+    return sessionView(actor.userId);
+  }
+
+  /** Passo 5: il voucher si revoca e la sessione si chiude. */
+  async function closeInailSession(actor: Actor) {
+    doctorOnly(actor);
+    const s = sessions.get(actor.userId);
+    sessions.delete(actor.userId);
+    if (s && deps.inail) {
+      const r = await deps.inail.gateway.revoke({ voucher: s.voucher, tokenTs: s.tokenTs });
+      await logSession(actor, 'consentito', { passo: 'chiusura', revoca: r.outcome });
+    }
+    return sessionView(actor.userId);
+  }
+
+  const seconds = (ms: number) => {
+    const n = Math.max(1, Math.round(ms / 1000));
+    return `${n} ${n === 1 ? 'secondo' : 'secondi'}`;
+  };
+
+  /** L'invio con il suo tempo massimo: oltre, nessuna risposta in tempo. */
+  async function sendInTime(
+    run: () => Promise<InailSendResult>,
+    ms: number,
+  ): Promise<InailSendResult> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([
+        run(),
+        new Promise<InailSendResult>((resolve) => {
+          timer = setTimeout(
+            () =>
+              resolve({
+                outcome: 'timeout',
+                message: `Nessuna risposta dell’INAIL in ${seconds(ms)}`,
+              }),
+            ms,
+          );
+        }),
+      ]);
+    } catch (err) {
+      return { outcome: 'unreachable', message: `Errore dell’adattatore: ${String(err)}` };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /**
+   * Passo 4: un certificato all'INAIL dal programma. Prima i controlli del file; poi il certificato
+   * passa «in invio» con l'ora di partenza, e l'esito si scrive solo se è ancora quell'invio. Accettato:
+   * il protocollo, l'identificativo e la sede dell'INAIL, gli avvisi. Rifiutato: i codici dell'INAIL,
+   * in chiaro con la codifica ufficiale; il medico corregge e rimanda. Rete o tempo: si riprova.
+   * Voucher scaduto o profilo non ammesso: la sessione si chiude e si riapre.
+   */
+  async function sendToInail(actor: Actor, id: string, from: { address?: string } = {}) {
+    const inail = inailOf();
+    const c = await load(id, actor.studioId);
+    await guardOwn(actor, c, 'invio_certificato_infortunio');
+    const s = liveSession(actor.userId);
+    if (!s)
+      throw new HttpError(422, 'Apri la sessione con l’INAIL: il codice arriva per email', {
+        codice: 'SESSIONE_INAIL',
+      });
+    if (!s.role)
+      throw new HttpError(422, 'Scegli il profilo con cui mandare i certificati all’INAIL', {
+        codice: 'PROFILO_INAIL',
+      });
+    check(c, 'start_sending');
+    const doctor = await signerOf(actor);
+    const input = inputOf(c, doctor);
+    const { issues } = await issuesOf(input);
+    if (issues.length)
+      throw new HttpError(422, 'Ci sono problemi da correggere prima dell’invio', {
+        problemi: issues,
+      });
+    const startedAt = now();
+    const claimed = await withActor(db, actor.userId, (tx) =>
+      tx
+        .update(workInjuryCertificate)
+        .set({
+          status: 'sending',
+          sendStartedAt: startedAt,
+          // Il medico come parte: copie e risposta restano con lui anche se il profilo cambia.
+          content: { ...(c.content as Content), doctor },
+          updatedAt: startedAt,
+        })
+        .where(and(eq(workInjuryCertificate.id, c.id), eq(workInjuryCertificate.status, c.status)))
+        .returning({ id: workInjuryCertificate.id }),
+    );
+    if (!claimed.length)
+      throw new HttpError(409, 'Il certificato è cambiato nel frattempo: ricarica');
+    const request = cmiRequestOf(input);
+    const tracking = inailTracking({
+      software: inail.software,
+      fiscalCode: s.fiscalCode,
+      role: s.role,
+      hostname: actor.workstation ?? 'servizio',
+      address: from.address ?? '',
+      audience: inail.gateway.endpoint,
+      now: startedAt,
+    });
+    const started = Date.now();
+    const result = await sendInTime(
+      () => inail.gateway.send({ voucher: s.voucher, tracking, request }),
+      inail.timeoutMs ?? INAIL_TIMEOUT_MS,
+    );
+    const response = 'response' in result ? result.response : null;
+    await db.insert(workInjurySubmission).values({
+      certificateId: c.id,
+      userId: actor.userId,
+      environment: inail.gateway.environment,
+      request,
+      tracking,
+      response: 'raw' in result ? result.raw : null,
+      outcome: result.outcome,
+      errorCodes: response?.errors.length ? response.errors : null,
+      errorMessage: 'message' in result ? result.message : null,
+      durationMs: Date.now() - started,
+    });
+    if (result.outcome === 'auth') sessions.delete(actor.userId);
+    const kind: WorkInjuryErrorKind | null =
+      result.outcome === 'accepted' ? null : result.outcome === 'auth' ? 'auth' : result.outcome;
+    const accepted = result.outcome === 'accepted' ? result.response : null;
+    const applied = await withActor(db, actor.userId, (tx) =>
+      tx
+        .update(workInjuryCertificate)
+        .set(
+          accepted
+            ? {
+                status: 'sent',
+                protocol: accepted.protocollo,
+                sentOn: cmiDateToIso(accepted.dataInvio) ?? today(),
+                inailCertificateId: accepted.idCertificato,
+                inailOffice: accepted.sedeInail,
+                sentChannel: 'servizio',
+                protocolRecordedAt: now(),
+                protocolRecordedBy: actor.userId,
+                lastErrorKind: null,
+                lastErrors: null,
+                lastErrorMessage: null,
+                lastWarnings: accepted.warnings.length ? accepted.warnings : null,
+                updatedAt: now(),
+              }
+            : {
+                status: 'error',
+                lastErrorKind: kind,
+                lastErrors: response?.errors.length ? response.errors : null,
+                lastErrorMessage: 'message' in result ? result.message : null,
+                lastWarnings: response?.warnings.length ? response.warnings : null,
+                updatedAt: now(),
+              },
+        )
+        .where(
+          and(
+            eq(workInjuryCertificate.id, c.id),
+            eq(workInjuryCertificate.status, 'sending'),
+            eq(workInjuryCertificate.sendStartedAt, startedAt),
+          ),
+        )
+        .returning(),
+    );
+    await logAccess(db, {
+      studioId: actor.studioId,
+      userId: actor.userId,
+      patientId: c.patientId,
+      action: 'invio_certificato_infortunio',
+      outcome: accepted ? 'riuscito' : 'fallito',
+      workstation: actor.workstation,
+      details: {
+        certificato: c.id,
+        esito: result.outcome,
+        ...(accepted ? { protocollo: accepted.protocollo } : {}),
+        ...(response?.errors.length ? { codici: response.errors } : {}),
+      },
+    });
+    // Se intanto il medico ha segnato l'esito a mano, la risposta resta fra gli invii e basta.
+    const row = applied[0] ?? (await load(id, actor.studioId));
+    return view(row, doctor);
+  }
+
+  /**
+   * Un invio rimasto senza risposta per più di INTERRUPTED_SEND_AFTER_MINUTES che il medico segna
+   * come non arrivato: si può rimandare. Se invece è arrivato, il medico segna il protocollo.
+   */
+  async function settleNotArrived(actor: Actor, id: string) {
+    const c = await load(id, actor.studioId);
+    await guardOwn(actor, c, 'esito_invio_infortunio');
+    if (!interrupted(c))
+      throw new HttpError(
+        409,
+        `Si segna solo un invio all’INAIL rimasto senza risposta per più di ${INTERRUPTED_SEND_AFTER_MINUTES} minuti`,
+      );
+    const to = check(c, 'settle_not_arrived');
+    const rows = await withActor(db, actor.userId, (tx) =>
+      tx
+        .update(workInjuryCertificate)
+        .set({
+          status: to,
+          lastErrorKind: 'timeout',
+          lastErrors: null,
+          lastErrorMessage: 'Segnato dal medico come non arrivato: nessuna risposta dell’INAIL',
+          updatedAt: now(),
+        })
+        .where(
+          and(
+            eq(workInjuryCertificate.id, c.id),
+            eq(workInjuryCertificate.status, 'sending'),
+            eq(workInjuryCertificate.sendStartedAt, c.sendStartedAt!),
+          ),
+        )
+        .returning(),
+    );
+    if (!rows.length) throw new HttpError(409, 'Il certificato è cambiato nel frattempo: ricarica');
+    return view(rows[0]!, await doctorOf(c.doctorUserId));
+  }
+
   return {
     list,
     get,
@@ -949,5 +1428,12 @@ export function createWorkInjuryService(deps: WorkInjuryDeps) {
     settings,
     saveSettings,
     printout,
+    inailSession,
+    requestInailCode,
+    openInailSession,
+    chooseInailRole,
+    closeInailSession,
+    sendToInail,
+    settleNotArrived,
   };
 }

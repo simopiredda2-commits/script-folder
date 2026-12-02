@@ -69,6 +69,15 @@ function demoAifaSums(): Map<string, string> {
 }
 const DEMO_AIFA_SUMS = demoAifaSums();
 
+/** File ufficiali dell'INAIL copiati senza modifiche (D318, D319), con l'impronta in SHA256SUMS. */
+const INAIL_OFFICIAL = 'packages/integrations/inail-ufficiale/';
+const INAIL_OFFICIAL_NAMES = new Set(
+  read(`${INAIL_OFFICIAL}SHA256SUMS`)
+    .split('\n')
+    .map((line) => /^[0-9a-f]{64} [ *](.+)$/.exec(line.trim())?.[1])
+    .filter((name): name is string => Boolean(name)),
+);
+
 /** Da dove viene un file; `null` se non ha una provenienza dichiarata. */
 function originOf(path: string, shots: Set<string>, examples: Set<string>): string | null {
   if (path.startsWith('docs/schermate/') && shots.has(path.slice('docs/schermate/'.length)))
@@ -81,6 +90,11 @@ function originOf(path: string, shots: Set<string>, examples: Set<string>): stri
     return 'segno del logo (packages/brand/scripts/genera-proposte-logo.ts)';
   if (path.startsWith(DEMO_AIFA) && DEMO_AIFA_SUMS.has(path.slice(DEMO_AIFA.length)))
     return 'dati aperti AIFA, CC BY 4.0 (apps/demo/dati/aifa/LEGGIMI.md)';
+  if (
+    path.startsWith(INAIL_OFFICIAL) &&
+    INAIL_OFFICIAL_NAMES.has(path.slice(INAIL_OFFICIAL.length))
+  )
+    return 'file ufficiale dell’INAIL (packages/integrations/inail-ufficiale/README.md)';
   return null;
 }
 
@@ -198,6 +212,16 @@ describe('provenienza dei file (regola 2)', () => {
     expect(originOf('fixtures/banche-dati/sito/manuale.pdf', shots, examples)).toBeNull();
     expect(originOf('apps/web/public/immagine.png', shots, examples)).toBeNull();
     expect(originOf('apps/demo/dati/aifa/altro.csv.gz', shots, examples)).toBeNull();
+    expect(
+      originOf(
+        'packages/integrations/inail-ufficiale/20260513-CMI-CodificaErrori_v1.5.xlsx',
+        shots,
+        examples,
+      ),
+    ).not.toBeNull();
+    expect(
+      originOf('packages/integrations/inail-ufficiale/altro.xlsx', shots, examples),
+    ).toBeNull();
   });
 
   it('estratti AIFA della dimostrazione: il contenuto ha l’impronta di SHA256SUMS (D256)', () => {

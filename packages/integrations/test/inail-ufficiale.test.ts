@@ -18,6 +18,10 @@ import { describe, expect, it } from 'vitest';
  */
 const dir = join(import.meta.dirname, '..', 'inail-ufficiale');
 const SCHEMA = 'CertificatiInfortunioOffLineV2_1.xml';
+/** Descrittore OpenAPI e codifica degli errori del servizio dei gestionali (D319). */
+const DESCRIPTOR = 'CMI-CertificatoMedicoInfortunioGest-descrittore-1.0';
+const ERROR_CODES = '20260513-CMI-CodificaErrori_v1.5.xlsx';
+const OFFICIAL = [SCHEMA, DESCRIPTOR, ERROR_CODES];
 const XS = 'http://www.w3.org/2001/XMLSchema';
 
 function readSums(): Map<string, string> {
@@ -55,9 +59,9 @@ describe('schema ufficiale dei certificati di infortunio (D318)', () => {
     expect(actual).toBe(expected);
   });
 
-  it('nella cartella ci sono solo lo schema, le impronte e la nota', () => {
-    expect(readdirSync(dir).sort()).toEqual([SCHEMA, 'README.md', 'SHA256SUMS']);
-    expect([...sums.keys()]).toEqual([SCHEMA]);
+  it('nella cartella ci sono solo i file ufficiali, le impronte e la nota', () => {
+    expect(readdirSync(dir).sort()).toEqual([...OFFICIAL, 'README.md', 'SHA256SUMS'].sort());
+    expect([...sums.keys()].sort()).toEqual([...OFFICIAL].sort());
   });
 
   it('versione, numero di certificati per file e tipi come nello schema', () => {

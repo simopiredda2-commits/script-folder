@@ -13,6 +13,7 @@ import {
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import { patient } from './patients';
+import { sendErrorKind } from './prescriptions';
 import { studio } from './studio';
 import { appUser, archive } from './users';
 
@@ -64,6 +65,21 @@ export const workInjuryCertificate = pgTable(
     sentOn: date(),
     protocolRecordedAt: timestamp({ withTimezone: true }),
     protocolRecordedBy: uuid().references(() => appUser.id),
+    /**
+     * Invio dal programma con il servizio dei gestionali dell'INAIL (D319): l'identificativo che
+     * l'INAIL dà al certificato, la sede competente («codice-descrizione»), l'ora in cui l'invio
+     * è partito (per l'invio rimasto senza risposta) e il canale con cui il certificato è arrivato.
+     */
+    inailCertificateId: text(),
+    inailOffice: text(),
+    sendStartedAt: timestamp({ withTimezone: true }),
+    sentChannel: text(),
+    /** L'ultimo invio non riuscito: il tipo, i codici dell'INAIL o il messaggio. */
+    lastErrorKind: sendErrorKind(),
+    lastErrors: jsonb(),
+    lastErrorMessage: text(),
+    /** Gli avvisi dell'INAIL sull'ultimo invio (codici W della codifica). */
+    lastWarnings: jsonb(),
     discardReason: text(),
     discardedAt: timestamp({ withTimezone: true }),
     discardedBy: uuid().references(() => appUser.id),
@@ -128,4 +144,32 @@ export const workInjuryFileItem = pgTable(
     position: integer().notNull(),
   },
   (t) => [primaryKey({ columns: [t.fileId, t.certificateId] }), index().on(t.certificateId)],
+);
+
+/**
+ * Ogni chiamata al servizio dei gestionali dell'INAIL per un certificato (D319), riuscita o no:
+ * il messaggio, il tracciamento (mai voucher, chiavi o credenziali), la risposta, l'esito, i
+ * codici. Come gli invii all'INPS, non si cambia e non si cancella.
+ */
+export const workInjurySubmission = pgTable(
+  'work_injury_submission',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    certificateId: uuid()
+      .notNull()
+      .references(() => workInjuryCertificate.id),
+    userId: uuid()
+      .notNull()
+      .references(() => appUser.id),
+    environment: text().notNull(),
+    request: jsonb(),
+    tracking: jsonb(),
+    response: jsonb(),
+    outcome: text().notNull(),
+    errorCodes: jsonb(),
+    errorMessage: text(),
+    durationMs: integer(),
+    at: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index().on(t.certificateId)],
 );

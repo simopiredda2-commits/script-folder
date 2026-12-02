@@ -1,6 +1,6 @@
 # Certificati di infortunio all'INAIL
 
-Il medico che presta la prima assistenza scrive il certificato medico di infortunio sul lavoro e lo manda all'INAIL entro le 24 del giorno dopo la visita. Il programma lo propone dalla cartella, lo controlla come le specifiche e le tabelle dell'INAIL, lo mette nel file XML per l'«Invio tramite file» sul sito dell'INAIL e tiene il protocollo che il sito dà. Decisione D318; fonti lette e verificate il 2/12/2026.
+Il medico che presta la prima assistenza scrive il certificato medico di infortunio sul lavoro e lo manda all'INAIL entro le 24 del giorno dopo la visita. Il programma lo propone dalla cartella, lo controlla come le specifiche e le tabelle dell'INAIL, e lo manda all'INAIL in due modi: dal programma, con il servizio dell'INAIL per i programmi dei medici (oggi con un simulatore), o nel file XML per l'«Invio tramite file» sul sito dell'INAIL; tiene il protocollo che l'INAIL dà. Decisioni D318 e D319; fonti lette e verificate il 2/12/2026.
 
 ## Fonti
 
@@ -11,6 +11,7 @@ Tutte in `docs/provenienze.md`, sezione «Certificati medici dell'INAIL», con b
 - **Specifiche dello schema XML 2.1** (in vigore dal 13/05/2026) e **schema `CertificatiInfortunioOffLineV2_1`**, copiato senza modifiche in `packages/integrations/inail-ufficiale/`: campi, lunghezze, formati, controlli, identificativo del certificato.
 - **Tabelle di decodifica**: comuni con codice ISTAT, ASL, sedi INAIL e CAP (V4.0, in esercizio dal 22/05/2026); nazioni e cittadinanze (V1.0 dell'11/06/2021).
 - **Circolari INAIL** n. 10 del 21/03/2016 (che cosa riceve il lavoratore, che cosa dà al datore di lavoro), n. 25 del 14/06/2022, n. 17 del 29/04/2026 (modello unico) e n. 23 dell'11/05/2026 (servizio nuovo dal 13/05/2026).
+- **Invio dal programma** (D319), dal catalogo delle API dell'INAIL, servizio «CMI-CertificatoMedicoInfortunioGest» (collaudo): specifiche `IRest_Gest_v1.1` (13/05/2026), allegato tecnico 6.9 della convenzione MEF–INAIL (accesso del medico tramite il Sistema TS e il gestionale), codifica degli errori v1.5 e descrittore OpenAPI 1.0, questi due copiati senza modifiche in `packages/integrations/inail-ufficiale/`.
 
 ## Il certificato
 
@@ -42,14 +43,43 @@ Sono controlli di forma: nessuna valutazione clinica (regola 3). Restano dell'IN
 
 | Stato                | Come si arriva                                                                   | Che cosa si fa                                                                                   |
 | -------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Bozza                | «Nuovo certificato di infortunio», o «Continuativo» e «Definitivo» da un inviato | Modifica, controlli, «Prepara il file per l'INAIL», scarto con il motivo                         |
+| Bozza                | «Nuovo certificato di infortunio», o «Continuativo» e «Definitivo» da un inviato | Modifica, controlli, «Invia all'INAIL», «Prepara il file per l'INAIL», scarto con il motivo      |
 | Nel file per l'INAIL | Il file con il certificato è pronto                                              | Scaricare il file, caricarlo sul sito dell'INAIL, segnare il protocollo; riaprire per correggere |
+| In invio             | «Invia all'INAIL» (D319)                                                         | Si aspetta la risposta; dopo 15 minuti senza, il protocollo o «Non è arrivato all'INAIL»         |
+| Errore               | L'invio dal programma non è riuscito                                             | Rifiutato: si corregge; rete, tempo o sessione: si rimanda; oppure il file                       |
 | Inviato              | Il protocollo dato dal sito, con il giorno dell'invio                            | Copia per il lavoratore, dati per il datore di lavoro, continuativo, definitivo                  |
 | Scartato             | Mai arrivato all'INAIL                                                           | Nulla: i dati restano, con il motivo                                                             |
 
 Il file porta fino a 20 certificati dello stesso medico e dello stesso archivio. Resta com'è stato scritto, con l'impronta, e si scarica di nuovo identico. Un certificato riaperto torna bozza: il file di prima non va caricato.
 
 L'identificativo è il progressivo del medico, che non si azzera e che l'INAIL non accetta due volte. Chi ha già mandato certificati con un altro programma sceglie il primo numero in «Certificati di infortunio da inviare».
+
+## Invio dal programma (D319)
+
+Il medico apre una sessione con l'INAIL e manda i certificati dalla cartella, senza passare dal sito.
+
+1. **Codice**: «Chiedi il codice per l'INAIL». Con utente, password e PIN del Sistema TS del medico (quelli di «Credenziali dei servizi») il Sistema TS manda per email un codice che vale dieci minuti. È un codice diverso da quello delle ricette.
+2. **Sessione**: con il codice, il programma chiede al Sistema TS il Token TS, con i profili del medico (regione, ASL, struttura, posizione convenzionata o no), e all'INAIL il voucher, che vale un'ora. Il medico sceglie il profilo con cui mandare i certificati; con un profilo solo, si sceglie da sé.
+3. **Invio**: «Invia all'INAIL» sul certificato. Prima i controlli di sempre; poi il certificato è «in invio» e torna inviato, con il protocollo, la sede competente e l'identificativo dell'INAIL, o con l'errore.
+4. **Fine**: «Chiudi la sessione con l'INAIL» revoca il voucher; a un'ora la sessione scade da sé.
+
+| Esito                              | Che cosa vuol dire                                                       | Che cosa si fa                                                                                          |
+| ---------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| Accettato                          | Il certificato è all'INAIL                                               | Le copie; gli avvisi dell'INAIL, se ci sono, restano sul certificato                                    |
+| Rifiutato                          | L'INAIL ha trovato errori: il programma li dice in chiaro, con il codice | Si corregge e si rimanda                                                                                |
+| Rete assente                       | Il certificato non è arrivato                                            | Si rimanda così com'è                                                                                   |
+| Nessuna risposta in tempo          | Il certificato può essere arrivato                                       | Se il sito dell'INAIL lo mostra, si segna il protocollo; se no, si rimanda                              |
+| Certificato duplicato              | L'INAIL ce l'ha già: un invio di prima era arrivato                      | Si segna il protocollo che il sito dell'INAIL mostra                                                    |
+| Sessione chiusa                    | Il voucher è scaduto o l'INAIL ha chiuso la sessione                     | Si riapre la sessione e si rimanda                                                                      |
+| Senza risposta da più di 15 minuti | Non si sa se è arrivato                                                  | Se il sito dell'INAIL lo mostra, si segna il protocollo; se no, «Non è arrivato all'INAIL» e si rimanda |
+
+Voucher e Token TS restano solo nella memoria del servizio: non vanno nel database, nel registro o alla pagina. Se il servizio riparte, la sessione si riapre. Ogni invio resta fra gli invii del certificato, con il messaggio e l'esito, senza credenziali.
+
+Il file per l'«Invio tramite file» resta: senza sessione, o se il servizio non risponde. Un certificato nel file si riapre per mandarlo dal programma.
+
+Il tracciamento di ogni invio (chi invia, da dove, con quale profilo) scade cinque minuti dopo l'emissione: le fonti non lo fissano, e serve a un solo invio. Il campo «loa» (livello di autenticazione), che c'è solo nella tabella dell'allegato tecnico, non si manda finché l'INAIL non dice il valore per chi entra con il Sistema TS. Si verificano al collaudo (E9).
+
+Per il servizio vero servono l'adesione di SCRIPT al servizio, con il client_id del programma, la chiave dell'API, il client id per il Sistema TS e la chiave con cui firmare il tracciamento: sono segreti, fuori dal repository. Fino ad allora c'è il simulatore, come per gli altri servizi (regola 7).
 
 ## Copie per il lavoratore
 
@@ -64,11 +94,11 @@ Si stampano dal file in poi. Prima il certificato può ancora cambiare.
 
 - **Cartella › Infortunio sul lavoro**: i certificati del paziente con lo stato e il termine, il modulo, le azioni. Solo medici.
 - **Archivio › Certificati di infortunio** (`/archivio/infortuni`): i certificati del medico ancora da mandare, con la scelta per il file, i file preparati e il numero dei certificati.
-- **Oggi**: la coda «Certificati di infortunio da inviare all'INAIL», con l'avviso quando il termine è all'ultimo giorno o passato, e i pazienti.
+- **Oggi**: la coda «Certificati di infortunio da inviare all'INAIL», con l'avviso quando il termine è all'ultimo giorno o passato, e i pazienti; anche quelli rimasti «in invio».
 
 ## Chi fa che cosa
 
-Il certificato contiene la diagnosi: lo scrivono e lo leggono solo i medici, con il registro degli accessi per ogni azione. Il certificato è del medico che lo scrive: gli altri medici dell'archivio lo leggono e ne stampano le copie, ma non lo cambiano; il tentativo va nel registro come negato. Il file lo scarica solo il medico che lo ha preparato. La segreteria non vede i certificati di infortunio.
+Il certificato contiene la diagnosi: lo scrivono e lo leggono solo i medici, con il registro degli accessi per ogni azione. Il certificato è del medico che lo scrive: gli altri medici dell'archivio lo leggono e ne stampano le copie, ma non lo cambiano; il tentativo va nel registro come negato. Il file lo scarica solo il medico che lo ha preparato. La sessione con l'INAIL è di ogni medico, e un medico manda solo i suoi certificati; il registro ha la sessione (codice, apertura, chiusura) e ogni invio con l'esito. La segreteria non vede i certificati di infortunio.
 
 ## Prove
 
@@ -76,12 +106,12 @@ Il certificato contiene la diagnosi: lo scrivono e lo leggono solo i medici, con
 - File: XML controllato con lo schema ufficiale (`packages/integrations/test/inail-*.test.ts`).
 - Tabelle: lettore e importazione dal sito d'esempio (`packages/reference/test/inail-tabelle.test.ts`, `apps/api/test/banche-dati.test.ts`).
 - Servizio: bozza dalla cartella, controlli, file, protocollo, copie, permessi, registro, Oggi (`apps/api/test/certificato-infortunio.test.ts`).
-- Browser: dal menu della cartella al protocollo, con accessibilità e misure dei bersagli (`apps/api/test/e2e/interfaccia.test.ts`); nella dimostrazione fino al file e alla copia nel visore.
+- Invio dal programma: messaggio confrontato con il descrittore ufficiale, codifica degli errori confrontata con il file dell'INAIL, simulatore della catena (`packages/integrations/test/inail-cmi-*.test.ts`, `apps/api/test/inail-codifica-errori.test.ts`); servizio con sessione, esiti, invio rimasto senza risposta, permessi e registro (`apps/api/test/certificato-infortunio-invio.test.ts`).
+- Browser: dal menu della cartella al protocollo, e la sessione con l'INAIL fino all'invio dal programma, con accessibilità e misure dei bersagli (`apps/api/test/e2e/interfaccia.test.ts`); nella dimostrazione fino al file, alla copia nel visore e all'invio dal programma.
 
 I pazienti di prova nascono in comuni immaginari (codici con la X): le banche dati d'esempio aggiungono questi comuni alle tabelle dell'INAIL, in una serie a sé che uno studio vero non ha.
 
 ## Da completare, non provato
 
-- **Invio dal programma** con il servizio dei gestionali dell'INAIL (CMI Gest): un pezzo a sé, con un simulatore (D319).
 - **Certificato di malattia professionale** (Mod. 5 SS bis) e **Mod. 500** per gli infortuni domestici: dopo.
-- **Non provato**: il file caricato sul sito vero dell'INAIL, che vuole il medico con le sue credenziali (prova del collaudo); `sync/` sul sito vero dell'INAIL; le tabelle vere importate nel database.
+- **Non provato**: il file caricato sul sito vero dell'INAIL, che vuole il medico con le sue credenziali (collaudo, E8); l'invio dal programma con il servizio vero, che vuole l'adesione di SCRIPT (collaudo, E9); `sync/` sul sito vero dell'INAIL; le tabelle vere importate nel database.

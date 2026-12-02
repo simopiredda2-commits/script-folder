@@ -129,6 +129,12 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Dove**: cartella › «Infortunio sul lavoro», poi «Archivio › Certificati di infortunio» e «Oggi»
 - **Che cosa guardare**: il modulo a sezioni come quello dell'INAIL, con i dati proposti dalla cartella; comuni e nazioni cercati nelle tabelle dell'INAIL (il comune di nascita alla data di nascita), CAP e ASL del comune; «Salva e controlla» con i problemi detti in chiaro; «Prepara il file per l'INAIL» e il file XML; il protocollo da segnare; la copia per il lavoratore e i dati per il datore di lavoro, senza la diagnosi; il continuativo; in Oggi i certificati da inviare con il termine delle 24 del giorno dopo. I passaggi sono quelli che servono? I testi sono giusti? Nella dimostrazione i pazienti nascono in comuni immaginari, che le tabelle d'esempio hanno (D318).
 
+### G19 · Certificato di infortunio inviato dal programma
+
+- **Chi**: Dr.ssa Rocca
+- **Dove**: cartella › «Infortunio sul lavoro», riquadro «Invio dal programma all'INAIL»
+- **Che cosa guardare**: «Chiedi il codice per l'INAIL», il codice (nella dimostrazione già scritto nel campo; in studio arriva per email dal Sistema TS), «Apri la sessione», la scelta del profilo fra quelli del Sistema TS; poi «Invia all'INAIL» su un certificato e l'esito con il protocollo, la sede e l'identificativo dell'INAIL. Le parole del riquadro e degli esiti sono chiare? Il percorso è quello che il medico si aspetta dal suo programma di oggi? Nella dimostrazione il servizio dell'INAIL è un simulatore (D319).
+
 ## Parte 2 · Contenuti da controllare
 
 Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).
@@ -305,8 +311,15 @@ Quando arrivano le risposte, ogni voce diventa lavoro da fare qui, con le sue pr
 
 - **Chi**: Dr.ssa Rocca, con Simone
 - **Dove**: sito dell'INAIL, con le credenziali del medico; `docs/infortuni.md`
-- **Che cosa guardare**: al primo infortunio vero, il file preparato dal programma caricato con l'«Invio tramite file»: l'esito del sito, il protocollo da riportare nel programma, il PDF del certificato che il sito dà, confrontato con la copia del programma. L'invio dal programma con il servizio dei gestionali dell'INAIL viene dopo, con le credenziali di SCRIPT (D319).
+- **Che cosa guardare**: al primo infortunio vero, il file preparato dal programma caricato con l'«Invio tramite file»: l'esito del sito, il protocollo da riportare nel programma, il PDF del certificato che il sito dà, confrontato con la copia del programma. L'invio dal programma è la voce E9.
 - **Quando**: al primo certificato di infortunio vero
+
+### E9 · Certificato di infortunio dal programma, nel collaudo dell'INAIL
+
+- **Chi**: Simone (adesione di SCRIPT al servizio dei gestionali dell'INAIL), poi la Dr.ssa Rocca
+- **Dove**: ambiente di collaudo dell'INAIL e del Sistema TS, con le credenziali che l'INAIL dà a SCRIPT e quelle del medico; `docs/infortuni.md`
+- **Che cosa guardare**: il codice del Sistema TS per l'INAIL che arriva per email; i profili del medico nel Token TS; un certificato di prova mandato dal programma, con il protocollo e la sede; un errore voluto, con il codice dell'INAIL detto in chiaro; il nome dell'intestazione della chiave dell'API e i nomi del tracciamento, che le fonti non scrivono tutte allo stesso modo; la scadenza del tracciamento (cinque minuti, scelta del programma) e il campo «loa», che c'è solo nella tabella dell'allegato (D319). Le prove con l'INAIL si fanno solo dopo la decisione di Simone sugli ambienti di prova, come per il Fascicolo.
+- **Quando**: dopo l'adesione di SCRIPT al servizio
 
 ## Parte 5 · Prove tecniche che restano
 

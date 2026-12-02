@@ -187,7 +187,15 @@ export type AccessAction =
   | 'scarto_certificato_infortunio'
   /** Copia per il lavoratore e foglio per il datore di lavoro, senza la diagnosi (D318). */
   | 'stampa_certificato_infortunio'
-  | 'stampa_dati_infortunio_datore';
+  | 'stampa_dati_infortunio_datore'
+  /**
+   * Invio dal programma con il servizio dei gestionali dell'INAIL (D319): sessione del medico
+   * (codice chiesto, aperta, chiusa), invio di un certificato, esito segnato dopo un invio rimasto
+   * senza risposta.
+   */
+  | 'sessione_inail'
+  | 'invio_certificato_infortunio'
+  | 'esito_invio_infortunio';
 
 export interface AccessEntry {
   studioId?: string | null;

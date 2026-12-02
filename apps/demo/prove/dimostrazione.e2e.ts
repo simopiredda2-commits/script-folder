@@ -737,7 +737,7 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await closeViewer();
   });
 
-  it('certificato di infortunio (D318): controllato con le tabelle dell’INAIL, file per l’INAIL e copia nel visore', async () => {
+  it('certificato di infortunio (D318, D319): controllato con le tabelle dell’INAIL, file per l’INAIL, copia nel visore, invio dal programma', async () => {
     // Un adulto in età da lavoro: nato in un comune immaginario, che le tabelle d'esempio hanno.
     const id = (await patients()).find(
       (p) => p.dataNascita >= '1966-01-01' && p.dataNascita <= '1996-12-31',
@@ -802,6 +802,24 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await card.getByRole('link', { name: 'Copia per il lavoratore (PDF)' }).click();
     await viewer().locator('canvas').first().waitFor({ timeout: 30_000 });
     await closeViewer();
+
+    // L'invio dal programma (D319): la sessione con l'INAIL del simulatore, il profilo, poi il
+    // certificato riaperto parte dal programma e torna con il protocollo.
+    const panel = f.getByRole('region', { name: 'Invio dal programma all’INAIL' });
+    await panel.getByRole('button', { name: 'Chiedi il codice per l’INAIL' }).click();
+    await expect
+      .poll(() => panel.getByLabel('Codice ricevuto per email').inputValue(), { timeout: 30_000 })
+      .not.toBe('');
+    await panel.getByRole('button', { name: 'Apri la sessione' }).click();
+    await panel.getByText('Sessione aperta').waitFor({ timeout: 30_000 });
+    await panel.getByLabel(/convenzionato con il Servizio sanitario$/).check();
+    await card.getByRole('button', { name: 'Riapri per correggere' }).click();
+    await card.getByText('Bozza', { exact: true }).waitFor({ timeout: 30_000 });
+    await card.getByRole('button', { name: 'Invia all’INAIL' }).click();
+    await card
+      .getByText(/^Inviato all’INAIL: protocollo E\.INAIL\.99999\./)
+      .waitFor({ timeout: 30_000 });
+    await card.getByText('Inviato', { exact: true }).waitFor();
   });
 
   // Dopo le credenziali dei servizi (accesso regionale e codice del Sistema TS): il certificato si
@@ -1345,6 +1363,19 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
 
   it('la segreteria prepara la ripetizione; il medico la trova da firmare e la manda', async () => {
     await login('segreteria');
+    // Una caduta a metà non lascia la segreteria alle prove che seguono, che vogliono il medico:
+    // sul giro 722 con Firefox ne sono cadute altre tre per questo (D304).
+    let doctorAgain = false;
+    try {
+      await repeatAsSecretaryThenSign(() => {
+        doctorAgain = true;
+      });
+    } finally {
+      if (!doctorAgain) await login('medico');
+    }
+  });
+
+  async function repeatAsSecretaryThenSign(onDoctor: () => void) {
     const id = await firstPatient(
       (id) => `/api/pazienti/${id}/terapie`,
       (j) =>
@@ -1353,10 +1384,19 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
         ),
     );
     await go(`/pazienti/${id}`);
+    // La pagina ferma prima del clic (D242, D295): la cartella carica le sue sezioni per conto
+    // loro, e un clic su «Ripeti» mentre la pagina si sposta può finire nel vuoto.
+    await settled();
     const pick = f.getByLabel(/^Seleziona .+ da ripetere$/).first();
     await pick.check();
     await f.getByRole('button', { name: /Ripeti 1 terapia/ }).click();
-    await f.getByText(/coda «da firmare» del medico/).waitFor();
+    // Il servizio che rifiuta la ripetizione ferma subito la prova, con il suo errore; un clic
+    // che non arriva la fa aspettare e cadere come sul giro 722.
+    const done = f.getByText(/coda «da firmare» del medico/);
+    const refused = f.locator('main .messaggio-errore');
+    await done.or(refused).first().waitFor();
+    if (await refused.count())
+      throw new Error(`Ripetizione rifiutata: ${await refused.first().innerText()}`);
     // Chi ha preparato e per chi: il medico firma proprio questa ricetta, non la prima della coda.
     const { secretary, name } = await f.evaluate(async (pid) => {
       const me = (await (await fetch('/api/io')).json()) as { nome: string };
@@ -1378,6 +1418,7 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     expect(await f.getByRole('button', { name: 'Firma e invia' }).count()).toBe(0);
     await expectAccessible('ricette in attesa viste dalla segreteria');
     await login('medico');
+    onDoctor();
     await go('/ricette');
     const group = f.locator('li.riquadro', { has: f.getByRole('link', { name, exact: true }) });
     const queued = group.locator('li.ricetta-in-coda', { hasText: `preparata da ${secretary}` });
@@ -1394,7 +1435,7 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       .getByText(new RegExp(`^Ricetta inviata per ${name}\\.`))
       .first()
       .waitFor({ timeout: 30_000 });
-  });
+  }
 
   it('Fascicolo regionale: la scheda nuova non si apre, il collegamento porta al visore', async () => {
     const id = (await patients())[0]!.id;

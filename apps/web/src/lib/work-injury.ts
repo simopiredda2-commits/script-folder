@@ -45,7 +45,57 @@ export interface WorkInjury {
   scartabile: boolean;
   protocolloDaSegnare: boolean;
   continuabile: boolean;
+  /** Si può mandare all'INAIL dal programma (D319). */
+  inviabile: boolean;
+  /** «In invio» da più di 15 minuti senza risposta: l'esito lo segna il medico. */
+  invioInterrotto: boolean;
+  invio: WorkInjurySending;
 }
+
+/** Un errore o un avviso dell'INAIL, in chiaro con la codifica ufficiale (D319). */
+export interface InailMessage {
+  code: string;
+  kind: 'E' | 'W' | null;
+  text: string;
+}
+
+/** Com'è andato l'invio dal programma, o l'ultimo non riuscito (D319). */
+export interface WorkInjurySending {
+  /** Come il certificato è arrivato all'INAIL: con il file o dal programma. */
+  canale: 'file' | 'servizio' | null;
+  idInail: string | null;
+  sede: string | null;
+  partitoIl: string | null;
+  tipoErrore: 'rejected' | 'unreachable' | 'timeout' | 'auth' | null;
+  messaggio: string | null;
+  errori: InailMessage[];
+  avvisi: InailMessage[];
+  /** L'INAIL ha risposto «Certificato duplicato»: lo aveva già ricevuto. */
+  giaRicevuto: boolean;
+}
+
+/** La sessione dell'INAIL del medico, senza voucher né token (D319). */
+export interface InailSessionView {
+  configurato: boolean;
+  ambiente: 'simulator' | 'test' | 'production' | null;
+  attiva: boolean;
+  scade: string | null;
+  profili: { valore: string; etichetta: string }[];
+  profilo: string | null;
+}
+
+/** Dopo una risposta persa, il nuovo invio torna «Certificato duplicato»: era arrivato. */
+export const ALREADY_RECEIVED_HINT =
+  'L’INAIL ha già questo certificato: il primo invio era arrivato. Segna il protocollo che vedi sul sito dell’INAIL.';
+
+/** Che cosa fare dopo un invio non riuscito, detto al medico. */
+export const SEND_ERROR_HINTS: Record<NonNullable<WorkInjurySending['tipoErrore']>, string> = {
+  rejected: 'L’INAIL ha rifiutato il certificato: correggilo e rimandalo.',
+  unreachable: 'L’INAIL non è raggiungibile: riprova più tardi, il certificato è pronto.',
+  timeout:
+    'L’INAIL non ha risposto in tempo: il certificato può essere arrivato. Se sul sito dell’INAIL lo vedi, segna il protocollo; se no, rimandalo.',
+  auth: 'La sessione con l’INAIL si è chiusa: riaprila e rimanda il certificato.',
+};
 
 export interface WorkInjuryIssue {
   field: string;

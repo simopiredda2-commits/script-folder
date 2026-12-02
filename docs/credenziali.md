@@ -6,10 +6,10 @@ Dove sta nel programma (D301): il nucleo ha il Sistema TS e il contratto delle c
 
 ## Quali credenziali, per che cosa
 
-| Servizio       | Che cosa serve                                    | A che cosa                                        | Fonte                                                                                     |
-| -------------- | ------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| RUPAR Piemonte | Utente, password e PIN                            | Ricette SSN (farmaceutica e specialistica) al SAR | Regione Piemonte, SIRPED, specifiche del SAR per i prescrittori, 3.1.1                    |
-| Sistema TS     | Utente, password e PIN (oppure la tessera TS-CNS) | Certificati di malattia INPS, ricetta bianca      | Specifiche INPS del Sistema TS, versione 3.2, 4.1; disciplinare della ricetta bianca, 2.3 |
+| Servizio       | Che cosa serve                                    | A che cosa                                                                                                     | Fonte                                                                                     |
+| -------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| RUPAR Piemonte | Utente, password e PIN                            | Ricette SSN (farmaceutica e specialistica) al SAR                                                              | Regione Piemonte, SIRPED, specifiche del SAR per i prescrittori, 3.1.1                    |
+| Sistema TS     | Utente, password e PIN (oppure la tessera TS-CNS) | Certificati di malattia INPS, ricetta bianca; certificato di infortunio inviato dal programma all'INAIL (D319) | Specifiche INPS del Sistema TS, versione 3.2, 4.1; disciplinare della ricetta bianca, 2.3 |
 
 - **Scadenza della password RUPAR**: tre mesi. Si cambia sul portale SistemaPiemonte e subito dopo nel programma (piano dei test SIRPED, «Integrazione Cartelle Cliniche MMG/PLS», V02). Il programma calcola la scadenza dalla data del cambio indicata dal medico e avvisa da 14 giorni prima (D101). Per il Sistema TS le fonti lette non indicano una scadenza: nessun avviso.
 - **Il sostituto** usa le proprie credenziali: ricette e certificati restano a nome suo.
@@ -26,6 +26,7 @@ Per le ricette, oltre a utente, password e PIN serve un codice di sessione («Id
   Il codice vale 8 ore per i servizi di prescrizione (16 per la presa in carico e l'erogazione, V08, 3). Una richiesta nuova annulla il codice precedente. Ci sono servizi per verificarlo e revocarlo.
 
 - **Certificati INPS**: nelle fonti lette il secondo fattore non c'è. È da verificare in collaudo.
+- **Certificato di infortunio all'INAIL** (D319): il codice è un altro, che il Sistema TS manda per email con contesto «INAIL» e applicazione «CERT-MED». Vale dieci minuti e una volta sola: serve ad aprire la sessione con l'INAIL (Token TS e voucher, che vale un'ora). Si chiede dalla pagina del certificato, non da qui; un codice sbagliato non tocca il codice delle ricette. Fonte: allegato tecnico 6.9 della convenzione MEF–INAIL (`docs/infortuni.md`).
 
 ## Accesso regionale con SPID o CIE (D109)
 
