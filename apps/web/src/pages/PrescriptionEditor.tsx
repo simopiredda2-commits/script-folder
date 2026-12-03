@@ -48,7 +48,7 @@ import {
   TherapyChoiceFields,
   type ChoiceDraft,
 } from '../components/TherapyChoiceFields';
-import { api, ApiError, query } from '../lib/api';
+import { api, ApiError, asApiError, query } from '../lib/api';
 import { ACCESS_TYPE, date, money, PRIORITY, REMINDER_CHANNEL } from '../lib/format';
 import { readStored, removeStored, usePersistentState, writeStored } from '../lib/storage';
 import { useMoreBelow } from '../lib/useMoreBelow';
@@ -701,7 +701,7 @@ export function PrescriptionEditor({ mode }: { mode: 'farmaci' | 'specialistica'
     } catch (e) {
       // Già annullata o partita nel frattempo: non c'è niente da annullare.
       if (e instanceof ApiError && e.status === 409) return true;
-      setError(e instanceof ApiError ? e : null);
+      setError(asApiError(e));
       return false;
     }
   };
@@ -841,7 +841,7 @@ export function PrescriptionEditor({ mode }: { mode: 'farmaci' | 'specialistica'
         ),
       });
     } catch (e) {
-      setError(e instanceof ApiError ? e : null);
+      setError(asApiError(e));
     }
   }
 

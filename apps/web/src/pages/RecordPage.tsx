@@ -15,7 +15,7 @@ import {
   type AifaChange,
   type DrugShortage,
 } from '../components/Shortage';
-import { api, ApiError } from '../lib/api';
+import { api, asApiError, type ApiError } from '../lib/api';
 import { date, THERAPY_KIND } from '../lib/format';
 import { useSession } from '../lib/session';
 import { useApi } from '../lib/useApi';
@@ -222,7 +222,7 @@ export function RecordPage() {
             : `Preparate ${r.ricette.length} ricette: sono nella coda «da firmare» del medico.`,
       );
     } catch (e) {
-      setRepeatError(e instanceof ApiError ? e : null);
+      setRepeatError(asApiError(e));
     }
   }
 
@@ -255,7 +255,7 @@ export function RecordPage() {
           void navigate(`/pazienti/${id}/${done.mode === 'farmaci' ? 'ricetta' : 'specialistica'}`);
       }
     } catch (e) {
-      setRenewError(e instanceof ApiError ? e : null);
+      setRenewError(asApiError(e));
     } finally {
       setRenewing(null);
     }

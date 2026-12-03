@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { Notice } from '../components/common';
 import { Icon } from '../components/Icon';
-import { api, ApiError } from '../lib/api';
+import { api, asApiError, type ApiError } from '../lib/api';
 import type { Patient } from './RecordPage';
 
 /** I campi dell'anagrafica che si correggono dalla cartella (rotta PATCH, permesso registry.write). */
@@ -101,7 +101,7 @@ export function RegistrySection({
       setSaved(true);
       onSaved();
     } catch (e) {
-      setError(e instanceof ApiError ? e : null);
+      setError(asApiError(e));
     } finally {
       setBusy(false);
     }

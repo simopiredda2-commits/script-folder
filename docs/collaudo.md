@@ -82,7 +82,7 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 ### G11 · Invii senza risposta
 
 - **Chi**: Dr.ssa Rocca
-- **Dove**: «Ricette › Invii senza risposta» e, nella cartella del paziente indicato nel riquadro, «Certificati»
+- **Dove**: «Ricette › Invii senza risposta» e, nella cartella del paziente indicato nel riquadro, «Certificati»; al certificato porta anche Oggi, da «Certificati di malattia da inviare all'INPS» (D324)
 - **Che cosa guardare**: una ricetta e un certificato rimasti «in invio»: il medico segna l'esito chiesto all'ente, con il codice di autenticazione per la ricetta SSN (D240).
 - **Quando**: dopo l'integrazione con il SAR (D262)
 

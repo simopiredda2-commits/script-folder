@@ -43,6 +43,7 @@ import {
   therapy,
   workInjuryCertificate,
   occupationalDiseaseCertificate,
+  sickLeaveCertificate,
 } from '../db/schema';
 import { visibleArchives } from '../patients/access';
 import { entryKindLabel, entryTexts } from '../patients/timeline';
@@ -538,6 +539,37 @@ export function registerTodayRoutes(
           .orderBy(asc(od.issueDate), asc(patient.lastName), asc(patient.firstName))
       : null;
 
+    // Certificati di malattia non arrivati all'INPS (D324, procedura delle emergenze): in errore, o
+    // «in invio» da più di INTERRUPTED_SEND_AFTER_MINUTES, quando il medico ne segna l'esito.
+    // Dopo un guasto si ritrovano qui, non solo nella cartella di ogni paziente. Null a chi non
+    // firma i certificati.
+    const certificateArchives = await visibleArchives(db, actor, 'certificate.sign_send');
+    const slc = sickLeaveCertificate;
+    const sickLeave = certificateArchives.length
+      ? await db
+          .select({
+            id: slc.id,
+            pazienteId: slc.patientId,
+            nome: patient.firstName,
+            cognome: patient.lastName,
+            stato: slc.status,
+            dataRilascio: slc.releaseDate,
+          })
+          .from(slc)
+          .innerJoin(patient, eq(patient.id, slc.patientId))
+          .where(
+            and(
+              eq(patient.studioId, actor.studioId),
+              inArray(slc.archiveId, certificateArchives),
+              or(
+                eq(slc.status, 'error'),
+                and(eq(slc.status, 'sending'), lt(slc.signedAt, interruptedBefore)),
+              ),
+            ),
+          )
+          .orderBy(asc(slc.releaseDate), asc(patient.lastName), asc(patient.firstName))
+      : null;
+
     return {
       data: date,
       appuntamenti: appointments
@@ -587,6 +619,11 @@ export function registerTodayRoutes(
                 descrizione: exemptionNames.get(e.codice.trim()) ?? null,
               })),
         giorniPreavvisoEsenzioni: exemptionDays,
+        // Null a chi non firma i certificati di malattia (D324).
+        certificatiMalattiaDaInviare:
+          sickLeave?.map((c) => ({ ...c, stato: c.stato as 'error' | 'sending' })) ?? null,
+        // Dopo quanti minuti un invio «in invio» si considera senza risposta (D233).
+        minutiSenzaRisposta: INTERRUPTED_SEND_AFTER_MINUTES,
         // Null a chi non è medico: i certificati di infortunio li manda il medico (D318).
         infortuniDaInviare:
           injuries?.map((c) => ({

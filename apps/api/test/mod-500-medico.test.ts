@@ -12,7 +12,9 @@ import {
   OFFICIAL_TEMPLATES_DIR,
   officialTemplates,
 } from '../src/templates/catalog';
+import { studioDate } from '../src/prescriptions/rules-check';
 import { officialFormIssues } from '../src/templates/official-form';
+import { middayOf } from './helpers/dates';
 import { createScenario, login, type Scenario } from './helpers/scenario';
 import { pdfText } from './helpers/pdf-text';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
@@ -110,7 +112,9 @@ describe('Mod. 500 – Medico sul modulo ufficiale dell’INAIL (D321)', () => {
 
   beforeAll(async () => {
     t = await createTestDatabase();
-    s = await createScenario(t.db);
+    // L'orologio del servizio a mezzogiorno di oggi, ora di Roma: la data del modulo è quella dello
+    // studio, anche se il giro passa dalla mezzanotte (caduta 738, D203).
+    s = await createScenario(t.db, {}, { clockAt: middayOf(new Date()) });
     doctor = await login(s, 'titolare');
   });
   afterAll(async () => {
@@ -121,7 +125,7 @@ describe('Mod. 500 – Medico sul modulo ufficiale dell’INAIL (D321)', () => {
   const req = (method: 'GET' | 'POST' | 'PUT', url: string, payload?: object, cookie = doctor) =>
     s.app.inject({ method, url, headers: { cookie }, ...(payload ? { payload } : {}) });
   const base = () => `/api/pazienti/${s.richPatient}/certificati-modelli`;
-  const today = () => s.clock.now().toISOString().slice(0, 10);
+  const today = () => studioDate(s.clock.now());
   const short = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}`;
   const valori = (over: Record<string, string> = {}) => ({
     sede_inail: 'Sede di prova',

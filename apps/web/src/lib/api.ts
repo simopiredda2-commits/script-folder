@@ -9,6 +9,16 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * L'errore da mostrare dopo una chiamata al servizio: quello del servizio, oppure «Servizio non
+ * raggiungibile» quando la risposta non è arrivata (rete assente, servizio fermo, risposta che non
+ * si legge). Un'azione che non riesce lo dice sempre: prima, in alcune pagine, un errore che non
+ * era del servizio non mostrava niente (giro 737).
+ */
+export function asApiError(e: unknown): ApiError {
+  return e instanceof ApiError ? e : new ApiError(0, 'Servizio non raggiungibile');
+}
+
 type Listener = (status: number) => void;
 const listeners = new Set<Listener>();
 

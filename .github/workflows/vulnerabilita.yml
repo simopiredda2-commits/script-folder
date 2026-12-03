@@ -1,0 +1,33 @@
+name: Vulnerabilità
+
+# Le vulnerabilità note delle dipendenze, di produzione e di sviluppo, dagli avvisi del registro
+# npm (NF4.10, D324): a ogni invio, e ogni lunedì anche senza invii, perché un avviso nuovo arriva
+# senza che il codice cambi. Una caduta si lavora come le altre (D304): aggiornamento, oppure
+# decisione scritta in docs/procedure/vulnerabilita.md.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Vulnerabilità note delle dipendenze
+    runs-on: ubuntu-24.04
+    # Di solito meno di un minuto: legge solo il lockfile, senza installare.
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Avvisi del registro npm
+        timeout-minutes: 5
+        run: pnpm audit

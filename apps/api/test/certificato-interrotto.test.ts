@@ -57,7 +57,7 @@ describe('certificato rimasto «in invio» (D233)', () => {
   let t: TestDatabase;
   let s: Scenario;
   const inps = new GatedInps(new SimulatedSickLeaveGateway({ now: () => s.clock.now() }));
-  const cookies = { titolare: '', segreteria: '' };
+  const cookies = { titolare: '', segreteria: '', collega: '', amministratore: '' };
   type Who = keyof typeof cookies;
 
   beforeAll(async () => {
@@ -294,5 +294,52 @@ describe('certificato rimasto «in invio» (D233)', () => {
       inps.release();
     }
     expect((await sending).statusCode).toBe(409);
+  });
+
+  it('Oggi elenca i certificati non arrivati all’INPS: in errore, o senza risposta da più di 15 minuti; solo a chi li firma (D324)', async () => {
+    type Pending = {
+      id: string;
+      pazienteId: string;
+      nome: string;
+      cognome: string;
+      stato: string;
+      dataRilascio: string;
+    };
+    const today = async (who: Who) =>
+      (await req(who, 'GET', '/api/oggi')).json<{
+        code: { certificatiMalattiaDaInviare: Pending[] | null; minutiSenzaRisposta: number };
+      }>().code;
+    const listed = async (id: string) =>
+      (await today('titolare')).certificatiMalattiaDaInviare!.find((c) => c.id === id);
+
+    // Una bozza non è nella coda: non è ancora partita.
+    expect(await listed(await draft())).toBeUndefined();
+    const id = await stuck();
+    // Da meno di 15 minuti l'invio può essere ancora in corso.
+    s.clock.advance(14 * 60_000);
+    expect(await listed(id)).toBeUndefined();
+    s.clock.advance(2 * 60_000);
+    const [pt] = await t.db.select().from(patient).where(eq(patient.id, s.richPatient));
+    expect(await listed(id)).toEqual({
+      id,
+      pazienteId: s.richPatient,
+      nome: pt!.firstName,
+      cognome: pt!.lastName,
+      stato: 'sending',
+      dataRilascio: (await row(id)).releaseDate,
+    });
+    expect((await today('titolare')).minutiSenzaRisposta).toBe(15);
+    // «Non è arrivato»: resta nella coda, in errore, finché non si rimanda.
+    expect((await settle('titolare', id, { esito: 'non_arrivato' })).statusCode).toBe(200);
+    expect(await listed(id)).toMatchObject({ stato: 'error' });
+    // La segreteria e l'amministratore non firmano i certificati; il collega non vede l'archivio
+    // del titolare.
+    expect((await today('segreteria')).certificatiMalattiaDaInviare).toBeNull();
+    expect((await today('amministratore')).certificatiMalattiaDaInviare).toBeNull();
+    expect((await today('collega')).certificatiMalattiaDaInviare).toEqual([]);
+    // Rimandato e arrivato: esce dalla coda.
+    const again = await req('titolare', 'POST', `/api/certificati/${id}/invia`, {});
+    expect(again.json(), again.body).toMatchObject({ esito: 'accepted' });
+    expect(await listed(id)).toBeUndefined();
   });
 });

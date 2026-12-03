@@ -38,6 +38,7 @@ import {
   prescriptionLine,
   refDrug,
   referenceDataset,
+  sickLeaveCertificate,
   therapy,
 } from '../../src/db/schema';
 import { withActor } from '../../src/db/tx';
@@ -1923,6 +1924,55 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await check(page, 'elenco dei certificati', true);
   });
 
+  it('certificati di malattia non arrivati all’INPS (D324): in Oggi il contatore porta all’elenco, il nome alla cartella', async () => {
+    // Un certificato firmato che l'INPS non ha ricevuto, come dopo un invio non riuscito.
+    const created = await page.request.post(`${base}/api/pazienti/${s.richPatient}/certificati`, {
+      data: {
+        tipo: 'I',
+        visita: 'A',
+        dataInizio: studioDate(s.clock.now()),
+        dataFine: studioDayFrom(s.clock.now(), 2),
+        codiceDiagnosi: '487.1',
+        noteDiagnosi: 'Sindrome influenzale di prova',
+      },
+    });
+    expect(created.status()).toBe(201);
+    const { id } = (await created.json()) as { id: string };
+    const set = (values: Partial<typeof sickLeaveCertificate.$inferInsert>) =>
+      t.db.update(sickLeaveCertificate).set(values).where(eq(sickLeaveCertificate.id, id));
+    await set({
+      status: 'error',
+      lastErrorKind: 'unreachable',
+      signedBy: s.users.titolare.id,
+      signedAt: s.clock.now(),
+    });
+    try {
+      const [rich] = await t.db.select().from(patient).where(eq(patient.id, s.richPatient));
+      const name = `${rich!.firstName} ${rich!.lastName}`;
+      await gotoNewPage(page, base);
+      await page
+        .getByRole('link', { name: /^Certificati di malattia da inviare all’INPS \d+$/ })
+        .click();
+      // Il contatore porta all'elenco più sotto, con il fuoco sul titolo.
+      const heading = page.getByRole('heading', {
+        level: 3,
+        name: 'Certificati di malattia da inviare all’INPS',
+      });
+      await expect.poll(() => heading.evaluate((el) => el === document.activeElement)).toBe(true);
+      const item = page
+        .getByRole('listitem')
+        .filter({ hasText: 'invio non riuscito' })
+        .filter({ has: page.getByRole('link', { name }) });
+      await item.waitFor();
+      await check(page, 'Oggi con i certificati di malattia da inviare', true);
+      await item.getByRole('link', { name }).click();
+      await page.getByRole('heading', { level: 1, name: 'Certificati di malattia' }).waitFor();
+    } finally {
+      // Di nuovo una bozza, come prima della firma: fuori dalla coda per le prove che seguono.
+      await set({ status: 'draft', lastErrorKind: null, signedBy: null, signedAt: null });
+    }
+  });
+
   it('voci cliniche, parametri con l’andamento, privacy e piani dalla cartella (tappa 9)', async () => {
     await page.goto(`${base}/pazienti/${s.richPatient}`);
     await page
@@ -3092,11 +3142,14 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
 
     // «Togli», con la conferma: la madre non è più fra i familiari né nella fascia.
     await page.goto(`${base}/pazienti/${minor}/amministrazione#familiari`);
+    const representative = page.getByText(/^Rappresentante: Maria Esempio/);
+    await representative.waitFor();
     await section.getByRole('button', { name: 'Togli Maria Esempio' }).click();
     await section.getByRole('button', { name: 'Conferma: togli Maria Esempio' }).click();
     await section.getByText(/tolto dai familiari: resta nello storico/).waitFor();
     await section.getByText('Nessun familiare registrato.').waitFor();
-    await expect(page.getByText(/^Rappresentante: Maria Esempio/).count()).resolves.toBe(0);
+    // Elenco e fascia si ricaricano con due richieste separate: si aspetta anche la fascia.
+    await representative.waitFor({ state: 'detached' });
   });
 
   it('informative per i pazienti (D317): il testo dello studio in Strumenti, informativa e modulo dalla pagina Privacy', async () => {

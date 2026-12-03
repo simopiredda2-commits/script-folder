@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type MouseEvent } from 'react';
 import { Link } from 'react-router';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
 import { EmphasisText } from '../components/Emphasis';
@@ -79,6 +79,12 @@ interface Today {
         }[]
       | null;
     giorniPreavvisoEsenzioni?: number | null;
+    /**
+     * Certificati di malattia non arrivati all'INPS: in errore, o «in invio» senza risposta da più
+     * di minutiSenzaRisposta; null a chi non firma i certificati (D324).
+     */
+    certificatiMalattiaDaInviare?: PendingSickLeave[] | null;
+    minutiSenzaRisposta?: number;
     /** I certificati di infortunio del medico non ancora arrivati all'INAIL; null agli altri (D318). */
     infortuniDaInviare?: PendingWorkInjury[] | null;
     /**
@@ -120,6 +126,28 @@ interface Today {
       pazienti: { id: string; nome: string; cognome: string }[];
     }[];
   };
+}
+
+/** Un certificato di malattia non arrivato all'INPS (D324). */
+interface PendingSickLeave {
+  id: string;
+  pazienteId: string;
+  nome: string;
+  cognome: string;
+  stato: 'error' | 'sending';
+  dataRilascio: string;
+}
+
+/**
+ * Porta a una sezione della stessa pagina, con il fuoco sul titolo: React Router non segue
+ * l'ancora da solo (come nella pagina Ricette, D239).
+ */
+function goToSection(event: MouseEvent<HTMLAnchorElement>) {
+  const target = document.getElementById(event.currentTarget.hash.slice(1));
+  if (!target) return;
+  event.preventDefault();
+  target.scrollIntoView?.({ block: 'start' });
+  target.focus({ preventScroll: true });
 }
 
 /** Un promemoria dello scadenzario (D314). */
@@ -236,6 +264,15 @@ export function TodayPage() {
                 </Link>
               </li>
             )}
+            {(code.certificatiMalattiaDaInviare ?? []).length > 0 && (
+              <li>
+                <a href="#certificati-malattia" className="coda coda-avviso" onClick={goToSection}>
+                  <Icon name="avviso" />
+                  <span>Certificati di malattia da inviare all’INPS</span>
+                  <strong>{code.certificatiMalattiaDaInviare!.length}</strong>
+                </a>
+              </li>
+            )}
             {(code.infortuniDaInviare ?? []).length > 0 && (
               <li>
                 <Link
@@ -266,6 +303,30 @@ export function TodayPage() {
               </li>
             )}
           </ul>
+          {(code.certificatiMalattiaDaInviare ?? []).length > 0 && (
+            <>
+              <h3 id="certificati-malattia" tabIndex={-1}>
+                Certificati di malattia da inviare all’INPS
+              </h3>
+              <p className="tenue">
+                Un invio non riuscito si riprova o si corregge dalla cartella. Per un invio senza
+                risposta
+                {code.minutiSenzaRisposta ? ` da più di ${code.minutiSenzaRisposta} minuti` : ''} si
+                chiede all’INPS se il certificato è arrivato, poi se ne segna l’esito.
+              </p>
+              <ul className="elenco-semplice">
+                {code.certificatiMalattiaDaInviare!.map((c) => (
+                  <li key={c.id}>
+                    <Link to={`/pazienti/${c.pazienteId}/certificati`}>
+                      {c.nome} {c.cognome}
+                    </Link>
+                    : certificato del {date(c.dataRilascio)},{' '}
+                    {c.stato === 'error' ? 'invio non riuscito' : 'invio senza risposta'}.
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           {(code.infortuniDaInviare ?? []).length > 0 && (
             <>
               <h3>Certificati di infortunio da inviare</h3>

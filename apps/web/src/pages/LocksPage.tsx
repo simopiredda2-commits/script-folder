@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
-import { api, ApiError } from '../lib/api';
+import { api, asApiError, type ApiError } from '../lib/api';
 import { dateTime } from '../lib/format';
 import { useSession } from '../lib/session';
 import { useApi } from '../lib/useApi';
@@ -53,7 +53,7 @@ export function LocksPage() {
       locks.reload();
       await refresh();
     } catch (e) {
-      setError(e instanceof ApiError ? e : null);
+      setError(asApiError(e));
     } finally {
       setBusy(false);
     }

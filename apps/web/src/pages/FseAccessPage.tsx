@@ -2,7 +2,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
 import { Icon } from '../components/Icon';
-import { ApiError } from '../lib/api';
+import { asApiError, type ApiError } from '../lib/api';
 import { openContextCall, type ContextDestination } from '../lib/context-call';
 import { useSession } from '../lib/session';
 import { useApi } from '../lib/useApi';
@@ -61,7 +61,7 @@ export function FseAccessPage() {
         ),
       );
     } catch (err) {
-      setError(err instanceof ApiError ? err : null);
+      setError(asApiError(err));
     } finally {
       setBusy(false);
     }

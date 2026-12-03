@@ -178,7 +178,8 @@ export function DemoPanel({ ready, seconds }: { ready: Ready; seconds: number })
         <p>
           Il medico segna l’esito chiesto all’ente: la ricetta in{' '}
           <strong>Ricette › Invii senza risposta</strong>, il certificato nella cartella del
-          paziente, in <strong>Certificati</strong>.
+          paziente, in <strong>Certificati</strong>, dove porta anche Oggi, da{' '}
+          <strong>Certificati di malattia da inviare all’INPS</strong>.
         </p>
         <p>
           Anche una ricetta di {ready.interrupted.redPatient} è rimasta «in invio»: per lei{' '}

@@ -15,7 +15,9 @@
     "banche-dati:importa": "tsx src/reference/cli.ts",
     "banche-dati:aggiorna": "tsx src/reference/update-cli.ts",
     "accreditamento:casi": "tsx src/fse/accreditation/cases-cli.ts",
-    "accreditamento:prova": "tsx src/fse/accreditation/cli.ts"
+    "accreditamento:prova": "tsx src/fse/accreditation/cli.ts",
+    "ripristino:verifica": "tsx src/backup/restore-check-cli.ts",
+    "ripristino:protezioni": "tsx src/backup/protections-cli.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",

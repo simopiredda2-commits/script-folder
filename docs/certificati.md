@@ -66,6 +66,8 @@ Restano dell'INPS le verifiche che richiedono i suoi archivi: codice fiscale del
 
 Ogni chiamata all'INPS, riuscita o no, resta in `certificate_submission` con richiesta (senza credenziali), risposta ed esito. La tabella non si modifica.
 
+**In Oggi** (D324), nel riquadro «Da fare», il conto «Certificati di malattia da inviare all'INPS»: quelli in errore e quelli «in invio» senza risposta da più di 15 minuti, negli archivi dove l'utente firma i certificati. Il conto porta all'elenco più sotto, con il fuoco sul titolo; il nome del paziente porta ai suoi certificati, dove si riprova, si corregge o si segna l'esito. Nell'elenco ci sono il paziente, la data di rilascio e «invio non riuscito» o «invio senza risposta», senza la diagnosi. Dopo un guasto i certificati non arrivati si ritrovano tutti insieme, non solo paziente per paziente (procedura delle emergenze, `docs/procedure/emergenze.md`). La segreteria e l'amministratore non hanno il conto.
+
 ## Copia e attestato
 
 - **Copia per il lavoratore** (allegato A): tutti i dati inviati, compresi diagnosi, tipo di visita, giornata lavorata, trauma e agevolazioni, con «DataRicezione» e «IdCertificato» (disciplinare, 6).
@@ -104,8 +106,9 @@ Ogni consegna resta in `certificate_delivery`, che non si modifica. Email e SMS 
   - copia identica dopo un cambio di anagrafica;
   - continuazione, rettifica, consegne, annullamento;
   - tabelle non modificabili.
+- `apps/api/test/certificato-interrotto.test.ts`: l'invio rimasto senza risposta (D233) e la coda in Oggi (D324), con i 15 minuti, l'errore, l'uscita dalla coda dopo l'invio e chi la vede.
 - Dominio (`packages/domain/test/certificato-malattia.test.ts`): controlli, codici, indirizzo, ciclo con tutte le transizioni.
-- Nel browser: compilazione, controllo, invio, copia in PDF, continuazione, con axe, bersagli di 44 px e tablet.
+- Nel browser: compilazione, controllo, invio, copia in PDF, continuazione, con axe, bersagli di 44 px e tablet; in Oggi il conto dei certificati da inviare, che porta all'elenco con il fuoco sul titolo, e il nome che porta alla cartella (D324).
 
 ## Da completare, non provato
 

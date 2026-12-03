@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { ErrorMessage, Notice } from '../components/common';
 import { Logo } from '../components/Logo';
 import { Signature } from '../components/Signature';
-import { api, ApiError } from '../lib/api';
+import { api, ApiError, asApiError } from '../lib/api';
 import { identityReturnText } from '../lib/return-reasons';
 import { rememberedWorkstation } from '../lib/storage';
 
@@ -63,7 +63,7 @@ export function RecoveryPage() {
       });
       window.location.assign(r.indirizzo);
     } catch (err) {
-      setError(err instanceof ApiError ? err : null);
+      setError(asApiError(err));
       setBusy(false);
     }
   }
@@ -84,7 +84,7 @@ export function RecoveryPage() {
       });
       setDone(r);
     } catch (err) {
-      setError(err instanceof ApiError ? err : null);
+      setError(asApiError(err));
     } finally {
       setBusy(false);
     }

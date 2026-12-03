@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
-import { api, ApiError } from '../lib/api';
+import { api, asApiError, type ApiError } from '../lib/api';
 import { dateTime } from '../lib/format';
 import { identityReturnText } from '../lib/return-reasons';
 import { useApi } from '../lib/useApi';
@@ -40,7 +40,7 @@ export function IdentityPage() {
       });
       window.location.assign(r.indirizzo);
     } catch (err) {
-      setError(err instanceof ApiError ? err : null);
+      setError(asApiError(err));
       setBusy(false);
     }
   }
@@ -52,7 +52,7 @@ export function IdentityPage() {
       await api('/api/profilo/identita', { method: 'DELETE' });
       current.reload();
     } catch (err) {
-      setError(err instanceof ApiError ? err : null);
+      setError(asApiError(err));
     } finally {
       setBusy(false);
     }
