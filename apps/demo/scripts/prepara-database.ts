@@ -190,9 +190,11 @@ try {
     importedBy: 'dimostrazione nel browser (banche dati d’esempio)',
   });
   // Presidi e catalogo regionale: le trascrizioni del programma, copiate con chi le ha controllate.
-  // Non vengono da sync (atti non scaricati): una cartella di sync vuota, perché i file d'esempio
-  // sono già entrati sopra. Gli atti che modificano il catalogo partono dalla versione prima della
-  // loro data e, alla stessa data del catalogo d'esempio, vince l'importazione più recente.
+  // La dimostrazione non ha sync: una cartella di sync vuota, perché i file d'esempio sono già
+  // entrati sopra, e le schede copiate senza il PDF d'origine (fonte, chiave e impronta, D327), che
+  // l'importazione cercherebbe nello stato di sync. Gli atti che modificano il catalogo partono dalla
+  // versione prima della loro data e, alla stessa data del catalogo d'esempio, vince l'importazione
+  // più recente.
   const unchecked = join(work, 'trascrizioni-da-controllare');
   const noSync = join(work, 'senza-sync');
   mkdirSync(noSync);
@@ -204,9 +206,16 @@ try {
       const from = (ext: string) => join(root, dir, `${base}.${ext}`);
       cpSync(from('csv'), join(unchecked, dir, `${base}.csv`));
       const sheet = JSON.parse(readFileSync(from('json'), 'utf-8')) as Record<string, unknown>;
+      delete sheet.altre_origini;
       writeFileSync(
         join(unchecked, dir, `${base}.json`),
-        JSON.stringify({ ...sheet, controllato_da: DEMO_UNCHECKED }),
+        JSON.stringify({
+          ...sheet,
+          fonte: null,
+          chiave: null,
+          sha256_origine: null,
+          controllato_da: DEMO_UNCHECKED,
+        }),
       );
     }
   }

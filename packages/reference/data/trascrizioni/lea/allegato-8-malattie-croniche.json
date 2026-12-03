@@ -1,13 +1,13 @@
 {
   "tipo": "esenzioni",
   "serie": "lea-esenzioni-malattie-croniche",
-  "fonte": null,
-  "chiave": null,
-  "sha256_origine": null,
+  "fonte": "salute_lea_allegati",
+  "chiave": "Allegato_8_Elenco_malattie_e_condizioni_croniche_ed_invalidanti.pdf",
+  "sha256_origine": "39c3434e4ed7aa11e15f0bdf673cfd49c678d83b450ccf3c10cbb6048c6065a7",
   "atto": "DPCM 12 gennaio 2017 (livelli essenziali di assistenza), allegato 8: elenco delle malattie e condizioni croniche e invalidanti e tabella di corrispondenza con i codici ICD9-CM (versione della pagina del Ministero della salute del 29/9/2026)",
   "in_vigore_dal": "2026-10-30",
   "trascritto_da": "Claude Code, estrazione automatica dal PDF",
   "trascritto_il": "2026-11-19",
   "controllato_da": null,
-  "nota": "PDF mandato da Simone, SHA-256 in docs/provenienze.md. Dalla prima parte i 66 codici delle condizioni (013, 0A31, 0031…); dalla tabella di corrispondenza i 181 codici con la malattia (013.250…), descritti «condizione: malattia» quando sono diverse. HIV-2 (p. 6) non è un codice a parte: è 020.042 con il codice aggiuntivo 079.53. Le prestazioni associate a ogni esenzione (terza parte) non sono qui: per R17 vale l'elenco della regione, nelle aggiunte del suo pacchetto (D196, D296). Data di inizio da verificare: è quella da cui la regione letta applica le esenzioni nuove 068, 069 e 070 (docs/banche-dati.md). Che cosa controllare: docs/banche-dati.md, «Esenzioni del DPCM LEA»."
+  "nota": "PDF mandato da Simone: lo stesso, byte per byte, che sync scarica dalla pagina del Ministero (fonte, chiave e impronta qui sopra; ripassato il 3/12/2026, D327). Dalla prima parte i 66 codici delle condizioni (013, 0A31, 0031…); dalla tabella di corrispondenza i 181 codici con la malattia (013.250…), descritti «condizione: malattia» quando sono diverse. HIV-2 (p. 6) non è un codice a parte: è 020.042 con il codice aggiuntivo 079.53. Le prestazioni associate a ogni esenzione (terza parte) non sono qui: per R17 vale l'elenco della regione, nelle aggiunte del suo pacchetto (D196, D296). Data di inizio da verificare: è quella da cui la regione letta applica le esenzioni nuove 068, 069 e 070 (docs/banche-dati.md). Che cosa controllare: docs/banche-dati.md, «Esenzioni del DPCM LEA»."
 }

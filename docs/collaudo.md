@@ -161,7 +161,7 @@ Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma 
 
 - **Chi**: Dr.ssa Rocca, con un consulente per i riferimenti normativi
 - **Dove**: `docs/regole.md`
-- **Che cosa guardare**: le 26 regole (la R12 fuori perimetro), con i valori e le fonti: oggi «Validata: no». In particolare le «Scelte da guardare»: come si contano i giorni di validità (R1), le confezioni per ricetta (R2–R4), la R8 fuori dalle classi A e H (D261), il principio attivo (R13), il delegato (R16), lo stato del paziente (R19, R20), carenze e confezioni sospese (R21, R22), la nota AIFA abolita o che l'elenco delle note AIFA non ha (R26: gli elenchi letti il 3/12/2026).
+- **Che cosa guardare**: le 29 regole (la R12 fuori perimetro), con i valori e le fonti: oggi «Validata: no». In particolare le «Scelte da guardare»: come si contano i giorni di validità (R1), le confezioni per ricetta (R2–R4), la R8 fuori dalle classi A e H (D261), il principio attivo (R13), il delegato (R16), lo stato del paziente (R19, R20), carenze e confezioni sospese (R21, R22), la nota AIFA abolita o che l'elenco delle note AIFA non ha (R26: gli elenchi letti il 3/12/2026), le branche della ricetta specialistica, con le visite della categoria «Altre» e le voci in più branche (R25, R27), e i cicli di medicina fisica e riabilitazione: tre per ricetta, fino a sei solo per le condizioni del decreto del 20/10/1998, che il programma chiede come motivo (R28, R29; se il decreto si applica ancora è da confermare).
 
 ### K2 · Diagnosi ICD-9-CM
 
@@ -178,8 +178,8 @@ Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma 
 ### K4 · Allegati del DPCM LEA
 
 - **Chi**: Dr.ssa Rocca o chi lei indica
-- **Dove**: `docs/banche-dati.md`, sezioni sulle esenzioni e sui presidi del DPCM LEA
-- **Che cosa guardare**: allegati 8 e 7 (esenzioni), con le due differenze di scrittura rispetto ai decreti del 2026 (D236); allegato 3 (30 voci di presidi, D218); allegato 2 (87 ausili monouso, con quantità e intestazioni, D238).
+- **Dove**: `docs/banche-dati.md`, sezioni sulle esenzioni e sui presidi del DPCM LEA e «Ripasso delle fonti dei LEA»
+- **Che cosa guardare**: allegati 8 e 7 (esenzioni), con le due differenze di scrittura rispetto ai decreti del 2026 (D236); allegato 3 (30 voci di presidi, D218); allegato 2 (87 ausili monouso, con quantità e intestazioni, D238); i dieci PDF della pagina del Ministero letti e senza dati per il programma, con il motivo di ognuno: se uno serve al medico di famiglia, si trascrive (D327).
 
 ### K5 · Medicazioni avanzate
 
@@ -261,7 +261,7 @@ Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma 
 
 - **Chi**: Simone
 - **Dove**: «Strumenti › Importazione»
-- **Che cosa guardare**: un file d'esportazione del programma che lo studio usa oggi, senza dati veri, per provare l'importazione su un caso reale.
+- **Che cosa guardare**: un file d'esportazione del programma che lo studio usa oggi, senza dati veri, per provare l'importazione su un caso reale; e un Profilo Sanitario Sintetico in CDA2 di un paziente inventato scritto da quel programma, se lo scrive (D322).
 
 ### M5 · Banca dati farmaci con licenza
 

@@ -1,13 +1,20 @@
 {
   "tipo": "note_prestazioni",
   "serie": "lea-note-nomenclatore",
-  "fonte": null,
-  "chiave": null,
-  "sha256_origine": null,
+  "fonte": "salute_lea_allegati",
+  "chiave": "Allegato_4_Nomenclatore_prestazioni_di_assistenza_specialistica_ambulatoriale.pdf",
+  "sha256_origine": "9f7c99e0dffbccba05825bf9d5272c4135e19b32fdbc11b2ced32eda3e799b8d",
+  "altre_origini": [
+    {
+      "fonte": "salute_lea_allegati",
+      "chiave": "Allegato_4_D_Elenco_note_e_corrispondenti_condizioni_di_erogabilit_-indicazioni_appropriatezza_prescrittiva.pdf",
+      "sha256_origine": "604d1504854bbc20a179e9db755b1152975c03b2c00511ecd78897bfae3bb262"
+    }
+  ],
   "atto": "DPCM 12 gennaio 2017 (livelli essenziali di assistenza), allegato 4 (nomenclatore dell'assistenza specialistica ambulatoriale, colonna «NOTA») e allegato 4D (elenco delle note e delle condizioni di erogabilità e indicazioni di appropriatezza prescrittiva), aggiornati dal DM 3 agosto 2026 e dal DPCM 7 agosto 2026 (versioni della pagina del Ministero della salute del 29/9/2026)",
   "in_vigore_dal": "2026-10-30",
   "trascritto_da": "Claude Code, dalle celle dei PDF: codice e numero della nota dalle cinque parti dell'allegato 4, tipo e testo della nota dall'allegato 4D",
   "trascritto_il": "2026-11-25",
   "controllato_da": null,
-  "nota": "PDF mandati da Simone, SHA-256 in docs/provenienze.md. Una riga per codice del nomenclatore che nell'allegato 4 ha un numero nella colonna della nota: 374 codici, ognuno con una nota sola, 112 note diverse delle 113 dell'allegato 4D. Tipo: «condizione» (condizione di erogabilità, 221 codici) o «appropriatezza» (indicazione di appropriatezza prescrittiva, 153 codici), dalla colonna «TIPO NOTA» dell'allegato 4D. Testo: il «CONTENUTO NOTA» come stampato, con le righe unite da uno spazio, compreso il rimando «allegato 4 B» della nota 1. Le colonne parte_pagina_4 (parte e pagina dell'allegato 4) e pagina_4d servono al controllo e non si importano. Ogni numero di nota dell'allegato 4 c'è nell'allegato 4D. In vigore dal 30/10/2026, il trentesimo giorno dopo la GU n. 227 del 30/9/2026 (D216). Che cosa controllare: docs/banche-dati.md, «Note del nomenclatore»."
+  "nota": "Trascritta dalle cinque parti dell'allegato 4 mandate da Simone e dall'allegato 4D. La pagina del Ministero ha l'allegato 4 in un PDF solo, quello che sync scarica e che la scheda nomina con la sua impronta: il suo testo, estratto con pdftotext -layout, è uguale byte per byte a quello delle cinque parti messe in fila (3/12/2026). L'allegato 4D è il secondo file d'origine (altre_origini), uguale byte per byte a quello mandato da Simone (D327). Una riga per codice del nomenclatore che nell'allegato 4 ha un numero nella colonna della nota: 374 codici, ognuno con una nota sola, 112 note diverse delle 113 dell'allegato 4D. Tipo: «condizione» (condizione di erogabilità, 221 codici) o «appropriatezza» (indicazione di appropriatezza prescrittiva, 153 codici), dalla colonna «TIPO NOTA» dell'allegato 4D. Testo: il «CONTENUTO NOTA» come stampato, con le righe unite da uno spazio, compreso il rimando «allegato 4 B» della nota 1. Le colonne parte_pagina_4 (parte e pagina delle cinque parti dell'allegato 4) e pagina_4d servono al controllo e non si importano. Ogni numero di nota dell'allegato 4 c'è nell'allegato 4D. In vigore dal 30/10/2026, il trentesimo giorno dopo la GU n. 227 del 30/9/2026 (D216). Che cosa controllare: docs/banche-dati.md, «Note del nomenclatore»."
 }

@@ -133,6 +133,7 @@ const IMPORT_LABELS: Record<ImportLine['outcome'], string> = {
   base_mancante: 'manca la versione su cui l’atto è scritto',
   ambito_diverso: 'ambito diverso da quello della serie',
   trascrizione_da_controllare: 'trascrizione da controllare: non ancora in uso',
+  letto_senza_dati: 'letto, senza dati per il programma',
 };
 
 /** Esito del giro, con le stesse regole del comando d'importazione e di sync. */

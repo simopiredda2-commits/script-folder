@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Prove di banche_dati su un server finto in locale. Uso: python3 -m unittest -v test_banche_dati"""
+import html
 import http.server
 import io
 import json
@@ -18,7 +19,9 @@ PERCORSI: dict[str, dict] = {}
 
 class Finto(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
-        r = PERCORSI.get(urllib.parse.urlparse(self.path).path)
+        u = urllib.parse.urlparse(self.path)
+        # prima l'indirizzo con la query (le pagine che danno un file diverso per ogni query), poi il percorso
+        r = (PERCORSI.get(f"{u.path}?{u.query}") if u.query else None) or PERCORSI.get(u.path)
         if r is None:
             self.send_response(404)
             self.end_headers()
@@ -288,6 +291,117 @@ class ProvaGiri(unittest.TestCase):
         osservati = json.loads((self.dest / "osservati.json").read_text())
         self.assertNotIn("sparito_il", osservati["t_elenco"]["link"][f"{base}/nota-13"])
 
+    def test_allegati_dei_lea(self):
+        # La fonte vera di fonti.json sulla pagina «Il DPCM e gli allegati» del Ministero, con i link
+        # come erano il 3/12/2026: il filtro prende i 19 PDF (il testo aggiornato e 13 allegati del
+        # Ministero, 5 allegati della Gazzetta del 2017 su trovanorme, con il nome del file nella
+        # risposta) e non le immagini. Il primo giro registra i file; dopo, un allegato cambiato allo
+        # stesso indirizzo o nuovo aspetta una persona, e uno tolto dalla pagina si segnala (D327).
+        fonte = next(f for f in ps.carica_fonti(ps.fonti_predefinite()) if f["id"] == "salute_lea_allegati")
+        self.assertTrue(fonte["verifica_sempre"])
+        indirizzo = urllib.parse.urlparse(fonte["url"]).path
+        self.fonti.write_text(json.dumps({"fonti": [{**fonte, "url": self.base + indirizzo}]}), "utf-8")
+        cartella = "/new/sites/default/files/"
+        # i nomi come sono scritti nei link della pagina: alcune lettere accentate sono una lettera e
+        # un accento a parte (%CC%80), altre una lettera sola (%C3%A0)
+        ministero = [
+            "Testo%20del%20DPCM%2012%20gennaio%202017%20aggiornato.pdf",
+            "Allegato%201%20Prevenzione%20collettiva%20e%20sanit%C3%A0%20pubblica.pdf",
+            "Allegato%202%20Ausili%20monouso.pdf",
+            "Allegato%204%20Nomenclatore%20prestazioni%20di%20assistenza%20specialistica%20ambulatoriale.pdf",
+            "Allegato%204%20D%20Elenco%20note%20e%20corrispondenti%20condizioni%20di%20erogabilit%C3%A0"
+            "-indicazioni%20appropriatezza%20prescrittiva.pdf",
+            "Allegato%204%20RAD%20Composizione%20dei%20pacchetti%20di%20radioterapia.pdf",
+            "Allegato%205%20Ausili%20su%20misura%20e%20ausili%20di%20serie%20(elenchi%201%2C%202A%20e%202B).pdf",
+            "Allegato%206A%20DRG%20ad%20alto%20rischio%20di%20non%20appropriatezza%20in%20regime%20di%20degenza"
+            "%20ordinaria.pdf",
+            "Allegato%207%20Elenco%20malattie%20rare%20esentate%20dalla%20partecipazione%20al%20costo.pdf",
+            "Allegato%208%20Elenco%20malattie%20e%20condizioni%20croniche%20ed%20invalidanti.pdf",
+            "Allegato%209%20Assistenza%20termale.pdf",
+            "Allegato%2010%20Prestazioni%20specialistiche%20per%20la%20tutela%20della%20maternita%CC%80.pdf",
+            "Allegato%2011%20Modalita%CC%80%20di%20erogazione%20dei%20dispositivi%20medici%20monouso.pdf",
+            "Allegato%2012%20Modalita%CC%80%20di%20erogazione%20delle%20prestazioni%20di%20assistenza%20protesica.pdf",
+        ]
+        gazzetta = [3, 5, 6, 7, 11]  # allegati 3, 4A, 4B, 4C e 6B: «artp» dell'atto della Gazzetta
+
+        def su_trovanorme(artp):
+            return ("/norme/renderPdf.spring?seriegu=SG&datagu=18/03/2017&redaz=17A02015"
+                    f"&artp={artp}&art=1&subart=1&subart1=10&vers=1&prog=001")
+
+        def pdf(nome):
+            return cartella + nome
+
+        def la_pagina(senza=()):
+            link = [(pdf(n), "Allegato") for n in ministero if n not in senza]
+            link += [(html.escape(su_trovanorme(a)), f"Allegato {a}") for a in gazzetta]
+            link += [(cartella + "styles/xxl/public/2024-11/IMG_LEA_01_1_0.jpg", "immagine"),
+                     ("/new/it/tema/livelli-essenziali-di-assistenza/assistenza-specialistica-ambulatoriale/",
+                      "Assistenza specialistica ambulatoriale"),
+                     ("https://www.trovanorme.salute.gov.it/", "Trova norme e concorsi")]
+            return pagina(*link)
+
+        PERCORSI.update({indirizzo: {"corpo": la_pagina()}})
+        for n in ministero:
+            PERCORSI[pdf(n)] = {"corpo": b"%PDF-1.7 " + n.encode()}
+        for a in gazzetta:
+            PERCORSI[su_trovanorme(a)] = {
+                "corpo": b"%PDF-1.4 allegato " + str(a).encode(),
+                "intestazioni": {"Content-Disposition": f'inline; filename="17A02015{a:03d}00010110001.pdf"'}}
+
+        def righe():
+            rj = json.loads((self.dest / "ultimo-rapporto.json").read_text())
+            return {r["nome"]: (r["esito"], r["note"]) for r in rj["righe"] if r["fonte"] == "salute_lea_allegati"}
+
+        sette = "Allegato_7_Elenco_malattie_rare_esentate_dalla_partecipazione_al_costo.pdf"
+        dodici = "Allegato_12_Modalita_di_erogazione_delle_prestazioni_di_assistenza_protesica.pdf"
+        self.assertEqual(self.giro(), 0)
+        primo = righe()
+        self.assertEqual(len(primo), 19)
+        self.assertEqual({e for e, _ in primo.values()}, {"nuovo"})
+        self.assertEqual(sorted(n for n in primo if n.startswith("17A02015")),
+                         [f"17A02015{a:03d}00010110001.pdf" for a in gazzetta])
+        self.assertIn("Testo_del_DPCM_aggiornato.pdf", primo)  # la data esce dal nome, come per gli altri file
+        self.assertIn(sette, primo)
+        self.assertFalse(any(n.endswith(".jpg") for n in primo))
+        # Le chiavi che usano le schede dei LEA e l'elenco dei documenti letti senza dati sono quelle
+        # che sync dà ai file: se un nome cambiasse, l'importazione non troverebbe più l'origine (D327).
+        lea = Path(__file__).resolve().parent.parent / "packages/reference/data/trascrizioni/lea"
+        usate = set()
+        for scheda in lea.glob("*.json"):
+            dati = json.loads(scheda.read_text("utf-8"))
+            voci = dati["documenti"] if scheda.name == "letti-senza-dati.json" else [dati, *dati.get("altre_origini", [])]
+            usate |= {(v["fonte"], v["chiave"]) for v in voci}
+        self.assertEqual({f for f, _ in usate}, {"salute_lea_allegati"})
+        self.assertEqual({c for _, c in usate} - set(primo), set())
+        self.assertEqual(len(usate), 16)  # 6 trascritti e 10 letti senza dati; restano 4A, 9 e 10
+
+        self.assertEqual(self.giro(), 0)
+        self.assertEqual({e for e, _ in righe().values()}, {"invariato"})
+
+        # l'allegato 7 cambia allo stesso indirizzo, il 12 esce dalla pagina, un allegato nuovo entra
+        PERCORSI[pdf(ministero[8])]["corpo"] = b"%PDF-1.7 allegato 7, versione nuova"
+        nuovo = "Allegato%204%20Nomenclatore%20(testo%20coordinato).pdf"
+        ministero.append(nuovo)
+        PERCORSI[pdf(nuovo)] = {"corpo": b"%PDF-1.7 testo coordinato"}
+        PERCORSI[indirizzo]["corpo"] = la_pagina(senza=(ministero[13],))
+        self.assertEqual(self.giro(), 2)
+        terzo = righe()
+        attesa = "i dati di questo file entrano da una trascrizione fatta a mano: resta da verificare finché una persona non lo accetta"
+        self.assertEqual(terzo[sette][0], "da_verificare")
+        self.assertIn(attesa, terzo[sette][1])
+        nome_nuovo = "Allegato_4_Nomenclatore_testo_coordinato_.pdf"
+        self.assertEqual(terzo[nome_nuovo][0], "da_verificare")
+        self.assertEqual(terzo[dodici], ("da_verificare", [
+            "non è più nella pagina: resta in uso l'ultima versione, controllare se è stato ritirato"]))
+        self.assertEqual(sum(e == "invariato" for e, _ in terzo.values()), 17)
+        # la versione in uso dell'allegato 7 resta quella di prima, finché nessuno la accetta
+        corrente = self.dest / "correnti" / "salute_lea_allegati" / sette
+        self.assertEqual(corrente.read_bytes(), b"%PDF-1.7 " + ministero[8].encode())
+        self.assertEqual(self.giro(), 2)
+        self.assertIn("ancora in attesa di verifica", righe()[sette][1])
+        self.assertEqual(self.giro("--accetta", f"salute_lea_allegati/{sette}"), 0)
+        self.assertEqual(corrente.read_bytes(), b"%PDF-1.7 allegato 7, versione nuova")
+
 
 
 class FontiDeiPacchetti(unittest.TestCase):
@@ -319,6 +433,18 @@ class FontiDeiPacchetti(unittest.TestCase):
             ["fonti.json", "regions/a_regione/fonti.json", "regions/b_regione/fonti.json"],
         )
         self.assertEqual([f["id"] for f in ps.carica_fonti(percorsi)], ["n_uno", "a_uno", "a_due", "b_uno"])
+
+    def test_verifica_sempre_vale_true_o_false_e_non_in_una_pagina_osservata(self):
+        base = {"ente": "Prova", "titolo": "x", "url": "http://127.0.0.1/x"}
+        for fonte in ({"id": "a", "tipo": "pagina", "filtro": "x", "verifica_sempre": "sì"},
+                      {"id": "b", "tipo": "osserva", "parole": ["x"], "verifica_sempre": True}):
+            p = self.cartella / f"{fonte['id']}.json"
+            p.write_text(json.dumps({"fonti": [{**base, **fonte}]}), "utf-8")
+            with self.assertRaises(SystemExit):
+                ps.carica_fonti([p])
+        p = self.cartella / "giusta.json"
+        p.write_text(json.dumps({"fonti": [{**base, "id": "c", "tipo": "file", "verifica_sempre": True}]}), "utf-8")
+        self.assertEqual([f["id"] for f in ps.carica_fonti([p])], ["c"])
 
     def test_un_id_vale_una_volta_in_tutti_i_file(self):
         a = self.scrivi("fonti.json", ["stessa"])

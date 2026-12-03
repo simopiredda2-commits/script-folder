@@ -128,6 +128,22 @@ const transcriptionSchema = z
       .string()
       .regex(/^[0-9a-f]{64}$/)
       .nullable(),
+    /**
+     * Gli altri file d'origine, quando la trascrizione ne unisce più d'uno (per esempio l'allegato 4
+     * e l'allegato 4D del DPCM LEA): ognuno con la sua impronta, controllata come la prima (D327).
+     */
+    altre_origini: z
+      .array(
+        z
+          .object({
+            fonte: z.string().min(1),
+            chiave: z.string().min(1),
+            sha256_origine: z.string().regex(/^[0-9a-f]{64}$/),
+          })
+          .strict(),
+      )
+      .min(1)
+      .optional(),
     atto: z.string().min(1),
     in_vigore_dal: isoDate,
     trascritto_da: z.string().min(1),
@@ -164,7 +180,23 @@ const transcriptionSchema = z
       [t.fonte, t.chiave, t.sha256_origine].every((x) => x === null) ||
       [t.fonte, t.chiave, t.sha256_origine].every((x) => x !== null),
     { message: 'fonte, chiave e sha256_origine vanno indicati tutti e tre, oppure nessuno' },
-  );
+  )
+  .refine((t) => t.altre_origini === undefined || t.fonte !== null, {
+    message: 'altre_origini vale solo con il primo file d’origine (fonte, chiave e sha256_origine)',
+  });
+
+/** I file d'origine di una trascrizione scaricati da sync: il primo, poi gli altri (D327). */
+export function originsOf(t: Transcription): { fonte: string; chiave: string; sha256: string }[] {
+  if (t.fonte === null || t.chiave === null || t.sha256_origine === null) return [];
+  return [
+    { fonte: t.fonte, chiave: t.chiave, sha256: t.sha256_origine },
+    ...(t.altre_origini ?? []).map((o) => ({
+      fonte: o.fonte,
+      chiave: o.chiave,
+      sha256: o.sha256_origine,
+    })),
+  ];
+}
 
 export type Transcription = z.infer<typeof transcriptionSchema>;
 
@@ -198,6 +230,89 @@ export interface TranscriptionFile {
   csvPath: string;
 }
 
+/**
+ * Nome dell'elenco dei documenti letti e senza dati per il programma, in una cartella delle
+ * trascrizioni: non è una scheda e non ha un CSV accanto (D327).
+ */
+export const READ_WITHOUT_DATA_FILE = 'letti-senza-dati.json';
+
+/**
+ * Un PDF scaricato da sync che una persona ha letto e che non ha dati per il programma (per esempio
+ * l'allegato del DPCM LEA sull'assistenza termale): con l'impronta della versione letta, perché una
+ * versione nuova va riletta (D327).
+ */
+const readWithoutDataSchema = z
+  .object({
+    documenti: z
+      .array(
+        z
+          .object({
+            fonte: z.string().min(1),
+            chiave: z.string().min(1),
+            sha256_origine: z.string().regex(/^[0-9a-f]{64}$/),
+            /** Che documento è, a parole. */
+            documento: z.string().min(1),
+            /** Perché il programma non ne usa i dati. */
+            motivo: z.string().min(1),
+            letto_da: z.string().min(1),
+            letto_il: isoDate,
+          })
+          .strict(),
+      )
+      .min(1),
+  })
+  .strict()
+  .refine(
+    (l) => new Set(l.documenti.map((d) => `${d.fonte}/${d.chiave}`)).size === l.documenti.length,
+    { message: 'lo stesso documento (fonte e chiave) è nell’elenco più di una volta' },
+  );
+
+export type ReadWithoutData = z.infer<typeof readWithoutDataSchema>['documenti'][number];
+
+/**
+ * Il problema di una scheda come si legge nel rapporto: il campo e il motivo, o solo il motivo
+ * quando riguarda la scheda intera (per esempio due campi che vanno insieme).
+ */
+function problemOf(error: z.ZodError): string {
+  return error.issues
+    .map((i) => (i.path.length ? `${i.path.join('.')}: ${i.message}` : i.message))
+    .join('; ');
+}
+
+/** Gli elenchi dei documenti letti e senza dati, nella cartella e nelle sottocartelle (D327). */
+export function findReadWithoutData(dir: string): {
+  found: (ReadWithoutData & { path: string })[];
+  invalid: { path: string; problem: string }[];
+} {
+  const found: (ReadWithoutData & { path: string })[] = [];
+  const invalid: { path: string; problem: string }[] = [];
+  const walk = (d: string) => {
+    for (const name of readdirSync(d).sort()) {
+      const p = join(d, name);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (name === READ_WITHOUT_DATA_FILE) {
+        const rel = relative(dir, p);
+        let raw: unknown;
+        try {
+          raw = JSON.parse(readFileSync(p, 'utf-8'));
+        } catch {
+          invalid.push({ path: rel, problem: 'non è un JSON valido' });
+          continue;
+        }
+        const parsed = readWithoutDataSchema.safeParse(raw);
+        if (parsed.success) found.push(...parsed.data.documenti.map((x) => ({ ...x, path: rel })));
+        else
+          invalid.push({
+            path: rel,
+            problem: problemOf(parsed.error),
+          });
+      }
+    }
+  };
+  walk(dir);
+  return { found, invalid };
+}
+
 /** Trova le schede (.json) con il loro CSV accanto, nella cartella e nelle sottocartelle. */
 export function findTranscriptions(dir: string): {
   found: TranscriptionFile[];
@@ -209,7 +324,7 @@ export function findTranscriptions(dir: string): {
     for (const name of readdirSync(d).sort()) {
       const p = join(d, name);
       if (statSync(p).isDirectory()) walk(p);
-      else if (name.endsWith('.json')) {
+      else if (name.endsWith('.json') && name !== READ_WITHOUT_DATA_FILE) {
         const rel = relative(dir, p);
         const csvPath = p.slice(0, -'.json'.length) + '.csv';
         try {
@@ -223,7 +338,7 @@ export function findTranscriptions(dir: string): {
         else
           invalid.push({
             path: rel,
-            problem: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
+            problem: problemOf(parsed.error),
           });
       }
     }

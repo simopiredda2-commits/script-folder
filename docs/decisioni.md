@@ -3339,3 +3339,48 @@ Le scelte:
 - **Le liste che il programma non importa** (malattie rare, legge 648/1996, farmaci orfani, classe C(nn), uso compassionevole, registri chiusi, strutture dei registri, sostanze attive, principi attivi delle confezioni, codici ATC, liste per nome commerciale): `sync/` le scarica e le conserva, ma oggi nessuna regola e nessuna pagina le usa. Si aggiungono con un tipo di banca dati e una mappatura nuovi, controllati sul file vero, quando una funzione ne ha bisogno. Il documento dice che cosa contiene ognuna, letto nel file, senza dedurne regole.
 - **Requisiti**: `docs/requisiti.md` (revisione 45) dice che la lista di classe A e H in vigore è quella del 30/06/2026 e che l'elenco dei carenti è del 17/11/2026. È una copia e non si cambia: da aggiornare nella versione viva, se Simone vuole.
 - **Rilascio 0.18.0**: funzioni nuove (R26, fonti osservate). Non tocca i moduli del Gateway.
+
+**D327 · Branche e cicli sulla legge letta: R25 rivista, R27 per le branche diverse su ricette distinte, R28 per i tre cicli di medicina fisica e riabilitazione, R29 fino a sei per le condizioni del decreto del 1998.** Terzo gruppo del ripasso delle fonti chiesto da Simone il 2/12/2026, i LEA. R25 (D276) veniva dalla legenda dell'allegato 4 del DPCM LEA, che cita la «legge n. 8 del 1990» senza il testo. La pagina del Ministero «Assistenza specialistica ambulatoriale», aggiornata all'1/10/2026, cita invece le leggi n. 724/1994 e n. 449/1997. Il 3/12/2026 si è letto su Normattiva l'art. 1, comma 3, del decreto-legge n. 382/1989, convertito dalla legge n. 8/1990, nel testo in vigore dall'1/1/1998: lo ha sostituito la legge n. 449/1997 (art. 35, comma 1), e prima la legge n. 724/1994 (art. 2). Sono le stesse leggi della pagina del Ministero. Il comma dice tre cose, non una.
+
+- **Branche diverse su ricette distinte**: **R27**, che blocca.
+- **Al più otto prestazioni della stessa branca**: **R25**, che blocca, come prima; ora con la legge come prima fonte.
+- **Fanno eccezione le prestazioni di medicina fisica e riabilitazione che recano l'indicazione del ciclo**: al più tre cicli per ricetta, «fatte salve» le patologie di un decreto del Ministro della sanità.
+  - Il decreto è quello del 20/10/1998 (Gazzetta Ufficiale, serie generale, n. 3 del 5/1/1999). Dà fino a sei cicli per ricetta per cinque condizioni, le lettere a)–e), nei primi trenta o sessanta giorni dalla prima prescrizione del trattamento.
+  - **R28** ferma la ricetta oltre i tre cicli; **R29**, da quattro a sei, chiede al medico la condizione come motivo.
+
+Come il programma legge le parole della legge:
+
+- **I cicli**. La legge richiama il DM 22/7/1996 «e successive modificazioni». Il DPCM 12/1/2017 lo ha abrogato (art. 64), e il suo allegato 4 ne ha preso il posto. Le specifiche del Sistema TS dell'8/7/2026 (pp. 42–43) chiamano cicliche le prestazioni con le sedute della branca 12, medicina fisica e riabilitativa, anche se stanno pure in un'altra branca.
+  - Il programma conta come cicli le voci del catalogo in uso segnate a ciclo che hanno la branca di medicina fisica e riabilitazione. Ogni riga è un ciclo (R10 vuole quantità 1), e una riga con quantità 2 conta due cicli.
+  - Le sedute di un'altra branca (per esempio la dialisi) non sono cicli di medicina fisica: si ripetono con la quantità e contano fra le otto, come dicono le specifiche.
+- **Le visite «Altre»**. La legenda dell'allegato 4 dice che le visite per le quali non è indicata la branca stanno nella categoria «altre», si prescrivono con le prestazioni complementari e appartengono alla loro branca.
+  - Per il programma una visita «Altre» va con qualunque branca (R27) e conta nella branca delle altre righe (R25).
+  - Nel catalogo del Piemonte tre voci stanno in «Altre» e in un'altra branca (99.93.6, 93.01.5, 93044.0): contano come visite «Altre».
+- **Le voci in più branche**. Una voce che il catalogo mette in più branche va con ognuna delle sue: la ricetta va divisa solo se nessuna branca è comune a tutte le righe. È anche il caso del ciclo in medicina fisica e in ortopedia con una prestazione di ortopedia, che le specifiche del Sistema TS ammettono.
+  - R25 conta nella branca comune. Con branche diverse conta per branca le sole righe di una branca, così il medico vede dove le prestazioni sono troppe.
+- **I cicli fuori dalle otto**: la legge li mette fra le eccezioni, e R25 non li conta. Se le otto dovessero comprenderli, il programma sarebbe più largo della legge, mai più stretto.
+- **Le scelte sono prudenti**: con queste letture il programma non ferma una ricetta che è regolare in uno dei modi possibili di leggere la legenda.
+- **I nomi delle branche** sono quelli dell'allegato 4 («Altre», «Medicina fisica e riabilitazione»), negli elenchi delle regole. Si confrontano senza maiuscole e spazi in più, perché il catalogo della regione scrive «Medicina Fisica E Riabilitazione».
+- **Il decreto del 1998 vale «fino all'emanazione dei percorsi diagnostici e terapeutici»** della legge n. 662/1996 (art. 1, comma 28).
+  - Nella Gazzetta Ufficiale è nel testo originario; Normattiva non lo ha. Il 3/12/2026 non si è trovato un atto che lo sostituisca.
+  - Per questo da quattro a sei cicli il programma non ferma la ricetta, ma chiede il motivo: il medico scrive la condizione (la lettera del decreto), e il motivo resta registrato con la ricetta. Oltre sei la ricetta si ferma.
+  - La conferma che il decreto si applica ancora è fra le verifiche della Dr.ssa Rocca (`docs/avanzamento.md`, «Che cosa resta aperto»).
+  - Il programma non conosce la condizione del paziente e non ne propone una (regola 3): dice che cosa chiede il decreto e chiede.
+- **Versione 2026-12-03.2 delle regole**, in vigore dal 3/12/2026. Le ricette di prima restano controllabili con le regole di allora: R25 senza le visite «Altre» e senza le voci in più branche, nessuna R27, R28 o R29.
+- **Rilascio 0.19.0**: funzioni nuove (R27, R28, R29; nell'importazione delle banche dati più file d'origine per una trascrizione e i documenti letti senza dati; in `sync/` la fonte dei LEA). Nessuna migrazione. Non tocca i moduli del Gateway.
+
+Con le regole, nello stesso pezzo, i file dei LEA legati alla pagina del Ministero (`docs/banche-dati.md`, «Ripasso delle fonti dei LEA»):
+
+- **Ripasso**: i PDF da cui vengono le trascrizioni sono uguali, per dimensione e impronta, a quelli della pagina «Il DPCM e gli allegati», aggiornata all'1/10/2026. L'allegato 4 ora è un PDF solo, con lo stesso testo delle cinque parti trascritte. Nuovo solo il testo del DPCM aggiornato, che non cambia il programma. Le trascrizioni non cambiano.
+- **La pagina è una fonte di `sync/`** (`salute_lea_allegati`): il testo aggiornato, i tredici allegati del Ministero e i cinque della Gazzetta del 2017 che la pagina prende da trovanorme, diciannove PDF. Con `verifica_sempre`: il primo giro registra i file; dopo, un file nuovo o cambiato resta da verificare, con la versione in uso invariata, finché una persona non lo accetta. Perché: un allegato cambia con un decreto, e solo una persona può dire se la trascrizione vale ancora.
+- **Ogni scheda dice da quale PDF viene**: fonte, chiave e impronta del PDF della pagina. Una trascrizione fatta da più PDF li elenca tutti: il primo nei campi di sempre, gli altri in `altre_origini`, che vale solo con il primo. È il caso delle note del nomenclatore, dagli allegati 4 e 4D.
+  - L'importazione controlla ogni file d'origine come il primo: se uno non è nello stato di `sync/`, la trascrizione non entra; se uno è cambiato, è superata.
+  - La versione importata ricorda l'impronta del primo, come prima; gli altri si controllano a ogni importazione. Così non serve una migrazione.
+- **Prima l'origine, poi il controllo**: l'importazione guarda se ogni PDF d'origine è quello trascritto prima di controllare la trascrizione. Prima era il contrario: la trascrizione di un PDF cambiato che non passava il controllo risultava non valida, senza dire che il PDF era cambiato e andava riletto.
+- **PDF letti e senza dati per il programma**: dieci PDF della pagina non hanno dati da importare (testo aggiornato, allegati 1, 4B, 4C, 4RAD, 5, 6A, 6B, 11 e 12). Si dichiarano in `letti-senza-dati.json`, nella cartella delle trascrizioni, con l'impronta del PDF letto, il motivo, chi l'ha letto e quando.
+  - Finché l'impronta è quella letta, l'importazione li riporta come letti, con il motivo, e non chiede niente: è solo informazione, non un avviso. Senza l'elenco chiedeva a ogni giro la trascrizione di dieci PDF che non ne hanno bisogno, e un avviso che c'è sempre non si legge più.
+  - Se il PDF cambia, torna a chiedere la trascrizione, con «va riletto».
+  - Lo stesso documento due volte nell'elenco, in due elenchi o insieme a una trascrizione rende non valide quelle dichiarazioni: non si saprebbe quale lettura conta.
+  - I testi del documento e del motivo si leggono nel rapporto dell'importazione, nella pagina dell'amministrazione: niente codici delle decisioni né percorsi, e una prova lo controlla.
+- **Restano da trascrivere** gli allegati 4A (densitometria ossea, a cui rimanda la nota 29 del nomenclatore), 9 (malattie per le cure termali, con il codice ICD-9-CM) e 10 (prestazioni per la gravidanza): l'importazione continua a chiederne la trascrizione (`docs/avanzamento.md`, «Fonti dei LEA»).
+- **Al primo giro vero**: il sito del Ministero risponde 403 a questo ambiente. Se bloccasse anche il computer che fa l'aggiornamento, la fonte sarebbe in errore e le schede dei LEA non entrerebbero («PDF d'origine non trovato»); le versioni già importate restano in uso. Da confermare al primo giro.

@@ -156,7 +156,12 @@ Quando la ricetta SSN farmaceutica o specialistica non ha esito dal SAR, la Regi
   - Nella ricetta rossa va in Prescrizione1: «#99-B-\*-\*#».
   - Sul promemoria va nel campo 20: «99 B». Senza nota il campo stampa «---».
 - **Sedute dei cicli (R10)**: per le 52 voci a ciclo del catalogo il medico può scrivere le sedute, fino al massimo del catalogo; un ciclo per riga, con quantità 1. Le sedute vanno al SAR in `numsedute` e sul promemoria nel campo 18A, dopo il tipo di accesso: «PRIMO ACCESSO-N.SEDUTE:10». La ricetta rossa non ha un campo per le sedute.
-- **Al più otto prestazioni della stessa branca (R25)**: contando le quantità, come dice la legenda dell'allegato 4. Una voce che sta in più branche non si conta.
+- **Branche e cicli, sulla legge letta (D327)**: l'art. 1, comma 3, del decreto-legge n. 382/1989, convertito dalla legge n. 8/1990, nel testo della legge n. 449/1997, letto su Normattiva il 3/12/2026. Dalla versione 2026-12-03.2 delle regole:
+  - **Branche diverse su ricette distinte (R27)**: la ricetta si ferma se nessuna branca è comune a tutte le righe. Una visita della categoria «Altre» va con qualunque branca, come dice la legenda dell'allegato 4; una voce che il catalogo mette in più branche va con ognuna delle sue.
+  - **Al più otto prestazioni della stessa branca (R25)**: contando le quantità. Le visite «Altre» contano nella branca delle altre righe; i cicli di medicina fisica e riabilitazione non contano, perché la legge li mette fra le eccezioni.
+  - **Al più tre cicli di medicina fisica e riabilitazione (R28)**: le voci a ciclo che hanno la branca di medicina fisica e riabilitazione; ogni riga è un ciclo. Oltre sei la ricetta si ferma.
+  - **Da quattro a sei cicli (R29)**: solo per le condizioni del decreto del 20/10/1998. Il programma non ferma la ricetta e chiede il motivo, cioè la condizione del decreto, che resta registrato con la ricetta. Il decreto vale fino ai percorsi diagnostici e terapeutici della legge n. 662/1996: la conferma che si applica ancora è fra le verifiche della Dr.ssa Rocca.
+  - Prima della versione 2026-12-03.2 R25 contava per branca senza le visite «Altre» e senza le voci in più branche, e R27, R28 e R29 non c'erano: le ricette di allora si ricontrollano con quelle regole.
 - **Tariffa**: quella indicativa del catalogo, nella ricerca e sulla riga, a titolo informativo. Non va nel messaggio né sul promemoria.
 
 ## Da completare (servono le specifiche e le credenziali di collaudo)

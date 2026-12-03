@@ -74,6 +74,21 @@
       "max_file": 4
     },
     {
+      "id": "salute_lea_allegati",
+      "ente": "Ministero della Salute",
+      "titolo": "LEA: testo del DPCM 12/1/2017 aggiornato e allegati (pagina «Il DPCM e gli allegati»)",
+      "tipo": "pagina",
+      "url": "https://www.salute.gov.it/new/it/tema/livelli-essenziali-di-assistenza/il-dpcm-e-gli-allegati/",
+      "filtro": "/sites/default/files/[^/?#]+\\.pdf(?:$|[?#])|/norme/renderPdf\\.spring\\?",
+      "verifica_sempre": true,
+      "licenza": "testo di atti ufficiali: il DPCM 12/1/2017, i suoi allegati e i decreti che li modificano, pubblicati in Gazzetta Ufficiale (art. 5 della legge 633/1941)",
+      "cadenza_alla_fonte": "quando cambiano i LEA, con un DPCM o un decreto del Ministro (gli ultimi: DM 3/8/2026 e DPCM 7/8/2026); la pagina dice la data dell'ultimo aggiornamento (1/10/2026, letta il 3/12/2026)",
+      "alimenta": "trascrizioni controllate degli allegati 2 e 3 (presidi), 4 e 4D (note del nomenclatore), 7 e 8 (esenzioni), che dicono il file da cui vengono con la sua impronta; la legenda dell'allegato 4 per le branche della ricetta specialistica (R25, R27)",
+      "verificata": true,
+      "nota": "Pagina e link controllati il 3/12/2026 con un servizio che legge le pagine, perché il sito blocca questo ambiente: 19 file, il testo del DPCM aggiornato al 2026, 13 allegati del Ministero e 5 allegati della Gazzetta del 2017 su trovanorme (che dà il nome del file nella risposta), uguali alle nostre copie. Il filtro non prende le immagini della pagina. I PDF non si importano: i loro dati entrano dalle trascrizioni. Con verifica_sempre il primo giro registra i file; dopo, un file nuovo o cambiato resta da verificare finché una persona non lo accetta. Accettato il file, l'importazione segna superata la trascrizione della versione di prima e chiede quella nuova; i dati già importati restano in uso.",
+      "max_file": 30
+    },
+    {
       "id": "istat_comuni",
       "ente": "ISTAT",
       "titolo": "Elenco dei comuni italiani (link permanente)",
@@ -127,7 +142,7 @@
     },
     {
       "nome": "Codici di esenzione e prestazioni associate",
-      "perche": "non ho trovato un file strutturato ufficiale: sono negli allegati in PDF dei decreti sui LEA e negli atti regionali (i PDF delle regioni li scaricano le fonti dei loro pacchetti)",
+      "perche": "non c'è un file strutturato ufficiale: sono negli allegati in PDF del DPCM sui LEA (li scarica la fonte salute_lea_allegati, e i codici entrano dalle trascrizioni degli allegati 7 e 8) e negli atti regionali (i PDF delle regioni li scaricano le fonti dei loro pacchetti)",
       "serve_per": "R9"
     },
     {

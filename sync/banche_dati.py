@@ -455,7 +455,7 @@ class Contesto:
 
 # --------------------------------------------------------------------------- elaborazione
 
-def elabora_file(ctx: Contesto, fonte: dict, url: str, visti: set[str]) -> None:
+def elabora_file(ctx: Contesto, fonte: dict, url: str, visti: set[str], attende: bool = False) -> None:
     indice = ctx.indice_url()
     nome_url, cartella = nome_da_url(url)
     chiave_fissa = fonte.get("chiave")
@@ -525,6 +525,9 @@ def elabora_file(ctx: Contesto, fonte: dict, url: str, visti: set[str]) -> None:
     note, verificare = confronta(prec, {**controllo, "byte": meta["byte"]}, fonte.get("soglia_righe", 0.2), est)
     if est == ".pdf":
         note.append("PDF: i dati vanno estratti e controllati prima dell'uso")
+    if attende:
+        note.append("i dati di questo file entrano da una trascrizione fatta a mano: resta da verificare finché una persona non lo accetta")
+        verificare = True
     adesso = ora()
     dati = {
         "fonte": fonte["id"], "chiave": chiave, "url": url, "nome_originale": nome_orig,
@@ -555,9 +558,14 @@ def elabora_file(ctx: Contesto, fonte: dict, url: str, visti: set[str]) -> None:
 def elabora_fonte(ctx: Contesto, fonte: dict) -> None:
     print(f"\n{fonte['ente']} · {fonte['titolo']} ({fonte['id']})")
     url = fonte["url"].format(anno=dt.date.today().year)
+    # verifica_sempre: i dati dei file si trascrivono a mano (per esempio gli allegati dei LEA). Il primo
+    # giro registra i file; dopo, ogni file nuovo o cambiato resta in archivio, la versione in uso non
+    # cambia e il rapporto lo segna da verificare, finché una persona non lo accetta (D327).
+    attende = bool(fonte.get("verifica_sempre")) and any(
+        v.get("fonte") == fonte["id"] for v in ctx.stato["file"].values())
     if fonte["tipo"] == "file":
         visti: set[str] = set()
-        elabora_file(ctx, fonte, url, visti)
+        elabora_file(ctx, fonte, url, visti, attende)
         return
     try:
         testo, finale = leggi_pagina(ctx.rete, url)
@@ -617,7 +625,7 @@ def elabora_fonte(ctx: Contesto, fonte: dict) -> None:
         return
     visti: set[str] = set()
     for u in candidati:
-        elabora_file(ctx, fonte, u, visti)
+        elabora_file(ctx, fonte, u, visti, attende)
     for k, v in ctx.stato["file"].items():
         if v.get("fonte") == fonte["id"] and k not in visti and v.get("sha256"):
             ctx.esito(fonte, v["chiave"], "da_verificare",
@@ -726,6 +734,8 @@ def carica_fonti(percorsi: Path | list[Path]) -> list[dict]:
             raise SystemExit(f"fonti.json: manca il filtro per {f['id']}")
         if f["tipo"] == "osserva" and not f.get("parole"):
             raise SystemExit(f"fonti.json: mancano le parole per {f['id']}")
+        if "verifica_sempre" in f and (not isinstance(f["verifica_sempre"], bool) or f["tipo"] == "osserva"):
+            raise SystemExit(f"fonti.json: verifica_sempre vale true o false, e non in una pagina osservata: {f['id']}")
         ids.add(f["id"])
     return fonti
 

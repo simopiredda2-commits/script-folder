@@ -12,10 +12,12 @@ import {
   parseChanges,
   periodBounds,
   periodField,
+  findReadWithoutData,
   findTranscriptions,
   mappingsForSyncFile,
   mappingForTranscription,
   missingFields,
+  originsOf,
   readSyncState,
   readTable,
   sameScope,
@@ -23,6 +25,7 @@ import {
   sha256,
   structureProblems,
   type DatasetScope,
+  type ReadWithoutData,
   type Transcription,
 } from '@mmg/reference';
 import { and, desc, eq, lt } from 'drizzle-orm';
@@ -45,7 +48,9 @@ export type ImportOutcome =
   | 'origine_non_trovata'
   | 'base_mancante'
   | 'ambito_diverso'
-  | 'trascrizione_da_controllare';
+  | 'trascrizione_da_controllare'
+  /** Un PDF che una persona ha letto e che non ha dati per il programma (D327): solo informazione. */
+  | 'letto_senza_dati';
 
 export interface ImportLine {
   /** fonte/chiave per i file di sync; percorso della scheda per le trascrizioni. */
@@ -494,6 +499,33 @@ export function transcriptionsIn(dirs: string | readonly string[] | undefined) {
 }
 
 /**
+ * I documenti letti e senza dati delle cartelle delle trascrizioni (D327), per fonte/chiave. Lo
+ * stesso documento in più elenchi non vale da nessuno: non si saprebbe quale lettura conta.
+ */
+export function readWithoutDataIn(dirs: string | readonly string[] | undefined) {
+  const list = dirs === undefined ? [] : typeof dirs === 'string' ? [dirs] : dirs;
+  const all = list.map((d) => findReadWithoutData(d));
+  const byKey = new Map<string, (ReadWithoutData & { path: string })[]>();
+  for (const x of all.flatMap((r) => r.found)) {
+    const key = `${x.fonte}/${x.chiave}`;
+    byKey.set(key, [...(byKey.get(key) ?? []), x]);
+  }
+  const found = new Map<string, ReadWithoutData & { path: string }>();
+  const invalid = all.flatMap((r) => r.invalid);
+  for (const [key, xs] of byKey) {
+    if (xs.length === 1) found.set(key, xs[0]!);
+    else
+      invalid.push(
+        ...xs.map((x) => ({
+          path: x.path,
+          problem: `il documento ${key} è in più elenchi dei documenti letti: non vale nessuna di quelle letture`,
+        })),
+      );
+  }
+  return { found, invalid };
+}
+
+/**
  * Importa nel database i file in uso di sync (correnti/) e le trascrizioni dei PDF.
  * Non cambia nulla di ciò che è già importato: ogni file nuovo diventa una versione.
  */
@@ -501,11 +533,19 @@ export async function importReferenceData(opts: ImportOptions): Promise<ImportLi
   const report: ImportLine[] = [];
   const entries = readSyncState(opts.syncDir);
   const transcriptions = transcriptionsIn(opts.transcriptionsDir);
+  // Ogni file d'origine di una trascrizione, anche gli altri oltre al primo (D327).
   const transcribed = new Set(
-    transcriptions.found
-      .filter((t) => t.sheet.fonte && t.sheet.chiave)
-      .map((t) => `${t.sheet.fonte}/${t.sheet.chiave}`),
+    transcriptions.found.flatMap((t) => originsOf(t.sheet).map((o) => `${o.fonte}/${o.chiave}`)),
   );
+  const read = readWithoutDataIn(opts.transcriptionsDir);
+  for (const [key, doc] of read.found) {
+    if (!transcribed.has(key)) continue;
+    read.invalid.push({
+      path: doc.path,
+      problem: `il documento ${key} ha una trascrizione: non può essere anche senza dati`,
+    });
+    read.found.delete(key);
+  }
 
   for (const e of entries.sort((a, b) =>
     `${a.fonte}/${a.chiave}`.localeCompare(`${b.fonte}/${b.chiave}`),
@@ -520,13 +560,30 @@ export async function importReferenceData(opts: ImportOptions): Promise<ImportLi
       continue;
     }
     if (extname(e.chiave).toLowerCase() === '.pdf') {
-      if (!transcribed.has(name)) {
+      if (transcribed.has(name)) continue;
+      // Un PDF letto e senza dati per il programma: vale solo la versione letta (D327).
+      const doc = read.found.get(name);
+      if (doc && doc.sha256_origine === e.sha256) {
         report.push({
           ...line,
-          outcome: 'serve_trascrizione',
-          notes: ['PDF: i dati si importano da una trascrizione controllata (A8)', ...pending],
+          outcome: 'letto_senza_dati',
+          notes: [
+            `${doc.documento}: letto il ${doc.letto_il} (${doc.letto_da}), senza dati per il programma: ${doc.motivo}`,
+            ...pending,
+          ],
         });
+        continue;
       }
+      report.push({
+        ...line,
+        outcome: 'serve_trascrizione',
+        notes: [
+          doc
+            ? `${doc.documento}: è cambiato dopo la lettura del ${doc.letto_il} (impronta ${e.sha256}); va riletto, poi trascritto o dichiarato di nuovo senza dati`
+            : 'PDF: i dati si importano da una trascrizione controllata (A8)',
+          ...pending,
+        ],
+      });
       continue;
     }
     const mappings = mappingsForSyncFile(opts.mappings, e.fonte, e.chiave);
@@ -590,7 +647,7 @@ export async function importReferenceData(opts: ImportOptions): Promise<ImportLi
     }
   }
 
-  for (const bad of transcriptions.invalid) {
+  for (const bad of [...transcriptions.invalid, ...read.invalid]) {
     report.push({ file: bad.path, outcome: 'trascrizione_non_valida', notes: [bad.problem] });
   }
   const bySync = new Map(entries.map((e) => [`${e.fonte}/${e.chiave}`, e]));
@@ -613,6 +670,43 @@ export async function importReferenceData(opts: ImportOptions): Promise<ImportLi
       report.push({ ...line, outcome: 'senza_mappatura' });
       continue;
     }
+    // Prima l'origine, poi il controllo (D327): una trascrizione superata non va nemmeno controllata.
+    let origin: string | null = null;
+    const origins = originsOf(s);
+    if (origins.length) {
+      // Ogni file d'origine: quello in uso in sync deve essere quello trascritto.
+      let stop: ImportLine | null = null;
+      for (const o of origins) {
+        const entry = bySync.get(`${o.fonte}/${o.chiave}`);
+        if (!entry?.sha256) {
+          stop = {
+            ...line,
+            outcome: 'origine_non_trovata',
+            notes: [`il PDF ${o.fonte}/${o.chiave} non è nello stato di sync`],
+          };
+          break;
+        }
+        if (entry.sha256 !== o.sha256) {
+          stop = {
+            ...line,
+            outcome: 'trascrizione_superata',
+            notes: [
+              `il PDF ${o.fonte}/${o.chiave} in uso è cambiato dopo la trascrizione (impronta ${entry.sha256}): va trascritta la versione nuova`,
+            ],
+          };
+          break;
+        }
+      }
+      if (stop) {
+        report.push(stop);
+        continue;
+      }
+      origin = origins[0]!.sha256;
+    } else {
+      line.notes.push(
+        `atto non scaricato da sync: origine non verificabile con un'impronta (${s.atto})`,
+      );
+    }
     // A8: una trascrizione entra in uso solo dopo il controllo di una persona (D159).
     if (s.controllato_da === null) {
       report.push({
@@ -623,33 +717,6 @@ export async function importReferenceData(opts: ImportOptions): Promise<ImportLi
         ],
       });
       continue;
-    }
-    let origin: string | null = null;
-    if (s.fonte && s.chiave) {
-      const entry = bySync.get(`${s.fonte}/${s.chiave}`);
-      if (!entry?.sha256) {
-        report.push({
-          ...line,
-          outcome: 'origine_non_trovata',
-          notes: [`il PDF ${s.fonte}/${s.chiave} non è nello stato di sync`],
-        });
-        continue;
-      }
-      if (entry.sha256 !== s.sha256_origine) {
-        report.push({
-          ...line,
-          outcome: 'trascrizione_superata',
-          notes: [
-            `il PDF in uso è cambiato dopo la trascrizione (impronta ${entry.sha256}): va trascritta la versione nuova`,
-          ],
-        });
-        continue;
-      }
-      origin = entry.sha256;
-    } else {
-      line.notes.push(
-        `atto non scaricato da sync: origine non verificabile con un'impronta (${s.atto})`,
-      );
     }
     const bytes = new Uint8Array(readFileSync(t.csvPath));
     const series = s.serie ?? mapping.id;
