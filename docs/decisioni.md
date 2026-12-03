@@ -3406,3 +3406,11 @@ Con le regole, nello stesso pezzo, i file dei LEA legati alla pagina del Ministe
   - **Scelta**: il programma continua a mostrare la tariffa del catalogo, come tariffa indicativa e a titolo informativo. È il dato della regione e il programma non calcola il ticket; cambiarla sarebbe correggere un atto della Regione. Le differenze e la prestazione che manca sono una domanda per la fermata: se e come segnalarle alla Regione (`docs/avanzamento.md`).
 - **Rinviato a dopo il ripasso**, nell'elenco delle funzioni emerse (`docs/avanzamento.md`): gli allegati 4A, 9 e 10 dei LEA; la terza parte dell'allegato 8 per R17 (visita di controllo senza codice, «limitatamente a…», condizioni senza elenco), senza fermare le ricette giuste; R17 per le malattie rare; le schede del catalogo legate ai loro PDF, come quelle dei LEA; la fonte d'esempio delle esenzioni e delle prestazioni nella fonte dei LEA; R1 sulla ricetta dei presidi, la cui fonte del termine di 30 giorni è da leggere; la colonna «LEA N / LEA R» del catalogo, se servirà per le esenzioni.
 - **Rilascio 0.20.0**: funzioni nuove (R1 con il termine nazionale, R17 con il messaggio dell'esenzione senza elenco, il Bollettino osservato da `sync/`). Nessuna migrazione. Non tocca i moduli del Gateway.
+
+**D329 · I file si scaricano solo se serve (3/12/2026)**
+
+- Domanda di Simone del 3/12/2026: «Perché scarichi cose che già abbiamo?». Risposta: «Solo se serve».
+- Prima si guarda `docs/provenienze.md`. Un atto pubblicato (Gazzetta Ufficiale, Bollettino) già confrontato con la fonte ufficiale non si riscarica: si cercano solo gli atti nuovi che lo cambiano, e `sync/` li segnala ogni notte.
+- Per i file che l'ente aggiorna (liste AIFA, anagrafiche, pagine del Ministero) si guardano prima data e dimensione sulla pagina ufficiale; si scarica solo se cambiano o se la nostra copia non viene dalla fonte ufficiale.
+- Niente controlli ripetuti a intervalli, come la Gazzetta guardata ogni pochi minuti il 3/12/2026.
+- La regola è in `CLAUDE.md`, con quella sui file che servono.
