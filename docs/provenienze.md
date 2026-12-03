@@ -699,6 +699,57 @@ Letti senza scaricare:
 - FMSI, «Leggi nazionali» (pagina aggiornata il 25/8/2026): norme sui certificati sportivi dopo il DM 8/8/2014;
 - titoli delle D.G.R. 29-2371/2026 (Bollettino n. 11, supplemento 2) e 30-3336/2026 negli indici del Bollettino.
 
+### Fonti degli ultimi gruppi del ripasso (3/12/2026, D337)
+
+Decimo e ultimo gruppo del ripasso, con il solo controllo delle versioni nuove (D329, D334): Fascicolo e HL7, Lombardia, INAIL, MDCG, GDPR e CycloneDX, OCR-A e ISTAT. Copie fuori dal repository (D92), scaricate il 3/12/2026.
+
+| File                                                                                                          | Indirizzo                                                                                                                                                                                                    | Byte      | SHA-256                                                            |
+| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- | ------------------------------------------------------------------ |
+| HL7 Italia, guida CDA2 del Profilo Sanitario Sintetico, pacchetto HTML (25/05/2026)                           | `https://hl7itig.art-decor.pub/pack-hl7itig-html-20260525T105921.zip`                                                                                                                                        | 2.573.252 | `08857a50b4b7f96eb6434449354ca66767a18cb426ae4c7dd3955a96cbeb64e3` |
+| Stessa guida, runtime con lo schematron (25/05/2026)                                                          | `https://hl7itig.art-decor.pub/hl7itig-runtime-20260525T105921.zip`                                                                                                                                          | 611.240   | `e42df12b38a955b4cc92b37bcb566beede14c5bb328a0f71dee852de489714c7` |
+| Regione Lombardia, elenco delle schede sanitarie informatiche e del loro stato di qualificazione (26/11/2026) | `https://www.siss.regione.lombardia.it/wps/wcm/connect/80a27d9e-3f6d-4f22-91c8-a22685670625/SSI_QUALIFICATE_AGG_20261127.pdf?MOD=AJPERES&CACHEID=ROOTWORKSPACE-80a27d9e-3f6d-4f22-91c8-a22685670625-q8sFBNi` | 312.150   | `1aaeadcb7ff638869f7ad8b2d72ad1fa61e1cbe61dc3dab5a493e269a1e417e5` |
+
+Nella copia di prova del runtime l'espressione regolare `^+?\d*$` del file compilato `hl7itig-2.16.840.1.113883.3.1937.777.63.4.32_svrl.xsl`, che Saxon rifiuta, è diventata `^\+?\d*$` (due volte), solo per poter fare girare il controllo; non entra nel repository.
+
+Letti senza scaricare, o confrontati con le copie che abbiamo:
+
+- `ministero-salute/it-fse-catalogs`: ultimo commit `e0a798f` del 3/12/2026; dal commit `d130e73`, letto l'1/12/2026, nessun cambiamento in `schema/POCD_MT000040UV02/`, `schematron/` e nei dizionari di `terminology/` copiati in `packages/integrations/fse-ufficiale/`;
+- `ministero-salute/it-fse-accreditamento-v2`: ultimo commit `19bd7e6` dell'1/12/2026, quello letto per D305;
+- portale nazionale del Fascicolo: gli stessi documenti registrati nella sezione «Sistema TS, AgID e HL7»;
+- HL7 Terminology: `condition-clinical` 3.0.0 e `condition-ver-status` 2.0.1, le versioni registrate;
+- pubblicazioni di HL7 Italia in ART-DECOR (`https://hl7itig.art-decor.pub/`): l'ultima è quella del 25/05/2026, qui sopra;
+- SISS, pagina della Scheda Sanitaria Informatica: procedura di qualificazione e allegati 1, 2, 2.5 e 3 uguali a quelli registrati nella sezione «Lombardia»; nuovo solo l'elenco qui sopra;
+- Commissione europea, linee guida MDCG: la MDCG 2019-11 rev. 1 (giugno 2025) e il manuale sui casi di confine e la classificazione, versione 5, restano gli ultimi;
+- Debian, pacchetto `fonts-ocr-a`: dopo la 1.0-10 ci sono la 1.0-11 (16/6/2024) e la 1.0-12 (12/4/2026); il sorgente `OCRA.sdf` ha lo stesso SHA-256 nella 1.0-10 e nella 1.0-12, `4041879ac77b80f05ae5090a7b3263a1a99d6546c0dadab436b0133b654fccbc`;
+- ISTAT, elenco dei codici e delle denominazioni dei comuni: lo stesso file, in vigore dal 21/02/2026; la pagina non dichiara una cadenza; le note legali danno la licenza CC BY 4.0;
+- INAIL, GDPR e CycloneDX: non riletti, perché letti il 2 e il 3/12/2026 (D318–D321, D324);
+- Gazzetta Ufficiale n. 282 del 3/12/2026: nel pomeriggio ancora in caricamento; si legge una volta nella sessione dopo (D329).
+
+## Ripasso delle fonti: documento finale (3/12/2026)
+
+Il ripasso l'ha chiesto Simone il 2/12/2026: «sui files che servono non ammetto dubbi. Devono essere quelli che servono». Ogni file o fonte che il programma usa si è confrontato con la fonte ufficiale: che sia quello che serve e all'ultima versione, con data, versione e impronta. Dal 3/12/2026 si scarica solo se serve (D329): un atto pubblicato già confrontato non si riscarica; per i file che l'ente aggiorna si guardano prima data e dimensione.
+
+| Gruppo                                                                   | Decisione | Pull request | Rilascio | Esito                                                                                                                                                                  |
+| ------------------------------------------------------------------------ | --------- | ------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Certificati di malattia dell'INPS                                        | D325      | #73          | 0.17.0   | Fonti dell'INPS ripassate; copia e attestato sul fac-simile del 2012; certificato su carta quando la trasmissione non è possibile                                      |
+| Fonti dell'AIFA                                                          | D326      | #74          | 0.18.0   | Liste di classe A e H del 31/7/2026 e anagrafica del 3/12/2026 nella dimostrazione; note AIFA abolite dette alla ricetta (R26); pagina delle note osservata ogni notte |
+| LEA                                                                      | D327      | #75          | 0.19.0   | R25 rivista e R27–R29 sulla legge letta; allegati del Ministero in `sync/`; schede legate ai PDF                                                                       |
+| Catalogo ed esenzioni                                                    | D328      | #76          | 0.20.0   | Bollettino del Piemonte letto dal numero corrente; R1 a 180 giorni per la specialistica; R17 sulle sue basi di legge; tariffe confrontate con il DM 7/8/2026           |
+| ICD-9-CM e ICD-10-IM                                                     | D330      | #77          | 0.20.1   | Manuale del Ministero identico alla copia usata; una correzione di dati                                                                                                |
+| Promemoria e specifiche del Sistema TS                                   | D331      | #78          | 0.20.2   | Specifiche di stampa del 05/12/2024, della prescrizione dell'08/07/2026 e kit del 02/12/2026; fonti della ricetta bianca registrate                                    |
+| Specifiche regionali                                                     | D332      | #79          | nessuno  | Per le cartelle dei medici nessun documento nuovo                                                                                                                      |
+| SIAP e RAO                                                               | D333      | #80          | nessuno  | Tabelle RAO in vigore invariate; per il SIAP un solo atto nuovo, amministrativo                                                                                        |
+| Modelli, ASL e PPIP                                                      | D335      | #82          | nessuno  | Nessun cambiamento nei file usati; tre lavori nuovi nella parte D (8–10)                                                                                               |
+| Fascicolo e HL7, Lombardia, INAIL, MDCG, GDPR e CycloneDX, OCR-A e ISTAT | D337      | #83          | 0.20.3   | Pubblicazione nuova della guida HL7 Italia del PSS (parte D, 11); elenco della Lombardia aggiornato; soglia d'età dell'ISTAT tolta                                     |
+
+Che cosa resta, dopo il ripasso:
+
+- la Gazzetta Ufficiale n. 282 del 3/12/2026 e i numeri usciti dopo: una lettura nella sessione dopo;
+- gli atti nuovi e i file cambiati li segnala `sync/` ogni notte; una fonte si ripassa quando cambia, senza controlli a intervalli (D329);
+- le funzioni nuove emerse dal ripasso: parte D di «Che cosa resta aperto» in `docs/avanzamento.md` (punti 1–11);
+- le verifiche cliniche e dei dati trascritti: parte B, con Simone e la Dr.ssa Rocca;
+- i file che da qui non si scaricano o non si verificano: nessuno rimasto senza risposta; i casi incontrati sono scritti nelle decisioni del gruppo (per esempio le pagine del Ministero sul SIAP, che da qui rispondono 403: le ha guardate Simone, e le nostre copie sono le più recenti, D333).
+
 ## Fuori dal repository
 
 Le banche dati pubbliche non sono nel repository. Le scarica `sync/` nello studio e le importa il programma: AIFA, ISTAT, Regione Piemonte, DPCM LEA. Fonti e versioni sono in `sync/fonti.json` e in `docs/banche-dati.md`. Le condizioni d'uso di ciascuna fonte sono da verificare e scrivere qui prima del lancio.

@@ -362,7 +362,7 @@ Le regole del giro:
 - l'aggiornamento di ogni notte manca, cioè nessun giro è partito dopo l'ultima ora prevista;
 - una versione più nuova aspetta la verifica in `sync/` (A3), oppure il file nuovo non è entrato in uso (colonne, righe non valide);
 - per le trascrizioni: il PDF trascritto è cambiato alla fonte, oppure la stessa fonte ha documenti nuovi da trascrivere. È il caso del catalogo regionale quando la Regione pubblica una determina nuova;
-- la versione supera la soglia d'età della sua fonte (`vecchiaDopoGiorni`). C'è solo dove la fonte dichiara una cadenza regolare. Oggi è il caso dell'ISTAT, che aggiorna l'elenco dei comuni «almeno ogni sei mesi»: 184 giorni più una notte, 185. AIFA pubblica l'anagrafica ogni giorno, ma il contenuto può restare uguale, quindi una soglia d'età darebbe avvisi falsi: vale il controllo di ogni notte. Le altre fonti non hanno una cadenza regolare.
+- la versione supera la soglia d'età della sua fonte (`vecchiaDopoGiorni`). C'è solo dove la fonte dichiara una cadenza regolare. Oggi è il caso della lista di trasparenza dell'AIFA, pubblicata «ogni mese, il 15»: 31 giorni più una notte, 32. L'ISTAT non dichiara una cadenza per l'elenco dei comuni (pagina letta il 3/12/2026; l'elenco in vigore è del 21/02/2026): niente soglia, come per le altre fonti (D337). AIFA pubblica l'anagrafica ogni giorno, ma il contenuto può restare uguale, quindi una soglia d'età darebbe avvisi falsi: vale il controllo di ogni notte. Le altre fonti non hanno una cadenza regolare.
 
 Senza giri registrati e senza soglia, `stale` è `null`: non si sa, e non si avvisa.
 

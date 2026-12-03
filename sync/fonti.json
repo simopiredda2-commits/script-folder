@@ -94,8 +94,8 @@
       "titolo": "Elenco dei comuni italiani (link permanente)",
       "tipo": "file",
       "url": "https://www.istat.it/storage/codici-unita-amministrative/Elenco-comuni-italiani.xlsx",
-      "licenza": "da verificare",
-      "cadenza_alla_fonte": "almeno ogni sei mesi (ultimo aggiornamento al 21/2/2026)",
+      "licenza": "CC BY 4.0 (note legali dell'ISTAT, lette il 3/12/2026)",
+      "cadenza_alla_fonte": "nessuna cadenza dichiarata sulla pagina (ultimo aggiornamento al 21/2/2026; pagina letta il 3/12/2026)",
       "alimenta": "anagrafica, controllo del codice fiscale (la colonna del codice catastale è da confermare nel file)",
       "verificata": true,
       "nota": "Il link resta lo stesso a ogni aggiornamento del file."
