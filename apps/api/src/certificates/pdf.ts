@@ -3,6 +3,9 @@ import {
   BENEFITS,
   DOCTOR_ROLE_LABELS,
   DOCTOR_ROLES,
+  PAPER_CERTIFICATE_PUBLIC_SECTOR,
+  PAPER_CERTIFICATE_SOURCE,
+  PAPER_CERTIFICATE_STEPS,
   SICK_LEAVE_TYPE_LABELS,
   SICK_LEAVE_TYPES,
   VISIT_TYPES,
@@ -121,7 +124,8 @@ function wrap(font: PDFFont, text: string, size: number, width: number): string[
 class Sheet {
   y = A4[1] - 50;
   constructor(
-    readonly page: PDFPage,
+    // Su carta il certificato può andare su due pagine (D325): la pagina cambia.
+    public page: PDFPage,
     readonly regular: PDFFont,
     readonly bold: PDFFont,
   ) {}
@@ -322,6 +326,256 @@ async function render(d: CertificatePrintData, kind: 'A' | 'B'): Promise<Uint8Ar
   s.y = 60;
   s.text(RELEASE_FOOTER, (A4[0] - s.regular.widthOfTextAtSize(RELEASE_FOOTER, 8)) / 2, { size: 8 });
   return doc.save();
+}
+
+/**
+ * Il certificato su carta (D325), quando la trasmissione telematica non è possibile. Non c'è un
+ * modulo ufficiale: la guida dell'INPS («Certificazione di malattia e visite mediche di controllo»,
+ * settembre 2026, passo 3) chiede i dati obbligatori dell'art. 8 del DPCM 26 marzo 2008
+ * («intestazione; Codice Fiscale del lavoratore; data inizio/fine prognosi; diagnosi; indirizzo di
+ * reperibilità; firma e timbro del medico»); l'articolo vuole anche i dati anagrafici, la residenza
+ * o il domicilio abituale, il codice nosologico e se la visita è ambulatoriale o domiciliare. Le
+ * voci seguono quelle del fac-simile del 2012, senza protocollo né ricevuta dell'INPS, che su carta
+ * non ci sono. Le FAQ dell'INPS chiedono di attestare esplicitamente, su carta, le condizioni che
+ * esonerano dalla reperibilità. Due fogli: il certificato con la diagnosi, da consegnare all'INPS, e
+ * l'attestato senza la diagnosi per il datore di lavoro; tutti e due con la firma e il timbro.
+ */
+export interface PaperPrintData extends Omit<
+  CertificatePrintData,
+  'protocol' | 'receivedAt' | 'rectifiedProtocol'
+> {
+  /** Quando il medico l'ha rilasciato su carta: è la data accanto alla firma. */
+  issuedAt: string;
+  /** Perché su carta, scritto dal medico: solo sul certificato per l'INPS. */
+  reason: string;
+  /** Data di rilascio del certificato su carta che questo rettifica. */
+  rectifiedPaperDate: string | null;
+  /** Descrizione del codice della diagnosi nel catalogo ICD-9-CM, alla data di rilascio. */
+  diagnosisTitle: string | null;
+  header: string[];
+  headerAlign: 'left' | 'center';
+  stamp: string[];
+  place: string | null;
+}
+
+/** La dicitura in fondo al certificato su carta. */
+export const PAPER_FOOTER =
+  'Certificato rilasciato su carta, con i dati dell’art. 8 del DPCM 26 marzo 2008';
+export const PAPER_SUBTITLE =
+  'Rilasciato su carta: la trasmissione telematica non è stata possibile';
+/** L'attestazione delle FAQ dell'INPS per la condizione segnata fra le agevolazioni. */
+export const PAPER_BENEFIT_ATTESTATION =
+  'Il medico attesta esplicitamente la sussistenza della condizione segnata, ai fini dell’esclusione del lavoratore dall’obbligo della reperibilità.';
+
+/** Sotto, prima della dicitura in fondo: su carta il foglio è pieno, e la dicitura sta più in basso. */
+const BOTTOM = 66;
+const PAPER_FOOTER_Y = 45;
+const romeDate = (iso: string) =>
+  new Intl.DateTimeFormat('it-IT', {
+    timeZone: 'Europe/Rome',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(new Date(iso));
+
+async function renderPaper(d: PaperPrintData, kind: 'inps' | 'datore'): Promise<Uint8Array> {
+  const forInps = kind === 'inps';
+  const doc = await PDFDocument.create();
+  const when = new Date(d.issuedAt);
+  const name = forInps ? 'Certificato di malattia' : 'Attestato di malattia';
+  doc.setTitle(`${name} su carta del ${ddmmyyyy(d.releaseDate)}`);
+  doc.setCreationDate(when);
+  doc.setModificationDate(when);
+  doc.setProducer('Cartella clinica');
+  const s = new Sheet(
+    doc.addPage(A4),
+    await doc.embedFont(StandardFonts.Helvetica),
+    await doc.embedFont(StandardFonts.HelveticaBold),
+  );
+  const who = `${d.worker.lastName} ${d.worker.firstName}, C.F. ${d.worker.fiscalCode}`;
+  /** Se quello che segue non sta nella pagina, si gira: in cima, di chi è il foglio. */
+  const room = (height: number) => {
+    if (s.y - height >= BOTTOM) return;
+    s.page = doc.addPage(A4);
+    s.y = A4[1] - 50;
+    s.text(`${name} su carta di ${who} (segue)`, LEFT, { bold: true });
+    s.y -= 22;
+  };
+
+  const corner = forInps ? 'Originale per l’INPS' : 'Per il datore di lavoro';
+  s.text(corner, RIGHT - s.regular.widthOfTextAtSize(corner, 9), { size: 9 });
+  s.y -= 18;
+  // Intestazione del medico, come nei modelli: la prima riga in neretto, poi una linea.
+  const header = d.header.filter((l) => l.trim());
+  header.forEach((line, i) => {
+    const font = i === 0 ? s.bold : s.regular;
+    for (const part of wrap(font, line, 10, RIGHT - LEFT)) {
+      const w = font.widthOfTextAtSize(part, 10);
+      s.text(part, d.headerAlign === 'center' ? (A4[0] - w) / 2 : LEFT, {
+        size: 10,
+        bold: i === 0,
+      });
+      s.y -= 13;
+    }
+  });
+  if (header.length) {
+    s.page.drawLine({
+      start: { x: LEFT, y: s.y + 6 },
+      end: { x: RIGHT, y: s.y + 6 },
+      thickness: 0.6,
+      color: rgb(0.3, 0.3, 0.3),
+    });
+    s.y -= 12;
+  }
+  s.text(name, LEFT, { size: 14, bold: true });
+  s.y -= 16;
+  s.text(PAPER_SUBTITLE, LEFT, { size: 9 });
+  s.y -= 18;
+  s.row([['Data della visita', ddmmyyyy(d.releaseDate), LEFT]]);
+  // Perché su carta, come l'ha scritto il medico: solo per l'INPS, non per il datore di lavoro.
+  if (forInps) s.long('Rilasciato su carta perché', d.reason);
+  if (d.rectifiedPaperDate)
+    s.long(
+      'Rettifica',
+      `del certificato su carta rilasciato il ${ddmmyyyy(d.rectifiedPaperDate)}: la prognosi finisce prima`,
+    );
+
+  room(64);
+  s.section('DATI DEL MEDICO');
+  s.long('Cognome e nome', d.doctor.name);
+  s.row([
+    ['Codice Regione', d.doctor.regionCode, LEFT],
+    ['Codice ASL/AO', d.doctor.aslCode, 180],
+  ]);
+  s.choices(
+    'Opera nel ruolo di:',
+    DOCTOR_ROLES.map((r) => DOCTOR_ROLE_LABELS[r]),
+    DOCTOR_ROLE_LABELS[d.role],
+  );
+
+  room(94);
+  s.section('DATI PROGNOSI');
+  s.row([['Il lavoratore dichiara di essere ammalato dal', ddmmyyyy(d.startDate), LEFT]]);
+  s.row([['Viene assegnata prognosi clinica a tutto il', ddmmyyyy(d.endDate), LEFT]]);
+  s.check(
+    'Il lavoratore dichiara di aver completato la propria attività lavorativa alla data di visita',
+    d.workedDay,
+  );
+  s.choices(
+    'Trattasi di:',
+    SICK_LEAVE_TYPES.map((t) => SICK_LEAVE_TYPE_LABELS[t]),
+    SICK_LEAVE_TYPE_LABELS[d.type],
+  );
+  s.choices(
+    'Visita:',
+    VISIT_TYPES.map((v) => VISIT_PRINT[v]),
+    VISIT_PRINT[d.visit],
+  );
+
+  if (forInps) {
+    room(100);
+    s.section('DATI DIAGNOSI');
+    s.row([['Cod. Nosologico (ICD-9-CM)', d.diagnosisCode, LEFT]]);
+    if (d.diagnosisTitle) s.long('Descrizione del codice', d.diagnosisTitle);
+    s.check('La malattia è dovuta ad evento traumatico', d.trauma);
+    s.long('Diagnosi', d.diagnosisNotes);
+  } else {
+    room(15);
+    s.check('La malattia è dovuta ad evento traumatico', d.trauma);
+  }
+  room(75);
+  for (const b of BENEFITS) s.check(BENEFIT_LABELS[b], d.benefits === b);
+  if (d.benefits) s.long('', PAPER_BENEFIT_ATTESTATION);
+
+  room(110);
+  s.section('DATI DEL LAVORATORE');
+  s.title('ANAGRAFICI');
+  s.row([
+    ['Cognome', d.worker.lastName, LEFT],
+    ['Nome', d.worker.firstName, 230],
+    ['C.F.', d.worker.fiscalCode, 380],
+  ]);
+  s.row([
+    ['Nato/a il', ddmmyyyy(d.worker.birthDate), LEFT],
+    ['a (Comune o Stato estero)', d.worker.birthPlace, 160],
+    ['Provincia', d.worker.birthProvince, 420],
+  ]);
+  s.title(RESIDENCE_TITLE);
+  s.address(d.residence);
+  room(75);
+  s.title(AVAILABILITY_TITLE);
+  s.long(
+    'Nominativo indicato presso l’abitazione (se diverso dal proprio)',
+    d.availability?.name ?? null,
+  );
+  s.address(d.availability?.address ?? null);
+
+  // Firma e timbro subito dopo i dati, sulla stessa pagina se ci stanno.
+  room(44 + d.stamp.length * 10);
+  s.y -= 6;
+  const placeDate = `${d.place ? `${d.place}, ` : ''}${romeDate(d.issuedAt)}`;
+  s.row([['Luogo e data', placeDate, LEFT]]);
+  s.y += 15;
+  s.text('Firma e timbro del medico', 330, { bold: true });
+  s.y -= 26;
+  s.page.drawLine({
+    start: { x: 330, y: s.y + 8 },
+    end: { x: RIGHT, y: s.y + 8 },
+    thickness: 0.5,
+    color: rgb(0, 0, 0),
+  });
+  for (const line of d.stamp) {
+    s.y -= 10;
+    s.text(line, 330, { size: 8 });
+  }
+  s.y -= 18;
+
+  // Che cosa fa il lavoratore, in piccolo e tutto insieme: è per lui, non è fra i dati del
+  // certificato; se non sta nella pagina, va nella pagina dopo.
+  const lines = (text: string, indent: number) => wrap(s.regular, text, 8, RIGHT - LEFT - indent);
+  const steps = [...PAPER_CERTIFICATE_STEPS, PAPER_CERTIFICATE_PUBLIC_SECTOR].map((t) =>
+    lines(t, 8),
+  );
+  const source = lines(`Fonte: ${PAPER_CERTIFICATE_SOURCE}`, 0);
+  room(16 + (steps.flat().length + source.length) * 10);
+  s.section('CHE COSA FA IL LAVORATORE');
+  s.y += 3;
+  for (const step of steps) {
+    s.text('-', LEFT, { size: 8 });
+    for (const line of step) {
+      s.text(line, LEFT + 8, { size: 8 });
+      s.y -= 10;
+    }
+  }
+  for (const line of source) {
+    s.text(line, LEFT, { size: 8 });
+    s.y -= 10;
+  }
+
+  const pages = doc.getPages();
+  pages.forEach((page, i) => {
+    const footer =
+      pages.length > 1 ? `${PAPER_FOOTER} - pagina ${i + 1} di ${pages.length}` : PAPER_FOOTER;
+    const width = s.regular.widthOfTextAtSize(safe(s.regular, footer), 8);
+    page.drawText(safe(s.regular, footer), {
+      x: (A4[0] - width) / 2,
+      y: PAPER_FOOTER_Y,
+      size: 8,
+      font: s.regular,
+      color: rgb(0, 0, 0),
+    });
+  });
+  return doc.save();
+}
+
+/** Il certificato su carta per l'INPS, con la diagnosi (D325). */
+export function renderPaperCertificate(d: PaperPrintData): Promise<Uint8Array> {
+  return renderPaper(d, 'inps');
+}
+
+/** L'attestato su carta per il datore di lavoro, senza la diagnosi (D325). */
+export function renderPaperAttestation(d: PaperPrintData): Promise<Uint8Array> {
+  return renderPaper(d, 'datore');
 }
 
 /** Allegato A: copia per il lavoratore, con tutti i dati inviati e la ricevuta dell'INPS. */

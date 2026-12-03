@@ -165,6 +165,14 @@ export function canCancelSickLeave(
  * certificato nuovo e un protocollo nuovo). Gli stati sono del prodotto; i tempi sono del DM. Un
  * certificato rimasto «in invio» per un arresto del servizio si chiude con l'esito chiesto
  * all'INPS, come la ricetta (D233).
+ *
+ * Cartaceo (D325): se la trasmissione non è possibile (servizio non raggiungibile, senza risposta,
+ * credenziali rifiutate), il medico rilascia il certificato su carta. La guida dell'INPS lo
+ * riconosce valido solo «nell'ipotesi eccezionale in cui il medico non ha potuto redigere il
+ * certificato telematico» (guida «Certificazione di malattia e visite mediche di controllo»,
+ * settembre 2026, passo 3); per le FAQ dell'INPS «un certificato cartaceo si può correggere solo in
+ * modalità cartacea». Dopo, il certificato non si trasmette più: si rettifica su carta (solo per
+ * anticipare la fine, come il telematico) o si annulla nel programma.
  */
 export const CERTIFICATE_STATUSES = [
   'draft',
@@ -173,6 +181,7 @@ export const CERTIFICATE_STATUSES = [
   'error',
   'cancelled',
   'rectified',
+  'paper',
 ] as const;
 export type CertificateStatus = (typeof CERTIFICATE_STATUSES)[number];
 
@@ -183,6 +192,7 @@ export const CERTIFICATE_STATUS_LABELS: Record<CertificateStatus, string> = {
   error: 'Errore',
   cancelled: 'Annullato',
   rectified: 'Rettificato',
+  paper: 'Cartaceo',
 };
 
 export type CertificateEvent =
@@ -197,7 +207,11 @@ export type CertificateEvent =
    * (D233): arrivato, con il protocollo, oppure non arrivato.
    */
   | 'settle_arrived'
-  | 'settle_not_arrived';
+  | 'settle_not_arrived'
+  /** Rilascio su carta, quando la trasmissione non è possibile (D325). */
+  | 'issue_on_paper'
+  /** Rettifica su carta di un certificato rilasciato su carta: anticipa la fine (D325). */
+  | 'rectify_on_paper';
 
 /** Perché l'ultimo invio non è andato: come per le ricette (rifiuto, rete, tempo, accesso). */
 export type CertificateErrorKind = 'rejected' | 'unreachable' | 'timeout' | 'auth';
@@ -205,10 +219,21 @@ export type CertificateErrorKind = 'rejected' | 'unreachable' | 'timeout' | 'aut
 export type CertificateTransition =
   { ok: true; to: CertificateStatus } | { ok: false; reason: string };
 
+/** Perché un certificato rilasciato su carta non si trasmette più (FAQ dell'INPS, D325). */
+export const PAPER_ONLY_ON_PAPER =
+  'Un certificato rilasciato su carta non si trasmette più all’INPS: si corregge solo su carta';
+
 export function certificateTransition(
   from: CertificateStatus,
   event: CertificateEvent,
-  ctx: { lastErrorKind?: CertificateErrorKind | null } = {},
+  ctx: {
+    lastErrorKind?: CertificateErrorKind | null;
+    /**
+     * Rilascio su carta dopo un invio rimasto senza risposta: il medico ha chiesto all'INPS e il
+     * certificato non è arrivato (D325, come l'esito segnato a mano del D233).
+     */
+    notArrived?: boolean;
+  } = {},
 ): CertificateTransition {
   const ok = (to: CertificateStatus): CertificateTransition => ({ ok: true, to });
   const no = (reason: string): CertificateTransition => ({ ok: false, reason });
@@ -219,6 +244,8 @@ export function certificateTransition(
       if (from === 'error' && (kind === 'rejected' || kind === 'auth')) return ok('draft');
       if (from === 'error')
         return no('Un certificato senza risposta dell’INPS non si modifica: riprova l’invio');
+      if (from === 'paper')
+        return no('Un certificato rilasciato su carta non si modifica: si rettifica su carta');
       return no('Un certificato inviato non si modifica: si rettifica o si annulla');
     case 'start_sending':
       if (from === 'draft') return ok('sending');
@@ -227,24 +254,82 @@ export function certificateTransition(
       if (from === 'error')
         return no('L’INPS l’ha rifiutato: correggilo prima di inviarlo di nuovo');
       if (from === 'sending') return no('Invio già in corso');
+      if (from === 'paper') return no(PAPER_ONLY_ON_PAPER);
       return no('Questo certificato non si può inviare');
     case 'send_succeeded':
       return from === 'sending' ? ok('sent') : no('Nessun invio in corso');
     case 'send_failed':
       return from === 'sending' ? ok('error') : no('Nessun invio in corso');
     case 'cancel':
-      if (from === 'draft' || from === 'error' || from === 'sent') return ok('cancelled');
+      // Il cartaceo si annulla solo nel programma: all'INPS non è mai arrivato (D325).
+      if (from === 'draft' || from === 'error' || from === 'sent' || from === 'paper')
+        return ok('cancelled');
       if (from === 'sending') return no('Invio in corso: aspetta la risposta');
       return no('Già annullato o rettificato');
     case 'rectify':
+      if (from === 'paper') return no(PAPER_ONLY_ON_PAPER);
       return from === 'sent' ? ok('rectified') : no('Si rettifica solo un certificato inviato');
     case 'settle_arrived':
       return from === 'sending' ? ok('sent') : no('Nessun invio senza risposta da chiudere');
     case 'settle_not_arrived':
       // L'INPS ha detto che non è arrivato: come quando non risponde, si rimanda.
       return from === 'sending' ? ok('error') : no('Nessun invio senza risposta da chiudere');
+    case 'issue_on_paper':
+      // Su carta solo se la trasmissione non è stata possibile: servizio non raggiungibile,
+      // credenziali rifiutate o, dopo averlo chiesto all'INPS, invio senza risposta non arrivato.
+      if (from === 'error' && (kind === 'unreachable' || kind === 'auth')) return ok('paper');
+      if (from === 'error' && kind === 'timeout')
+        return ctx.notArrived
+          ? ok('paper')
+          : no(
+              'L’ultimo invio è rimasto senza risposta: il certificato potrebbe essere arrivato all’INPS. Chiedi all’INPS se è arrivato; se non è arrivato, si rilascia su carta',
+            );
+      if (from === 'error')
+        return no(
+          'L’INPS ha risposto e l’ha rifiutato: si corregge e si rimanda. Su carta solo se la trasmissione non è possibile',
+        );
+      if (from === 'draft')
+        return no(
+          'Prima si prova l’invio all’INPS: il certificato su carta vale solo se la trasmissione non è possibile',
+        );
+      if (from === 'sending') return no('Invio in corso: aspetta la risposta');
+      if (from === 'sent') return no('Il certificato è già arrivato all’INPS');
+      if (from === 'paper') return no('Il certificato è già rilasciato su carta');
+      return no('Già annullato o rettificato');
+    case 'rectify_on_paper':
+      return from === 'paper'
+        ? ok('rectified')
+        : no('Si rettifica su carta solo un certificato rilasciato su carta');
   }
 }
+
+/** Le fonti del certificato su carta, come si citano sulle stampe e nella pagina (D325). */
+export const PAPER_CERTIFICATE_SOURCE =
+  'guida dell’INPS «Certificazione di malattia e visite mediche di controllo», settembre 2026, passo 3; FAQ dell’INPS sui certificati di malattia telematici';
+
+/**
+ * Che cosa fa il lavoratore con il certificato su carta, dalla guida dell'INPS (passo 3: «Il
+ * certificato cartaceo va consegnato all'INPS (o inviato con raccomandata R/R) entro due giorni
+ * dalla redazione. L'attestato cartaceo deve essere trasmesso al datore di lavoro entro due giorni.
+ * Ricorda di comunicare sempre il corretto indirizzo di reperibilità») e dalle FAQ dell'INPS (copia
+ * «priva dei dati di diagnosi» all'azienda e, «se assicurato INPS», l'originale all'INPS).
+ */
+export const PAPER_CERTIFICATE_STEPS = [
+  'Il certificato va consegnato all’INPS, o inviato con raccomandata con ricevuta di ritorno, entro due giorni dal rilascio, se il lavoratore è assicurato all’INPS per la malattia.',
+  'L’attestato, senza la diagnosi, va trasmesso al datore di lavoro entro due giorni dal rilascio.',
+  'Il lavoratore comunica sempre il corretto indirizzo di reperibilità.',
+] as const;
+
+/**
+ * Il motivo scritto sul certificato che rettifica su carta un certificato su carta: le FAQ
+ * dell'INPS dicono che «un certificato cartaceo si può correggere solo in modalità cartacea».
+ */
+export const PAPER_RECTIFICATION_REASON =
+  'Rettifica su carta di un certificato rilasciato su carta: un certificato su carta si corregge solo su carta (FAQ dell’INPS)';
+
+/** Per i dipendenti pubblici, con le parole della guida dell'INPS (passo 3). */
+export const PAPER_CERTIFICATE_PUBLIC_SECTOR =
+  'Per i lavoratori del settore pubblico, i controlli sulla validità dei certificati di malattia sono a carico delle singole amministrazioni pubbliche interessate.';
 
 /** La circolare dell'INPS sul giorno prima della visita, come si cita negli avvisi. */
 export const DAY_BEFORE_VISIT_SOURCE = 'circolare INPS n. 92 del 4/9/2026';

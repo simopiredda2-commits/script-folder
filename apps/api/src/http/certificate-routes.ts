@@ -38,6 +38,13 @@ export function registerCertificateRoutes(
   app.post('/api/certificati/:id/annulla', scoped, async (req) =>
     service.cancel(req.actor!, id(req.params), req.body),
   );
+  // Su carta, quando la trasmissione non è possibile, e rettifica su carta (D325).
+  app.post('/api/certificati/:id/cartaceo', scoped, async (req) =>
+    service.issueOnPaper(req.actor!, id(req.params), req.body),
+  );
+  app.post('/api/certificati/:id/rettifica-cartacea', scoped, async (req) =>
+    service.rectifyOnPaper(req.actor!, id(req.params), req.body),
+  );
   for (const which of ['copia', 'attestato'] as const) {
     app.get(`/api/certificati/:id/${which}`, scoped, async (req, reply) => {
       const pdf = await service.pdf(req.actor!, id(req.params), which);

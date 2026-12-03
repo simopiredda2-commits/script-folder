@@ -11,6 +11,7 @@ import {
   healthUnitsOfRegion,
   INTERRUPTED_SEND_AFTER_MINUTES,
   NO_HOUSE_NUMBER,
+  PAPER_RECTIFICATION_REASON,
   nextDay,
   prognosisDays,
   SICK_LEAVE_TYPE_LABELS,
@@ -20,7 +21,6 @@ import {
   type Benefit,
   type CertificateErrorKind,
   type CertificateEvent,
-  type CertificateStatus,
   type DoctorRole,
   type SickLeaveIssue,
   type SickLeaveType,
@@ -56,11 +56,15 @@ import { HttpError } from '../http/errors';
 import { guardPatient } from '../patients/access';
 import { studioDate } from '../prescriptions/rules-check';
 import type { ReferenceData } from '../reference/lookup';
+import { doctorPrintLayout } from '../templates/service';
 import {
   renderEmployerCertificate,
+  renderPaperAttestation,
+  renderPaperCertificate,
   renderWorkerCopy,
   type CertificateAddress,
   type CertificatePrintData,
+  type PaperPrintData,
 } from './pdf';
 
 /**
@@ -68,7 +72,8 @@ import {
  * tramite il Sistema TS (simulato); poi stampa o manda al lavoratore la copia (allegato A) e
  * l'attestato (allegato B). Rettifica entro la fine della prognosi, annullamento entro il giorno
  * dopo il rilascio (disciplinare del DM 18/4/2012, 3.3 e 3.4). Al datore di lavoro solo il
- * protocollo, se il lavoratore lo chiede (D88). Tutto passa dalla guardia e finisce nel registro
+ * protocollo, se il lavoratore lo chiede (D88). Se la trasmissione non è possibile, il medico lo
+ * rilascia su carta, da firmare e timbrare (D325). Tutto passa dalla guardia e finisce nel registro
  * degli accessi.
  */
 
@@ -78,6 +83,11 @@ interface Availability {
   name: string | null;
   address: CertificateAddress | null;
 }
+/** Il certificato rettificato: il protocollo, che quello su carta non ha, e la data di rilascio. */
+interface Rectified {
+  protocol: string | null;
+  releaseDate: string;
+}
 /**
  * I dati di copia e attestato come partono con il certificato. Le fotografie di prima (D325) hanno
  * anche il luogo, che il fac-simile del 2012 non ha più, e non hanno i codici di regione e ASL.
@@ -85,6 +95,17 @@ interface Availability {
 interface Snapshot {
   worker: CertificatePrintData['worker'];
   doctor: CertificatePrintData['doctor'];
+  /**
+   * Su carta (D325): intestazione, timbro e luogo del medico, e la descrizione del codice della
+   * diagnosi nel catalogo ICD-9-CM in vigore, come al rilascio: la stampa resta la stessa.
+   */
+  paper?: {
+    header: string[];
+    headerAlign: 'left' | 'center';
+    stamp: string[];
+    place: string | null;
+    diagnosisTitle: string | null;
+  };
 }
 
 export interface CertificateDeps {
@@ -92,8 +113,11 @@ export interface CertificateDeps {
   gateway: SickLeaveGateway;
   sender: ReminderSender;
   credentials: Pick<ReturnType<typeof createCredentialService>, 'authFor' | 'authRefused'>;
-  /** Banca dati dei comuni, per la provincia di nascita sulla copia. */
-  reference?: Pick<ReferenceData, 'municipality'>;
+  /**
+   * Banca dati dei comuni, per la provincia di nascita sulla copia; catalogo delle diagnosi, per la
+   * descrizione del codice sul certificato su carta (D325).
+   */
+  reference?: Pick<ReferenceData, 'municipality'> & Partial<Pick<ReferenceData, 'diagnosis'>>;
   now?: () => Date;
   /**
    * Tempo massimo di attesa dell'INPS (D105). Per difetto lo stesso delle ricette: l'impostazione
@@ -135,6 +159,16 @@ const createBody = z.object({ ...fields, continuaDa: z.uuid().optional() }).stri
 const updateBody = z.object(fields).strict();
 const rectifyBody = z.object({ dataFine: z.iso.date() }).strict();
 const cancelBody = z.object({ motivo: z.string().trim().min(3).max(500) }).strict();
+/**
+ * Rilascio su carta (D325): perché la trasmissione non è stata possibile e, dopo un invio rimasto
+ * senza risposta, che l'INPS ha detto che il certificato non è arrivato.
+ */
+const paperBody = z
+  .object({
+    motivo: z.string().trim().min(3).max(500),
+    nonArrivato: z.literal(true).optional(),
+  })
+  .strict();
 /** Esito di un invio rimasto senza risposta, come lo dice l'INPS al medico (D233). */
 const settleBody = z.discriminatedUnion('esito', [
   z.object({ esito: z.literal('non_arrivato') }).strict(),
@@ -205,9 +239,10 @@ export function createCertificateService(deps: CertificateDeps) {
   const guard = (actor: Actor, patientId: string, act: AccessAction) =>
     guardPatient(db, actor, patientId, 'certificate.sign_send', act);
 
-  function check(c: Row, event: CertificateEvent): CertificateStatus {
+  function check(c: Row, event: CertificateEvent, extra: { notArrived?: boolean } = {}) {
     const r = certificateTransition(c.status, event, {
       lastErrorKind: c.lastErrorKind,
+      ...extra,
     });
     if (!r.ok) throw new HttpError(409, r.reason);
     return r.to;
@@ -231,17 +266,32 @@ export function createCertificateService(deps: CertificateDeps) {
     province: (p.residenceProvince ?? '').toUpperCase(),
   });
 
-  async function protocolsOf(ids: (string | null)[]) {
+  /**
+   * I certificati rettificati: il protocollo del telematico e, per quello su carta, che non ne ha
+   * uno, la data di rilascio (D325).
+   */
+  async function rectifiedOf(ids: (string | null)[]) {
     const wanted = ids.filter((x): x is string => !!x);
-    if (!wanted.length) return new Map<string, string | null>();
+    if (!wanted.length) return new Map<string, Rectified>();
     const rows = await db
-      .select({ id: sickLeaveCertificate.id, protocol: sickLeaveCertificate.protocol })
+      .select({
+        id: sickLeaveCertificate.id,
+        protocol: sickLeaveCertificate.protocol,
+        releaseDate: sickLeaveCertificate.releaseDate,
+      })
       .from(sickLeaveCertificate)
       .where(inArray(sickLeaveCertificate.id, wanted));
-    return new Map(rows.map((r) => [r.id, r.protocol]));
+    return new Map(rows.map((r) => [r.id, { protocol: r.protocol, releaseDate: r.releaseDate }]));
   }
 
-  function view(c: Row, rectifiedProtocol: string | null) {
+  /** Su carta solo se la trasmissione non è stata possibile (D325). */
+  const paperPossible = (c: Row) =>
+    c.status === 'error' &&
+    (c.lastErrorKind === 'unreachable' ||
+      c.lastErrorKind === 'timeout' ||
+      c.lastErrorKind === 'auth');
+
+  function view(c: Row, rectified: Rectified | null) {
     const t = today();
     const cancel = certificateTransition(c.status, 'cancel', {
       lastErrorKind: c.lastErrorKind,
@@ -271,7 +321,14 @@ export function createCertificateService(deps: CertificateDeps) {
         : null,
       protocollo: c.protocol,
       ricevutoIl: c.receivedAt,
-      rettificaDi: rectifiedProtocol,
+      rettificaDi: rectified?.protocol ?? null,
+      /** Rettifica su carta: la data di rilascio del certificato su carta rettificato (D325). */
+      rettificaDelCartaceoDel: rectified && !rectified.protocol ? rectified.releaseDate : null,
+      /** Rilasciato su carta (D325): quando e perché; resta anche dopo rettifica o annullamento. */
+      cartaceo: c.paperIssuedAt ? { il: c.paperIssuedAt, motivo: c.paperReason } : null,
+      /** Si può rilasciare su carta; dopo un invio senza risposta, se l'INPS dice che non c'è. */
+      suCarta: paperPossible(c),
+      suCartaDopoRispostaMancata: paperPossible(c) && c.lastErrorKind === 'timeout',
       annullamento: c.cancelledAt
         ? { protocollo: c.cancelProtocol, il: c.cancelledAt, motivo: c.cancelReason }
         : null,
@@ -279,10 +336,15 @@ export function createCertificateService(deps: CertificateDeps) {
         c.status === 'error'
           ? { tipo: c.lastErrorKind, codice: c.lastErrorCode, messaggio: c.lastErrorMessage }
           : null,
+      // Annullamento: all'INPS entro il giorno dopo il rilascio; su carta, nel programma, con lo
+      // stesso termine (D325).
       annullabile:
-        c.status === 'sent' ? canCancelSickLeave({ releaseDate: c.releaseDate }, t).ok : cancel.ok,
+        c.status === 'sent' || c.status === 'paper'
+          ? canCancelSickLeave({ releaseDate: c.releaseDate }, t).ok
+          : cancel.ok,
       rettificabile: c.status === 'sent' && t <= c.endDate,
-      continuabile: c.status === 'sent',
+      rettificabileSuCarta: c.status === 'paper' && t <= c.endDate,
+      continuabile: c.status === 'sent' || c.status === 'paper',
       /** «In invio» da più di INTERRUPTED_SEND_AFTER_MINUTES: l'esito lo segna il medico (D233). */
       invioInterrotto: interrupted(c),
       inviatoIl: c.signedAt,
@@ -290,8 +352,8 @@ export function createCertificateService(deps: CertificateDeps) {
   }
 
   async function viewOne(c: Row) {
-    const protocols = await protocolsOf([c.rectifiesId]);
-    return view(c, c.rectifiesId ? (protocols.get(c.rectifiesId) ?? null) : null);
+    const rectified = await rectifiedOf([c.rectifiesId]);
+    return view(c, c.rectifiesId ? (rectified.get(c.rectifiesId) ?? null) : null);
   }
 
   /** Certificati del paziente, con i recapiti per le consegne (presenti o no). */
@@ -302,10 +364,10 @@ export function createCertificateService(deps: CertificateDeps) {
       .from(sickLeaveCertificate)
       .where(eq(sickLeaveCertificate.patientId, patientId))
       .orderBy(desc(sickLeaveCertificate.releaseDate), desc(sickLeaveCertificate.createdAt));
-    const protocols = await protocolsOf(rows.map((r) => r.rectifiesId));
+    const rectified = await rectifiedOf(rows.map((r) => r.rectifiesId));
     return {
       certificati: rows.map((r) =>
-        view(r, r.rectifiesId ? (protocols.get(r.rectifiesId) ?? null) : null),
+        view(r, r.rectifiesId ? (rectified.get(r.rectifiesId) ?? null) : null),
       ),
       residenza: fromAddress(residenceOf(p)),
       recapiti: { email: !!p.email, telefono: !!p.phone, emailDatore: !!p.employerEmail },
@@ -326,8 +388,9 @@ export function createCertificateService(deps: CertificateDeps) {
       const prev = await load(b.continuaDa, actor.studioId);
       if (prev.patientId !== patientId)
         throw new HttpError(400, 'Il certificato da continuare è di un altro paziente');
-      if (prev.status !== 'sent')
-        throw new HttpError(409, 'Si continua solo un certificato inviato');
+      // Anche un certificato su carta si continua: la continuazione si trasmette (D325).
+      if (prev.status !== 'sent' && prev.status !== 'paper')
+        throw new HttpError(409, 'Si continua solo un certificato inviato o rilasciato su carta');
       // Continuazione: dal giorno dopo la fine della prognosi precedente, con gli stessi dati.
       base = {
         type: 'C',
@@ -915,6 +978,155 @@ export function createCertificateService(deps: CertificateDeps) {
     return { esito: 'accepted' as const, protocollo: result.protocol, certificato: created!.id };
   }
 
+  /**
+   * La fotografia per la carta (D325): i dati di lavoratore e medico come per l'invio, con
+   * intestazione, timbro e luogo di chi lo rilascia e la descrizione del codice della diagnosi nel
+   * catalogo ICD-9-CM in vigore alla data di rilascio (la diagnosi «in chiaro» della guida INPS).
+   */
+  async function paperSnapshotOf(c: Row, p: PatientRow, actor: Actor): Promise<Snapshot> {
+    const base = await snapshotOf(c, p, actor.studioId, actor);
+    const layout = await doctorPrintLayout(db, actor.userId, actor.studioId);
+    const code = c.diagnosisCode?.trim();
+    let diagnosisTitle: string | null = null;
+    if (code && deps.reference?.diagnosis) {
+      try {
+        diagnosisTitle = (await deps.reference.diagnosis(code, c.releaseDate))?.description ?? null;
+      } catch {
+        diagnosisTitle = null;
+      }
+    }
+    return {
+      ...base,
+      paper: {
+        header: layout.header,
+        headerAlign: layout.headerAlign === 'center' ? 'center' : 'left',
+        stamp: layout.stamp
+          .split('\n')
+          .map((l) => l.trim())
+          .filter(Boolean),
+        place: layout.place.trim() || null,
+        diagnosisTitle,
+      },
+    };
+  }
+
+  /**
+   * Rilascio su carta (D325). La guida dell'INPS riconosce il certificato cartaceo «nell'ipotesi
+   * eccezionale in cui il medico non ha potuto redigere il certificato telematico», con i dati
+   * obbligatori dell'art. 8 del DPCM 26/3/2008: qui dopo un invio non riuscito perché il servizio non
+   * si raggiunge, le credenziali sono rifiutate o, dopo averlo chiesto all'INPS, l'invio senza
+   * risposta non è arrivato. Il certificato passa gli stessi controlli dell'invio; dopo, non si
+   * trasmette più: «un certificato cartaceo si può correggere solo in modalità cartacea» (FAQ).
+   */
+  async function issueOnPaper(actor: Actor, id: string, body: unknown) {
+    const c = await load(id, actor.studioId);
+    await guard(actor, c.patientId, 'certificato_cartaceo');
+    const b = paperBody.parse(body ?? {});
+    check(c, 'issue_on_paper', { notArrived: b.nonArrivato === true });
+    const p = await patientRow(c.patientId);
+    const profile = await profileOf(actor.userId);
+    const issues = issuesOf(c, p, profile, await healthUnitCodes(actor.studioId, profile));
+    if (issues.length)
+      throw new HttpError(422, issues.map((i) => `${i.code}: ${i.message}`).join('\n'), {
+        problemi: issues,
+      });
+    const snapshot = await paperSnapshotOf(c, p, actor);
+    const at = now();
+    await withActor(db, actor.userId, async (tx) => {
+      const rows = await tx
+        .update(sickLeaveCertificate)
+        .set({
+          status: 'paper',
+          paperIssuedAt: at,
+          paperIssuedBy: actor.userId,
+          paperReason: b.motivo,
+          snapshot,
+          updatedAt: at,
+        })
+        .where(
+          and(
+            eq(sickLeaveCertificate.id, c.id),
+            eq(sickLeaveCertificate.status, 'error'),
+            eq(sickLeaveCertificate.lastErrorKind, c.lastErrorKind!),
+          ),
+        )
+        .returning({ id: sickLeaveCertificate.id });
+      if (!rows.length)
+        throw new HttpError(409, 'Il certificato è cambiato nel frattempo: ricarica la pagina');
+      // Dopo un invio senza risposta, la risposta dell'INPS si registra fra gli invii, come
+      // l'esito segnato a mano del D233.
+      if (c.lastErrorKind === 'timeout')
+        await tx.insert(certificateSubmission).values({
+          certificateId: c.id,
+          operation: 'esito',
+          environment: MANUAL_ENVIRONMENT,
+          userId: actor.userId,
+          request: { esito: 'non_arrivato' },
+          response: null,
+          outcome: 'unreachable',
+          errorCode: null,
+          errorMessage: 'Non arrivato all’INPS, secondo l’INPS: rilasciato su carta',
+          durationMs: null,
+        });
+    });
+    return viewOne(await load(c.id, actor.studioId));
+  }
+
+  /**
+   * Rettifica su carta di un certificato rilasciato su carta (D325): come quella del telematico,
+   * solo per anticipare la fine della prognosi ed entro la sua fine (DM 18/4/2012, 3.3), con un
+   * certificato nuovo su carta che dice quale rettifica.
+   */
+  async function rectifyOnPaper(actor: Actor, id: string, body: unknown) {
+    const c = await load(id, actor.studioId);
+    await guard(actor, c.patientId, 'certificato_rettifica_cartacea');
+    const { dataFine } = rectifyBody.parse(body ?? {});
+    check(c, 'rectify_on_paper');
+    const allowed = canRectify({ endDate: c.endDate }, dataFine, today());
+    if (!allowed.ok) throw new HttpError(409, allowed.reason);
+    if (dataFine < c.releaseDate || dataFine < c.startDate)
+      throw new HttpError(
+        422,
+        '24: La nuova fine della prognosi non può essere prima del rilascio né dell’inizio della malattia',
+      );
+    const snapshot = await paperSnapshotOf(c, await patientRow(c.patientId), actor);
+    const at = now();
+    const created = await withActor(db, actor.userId, async (tx) => {
+      const old = await tx
+        .update(sickLeaveCertificate)
+        .set({ status: 'rectified', updatedAt: at })
+        .where(and(eq(sickLeaveCertificate.id, c.id), eq(sickLeaveCertificate.status, 'paper')))
+        .returning({ id: sickLeaveCertificate.id });
+      if (!old.length)
+        throw new HttpError(409, 'Il certificato è cambiato nel frattempo: ricarica la pagina');
+      const [row] = await tx
+        .insert(sickLeaveCertificate)
+        .values({
+          ...c,
+          id: undefined,
+          status: 'paper',
+          endDate: dataFine,
+          rectifiesId: c.id,
+          preparedBy: actor.userId,
+          // Non è mai partito per l'INPS: niente firma d'invio né errori di trasmissione.
+          signedBy: null,
+          signedAt: null,
+          lastErrorKind: null,
+          lastErrorCode: null,
+          lastErrorMessage: null,
+          snapshot,
+          paperIssuedAt: at,
+          paperIssuedBy: actor.userId,
+          paperReason: PAPER_RECTIFICATION_REASON,
+          createdAt: at,
+          updatedAt: at,
+        })
+        .returning({ id: sickLeaveCertificate.id });
+      return row!;
+    });
+    return { esito: 'accepted' as const, certificato: created.id };
+  }
+
   /** Annullamento: prima dell'invio è locale; dopo, solo entro il giorno successivo al rilascio. */
   async function cancel(actor: Actor, id: string, body: unknown) {
     const c = await load(id, actor.studioId);
@@ -928,10 +1140,23 @@ export function createCertificateService(deps: CertificateDeps) {
       cancelReason: motivo,
       updatedAt: now(),
     };
+    // Su carta (D325): all'INPS non è mai arrivato, si annulla solo nel programma, con il termine
+    // del telematico. Il foglio già consegnato al lavoratore resta com'è.
+    if (c.status === 'paper') {
+      const allowed = canCancelSickLeave({ releaseDate: c.releaseDate }, today());
+      if (!allowed.ok) throw new HttpError(409, allowed.reason);
+    }
     if (c.status !== 'sent') {
-      await withActor(db, actor.userId, (tx) =>
-        tx.update(sickLeaveCertificate).set(local).where(eq(sickLeaveCertificate.id, c.id)),
+      // Solo se è ancora com'era: una rettifica su carta nel frattempo lo ha già chiuso.
+      const rows = await withActor(db, actor.userId, (tx) =>
+        tx
+          .update(sickLeaveCertificate)
+          .set(local)
+          .where(and(eq(sickLeaveCertificate.id, c.id), eq(sickLeaveCertificate.status, c.status)))
+          .returning({ id: sickLeaveCertificate.id }),
       );
+      if (!rows.length)
+        throw new HttpError(409, 'Il certificato è cambiato nel frattempo: ricarica la pagina');
       return { esito: 'accepted' as const, protocollo: null };
     }
     const allowed = canCancelSickLeave({ releaseDate: c.releaseDate }, today());
@@ -964,12 +1189,12 @@ export function createCertificateService(deps: CertificateDeps) {
       );
     const snapshot = c.snapshot as Snapshot;
     const availability = c.availability as Availability | null;
-    const protocols = await protocolsOf([c.rectifiesId]);
+    const rectified = await rectifiedOf([c.rectifiesId]);
     return {
       protocol: c.protocol,
       releaseDate: c.releaseDate,
       receivedAt: c.receivedAt.toISOString(),
-      rectifiedProtocol: c.rectifiesId ? (protocols.get(c.rectifiesId) ?? null) : null,
+      rectifiedProtocol: c.rectifiesId ? (rectified.get(c.rectifiesId)?.protocol ?? null) : null,
       doctor: snapshot.doctor,
       role: c.role as DoctorRole,
       type: c.type as SickLeaveType,
@@ -990,6 +1215,47 @@ export function createCertificateService(deps: CertificateDeps) {
             address: availability.address ? forInps(availability.address) : null,
           }
         : null,
+    };
+  }
+
+  /** Certificato e attestato su carta, con i dati come al rilascio (D325). */
+  async function paperPrintData(c: Row): Promise<PaperPrintData> {
+    if (c.status !== 'paper' || !c.snapshot || !c.paperIssuedAt)
+      throw new HttpError(
+        409,
+        'Certificato e attestato su carta si stampano solo per un certificato rilasciato su carta e ancora valido',
+      );
+    const snapshot = c.snapshot as Snapshot;
+    const availability = c.availability as Availability | null;
+    const rectified = c.rectifiesId
+      ? ((await rectifiedOf([c.rectifiesId])).get(c.rectifiesId) ?? null)
+      : null;
+    return {
+      releaseDate: c.releaseDate,
+      issuedAt: c.paperIssuedAt.toISOString(),
+      reason: c.paperReason ?? '',
+      rectifiedPaperDate: rectified && !rectified.protocol ? rectified.releaseDate : null,
+      doctor: snapshot.doctor,
+      role: c.role as DoctorRole,
+      type: c.type as SickLeaveType,
+      visit: c.visit as VisitType,
+      startDate: c.startDate,
+      endDate: c.endDate,
+      diagnosisCode: c.diagnosisCode,
+      diagnosisNotes: c.diagnosisNotes,
+      diagnosisTitle: snapshot.paper?.diagnosisTitle ?? null,
+      workedDay: c.workedDay,
+      trauma: c.trauma,
+      benefits: c.benefits as Benefit | null,
+      worker: snapshot.worker,
+      residence: c.residence as CertificateAddress,
+      availability: availability
+        ? { name: availability.name, address: availability.address }
+        : null,
+      header: snapshot.paper?.header ?? [],
+      headerAlign: snapshot.paper?.headerAlign ?? 'left',
+      stamp: snapshot.paper?.stamp ?? [],
+      place: snapshot.paper?.place ?? null,
     };
   }
 
@@ -1021,6 +1287,17 @@ export function createCertificateService(deps: CertificateDeps) {
   async function pdf(actor: Actor, id: string, which: 'copia' | 'attestato') {
     const c = await load(id, actor.studioId);
     await guard(actor, c.patientId, 'stampa_certificato');
+    // Su carta (D325): il certificato per l'INPS e l'attestato per il datore di lavoro.
+    if (c.status === 'paper') {
+      const paper = await paperPrintData(c);
+      return {
+        bytes:
+          which === 'copia'
+            ? await renderPaperCertificate(paper)
+            : await renderPaperAttestation(paper),
+        name: `${which === 'copia' ? 'certificato' : 'attestato'}-cartaceo-${c.releaseDate}.pdf`,
+      };
+    }
     const data = await printData(c);
     const bytes =
       which === 'copia' ? await renderWorkerCopy(data) : await renderEmployerCertificate(data);
@@ -1038,8 +1315,9 @@ export function createCertificateService(deps: CertificateDeps) {
       .object({ documento: z.enum(['copia', 'attestato']) })
       .strict()
       .parse(body ?? {});
-    // Solo per un certificato inviato e ancora valido, come la stampa.
-    await printData(c);
+    // Solo per un certificato inviato, o rilasciato su carta (D325), e ancora valido, come la stampa.
+    if (c.status === 'paper') await paperPrintData(c);
+    else await printData(c);
     await deliveryRow(
       actor,
       c,
@@ -1061,6 +1339,11 @@ export function createCertificateService(deps: CertificateDeps) {
     const c = await load(id, actor.studioId);
     await guard(actor, c.patientId, 'consegna_certificato');
     const b = deliverBody.parse(body ?? {});
+    if (c.status === 'paper')
+      throw new HttpError(
+        409,
+        'Il certificato su carta si consegna su carta, firmato e timbrato: non si manda per email o SMS',
+      );
     const data = await printData(c);
     const p = await patientRow(c.patientId);
     const worker = `${data.worker.firstName} ${data.worker.lastName}`;
@@ -1168,6 +1451,8 @@ export function createCertificateService(deps: CertificateDeps) {
     rectify,
     cancel,
     settleInterrupted,
+    issueOnPaper,
+    rectifyOnPaper,
     pdf,
     paperDelivered,
     deliver,

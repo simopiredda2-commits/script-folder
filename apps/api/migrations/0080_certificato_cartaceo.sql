@@ -1,0 +1,5 @@
+ALTER TABLE "sick_leave_certificate" ADD COLUMN "paper_issued_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "sick_leave_certificate" ADD COLUMN "paper_issued_by" uuid;--> statement-breakpoint
+ALTER TABLE "sick_leave_certificate" ADD COLUMN "paper_reason" text;--> statement-breakpoint
+ALTER TABLE "sick_leave_certificate" ADD CONSTRAINT "sick_leave_certificate_paper_issued_by_app_user_id_fk" FOREIGN KEY ("paper_issued_by") REFERENCES "public"."app_user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "sick_leave_certificate" ADD CONSTRAINT "sick_leave_certificate_paper" CHECK ("sick_leave_certificate"."status" <> 'paper' OR ("sick_leave_certificate"."paper_issued_at" IS NOT NULL AND "sick_leave_certificate"."paper_issued_by" IS NOT NULL AND length(btrim(coalesce("sick_leave_certificate"."paper_reason", ''))) > 0));
