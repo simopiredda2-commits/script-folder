@@ -1973,6 +1973,66 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     }
   });
 
+  it('certificato di malattia su carta (D325): dopo un invio non riuscito, con le stampe e le istruzioni per il lavoratore', async () => {
+    // Un certificato firmato che non è partito: il servizio dell'INPS non si raggiungeva.
+    const created = await page.request.post(`${base}/api/pazienti/${s.richPatient}/certificati`, {
+      data: {
+        tipo: 'I',
+        visita: 'A',
+        dataInizio: studioDate(s.clock.now()),
+        dataFine: studioDayFrom(s.clock.now(), 2),
+        codiceDiagnosi: '487.1',
+        noteDiagnosi: 'Sindrome influenzale di prova',
+      },
+    });
+    expect(created.status()).toBe(201);
+    const { id } = (await created.json()) as { id: string };
+    await t.db
+      .update(sickLeaveCertificate)
+      .set({
+        status: 'error',
+        lastErrorKind: 'unreachable',
+        lastErrorMessage: 'Servizio INPS non raggiungibile (prova)',
+        signedBy: s.users.titolare.id,
+        signedAt: s.clock.now(),
+      })
+      .where(eq(sickLeaveCertificate.id, id));
+    await gotoNewPage(page, `${base}/pazienti/${s.richPatient}/certificati`);
+    await page.getByRole('heading', { level: 1, name: 'Certificati di malattia' }).waitFor();
+    const card = page
+      .locator('.scheda-certificato')
+      .filter({ hasText: 'Servizio INPS non raggiungibile (prova)' });
+    const paper = card.getByRole('group', { name: 'Su carta, se la trasmissione non è possibile' });
+    // Il motivo parte dall'errore dell'ultimo invio.
+    await expect(paper.getByLabel('Perché su carta').inputValue()).resolves.toBe(
+      'Servizio INPS non raggiungibile (prova)',
+    );
+    await check(page, 'certificato da rilasciare su carta', true);
+    await paper.getByRole('button', { name: 'Rilascia su carta' }).click();
+    await card.getByText(/^Rilasciato su carta: stampa il certificato per l’INPS/).waitFor();
+    await card.getByText('Cartaceo', { exact: true }).waitFor();
+    const worker = card.getByRole('group', { name: 'Che cosa fa il lavoratore' });
+    await worker
+      .getByText(/entro due giorni dal rilascio/)
+      .first()
+      .waitFor();
+    // Niente email né SMS: il certificato su carta si consegna su carta.
+    await expect(card.getByRole('button', { name: 'Email al lavoratore' }).count()).resolves.toBe(
+      0,
+    );
+    for (const [name, file] of [
+      ['Certificato per l’INPS (PDF)', 'certificato-cartaceo'],
+      ['Attestato per il datore di lavoro (PDF)', 'attestato-cartaceo'],
+    ] as const) {
+      const href = await card.getByRole('link', { name }).getAttribute('href');
+      const res = await page.request.get(`${base}${href}`);
+      expect(res.status(), name).toBe(200);
+      expect(res.headers()['content-type']).toBe('application/pdf');
+      expect(res.headers()['content-disposition']).toContain(file);
+    }
+    await check(page, 'certificato rilasciato su carta', true);
+  });
+
   it('voci cliniche, parametri con l’andamento, privacy e piani dalla cartella (tappa 9)', async () => {
     await page.goto(`${base}/pazienti/${s.richPatient}`);
     await page

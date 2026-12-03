@@ -182,6 +182,12 @@ export function DemoPanel({ ready, seconds }: { ready: Ready; seconds: number })
           <strong>Certificati di malattia da inviare all’INPS</strong>.
         </p>
         <p>
+          Se il certificato non è arrivato, si rimanda; se la trasmissione resta impossibile, si
+          rilascia su carta, da <strong>Su carta, se la trasmissione non è possibile</strong>: si
+          stampano il certificato per l’INPS e l’attestato per il datore di lavoro, da firmare e
+          timbrare, con le istruzioni per il lavoratore.
+        </p>
+        <p>
           Anche una ricetta di {ready.interrupted.redPatient} è rimasta «in invio»: per lei{' '}
           <strong>Stampa la ricetta rossa</strong>, come vuole la regione quando{' '}
           {ready.interrupted.service} non dà esito. Il numero del modulo è quello del codice a barre

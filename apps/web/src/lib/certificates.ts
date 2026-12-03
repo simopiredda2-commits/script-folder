@@ -10,7 +10,8 @@ export interface CertAddress {
 
 export interface Certificate {
   id: string;
-  stato: 'draft' | 'sending' | 'sent' | 'error' | 'cancelled' | 'rectified';
+  /** «paper»: rilasciato su carta perché la trasmissione non è stata possibile (D325). */
+  stato: 'draft' | 'sending' | 'sent' | 'error' | 'paper' | 'cancelled' | 'rectified';
   etichettaStato: string;
   tipo: 'I' | 'C' | 'R';
   etichettaTipo: string;
@@ -32,10 +33,19 @@ export interface Certificate {
   protocollo: string | null;
   ricevutoIl: string | null;
   rettificaDi: string | null;
+  /** Rettifica su carta: la data di rilascio del certificato su carta rettificato. */
+  rettificaDelCartaceoDel: string | null;
+  /** Rilasciato su carta: quando e perché. */
+  cartaceo: { il: string; motivo: string | null } | null;
+  /** Si può rilasciare su carta: l'ultimo invio non è riuscito per la trasmissione. */
+  suCarta: boolean;
+  /** Dopo un invio senza risposta: su carta solo se l'INPS dice che non è arrivato. */
+  suCartaDopoRispostaMancata: boolean;
   annullamento: { protocollo: string | null; il: string; motivo: string | null } | null;
   errore: { tipo: string | null; codice: string | null; messaggio: string | null } | null;
   annullabile: boolean;
   rettificabile: boolean;
+  rettificabileSuCarta: boolean;
   continuabile: boolean;
   /** «In invio» da più di 15 minuti: l'esito lo segna il medico (D233). */
   invioInterrotto: boolean;

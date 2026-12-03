@@ -1116,6 +1116,14 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       .click();
     await f.getByText('Certificato di nuovo da inviare: si può rimandare all’INPS.').waitFor();
     const failed = f.locator('.scheda-certificato').filter({ hasText: /Non arrivato all’INPS/ });
+    // Non arrivato: si può rimandare o, se la trasmissione resta impossibile, rilasciare su carta
+    // (D325), con il motivo che parte dall'esito segnato.
+    const paper = failed.getByRole('group', {
+      name: 'Su carta, se la trasmissione non è possibile',
+    });
+    await expect(paper.getByLabel('Perché su carta').inputValue()).resolves.toMatch(
+      /Non arrivato all’INPS/,
+    );
     await failed.getByRole('button', { name: 'Riprova l’invio' }).click();
     const sent = f.locator('.scheda-certificato').filter({ hasText: 'Inviato' }).first();
     await sent.getByText(/protocollo SIM\d+/).waitFor({ timeout: 30_000 });

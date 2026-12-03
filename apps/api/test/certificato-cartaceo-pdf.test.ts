@@ -1,4 +1,4 @@
-import { PAPER_CERTIFICATE_STEPS } from '@mmg/domain';
+import { PAPER_CERTIFICATE_PUBLIC_SECTOR, PAPER_CERTIFICATE_STEPS } from '@mmg/domain';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { describe, expect, it } from 'vitest';
 import {
@@ -132,6 +132,11 @@ describe('certificato di malattia su carta: impaginazione (D325)', () => {
     // L'attestato non ha la diagnosi né il motivo, su nessuna pagina.
     for (const absent of ['487.1', 'Sindrome influenzale', 'Rilasciato su carta perché'])
       expect(long.join(' '), absent).not.toContain(absent);
+    // Le istruzioni per il lavoratore anche sull'attestato, tutte sulla stessa pagina.
+    const withSteps = long.filter((p) => p.includes('CHE COSA FA IL LAVORATORE'));
+    expect(withSteps).toHaveLength(1);
+    for (const step of [...PAPER_CERTIFICATE_STEPS, PAPER_CERTIFICATE_PUBLIC_SECTOR])
+      expect(withSteps[0]).toContain(norm(step));
     // Firma e timbro restano insieme, sulla stessa pagina.
     const signed = long.filter((p) => p.includes('Firma e timbro del medico'));
     expect(signed).toHaveLength(1);
