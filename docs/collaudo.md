@@ -178,8 +178,8 @@ Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma 
 ### K4 · Allegati del DPCM LEA
 
 - **Chi**: Dr.ssa Rocca o chi lei indica
-- **Dove**: `docs/banche-dati.md`, sezioni sulle esenzioni e sui presidi del DPCM LEA e «Ripasso delle fonti dei LEA»
-- **Che cosa guardare**: allegati 8 e 7 (esenzioni), con le due differenze di scrittura rispetto ai decreti del 2026 (D236); allegato 3 (30 voci di presidi, D218); allegato 2 (87 ausili monouso, con quantità e intestazioni, D238); i dieci PDF della pagina del Ministero letti e senza dati per il programma, con il motivo di ognuno: se uno serve al medico di famiglia, si trascrive (D327).
+- **Dove**: `docs/banche-dati.md`, sezioni sulle esenzioni e sui presidi del DPCM LEA, «Terza parte dell'allegato 8» e «Ripasso delle fonti dei LEA»
+- **Che cosa guardare**: allegati 8 e 7 (esenzioni), con le due differenze di scrittura rispetto ai decreti del 2026 (D236); allegato 3 (30 voci di presidi, D218); allegato 2 (87 ausili monouso, con quantità e intestazioni, D238); i dieci PDF della pagina del Ministero letti e senza dati per il programma, con il motivo di ognuno: se uno serve al medico di famiglia, si trascrive (D327). Aggiunta il 3/12/2026: la terza parte dell'allegato 8 (D338), le 966 prestazioni delle 66 malattie e condizioni, trascritte dal PDF e confrontate con i decreti del 2026; con un campione di voci contro il PDF, la lettura delle condizioni, le incoerenze lasciate come stampate, i simboli H e R, le visite di controllo scritte in modo diverso e le due correzioni. La R17 la usa dalle regole 2026-12-03.5.
 
 ### K5 · Medicazioni avanzate
 
