@@ -8,6 +8,7 @@ import {
   checkSickLeave,
   checkSickLeaveAddress,
   DOCTOR_ROLES,
+  healthUnitsOfRegion,
   INTERRUPTED_SEND_AFTER_MINUTES,
   NO_HOUSE_NUMBER,
   nextDay,
@@ -29,13 +30,14 @@ import type {
   DeliveryResult,
   ReminderSender,
   SickLeaveAddress,
+  SickLeaveDoctor,
   SickLeaveGateway,
   SickLeaveMessage,
   SickLeaveResult,
 } from '@mmg/integrations';
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
-import { formatStudioAddress, secondsText, studioSendTimeoutMs } from '../admin/studio-service';
+import { secondsText, studioSendTimeoutMs } from '../admin/studio-service';
 import type { AccessAction } from '../audit/access-log';
 import type { Actor } from '../auth/service';
 import type { createCredentialService } from '../credentials/service';
@@ -65,8 +67,9 @@ import {
  * Certificati di malattia telematici (tappa 8). Il medico prepara, controlla e invia all'INPS
  * tramite il Sistema TS (simulato); poi stampa o manda al lavoratore la copia (allegato A) e
  * l'attestato (allegato B). Rettifica entro la fine della prognosi, annullamento entro il giorno
- * dopo il rilascio (DM 26/2/2010, 3.3 e 3.4). Al datore di lavoro solo il protocollo, se il
- * lavoratore lo chiede (D88). Tutto passa dalla guardia e finisce nel registro degli accessi.
+ * dopo il rilascio (disciplinare del DM 18/4/2012, 3.3 e 3.4). Al datore di lavoro solo il
+ * protocollo, se il lavoratore lo chiede (D88). Tutto passa dalla guardia e finisce nel registro
+ * degli accessi.
  */
 
 type Row = typeof sickLeaveCertificate.$inferSelect;
@@ -75,10 +78,13 @@ interface Availability {
   name: string | null;
   address: CertificateAddress | null;
 }
+/**
+ * I dati di copia e attestato come partono con il certificato. Le fotografie di prima (D325) hanno
+ * anche il luogo, che il fac-simile del 2012 non ha più, e non hanno i codici di regione e ASL.
+ */
 interface Snapshot {
   worker: CertificatePrintData['worker'];
   doctor: CertificatePrintData['doctor'];
-  place: string | null;
 }
 
 export interface CertificateDeps {
@@ -403,10 +409,59 @@ export function createCertificateService(deps: CertificateDeps) {
   }
 
   /** I controlli dell'INPS ripetuti qui, con i suoi codici: l'errore si vede prima dell'invio. */
+  /**
+   * Codici della regione e dell'ASL del medico, come li vuole il certificato (codiceRegione e
+   * codiceAsl: disciplinare del DM 18/4/2012, 5.2; specifiche 3.2 del Sistema TS, 5.3.1): la
+   * regione dello studio e l'ASL del medico, nell'elenco delle aziende sanitarie del Ministero.
+   */
+  async function healthUnitCodes(studioId: string, profile: Awaited<ReturnType<typeof profileOf>>) {
+    const [st] = await db
+      .select({ region: studio.regionName })
+      .from(studio)
+      .where(eq(studio.id, studioId));
+    const units = healthUnitsOfRegion(st?.region);
+    const aslCode = profile?.aslCode?.trim() || null;
+    return {
+      regionCode: units?.[0]?.regionCode ?? null,
+      aslCode,
+      known: !!(units && aslCode && units.some((u) => u.code === aslCode)),
+    };
+  }
+  type HealthUnitCodes = Awaited<ReturnType<typeof healthUnitCodes>>;
+
+  /** I rifiuti del SAC sui codici del medico (221, 222, 223), ripetuti prima dell'invio. */
+  function healthUnitIssues(u: HealthUnitCodes): SickLeaveIssue[] {
+    if (!u.regionCode)
+      return [
+        {
+          code: '221',
+          message:
+            'Manca la regione dello studio, o non è fra quelle dell’elenco delle aziende sanitarie del Ministero della Salute: il certificato vuole il codice della regione. La scrive l’amministratore in Strumenti › Dati dello studio',
+        },
+      ];
+    if (!u.aslCode)
+      return [
+        {
+          code: '222',
+          message:
+            'Manca il codice dell’ASL del medico: il certificato lo vuole. Lo scrive l’amministratore nei dati del medico, in Strumenti › Utenti e ruoli',
+        },
+      ];
+    if (!u.known)
+      return [
+        {
+          code: '223',
+          message: `Il codice dell’ASL del medico (${u.aslCode}) non è fra le aziende della regione dello studio nell’elenco del Ministero della Salute: lo corregge l’amministratore nei dati del medico, in Strumenti › Utenti e ruoli`,
+        },
+      ];
+    return [];
+  }
+
   function issuesOf(
     c: Row,
     p: PatientRow,
     profile: Awaited<ReturnType<typeof profileOf>>,
+    unit: HealthUnitCodes,
   ): SickLeaveIssue[] {
     const issues = checkSickLeave(
       {
@@ -438,13 +493,20 @@ export function createCertificateService(deps: CertificateDeps) {
       issues.push(...checkSickLeaveAddress(availability.address, 'reperibilita'));
     if (!profile?.fiscalCode)
       issues.push({ code: '233', message: 'Manca il codice fiscale del medico nel profilo' });
+    issues.push(...healthUnitIssues(unit));
     return issues;
   }
 
   async function checkOnly(actor: Actor, id: string) {
     const c = await load(id, actor.studioId);
     await guard(actor, c.patientId, 'certificato_controllo');
-    const issues = issuesOf(c, await patientRow(c.patientId), await profileOf(actor.userId));
+    const profile = await profileOf(actor.userId);
+    const issues = issuesOf(
+      c,
+      await patientRow(c.patientId),
+      profile,
+      await healthUnitCodes(actor.studioId, profile),
+    );
     return { problemi: issues };
   }
 
@@ -468,26 +530,7 @@ export function createCertificateService(deps: CertificateDeps) {
         birthProvince = null;
       }
     }
-    const [st] = await db
-      .select({
-        address: studio.address,
-        postalCode: studio.postalCode,
-        municipality: studio.municipality,
-        province: studio.province,
-      })
-      .from(studio)
-      .where(eq(studio.id, studioId));
-    const availability = c.availability as Availability | null;
-    // Luogo del fac-simile: l'indirizzo completo dello studio per la visita ambulatoriale (via e
-    // civico, CAP, comune, provincia), il comune della casa per la domiciliare (D106).
-    const place =
-      c.visit === 'A'
-        ? st
-          ? formatStudioAddress(st)
-          : null
-        : c.visit === 'D'
-          ? (availability?.address?.town ?? (c.residence as CertificateAddress).town)
-          : null;
+    const unit = await healthUnitCodes(studioId, profile);
     return {
       worker: {
         lastName: p.lastName,
@@ -499,20 +542,30 @@ export function createCertificateService(deps: CertificateDeps) {
       },
       doctor: {
         name: doctor.displayName,
-        regionalCode: profile?.regionalCode ?? null,
-        asl: profile?.asl ?? null,
+        regionCode: unit.regionCode,
+        aslCode: unit.aslCode,
       },
-      place,
     };
   }
 
-  async function doctorOf(actor: Actor): Promise<SickLeaveMessage['doctor']> {
+  /**
+   * Il medico come lo vuole il Sistema TS in ogni richiesta, invio, rettifica e annullamento: con
+   * i codici di regione e ASL, che si controllano qui come li controlla il SAC.
+   */
+  async function doctorOf(actor: Actor): Promise<SickLeaveDoctor> {
     const profile = await profileOf(actor.userId);
+    const unit = await healthUnitCodes(actor.studioId, profile);
+    const problems = healthUnitIssues(unit);
+    if (problems.length || !unit.regionCode || !unit.aslCode)
+      throw new HttpError(422, problems.map((i) => `${i.code}: ${i.message}`).join('\n'), {
+        problemi: problems,
+      });
     return {
       userId: actor.userId,
       name: actor.displayName,
       fiscalCode: profile?.fiscalCode ?? '',
-      regionalCode: profile?.regionalCode ?? null,
+      regionCode: unit.regionCode,
+      aslCode: unit.aslCode,
     };
   }
 
@@ -590,7 +643,8 @@ export function createCertificateService(deps: CertificateDeps) {
     const c = await load(id, actor.studioId);
     await guard(actor, c.patientId, 'certificato_invio');
     const p = await patientRow(c.patientId);
-    const issues = issuesOf(c, p, await profileOf(actor.userId));
+    const profile = await profileOf(actor.userId);
+    const issues = issuesOf(c, p, profile, await healthUnitCodes(actor.studioId, profile));
     if (issues.length)
       throw new HttpError(422, issues.map((i) => `${i.code}: ${i.message}`).join('\n'), {
         problemi: issues,
@@ -914,10 +968,10 @@ export function createCertificateService(deps: CertificateDeps) {
     return {
       protocol: c.protocol,
       releaseDate: c.releaseDate,
-      place: snapshot.place,
       receivedAt: c.receivedAt.toISOString(),
       rectifiedProtocol: c.rectifiesId ? (protocols.get(c.rectifiesId) ?? null) : null,
       doctor: snapshot.doctor,
+      role: c.role as DoctorRole,
       type: c.type as SickLeaveType,
       visit: c.visit as VisitType,
       startDate: c.startDate,

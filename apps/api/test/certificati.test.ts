@@ -5,25 +5,36 @@ import {
 } from '@mmg/integrations';
 import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { healthUnitsOfRegion } from '@mmg/domain';
 import {
   accessLog,
   certificateDelivery,
   certificateSubmission,
+  doctorProfile,
   patient,
   serviceCredential,
   serviceSession,
   sickLeaveCertificate,
+  studio,
 } from '../src/db/schema';
 import { withActor } from '../src/db/tx';
 import { RELEASE_FOOTER } from '../src/certificates/pdf';
 import { studioDate } from '../src/prescriptions/rules-check';
 import { pdfText } from './helpers/pdf-text';
-import { createScenario, login, type Scenario } from './helpers/scenario';
+import {
+  createScenario,
+  login,
+  SCENARIO_ASL,
+  SCENARIO_REGION,
+  type Scenario,
+} from './helpers/scenario';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
 import { studioDayFrom } from './helpers/dates';
 
 const DAY = 86_400_000;
 const norm = (text: string) => text.replace(/\s+/g, ' ');
+/** Codice della regione dello studio dello scenario, dall'elenco del Ministero della Salute. */
+const regionCode = healthUnitsOfRegion(SCENARIO_REGION)![0]!.regionCode;
 
 interface CertView {
   id: string;
@@ -183,6 +194,48 @@ describe('certificati di malattia INPS (tappa 8)', () => {
     expect(JSON.stringify(sub!.request)).not.toMatch(/parola-di-prova|password|"pin"/);
   });
 
+  it('nel messaggio i codici della regione e dell’ASL del medico, controllati prima dell’invio (221, 222, 223)', async () => {
+    const before = inps.received.length;
+    await sent();
+    expect(inps.received.at(-1)!.doctor).toMatchObject({ regionCode, aslCode: SCENARIO_ASL });
+    const d = await create(good());
+    const refused = async (code: string) => {
+      const check = await req('POST', `/api/certificati/${d.id}/controlla`);
+      expect(check.json<{ problemi: { code: string }[] }>().problemi.map((p) => p.code)).toContain(
+        code,
+      );
+      const res = await send(d.id);
+      expect(res.statusCode, res.body).toBe(422);
+      expect(
+        res
+          .json<{ dettagli: { problemi: { code: string }[] } }>()
+          .dettagli.problemi.map((p) => p.code),
+      ).toContain(code);
+    };
+    const asl = (aslCode: string | null) =>
+      t.db
+        .update(doctorProfile)
+        .set({ aslCode })
+        .where(eq(doctorProfile.userId, s.users.titolare.id));
+    const region = (regionName: string) =>
+      t.db.update(studio).set({ regionName }).where(eq(studio.id, s.studioId));
+    try {
+      await asl(null);
+      await refused('222');
+      await asl('999');
+      await refused('223');
+      await asl(SCENARIO_ASL);
+      await region('Regione inventata');
+      await refused('221');
+    } finally {
+      await asl(SCENARIO_ASL);
+      await region(SCENARIO_REGION);
+    }
+    expect(inps.received.length).toBe(before + 1);
+    const res = await send(d.id);
+    expect(res.json(), res.body).toMatchObject({ esito: 'accepted' });
+  });
+
   it('per i certificati basta la credenziale del Sistema TS, senza codice di sessione (D102)', async () => {
     await t.db
       .delete(serviceSession)
@@ -254,44 +307,67 @@ describe('certificati di malattia INPS (tappa 8)', () => {
     expect((await send(r.id)).json()).toMatchObject({ esito: 'accepted' });
   });
 
-  it('copia per il lavoratore (allegato A): tutti i dati inviati, DataRicezione e IdCertificato', async () => {
-    const cert = await sent();
+  it('copia per il lavoratore (allegato A del DM 18/4/2012): tutti i dati inviati, DataRicezione e IdCertificato', async () => {
+    const cert = await sent({ ...good(), trauma: true, agevolazioni: 'T' });
     const text = await pdf(cert.id, 'copia');
     for (const part of [
       'Copia cartacea per il lavoratore',
       'Certificato di malattia telematico',
-      `Protocollo ${cert.protocollo}`,
+      `Numero di protocollo univoco del certificato (PUC) ${cert.protocollo}`,
+      'Data visita',
+      'Rettifica del certificato (Numero di protocollo univoco del certificato rettificato) —',
       'DATI DEL MEDICO',
-      'Dott.ssa Elena Marchi',
-      'MMG-PROVA-1',
+      'Cognome e nome Dott.ssa Elena Marchi',
+      `Codice Regione ${regionCode}`,
+      `Codice ASL/AO ${SCENARIO_ASL}`,
+      'Codice struttura ricovero —',
+      'Opera nel ruolo di: [X] Medico SSN [ ] Libero professionista',
+      'DATI PROGNOSI',
+      '[ ] Il lavoratore dichiara di aver completato la propria attività lavorativa alla data di visita',
+      'Trattasi di: [X] Inizio [ ] Continuazione [ ] Ricaduta',
+      'Visita: [X] Ambulatoriale [ ] Domiciliare [ ] Pronto Soccorso',
       'DATI DIAGNOSI',
       'Cod. Nosologico 487.1',
-      'Sindrome influenzale di prova',
-      '[X] Inizio',
-      '[X] Ambulatoriale',
-      'RESIDENZA O DOMICILIO ABITUALE',
+      '[X] La malattia è dovuta ad evento traumatico',
+      'Note di diagnosi Sindrome influenzale di prova',
+      '[X] Patologia grave che richiede terapia salvavita',
+      '[ ] Malattia per la quale è stata riconosciuta la causa di servizio',
+      '[ ] Stato patologico sotteso o connesso alla situazione di invalidità riconosciuta',
+      'RESIDENZA O DOMICILIO ABITUALE (dati dichiarati dal lavoratore)',
       'Via dei Prova',
       'n. SNC',
+      'REPERIBILITÀ DURANTE LA MALATTIA (dati dichiarati dal lavoratore',
       'DataRicezione',
       `IdCertificato ${cert.protocollo}`,
       RELEASE_FOOTER,
     ])
       expect(text, part).toContain(norm(part));
+    // Il luogo del fac-simile del 2010 non c'è più (D325).
+    expect(text).not.toContain('Luogo');
   });
 
-  it('attestato per il datore di lavoro (allegato B): senza diagnosi e senza tipo di visita', async () => {
-    const cert = await sent();
+  it('attestato per il datore di lavoro (allegato B): visita, trauma e agevolazioni, senza i dati della diagnosi', async () => {
+    const cert = await sent({ ...good(), trauma: true, agevolazioni: 'I' });
     const text = await pdf(cert.id, 'attestato');
-    expect(text).toContain('Copia cartacea per il datore di lavoro');
-    expect(text).toContain('Attestato di malattia telematico');
-    expect(text).toContain(`Protocollo ${cert.protocollo}`);
+    for (const part of [
+      'Copia cartacea per il datore di lavoro',
+      'Attestato di malattia telematico',
+      `Numero di protocollo univoco del certificato (PUC) ${cert.protocollo}`,
+      'Opera nel ruolo di: [X] Medico SSN',
+      'Visita: [X] Ambulatoriale',
+      '[X] La malattia è dovuta ad evento traumatico',
+      '[ ] Patologia grave che richiede terapia salvavita',
+      '[X] Stato patologico sotteso o connesso alla situazione di invalidità riconosciuta',
+      RELEASE_FOOTER,
+    ])
+      expect(text, part).toContain(norm(part));
     for (const absent of [
       '487.1',
       'Sindrome influenzale',
       'DATI DIAGNOSI',
-      'Visita',
-      'Ambulatoriale',
-      'Agevolazioni',
+      'Cod. Nosologico',
+      'Note di diagnosi',
+      'DataRicezione',
     ])
       expect(text, absent).not.toContain(absent);
     // Aprire il PDF non è una consegna (audit D259): la consegna su carta la segna chi la fa.
@@ -319,13 +395,27 @@ describe('certificati di malattia INPS (tappa 8)', () => {
     expect(early.statusCode).toBe(409);
   });
 
-  it('la copia resta quella dell’invio anche se poi cambia l’anagrafica', async () => {
+  it('la copia resta quella dell’invio anche se poi cambiano l’anagrafica o l’ASL del medico', async () => {
     const cert = await sent();
     const before = await pdf(cert.id, 'copia');
-    await withActor(t.db, s.users.titolare.id, (tx) =>
-      tx.update(patient).set({ lastName: 'Cambiato' }).where(eq(patient.id, s.richPatient)),
-    );
-    expect(await pdf(cert.id, 'copia')).toBe(before);
+    expect(before).toContain(`Codice ASL/AO ${SCENARIO_ASL}`);
+    const otherAsl = healthUnitsOfRegion(SCENARIO_REGION)!.find(
+      (u) => u.code !== SCENARIO_ASL,
+    )!.code;
+    const asl = (aslCode: string) =>
+      t.db
+        .update(doctorProfile)
+        .set({ aslCode })
+        .where(eq(doctorProfile.userId, s.users.titolare.id));
+    try {
+      await withActor(t.db, s.users.titolare.id, (tx) =>
+        tx.update(patient).set({ lastName: 'Cambiato' }).where(eq(patient.id, s.richPatient)),
+      );
+      await asl(otherAsl);
+      expect(await pdf(cert.id, 'copia')).toBe(before);
+    } finally {
+      await asl(SCENARIO_ASL);
+    }
   });
 
   it('continuazione: dal giorno dopo la fine della prognosi, con gli stessi dati', async () => {
@@ -362,7 +452,7 @@ describe('certificati di malattia INPS (tappa 8)', () => {
     expect(old.stato).toBe('rectified');
     expect(fresh).toMatchObject({ stato: 'sent', dataFine: plus(1), rettificaDi: cert.protocollo });
     expect(await pdf(certificato, 'copia')).toContain(
-      `Rettifica del certificato protocollo ${cert.protocollo}`,
+      `Rettifica del certificato (Numero di protocollo univoco del certificato rettificato) ${cert.protocollo}`,
     );
     expect((await req('GET', `/api/certificati/${cert.id}/copia`)).statusCode).toBe(409);
   });

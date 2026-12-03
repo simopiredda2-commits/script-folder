@@ -89,8 +89,9 @@ export function headerLinesOf(text: string | null): string[] {
 }
 
 /**
- * Indirizzo completo dello studio su una riga: «Via Roma 1, 10121 Torino (TO)». Va sulla copia del
- * certificato INPS per la visita in studio (D106). Null se non c'è niente.
+ * Indirizzo completo dello studio su una riga: «Via Roma 1, 10121 Torino (TO)», nei dati dello
+ * studio. Sulla copia del certificato INPS non va: il fac-simile del DM 18/4/2012 non ha il luogo
+ * (D325, che prende il posto di D106). Null se non c'è niente.
  */
 export function formatStudioAddress(s: {
   address: string | null;

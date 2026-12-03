@@ -6,6 +6,7 @@ import {
 import { and, asc, eq, gt, sql } from 'drizzle-orm';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ASL_LIST, healthUnitsOfRegion } from '@mmg/domain';
 import {
   accessLog,
   appUser,
@@ -96,7 +97,7 @@ interface StudioView {
 
 /**
  * Dati e impostazioni dello studio (tappa 14): lettura per tutti, modifica dell'amministratore,
- * controlli, registro; il tempo di attesa degli invii, l'indirizzo sulla copia INPS e
+ * controlli, registro; il tempo di attesa degli invii, la regione sulla copia INPS e
  * l'intestazione dei certificati dai modelli letti dallo studio; postazioni; stato del servizio.
  * Studio, medici e pazienti inventati.
  */
@@ -614,39 +615,36 @@ describe('dati e impostazioni dello studio (tappa 14)', () => {
     }
   });
 
-  it('copia INPS: l’indirizzo completo dello studio per la visita in studio, dentro il foglio', async () => {
-    const saved = await put({
-      dati: dati({
-        indirizzo: 'Corso Vittorio di Prova 123',
-        cap: '10125',
-        comune: 'Comune di prova',
-        provincia: 'TO',
-      }),
-    });
-    const place = 'Corso Vittorio di Prova 123, 10125 Comune di prova (TO)';
-    expect(saved.json<StudioView>().indirizzoCompleto).toBe(place);
+  it('copia INPS: il codice della regione dello studio all’invio, anche se poi cambia; dentro il foglio', async () => {
+    const regionCode = healthUnitsOfRegion(SCENARIO_REGION)![0]!.regionCode;
     const id = await certificate();
     const sent = await req('titolare', 'POST', `/api/certificati/${id}/invia`, {});
     expect(sent.json(), sent.body).toMatchObject({ esito: 'accepted' });
-    const pdf = await req('titolare', 'GET', `/api/certificati/${id}/copia`);
-    expect(pdf.statusCode).toBe(200);
-    const bytes = new Uint8Array(pdf.rawPayload);
-    expect((await pdfText(bytes)).replace(/\s+/g, ' ')).toContain(`Luogo ${place}`);
-    // Un indirizzo lungo va sulla riga sotto: nessun testo esce dal margine destro.
-    const items = await textItems(bytes);
-    const item = items.find((i) => i.str.includes('Corso Vittorio di Prova'))!;
-    expect(item).toBeDefined();
-    for (const i of items) expect(i.x + i.width, i.str).toBeLessThanOrEqual(i.pageWidth - 40 + 1);
-    // Il luogo resta quello dell'invio anche se poi cambia l'indirizzo dello studio.
-    await put({ dati: dati() });
-    const again = await req('titolare', 'GET', `/api/certificati/${id}/copia`);
-    expect(await pdfText(new Uint8Array(again.rawPayload))).toContain('Corso Vittorio di Prova');
-    // Con un indirizzo corto il luogo resta accanto a protocollo e data.
-    const short = await certificate();
-    await req('titolare', 'POST', `/api/certificati/${short}/invia`, {});
-    const copy = await req('titolare', 'GET', `/api/certificati/${short}/copia`);
-    const text = (await pdfText(new Uint8Array(copy.rawPayload))).replace(/\s+/g, ' ');
-    expect(text).toMatch(/Data rilascio \S+ Luogo Via di Prova 1, 10100 Comune di prova \(TO\)/);
+    const copy = async () => {
+      const pdf = await req('titolare', 'GET', `/api/certificati/${id}/copia`);
+      expect(pdf.statusCode).toBe(200);
+      return new Uint8Array(pdf.rawPayload);
+    };
+    const bytes = await copy();
+    const text = (await pdfText(bytes)).replace(/\s+/g, ' ');
+    expect(text).toContain(`Codice Regione ${regionCode}`);
+    // Il fac-simile del DM 18/4/2012 non ha il luogo accanto a protocollo e data (D325).
+    expect(text).not.toContain('Luogo');
+    // I titoli lunghi vanno a capo: nessun testo esce dal margine destro.
+    for (const i of await textItems(bytes))
+      expect(i.x + i.width, i.str).toBeLessThanOrEqual(i.pageWidth - 40 + 1);
+    const other = ASL_LIST.find((a) => a.regionCode !== regionCode)!.regionName;
+    try {
+      await t.db.update(studio).set({ regionName: other }).where(eq(studio.id, s.studioId));
+      expect((await pdfText(await copy())).replace(/\s+/g, ' ')).toContain(
+        `Codice Regione ${regionCode}`,
+      );
+    } finally {
+      await t.db
+        .update(studio)
+        .set({ regionName: SCENARIO_REGION })
+        .where(eq(studio.id, s.studioId));
+    }
   });
 
   it('certificati dai modelli: l’intestazione dello studio quando il medico non ha la sua', async () => {

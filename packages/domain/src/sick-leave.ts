@@ -5,9 +5,10 @@
  *   versione 3.2, 17/09/2013): tipi `tipoCertificato` (I, C, R), `tipoVisita` (A, D, P),
  *   `agevolazioni` (T, C, I), `ruolo` (S, P), schema del codice diagnosi ICD-9-CM, e i codici di
  *   errore dell'INPS ripetuti qui prima dell'invio (23, 24, 25, 26, 1003, 1004, 1007).
- * - DM 26 febbraio 2010, disciplinare tecnico (GU n. 65 del 19/3/2010): rettifica «esclusivamente
- *   entro il termine del periodo di prognosi», annullamento «esclusivamente entro il giorno
- *   successivo alla data di rilascio».
+ * - DM 18 aprile 2012, disciplinare tecnico (GU n. 128 del 4/6/2012), che sostituisce quello del
+ *   DM 26 febbraio 2010: rettifica «esclusivamente entro il termine del periodo di prognosi»,
+ *   annullamento «esclusivamente entro il giorno successivo alla data di rilascio» (3.3 e 3.4,
+ *   uguali a quelli del 2010).
  */
 
 export const SICK_LEAVE_TYPES = ['I', 'C', 'R'] as const;
@@ -36,6 +37,11 @@ export const BENEFIT_LABELS: Record<Benefit, string> = {
 
 export const DOCTOR_ROLES = ['S', 'P'] as const;
 export type DoctorRole = (typeof DOCTOR_ROLES)[number];
+/** «Opera nel ruolo di»: le parole del fac-simile del DM 18/4/2012 (allegati A e B). */
+export const DOCTOR_ROLE_LABELS: Record<DoctorRole, string> = {
+  S: 'Medico SSN',
+  P: 'Libero professionista',
+};
 
 /** Codice diagnosi ICD-9-CM 2007, come nello schema XSD delle specifiche (codiceDiagnosi). */
 export const ICD9_DIAGNOSIS_PATTERN = /^(E?[V0-9][0-9]{1,2}|E?[V0-9][0-9]{1,2}[.][0-9]{0,2})$/;
@@ -127,7 +133,7 @@ export function checkSickLeave(
   return issues;
 }
 
-/** Rettifica: solo per anticipare la fine, ed entro la fine della prognosi (DM 26/2/2010, 3.3). */
+/** Rettifica: solo per anticipare la fine, ed entro la fine della prognosi (DM 18/4/2012, 3.3). */
 export function canRectify(
   c: { endDate: string },
   newEndDate: string,
@@ -140,7 +146,7 @@ export function canRectify(
   return { ok: true };
 }
 
-/** Annullamento: entro il giorno successivo alla data di rilascio (DM 26/2/2010, 3.4). */
+/** Annullamento: entro il giorno successivo alla data di rilascio (DM 18/4/2012, 3.4). */
 export function canCancelSickLeave(
   c: { releaseDate: string },
   today: string,

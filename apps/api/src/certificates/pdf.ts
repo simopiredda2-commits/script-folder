@@ -1,10 +1,13 @@
 import {
   BENEFIT_LABELS,
+  BENEFITS,
+  DOCTOR_ROLE_LABELS,
+  DOCTOR_ROLES,
   SICK_LEAVE_TYPE_LABELS,
   SICK_LEAVE_TYPES,
-  VISIT_TYPE_LABELS,
   VISIT_TYPES,
   type Benefit,
+  type DoctorRole,
   type SickLeaveType,
   type VisitType,
 } from '@mmg/domain';
@@ -12,10 +15,15 @@ import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from 'pdf
 
 /**
  * Copia cartacea del certificato per il lavoratore (allegato A) e attestato per il datore di
- * lavoro (allegato B), dai fac-simile del DM 26 febbraio 2010, disciplinare tecnico, 6 (GU n. 65
- * del 19/3/2010). La copia contiene «tutti i dati inviati» con «DataRicezione» e «IdCertificato»;
- * l'attestato non ha diagnosi né tipo di visita. Nel fac-simile del 2010 le visite sono due; le
- * specifiche 3.2 aggiungono il pronto soccorso, che qui si stampa con le altre.
+ * lavoro (allegato B), dai fac-simile del DM 18 aprile 2012 (GU n. 128 del 4/6/2012), che
+ * sostituiscono quelli del DM 26 febbraio 2010. Il disciplinare, al punto 6, vuole sulla copia
+ * «tutti i dati inviati» con i valori di «DataRicezione» e «IdCertificato»; l'attestato non ha i
+ * dati della diagnosi, ma ha la visita, l'evento traumatico e le agevolazioni, come nel fac-simile.
+ * Le voci e il loro ordine sono quelli dei fac-simile; due cose non vengono dal fac-simile del 2012:
+ * il titolo della reperibilità, che nell'immagine della Gazzetta è tagliato dopo «riportati» ed è
+ * finito con «sopra)» del fac-simile del 2010, e lo spazio di «26 marzo 2008» nella dicitura in
+ * fondo, che nella Gazzetta manca. Il codice della struttura di ricovero è degli ospedali: per il
+ * medico di famiglia resta vuoto.
  */
 
 export interface CertificateAddress {
@@ -28,12 +36,18 @@ export interface CertificateAddress {
 
 export interface CertificatePrintData {
   protocol: string;
+  /** Data della visita (DataVisita): è la data di rilascio del certificato. */
   releaseDate: string;
-  place: string | null;
   receivedAt: string;
   /** Protocollo del certificato rettificato da questo. */
   rectifiedProtocol: string | null;
-  doctor: { name: string; regionalCode: string | null; asl: string | null };
+  /**
+   * Il medico come partito con il certificato: codice della regione e dell'ASL dell'elenco del
+   * Ministero (codiceRegione e codiceAsl). Sui certificati firmati prima che si fotografassero i
+   * codici mancano, e la copia li lascia vuoti.
+   */
+  doctor: { name: string; regionCode?: string | null; aslCode?: string | null };
+  role: DoctorRole;
   type: SickLeaveType;
   visit: VisitType;
   startDate: string;
@@ -55,8 +69,19 @@ export interface CertificatePrintData {
   availability: { name: string | null; address: CertificateAddress | null } | null;
 }
 
-/** Dicitura in fondo ai due fac-simile (nell'allegato A della GU manca uno spazio: «marzo2008»). */
+/** Dicitura in fondo ai due fac-simile (nella Gazzetta manca uno spazio: «marzo2008»). */
 export const RELEASE_FOOTER = 'Rilasciato ai sensi del DPCM 26 marzo 2008 e del Dlgs n.150/2009';
+
+/** Le visite come le scrive il fac-simile del 2012 («Pronto Soccorso» con la maiuscola). */
+const VISIT_PRINT: Record<VisitType, string> = {
+  A: 'Ambulatoriale',
+  D: 'Domiciliare',
+  P: 'Pronto Soccorso',
+};
+
+const RESIDENCE_TITLE = 'RESIDENZA O DOMICILIO ABITUALE (dati dichiarati dal lavoratore)';
+const AVAILABILITY_TITLE =
+  'REPERIBILITÀ DURANTE LA MALATTIA (dati dichiarati dal lavoratore - da indicare solo se diversi da quelli di residenza o domicilio abituale riportati sopra)';
 
 const A4: [number, number] = [595.28, 841.89];
 const LEFT = 40;
@@ -112,8 +137,8 @@ class Sheet {
     });
   }
 
-  /** Coppie etichetta e valore sulla stessa riga, in colonne. */
-  row(cells: [label: string, value: string | null, x: number][]) {
+  /** Coppie etichetta e valore sulla stessa riga, in colonne; un valore vuoto è «—». */
+  row(cells: [label: string, value: string | null | undefined, x: number][]) {
     for (const [label, value, x] of cells) {
       this.text(`${label}`, x, { bold: true });
       const lw = this.bold.widthOfTextAtSize(safe(this.bold, label), 9);
@@ -134,6 +159,16 @@ class Sheet {
     this.y -= 15;
   }
 
+  /** Titolo di un gruppo di dati, che va a capo se è lungo. */
+  title(value: string) {
+    const lines = wrap(this.bold, value, 8, RIGHT - LEFT);
+    lines.forEach((l, i) => {
+      if (i > 0) this.y -= 11;
+      this.text(l, LEFT, { bold: true, size: 8 });
+    });
+    this.y -= 15;
+  }
+
   section(title: string) {
     this.y -= 4;
     this.page.drawLine({
@@ -149,12 +184,18 @@ class Sheet {
   /** Scelte del modello con quella vera segnata: [X] Inizio  [ ] Continuazione … */
   choices(label: string, options: string[], chosen: string) {
     this.text(label, LEFT, { bold: true });
-    let x = LEFT + 70;
+    let x = LEFT + Math.max(70, this.bold.widthOfTextAtSize(safe(this.bold, label), 9) + 12);
     for (const o of options) {
       const t = `[${o === chosen ? 'X' : ' '}] ${o}`;
       this.text(t, x);
       x += this.regular.widthOfTextAtSize(safe(this.regular, t), 9) + 18;
     }
+    this.y -= 15;
+  }
+
+  /** Una casella del modello, segnata o no: [X] La malattia è dovuta ad evento traumatico. */
+  check(label: string, checked: boolean) {
+    this.text(`[${checked ? 'X' : ' '}] ${label}`, LEFT);
     this.y -= 15;
   }
 
@@ -200,57 +241,56 @@ async function render(d: CertificatePrintData, kind: 'A' | 'B'): Promise<Uint8Ar
     bold: true,
   });
   s.y -= 22;
-  // Il luogo sta accanto a protocollo e data; l'indirizzo completo dello studio, se è lungo, va
-  // sulla riga sotto e a capo, perché non esca dal foglio (D106).
-  const placeRoom = RIGHT - 380 - s.bold.widthOfTextAtSize('Luogo', 9) - 4;
-  const placeFits =
-    !d.place || s.regular.widthOfTextAtSize(safe(s.regular, d.place), 9) <= placeRoom;
   s.row([
-    ['Protocollo', d.protocol, LEFT],
-    ['Data rilascio', ddmmyyyy(d.releaseDate), 230],
-    ...(placeFits ? [['Luogo', d.place, 380] as [string, string | null, number]] : []),
+    ['Numero di protocollo univoco del certificato (PUC)', d.protocol, LEFT],
+    ['Data visita', ddmmyyyy(d.releaseDate), 400],
   ]);
-  if (!placeFits) s.long('Luogo', d.place);
-  if (d.rectifiedProtocol)
-    s.row([['Rettifica del certificato protocollo', d.rectifiedProtocol, LEFT]]);
+  s.long(
+    'Rettifica del certificato (Numero di protocollo univoco del certificato rettificato)',
+    d.rectifiedProtocol,
+  );
 
   s.section('DATI DEL MEDICO');
+  s.long('Cognome e nome', d.doctor.name);
   s.row([
-    ['Cognome e nome', d.doctor.name, LEFT],
-    ['Cod. Reg.', d.doctor.regionalCode, 330],
-    ['ASL', d.doctor.asl, 450],
+    ['Codice Regione', d.doctor.regionCode, LEFT],
+    ['Codice ASL/AO', d.doctor.aslCode, 180],
+    ['Codice struttura ricovero', null, 330],
   ]);
-
-  s.section(
-    worker
-      ? 'DATI PROGNOSI                                                         DATI DIAGNOSI'
-      : 'DATI PROGNOSI',
+  s.choices(
+    'Opera nel ruolo di:',
+    DOCTOR_ROLES.map((r) => DOCTOR_ROLE_LABELS[r]),
+    DOCTOR_ROLE_LABELS[d.role],
   );
-  const top = s.y;
+
+  s.section('DATI PROGNOSI');
   s.row([['Il lavoratore dichiara di essere ammalato dal', ddmmyyyy(d.startDate), LEFT]]);
   s.row([['Viene assegnata prognosi clinica a tutto il', ddmmyyyy(d.endDate), LEFT]]);
+  s.check(
+    'Il lavoratore dichiara di aver completato la propria attività lavorativa alla data di visita',
+    d.workedDay,
+  );
   s.choices(
     'Trattasi di:',
     SICK_LEAVE_TYPES.map((t) => SICK_LEAVE_TYPE_LABELS[t]),
     SICK_LEAVE_TYPE_LABELS[d.type],
   );
+  s.choices(
+    'Visita:',
+    VISIT_TYPES.map((v) => VISIT_PRINT[v]),
+    VISIT_PRINT[d.visit],
+  );
   if (worker) {
-    s.choices(
-      'Visita:',
-      VISIT_TYPES.map((v) => VISIT_TYPE_LABELS[v]),
-      VISIT_TYPE_LABELS[d.visit],
-    );
-    const after = s.y;
-    // Diagnosi nella colonna di destra, come nel fac-simile.
-    s.y = top;
-    s.row([['Cod. Nosologico', d.diagnosisCode, 330]]);
-    s.long('Diagnosi', d.diagnosisNotes, 330, RIGHT);
-    s.y = Math.min(s.y, after);
-  }
+    s.section('DATI DIAGNOSI');
+    s.row([['Cod. Nosologico', d.diagnosisCode, LEFT]]);
+    s.check('La malattia è dovuta ad evento traumatico', d.trauma);
+    s.long('Note di diagnosi', d.diagnosisNotes);
+  } else s.check('La malattia è dovuta ad evento traumatico', d.trauma);
+  // Le tre agevolazioni: nella copia con la diagnosi, nell'attestato con la prognosi.
+  for (const b of BENEFITS) s.check(BENEFIT_LABELS[b], d.benefits === b);
 
   s.section('DATI DEL LAVORATORE');
-  s.text('ANAGRAFICI', LEFT, { bold: true });
-  s.y -= 15;
+  s.title('ANAGRAFICI');
   s.row([
     ['Cognome', d.worker.lastName, LEFT],
     ['Nome', d.worker.firstName, 230],
@@ -261,15 +301,9 @@ async function render(d: CertificatePrintData, kind: 'A' | 'B'): Promise<Uint8Ar
     ['a (Comune o Stato estero)', d.worker.birthPlace, 160],
     ['Provincia', d.worker.birthProvince, 420],
   ]);
-  s.text('RESIDENZA O DOMICILIO ABITUALE', LEFT, { bold: true });
-  s.y -= 15;
+  s.title(RESIDENCE_TITLE);
   s.address(d.residence);
-  s.text(
-    'REPERIBILITÀ DURANTE LA MALATTIA (dati da indicare solo se diversi da quelli di residenza riportati sopra)',
-    LEFT,
-    { bold: true, size: 8 },
-  );
-  s.y -= 15;
+  s.title(AVAILABILITY_TITLE);
   s.long(
     'Nominativo indicato presso l’abitazione (se diverso dal proprio)',
     d.availability?.name ?? null,
@@ -277,12 +311,8 @@ async function render(d: CertificatePrintData, kind: 'A' | 'B'): Promise<Uint8Ar
   s.address(d.availability?.address ?? null);
 
   if (worker) {
-    s.section('ALTRI DATI INVIATI');
-    s.row([
-      ['Giornata lavorata', d.workedDay ? 'sì' : 'no', LEFT],
-      ['Trauma', d.trauma ? 'sì' : 'no', 230],
-    ]);
-    s.long('Agevolazioni', d.benefits ? BENEFIT_LABELS[d.benefits] : 'nessuna');
+    // Punto 6 del disciplinare: la copia riporta i valori della ricevuta dell'INPS.
+    s.section('RICEVUTA DELL’INPS');
     s.row([
       ['DataRicezione', romeDateTime(d.receivedAt), LEFT],
       ['IdCertificato', d.protocol, 330],
@@ -294,12 +324,12 @@ async function render(d: CertificatePrintData, kind: 'A' | 'B'): Promise<Uint8Ar
   return doc.save();
 }
 
-/** Allegato A: copia per il lavoratore, con tutti i dati inviati. */
+/** Allegato A: copia per il lavoratore, con tutti i dati inviati e la ricevuta dell'INPS. */
 export function renderWorkerCopy(d: CertificatePrintData): Promise<Uint8Array> {
   return render(d, 'A');
 }
 
-/** Allegato B: attestato per il datore di lavoro, senza diagnosi e senza tipo di visita. */
+/** Allegato B: attestato per il datore di lavoro, senza i dati della diagnosi. */
 export function renderEmployerCertificate(d: CertificatePrintData): Promise<Uint8Array> {
   return render(d, 'B');
 }
