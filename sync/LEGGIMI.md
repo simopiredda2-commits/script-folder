@@ -18,7 +18,7 @@ Lo script scarica le banche dati pubbliche che servono all'ambiente di test dell
 | `inail_comuni` | INAIL, certificato di infortunio: comuni con i periodi di validità, ASL, CAP e sedi INAIL (un file, tre fogli letti per nome; chiave fissa, D318) | verificata il 2/12/2026 |
 | `inail_nazioni` | INAIL, certificato di infortunio: nazioni e cittadinanze (chiave fissa, D318) | verificata il 2/12/2026 |
 
-Le fonti di una regione (DPC, catalogo delle prestazioni, esenzioni, bollettino) stanno nel suo pacchetto, in `regions/<chiave>/fonti.json`, con il suo `LEGGIMI.md` (D292): lo script le legge insieme a `fonti.json`.
+Le fonti di una regione (DPC, catalogo delle prestazioni, bollettino) stanno nel suo pacchetto, in `regions/<chiave>/fonti.json`, con il suo `LEGGIMI.md` (D292): lo script le legge insieme a `fonti.json`.
 
 "Da confermare" vuol dire che ho trovato la pagina ma non ho potuto controllare i link: dal mio ambiente i siti ufficiali sono bloccati. Se un indirizzo non torna, il rapporto lo segna come errore e lo correggiamo in `fonti.json`.
 
@@ -80,6 +80,13 @@ Il rapporto segnala anche:
 - un atto nuovo sul Bollettino regionale;
 - in una pagina osservata, un titolo cambiato (per esempio una nota AIFA che diventa «abolita») e, dove la fonte ha `segnala_spariti`, un link che esce dalla pagina o ci torna. Ogni cambiamento si segnala una volta sola.
 
+Una pagina osservata può avere tre opzioni, pensate per l'indice di un bollettino (D328):
+- `segui`: un'espressione sugli indirizzi; i link si leggono nelle pagine collegate alla prima che la rispettano (per esempio la sezione degli atti e i supplementi del numero corrente), al più 20. Una pagina seguita che non si legge è un errore nel rapporto, le altre si leggono lo stesso;
+- `titolo_dopo_il_link`: il titolo di un link comprende il testo che lo segue fino al link successivo;
+- `riconosci_dal_titolo`: un atto si riconosce dal titolo e non dall'indirizzo, perché nel numero corrente lo stesso indirizzo passa a un altro atto ogni settimana. Non va con `segnala_spariti`: gli atti di un numero escono tutti al numero dopo.
+
+Una pagina che non dichiara la codifica si legge in UTF-8 o, se non lo è, in Windows-1252. Se l'indirizzo di una pagina osservata ha l'anno (`{anno}`), a gennaio, finché la pagina dell'anno nuovo non c'è, si legge quella dell'anno prima e il rapporto lo dice.
+
 I PDF vanno comunque estratti e controllati prima di usarne i dati.
 
 Una fonte con `verifica_sempre` (oggi gli allegati dei LEA) ha un controllo in più, perché i suoi dati si trascrivono a mano. Il primo giro registra i file; dopo, ogni file nuovo o cambiato resta in `archivio/`, la versione in uso non cambia e il rapporto lo segna **da verificare**, anche se passa gli altri controlli, finché una persona non lo accetta con `--accetta`. Accettato il file nuovo, l'importazione segna superata la trascrizione della versione di prima e chiede quella nuova; i dati già importati restano in uso finché non entra la trascrizione nuova (D327).
@@ -140,6 +147,8 @@ Le prove girano su un server finto in locale e coprono:
 - una pagina di errore al posto del CSV;
 - un archivio guasto;
 - gli atti nuovi sul Bollettino;
+- il Bollettino di una regione com'è sul suo sito, con la fonte vera del pacchetto e un sito finto: l'indice del numero corrente con la sezione degli atti e i supplementi, in Windows-1252, con il titolo dopo il link; lo stesso indirizzo che passa a un altro atto; un supplemento che non si legge; a gennaio il numero dell'anno prima;
+- le opzioni delle pagine osservate scritte male in `fonti.json`;
 - i titoli cambiati e i link usciti dalla pagina o tornati, in una pagina osservata;
 - gli allegati dei LEA: link del Ministero e di trovanorme, nome del file dalla risposta, primo giro registrato e file cambiato da verificare (`verifica_sempre`).
 

@@ -7,6 +7,10 @@ Che cosa è vero e che cosa è inventato (docs/provenienze.md):
   Piemonte aggiornato al 9/7/2026; il PDF del sito d'esempio è un estratto di prova scritto qui.
 - AIR: le righe vere della trascrizione del pacchetto (packages/regions/piemonte/data).
 - Tutto il resto (catalogo delle prestazioni, esenzioni e prestazioni associate) è inventato.
+
+Le esenzioni e le prestazioni associate non hanno un PDF né una fonte di sync/, come nel programma: dal
+3/12/2026 sync/ non scarica più l'elenco regionale del 2022, superato, e le prestazioni di ogni esenzione
+verranno dall'allegato 8 del DPCM sui LEA.
 """
 
 import hashlib
@@ -26,14 +30,12 @@ def genera(s) -> None:
             "DULAGLUTIDE (14) | A10BJ05 | 100 | PT elettronico - Sistema TS",
         ),
         "catalogo_prova_allegato_c.pdf": s.pdf_di_prova("Catalogo di prova delle prestazioni"),
-        "esenzioni_prestazioni_prova.pdf": s.pdf_di_prova("Esenzioni e prestazioni di prova"),
     }
     s.scrivi(sito / "dpc.html", s.pagina_con_link("DPC di prova", "/regions/piemonte/media/57684/download"))
     s.scrivi(sito / "media" / "57684" / "download.pdf", pdf["farmaci_pht_dpc.pdf"])
     s.scrivi(sito / "catalogo.html", s.pagina_con_link(
         "Catalogo di prova", "/regions/piemonte/attach/catalogo_prova_allegato_c.pdf"))
     s.scrivi(sito / "attach" / "catalogo_prova_allegato_c.pdf", pdf["catalogo_prova_allegato_c.pdf"])
-    s.scrivi(sito / "esenzioni_prestazioni_prova.pdf", pdf["esenzioni_prestazioni_prova.pdf"])
     impronte = {k: hashlib.sha256(v).hexdigest() for k, v in pdf.items()}
 
     s.trascrizione("piemonte_dpc/farmaci_pht_dpc", [
@@ -60,11 +62,10 @@ def genera(s) -> None:
     ], {"tipo": "prestazioni", "serie": "catalogo-piemonte", "fonte": "piemonte_catalogo",
         "chiave": "catalogo_prova_allegato_c.pdf", "sha256_origine": impronte["catalogo_prova_allegato_c.pdf"],
         "atto": "Catalogo di prova delle prestazioni", "in_vigore_dal": "2026-10-30"}, TRASCRIZIONI)
-    s.trascrizione("piemonte_esenzioni_prestazioni/esenzioni_prestazioni_prova", [
+    s.trascrizione("esenzioni-prestazioni/esenzioni_prestazioni_prova", [
         "esenzione;prestazione",
         "T01;89.7",
-    ], {"tipo": "esenzioni_prestazioni", "fonte": "piemonte_esenzioni_prestazioni",
-        "chiave": "esenzioni_prestazioni_prova.pdf", "sha256_origine": impronte["esenzioni_prestazioni_prova.pdf"],
+    ], {"tipo": "esenzioni_prestazioni", "fonte": None, "chiave": None, "sha256_origine": None,
         "atto": "Esenzioni e prestazioni di prova", "in_vigore_dal": "2026-01-01"}, TRASCRIZIONI)
     s.trascrizione_ppip("air-piemonte-2024", "piemonte-prestazioni-aggiuntive",
                         s.RADICE / "packages" / "regions" / "piemonte" / "data" / "trascrizioni" / "ppip",

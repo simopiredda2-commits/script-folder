@@ -19,13 +19,6 @@
       "url": "__BASE__/regions/piemonte/catalogo",
       "filtro": "\\.pdf(?:$|[/?#])",
       "max_file": 10
-    },
-    {
-      "id": "piemonte_esenzioni_prestazioni",
-      "ente": "Regione Piemonte (prova)",
-      "titolo": "Esenzioni e prestazioni associate di prova",
-      "tipo": "file",
-      "url": "__BASE__/regions/piemonte/esenzioni_prestazioni_prova.pdf"
     }
   ]
 }

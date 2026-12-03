@@ -117,19 +117,38 @@ const latestDate = (dates: (string | null)[]) =>
   dates.filter((d): d is string => d !== null).sort((a, b) => b.localeCompare(a))[0] ?? null;
 
 /**
- * R1 per la ricetta specialistica, quando le regole in vigore hanno i giorni della regione (D260):
- * primo accesso o altra tipologia di accesso (successivo o diretto). Per le prestazioni da
- * prenotare il termine è quello della prenotazione, e la ricetta prenotata in tempo vale fino
- * all'erogazione. La fonte mostrata è quella della regione: la prima delle sue aggiunte (D296) o,
- * nelle versioni fino alla 2026-11-25.2, quella fra le nazionali che comincia con «Regione».
+ * La fonte nazionale del termine della ricetta specialistica, dalla versione 2026-12-03.3 (D328): il
+ * decreto sulle tariffe, art. 5, comma 4. È il titolo con cui comincia la fonte nei dati della regola.
  */
-function specialistValidity(rule: Rule, ctx: RuleContext, first: number, other: number): Issue {
-  const source = (
-    rule.regional?.sources[0] ?? rule.sources.find((s) => s.title.startsWith('Regione'))
-  )?.title;
+const SPECIALIST_TERM_SOURCE = 'Decreto del Ministro della salute 7 agosto 2026';
+
+/**
+ * R1 per la ricetta specialistica. Con i giorni della regione (D260): primo accesso o altra
+ * tipologia di accesso (successivo o diretto), con la fonte della regione, la prima delle sue
+ * aggiunte (D296) o, nelle versioni fino alla 2026-11-25.2, quella fra le nazionali che comincia
+ * con «Regione». Senza, il termine nazionale, uguale per ogni accesso, con la sua fonte (D328).
+ * Per le prestazioni da prenotare il termine è quello della prenotazione, e la ricetta prenotata
+ * in tempo vale fino all'erogazione.
+ */
+function specialistValidity(
+  rule: Rule,
+  ctx: RuleContext,
+  first: number,
+  other: number,
+  source: string | undefined,
+): Issue {
   const booking =
     'se la prestazione si prenota è il termine per prenotare, e la ricetta prenotata in tempo vale fino all’erogazione';
   const type = ctx.prescription.accessType;
+  if (first === other) {
+    const until = addDays(ctx.date, first - 1);
+    return {
+      ruleId: 'R1',
+      severity: severityOf(rule),
+      source,
+      message: `La ricetta vale ${first} giorni, fino al ${italian(until)} compreso; ${booking}`,
+    };
+  }
   if (type === null)
     return {
       ruleId: 'R1',
@@ -216,7 +235,18 @@ const evaluators: Record<RuleId, Evaluator> = {
     if (ctx.prescription.kind === 'specialist_ssn') {
       const first = value(rule, 'specialistFirstAccessDays');
       const other = value(rule, 'specialistOtherAccessDays');
-      if (first !== null && other !== null) return [specialistValidity(rule, ctx, first, other)];
+      if (first !== null && other !== null) {
+        const regional =
+          rule.regional?.sources[0] ?? rule.sources.find((s) => s.title.startsWith('Regione'));
+        return [specialistValidity(rule, ctx, first, other, regional?.title)];
+      }
+      // Senza i giorni della regione, il termine nazionale (D328); prima della 2026-12-03.3 non
+      // c'era, e valevano i giorni della ricetta SSN.
+      const max = value(rule, 'specialistMaxDays');
+      if (max !== null) {
+        const national = rule.sources.find((s) => s.title.startsWith(SPECIALIST_TERM_SOURCE));
+        return [specialistValidity(rule, ctx, max, max, national?.title)];
+      }
     }
     const days = value(rule, 'validityDays');
     if (ctx.prescription.kind === 'white' || days === null) return [];
@@ -733,7 +763,7 @@ const evaluators: Record<RuleId, Evaluator> = {
         {
           ruleId: 'R17',
           severity: 'info',
-          message: `Esenzione ${p.exemptionCode}: elenco regionale delle prestazioni non disponibile, R17 non verificabile`,
+          message: `Esenzione ${p.exemptionCode}: il programma non ha l’elenco delle prestazioni di questa esenzione, quindi non le controlla; la ricetta in esenzione non può portare prestazioni che l’esenzione non copre`,
         },
       ];
     }

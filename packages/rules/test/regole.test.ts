@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   checkPrescription,
+  loadRegionalRulesets,
   loadRulesets,
   RULE_IDS,
   rulesetAt,
+  specialistValidityDays,
   substitutionReasons,
   type DrugFacts,
   type LineContext,
@@ -18,7 +20,7 @@ import { blocks, CF, ctx, line, of, run } from './helpers/contesto';
 describe('dati delle regole', () => {
   const [ruleset] = loadRulesets();
 
-  it('ogni versione è valida e contiene R1–R17 una volta ciascuna; R18 dalla .3, R19 e R20 dalla 2026-11-19.2, R21 dalla 2026-11-19.3, R22 dalla 2026-11-20.1, R23 dalla 2026-11-25.1, R24 e R25 dalla 2026-11-25.2; la 2026-11-26.1 senza le parti della regione; la 2026-12-02.1 con le decisioni fuori dai titoli delle fonti; R26 dalla 2026-12-03.1; R27, R28 e R29 dalla 2026-12-03.2', () => {
+  it('ogni versione è valida e contiene R1–R17 una volta ciascuna; R18 dalla .3, R19 e R20 dalla 2026-11-19.2, R21 dalla 2026-11-19.3, R22 dalla 2026-11-20.1, R23 dalla 2026-11-25.1, R24 e R25 dalla 2026-11-25.2; la 2026-11-26.1 senza le parti della regione; la 2026-12-02.1 con le decisioni fuori dai titoli delle fonti; R26 dalla 2026-12-03.1; R27, R28 e R29 dalla 2026-12-03.2; R1 con il termine nazionale della specialistica e R17 con le basi di legge dalla 2026-12-03.3', () => {
     const all = loadRulesets();
     expect(all.map((r) => r.version)).toEqual([
       '2026-11-18.1',
@@ -35,6 +37,7 @@ describe('dati delle regole', () => {
       '2026-12-02.1',
       '2026-12-03.1',
       '2026-12-03.2',
+      '2026-12-03.3',
     ]);
     const later = [
       'R18',
@@ -276,7 +279,6 @@ describe('dati delle regole', () => {
     const before = all.find((r) => r.version === '2026-12-03.1')!;
     const now = all.find((r) => r.version === '2026-12-03.2')!;
     expect(now.effectiveFrom).toBe('2026-12-03');
-    expect(rulesetAt('2026-12-03').version).toBe('2026-12-03.2');
     const changed = ['R25', 'R27', 'R28', 'R29'];
     expect(now.rules.filter((r) => !changed.includes(r.id))).toEqual(
       before.rules.filter((r) => r.id !== 'R25'),
@@ -312,6 +314,83 @@ describe('dati delle regole', () => {
         rule(id).sources.some((x) => x.decisions?.includes('D327')),
         id,
       ).toBe(true);
+    }
+  });
+
+  it('dalla 2026-12-03.3 R1 con il termine nazionale della ricetta specialistica e R17 con le basi di legge, lette sulla fonte (D328); le altre regole sono quelle della 2026-12-03.2', () => {
+    const all = loadRulesets();
+    const before = all.find((r) => r.version === '2026-12-03.2')!;
+    const now = all.find((r) => r.version === '2026-12-03.3')!;
+    expect(now.effectiveFrom).toBe('2026-12-03');
+    expect(rulesetAt('2026-12-03').version).toBe('2026-12-03.3');
+    const changed = ['R1', 'R17'];
+    expect(now.rules.filter((r) => !changed.includes(r.id))).toEqual(
+      before.rules.filter((r) => !changed.includes(r.id)),
+    );
+    const rule = (id: string) => now.rules.find((r) => r.id === id)!;
+    const old = (id: string) => before.rules.find((r) => r.id === id)!;
+    // R1: i 30 giorni della ricetta SSN restano, con la loro fonte; il termine della specialistica
+    // viene dal decreto sulle tariffe, letto con le sue parole.
+    expect(rule('R1')).toMatchObject({
+      behavior: 'inform',
+      status: 'active',
+      values: { validityDays: 30, specialistMaxDays: 180 },
+    });
+    expect(rule('R1').sources[0]).toEqual(old('R1').sources[0]);
+    expect(rule('R1').sources[1]!.title).toMatch(
+      /^Decreto del Ministro della salute 7 agosto 2026.*art\. 5, comma 4.*«La validità delle ricette emesse dal 30 dicembre 2024 resta stabilita in massimo centottanta giorni dalla data di prescrizione, fatte salve eventuali scadenze inferiori definite a livello regionale/,
+    );
+    expect(rule('R1').sources[1]!.url).toBe(
+      'https://www.salute.gov.it/new/sites/default/files/DM_tariffe_RM_signed.pdf',
+    );
+    // R17: blocca come prima; le fonti sono la legge sulla ricetta in esenzione e l'art. 53 del DPCM.
+    expect(rule('R17')).toMatchObject({ behavior: 'block', status: 'active', values: {} });
+    expect(rule('R17').text).toBe(old('R17').text);
+    expect(rule('R17').sources.map((x) => x.url)).toEqual([
+      'https://www.normattiva.it/uri-res/N2Ls?urn:nir:ministero.sanita:decreto:1999-05-28;329~art3',
+      'https://www.salute.gov.it/new/sites/default/files/Testo%20del%20DPCM%2012%20gennaio%202017%20aggiornato.pdf',
+      'https://www.normattiva.it/uri-res/N2Ls?urn:nir:ministero.sanita:decreto:2001-05-18;279~art7',
+      undefined,
+    ]);
+    expect(rule('R17').sources[0]!.title).toMatch(
+      /ciascuna ricetta non può contestualmente recare la prescrizione di prestazioni erogabili in regime di esenzione/,
+    );
+    expect(rule('R17').sources[1]!.title).toMatch(/^DPCM 12 gennaio 2017.*art\. 53.*allegato 8/);
+    expect(rule('R17').toComplete.join(' ')).toMatch(/allegato 8/);
+    expect(rule('R17').toComplete.join(' ')).toMatch(/malattie rare/);
+    for (const id of changed)
+      expect(
+        rule(id).sources.some((x) => x.decisions?.includes('D328')),
+        id,
+      ).toBe(true);
+    // La versione nazionale non ha fonti della regione (D296).
+    for (const id of changed)
+      for (const x of rule(id).sources) expect(x.title, id).not.toMatch(/^Regione /);
+  });
+
+  it('i giorni della ricetta specialistica di ogni regione non superano il termine nazionale, in ogni data in cui valgono insieme (D328)', () => {
+    const national = loadRulesets();
+    const regional = loadRegionalRulesets();
+    expect(regional.length).toBeGreaterThan(0);
+    for (const added of regional) {
+      const dates = [
+        added.effectiveFrom,
+        ...national.map((n) => n.effectiveFrom).filter((d) => d > added.effectiveFrom),
+      ];
+      for (const date of dates) {
+        const r1 = rulesetAt(date, national, added.region, [added]).rules.find(
+          (r) => r.id === 'R1',
+        )!;
+        const max = r1.values.specialistMaxDays;
+        if (max === undefined || max === null) continue;
+        for (const key of ['specialistFirstAccessDays', 'specialistOtherAccessDays']) {
+          const days = r1.values[key];
+          if (days !== undefined && days !== null)
+            expect(days, `${added.region}@${added.version} ${date} ${key}`).toBeLessThanOrEqual(
+              max,
+            );
+        }
+      }
     }
   });
 
@@ -356,6 +435,41 @@ describe('R1 · validità di 30 giorni', () => {
   });
   it('non riguarda la ricetta bianca', () => {
     expect(of(ctx({ prescription: { kind: 'white' } }), 'R1')).toHaveLength(0);
+  });
+});
+
+describe('R1 · termine nazionale della ricetta specialistica (DM 7/8/2026, art. 5, comma 4; D328)', () => {
+  const specialist = (accessType: 'first' | 'subsequent' | null, date = '2026-12-03') =>
+    of(ctx({ date, prescription: { kind: 'specialist_ssn', accessType } }), 'R1');
+
+  it('senza i termini della regione la specialistica vale 180 giorni per ogni accesso, con la fonte del decreto', () => {
+    for (const type of ['first', 'subsequent', null] as const) {
+      const [issue, ...rest] = specialist(type);
+      expect(rest, String(type)).toEqual([]);
+      expect(issue!.severity).toBe('info');
+      expect(issue!.message, String(type)).toBe(
+        'La ricetta vale 180 giorni, fino al 31/05/2027 compreso; se la prestazione si prenota è il termine per prenotare, e la ricetta prenotata in tempo vale fino all’erogazione',
+      );
+      expect(issue!.source).toMatch(/^Decreto del Ministro della salute 7 agosto 2026/);
+    }
+  });
+
+  it('la ricetta dei farmaci resta a 30 giorni, con la fonte di prima', () => {
+    const [issue] = of(ctx({ date: '2026-12-03' }), 'R1');
+    expect(issue!.message).toBe('La ricetta vale 30 giorni: fino al 01/01/2027 compreso');
+    expect(issue!.source).toBe('Tabella AIFA di classificazione dei medicinali');
+  });
+
+  it('con le versioni di prima la specialistica di una regione senza termini valeva 30 giorni', () => {
+    expect(specialist('first', '2026-12-02')[0]!.message).toBe(
+      'La ricetta vale 30 giorni: fino al 31/12/2026 compreso',
+    );
+  });
+
+  it('il promemoria prende il termine nazionale dalla versione in vigore', () => {
+    expect(specialistValidityDays('2026-12-03', 'first')).toBe(180);
+    expect(specialistValidityDays('2026-12-03', 'subsequent')).toBe(180);
+    expect(specialistValidityDays('2026-12-02', 'first')).toBeNull();
   });
 });
 
@@ -1095,8 +1209,13 @@ describe('R17 · esenzione e prestazioni', () => {
       exemptions: [{ code: '013', validFrom: '2026-01-01', validTo: null }],
       exemptionServices: services ? () => services : undefined,
     });
-  it('senza elenco regionale: non verificabile, senza bloccare', () => {
-    expect(of(spec(), 'R17')[0]!.severity).toBe('info');
+  it('senza l’elenco delle prestazioni dell’esenzione: informa che il controllo non si fa, senza bloccare', () => {
+    const [issue, ...rest] = of(spec(), 'R17');
+    expect(rest).toEqual([]);
+    expect(issue!.severity).toBe('info');
+    expect(issue!.message).toBe(
+      'Esenzione 013: il programma non ha l’elenco delle prestazioni di questa esenzione, quindi non le controlla; la ricetta in esenzione non può portare prestazioni che l’esenzione non copre',
+    );
   });
   it('prestazione non coperta dall’esenzione: blocca e propone di spostarla', () => {
     const c = spec(new Set(['90.27.1']));
@@ -1659,7 +1778,7 @@ describe('R25, R27, R28 e R29 · branche diverse, otto prestazioni e cicli, sull
       }),
     ]);
     expect(of(spec(codes('LAB.1', 'LAB.1')), 'R27')).toEqual([]);
-    expect(run(spec(codes('CARD.1'))).rulesVersion).toBe('2026-12-03.2');
+    expect(run(spec(codes('CARD.1'))).rulesVersion).toBe('2026-12-03.3');
   });
 
   it('R27: le visite «Altre» vanno con qualunque branca, e una voce in più branche con una delle sue', () => {

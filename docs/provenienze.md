@@ -607,7 +607,7 @@ Ripassate il 3/12/2026 con la regola di Simone sui file che servono. La pagina d
 | Testo del DPCM 12/1/2017 aggiornato al 2026 (38 pagine, creato il 29/9/2026)                                                                                                                                                                                                       | `https://www.salute.gov.it/new/sites/default/files/Testo%20del%20DPCM%2012%20gennaio%202017%20aggiornato.pdf`                                       | 386.620   | `7645561497a500819a4f95e7f3e94276f0b91c3818ba2ca1a5124bb6cf7f2296` |
 | DM 7/8/2026 del Ministero della salute, con il Ministero dell'economia: tariffe della specialistica ambulatoriale e della protesica, in vigore dal 21/9/2026, versione con allegati (138 pagine); dalla pagina «Nomenclatori e tariffe», aggiornata al 19/9/2026; letto, non usato | `https://www.salute.gov.it/new/sites/default/files/DM_tariffe_RM_signed.pdf`                                                                        | 2.075.262 | `b6d92d1772352d27c5e19f1add394021f6c2be301341948f41ee86273517f7f7` |
 
-Il programma non usa le tariffe nazionali: mostra la tariffa indicativa del catalogo della regione (`docs/catalogo-regionale.md`). Il confronto fra le due è nel gruppo del ripasso sul catalogo.
+Il programma non usa le tariffe nazionali: mostra la tariffa indicativa del catalogo della regione (`docs/catalogo-regionale.md`). Il confronto fra le due è in `docs/catalogo-regionale.md`, «Tariffe confrontate con i decreti nazionali» (D328).
 
 **Legge e decreti della ricetta specialistica**, letti il 3/12/2026 per R25, R27, R28 e R29 (D327); pagine senza impronta, nel repository solo le frasi citate nelle fonti delle regole:
 
@@ -619,7 +619,40 @@ Il programma non usa le tariffe nazionali: mostra la tariffa indicativa del cata
 
 **Letti e senza dati per il programma** (D327): dieci PDF della pagina sono letti e non hanno dati da importare. Sono nell'elenco `packages/reference/data/trascrizioni/lea/letti-senza-dati.json`, ognuno con l'impronta letta e il motivo: il testo aggiornato del DPCM e gli allegati 1, 4B, 4C, 4RAD, 5, 6A, 6B, 11 e 12. L'importazione non li segnala finché il PDF in uso è quello letto; se cambia, chiede di rileggerlo. Restano da trascrivere gli allegati 4A, 9 e 10, che l'importazione continua a segnalare.
 
-**Gazzetta Ufficiale dopo il 30/9/2026**: i sommari della serie generale dal n. 228 (1/10/2026) al n. 281 (2/12/2026), letti uno per uno sul sito della Gazzetta, compresi i supplementi ordinari, non hanno atti, errata corrige o comunicati sui LEA (DPCM 12/1/2017, DPCM 7/8/2026, DM 3/8/2026). Il n. 282 del 3/12/2026 era ancora in caricamento. La pagina LEA del Ministero ha come ultimo atto il DPCM 7/8/2026.
+**Gazzetta Ufficiale dopo il 30/9/2026**: i sommari della serie generale dal n. 228 (1/10/2026) al n. 281 (2/12/2026), letti uno per uno sul sito della Gazzetta, compresi i supplementi ordinari, non hanno atti, errata corrige o comunicati sui LEA (DPCM 12/1/2017, DPCM 7/8/2026, DM 3/8/2026). Il n. 282 del 3/12/2026 alle 9:10 era ancora «in fase di caricamento»: si rilegge prima di unire il gruppo del catalogo e delle esenzioni (D328). La pagina LEA del Ministero ha come ultimo atto il DPCM 7/8/2026.
+
+### Fonti del catalogo e delle esenzioni (3/12/2026, D328)
+
+Quarto gruppo del ripasso, con la regola di Simone sui file che servono. Copie fuori dal repository (D92); nel repository solo le frasi citate nelle fonti delle regole.
+
+**Atti della Regione Piemonte**, scaricati il 3/12/2026 dal Bollettino ufficiale (`https://www.regione.piemonte.it/governo/bollettino/abbonati/` seguito dal percorso della tabella):
+
+| Atto                                                                                                                                                                                                      | Percorso                                                                                | Pagine | Byte      | SHA-256                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------ | --------- | ------------------------------------------------------------------ |
+| D.D. 20/9/2026, n. 590/A1400B/2026, catalogo regionale (Bollettino n. 38 del 24/9/2026)                                                                                                                   | `2026/38/attach/ddxst00000590_11200.pdf`                                                | 208    | 3.066.662 | `528360dfd15755639783935bed3e3883a0a665935364f5afab8aa2acb7df20df` |
+| D.D. 30/10/2026, n. 710/A1400B/2026 (Bollettino n. 44 del 5/11/2026)                                                                                                                                      | `2026/44/attach/ddxst00000710_11200.pdf`                                                | 23     | 1.607.160 | `629a87d525417dc4dec502bc4824ccee098e9f70f3bafcb1fda997cf6903ccbc` |
+| D.G.R. 2/11/2026, n. 40-3255 (Bollettino n. 44, supplemento ordinario n. 2)                                                                                                                               | `2026/44/attach/dgr_03255_1050_02112026.pdf`                                            | 23     | 1.624.027 | `abce299cba36e905f81b4b127155d8c5e2c3f3b599c175e9142c6d2841788373` |
+| D.G.R. 12/3/2024, n. 3-8294 (Bollettino n. 12 del 21/3/2024): punti 5 e 6                                                                                                                                 | `2024/12/attach/dgr_08294_1050_12032024.pdf`                                            | 102    | 1.323.880 | `82dac70b74be9f4fd72b4a3b192bad71e546d77ac34c2ab82e55eb93336f780f` |
+| L.R. 30/11/2026, n. 19, «Disposizioni urgenti in materia di sanità e modifica di leggi regionali» (Bollettino n. 47, supplemento ordinario n. 5): letta, solo finanziamenti, nessun dato per il programma | `2026/47/attach/aa_aa_regione%20piemonte%20-%20legge%20regionale_2026-11-30_103479.pdf` | 8      | 271.067   | `4853c59725bbb74e10ee465fe53d5d6c53dab93b2f1c85eafbc202ead1cbb635` |
+
+- La D.D. 710 ufficiale ha, pagina per pagina, lo stesso testo della copia mandata da Simone (1.611.207 byte, impronta diversa), da cui vengono le trascrizioni.
+- Le copie della D.D. 590 mandate da Simone in tre parti non sono in questo ambiente: il confronto si è fatto fra la trascrizione e il PDF ufficiale, tariffa per tariffa (`docs/catalogo-regionale.md`).
+- **Bollettino dopo la D.G.R. 40-3255**: gli indici dei numeri dal 45 al 48 (3/12/2026), con i supplementi, non hanno atti su catalogo, esenzioni o erogabilità delle prestazioni. Gli atti nuovi li segnala ogni notte la fonte `piemonte_bur_osserva` di `sync/`.
+
+**Relazioni tecniche dei decreti LEA del 2026**, dalla notizia del Ministero «Lea, pubblicati in GU i decreti di aggiornamento» (1/10/2026), scaricate con Firecrawl perché a una richiesta diretta il sito risponde 403. Hanno le tariffe delle prestazioni nuove, che il DM sulle tariffe non ha; la D.D. 710 le usa con la precisazione del Ministero che sono le tariffe massime:
+
+| Documento                                                                                    | Indirizzo                                                                          | Pagine | Byte    | SHA-256                                                            |
+| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------ | ------- | ------------------------------------------------------------------ |
+| Relazione tecnica del DM 3/8/2026 (PDF creato il 30/4/2026, modificato il 10/7/2026)         | `https://www.salute.gov.it/new/sites/default/files/Relazione%20tecnica%20DM.pdf`   | 20     | 535.499 | `beb334c7e346b6dafa8d8cb02139850806ba18597202180ae84080df70586652` |
+| Relazione tecnica del DPCM 7/8/2026 (stesse date; prospetto riepilogativo alle pagine 24–25) | `https://www.salute.gov.it/new/sites/default/files/Relazione%20tecnica%20DPCM.pdf` | 26     | 821.655 | `a101f1c26ae6b390c98f3fe4b350a3e89e6bce3f106a0231c1da9adc64588fbc` |
+
+**DM 3/8/2026, allegato B** (già in «Fonti dei LEA»): le tabelle B3 «Modifica di codice» (18 codici) e B5 «Prestazioni eliminate» (55 codici) spiegano le differenze fra i codici del DM sulle tariffe e quelli del catalogo (`docs/catalogo-regionale.md`).
+
+**Decreti sulle esenzioni**, letti il 3/12/2026 per la R17:
+
+- DM 28/5/1999, n. 329, art. 3 (Gazzetta Ufficiale n. 226 del 25/9/1999, supplemento ordinario n. 174): su Normattiva, `https://www.normattiva.it/uri-res/N2Ls?urn:nir:ministero.sanita:decreto:1999-05-28;329~art3`, letto con Firecrawl; testo in vigore dal 10/10/1999, mai cambiato. Il DPCM 12/1/2017 aggiornato non lo cita e non lo abroga.
+- DM 18/5/2001, n. 279, artt. 5–7 (Gazzetta Ufficiale n. 160 del 12/7/2001, supplemento ordinario n. 180): su Normattiva (`urn:nir:ministero.sanita:decreto:2001-05-18;279`) e nel PDF del supplemento, `https://www.gazzettaufficiale.it/eli/gu/2001/07/12/160/so/180/sg/pdf`, 30 pagine, 430.245 byte, SHA-256 `d01d3c91ccb70cf87d01a8beb4c05ba64ef68bd97e8bb40c4cbda4d01fb4cab1`. L'art. 7 è in vigore dal 12/7/2001, mai cambiato.
+- DPCM 12/1/2017 aggiornato, art. 53 (già in «Fonti dei LEA»).
 
 ## Fuori dal repository
 

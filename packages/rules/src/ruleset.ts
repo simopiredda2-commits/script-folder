@@ -282,10 +282,10 @@ export function value(rule: Rule, key: string): number | null {
 }
 
 /**
- * Giorni di validità della ricetta specialistica secondo R1 alla data, per tipo di accesso: sono
- * della regione dello studio (D260), nelle sue aggiunte alle regole (D296), e li stampa il
- * promemoria. Null se la versione in vigore non li ha: allora vale quello che dicono le
- * specifiche di stampa.
+ * Giorni di validità della ricetta specialistica secondo R1 alla data, per tipo di accesso: quelli
+ * della regione dello studio (D260), nelle sue aggiunte alle regole (D296), o, senza, il termine
+ * nazionale dalla versione 2026-12-03.3 (D328); li stampa il promemoria. Null se la versione in
+ * vigore non li ha: allora vale quello che dicono le specifiche di stampa.
  */
 export function specialistValidityDays(
   date: string,
@@ -296,9 +296,9 @@ export function specialistValidityDays(
 ): number | null {
   const r1 = rulesetAt(date, rulesets, region, regional).rules.find((r) => r.id === 'R1');
   if (!r1 || r1.status !== 'active') return null;
-  return value(
-    r1,
-    accessType === 'first' ? 'specialistFirstAccessDays' : 'specialistOtherAccessDays',
+  return (
+    value(r1, accessType === 'first' ? 'specialistFirstAccessDays' : 'specialistOtherAccessDays') ??
+    value(r1, 'specialistMaxDays')
   );
 }
 
