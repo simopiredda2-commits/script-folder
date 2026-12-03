@@ -31,7 +31,7 @@ export interface SickLeaveDoctor {
   userId: string;
   name: string;
   fiscalCode: string;
-  /** Codice della regione dell'ASL del medico, tre cifre («010» il Piemonte). */
+  /** Codice della regione dell'ASL del medico, tre cifre, nell'elenco delle aziende sanitarie del Ministero. */
   regionCode: string;
   /** Codice dell'ASL o dell'azienda ospedaliera del medico, tre cifre. */
   aslCode: string;
