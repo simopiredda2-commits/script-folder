@@ -87,8 +87,8 @@ describe('catalogo ICD-9-CM nel database (D186)', () => {
         .from(referenceDataset)
         .where(eq(referenceDataset.series, 'icd9cm-diagnosi'));
       expect(versions.map((v) => `${v.validFrom} ${v.rows}`).sort()).toEqual([
-        '2009-01-01 16293',
-        '2021-02-02 16317',
+        '2009-01-01 16294',
+        '2021-02-02 16318',
       ]);
       const r = ref();
       expect((await r.searchDiagnoses('covid', '2021-02-01')).total).toBe(0);
@@ -106,7 +106,9 @@ describe('catalogo ICD-9-CM nel database (D186)', () => {
       expect(asthma.every((c) => /^493\.\d2$/.test(c))).toBe(true);
       // Le categorie composte dalle legende hanno i sottocodici.
       expect((await r.diagnosis('531.0', '2026-11-19'))!.category).toBe(true);
-      expect(await r.diagnosis('E978', '2026-11-19')).toBeNull();
+      // E978 dalla tabella sintetica del Ministero (D330); 288.89, citato dall'indice ma assente dall'elenco, no.
+      expect((await r.diagnosis('E978', '2026-11-19'))!.description).toBe('Esecuzione legale');
+      expect(await r.diagnosis('288.89', '2026-11-19')).toBeNull();
     },
   );
 });

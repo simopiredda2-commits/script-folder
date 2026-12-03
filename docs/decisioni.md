@@ -3414,3 +3414,17 @@ Con le regole, nello stesso pezzo, i file dei LEA legati alla pagina del Ministe
 - Per i file che l'ente aggiorna (liste AIFA, anagrafiche, pagine del Ministero) si guardano prima data e dimensione sulla pagina ufficiale; si scarica solo se cambiano o se la nostra copia non viene dalla fonte ufficiale.
 - Niente controlli ripetuti a intervalli, come la Gazzetta guardata ogni pochi minuti il 3/12/2026.
 - La regola è in `CLAUDE.md`, con quella sui file che servono.
+
+**D330 · Diagnosi ICD-9-CM e ICD-10-IM ripassate sulla fonte ufficiale (3/12/2026)**
+
+- Quinto gruppo del ripasso delle fonti (regola del 2/12/2026). Pagina del Ministero «Il manuale ICD9CM» letta il 3/12/2026 (aggiornata il 07/01/2025). È l'indirizzo che `sync/` controlla ogni notte (`salute_icd9cm`): ora la fonte è segnata come verificata.
+- **Manuale**: il PDF del manuale intero sulla pagina del Ministero è identico, byte per byte, alla copia dell'Università di Padova da cui viene l'estrazione (11.710.245 byte, stessa impronta). Come integrazione la pagina elenca solo il DM 28/10/2020, che abbiamo già; le ricerche sulla Gazzetta e sul sito del Ministero non hanno trovato altri atti che cambino la classificazione. Il DM 7/9/2023 sul Fascicolo prevede ICD-9-CM; dal 1/1/2027 il DM 23/10/2025 la sostituisce con ICD-10-IM.
+- **Tabella sintetica dei codici** (ODS sulla stessa pagina, salvato il 16/11/2022): codice e titolo di 16.212 diagnosi, senza le aggiunte COVID-19. Confrontata con la trascrizione:
+  - E978 «Esecuzione legale» c'è nella tabella e non nel PDF. **Scelta**: si aggiunge, con l'origine «dalla tabella del Ministero».
+  - In 4 titoli l'estrazione aveva attaccato il primo termine incluso (093.22, 112.2, 140.6, 362.07): ora il termine è fra i termini inclusi, come nel PDF. Rileggendo i titoli è emerso anche 952.12, stampato con «Traumatismo del» ripetuto: corretto come 952.02 e 952.17.
+  - Le altre differenze vengono dalla tabella: refusi, caratteri rovinati, spazi, trattini persi, titoli tagliati, termini inclusi attaccati. Nelle righe che abbiamo corretto la tabella ripete l'errore del PDF. **Scelta**: dove la tabella e il manuale non coincidono vale il manuale, adottato con il decreto; si corregge solo con una prova, come sempre (D186).
+  - I 395 codici composti dalle legende: la tabella li scrive senza la virgola e senza «di», e per le cause esterne dei trasporti con parole diverse dalle legende stampate. **Scelta**: restano le parole delle legende stampate.
+- La tabella non entra nel repository, perché le condizioni d'uso non sono scritte: è registrata con l'impronta in `docs/provenienze.md`. Lo ZIP in CSV della stessa pagina non si scarica da qui (il sito risponde con una pagina di verifica). Non serve: ogni differenza è decisa sul manuale.
+- **ICD-10-IM**: pagine e file letti e registrati l'1/12/2026 (D311), con la data della pagina (13/02/2026). A due giorni di distanza non si rileggono (D329); `sync/` controlla la pagina ogni notte (`salute_nsis_class`).
+- **Rilascio 0.20.1**: correzione di dati. Nessuna migrazione. Non tocca i moduli del Gateway.
+- Il catalogo resta da controllare dalla Dr.ssa Rocca (`docs/icd9cm.md`, «Che cosa controllare»).

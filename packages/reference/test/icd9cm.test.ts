@@ -34,7 +34,7 @@ const since2021 = applyChanges('diagnosi', full.records, covid.changes);
 
 const byCode = (records: DataRecord[], code: string) => records.find((r) => r.code === code);
 const title = (code: string, records = since2021.records) => byCode(records, code)?.description;
-/** La colonna «origine» del CSV: come stampato, corretto, composto dalla legenda, ricostruito. */
+/** La colonna «origine» del CSV: come stampato, corretto, composto dalla legenda, ricostruito, dalla tabella del Ministero. */
 const origins = (() => {
   const rows = table(ELENCO);
   const col = rows[0]!.indexOf('origine');
@@ -58,13 +58,14 @@ describe('catalogo ICD-9-CM del programma (D186)', () => {
   it('l’elenco si legge tutto, con ogni codice una volta e ogni padre al suo posto', () => {
     expect(full.missingColumns).toEqual([]);
     expect(full.problems).toEqual([]);
-    expect(full.records).toHaveLength(16293);
+    expect(full.records).toHaveLength(16294);
     expect(structureProblems('diagnosi', full.records)).toEqual([]);
     expect(origins).toEqual({
-      'come stampato': 15854,
-      corretto: 41,
+      'come stampato': 15853,
+      corretto: 42,
       'composto dalla legenda': 395,
       ricostruito: 3,
+      'dalla tabella del Ministero': 1,
     });
   });
 
@@ -131,7 +132,7 @@ describe('catalogo ICD-9-CM del programma (D186)', () => {
     );
   });
 
-  it('righe che mancavano: ricostruite dal testo dello stesso PDF; E978 resta fuori', () => {
+  it('righe che mancavano: ricostruite dal testo dello stesso PDF; E978 dalla tabella del Ministero', () => {
     expect(title('686.01')).toBe('Pioderma gangrenoso');
     expect(String(byCode(since2021.records, '686.00')!.includedTerms ?? '')).not.toMatch(
       /gangrenoso/,
@@ -140,7 +141,22 @@ describe('catalogo ICD-9-CM del programma (D186)', () => {
     expect(title('E854.8')).toBe('Da altri agenti psicotropi');
     expect(title('E982.8')).toBe('Altri gas e vapori specificati');
     expect(title('E982.9')).toBe('Gas e vapori non specificati');
-    expect(byCode(since2021.records, 'E978')).toBeUndefined();
+    expect(title('E978')).toBe('Esecuzione legale');
+  });
+
+  it('confronto con la tabella del Ministero: termini inclusi staccati dal titolo, 952.12 corretto', () => {
+    const included = (code: string) => String(byCode(since2021.records, code)!.includedTerms ?? '');
+    expect(title('093.22')).toBe('Endocardite sifilitica della valvola aortica');
+    expect(included('093.22')).toMatch(/Insufficienza aortica sifilitica o stenosi/);
+    expect(title('112.2')).toBe('Candidiasi di altre sedi urogenitali');
+    expect(included('112.2')).toMatch(/Balanite da Candida/);
+    expect(title('140.6')).toBe('Tumori maligni della commissura delle labbra');
+    expect(included('140.6')).toMatch(/Commissura labiale/);
+    expect(title('362.07')).toBe('Edema maculare diabetico');
+    expect(included('362.07')).toMatch(/Edema retinico diabetico/);
+    expect(title('952.12')).toBe(
+      'Traumatismo del segmento T1-T6 con sindrome del cordone anteriore',
+    );
   });
 
   it('codici composti dalle legende stampate: quinta cifra di 531–535, quarta di E800–E841', () => {
