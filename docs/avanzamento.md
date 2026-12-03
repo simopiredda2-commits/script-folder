@@ -547,6 +547,7 @@ Fonti ufficiali lette il 18/11/2026: specifiche INPS del Sistema TS, versione 3.
 - giornata lavorata, trauma e agevolazioni del certificato (schema XSD 3.2);
 - copia e attestato dai fac-simile; consegna per email e SMS;
 - credenziali RUPAR e Sistema TS, scadenza trimestrale della password RUPAR, secondo fattore e registrazione del programma presso la Regione (D100–D103).
+- comuni dell'ISTAT: la pagina non dichiara una cadenza, l'elenco si aggiorna con le variazioni dei comuni, al posto di «Almeno ogni sei mesi» (D337).
 
 ### Dopo la terza fermata – Accesso regionale con SPID o CIE (D109, D111)
 
