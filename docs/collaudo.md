@@ -59,7 +59,7 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 
 - **Chi**: Dr.ssa Rocca
 - **Dove**: cartella › «Certificati»
-- **Che cosa guardare**: inizio, continuazione o ricaduta; visita ambulatoriale o domiciliare; prognosi; diagnosi ICD-9-CM e testo; reperibilità; invio con il protocollo; copia al lavoratore; al datore di lavoro il protocollo con nome e cognome, mai la diagnosi; rettifica e annullamento.
+- **Che cosa guardare**: inizio, continuazione o ricaduta; visita ambulatoriale o domiciliare; il ruolo del medico; prognosi, con l'avviso quando la malattia comincia prima della visita (circolare n. 92/2026); diagnosi ICD-9-CM e testo, con gli aiuti su evento traumatico e agevolazioni; reperibilità; invio con il protocollo; copia e attestato sul fac-simile del 2012, con i codici della regione e dell'ASL del medico; all'attestato per il datore di lavoro il protocollo con nome e cognome, mai la diagnosi; l'SMS con il solo numero di protocollo; rettifica e annullamento (D325).
 
 ### G8 · Presidi
 
@@ -146,6 +146,12 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Chi**: Dr.ssa Rocca
 - **Dove**: cartella › «Altri certificati», modello «Mod. 500 – Medico»
 - **Che cosa guardare**: i campi che il medico compila, con i «quali» che compaiono solo dopo «SI» e le menomazioni dell'allegato 3 in colonna; «Anteprima (PDF)»: il PDF ufficiale dell'INAIL compilato dal programma, con i dati del paziente dalla cartella, le date come le scrive il modulo (GG/MM/AA), i testi lunghi nelle righe del modulo, le caselle segnate, il testo del timbro nel riquadro; un testo troppo lungo detto prima del rilascio; il rilascio, la ristampa e l'annullamento. I campi sono quelli che il medico compila? Il PDF si legge bene? (D321)
+
+### G22 · Certificato di malattia su carta
+
+- **Chi**: Dr.ssa Rocca
+- **Dove**: «Ricette › Invii senza risposta» e, nella cartella del paziente indicato nel riquadro «Dimostrazione», «Certificati»; al certificato porta anche Oggi, da «Certificati di malattia da inviare all'INPS»
+- **Che cosa guardare**: il certificato rimasto «in invio», segnato «Non è arrivato» dopo aver chiesto all'INPS; il riquadro «Su carta, se la trasmissione non è possibile», con il motivo che parte dall'ultimo errore; le due stampe da firmare e timbrare, il certificato per l'INPS e l'attestato per il datore di lavoro senza la diagnosi, tutte e due con le istruzioni per il lavoratore; poi la rettifica su carta, l'annullamento segnato solo nel programma e la continuazione. Le istruzioni sono chiare per il lavoratore? Il motivo proposto va bene, o va scritto sempre a mano? (D325)
 
 ## Parte 2 · Contenuti da controllare
 
@@ -303,7 +309,7 @@ Quando arrivano le risposte, ogni voce diventa lavoro da fare qui, con le sue pr
 
 - **Chi**: Simone
 - **Dove**: `docs/certificati.md`, `docs/credenziali.md`
-- **Che cosa guardare**: le credenziali del Sistema TS per l'invio vero (D100–D103).
+- **Che cosa guardare**: le credenziali del Sistema TS per l'invio vero (D100–D103); i controlli dei codici della regione e dell'ASL del medico (221–223) sul servizio vero; email e SMS veri al lavoratore; un certificato su carta stampato, firmato e timbrato, accettato dall'INPS e dal datore di lavoro senza richieste (D325).
 
 ### E4 · Fascicolo Sanitario Elettronico
 

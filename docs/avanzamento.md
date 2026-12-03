@@ -2264,6 +2264,7 @@ Primo gruppo del ripasso delle fonti, per la regola di Simone del 2/12/2026 sui 
   - migrazioni 0079 e 0080; nell'esportazione;
 - **nella dimostrazione**, il certificato rimasto «in invio» e segnato «Non è arrivato» offre «Su carta, se la trasmissione non è possibile», con il motivo già proposto;
 - `docs/certificati.md` riscritto sulle fonti nuove, `docs/provenienze.md`, `docs/esportazione.md`, D325;
+- nel collaudo (`docs/collaudo.md`) la voce nuova G22, sul certificato su carta, e le voci G7 ed E3 con le novità del 2012 e le prove dal vero che restano;
 - **rilascio 0.17.0**, con l'inventario dei componenti rigenerato e l'impronta dei moduli del Gateway invariata.
 
 **Come si prova**:
