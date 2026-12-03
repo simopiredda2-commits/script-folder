@@ -551,8 +551,29 @@ describe('banche dati pubbliche: dall’output di sync al database', () => {
     // Inesistente solo nelle famiglie che il catalogo contiene (D190).
     expect(ex.exemptionExists('T99')).toBe(false);
     expect(ex.exemptionExists('ZZZ')).toBeUndefined();
-    expect([...ex.exemptionServices('T01')!]).toEqual(['89.7']);
-    expect(ex.exemptionServices('T02')).toBeUndefined();
+    // Le esenzioni del DPCM LEA dei dati d'esempio (D338): 013 e 0A31 con le loro voci, copiate
+    // dalle trascrizioni dell'allegato 8. Le malattie croniche ci sono: 048 è della stessa famiglia.
+    expect(ex.exemptionExists('013.250')).toBe(true);
+    expect(ex.exemptionExists('048')).toBe(false);
+    const diabetes = ex.exemptionServices('013')!;
+    expect(diabetes).toHaveLength(47);
+    expect(diabetes.filter((e) => e.kind === 'visita_controllo')).toEqual([
+      {
+        kind: 'visita_controllo',
+        serviceCode: null,
+        description: expect.stringMatching(/^VISITA DI CONTROLLO necessaria al monitoraggio/),
+        condition: null,
+      },
+    ]);
+    expect(diabetes.find((e) => e.serviceCode === '90.41.8')!.condition).toMatch(/^Nel DMT1/);
+    expect(
+      ex
+        .exemptionServices('0A31')!
+        .map((e) => e.serviceCode ?? e.kind)
+        .sort(),
+    ).toEqual(['89.52', '90.16.3', '91.49.2', '95.02', 'visita_controllo']);
+    // Le esenzioni inventate non hanno un elenco delle prestazioni.
+    expect(ex.exemptionServices('T01')).toBeUndefined();
     expect(await ref.municipality('a074', today)).toMatchObject({
       name: 'Agliè',
       provinceAbbr: 'TO',
@@ -1297,25 +1318,35 @@ describe('banche dati via HTTP e nelle regole', () => {
     expect(uncovered.statusCode, uncovered.body).toBe(200);
   });
 
-  it('R17 dall’elenco regionale: una prestazione non associata all’esenzione blocca', async () => {
+  it('R17 dall’allegato 8 (D338): passano la prestazione e la visita di controllo, blocca quella che l’esenzione non comprende', async () => {
     await t.db
       .insert(exemption)
-      .values({ patientId: s.richPatient, code: 'T01', validFrom: '2026-01-01', source: 'manual' });
+      .values({ patientId: s.richPatient, code: '013', validFrom: '2026-01-01', source: 'manual' });
     const res = await post(`/api/pazienti/${s.richPatient}/ricette`, {
       kind: 'specialist_ssn',
-      exemptionCode: 'T01',
-      accessType: 'first',
-      priority: 'P',
+      exemptionCode: '013',
+      accessType: 'subsequent',
       diagnosticQuestion: 'Quesito di prova',
       lines: [
-        { serviceCode: '89.7', serviceDescription: 'Visita di prova', quantity: 1 },
+        {
+          serviceCode: '90.27.1',
+          serviceNationalCode: '90.27.1',
+          serviceDescription: 'Glucosio',
+          quantity: 1,
+        },
+        {
+          serviceCode: '89.01.6',
+          serviceNationalCode: '89.01.6',
+          serviceDescription: 'Visita di controllo',
+          quantity: 1,
+        },
         { serviceCode: 'PROVA.02', serviceDescription: 'Esame di prova', quantity: 1 },
       ],
     });
     const check = (await post(`/api/ricette/${res.json().id}/controlla`)).json();
     const r17 = check.problemi.filter((p: { ruleId: string }) => p.ruleId === 'R17');
     expect(r17).toHaveLength(1);
-    expect(r17[0].message).toMatch(/PROVA\.02: non è tra le prestazioni dell'esenzione T01/);
+    expect(r17[0].message).toMatch(/PROVA\.02: non è tra le prestazioni dell'esenzione 013/);
   });
 
   it('R21 dall’elenco dei carenti (D202): informa con le parole dell’elenco, senza fermare', async () => {

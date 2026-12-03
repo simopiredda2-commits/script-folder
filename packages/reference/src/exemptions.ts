@@ -14,3 +14,31 @@ export function exemptionFamily(code: string): string {
   if (/^R[A-Z]/.test(c)) return 'rare';
   return /^[A-Z]+/.exec(c)?.[0] ?? c;
 }
+
+/**
+ * Voci delle prestazioni di un'esenzione (D338): una prestazione ha il codice del nomenclatore, una
+ * voce senza codice (visita di controllo, testo) ha la descrizione. Una voce che non è né l'una né
+ * l'altra non dice che cosa l'esenzione comprende: ferma l'importazione.
+ */
+export function exemptionServiceProblems(
+  records: readonly Record<string, unknown>[],
+): { index: number; field: string; problem: string }[] {
+  const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+  const problems: { index: number; field: string; problem: string }[] = [];
+  records.forEach((r, index) => {
+    const exemption = text(r.exemptionCode);
+    if (r.entryType === 'prestazione' && !text(r.serviceCode))
+      problems.push({
+        index,
+        field: 'serviceCode',
+        problem: `${exemption}: prestazione senza il codice`,
+      });
+    if (r.entryType !== 'prestazione' && !text(r.description))
+      problems.push({
+        index,
+        field: 'description',
+        problem: `${exemption}: voce senza codice e senza descrizione`,
+      });
+  });
+  return problems;
+}

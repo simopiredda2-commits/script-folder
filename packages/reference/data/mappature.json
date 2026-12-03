@@ -1,5 +1,5 @@
 {
-  "versione": "2026-12-02.1",
+  "versione": "2026-12-03.1",
   "mappature": [
     {
       "id": "istat-comuni",
@@ -220,7 +220,14 @@
       "origine": "trascrizione",
       "colonne": {
         "exemptionCode": "esenzione",
-        "serviceCode": "prestazione"
+        "entryType": "tipo",
+        "serviceCode": "prestazione",
+        "description": "descrizione",
+        "marker": "simbolo",
+        "note": "nota",
+        "frequency": "frequenza",
+        "alternative": "alternativa",
+        "condition": "condizione"
       },
       "vecchiaDopoGiorni": null,
       "nota": "Formato della trascrizione definito in docs/banche-dati.md."

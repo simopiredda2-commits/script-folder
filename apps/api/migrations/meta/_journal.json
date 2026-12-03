@@ -568,6 +568,13 @@
       "when": 1796261487798,
       "tag": "0080_certificato_cartaceo",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1796313572727,
+      "tag": "0081_prestazioni_delle_esenzioni",
+      "breakpoints": true
     }
   ]
 }

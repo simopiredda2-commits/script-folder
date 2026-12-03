@@ -1,0 +1,13 @@
+{
+  "tipo": "esenzioni_prestazioni",
+  "serie": "lea-esenzioni-prestazioni",
+  "fonte": "salute_lea_allegati",
+  "chiave": "Allegato_8_Elenco_malattie_e_condizioni_croniche_ed_invalidanti.pdf",
+  "sha256_origine": "39c3434e4ed7aa11e15f0bdf673cfd49c678d83b450ccf3c10cbb6048c6065a7",
+  "atto": "DPCM 12 gennaio 2017 (livelli essenziali di assistenza), allegato 8, terza parte: le prestazioni di ogni malattia e condizione cronica e invalidante (versione della pagina del Ministero della salute del 29/9/2026)",
+  "in_vigore_dal": "2026-10-30",
+  "trascritto_da": "Claude Code, estrazione automatica dal PDF: parole con la loro posizione e riquadri ombreggiati delle alternative",
+  "trascritto_il": "2026-12-03",
+  "controllato_da": null,
+  "nota": "Dallo stesso PDF della prima parte (fonte, chiave e impronta qui sopra, D327). Una riga per voce, nell'ordine dell'allegato: 966 voci delle 66 condizioni, 889 prestazioni con il codice del nomenclatore, 49 visite di controllo («VISITA DI CONTROLLO necessaria al monitoraggio della malattia…», scritte senza codice) e 28 testi senza codice («LE PRESTAZIONI SANITARIE APPROPRIATE…», «RADIOGRAFIA … DEL DISTRETTO INTERESSATO», «PRESTAZIONI RADIOTERAPICHE…»). Tipo: «prestazione», «visita_controllo» o «testo». Descrizione, simbolo (H, R, $, ($), (§): il PDF non ha una legenda di H e R), nota (le note della sezione che riguardano la voce: «* NOTA» per le visite di controllo, «($)», «$», «(§)»), frequenza, alternativa (il numero del gruppo di voci legate da «OPPURE» nella sezione) e condizione (il testo della colonna di sinistra, come «In trattamento con farmaci biologici, in aggiunta alle precedenti:») come stampati, con le righe unite da uno spazio. Le visite di controllo di 0A02 e 0B02 non hanno il testo della «* NOTA» che le altre hanno, e quella di 055 ne ha uno diverso: come nel PDF. Due codici corretti, con il codice stampato nella colonna come_nel_pdf (D338): 91.49.02 della condizione 054, che il nomenclatore scrive 91.49.2, e 92.12.3 della condizione 009, che non è un codice del nomenclatore: la descrizione è quella di 99.12.3 (somministrazione di farmaci per malattie autoimmuni o immunomediate), lo stesso codice delle condizioni 006 e 028. Ogni codice delle prestazioni è un codice del nomenclatore in vigore, controllato sui codici del nomenclatore del catalogo regionale letto (docs/banche-dati.md). Le colonne pagina_pdf e come_nel_pdf servono al controllo e non si importano. In vigore dal 30/10/2026, come la prima parte. Che cosa controllare: docs/banche-dati.md, «Esenzioni del DPCM LEA»."
+}

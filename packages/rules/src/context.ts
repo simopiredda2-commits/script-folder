@@ -107,6 +107,20 @@ export interface PlanContext {
 }
 
 /** Una voce del catalogo regionale delle prestazioni in uso (R10, R18, R25; D154, D276). */
+/**
+ * Una voce delle prestazioni di un'esenzione (R17, D338): una prestazione con il codice del
+ * nomenclatore, la visita di controllo che l'allegato 8 del DPCM LEA scrive senza codice, o un testo
+ * senza codice («LE PRESTAZIONI SANITARIE APPROPRIATE…»), con la condizione se l'allegato la scrive.
+ */
+export interface ExemptionServiceEntry {
+  kind: 'prestazione' | 'visita_controllo' | 'testo';
+  /** Il codice del nomenclatore della prestazione; null per le voci senza codice. */
+  serviceCode: string | null;
+  description: string | null;
+  /** La condizione della colonna di sinistra dell'allegato («In trattamento con…»), se c'è. */
+  condition: string | null;
+}
+
 export interface ServiceCatalogEntry {
   nationalCode: string | null;
   /** La descrizione del catalogo: per le tabelle RAO, dove un codice vale per più discipline (D285). */
@@ -191,8 +205,8 @@ export interface RuleContext {
   drugFacts: (aic: string | null) => DrugFacts | undefined;
   /** Catalogo delle esenzioni (tappa 5); undefined se il catalogo non c'è. */
   exemptionExists?: (code: string) => boolean | undefined;
-  /** Elenco regionale esenzione → prestazioni (R17); undefined se non noto. */
-  exemptionServices?: (code: string) => ReadonlySet<string> | undefined;
+  /** Le voci delle prestazioni di un'esenzione (R17, D338); undefined se l'elenco non è noto. */
+  exemptionServices?: (code: string) => readonly ExemptionServiceEntry[] | undefined;
   /**
    * Catalogo regionale delle prestazioni in uso alla data (R10, R18): la voce del codice, o null se
    * il codice non c'è. Assente se nessun catalogo è importato.

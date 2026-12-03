@@ -304,13 +304,27 @@ export const refSupply = pgTable(
   (t) => [index().on(t.datasetId, t.entryType)],
 );
 
+/**
+ * Prestazioni delle esenzioni (D338): per le malattie croniche la terza parte dell'allegato 8 del
+ * DPCM LEA, con le voci senza codice (visita di controllo, testi) e le condizioni. Le righe di prima
+ * erano tutte prestazioni con il codice.
+ */
 export const refExemptionService = pgTable(
   'ref_exemption_service',
   {
     id: rowId(),
     datasetId: datasetId(),
     exemptionCode: text().notNull(),
-    serviceCode: text().notNull(),
+    /** «prestazione», «visita_controllo» o «testo». */
+    entryType: text().notNull().default('prestazione'),
+    /** Il codice del nomenclatore; null per le voci senza codice. */
+    serviceCode: text(),
+    description: text(),
+    marker: text(),
+    note: text(),
+    frequency: text(),
+    alternative: text(),
+    condition: text(),
   },
   (t) => [index().on(t.datasetId, t.exemptionCode)],
 );

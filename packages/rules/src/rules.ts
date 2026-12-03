@@ -36,6 +36,9 @@ const isSsnPharma = (ctx: RuleContext) => ctx.prescription.kind === 'pharma_ssn'
 /** Codici confrontati senza punti né spazi: 89.7 e 897 sono lo stesso codice. */
 const compactCode = (code: string) => code.replace(/[\s.]/g, '').toUpperCase();
 const lineLabel = (l: LineContext) => l.drugName ?? l.drugAic ?? l.serviceCode ?? 'riga';
+/** Codici del nomenclatore confrontati senza spazi né maiuscole, con i punti (R17). */
+const sameCode = (a: string, b: string) =>
+  a.replace(/\s+/g, '').toUpperCase() === b.replace(/\s+/g, '').toUpperCase();
 
 /** Principio attivo confrontato senza maiuscole né spazi in più: i file di altri programmi variano. */
 const ingredientKey = (v: string | null) => v?.trim().toLowerCase().replace(/\s+/g, ' ') || null;
@@ -757,24 +760,99 @@ const evaluators: Record<RuleId, Evaluator> = {
   R17: (rule, ctx) => {
     const p = ctx.prescription;
     if (p.kind !== 'specialist_ssn' || !p.exemptionCode) return [];
-    const services = ctx.exemptionServices?.(p.exemptionCode);
-    if (!services) {
+    const code = p.exemptionCode.trim();
+    // Dalla versione che lo dice (D338): le voci dell'allegato 8 del DPCM LEA senza codice e con le
+    // condizioni, le malattie della condizione con le voci della condizione (013.250 → 013) e le
+    // malattie rare, che non hanno un elenco.
+    const annex = value(rule, 'annexEntries') === 1;
+    const entries =
+      ctx.exemptionServices?.(code) ??
+      (annex && /^\d/.test(code) && code.includes('.')
+        ? ctx.exemptionServices?.(code.slice(0, code.indexOf('.')))
+        : undefined);
+    if (!entries) {
       return [
         {
           ruleId: 'R17',
           severity: 'info',
-          message: `Esenzione ${p.exemptionCode}: il programma non ha l’elenco delle prestazioni di questa esenzione, quindi non le controlla; la ricetta in esenzione non può portare prestazioni che l’esenzione non copre`,
+          message:
+            annex && /^R[A-Z]/i.test(code)
+              ? `Esenzione ${code}: per le malattie rare l’esente ha diritto alle prestazioni efficaci e appropriate per il trattamento e il monitoraggio della malattia (DM 279/2001, art. 6, comma 1), senza un elenco, quindi il programma non le controlla; la ricetta in esenzione non può portare altre prestazioni`
+              : `Esenzione ${code}: il programma non ha l’elenco delle prestazioni di questa esenzione, quindi non le controlla; la ricetta in esenzione non può portare prestazioni che l’esenzione non copre`,
         },
       ];
     }
-    return p.lines
-      .filter((l) => !l.serviceCode || !services.has(l.serviceCode))
-      .map((l) => ({
-        ruleId: 'R17' as const,
-        severity: severityOf(rule),
-        lineId: l.id,
-        message: `${lineLabel(l)}: non è tra le prestazioni dell'esenzione ${p.exemptionCode}. Spostala su una ricetta senza esenzione o usa un'altra esenzione valida`,
-      }));
+    const notCovered = (l: LineContext): Issue => ({
+      ruleId: 'R17',
+      severity: severityOf(rule),
+      lineId: l.id,
+      message: `${lineLabel(l)}: non è tra le prestazioni dell'esenzione ${code}. Spostala su una ricetta senza esenzione o usa un'altra esenzione valida`,
+    });
+    if (!annex) {
+      const services = new Set(entries.flatMap((e) => (e.serviceCode ? [e.serviceCode] : [])));
+      return p.lines.filter((l) => !l.serviceCode || !services.has(l.serviceCode)).map(notCovered);
+    }
+    const issues: Issue[] = [];
+    for (const l of p.lines) {
+      const entry = l.serviceCode ? (ctx.serviceCatalog?.(l.serviceCode) ?? null) : null;
+      // L'allegato scrive i codici del nomenclatore: quello della riga o della voce del catalogo,
+      // altrimenti il codice scritto. I punti restano: 897.75 del catalogo non è 89.77.5.
+      const key = l.serviceNationalCode?.trim() || entry?.nationalCode?.trim() || l.serviceCode;
+      if (!key) {
+        issues.push(notCovered(l));
+        continue;
+      }
+      const listed = entries.filter(
+        (e) => e.kind === 'prestazione' && e.serviceCode && sameCode(e.serviceCode, key),
+      );
+      if (listed.some((e) => !e.condition)) continue;
+      // Visita di controllo: i codici 89.01 del nomenclatore (le visite successive alla prima) o
+      // le visite che il catalogo descrive «DI CONTROLLO»; senza la descrizione non si sa.
+      const visit = /^89\.01(?:\.|$)/.test(key.trim())
+        ? true
+        : entry?.description
+          ? /^VISITA\b.*\bDI CONTROLLO\b/i.test(entry.description)
+          : null;
+      const visits = entries.filter((e) => e.kind === 'visita_controllo');
+      if (visit && visits.some((e) => !e.condition)) continue;
+      const quoted = (texts: (string | null)[]) =>
+        `«${[...new Set(texts.map((t) => (t ?? '').trim().replace(/:$/, '')))].join('» o «')}»`;
+      const parts: string[] = [];
+      if (listed.length)
+        parts.push(
+          `l’esenzione ${code} la comprende solo ${quoted(listed.map((e) => e.condition))}`,
+        );
+      if (visits.length && visit)
+        parts.push(
+          `l’esenzione ${code} comprende la visita di controllo solo ${quoted(visits.map((e) => e.condition))}`,
+        );
+      if (visits.length && visit === null)
+        parts.push(
+          `l’esenzione ${code} comprende la visita di controllo, e il programma non sa se questa lo è`,
+        );
+      const texts = entries.filter((e) => e.kind === 'testo');
+      if (texts.length)
+        parts.push(
+          `l’esenzione ${code} comprende anche ${quoted(
+            texts.map((e) =>
+              e.condition
+                ? `${e.condition.trim().replace(/:$/, '')}: ${e.description}`
+                : e.description,
+            ),
+          )}, scritto senza codice`,
+        );
+      issues.push(
+        parts.length
+          ? {
+              ruleId: 'R17',
+              severity: 'info',
+              lineId: l.id,
+              message: `${lineLabel(l)}: ${parts.join('; ')}. Il programma non può verificarlo`,
+            }
+          : notCovered(l),
+      );
+    }
+    return issues;
   },
 
   // Prestazione con una condizione di erogabilità (DPCM LEA, allegato 4D): in ricetta il numero

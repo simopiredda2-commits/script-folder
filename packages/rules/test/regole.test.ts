@@ -14,13 +14,14 @@ import {
   type Ruleset,
   type SentLineContext,
   type ServiceCatalogEntry,
+  type ExemptionServiceEntry,
 } from '../src';
 import { blocks, CF, ctx, line, of, run } from './helpers/contesto';
 
 describe('dati delle regole', () => {
   const [ruleset] = loadRulesets();
 
-  it("ogni versione è valida e contiene R1–R17 una volta ciascuna; R18 dalla .3, R19 e R20 dalla 2026-11-19.2, R21 dalla 2026-11-19.3, R22 dalla 2026-11-20.1, R23 dalla 2026-11-25.1, R24 e R25 dalla 2026-11-25.2; la 2026-11-26.1 senza le parti della regione; la 2026-12-02.1 con le decisioni fuori dai titoli delle fonti; R26 dalla 2026-12-03.1; R27, R28 e R29 dalla 2026-12-03.2; R1 con il termine nazionale della specialistica e R17 con le basi di legge dalla 2026-12-03.3; R10 e R18 con le specifiche della prescrizione dell'8/7/2026 dalla 2026-12-03.4", () => {
+  it("ogni versione è valida e contiene R1–R17 una volta ciascuna; R18 dalla .3, R19 e R20 dalla 2026-11-19.2, R21 dalla 2026-11-19.3, R22 dalla 2026-11-20.1, R23 dalla 2026-11-25.1, R24 e R25 dalla 2026-11-25.2; la 2026-11-26.1 senza le parti della regione; la 2026-12-02.1 con le decisioni fuori dai titoli delle fonti; R26 dalla 2026-12-03.1; R27, R28 e R29 dalla 2026-12-03.2; R1 con il termine nazionale della specialistica e R17 con le basi di legge dalla 2026-12-03.3; R10 e R18 con le specifiche della prescrizione dell'8/7/2026 dalla 2026-12-03.4; R17 con le voci dell'allegato 8 dalla 2026-12-03.5", () => {
     const all = loadRulesets();
     expect(all.map((r) => r.version)).toEqual([
       '2026-11-18.1',
@@ -39,6 +40,7 @@ describe('dati delle regole', () => {
       '2026-12-03.2',
       '2026-12-03.3',
       '2026-12-03.4',
+      '2026-12-03.5',
     ]);
     const later = [
       'R18',
@@ -373,7 +375,7 @@ describe('dati delle regole', () => {
     const before = all.find((r) => r.version === '2026-12-03.3')!;
     const now = all.find((r) => r.version === '2026-12-03.4')!;
     expect(now.effectiveFrom).toBe('2026-12-03');
-    expect(rulesetAt('2026-12-03').version).toBe('2026-12-03.4');
+    expect(now.effectiveFrom).toBe(all.at(-1)!.effectiveFrom);
     const changed = ['R10', 'R18'];
     expect(now.rules.filter((r) => !changed.includes(r.id))).toEqual(
       before.rules.filter((r) => !changed.includes(r.id)),
@@ -404,6 +406,40 @@ describe('dati delle regole', () => {
     expect(JSON.stringify(now.rules)).not.toMatch(/prescrizione \(5\/12\/2024\)|20241205_/);
     expect(now.valuesSource).toMatch(
       /Dalla 2026-12-03\.4 .*\(D331\); le altre regole come nella 2026-12-03\.3$/,
+    );
+  });
+
+  it("dalla 2026-12-03.5 R17 ha le voci dell'allegato 8 e le malattie rare, con le fonti lette (D338); le altre regole sono quelle della 2026-12-03.4", () => {
+    const all = loadRulesets();
+    const before = all.find((r) => r.version === '2026-12-03.4')!;
+    const now = all.find((r) => r.version === '2026-12-03.5')!;
+    expect(now.effectiveFrom).toBe('2026-12-03');
+    expect(rulesetAt('2026-12-03').version).toBe('2026-12-03.5');
+    expect(now.rules.filter((r) => r.id !== 'R17')).toEqual(
+      before.rules.filter((r) => r.id !== 'R17'),
+    );
+    const r17 = now.rules.find((r) => r.id === 'R17')!;
+    const old = before.rules.find((r) => r.id === 'R17')!;
+    expect(r17).toMatchObject({ behavior: 'block', status: 'active', values: { annexEntries: 1 } });
+    expect(old.values).toEqual({});
+    // Le fonti di prima restano, nell'ordine; si aggiungono l'allegato 8 e l'art. 6 del DM 279/2001.
+    const titles = r17.sources.map((x) => x.title);
+    for (const x of old.sources) expect(titles).toContain(x.title);
+    expect(titles.join(' ')).toMatch(/allegato 8, terza parte.*29\/9\/2026.*VISITA DI CONTROLLO/);
+    const art6 = r17.sources.find((x) => /279.*art\. 6, comma 1/.test(x.title))!;
+    expect(art6.title).toMatch(
+      /letto su Normattiva il 3\/12\/2026: «L'assistito riconosciuto esente/,
+    );
+    expect(art6.url).toBe(
+      'https://www.normattiva.it/uri-res/N2Ls?urn:nir:ministero.sanita:decreto:2001-05-18;279~art6',
+    );
+    expect(r17.sources.some((x) => x.decisions?.includes('D338'))).toBe(true);
+    for (const x of r17.sources) expect(x.title).not.toMatch(/^Regione /);
+    // Non resta da fare la trascrizione della terza parte: resta da controllarla.
+    expect(r17.toComplete.join(' ')).toMatch(/da controllare/);
+    expect(r17.toComplete.join(' ')).not.toMatch(/non ancora le prestazioni/);
+    expect(now.valuesSource).toMatch(
+      /dalla 2026-12-03\.5 R17 .*\(D338\); le altre regole come nella 2026-12-03\.4$/,
     );
   });
 
@@ -1232,8 +1268,174 @@ describe('blocchi spiegati (seconda fermata)', () => {
   });
 });
 
+describe('R17 · voci dell’allegato 8 del DPCM LEA (D338)', () => {
+  const VISIT = 'VISITA DI CONTROLLO necessaria al monitoraggio della malattia (* NOTA)';
+  const BIOLOGIC = 'In trattamento con farmaci biologici, in aggiunta alle precedenti:';
+  const annex: ExemptionServiceEntry[] = [
+    { kind: 'visita_controllo', serviceCode: null, description: VISIT, condition: null },
+    { kind: 'prestazione', serviceCode: '90.27.1', description: 'GLUCOSIO', condition: null },
+    { kind: 'prestazione', serviceCode: '99.12.3', description: 'FARMACI', condition: BIOLOGIC },
+  ];
+  // Voci di un catalogo di prova: codici regionali inventati e codici del nomenclatore veri.
+  const catalog: Record<string, ServiceCatalogEntry> = {
+    'GLU.1': { nationalCode: '90.27.1', description: 'GLUCOSIO' },
+    'VCV.1': { nationalCode: '89.01.6', description: 'VISITA CHIRURGICA VASCOLARE DI CONTROLLO' },
+    'SEN.1': { nationalCode: '89.26.2', description: 'VISITA SENOLOGICA DI CONTROLLO' },
+    'PVA.1': { nationalCode: '89.7A.1', description: 'PRIMA VISITA ANESTESIOLOGICA' },
+    'BIO.1': { nationalCode: '99.12.3', description: 'SOMMINISTRAZIONE DI FARMACI' },
+    'ECO.1': { nationalCode: '88.71.4', description: 'ECOGRAFIA DI PROVA' },
+  };
+  const spec = (
+    code: string,
+    serviceCodes: (string | Partial<LineContext>)[],
+    list: readonly ExemptionServiceEntry[] | undefined = annex,
+    date = '2026-12-03',
+  ) =>
+    ctx({
+      date,
+      prescription: {
+        kind: 'specialist_ssn',
+        accessType: 'subsequent',
+        diagnosticQuestion: 'Controllo',
+        exemptionCode: code,
+        lines: serviceCodes.map((x, i) =>
+          line({
+            id: `r${i}`,
+            drugAic: null,
+            drugName: null,
+            activeIngredient: null,
+            ...(typeof x === 'string' ? { serviceCode: x } : x),
+          }),
+        ),
+      },
+      exemptions: [{ code, validFrom: '2026-01-01', validTo: null }],
+      exemptionServices: (c) => (c === '013' ? list : undefined),
+      serviceCatalog: (c) => catalog[c] ?? null,
+    });
+
+  it('passano la prestazione con il codice e le visite di controllo: codici 89.01 o «DI CONTROLLO» nel catalogo', () => {
+    expect(of(spec('013', ['GLU.1', 'VCV.1', 'SEN.1']), 'R17')).toEqual([]);
+  });
+
+  it('una malattia della condizione usa le voci della condizione (013.250 → 013)', () => {
+    expect(of(spec('013.250', ['GLU.1']), 'R17')).toEqual([]);
+    const c = spec('013.250', ['GLU.1', 'ECO.1']);
+    expect(blocks(c, 'R17')).toBe(true);
+    expect(of(c, 'R17')).toEqual([
+      expect.objectContaining({
+        lineId: 'r1',
+        message:
+          "ECO.1: non è tra le prestazioni dell'esenzione 013.250. Spostala su una ricetta senza esenzione o usa un'altra esenzione valida",
+      }),
+    ]);
+  });
+
+  it('la prima visita non è la visita di controllo: blocca', () => {
+    expect(blocks(spec('013', ['PVA.1']), 'R17')).toBe(true);
+  });
+
+  it('la prestazione con una condizione si segnala con la condizione, senza bloccare', () => {
+    const c = spec('013', ['BIO.1']);
+    expect(blocks(c, 'R17')).toBe(false);
+    expect(of(c, 'R17')).toEqual([
+      expect.objectContaining({
+        severity: 'info',
+        lineId: 'r0',
+        message:
+          'BIO.1: l’esenzione 013 la comprende solo «In trattamento con farmaci biologici, in aggiunta alle precedenti». Il programma non può verificarlo',
+      }),
+    ]);
+  });
+
+  it('la visita di controllo solo con una condizione (come nella 054): si segnala con le condizioni', () => {
+    const visits: ExemptionServiceEntry[] = [
+      {
+        kind: 'visita_controllo',
+        serviceCode: null,
+        description: VISIT,
+        condition: 'Nelle forme precoci:',
+      },
+      {
+        kind: 'visita_controllo',
+        serviceCode: null,
+        description: VISIT,
+        condition: 'Nelle forme evidenti:',
+      },
+    ];
+    const [issue, ...rest] = of(spec('013', ['VCV.1'], visits), 'R17');
+    expect(rest).toEqual([]);
+    expect(issue).toMatchObject({ severity: 'info', lineId: 'r0' });
+    expect(issue!.message).toBe(
+      'VCV.1: l’esenzione 013 comprende la visita di controllo solo «Nelle forme precoci» o «Nelle forme evidenti». Il programma non può verificarlo',
+    );
+  });
+
+  it('senza la descrizione del catalogo non si sa se è una visita di controllo: si segnala, senza bloccare', () => {
+    const c = spec('013', [{ serviceCode: 'X.1', serviceNationalCode: '89.03' }]);
+    expect(blocks(c, 'R17')).toBe(false);
+    expect(of(c, 'R17')[0]!.message).toBe(
+      'X.1: l’esenzione 013 comprende la visita di controllo, e il programma non sa se questa lo è. Il programma non può verificarlo',
+    );
+    // Con il codice del gruppo 89.01 è una visita di controllo anche senza il catalogo.
+    expect(
+      of(spec('013', [{ serviceCode: 'X.2', serviceNationalCode: '89.01.6' }]), 'R17'),
+    ).toEqual([]);
+  });
+
+  it('le voci scritte senza codice non fermano la ricetta: si segnalano con il loro testo', () => {
+    const open: ExemptionServiceEntry[] = [
+      {
+        kind: 'testo',
+        serviceCode: null,
+        description: 'LE PRESTAZIONI SANITARIE APPROPRIATE PER IL MONITORAGGIO DELLA MALATTIA',
+        condition: null,
+      },
+      {
+        kind: 'testo',
+        serviceCode: null,
+        description: 'EVENTUALI ULTERIORI PRESTAZIONI SPECIALISTICHE',
+        condition: 'Limitatamente a specifiche esigenze cliniche esplicitamente documentate:',
+      },
+    ];
+    const c = spec('013', ['ECO.1'], open);
+    expect(blocks(c, 'R17')).toBe(false);
+    expect(of(c, 'R17')[0]!.message).toBe(
+      'ECO.1: l’esenzione 013 comprende anche «LE PRESTAZIONI SANITARIE APPROPRIATE PER IL MONITORAGGIO DELLA MALATTIA» o «Limitatamente a specifiche esigenze cliniche esplicitamente documentate: EVENTUALI ULTERIORI PRESTAZIONI SPECIALISTICHE», scritto senza codice. Il programma non può verificarlo',
+    );
+  });
+
+  it('i codici si confrontano con i punti: 8977.5 non è 89.77.5', () => {
+    const list: ExemptionServiceEntry[] = [
+      { kind: 'prestazione', serviceCode: '89.77.5', description: 'PROVA', condition: null },
+    ];
+    expect(of(spec('013', [{ serviceCode: ' 89.77.5 ' }], list), 'R17')).toEqual([]);
+    expect(blocks(spec('013', [{ serviceCode: '8977.5' }], list), 'R17')).toBe(true);
+  });
+
+  it('per le malattie rare non c’è un elenco (DM 279/2001, art. 6, comma 1): informa, senza bloccare', () => {
+    const [issue, ...rest] = of(spec('RF0100', ['ECO.1'], undefined), 'R17');
+    expect(rest).toEqual([]);
+    expect(issue).toMatchObject({ severity: 'info' });
+    expect(issue!.message).toBe(
+      'Esenzione RF0100: per le malattie rare l’esente ha diritto alle prestazioni efficaci e appropriate per il trattamento e il monitoraggio della malattia (DM 279/2001, art. 6, comma 1), senza un elenco, quindi il programma non le controlla; la ricetta in esenzione non può portare altre prestazioni',
+    );
+  });
+
+  it('prima della 2026-12-03.5 come prima: la visita di controllo senza codice blocca, le rare senza il testo nuovo', () => {
+    const before = spec('013', ['GLU.1', 'VCV.1'], annex, '2026-12-02');
+    expect(run(before).rulesVersion).toBe('2026-12-02.1');
+    expect(of(before, 'R17').map((i) => i.lineId)).toEqual(['r0', 'r1']);
+    expect(of(spec('013.250', ['GLU.1'], annex, '2026-12-02'), 'R17')[0]!.message).toMatch(
+      /non ha l’elenco/,
+    );
+    expect(of(spec('RF0100', ['ECO.1'], undefined, '2026-12-02'), 'R17')[0]!.message).toMatch(
+      /non ha l’elenco/,
+    );
+  });
+});
+
 describe('R17 · esenzione e prestazioni', () => {
-  const spec = (services?: Set<string>) =>
+  const spec = (services?: readonly ExemptionServiceEntry[]) =>
     ctx({
       prescription: {
         kind: 'specialist_ssn',
@@ -1257,7 +1459,9 @@ describe('R17 · esenzione e prestazioni', () => {
     );
   });
   it('prestazione non coperta dall’esenzione: blocca e propone di spostarla', () => {
-    const c = spec(new Set(['90.27.1']));
+    const c = spec([
+      { kind: 'prestazione', serviceCode: '90.27.1', description: null, condition: null },
+    ]);
     const i = of(c, 'R17');
     expect(i).toHaveLength(1);
     expect(i[0]!.lineId).toBe('b');
@@ -1817,7 +2021,7 @@ describe('R25, R27, R28 e R29 · branche diverse, otto prestazioni e cicli, sull
       }),
     ]);
     expect(of(spec(codes('LAB.1', 'LAB.1')), 'R27')).toEqual([]);
-    expect(run(spec(codes('CARD.1'))).rulesVersion).toBe('2026-12-03.4');
+    expect(run(spec(codes('CARD.1'))).rulesVersion).toBe('2026-12-03.5');
   });
 
   it('R27: le visite «Altre» vanno con qualunque branca, e una voce in più branche con una delle sue', () => {

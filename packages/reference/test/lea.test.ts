@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   exemptionFamily,
   extractRecords,
+  structureProblems,
   findReadWithoutData,
   findTranscriptions,
   loadMappings,
@@ -109,6 +110,115 @@ describe('allegato 8 del DPCM LEA: codici di esenzione delle malattie croniche (
  * codice, con il nome della malattia o del gruppo, esempi, sinonimi e malattie del gruppo con un
  * codice proprio. Da controllare prima dell'uso (A8).
  */
+describe('allegato 8 del DPCM LEA, terza parte: le prestazioni di ogni condizione (D338)', () => {
+  const services = findTranscriptions(TRANSCRIPTIONS_DIR).found.find(
+    (f) => f.path === 'lea/allegato-8-prestazioni.json',
+  )!;
+  const servicesTable = readTable(readFileSync(services.csvPath), 'allegato-8-prestazioni.csv');
+  const out = extractRecords(
+    mappingForTranscription(loadMappings(), 'esenzioni_prestazioni')!,
+    servicesTable,
+  );
+  const of = (code: string) => out.records.filter((r) => r.exemptionCode === code);
+  const printed = (name: string) => {
+    const i = servicesTable[0]!.indexOf(name);
+    return servicesTable.slice(1).map((r) => r[i]!);
+  };
+
+  it('una scheda intera, da controllare, dal 30/10/2026, dallo stesso PDF della prima parte', () => {
+    expect(services.sheet).toMatchObject({
+      tipo: 'esenzioni_prestazioni',
+      serie: 'lea-esenzioni-prestazioni',
+      in_vigore_dal: '2026-10-30',
+      controllato_da: null,
+      chiave: sheet.sheet.chiave,
+      sha256_origine: sheet.sheet.sha256_origine,
+    });
+    expect(services.sheet.solo_modifiche ?? false).toBe(false);
+  });
+
+  it('966 voci delle 66 condizioni della prima parte: 889 prestazioni, 49 visite di controllo e 28 testi', () => {
+    expect(out.missingColumns).toEqual([]);
+    expect(out.problems).toEqual([]);
+    expect(structureProblems('esenzioni_prestazioni', out.records)).toEqual([]);
+    expect(out.records).toHaveLength(966);
+    const kinds = out.records.map((r) => r.entryType);
+    expect(kinds.filter((k) => k === 'prestazione')).toHaveLength(889);
+    expect(kinds.filter((k) => k === 'visita_controllo')).toHaveLength(49);
+    expect(kinds.filter((k) => k === 'testo')).toHaveLength(28);
+    const conditions = new Set(out.records.map((r) => String(r.exemptionCode)));
+    expect(conditions.size).toBe(66);
+    for (const c of conditions) expect(byCode.get(c), c).toBeTruthy();
+    // Le prestazioni hanno il codice, le voci senza codice la descrizione.
+    for (const r of out.records)
+      expect(r.entryType === 'prestazione', JSON.stringify(r)).toBe(r.serviceCode !== null);
+  });
+
+  it('i due codici corretti hanno il codice stampato accanto, che non si importa', () => {
+    const corrected = printed('come_nel_pdf')
+      .map((v, i) => [v, servicesTable[i + 1]!] as const)
+      .filter(([v]) => v)
+      .map(([v, row]) => `${row[0]} ${v} → ${row[2]}`);
+    expect(corrected).toEqual(['009 92.12.3 → 99.12.3', '054 91.49.02 → 91.49.2']);
+    expect(out.records.every((r) => !('come_nel_pdf' in r))).toBe(true);
+  });
+
+  it('le voci di 0A31 come nel PDF: la visita di controllo con la nota e la frequenza della visita oculistica', () => {
+    expect(of('0A31').map((r) => r.serviceCode ?? r.entryType)).toEqual([
+      'visita_controllo',
+      '90.16.3',
+      '91.49.2',
+      '89.52',
+      '95.02',
+    ]);
+    expect(of('0A31')[0]!.note).toMatch(
+      /^\* NOTA: il prescrittore identifica la tipologia di visita/,
+    );
+    expect(of('0A31')[4]!.frequency).toBe("non più di 1 volta l'anno");
+  });
+
+  it('condizioni, simboli e alternative come stampati', () => {
+    const biologic = of('009').find((r) => r.serviceCode === '99.12.3')!;
+    expect(biologic).toMatchObject({
+      marker: 'H',
+      condition: 'In trattamento con farmaci biologici, in aggiunta alle precedenti prestazioni:',
+    });
+    expect(new Set(out.records.map((r) => r.marker ?? ''))).toEqual(
+      new Set(['', 'H', 'R', '$', '($)', '(§)']),
+    );
+    expect(
+      of('054')
+        .filter((r) => r.entryType === 'visita_controllo')
+        .map((r) => r.condition),
+    ).toEqual([
+      'Nelle forme precoci, NON radiologicamente evidenti (spondiloartrite assiale non radiografica):',
+      'Nelle forme radiologicamente evidenti:',
+    ]);
+    expect(
+      out.records
+        .filter((r) => r.entryType === 'testo')
+        .every((r) => /^[A-Z(]/.test(String(r.description))),
+    ).toBe(true);
+    expect(out.records.filter((r) => r.alternative)).toHaveLength(65);
+  });
+
+  it('una prestazione senza il codice o una voce senza descrizione ferma l’importazione', () => {
+    expect(
+      structureProblems('esenzioni_prestazioni', [
+        { exemptionCode: '013', entryType: 'prestazione' },
+        { exemptionCode: '013', entryType: 'testo' },
+      ]).map((p) => p.field),
+    ).toEqual(['serviceCode', 'description']);
+    const header = servicesTable[0]!;
+    const bad = extractRecords(mappingForTranscription(loadMappings(), 'esenzioni_prestazioni')!, [
+      header,
+      header.map((h) => (h === 'tipo' ? 'visita' : h === 'esenzione' ? '013' : 'x')),
+    ]);
+    expect(bad.records).toEqual([]);
+    expect(bad.problems.map((p) => p.field)).toEqual(['entryType']);
+  });
+});
+
 describe('allegato 7 del DPCM LEA: codici di esenzione delle malattie rare (D195)', () => {
   const rare = findTranscriptions(TRANSCRIPTIONS_DIR).found.find(
     (f) => f.path === 'lea/allegato-7-malattie-rare.json',
@@ -542,6 +652,7 @@ describe('file d’origine dei LEA (D327): i PDF della pagina del Ministero, con
       'allegato-4-note.json',
       'allegato-7-malattie-rare.json',
       'allegato-8-malattie-croniche.json',
+      'allegato-8-prestazioni.json',
     ]);
     for (const f of sheets.found) {
       const origins = originsOf(f.sheet);

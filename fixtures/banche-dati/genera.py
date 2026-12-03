@@ -22,7 +22,10 @@ Che cosa è vero e che cosa è inventato (docs/provenienze.md):
   decodifica del certificato di infortunio lette il 2/12/2026 (comuni V4.0 del 22/05/2026, nazioni
   V1.0 dell'11/06/2021), con le date di Excel dove le ha il file vero; i fogli d'introduzione e la
   pagina sono nostri (D318).
-- Tutto il resto delle esenzioni è inventato.
+- Esenzioni del DPCM LEA (D338): le righe di 013 (diabete mellito) e 0A31 (ipertensione arteriosa
+  senza danno d'organo), con le loro prestazioni, copiate senza cambiarle dalle trascrizioni
+  dell'allegato 8 del repository (packages/reference/data/trascrizioni/lea). Le altre esenzioni
+  (DEMO, T01, T02) sono inventate.
 
 I dati d'esempio di una regione stanno nel suo pacchetto, in regions/<chiave>/ con il loro genera.py
 (sito d'esempio in sito/regions/<chiave>/): questo script li genera dopo quelli nazionali (D303).
@@ -435,6 +438,19 @@ def trascrizione_ppip(nome: str, serie: str, vere: Path, cartella: Path = TRASCR
         **ambito}, cartella)
 
 
+def trascrizione_lea(nome: str, cartella_esempio: str, codici: set[str]) -> None:
+    """Esenzioni del DPCM LEA (D338): l'intestazione e le righe delle esenzioni scelte di una
+    trascrizione del repository, copiate senza cambiarle; nell'esempio la scheda dice persone di
+    prova come le altre, con l'atto, la serie e la data di quella vera."""
+    vere = RADICE / "packages" / "reference" / "data" / "trascrizioni" / "lea"
+    scheda = json.loads((vere / f"{nome}.json").read_text("utf-8"))
+    intestazione, *righe = (vere / f"{nome}.csv").read_text("utf-8").splitlines()
+    scelte = [r for r in righe if r.split(";", 1)[0] in codici]
+    trascrizione(f"{cartella_esempio}/{nome}", [intestazione, *scelte], {
+        "tipo": scheda["tipo"], "serie": scheda["serie"], "fonte": None, "chiave": None,
+        "sha256_origine": None, "atto": scheda["atto"], "in_vigore_dal": scheda["in_vigore_dal"]})
+
+
 def genera_trascrizioni() -> None:
     trascrizione("esenzioni/catalogo-esenzioni", [
         "codice;descrizione",
@@ -443,6 +459,8 @@ def genera_trascrizioni() -> None:
         "T02;Altra esenzione di prova",
     ], {"tipo": "esenzioni", "fonte": None, "chiave": None, "sha256_origine": None,
         "atto": "Elenco di prova delle esenzioni", "in_vigore_dal": "2026-01-01"})
+    trascrizione_lea("allegato-8-malattie-croniche", "esenzioni", {"013", "013.250", "0A31", "0A31.401"})
+    trascrizione_lea("allegato-8-prestazioni", "esenzioni-prestazioni", {"013", "0A31"})
     trascrizione_ppip("acn-2022-2024-allegato-6", "acn-prestazioni-aggiuntive",
                       RADICE / "packages" / "reference" / "data" / "trascrizioni" / "ppip")
 
