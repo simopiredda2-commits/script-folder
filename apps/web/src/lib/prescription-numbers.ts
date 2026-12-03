@@ -5,7 +5,7 @@
  * la ricetta.
  *
  * - NRE: Sistema TS, «Web services per la trasmissione delle ricette dematerializzate – parte 1:
- *   prescrizione», 05/12/2024, paragrafi 5 e 5.1: 15 caratteri, il sesto da 0 a 7, gli ultimi 9
+ *   prescrizione», 08/07/2026, paragrafi 5 e 5.1: 15 caratteri, il sesto da 0 a 7, gli ultimi 9
  *   cifre.
  * - NRBE: Disciplinare tecnico del DM 1/12/2022, paragrafo 2.4: 12 caratteri, una lettera, una
  *   lettera o una cifra, 10 cifre; con il codice fiscale, la sua lettera di controllo e una cifra.

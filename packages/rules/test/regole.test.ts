@@ -20,7 +20,7 @@ import { blocks, CF, ctx, line, of, run } from './helpers/contesto';
 describe('dati delle regole', () => {
   const [ruleset] = loadRulesets();
 
-  it('ogni versione è valida e contiene R1–R17 una volta ciascuna; R18 dalla .3, R19 e R20 dalla 2026-11-19.2, R21 dalla 2026-11-19.3, R22 dalla 2026-11-20.1, R23 dalla 2026-11-25.1, R24 e R25 dalla 2026-11-25.2; la 2026-11-26.1 senza le parti della regione; la 2026-12-02.1 con le decisioni fuori dai titoli delle fonti; R26 dalla 2026-12-03.1; R27, R28 e R29 dalla 2026-12-03.2; R1 con il termine nazionale della specialistica e R17 con le basi di legge dalla 2026-12-03.3', () => {
+  it("ogni versione è valida e contiene R1–R17 una volta ciascuna; R18 dalla .3, R19 e R20 dalla 2026-11-19.2, R21 dalla 2026-11-19.3, R22 dalla 2026-11-20.1, R23 dalla 2026-11-25.1, R24 e R25 dalla 2026-11-25.2; la 2026-11-26.1 senza le parti della regione; la 2026-12-02.1 con le decisioni fuori dai titoli delle fonti; R26 dalla 2026-12-03.1; R27, R28 e R29 dalla 2026-12-03.2; R1 con il termine nazionale della specialistica e R17 con le basi di legge dalla 2026-12-03.3; R10 e R18 con le specifiche della prescrizione dell'8/7/2026 dalla 2026-12-03.4", () => {
     const all = loadRulesets();
     expect(all.map((r) => r.version)).toEqual([
       '2026-11-18.1',
@@ -38,6 +38,7 @@ describe('dati delle regole', () => {
       '2026-12-03.1',
       '2026-12-03.2',
       '2026-12-03.3',
+      '2026-12-03.4',
     ]);
     const later = [
       'R18',
@@ -322,7 +323,6 @@ describe('dati delle regole', () => {
     const before = all.find((r) => r.version === '2026-12-03.2')!;
     const now = all.find((r) => r.version === '2026-12-03.3')!;
     expect(now.effectiveFrom).toBe('2026-12-03');
-    expect(rulesetAt('2026-12-03').version).toBe('2026-12-03.3');
     const changed = ['R1', 'R17'];
     expect(now.rules.filter((r) => !changed.includes(r.id))).toEqual(
       before.rules.filter((r) => !changed.includes(r.id)),
@@ -366,6 +366,45 @@ describe('dati delle regole', () => {
     // La versione nazionale non ha fonti della regione (D296).
     for (const id of changed)
       for (const x of rule(id).sources) expect(x.title, id).not.toMatch(/^Regione /);
+  });
+
+  it("dalla 2026-12-03.4 R10 e R18 citano le specifiche della prescrizione del Sistema TS dell'8/7/2026, uguali alle pagine citate a quelle del 5/12/2024 (D331); le altre regole sono quelle della 2026-12-03.3", () => {
+    const all = loadRulesets();
+    const before = all.find((r) => r.version === '2026-12-03.3')!;
+    const now = all.find((r) => r.version === '2026-12-03.4')!;
+    expect(now.effectiveFrom).toBe('2026-12-03');
+    expect(rulesetAt('2026-12-03').version).toBe('2026-12-03.4');
+    const changed = ['R10', 'R18'];
+    expect(now.rules.filter((r) => !changed.includes(r.id))).toEqual(
+      before.rules.filter((r) => !changed.includes(r.id)),
+    );
+    const oldHead =
+      /^Sistema TS, Specifiche tecniche ricetta dematerializzata, prescrizione \(5\/12\/2024\), pp\. 28 e 40–42: /;
+    const newHead =
+      /^Sistema TS, «Web services per la trasmissione delle ricette dematerializzate – parte 1: prescrizione», 08\/07\/2026, pp\. 28 e 40–42, uguali a quelle della versione del 5\/12\/2024: /;
+    for (const id of changed) {
+      const rule = now.rules.find((r) => r.id === id)!;
+      const old = before.rules.find((r) => r.id === id)!;
+      // Cambia solo la prima fonte, con la versione in vigore; valori, testi e altre fonti restano.
+      expect({ ...rule, sources: rule.sources.slice(1) }, id).toEqual({
+        ...old,
+        sources: old.sources.slice(1),
+      });
+      expect(old.sources[0]!.title, id).toMatch(oldHead);
+      expect(rule.sources[0]!.title, id).toMatch(newHead);
+      // Che cosa si controlla resta scritto come prima.
+      expect(rule.sources[0]!.title.replace(newHead, ''), id).toBe(
+        old.sources[0]!.title.replace(oldHead, ''),
+      );
+      expect(rule.sources[0]!.url, id).toBe(
+        'https://sistemats1.sanita.finanze.it/portale/documents/20182/81804/20260708_Specifiche%20tecniche%20ricetta%20dematerializzata%20-%20prescrizione/6ed04c7b-471c-a133-0de1-2525abb195b5',
+      );
+    }
+    // Nessuna fonte della versione in vigore cita più come letta la versione del 5/12/2024.
+    expect(JSON.stringify(now.rules)).not.toMatch(/prescrizione \(5\/12\/2024\)|20241205_/);
+    expect(now.valuesSource).toMatch(
+      /Dalla 2026-12-03\.4 .*\(D331\); le altre regole come nella 2026-12-03\.3$/,
+    );
   });
 
   it('i giorni della ricetta specialistica di ogni regione non superano il termine nazionale, in ogni data in cui valgono insieme (D328)', () => {
@@ -848,7 +887,7 @@ describe('R10 · controlli formali', () => {
 });
 
 describe('R10 e R18 · i due codici della specialistica (D154)', () => {
-  // Sistema TS, prescrizione (5/12/2024): codProdPrest (nomenclatore) e codCatalogoPrescr
+  // Sistema TS, prescrizione (8/7/2026): codProdPrest (nomenclatore) e codCatalogoPrescr
   // (catalogo regionale) obbligatori; il Sistema TS controlla la coppia sul catalogo della Regione.
   const catalog = new Map([['90271.0', { nationalCode: '90.27.1' }]]);
   const spec = (extra: Partial<LineContext>, over: Partial<RuleContext> = {}) =>
@@ -1778,7 +1817,7 @@ describe('R25, R27, R28 e R29 · branche diverse, otto prestazioni e cicli, sull
       }),
     ]);
     expect(of(spec(codes('LAB.1', 'LAB.1')), 'R27')).toEqual([]);
-    expect(run(spec(codes('CARD.1'))).rulesVersion).toBe('2026-12-03.3');
+    expect(run(spec(codes('CARD.1'))).rulesVersion).toBe('2026-12-03.4');
   });
 
   it('R27: le visite «Altre» vanno con qualunque branca, e una voce in più branche con una delle sue', () => {

@@ -3,7 +3,7 @@ import { normalizePrescriptionNumber, nrbeProblem, nreProblem } from '../src/pre
 
 /**
  * Forma dei numeri di ricetta scritti a mano (audit D259): NRE dalle specifiche del Sistema TS del
- * 05/12/2024 (paragrafi 5 e 5.1), NRBE dal Disciplinare tecnico del DM 1/12/2022 (paragrafo 2.4).
+ * 08/07/2026 (paragrafi 5 e 5.1), NRBE dal Disciplinare tecnico del DM 1/12/2022 (paragrafo 2.4).
  * Gli stessi casi sono nella prova della copia del web. Codice fiscale inventato.
  */
 const CF = 'NVNPZN50A41X000X';

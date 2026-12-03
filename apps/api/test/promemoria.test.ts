@@ -110,7 +110,7 @@ describe('promemoria della ricetta: stampa e invio (tappa 7)', () => {
     const [doc] = await docs(id);
     expect(doc!.kind).toBe('promemoria_dati');
     expect(doc!.sha256).toBe(createHash('sha256').update(doc!.content).digest('hex'));
-    // Versione 2: le specifiche di stampa del Sistema TS del 28/02/2024 (D217).
+    // Versione 2: le specifiche di stampa del Sistema TS del 05/12/2024 (D217).
     const data = JSON.parse(doc!.content) as PromemoriaDataV2;
     expect(data).toMatchObject({
       versione: 2,

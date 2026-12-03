@@ -24,7 +24,7 @@ import { ReferenceData } from '../reference/lookup';
  *
  * - **Versione 2** (dal 20/11/2026, D217): campo per campo come le «Specifiche tecniche per la
  *   stampa del promemoria della ricetta dematerializzata (D.M. 2 novembre 2011)» del Sistema TS,
- *   versione 28/02/2024, che sostituiscono il modello dell'allegato tecnico del DM. I numeri dei
+ *   versione 05/12/2024, che sostituiscono il modello dell'allegato tecnico del DM. I numeri dei
  *   campi sono quelli delle specifiche.
  * - **Versione 1**: il modello del DM 2 novembre 2011 (allegato 2), con le aggiunte delle specifiche
  *   del Sistema TS sulla prescrizione (5/12/2024) e quelle della regione dello studio (il codice
@@ -32,7 +32,7 @@ import { ReferenceData } from '../reference/lookup';
  */
 export type PromemoriaData = PromemoriaDataV1 | PromemoriaDataV2;
 
-/** Specifiche di stampa del promemoria, versione 28/02/2024. */
+/** Specifiche di stampa del promemoria, versione 05/12/2024. */
 export interface PromemoriaDataV2 {
   versione: 2;
   tipo: 'pharma_ssn' | 'specialist_ssn';
@@ -170,11 +170,11 @@ export const OBSCURED_TEXT = 'OSCURATO AI SENSI DELL’ART 87, COMMA 2, DLG 30 g
 /** Versione 1: dicitura in fondo al modello (DM 2 novembre 2011, allegato 2). */
 export const RELEASE_TEXT = 'Rilasciato ai sensi dell’art 11 comma 16 del DL 78 del 30 maggio 2010';
 
-/** Versione 2: al posto dei campi 3–8 oscurati (specifiche del 28/02/2024, campo 3). */
+/** Versione 2: al posto dei campi 3–8 oscurati (specifiche del 05/12/2024, campo 3). */
 export const OBSCURED_TEXT_2024 =
   'DATI DELL’ASSISTITO OSCURATI AI SENSI DELL’ARTICOLO 87 DEL DL 30 giugno 2003, n. 196';
 
-/** Versione 2: dicitura in fondo al modello (specifiche del 28/02/2024). */
+/** Versione 2: dicitura in fondo al modello (specifiche del 05/12/2024). */
 export const RELEASE_TEXT_2024 =
   'Rilasciato ai sensi dell’art.11, comma 16 del DL 31 mag 2010,n.78 e dell’art.1, comma 4 del DM 2 nov 2011';
 
@@ -184,7 +184,7 @@ export const NOT_EXEMPT = 'NON ESENTE';
 /** Al posto dell'NRE nell'anteprima prima della firma (D253). */
 export const DRAFT_TEXT = 'BOZZA – NON VALIDA';
 
-/** Campo 20 vuoto: la nota non si può compilare (specifiche del 28/02/2024). */
+/** Campo 20 vuoto: la nota non si può compilare (specifiche del 05/12/2024). */
 export const NO_NOTE = '---';
 
 /** Campo 23 per gli assistiti del SSN: il medico non lo compila, la stampa lo riporta. */
@@ -193,7 +193,7 @@ export const SSN_RECIPE_TYPE = 'Assist. SSN';
 /**
  * Validità della ricetta specialistica ai fini della prenotazione, nell'intestazione della
  * prescrizione: 180 giorni, o meno se la Regione lo ha comunicato al Sistema TS (specifiche del
- * 28/02/2024, 2.1). Se la regione dello studio li dà, i giorni vengono dalla regola R1 in vigore
+ * 05/12/2024, 2.1). Se la regione dello studio li dà, i giorni vengono dalla regola R1 in vigore
  * alla data della ricetta, con le aggiunte della regione, secondo il tipo di accesso (D260, D296);
  * questo valore resta quando le regole in vigore non li hanno. Che la Regione li abbia comunicati
  * al Sistema TS si vede al collaudo.

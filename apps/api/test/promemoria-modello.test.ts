@@ -298,7 +298,7 @@ describe('promemoria: versioni del modello (D217)', () => {
     expect((await pageMm(await renderSoloNre(v1, 'A5'))).height).toBeCloseTo(297, 1);
   });
 
-  it('diciture e valori come nel testo delle specifiche del 28/02/2024', () => {
+  it('diciture e valori come nel testo delle specifiche del 05/12/2024', () => {
     // Copiati dalle specifiche (capitolo 2 e 2.1): una modifica qui va confrontata con il PDF.
     expect(OBSCURED_TEXT_2024).toBe(
       'DATI DELL’ASSISTITO OSCURATI AI SENSI DELL’ARTICOLO 87 DEL DL 30 giugno 2003, n. 196',

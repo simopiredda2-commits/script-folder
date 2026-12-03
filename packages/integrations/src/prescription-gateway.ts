@@ -90,7 +90,7 @@ export interface PrescriptionMessage {
   diagnosticQuestion?: string | null;
   /**
    * Su richiesta del paziente, cognome, nome e indirizzo oscurati all'erogatore e sul promemoria
-   * (specifiche del Sistema TS, prescrizione, 5/12/2024: oscuramDati).
+   * (specifiche del Sistema TS, prescrizione, 8/7/2026: oscuramDati).
    */
   obscured?: boolean;
   lines: PrescriptionLineMessage[];
@@ -100,7 +100,7 @@ export interface PrescriptionMessage {
 /**
  * Ricetta accettata. Per la ricetta SSN il SAC, anche tramite il servizio della regione,
  * restituisce il codice di autenticazione: senza, la ricetta non è valida e il promemoria non si
- * può dare (specifiche del Sistema TS, prescrizione, 5/12/2024). Per la ricetta bianca il SAC
+ * può dare (specifiche del Sistema TS, prescrizione, 8/7/2026). Per la ricetta bianca il SAC
  * restituisce PIN-NRBE e il PDF del promemoria, l'unico che il medico può rilasciare
  * (Disciplinare tecnico, 1/12/2022).
  */
@@ -116,7 +116,7 @@ export interface AcceptedSend {
   /**
    * Messaggi della ricevuta, con il loro codice. Il codice 0196 porta la frase da stampare sul
    * promemoria quando la ricetta contiene farmaci in distribuzione per conto (specifiche di stampa
-   * del promemoria del Sistema TS, 28/02/2024, campo 18).
+   * del promemoria del Sistema TS, 05/12/2024, campo 18).
    */
   messages?: ReceiptMessage[] | null;
   raw: unknown;

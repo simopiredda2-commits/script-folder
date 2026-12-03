@@ -136,7 +136,7 @@ describe('aggiunte del Piemonte alle regole (D296)', () => {
     expect(JSON.stringify(third.rules)).not.toMatch(/1167|1452/);
     // Per uno studio del Piemonte, dal 3/12/2026: la versione nazionale nuova e le aggiunte nuove.
     const at = rulesetAt('2026-12-03', undefined, PIEMONTE);
-    expect(at.version).toBe('2026-12-03.3+piemonte@2026-12-03.1');
+    expect(at.version).toBe('2026-12-03.4+piemonte@2026-12-03.1');
     const merged = (id: string) => at.rules.find((r) => r.id === id)!;
     // Le fonti nazionali prima, quelle della Regione dopo; i valori di tutte e due.
     expect(merged('R1').values).toEqual({

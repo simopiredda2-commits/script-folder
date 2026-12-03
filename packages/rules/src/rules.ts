@@ -1022,7 +1022,7 @@ const evaluators: Record<RuleId, Evaluator> = {
     ),
 
   // Stupefacenti sulla ricetta farmaceutica del SSN (D272). Fonti: specifiche del Sistema TS,
-  // prescrizione, 5/12/2024, «Nota STUP»; circolare MEF e Ministero della Salute del 14/05/2020,
+  // prescrizione, 8/7/2026, «Nota STUP»; circolare MEF e Ministero della Salute del 14/05/2020,
   // con i suoi elenchi di codici AIC. Sul ricettario ministeriale a ricalco (DM 10/3/2006), non
   // con la ricetta del SSN: l'elenco «TAB MED SEZ A», il metadone e ogni confezione a ricalco
   // nell'anagrafica AIFA che non sia prescritta per la terapia del dolore. L'elenco «ALLEGATO

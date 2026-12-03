@@ -4,7 +4,7 @@
  * di conferma: un numero sbagliato non si corregge dopo, e il numero vero lo dà l'ente.
  *
  * - NRE della ricetta SSN: Sistema TS, «Web services per la trasmissione delle ricette
- *   dematerializzate – parte 1: prescrizione», 05/12/2024, paragrafi 5 e 5.1 (pagine 56 e 57).
+ *   dematerializzate – parte 1: prescrizione», 08/07/2026, paragrafi 5 e 5.1 (pagine 56 e 57).
  *   «AAA BB C DDDDDDD EE per un totale di 15 caratteri»; BB è un «codice alfanumerico»; C vale da 0
  *   a 7; «La somma dei campi DDDDDDD + EE è sempre di 9 byte», cifre. Per AAA («codice della
  *   Regione / Prov. Autonoma o medico prescrittore») il testo non dice se sono solo cifre: si

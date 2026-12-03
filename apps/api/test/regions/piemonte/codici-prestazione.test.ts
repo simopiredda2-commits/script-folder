@@ -14,7 +14,7 @@ import { SimulatedSar } from '@mmg/regions/piemonte';
 
 /**
  * I due codici della specialistica e il codice scritto a mano (D154). Specifiche del Sistema TS,
- * prescrizione (5/12/2024): codProdPrest (nomenclatore, «codice DM») e codCatalogoPrescr (catalogo
+ * prescrizione (8/7/2026): codProdPrest (nomenclatore, «codice DM») e codCatalogoPrescr (catalogo
  * regionale) obbligatori; il Sistema TS, e prima il SAR, controllano la coppia sul catalogo che la
  * Regione ha trasmesso, non sulla nostra copia.
  */
