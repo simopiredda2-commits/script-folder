@@ -679,6 +679,24 @@ Quarto gruppo del ripasso, con la regola di Simone sui file che servono. Copie f
 - DM 18/5/2001, n. 279, artt. 5–7 (Gazzetta Ufficiale n. 160 del 12/7/2001, supplemento ordinario n. 180): su Normattiva (`urn:nir:ministero.sanita:decreto:2001-05-18;279`) e nel PDF del supplemento, `https://www.gazzettaufficiale.it/eli/gu/2001/07/12/160/so/180/sg/pdf`, 30 pagine, 430.245 byte, SHA-256 `d01d3c91ccb70cf87d01a8beb4c05ba64ef68bd97e8bb40c4cbda4d01fb4cab1`. L'art. 7 è in vigore dal 12/7/2001, mai cambiato.
 - DPCM 12/1/2017 aggiornato, art. 53 (già in «Fonti dei LEA»).
 
+### Fonti di modelli, ASL e PPIP (3/12/2026, D335)
+
+Nono gruppo del ripasso. Copie fuori dal repository (D92). Atti della Regione Piemonte scaricati il 3/12/2026 dal Bollettino ufficiale (`https://www.regione.piemonte.it/governo/bollettino/abbonati/` seguito dal percorso):
+
+| Atto                                                                                                                                     | Percorso                                     | Pagine | Byte    | SHA-256                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------ | ------- | ------------------------------------------------------------------ |
+| D.G.R. 27/4/2026, n. 23-2480 (Bollettino n. 17, supplemento 2, del 30/4/2026): AIR del 13/1/2026 e dell'8/4/2026                         | `2026/17/attach/dgr_02480_1050_27042026.pdf` | 7      | 219.551 | `074eb0647a72ba219e40c37dac583642fc0fb38bad5c4257e87dbb384115e1ec` |
+| D.G.R. 24/3/2025, n. 40-936 (Bollettino n. 13 del 2025): AIR del 19/12/2024, proroga per il 2025                                         | `2025/13/attach/dgr_00936_1050_24032025.pdf` | 5      | 142.170 | `68f3877916cd7bc281ae6e3e79882c7348f2606468158807f9b8eda8f25d5ef2` |
+| D.D. 16/9/2026, n. 579 (Bollettino n. 38 del 2026): vaccinazioni dei medici di medicina generale e in farmacia, con i moduli di consenso | `2026/38/attach/dda1400000579_11200.pdf`     | 26     | 502.782 | `93a833e38307c5755c1b3e82513e888f3a884db2e8783450ddd8cc8992b05af3` |
+
+Letti senza scaricare:
+
+- elenco delle ASL del Ministero: pagina del dataset con «Data ultimo aggiornamento» 23/04/2026; il file `ASL_2010-2026.csv` risponde con 183.899 byte e data 23/04/2026, come la copia registrata in «Aziende sanitarie locali»;
+- Normattiva: Codice della strada (ultimo aggiornamento 24/04/2026), D.Lgs. 59/2011 (31/10/2020), DPR 495/1992 (13/10/2026);
+- SISAC, elenco degli accordi collettivi della medicina generale: l'ultimo è l'ACN del 26/6/2026 (pubblicato il 2/7/2026);
+- FMSI, «Leggi nazionali» (pagina aggiornata il 25/8/2026): norme sui certificati sportivi dopo il DM 8/8/2014;
+- titoli delle D.G.R. 29-2371/2026 (Bollettino n. 11, supplemento 2) e 30-3336/2026 negli indici del Bollettino.
+
 ## Fuori dal repository
 
 Le banche dati pubbliche non sono nel repository. Le scarica `sync/` nello studio e le importa il programma: AIFA, ISTAT, Regione Piemonte, DPCM LEA. Fonti e versioni sono in `sync/fonti.json` e in `docs/banche-dati.md`. Le condizioni d'uso di ciascuna fonte sono da verificare e scrivere qui prima del lancio.
