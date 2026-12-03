@@ -11,19 +11,20 @@
 
 ## Da dove viene
 
-- **Classificazione**: versione italiana 2007 della ICD-9-CM, elenco sistematico delle malattie e dei traumatismi, adottata con il DM 18/12/2008 (GU n. 56 del 9/3/2009) dal 1° gennaio 2009. Manuale del Ministero della salute in PDF (IPZS, Roma 2008, 1120 pagine; la copia da cui è stata fatta l'estrazione, con l'impronta, è in `docs/provenienze.md`); l'elenco delle diagnosi è alle pagine 419–884.
+- **Classificazione**: versione italiana 2007 della ICD-9-CM, elenco sistematico delle malattie e dei traumatismi, adottata con il DM 18/12/2008 (GU n. 56 del 9/3/2009) dal 1° gennaio 2009. Manuale del Ministero della salute in PDF (IPZS, Roma 2008, 1120 pagine; la copia da cui è stata fatta l'estrazione, con l'impronta, è in `docs/provenienze.md`); l'elenco delle diagnosi è alle pagine 419–884. La copia è identica, byte per byte, al manuale intero sulla pagina «Il manuale ICD9CM» del Ministero (aggiornata il 07/01/2025, letta il 3/12/2026), che come integrazione elenca solo il DM 28/10/2020.
 - **Estrazione** di Simone, 19/11/2026, rivista con un controllo esterno: CSV delle diagnosi (15.895 righe), foglio delle anomalie con le correzioni proposte (non applicate), note dei capitoli e delle sezioni, con le legende. Impronte in `docs/provenienze.md`. Né il PDF né i file dell'estrazione sono nel repository.
 - **Aggiunte COVID-19**: DM 28/10/2020, allegato 1 (GU n. 26 dell'1/2/2021, pagine 31–35), in vigore dal 2/2/2021 (art. 3: il giorno dopo la pubblicazione). Trascritte dalle pagine della Gazzetta trasformate in immagine, perché il testo del PDF ha una codifica sbagliata.
+- **Tabella sintetica dei codici** del Ministero, sulla stessa pagina: ODS salvato il 16/11/2022, con codice e titolo di 16.212 diagnosi, senza le aggiunte COVID-19. Serve al confronto (punto 3 qui sotto) e a E978; non entra nel repository. Lo ZIP in CSV della stessa pagina non si scarica da qui: il sito risponde con una pagina di verifica.
 - Le procedure non entrano: il medico di famiglia non le codifica.
 
 ## I due file
 
 | File                                 | In vigore dal | Contenuto                                      | Voci   |
 | ------------------------------------ | ------------- | ---------------------------------------------- | ------ |
-| `icd9cm-2007-elenco-sistematico.csv` | 01/01/2009    | elenco intero                                  | 16.293 |
-| `dm-2020-10-28-covid19.csv`          | 02/02/2021    | 24 codici nuovi (17 finali), note su 18 codici | 16.317 |
+| `icd9cm-2007-elenco-sistematico.csv` | 01/01/2009    | elenco intero                                  | 16.294 |
+| `dm-2020-10-28-covid19.csv`          | 02/02/2021    | 24 codici nuovi (17 finali), note su 18 codici | 16.318 |
 
-Colonne: codice, titolo, codice del padre, termini inclusi, note di inclusione ed esclusione, capitolo, sezione, pagina del PDF (della Gazzetta per il secondo file), origine. L'origine dice com'è nata la riga: come stampato (15.854), corretto (41), composto dalla legenda (395), ricostruito (3); serve a chi controlla, il programma non la usa.
+Colonne: codice, titolo, codice del padre, termini inclusi, note di inclusione ed esclusione, capitolo, sezione, pagina del PDF (della Gazzetta per il secondo file), origine. L'origine dice com'è nata la riga: come stampato (15.853), corretto (42), composto dalla legenda (395), ricostruito (3), dalla tabella del Ministero (1, E978); serve a chi controlla, il programma non la usa.
 
 ## Come è stato controllato prima di Chiara
 
@@ -32,7 +33,11 @@ Colonne: codice, titolo, codice del padre, termini inclusi, note di inclusione e
    - **Codici**: confronto con l'elenco ufficiale statunitense ICD-9-CM della CMS, versione 24 (anno fiscale 2007): fra le annate dal 2006 al 2015 è quella che coincide di più con i codici italiani (verificato sui codici, non su una fonte che lo dica). Prima delle correzioni 13.144 codici finali su 13.228 erano identici; le differenze erano gli errori di stampa, le legende e 4 righe che mancano. Dopo le correzioni coincidono tutti, tranne E978 che manca. I dati della CMS sono letti dal pacchetto R «icd9» (licenza GPL-3) e servono solo al confronto: non sono nel programma.
    - **Titoli**: contraddizioni con il titolo statunitense dello stesso codice (chiusa o esposta, con o senza, lato, acuto o cronico, tipo, episodio di cura), titoli tagliati, caratteri strani; poi due controlli precisi su tutto l'elenco, «fratelli con lo stesso titolo» e «figlio in contraddizione con il padre», che trovano esattamente gli errori del controllo esterno e nient'altro (salvo 571.1 e 714.31, che sono giusti così).
    - **Non fatto**: il confronto, titolo per titolo, di ogni titolo italiano con quello statunitense. È stato avviato e poi fermato, dopo la domanda di Simone sulla sua utilità: il controllo vero lo fa Chiara.
-3. **Prove** (`packages/reference/test/icd9cm.test.ts`): numeri, struttura (ogni codice una volta, ogni padre al suo posto), nessun fratello con lo stesso titolo, le correzioni qui sotto.
+3. **Tabella sintetica dei codici del Ministero** (Claude Code, 3/12/2026), confrontata codice per codice:
+   - **Codici**: la tabella ha E978, che nel PDF non c'è: aggiunto. Gli 82 codici che la tabella non ha sono categorie e sottocategorie stampate nel PDF, tutte con sottocodici.
+   - **Titoli**: 15.539 uguali, 5 diversi solo per accenti o spazi, 667 diversi. I 395 codici composti dalle legende la tabella li scrive senza la virgola e senza «di», e per le cause esterne dei trasporti con parole diverse dalle legende stampate: restano le parole stampate. Nei 242 titoli come stampati la differenza viene dalla tabella (spazi, virgolette, refusi, caratteri rovinati, trattini persi, titoli tagliati, termini inclusi attaccati al titolo), tranne 4. Nelle 30 righe corrette la tabella ripete l'errore del PDF o ne ha uno suo.
+   - **Errori nostri**: nei 4 titoli 093.22, 112.2, 140.6 e 362.07 l'estrazione aveva attaccato il primo termine incluso. Ora il termine è fra i termini inclusi, come nel PDF. Rileggendo i titoli è emerso anche 952.12, stampato con «Traumatismo del» ripetuto: corretto (tabella qui sotto).
+4. **Prove** (`packages/reference/test/icd9cm.test.ts`): numeri, struttura (ogni codice una volta, ogni padre al suo posto), nessun fratello con lo stesso titolo, le correzioni qui sotto.
 
 ## Che cosa è diverso dal PDF
 
@@ -86,6 +91,7 @@ Le correzioni si applicano solo con una prova: il testo dello stesso PDF (codici
 | 649.30 | 639    | Deficit di coagulazione complicanti la gravidanza, il parto o il puerperio, episodio di cura non speficicato                                                                                          | Deficit di coagulazione complicanti la gravidanza, il parto o il puerperio, episodio di cura non specificato                                                                                        | refuso del PDF «speficicato»                                                                     | controllo esterno e simulazione |
 | E999   | 883    | Postumo di tramautismo dovuto ad operazioni di guerra e terrorismo                                                                                                                                    | Postumo di traumatismo dovuto ad operazioni di guerra e terrorismo                                                                                                                                  | refuso del PDF «tramautismo»                                                                     | controllo esterno e simulazione |
 | 524.04 | 591    | ipoplasia mandibolare                                                                                                                                                                                 | Ipoplasia mandibolare                                                                                                                                                                               | il titolo inizia con la minuscola                                                                | estrazione                      |
+| 952.12 | 796    | Traumatismo del Traumatismo del segmento T1-T6 con sindrome del cordone anteriore                                                                                                                     | Traumatismo del segmento T1-T6 con sindrome del cordone anteriore                                                                                                                                   | parole ripetute; come 952.02 e 952.17                                                            | rilettura, 3/12/2026            |
 | 952.13 | 796    | segmento T1-T6 con sindrome del cordone centrale                                                                                                                                                      | Segmento T1-T6 con sindrome del cordone centrale                                                                                                                                                    | il titolo inizia con la minuscola                                                                | estrazione                      |
 | 954.1  | 796    | traumatismo di altre parti del simpatico                                                                                                                                                              | Traumatismo di altre parti del simpatico                                                                                                                                                            | il titolo inizia con la minuscola                                                                | estrazione                      |
 
@@ -106,7 +112,7 @@ Il PDF non elenca questi codici: li definisce con una legenda, nella categoria o
 
 ### Righe che mancano
 
-- **E978** (esecuzione legale): nell'elenco del 2007 c'è, nelle righe estratte no, e il testo italiano non compare altrove. Resta fuori.
+- **E978** «Esecuzione legale»: nell'elenco del 2007 c'è, nel testo del PDF no (a pagina 880 c'è solo nel titolo della sezione, «Interventi legali (E970-E978)»). Dal 3/12/2026 il titolo viene dalla tabella sintetica dei codici del Ministero, con l'origine «dalla tabella del Ministero».
 - Codici citati dall'indice alfabetico ma assenti dall'elenco (foglio delle anomalie): 288.89, 307.35, 308.81, 311.11, 630.0, 630.63, 633.3, 729.29, 745.74, 810.81, 966.47, V20.03, V23.29, V64.12, V64.13, V64.14 non esistono nemmeno nell'elenco del 2007, quindi l'errore è dell'indice; 493.92, 532.91, 535.60, 535.61, 686.01, 965.61, 965.69 sono sistemati dalle correzioni e dalle legende.
 
 ### Normalizzazioni
@@ -119,9 +125,10 @@ Il PDF non elenca questi codici: li definisce con una legenda, nella categoria o
 1. Le correzioni delle tabelle sopra, sul PDF alla pagina indicata.
 2. Le 3 righe ricostruite: E854.3, E982.9, 686.01.
 3. Un campione dei codici composti: 531.00, 531.01, 535.61, E800.0, E810.7, E830.4, E841.9.
-4. E978: se il PDF ha il titolo a pagina 880, va aggiunto.
+4. E978 «Esecuzione legale», dalla tabella del Ministero: a pagina 880 il PDF non lo stampa.
 5. Le aggiunte COVID-19, sulla Gazzetta (pagine 31–35).
 6. Le 40 righe del campione sopra, scelte a caso: codice e titolo uguali al PDF, alla pagina indicata.
+7. I 4 titoli da cui sono stati staccati i termini inclusi: 093.22, 112.2, 140.6, 362.07.
 
 ### Campione di 40 righe come stampate (punto 6)
 
@@ -173,5 +180,5 @@ Controllato tutto, chi ha controllato scrive nome e cognome in `controllato_da` 
 ## Aggiornamento
 
 - Ogni notte l'aggiornamento rilegge le trascrizioni. Un decreto che modifica la classificazione si trascrive come atto che modifica il catalogo (D157), come il DM 28/10/2020: entra dalla sua data (A5), dopo il controllo (A8). La ricerca usa sempre la versione in vigore alla data.
-- La pagina del manuale ICD-9-CM del Ministero è tra le fonti controllate ogni notte (`salute_icd9cm` in `sync/fonti.json`): se cambia il PDF, o se c'è la «tabella sintetica dei codici» che la pagina citerebbe, il rapporto lo segnala. Il sito blocca l'ambiente in cloud: il primo giro va fatto dal computer dello studio.
+- La pagina del manuale ICD-9-CM del Ministero è tra le fonti controllate ogni notte (`salute_icd9cm` in `sync/fonti.json`): se cambiano il PDF o la tabella sintetica dei codici, il rapporto lo segnala. La pagina è stata letta il 3/12/2026; il sito rifiuta le richieste dirette dall'ambiente in cloud, quindi il primo giro va fatto dal computer dello studio.
 - ICD-10-IM (fonte `salute_nsis_class`) è un'altra classificazione, con i suoi tipi di banca dati dal D311: `docs/icd10im.md`. Il problema si può codificare in ICD-10-IM, con il codice ICD-9-CM che il medico sceglie per il Profilo e i certificati.
