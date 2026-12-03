@@ -688,6 +688,8 @@ Nono gruppo del ripasso. Copie fuori dal repository (D92). Atti della Regione Pi
 | D.G.R. 27/4/2026, n. 23-2480 (Bollettino n. 17, supplemento 2, del 30/4/2026): AIR del 13/1/2026 e dell'8/4/2026                         | `2026/17/attach/dgr_02480_1050_27042026.pdf` | 7      | 219.551 | `074eb0647a72ba219e40c37dac583642fc0fb38bad5c4257e87dbb384115e1ec` |
 | D.G.R. 24/3/2025, n. 40-936 (Bollettino n. 13 del 2025): AIR del 19/12/2024, proroga per il 2025                                         | `2025/13/attach/dgr_00936_1050_24032025.pdf` | 5      | 142.170 | `68f3877916cd7bc281ae6e3e79882c7348f2606468158807f9b8eda8f25d5ef2` |
 | D.D. 16/9/2026, n. 579 (Bollettino n. 38 del 2026): vaccinazioni dei medici di medicina generale e in farmacia, con i moduli di consenso | `2026/38/attach/dda1400000579_11200.pdf`     | 26     | 502.782 | `93a833e38307c5755c1b3e82513e888f3a884db2e8783450ddd8cc8992b05af3` |
+| D.D. 28/5/2025, n. 302 (Bollettino n. 23 del 2025): indirizzi alle aziende per il funzionamento delle AFT                                | `2025/23/attach/dda1400000302_11200.pdf`     | 10     | 501.773 | `44f5fed4af57bbd9b505bfd7362849fbb657b2e7a4e6c7fc98038b2ee164dda2` |
+| D.D. 31/10/2025, n. 659 (Bollettino n. 45 del 2025): approvazione delle AFT e degli ambiti degli accordi aziendali                       | `2025/45/attach/dda1400000659_11200.pdf`     | 6      | 133.966 | `c6f126b5eec9a4dd082627567997cc4f51c1eb65fee88a10f359305b696cc7a2` |
 
 Letti senza scaricare:
 
