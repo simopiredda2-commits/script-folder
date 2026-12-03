@@ -6,7 +6,8 @@ import { codedItems, value, type Rule, type RuleId } from './ruleset';
 /**
  * Le regole di prescrizione R1–R17 dei requisiti, R18 (D154), lo stato del paziente R19–R20 (D199),
  * i farmaci carenti R21 (D202), la confezione sospesa R22 (D210), gli stupefacenti R23 (D272), la nota
- * del nomenclatore R24 e le prestazioni della stessa branca R25 (D276), come controlli formali (regola 3:
+ * del nomenclatore R24 e le prestazioni della stessa branca R25 (D276), la nota AIFA abolita o fuori
+ * dall'elenco delle note AIFA R26 (D326), come controlli formali (regola 3:
  * nessun suggerimento diagnostico o terapeutico). Nessun numero è scritto qui: i valori vengono dal file dei dati
  * (packages/rules/data/), e una regola di lint lo controlla.
  */
@@ -904,10 +905,48 @@ const evaluators: Record<RuleId, Evaluator> = {
       return out;
     });
   },
+
+  // Nota AIFA che l'elenco delle note AIFA dice abolita, o che l'elenco non ha (D326): solo
+  // informazione. Gli elenchi sono copiati nei dati delle regole, con la data in cui sono stati
+  // letti, e la nota della banca dati può venire da un file più vecchio dell'elenco. La nota si
+  // confronta senza «Nota», senza spazi e senza zeri davanti: «Nota 01» è la nota 1, «N01» resta N01.
+  R26: (rule, ctx) => {
+    if (!isSsnPharma(ctx)) return [];
+    const inForce = new Set(listOf(rule, 'notesInForce').map(noteKey));
+    const abolished = new Set(listOf(rule, 'abolishedNotes').map(noteKey));
+    if (!inForce.size) return [];
+    return ctx.prescription.lines.flatMap((line): Issue[] => {
+      const written = line.aifaNote ?? ctx.drugFacts(line.drugAic)?.aifaNote ?? null;
+      return (written ?? '')
+        .split(NOTE_SEPARATORS)
+        .map((n) => n.trim())
+        .filter((n) => noteKey(n) !== '' && !inForce.has(noteKey(n)))
+        .map((n) => ({
+          ruleId: 'R26',
+          severity: severityOf(rule),
+          lineId: line.id,
+          message: abolished.has(noteKey(n))
+            ? `${lineLabel(line)}: la nota AIFA ${n} è abolita secondo l’elenco delle note AIFA: controlla la nota della riga`
+            : `${lineLabel(line)}: la nota AIFA ${n} non è nell’elenco delle note AIFA: controlla la nota della riga`,
+        }));
+    });
+  },
 };
 
 /** Un elenco della regola, dai dati (D272): vuoto se la versione non lo ha. */
 const listOf = (rule: Rule, key: string): string[] => rule.lists?.[key] ?? [];
+
+/** Più note nello stesso campo, come le scrivono alcuni file: «13, 79», «4/48», «13 - 79». */
+const NOTE_SEPARATORS = /[,;/]|\s+-\s+|\s+e\s+/i;
+
+/** Il numero di una nota AIFA da confrontare con l'elenco: «Nota 01» diventa «1», «n01» «N01». */
+function noteKey(note: string): string {
+  const key = note
+    .toUpperCase()
+    .replace(/\bNOTA\b/g, '')
+    .replace(/\s+/g, '');
+  return /^\d+$/.test(key) ? String(Number(key)) : key;
+}
 
 /**
  * La carenza in parole, alla data: «carente dal …» se è cominciata, «carenza prevista dal …» se

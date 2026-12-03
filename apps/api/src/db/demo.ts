@@ -27,19 +27,20 @@ export interface DemoProblem {
 export interface DemoTherapy {
   /**
    * Per principio attivo (D149): la descrizione AIFA del gruppo di equivalenza, letta dalla lista
-   * di classe A del 30/6/2026. Non porta il nome di una ditta né un marchio.
+   * di classe A del 30/6/2026 e uguale in quella del 31/7/2026 (D326). Non porta il nome di una
+   * ditta né un marchio.
    */
   drugName: string;
   /**
    * Una confezione del gruppo, come la riga «per principio attivo» del programma: la confezione
    * scelta e il farmacista che può dare un equivalente (audit D259). Letta dalla lista di classe A
-   * del 30/6/2026 e dall'anagrafica delle confezioni del 20/11/2026 della dimostrazione
-   * (`apps/demo/dati/aifa/`): l'AIC più basso fra le confezioni autorizzate del gruppo che portano
-   * il nome del principio attivo, o, se nessuna lo porta, fra tutte le autorizzate del gruppo.
-   * Una prova lo rilegge dai file.
+   * e dall'anagrafica delle confezioni della dimostrazione (`apps/demo/dati/aifa/`; dalla D326 la
+   * lista del 31/7/2026 e l'anagrafica del 3/12/2026): l'AIC più basso fra le confezioni
+   * autorizzate del gruppo che portano il nome del principio attivo, o, se nessuna lo porta, fra
+   * tutte le autorizzate del gruppo. Una prova lo rilegge dai file.
    */
   drugAic: string;
-  /** Codice ATC della confezione, dall'anagrafica delle confezioni del 20/11/2026. */
+  /** Codice ATC della confezione, dall'anagrafica delle confezioni della dimostrazione. */
   atc: string;
   drugClass: 'A';
   activeIngredient: string;

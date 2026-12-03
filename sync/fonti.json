@@ -14,7 +14,7 @@
       "cadenza_alla_fonte": "anagrafica ogni giorno; liste di trasparenza ogni mese, il 15; le altre quando AIFA le aggiorna",
       "alimenta": "ricerca farmaci, gruppi di equivalenza, prezzi, carenze, registri e piani AIFA (R5, R6, R8, R13)",
       "verificata": true,
-      "nota": "Il 17/11/2026 la pagina aveva 18 file CSV. AIFA avverte che i dati dell'anagrafica sono provvisori e hanno finalità solo descrittive.",
+      "nota": "Il 17/11/2026 la pagina aveva 18 file CSV; il 3/12/2026 ancora 18, ripassati uno per uno (classe A e H del 31/7/2026, anagrafica del giorno). AIFA avverte che i dati dell'anagrafica sono provvisori e hanno finalità solo descrittive.",
       "soglia_righe": 0.2
     },
     {
@@ -28,8 +28,22 @@
       "cadenza_alla_fonte": "quando AIFA modifica una nota",
       "alimenta": "R5, R7",
       "verificata": true,
-      "nota": "Il 17/11/2026 la pagina aveva 4 PDF (piani ex note 12, 30, 30 bis, 32, 32 bis). L'elenco completo delle note è in un'altra pagina, da aggiungere dopo averne verificato l'indirizzo. Non ho trovato un elenco aperto che associ farmaci e note.",
+      "nota": "Il 17/11/2026 la pagina aveva 4 PDF (piani ex note 12, 30, 30 bis, 32, 32 bis); il 3/12/2026 gli stessi 4, con le stesse impronte. L'elenco completo delle note è la fonte aifa_elenco_note.",
       "max_file": 20
+    },
+    {
+      "id": "aifa_elenco_note",
+      "ente": "AIFA",
+      "titolo": "Elenco delle note AIFA: note in vigore e note abolite",
+      "tipo": "osserva",
+      "url": "https://www.aifa.gov.it/elenco-note-aifa",
+      "parole": ["aifa.gov.it/nota-"],
+      "segnala_spariti": true,
+      "licenza": "dalla pagina si prendono solo il numero e lo stato di ogni nota, che vengono dalle determinazioni dell'AIFA pubblicate in Gazzetta Ufficiale: testo di atti ufficiali (art. 5 della legge 633/1941, come per gli atti regionali)",
+      "cadenza_alla_fonte": "quando AIFA istituisce, modifica o abolisce una nota",
+      "alimenta": "R26 (note in vigore e note abolite, nei dati delle regole); R7",
+      "verificata": true,
+      "nota": "Il 3/12/2026 l'elenco aveva 41 note: 30 in vigore e 11 segnate «abolita» (01, 02, 04, 08, 11, 41, 48, 84, 92, 93, 101). Una nota nuova, un titolo cambiato (per esempio una nota che diventa «abolita») e una nota che esce dall'elenco si segnalano da verificare: poi si aggiornano le liste della R26 con una versione nuova delle regole. L'elenco lega le note ai principi attivi solo nel testo: un elenco aperto che associ farmaci (AIC) e note non c'è."
     },
     {
       "id": "salute_icd9cm",

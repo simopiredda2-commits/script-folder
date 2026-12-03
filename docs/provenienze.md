@@ -49,9 +49,15 @@ File interi letti il 18/11/2026; per la lista di trasparenza e i farmaci carenti
 
 Licenza dei dati AIFA: CC BY 4.0 con l'obbligo di citare la fonte (https://www.aifa.gov.it/open-data). Il PDF della Regione non è nel repository: c'è solo la riga trascritta (principio attivo, ATC, nota, piano).
 
-### Farmaci AIFA nella dimostrazione (D256, D261)
+### Farmaci AIFA nella dimostrazione (D256, D261, D326)
 
-In `apps/demo/dati/aifa/`, compressi con gzip: le liste intere di classe A e H del 30/6/2026 e l'anagrafica intera delle confezioni del 20/11/2026 (160.100 righe), senza cambiare un byte. Fino alla D257 dell'anagrafica c'erano solo le 13.053 righe con un codice AIC in una delle due liste; dalla D261 c'è tutta, con classe C, farmaci senza obbligo di prescrizione e confezioni non rimborsate. I file d'origine sono quelli della tabella qui sopra (stesse impronte: per l'anagrafica `7c6f00ec…`); le impronte dei contenuti sono in `apps/demo/dati/aifa/SHA256SUMS` e la prova delle provenienze le controlla. Script: `apps/demo/scripts/estrai-aifa.py`. Licenza: CC BY 4.0, con la fonte citata in `apps/demo/dati/aifa/LEGGIMI.md` e nella dimostrazione. Servono solo alla dimostrazione.
+In `apps/demo/dati/aifa/`, compressi con gzip, senza cambiare un byte: dalla D326 le liste intere di classe A e H del 31/7/2026 e l'anagrafica intera delle confezioni del 3/12/2026 (160.071 confezioni), scaricate il 3/12/2026 nel ripasso delle fonti dell'AIFA. Prima c'erano le liste del 30/6/2026 e l'anagrafica del 20/11/2026 (160.100 confezioni) della tabella qui sopra. Fino alla D257 dell'anagrafica c'erano solo le righe con un codice AIC in una delle due liste; dalla D261 c'è tutta, con classe C, farmaci senza obbligo di prescrizione e confezioni non rimborsate. Le impronte dei contenuti sono in `apps/demo/dati/aifa/SHA256SUMS` e la prova delle provenienze le controlla. Script: `apps/demo/scripts/estrai-aifa.py`. Licenza: CC BY 4.0, con la fonte citata in `apps/demo/dati/aifa/LEGGIMI.md` e nella dimostrazione. Servono solo alla dimostrazione.
+
+| File                                                 | Indirizzo                                                    | Byte       | SHA-256                                                            |
+| ---------------------------------------------------- | ------------------------------------------------------------ | ---------- | ------------------------------------------------------------------ |
+| AIFA, `Classe-A_per_principio-attivo_31-07-2026.csv` | `https://www.aifa.gov.it/documents/20142/3815901/…`          | 1.523.904  | `943f2357d077c79be1b638efd4b28b7a9c8f8f5dff5b66ac6a12088f973496b1` |
+| AIFA, `Classe-H_per_principio-attivo_31-07-2026.csv` | `https://www.aifa.gov.it/documents/20142/3815901/…`          | 399.241    | `a54a787045ab9792fda1f45964fd4261d31446368c9acfa234afa60c6e165713` |
+| AIFA, `confezioni_fornitura.csv` (3/12/2026)         | `https://drive.aifa.gov.it/farmaci/confezioni_fornitura.csv` | 82.535.637 | `074a30ad146f4e0c0b0f6c6d359a2de43a2141c4d40b988ec5695b478d975432` |
 
 ### Visite, esami e ricerca delle prestazioni (D152, D153)
 
@@ -549,6 +555,34 @@ L'inventario dei componenti si controlla con gli schemi della libreria `@cyclone
 | Licenze SPDX                   | `https://cyclonedx.org/schema/spdx.schema.json`              | 54.225  | `33863a360fc4d348e183d89c1ca7aa0877f481e7eb55be2d4102a30386188a10` |
 | Definizioni della crittografia | `https://cyclonedx.org/schema/cryptography-defs.schema.json` | 10.280  | `95897594e42f7229523fd7a03272da284e0591b1c49550a8b62a355df6357249` |
 | Firma JSON (JSF 0.82)          | `https://cyclonedx.org/schema/jsf-0.82.schema.json`          | 5.017   | `2faf5eb3651f2ae5f46091a131770d8d847bbd121139d19c85fc7051bfa58c46` |
+
+### Fonti dell'AIFA (3/12/2026, D326)
+
+Ripassate il 3/12/2026 con la regola di Simone sui file che servono. La pagina «Liste dei farmaci» (`https://www.aifa.gov.it/liste-dei-farmaci`) è letta in tutte le sezioni; i suoi file sono scaricati da qui e con un giro vero di `sync/` lo stesso giorno, e confrontati con le nostre copie per data, dimensione e impronta. Copie fuori dal repository (D92). Rispetto alle nostre copie:
+
+- **più nuove**: le liste di classe A e H del 31/7/2026, al posto di quelle del 30/6/2026, e l'anagrafica delle confezioni del 3/12/2026, ora nella dimostrazione (tabella «Farmaci AIFA nella dimostrazione»); l'elenco dei farmaci carenti aggiornato all'1/12/2026 (tabella qui sotto), che il programma prende con `sync/`;
+- **uguali**, con la stessa impronta: la lista di trasparenza del 16 novembre 2026, l'elenco dei registri e piani terapeutici attivi del 19/11/2026 e l'elenco della DPC della Regione Piemonte del 9/7/2026, ancora l'ultimo sulla pagina della Regione (tabella degli estratti d'esempio).
+
+Le altre liste della pagina sono lette una per una: il programma non le importa, e il perché è in `docs/banche-dati.md` («Ripasso delle fonti dell'AIFA»).
+
+| File                                              | Indirizzo                                          | Byte    | SHA-256                                                            |
+| ------------------------------------------------- | -------------------------------------------------- | ------- | ------------------------------------------------------------------ |
+| AIFA, `elenco_medicinali_carenti.csv` (1/12/2026) | `https://www.aifa.gov.it/documents/20142/847339/…` | 906.033 | `8e25e99e01ecdbe5d0866eac5fc4ad2d44c9a55c2edca2b254bdc9b946482faf` |
+
+Note AIFA: pagine lette il 3/12/2026, senza impronta perché sono pagine del sito, con il menu che cambia. «Elenco Note AIFA» (`https://www.aifa.gov.it/elenco-note-aifa`) ha 41 note: 30 in vigore e 11 segnate «abolita». Sono lette anche la pagina di ogni nota abolita, con l'atto che la abolisce, e le pagine delle note 13, 99 e N01. Nel repository ci sono solo i due elenchi di note trascritti nei dati delle regole (`packages/rules/data/regole-2026-12-03-1.json`, regola R26); `sync/` osserva ogni notte la pagina dell'elenco (fonte `aifa_elenco_note` in `sync/fonti.json`).
+
+| Note abolite | Atto, come lo scrive la pagina della nota              | Gazzetta Ufficiale |
+| ------------ | ------------------------------------------------------ | ------------------ |
+| 1 e 48       | Determina PRES n. 238/2026, che istituisce la Nota N01 | 7/3/2026           |
+| 2            | Determina PRES n. 1033/2025 del 30/7/2025              | 6/8/2025           |
+| 4            | Determina PRES n. 1011/2025 del 25/7/2025              | 6/8/2025           |
+| 8            | Determina PRES n. 1519/2025 del 30/7/2025              | 17/11/2025         |
+| 11           | Determina PRES n. 421/2026 dell'1/4/2026               | 11/4/2026          |
+| 41           | Determina PRES n. 1012/2025 del 25/7/2025              | 6/8/2025           |
+| 84           | Determina PRES n. 422/2026 dell'1/4/2026               | 11/4/2026          |
+| 92           | Determina PRES n. 1224/2025 del 30/9/2025              | 3/10/2025          |
+| 93           | Determina DG n. 507/2023 del 19/12/2023                | 12/1/2024          |
+| 101          | Determina PRES n. 1520/2025 del 30/7/2025              | 17/11/2025         |
 
 ## Fuori dal repository
 

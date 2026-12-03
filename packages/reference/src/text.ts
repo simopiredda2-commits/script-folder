@@ -29,11 +29,13 @@ export function decodeText(bytes: Uint8Array): { text: string; encoding: string 
 const MONTHS =
   'gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre';
 const SEP = '[_\\-. ]';
+// Una data comincia dove non c'è una cifra prima: in «l648_25.11.2026» (legge 648) si toglie la data,
+// non anche «48» (D326).
 const DATE_PATTERNS = [
-  new RegExp(`${SEP}?\\d{4}[\\-._]\\d{1,2}[\\-._]\\d{1,2}`, 'g'),
-  new RegExp(`${SEP}?\\d{1,2}${SEP}?(?:${MONTHS})${SEP}?\\d{4}`, 'gi'),
+  new RegExp(`${SEP}?(?<!\\d)\\d{4}[\\-._]\\d{1,2}[\\-._]\\d{1,2}`, 'g'),
+  new RegExp(`${SEP}?(?<!\\d)\\d{1,2}${SEP}?(?:${MONTHS})${SEP}?\\d{4}`, 'gi'),
   new RegExp(`${SEP}?(?:${MONTHS})${SEP}?\\d{4}`, 'gi'),
-  new RegExp(`${SEP}?\\d{1,2}[\\-._/]\\d{1,2}[\\-._/]\\d{2,4}`, 'g'),
+  new RegExp(`${SEP}?(?<!\\d)\\d{1,2}[\\-._/]\\d{1,2}[\\-._/]\\d{2,4}`, 'g'),
 ];
 
 /** Vero se le otto cifre sono una data GGMMAAAA o AAAAMMGG esistente (come strptime in Python). */

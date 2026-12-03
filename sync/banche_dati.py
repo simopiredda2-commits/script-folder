@@ -67,11 +67,13 @@ TIPI_CONTENUTO = {
 # che "Classe-A_30-6-2026.csv" e "Classe-A_31-12-2026.csv" sono lo stesso dataset le togliamo.
 _MESI = "gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre"
 _SEP = r"[_\-. ]"
+# Una data comincia dove non c'è una cifra prima: in "l648_25.11.2026" (legge 648) si toglie la data,
+# non anche "48" (D326).
 _DATE_RE = [
-    re.compile(rf"{_SEP}?\d{{4}}[\-._]\d{{1,2}}[\-._]\d{{1,2}}"),               # 2026-06-26
-    re.compile(rf"{_SEP}?\d{{1,2}}{_SEP}?(?:{_MESI}){_SEP}?\d{{4}}", re.I),     # 9_luglio_2026
-    re.compile(rf"{_SEP}?(?:{_MESI}){_SEP}?\d{{4}}", re.I),                     # settembre_2022
-    re.compile(rf"{_SEP}?\d{{1,2}}[\-._/]\d{{1,2}}[\-._/]\d{{2,4}}"),           # 30-6-2026, 15/6/2026
+    re.compile(rf"{_SEP}?(?<!\d)\d{{4}}[\-._]\d{{1,2}}[\-._]\d{{1,2}}"),               # 2026-06-26
+    re.compile(rf"{_SEP}?(?<!\d)\d{{1,2}}{_SEP}?(?:{_MESI}){_SEP}?\d{{4}}", re.I),     # 9_luglio_2026
+    re.compile(rf"{_SEP}?(?:{_MESI}){_SEP}?\d{{4}}", re.I),                            # settembre_2022
+    re.compile(rf"{_SEP}?(?<!\d)\d{{1,2}}[\-._/]\d{{1,2}}[\-._/]\d{{2,4}}"),           # 30-6-2026, 15/6/2026
 ]
 _ANNO_FINALE_RE = re.compile(rf"{_SEP}?(?:19|20)\d{{2}}$")                     # orfani-2025
 
@@ -571,13 +573,32 @@ def elabora_fonte(ctx: Contesto, fonte: dict) -> None:
         prima_volta = gia["inizio"] is None
         gia["inizio"] = gia["inizio"] or ctx.oggi
         nuovi = [(u, t) for u, t in trovati if u not in gia["link"]]
+        # lo stesso indirizzo con un titolo diverso (per esempio una nota AIFA che diventa «abolita»)
+        cambiati = [(u, t, gia["link"][u]["titolo"]) for u, t in trovati
+                    if u in gia["link"] and t and gia["link"][u].get("titolo") and gia["link"][u]["titolo"] != t]
+        # di nuovo nella pagina dopo esserne uscito
+        tornati = [(u, t) for u, t in trovati if u in gia["link"] and gia["link"][u].get("sparito_il")]
+        presenti = {u for u, _ in trovati}
+        # usciti dalla pagina: solo dove la fonte lo chiede (un bollettino perde gli atti vecchi ogni giorno)
+        spariti = ([(u, v.get("titolo") or u) for u, v in gia["link"].items()
+                    if u not in presenti and not v.get("sparito_il")] if fonte.get("segnala_spariti") else [])
         for u, t in nuovi:
             gia["link"][u] = {"titolo": t, "visto_il": ctx.oggi}
+        for u, t, _ in cambiati:
+            gia["link"][u].update(titolo=t, cambiato_il=ctx.oggi)
+        for u, _ in tornati:
+            gia["link"][u].pop("sparito_il", None)
+        for u, _ in spariti:
+            gia["link"][u]["sparito_il"] = ctx.oggi
         if prima_volta:
             quanti = "1 atto registrato" if len(nuovi) == 1 else f"{len(nuovi)} atti registrati"
             ctx.esito(fonte, url, "registrato", f"{quanti} come punto di partenza")
-        elif nuovi:
-            ctx.esito(fonte, url, "da_verificare", [f"nuovo: {t or u} — {u}" for u, t in nuovi])
+        elif nuovi or cambiati or tornati or spariti:
+            ctx.esito(fonte, url, "da_verificare",
+                      [f"nuovo: {t or u} — {u}" for u, t in nuovi]
+                      + [f"cambiato: «{prima}» → «{t}» — {u}" for u, t, prima in cambiati]
+                      + [f"di nuovo nella pagina: {t or u} — {u}" for u, t in tornati]
+                      + [f"non è più nella pagina: {t} — {u}" for u, t in spariti])
         else:
             ctx.esito(fonte, url, "invariato")
         return

@@ -69,6 +69,8 @@ class ProvaChiavi(unittest.TestCase):
             "Strutture_registri_regioni_2026-06-26.csv": "Strutture_registri_regioni.csv",
             "Liste_sostanze_attive_settembre_2022.csv": "Liste_sostanze_attive.csv",
             "Lista-farmaci-orfani-2025.csv": "Lista-farmaci-orfani.csv",
+            # la data dopo «l648» (legge 648/1996): si toglie la data, non le cifre della legge (D326)
+            "elenco-farmaci-MR-l648_25.11.2026.csv": "elenco-farmaci-MR-l648.csv",
             "Farmaci_PHT_DPC_9_luglio_2026.pdf": "Farmaci_PHT_DPC.pdf",
             "3.ELENCO_SISTEMATICO_ICD-10-IM_V.GAMMA_2.1_VALIDITA_DA_16022026.xlsx":
                 "3.ELENCO_SISTEMATICO_ICD-10-IM_V.GAMMA_2.1_VALIDITA_DA.xlsx",
@@ -227,6 +229,64 @@ class ProvaGiri(unittest.TestCase):
         PERCORSI["/bur.html"]["corpo"] = pagina(("/a3.pdf", "Aggiornamento del catalogo regionale"))
         self.giro()
         self.assertIn("nuovo: Aggiornamento del catalogo regionale", (self.dest / "ultimo-rapporto.md").read_text())
+
+    def test_osserva_titoli_cambiati_e_link_spariti(self):
+        # un elenco (le note AIFA) segnala anche i titoli cambiati e i link usciti dalla pagina;
+        # un bollettino segnala i titoli cambiati ma non gli atti che escono (escono ogni giorno)
+        self.fonti.write_text(json.dumps({"fonti": [
+            {"id": "t_elenco", "ente": "Prova", "titolo": "Elenco", "tipo": "osserva",
+             "url": self.base + "/elenco.html", "parole": ["/nota-"], "segnala_spariti": True},
+            {"id": "t_bollettino", "ente": "Prova", "titolo": "Bollettino", "tipo": "osserva",
+             "url": self.base + "/bur.html", "parole": ["catalogo"]},
+        ]}), "utf-8")
+
+        def note(*voci):
+            return pagina(("/chi-siamo", "Chi siamo"), *voci)
+
+        def rapporto():
+            rj = json.loads((self.dest / "ultimo-rapporto.json").read_text())
+            return {r["fonte"]: (r["esito"], r["note"]) for r in rj["righe"]}
+
+        PERCORSI.update({
+            "/elenco.html": {"corpo": note(("/nota-01", "Nota 01"), ("/nota-13", "Nota 13"))},
+            "/bur.html": {"corpo": pagina(("/a1.pdf", "Catalogo regionale"), ("/a2.pdf", "Catalogo: rettifica"))},
+        })
+        self.assertEqual(self.giro(), 0)
+        self.assertEqual(rapporto()["t_elenco"], ("registrato", ["2 atti registrati come punto di partenza"]))
+        self.assertEqual(self.giro(), 0)
+        self.assertEqual(rapporto()["t_elenco"][0], "invariato")
+
+        # una nota diventa «abolita», un'altra esce dall'elenco, una è nuova; nel bollettino un atto esce
+        PERCORSI["/elenco.html"]["corpo"] = note(("/nota-01", "Nota 01 - abolita"), ("/nota-n01", "Nota N01"))
+        PERCORSI["/bur.html"]["corpo"] = pagina(("/a1.pdf", "Catalogo regionale (testo coordinato)"))
+        self.assertEqual(self.giro(), 2)
+        esiti = rapporto()
+        base = self.base
+        self.assertEqual(esiti["t_elenco"], ("da_verificare", [
+            f"nuovo: Nota N01 — {base}/nota-n01",
+            f"cambiato: «Nota 01» → «Nota 01 - abolita» — {base}/nota-01",
+            f"non è più nella pagina: Nota 13 — {base}/nota-13",
+        ]))
+        self.assertEqual(esiti["t_bollettino"], ("da_verificare", [
+            f"cambiato: «Catalogo regionale» → «Catalogo regionale (testo coordinato)» — {base}/a1.pdf",
+        ]))
+        osservati = json.loads((self.dest / "osservati.json").read_text())
+        self.assertEqual(osservati["t_elenco"]["link"][f"{base}/nota-01"]["titolo"], "Nota 01 - abolita")
+        self.assertIn("cambiato_il", osservati["t_elenco"]["link"][f"{base}/nota-01"])
+        self.assertIn("sparito_il", osservati["t_elenco"]["link"][f"{base}/nota-13"])
+
+        # ogni cambiamento si segnala una volta sola
+        self.assertEqual(self.giro(), 0)
+        self.assertEqual({k: v[0] for k, v in rapporto().items()},
+                         {"t_elenco": "invariato", "t_bollettino": "invariato"})
+
+        # la nota uscita torna nell'elenco
+        PERCORSI["/elenco.html"]["corpo"] = note(
+            ("/nota-01", "Nota 01 - abolita"), ("/nota-13", "Nota 13"), ("/nota-n01", "Nota N01"))
+        self.assertEqual(self.giro(), 2)
+        self.assertEqual(rapporto()["t_elenco"], ("da_verificare", [f"di nuovo nella pagina: Nota 13 — {base}/nota-13"]))
+        osservati = json.loads((self.dest / "osservati.json").read_text())
+        self.assertNotIn("sparito_il", osservati["t_elenco"]["link"][f"{base}/nota-13"])
 
 
 
