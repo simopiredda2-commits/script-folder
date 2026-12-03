@@ -187,57 +187,75 @@ def leggi_pagina(rete: Rete, url: str, max_byte: int = 10_000_000) -> tuple[str,
         dati = r.read(max_byte + 1)
         if len(dati) > max_byte:
             raise ErroreFonte("pagina troppo grande")
-        charset = r.headers.get_content_charset() or "utf-8"
+        charset = r.headers.get_content_charset()
         finale = r.geturl()
+    if charset:
+        try:
+            return dati.decode(charset, errors="replace"), finale
+        except LookupError:
+            pass
+    # Senza la codifica nella risposta: UTF-8, oppure Windows-1252 se il testo non è UTF-8
+    # (le pagine del Bollettino del Piemonte, che non la dichiarano).
     try:
-        return dati.decode(charset, errors="replace"), finale
-    except LookupError:
-        return dati.decode("utf-8", errors="replace"), finale
+        return dati.decode("utf-8"), finale
+    except UnicodeDecodeError:
+        return dati.decode("cp1252", errors="replace"), finale
 
 
 class _Link(html.parser.HTMLParser):
+    """I link di una pagina con il loro testo e il testo che li segue fino al link successivo
+    (nell'indice di un bollettino il titolo dell'atto sta dopo il link). Un a capo vale uno spazio."""
+
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.link: list[tuple[str, str]] = []
+        self.link: list[tuple[str, list[str], list[str]]] = []
         self._href: str | None = None
         self._testo: list[str] = []
+        self._dopo: list[str] | None = None
 
     def handle_starttag(self, tag, attrs):
         if tag == "a":
             if self._href is not None:
                 self.chiudi()
+            self._dopo = None
             href = dict(attrs).get("href")
             if href:
                 self._href, self._testo = href.strip(), []
+        elif tag == "br":
+            self.handle_data(" ")
 
     def handle_data(self, data):
         if self._href is not None:
             self._testo.append(data)
+        elif self._dopo is not None:
+            self._dopo.append(data)
 
     def handle_endtag(self, tag):
         if tag == "a" and self._href is not None:
             self.chiudi()
 
     def chiudi(self):
-        self.link.append((self._href, " ".join("".join(self._testo).split())))
+        self._dopo = []
+        self.link.append((self._href, self._testo, self._dopo))
         self._href, self._testo = None, []
 
 
-def estrai_link(testo_html: str, base: str) -> list[tuple[str, str]]:
+def estrai_link(testo_html: str, base: str, dopo: bool = False) -> list[tuple[str, str]]:
+    """I link assoluti della pagina con il loro testo; con «dopo» anche il testo che segue ogni link."""
     p = _Link()
     p.feed(testo_html)
     p.close()
     if p._href is not None:
         p.chiudi()
     visti, out = set(), []
-    for href, testo in p.link:
+    for href, testo, seguito in p.link:
         if href.startswith(("#", "mailto:", "javascript:", "tel:")):
             continue
         assoluto, _ = urllib.parse.urldefrag(urllib.parse.urljoin(base, href))
         if urllib.parse.urlparse(assoluto).scheme not in ("http", "https") or assoluto in visti:
             continue
         visti.add(assoluto)
-        out.append((assoluto, testo))
+        out.append((assoluto, " ".join(("".join(testo) + (" " + "".join(seguito) if dopo else "")).split())))
     return out
 
 
@@ -555,9 +573,55 @@ def elabora_file(ctx: Contesto, fonte: dict, url: str, visti: set[str], attende:
     ctx.esito(fonte, chiave, esito, note, controllo.get("righe"))
 
 
+MAX_PAGINE_SEGUITE = 20
+
+
+def leggi_pagina_fonte(rete: Rete, fonte: dict, oggi: str) -> tuple[str, str, str, str | None]:
+    """La pagina della fonte: testo, indirizzo finale, indirizzo chiesto e una nota se si è letto l'anno prima.
+    Un bollettino osservato con l'anno nell'indirizzo ({anno}) apre l'anno nuovo con il primo numero di
+    gennaio: fino ad allora, solo a gennaio, si legge il numero corrente dell'anno prima."""
+    anno = int(oggi[:4])
+    url = fonte["url"].format(anno=anno)
+    try:
+        testo, finale = leggi_pagina(rete, url)
+        return testo, finale, url, None
+    except ErroreFonte as e:
+        if fonte["tipo"] != "osserva" or "{anno}" not in fonte["url"] or oggi[5:7] != "01":
+            raise
+        prima = fonte["url"].format(anno=anno - 1)
+        testo, finale = leggi_pagina(rete, prima)
+        return testo, finale, prima, f"il numero corrente del {anno} non c'è ancora ({e}): letto quello del {anno - 1}"
+
+
+def link_osservati(rete: Rete, fonte: dict, testo: str, finale: str) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
+    """I link di una pagina osservata con il loro titolo, e le pagine seguite che non si sono lette.
+    Con «segui» i link vengono dalle pagine collegate alla prima il cui indirizzo rispetta l'espressione
+    (per esempio le sezioni e i supplementi del numero corrente di un bollettino); con
+    «titolo_dopo_il_link» il titolo comprende il testo che segue il link fino al link successivo."""
+    dopo = bool(fonte.get("titolo_dopo_il_link"))
+    if not fonte.get("segui"):
+        return estrai_link(testo, finale, dopo), []
+    rx = re.compile(fonte["segui"], re.I)
+    pagine = [u for u, _ in estrai_link(testo, finale) if rx.search(u)]
+    if not pagine:
+        raise ErroreFonte("nessuna pagina da seguire: forse la pagina è cambiata")
+    if len(pagine) > MAX_PAGINE_SEGUITE:
+        raise ErroreFonte(f"{len(pagine)} pagine da seguire, oltre il limite di {MAX_PAGINE_SEGUITE}: controllare «segui»")
+    link: list[tuple[str, str]] = []
+    mancate: list[tuple[str, str]] = []
+    for u in pagine:
+        try:
+            t, f = leggi_pagina(rete, u)
+        except ErroreFonte as e:
+            mancate.append((u, str(e)))
+            continue
+        link.extend(estrai_link(t, f, dopo))
+    return link, mancate
+
+
 def elabora_fonte(ctx: Contesto, fonte: dict) -> None:
     print(f"\n{fonte['ente']} · {fonte['titolo']} ({fonte['id']})")
-    url = fonte["url"].format(anno=dt.date.today().year)
+    url = fonte["url"].format(anno=int(ctx.oggi[:4]))
     # verifica_sempre: i dati dei file si trascrivono a mano (per esempio gli allegati dei LEA). Il primo
     # giro registra i file; dopo, ogni file nuovo o cambiato resta in archivio, la versione in uso non
     # cambia e il rapporto lo segna da verificare, finché una persona non lo accetta (D327).
@@ -568,48 +632,63 @@ def elabora_fonte(ctx: Contesto, fonte: dict) -> None:
         elabora_file(ctx, fonte, url, visti, attende)
         return
     try:
-        testo, finale = leggi_pagina(ctx.rete, url)
+        testo, finale, url, nota_anno = leggi_pagina_fonte(ctx.rete, fonte, ctx.oggi)
     except ErroreFonte as e:
         ctx.esito(fonte, url, "errore", f"pagina non raggiungibile: {e}")
         return
-    link = estrai_link(testo, finale)
 
     if fonte["tipo"] == "osserva":
+        try:
+            link, mancate = link_osservati(ctx.rete, fonte, testo, finale)
+        except ErroreFonte as e:
+            ctx.esito(fonte, url, "errore", str(e))
+            return
+        for u, e in mancate:
+            ctx.esito(fonte, u, "errore", f"pagina non raggiungibile: {e}")
         parole = [p.lower() for p in fonte["parole"]]
-        trovati = [(u, t) for u, t in link if any(p in f"{t} {u}".lower() for p in parole)]
+        # Un atto si riconosce dal suo indirizzo; dove lo stesso indirizzo passa a un altro atto a ogni
+        # numero (l'indice del numero corrente di un bollettino), dal suo titolo.
+        per_titolo = bool(fonte.get("riconosci_dal_titolo"))
+        trovati: dict[str, tuple[str, str]] = {}
+        for u, t in link:
+            if any(p in f"{t} {u}".lower() for p in parole):
+                trovati.setdefault((t or u) if per_titolo else u, (u, t))
         gia = ctx.osservati.setdefault(fonte["id"], {"inizio": None, "link": {}})
         prima_volta = gia["inizio"] is None
         gia["inizio"] = gia["inizio"] or ctx.oggi
-        nuovi = [(u, t) for u, t in trovati if u not in gia["link"]]
+        nuovi = [(k, u, t) for k, (u, t) in trovati.items() if k not in gia["link"]]
         # lo stesso indirizzo con un titolo diverso (per esempio una nota AIFA che diventa «abolita»)
-        cambiati = [(u, t, gia["link"][u]["titolo"]) for u, t in trovati
-                    if u in gia["link"] and t and gia["link"][u].get("titolo") and gia["link"][u]["titolo"] != t]
+        cambiati = [(k, u, t, gia["link"][k]["titolo"]) for k, (u, t) in trovati.items()
+                    if k in gia["link"] and t and gia["link"][k].get("titolo") and gia["link"][k]["titolo"] != t]
         # di nuovo nella pagina dopo esserne uscito
-        tornati = [(u, t) for u, t in trovati if u in gia["link"] and gia["link"][u].get("sparito_il")]
-        presenti = {u for u, _ in trovati}
+        tornati = [(k, u, t) for k, (u, t) in trovati.items() if k in gia["link"] and gia["link"][k].get("sparito_il")]
         # usciti dalla pagina: solo dove la fonte lo chiede (un bollettino perde gli atti vecchi ogni giorno)
-        spariti = ([(u, v.get("titolo") or u) for u, v in gia["link"].items()
-                    if u not in presenti and not v.get("sparito_il")] if fonte.get("segnala_spariti") else [])
-        for u, t in nuovi:
-            gia["link"][u] = {"titolo": t, "visto_il": ctx.oggi}
-        for u, t, _ in cambiati:
-            gia["link"][u].update(titolo=t, cambiato_il=ctx.oggi)
-        for u, _ in tornati:
-            gia["link"][u].pop("sparito_il", None)
-        for u, _ in spariti:
-            gia["link"][u]["sparito_il"] = ctx.oggi
+        spariti = ([(k, v.get("indirizzo") or k, v.get("titolo") or k) for k, v in gia["link"].items()
+                    if k not in trovati and not v.get("sparito_il")] if fonte.get("segnala_spariti") else [])
+        for k, u, t in nuovi:
+            gia["link"][k] = {"titolo": t, "visto_il": ctx.oggi, **({"indirizzo": u} if per_titolo else {})}
+        for k, _, t, _ in cambiati:
+            gia["link"][k].update(titolo=t, cambiato_il=ctx.oggi)
+        for k, _, _ in tornati:
+            gia["link"][k].pop("sparito_il", None)
+        for k, _, _ in spariti:
+            gia["link"][k]["sparito_il"] = ctx.oggi
+        note_anno = [nota_anno] if nota_anno else []
         if prima_volta:
             quanti = "1 atto registrato" if len(nuovi) == 1 else f"{len(nuovi)} atti registrati"
-            ctx.esito(fonte, url, "registrato", f"{quanti} come punto di partenza")
+            ctx.esito(fonte, url, "registrato", [f"{quanti} come punto di partenza"] + note_anno)
         elif nuovi or cambiati or tornati or spariti:
             ctx.esito(fonte, url, "da_verificare",
-                      [f"nuovo: {t or u} — {u}" for u, t in nuovi]
-                      + [f"cambiato: «{prima}» → «{t}» — {u}" for u, t, prima in cambiati]
-                      + [f"di nuovo nella pagina: {t or u} — {u}" for u, t in tornati]
-                      + [f"non è più nella pagina: {t} — {u}" for u, t in spariti])
+                      [f"nuovo: {t or u} — {u}" for _, u, t in nuovi]
+                      + [f"cambiato: «{prima}» → «{t}» — {u}" for _, u, t, prima in cambiati]
+                      + [f"di nuovo nella pagina: {t or u} — {u}" for _, u, t in tornati]
+                      + [f"non è più nella pagina: {t} — {u}" for _, u, t in spariti]
+                      + note_anno)
         else:
-            ctx.esito(fonte, url, "invariato")
+            ctx.esito(fonte, url, "invariato", note_anno)
         return
+
+    link = estrai_link(testo, finale)
 
     filtro = re.compile(fonte["filtro"], re.I)
     candidati = [u for u, _ in link if filtro.search(u)]
@@ -736,6 +815,22 @@ def carica_fonti(percorsi: Path | list[Path]) -> list[dict]:
             raise SystemExit(f"fonti.json: mancano le parole per {f['id']}")
         if "verifica_sempre" in f and (not isinstance(f["verifica_sempre"], bool) or f["tipo"] == "osserva"):
             raise SystemExit(f"fonti.json: verifica_sempre vale true o false, e non in una pagina osservata: {f['id']}")
+        solo_osserva = [k for k in ("segui", "titolo_dopo_il_link", "riconosci_dal_titolo", "segnala_spariti") if k in f]
+        if solo_osserva and f["tipo"] != "osserva":
+            raise SystemExit(f"fonti.json: {', '.join(solo_osserva)} solo in una pagina osservata: {f['id']}")
+        for k in ("titolo_dopo_il_link", "riconosci_dal_titolo", "segnala_spariti"):
+            if k in f and not isinstance(f[k], bool):
+                raise SystemExit(f"fonti.json: {k} vale true o false: {f['id']}")
+        if "segui" in f:
+            try:
+                if not isinstance(f["segui"], str) or not f["segui"]:
+                    raise re.error("serve un testo non vuoto")
+                re.compile(f["segui"])
+            except re.error as e:
+                raise SystemExit(f"fonti.json: segui non è un'espressione valida ({e}): {f['id']}") from e
+        # Gli atti riconosciuti dal titolo cambiano indirizzo a ogni numero: quelli usciti non si segnalano.
+        if f.get("riconosci_dal_titolo") and f.get("segnala_spariti"):
+            raise SystemExit(f"fonti.json: riconosci_dal_titolo non va con segnala_spariti: {f['id']}")
         ids.add(f["id"])
     return fonti
 
@@ -779,22 +874,31 @@ def main(argv: list[str] | None = None) -> int:
             return accetta(ctx, args.accetta)
         if args.prova:
             for f in fonti:
-                url = f["url"].format(anno=dt.date.today().year)
+                url = f["url"].format(anno=int(ctx.oggi[:4]))
                 print(f"\n{f['ente']} · {f['titolo']} ({f['id']}) · {f['tipo']}")
                 if f["tipo"] == "file":
                     print(f"  {url}")
                     continue
                 try:
-                    testo, finale = leggi_pagina(rete, url)
+                    testo, finale, _, nota_anno = leggi_pagina_fonte(rete, f, ctx.oggi)
                 except ErroreFonte as e:
                     print(f"  ✗ pagina non raggiungibile: {e}")
                     continue
-                link = estrai_link(testo, finale)
+                if nota_anno:
+                    print(f"  {nota_anno}")
                 if f["tipo"] == "osserva":
+                    try:
+                        link, mancate = link_osservati(rete, f, testo, finale)
+                    except ErroreFonte as e:
+                        print(f"  ✗ {e}")
+                        continue
+                    for u, e in mancate:
+                        print(f"  ✗ {u}: pagina non raggiungibile: {e}")
                     parole = [p.lower() for p in f["parole"]]
                     trovati = [u for u, t in link if any(p in f"{t} {u}".lower() for p in parole)]
                     print(f"  {len(trovati)} link con le parole cercate")
                     continue
+                link = estrai_link(testo, finale)
                 filtro = re.compile(f["filtro"], re.I)
                 for u in (u for u, _ in link if filtro.search(u)):
                     print(f"  {u}")

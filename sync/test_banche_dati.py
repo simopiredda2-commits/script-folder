@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Prove di banche_dati su un server finto in locale. Uso: python3 -m unittest -v test_banche_dati"""
+import datetime as dt
 import html
 import http.server
 import io
@@ -62,6 +63,18 @@ def xlsx_finto():
 
 def pagina(*link):
     return ("<html><body>" + "".join(f'<a href="{h}">{t}</a>' for h, t in link) + "</body></html>").encode()
+
+
+def sezione_bur(numero, *atti):
+    """Una sezione o un supplemento del numero corrente del Bollettino del Piemonte, come sul sito il
+    3/12/2026: in Windows-1252 senza dichiararlo, le direzioni come ancore senza chiusura, l'atto come
+    link con il codice e il numero, il titolo dopo il link."""
+    righe = [f"<HTML>\n<HEAD>\n<TITLE>BU n. {numero}</TITLE>\n</HEAD>\n<BODY BGCOLOR=\"#ffffff\">",
+             "<P><a href=\"../index.htm\">Torna all'indice del numero corrente</a></P>",
+             f"<CENTER><div class=\"titolone\"> Bollettino Ufficiale n. {numero}<br><br>Indice Sistematico</div></CENTER>",
+             "<a name=\"A1400B_-_SANITA'\"><b>A1400B - SANITA'</b><br><br>"]
+    righe += [f"<A HREF =\"{href}\">{codice}</A>\n<P>{titolo}</P>\n" for href, codice, titolo in atti]
+    return ("\n".join(righe) + "\n</BODY>\n</HTML>\n").encode("cp1252")
 
 
 class ProvaChiavi(unittest.TestCase):
@@ -291,6 +304,113 @@ class ProvaGiri(unittest.TestCase):
         osservati = json.loads((self.dest / "osservati.json").read_text())
         self.assertNotIn("sparito_il", osservati["t_elenco"]["link"][f"{base}/nota-13"])
 
+    def test_bollettino_del_piemonte(self):
+        # La fonte vera del pacchetto, con il sito finto al posto di quello della Regione: l'indice del numero
+        # corrente porta alla sezione degli atti e ai supplementi (le delibere della Giunta escono nel
+        # supplemento 2). Due atti veri del n. 44 del 5/11/2026 e atti inventati senza le parole cercate.
+        fonte = next(f for f in ps.carica_fonti(ps.fonti_predefinite()) if f["id"] == "piemonte_bur_osserva")
+        sito = "https://www.regione.piemonte.it"
+        self.assertTrue(fonte["url"].startswith(sito + "/"))
+        fonte = {**fonte, "url": self.base + fonte["url"][len(sito):]}
+        self.fonti.write_text(json.dumps({"fonti": [fonte]}), "utf-8")
+        # l'anno di oggi e quello dopo: la prova non dipende dalla mezzanotte del 31 dicembre
+        anni = [dt.date.today().year + i for i in (0, 1)]
+
+        def numero(siste, suppo1, suppo2):
+            for anno in anni:
+                cartella = f"/governo/bollettino/abbonati/{anno}/corrente"
+                PERCORSI[f"{cartella}/index.htm"] = {"corpo": pagina(
+                    ("/governo/bollettino/index.htm", "Bollettino corrente"),
+                    ("/governo/bollettino/archivio/2025.htm", "2025"),
+                    ("siste/index.htm", "Indice sistematico"),
+                    ("suppo1/index.htm", "Supplemento ordinario n. 1"),
+                    ("suppo2/index.htm", "Supplemento ordinario n. 2"))}
+                for nome, corpo in (("siste", siste), ("suppo1", suppo1), ("suppo2", suppo2)):
+                    PERCORSI[f"{cartella}/{nome}/index.htm"] = {"corpo": corpo}
+
+        def indirizzi(sezione, file):
+            return {f"{self.base}/governo/bollettino/abbonati/{a}/corrente/{sezione}/{file}" for a in anni}
+
+        def righe():
+            rj = json.loads((self.dest / "ultimo-rapporto.json").read_text())
+            return [(r["nome"], r["esito"], r["note"]) for r in rj["righe"] if r["fonte"] == fonte["id"]]
+
+        dd710 = ("Codice XST036 D.D. 30 Ottobre 2026, n. 710",
+                 "Decreto del Ministro della salute 7 agosto 2026 sulle tariffe di assistenza specialistica "
+                 "ambulatoriale. Decreto del Ministro della salute 3 agosto 2026. DPCM 7 agosto 2026 di "
+                 "aggiornamento dei livelli essenziali di assistenza. Aggiornamento del nomenclatore tariffario "
+                 "regionale, delle esenzioni e delle condizioni di erogabilità.")
+        dgr = ("D.G.R. 2 Novembre 2026, n. 40-3255",
+               "Recepimento del Decreto del Ministro della salute 7 agosto 2026 sulle tariffe di assistenza "
+               "specialistica ambulatoriale, del Decreto del Ministro della salute 3 agosto 2026 e del DPCM 7 "
+               "agosto 2026 di aggiornamento dei livelli essenziali di assistenza. Aggiornamento del nomenclatore "
+               "tariffario regionale, delle esenzioni e delle condizioni di erogabilità. Modifica ed integrazione "
+               "della D.G.R. 12..")
+        numero(
+            sezione_bur(44, ("00000074.htm", dd710[0].replace(" D.D.", "<BR>D.D."), dd710[1]),
+                        ("00000075.htm", "Codice XST900<BR>D.D. 2 Novembre 2026, n. 900",
+                         "Atto inventato: graduatoria di un bando per la formazione.")),
+            sezione_bur(44, ("00000001.htm", "Deliberazione del Consiglio regionale 28 Ottobre 2026, n. 900",
+                             "Atto inventato: rendiconto dell'esercizio.")),
+            sezione_bur(44, ("00000038.htm", "D.G.R. 2 Novembre 2026, n. 39-9000",
+                             "Atto inventato: contributi alle manifestazioni sportive."),
+                        ("00000039.htm", dgr[0], dgr[1])))
+        self.assertEqual(self.giro(), 0)
+        self.assertEqual([r[1:] for r in righe()], [("registrato", ["2 atti registrati come punto di partenza"])])
+        # un atto si riconosce dal titolo, compreso il testo dopo il link; la pagina senza la codifica
+        # dichiarata si legge in Windows-1252 («erogabilità», non un carattere sostituito)
+        link = json.loads((self.dest / "osservati.json").read_text())[fonte["id"]]["link"]
+        self.assertEqual(sorted(link), sorted(" ".join(a) for a in (dd710, dgr)))
+        self.assertIn(link[" ".join(dd710)]["indirizzo"], indirizzi("siste", "00000074.htm"))
+        self.assertIn(link[" ".join(dgr)]["indirizzo"], indirizzi("suppo2", "00000039.htm"))
+
+        # Il numero dopo: gli stessi indirizzi passano ad altri atti. Un atto nuovo con le parole cercate allo
+        # stesso indirizzo della D.D. 710 è nuovo, non un titolo cambiato; gli atti del numero prima non si
+        # segnalano come usciti.
+        nuovo = ("Codice XST901 D.D. 1 Dicembre 2026, n. 901",
+                 "Atto inventato: rettifica del catalogo regionale delle prestazioni di specialistica ambulatoriale.")
+        numero(
+            sezione_bur(45, ("00000074.htm", nuovo[0].replace(" D.D.", "<BR>D.D."), nuovo[1]),
+                        ("00000075.htm", "Codice XST902<BR>D.D. 1 Dicembre 2026, n. 902",
+                         "Atto inventato: graduatoria di un bando per la formazione.")),
+            sezione_bur(45),
+            sezione_bur(45, ("00000039.htm", "D.G.R. 30 Novembre 2026, n. 1-9001",
+                             "Atto inventato: contributi alle manifestazioni sportive.")))
+        self.assertEqual(self.giro(), 2)
+        (nome, esito, note), = righe()
+        self.assertEqual(esito, "da_verificare")
+        self.assertEqual(len(note), 1)
+        self.assertIn(note[0], {f"nuovo: {' '.join(nuovo)} — {u}" for u in indirizzi("siste", "00000074.htm")})
+        self.assertEqual(self.giro(), 0)
+        self.assertEqual([r[1:] for r in righe()], [("invariato", [])])
+
+        # un supplemento che non si legge è un errore, gli altri si leggono lo stesso
+        for anno in anni:
+            del PERCORSI[f"/governo/bollettino/abbonati/{anno}/corrente/suppo2/index.htm"]
+        self.assertEqual(self.giro(), 1)
+        (mancato, esito, note), (_, esito_indice, _) = righe()
+        self.assertIn(mancato, indirizzi("suppo2", "index.htm"))
+        self.assertEqual((esito, note), ("errore", ["pagina non raggiungibile: il server ha risposto 404 (Not Found)"]))
+        self.assertEqual(esito_indice, "invariato")
+
+    def test_bollettino_a_gennaio_legge_il_numero_corrente_dell_anno_prima(self):
+        rete = ps.Rete("prova", 5, 0)
+        PERCORSI["/bur/2026/corrente/index.htm"] = {"corpo": pagina(("siste/index.htm", "Indice sistematico"))}
+        fonte = {"id": "t_bur", "tipo": "osserva", "url": self.base + "/bur/{anno}/corrente/index.htm", "parole": ["x"]}
+        _, finale, url, nota = ps.leggi_pagina_fonte(rete, fonte, "2026-12-03")
+        self.assertEqual((url, nota), (self.base + "/bur/2026/corrente/index.htm", None))
+        # il primo numero dell'anno non è ancora uscito: si legge il numero corrente dell'anno prima, con la nota
+        _, finale, url, nota = ps.leggi_pagina_fonte(rete, fonte, "2027-01-04")
+        self.assertEqual((url, finale), (self.base + "/bur/2026/corrente/index.htm",) * 2)
+        self.assertEqual(nota, "il numero corrente del 2027 non c'è ancora (il server ha risposto 404 (Not Found)): "
+                               "letto quello del 2026")
+        # da febbraio la mancanza è un errore; così una pagina che non è osservata o non ha l'anno nell'indirizzo
+        for f, oggi in ((fonte, "2027-02-01"),
+                        ({**fonte, "tipo": "pagina", "filtro": "x"}, "2027-01-04"),
+                        ({**fonte, "url": self.base + "/bur/2027/corrente/index.htm"}, "2027-01-04")):
+            with self.assertRaises(ps.ErroreFonte, msg=(f, oggi)):
+                ps.leggi_pagina_fonte(rete, f, oggi)
+
     def test_allegati_dei_lea(self):
         # La fonte vera di fonti.json sulla pagina «Il DPCM e gli allegati» del Ministero, con i link
         # come erano il 3/12/2026: il filtro prende i 19 PDF (il testo aggiornato e 13 allegati del
@@ -445,6 +565,28 @@ class FontiDeiPacchetti(unittest.TestCase):
         p = self.cartella / "giusta.json"
         p.write_text(json.dumps({"fonti": [{**base, "id": "c", "tipo": "file", "verifica_sempre": True}]}), "utf-8")
         self.assertEqual([f["id"] for f in ps.carica_fonti([p])], ["c"])
+
+    def test_le_opzioni_delle_pagine_osservate(self):
+        base = {"ente": "Prova", "titolo": "x", "url": "http://127.0.0.1/x"}
+        osserva = {**base, "tipo": "osserva", "parole": ["x"]}
+        for i, fonte in enumerate((
+            {**base, "tipo": "pagina", "filtro": "x", "segui": "x"},
+            {**base, "tipo": "file", "titolo_dopo_il_link": True},
+            {**osserva, "titolo_dopo_il_link": "sì"},
+            {**osserva, "riconosci_dal_titolo": 1},
+            {**osserva, "segui": "("},
+            {**osserva, "segui": ""},
+            {**osserva, "segui": ["x"]},
+            {**osserva, "riconosci_dal_titolo": True, "segnala_spariti": True},
+        )):
+            p = self.cartella / f"f{i}.json"
+            p.write_text(json.dumps({"fonti": [{"id": f"f{i}", **fonte}]}), "utf-8")
+            with self.assertRaises(SystemExit, msg=fonte):
+                ps.carica_fonti([p])
+        p = self.cartella / "giusta.json"
+        p.write_text(json.dumps({"fonti": [{"id": "g", **osserva, "segui": r"/x/index\.htm$",
+                                             "titolo_dopo_il_link": True, "riconosci_dal_titolo": True}]}), "utf-8")
+        self.assertEqual([f["id"] for f in ps.carica_fonti([p])], ["g"])
 
     def test_un_id_vale_una_volta_in_tutti_i_file(self):
         a = self.scrivi("fonti.json", ["stessa"])

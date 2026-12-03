@@ -12,3 +12,5 @@ Che cosa è vero:
 - **AIR**: le righe vere della trascrizione del pacchetto (`packages/regions/piemonte/data/trascrizioni/ppip`).
 
 Inventato: catalogo delle prestazioni, esenzioni e prestazioni associate, persone che trascrivono. Nessun dato di pazienti.
+
+Le esenzioni e le prestazioni associate non hanno un PDF né una fonte, come nel programma: dal 3/12/2026 `sync/` non scarica più l'elenco regionale del 2022, superato, e le prestazioni di ogni esenzione verranno dall'allegato 8 del DPCM sui LEA (D328).

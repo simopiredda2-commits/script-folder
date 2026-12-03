@@ -1,7 +1,7 @@
 {
   "versione": 1,
-  "verificate_il": "2026-11-17",
-  "legenda": "verificata=true: pagina e link controllati il 17/11/2026. verificata=false: indirizzo o link da confermare al primo giro; se non tornano, il rapporto lo segnala come errore.",
+  "verificate_il": "2026-12-03",
+  "legenda": "verificata=true: pagina e link controllati il giorno di verificate_il, o quello che dice la nota della fonte. verificata=false: indirizzo o link da confermare al primo giro; se non tornano, il rapporto lo segnala come errore.",
   "fonti": [
     {
       "id": "piemonte_dpc",
@@ -15,7 +15,7 @@
       "cadenza_alla_fonte": "quando la Regione aggiorna l'elenco (ultimo aggiornamento 9/7/2026)",
       "alimenta": "R5, R7, R8",
       "verificata": true,
-      "nota": "Un PDF con principio attivo, ATC, nota AIFA e obbligo di piano terapeutico o scheda. Se la pagina mostra più di un file, il rapporto dà errore."
+      "nota": "Un PDF con principio attivo, ATC, nota AIFA e obbligo di piano terapeutico o scheda. Se la pagina mostra più di un file, il rapporto dà errore. Il 3/12/2026 la pagina portava ancora all'elenco aggiornato al 9/7/2026, con la stessa impronta della copia letta il 18/11/2026."
     },
     {
       "id": "piemonte_catalogo",
@@ -24,49 +24,61 @@
       "tipo": "pagina",
       "url": "https://www.regione.piemonte.it/governo/bollettino/abbonati/2026/44/siste/00000074.htm",
       "filtro": "\\.pdf(?:$|[/?#])",
-      "licenza": "da verificare",
+      "licenza": "testo di atti ufficiali della Regione: art. 5 della legge 633/1941",
       "cadenza_alla_fonte": "con ogni nuova determina sul Bollettino ufficiale",
       "alimenta": "R14, ricerca prestazioni ed esami",
-      "verificata": false,
-      "nota": "Pagina dell'atto presa dall'indice del BUR n. 44 del 5/11/2026; non ho visto i link agli allegati A, B, C, D in PDF. Il nuovo catalogo (allegato C) vale per le ricette dal 30/10/2026.",
-      "max_file": 10
-    },
-    {
-      "id": "piemonte_esenzioni_prestazioni",
-      "ente": "Regione Piemonte",
-      "titolo": "Esenzioni e prestazioni associate per il controllo bloccante del SAR (D.D. 1167/2022, allegato 1)",
-      "tipo": "file",
-      "url": "https://www.regione.piemonte.it/governo/bollettino/abbonati/2022/28/attach/dda1410001167_10100.pdf",
-      "licenza": "da verificare",
-      "cadenza_alla_fonte": "con gli atti regionali e nazionali sulle esenzioni (per esempio 068, 069 e 070 dal 30/10/2026)",
-      "alimenta": "R9, R17",
       "verificata": true,
-      "nota": "PDF con ogni esenzione e le prestazioni associate (codici del catalogo regionale e del nomenclatore). È del 2022: gli aggiornamenti vanno cercati negli atti successivi (fonte piemonte_bur_osserva)."
+      "nota": "La pagina dell'atto nel Bollettino n. 44 del 5/11/2026 porta a un solo PDF, «Testo del documento»: la determina con gli allegati A, B e C. Il 3/12/2026 il PDF ufficiale (1.607.160 byte, SHA-256 629a87d525417dc4dec502bc4824ccee098e9f70f3bafcb1fda997cf6903ccbc) aveva, pagina per pagina, lo stesso testo della copia da cui vengono le trascrizioni. Il catalogo in vigore viene anche dalla D.D. 590 del 20/9/2026 (Bollettino n. 38) e la D.G.R. 40-3255 del 2/11/2026 ne riporta le stesse righe; gli atti nuovi li segnala piemonte_bur_osserva.",
+      "max_file": 10
     },
     {
       "id": "piemonte_bur_osserva",
       "ente": "Regione Piemonte",
-      "titolo": "Bollettino ufficiale: atti nuovi su catalogo, esenzioni, DPC e ricette",
+      "titolo": "Bollettino ufficiale: atti nuovi su catalogo, esenzioni, farmaci, ricette e medicina generale",
       "tipo": "osserva",
-      "url": "https://www.regione.piemonte.it/governo/bollettino/abbonati/{anno}/corrente/siste/index.htm",
+      "url": "https://www.regione.piemonte.it/governo/bollettino/abbonati/{anno}/corrente/index.htm",
+      "segui": "/corrente/(?:siste|suppo[0-9]+)/index\\.htm$",
+      "titolo_dopo_il_link": true,
+      "riconosci_dal_titolo": true,
       "parole": [
         "catalogo regionale",
         "nomenclatore",
         "esenzion",
+        "compartecipazion",
+        "ticket",
+        "erogabilit",
+        "livelli essenziali",
+        "specialistica ambulatoriale",
+        "prestazioni specialistiche",
+        "classi di priorit",
+        "attesa omogene",
+        "tempi di attesa",
         "distribuzione per conto",
         "PHT",
+        "assistenza farmaceutica",
         "ricetta",
-        "prescrizion",
+        "prescrizione d",
+        "prescritt",
         "piano terapeutico",
         "nota AIFA",
-        "specialistica ambulatoriale",
-        "fascicolo sanitario"
+        "protesic",
+        "assistenza integrativa",
+        "fascicolo sanitario",
+        "flussi informativi",
+        "flusso informativo",
+        "medicina generale",
+        "assistenza primaria",
+        "SIAP",
+        "accordo collettivo",
+        "accordo integrativo",
+        "antinfluenzal",
+        "prevenzione serena"
       ],
-      "licenza": "da verificare",
-      "cadenza_alla_fonte": "un numero ogni settimana",
-      "alimenta": "avviso: nuove regole regionali da recepire",
-      "verificata": false,
-      "nota": "Indirizzo del numero corrente da verificare. Non scarica nulla: segnala gli atti nuovi da leggere."
+      "licenza": "testo di atti ufficiali della Regione: art. 5 della legge 633/1941",
+      "cadenza_alla_fonte": "un numero ogni giovedì; i supplementi del numero anche negli altri giorni",
+      "alimenta": "avviso: atti regionali nuovi da leggere e da recepire",
+      "verificata": true,
+      "nota": "Legge l'indice del numero corrente (la pagina principale del Bollettino rimanda ad abbonati/{anno}/corrente) e segue la sezione degli atti e i supplementi che elenca: le delibere della Giunta escono nei supplementi. Nell'indice il titolo dell'atto sta dopo il link, e l'indirizzo di un atto passa a un altro atto a ogni numero: per questo un atto si riconosce dal titolo. Provata il 3/12/2026 sugli indici veri di 14 numeri dal 2020 al 2026: ritrova i 12 atti del Piemonte usati dal programma che vi si sono cercati (catalogo, esenzioni, validità della specialistica, AIR, SIAP, RAO). «prescrizione d» sta al posto di «prescrizion», che sugli stessi numeri e sul n. 48 del 3/12/2026 trovava solo atti senza rapporto con il programma (bilanci approvati «con prescrizioni», vendita on line dei medicinali senza obbligo di prescrizione). A gennaio, finché non esce il primo numero dell'anno, legge il numero corrente dell'anno prima. Non scarica nulla: segnala gli atti nuovi da leggere."
     }
   ],
   "non_scaricabili": [
@@ -74,6 +86,11 @@
       "nome": "AURA e SAR della Regione Piemonte",
       "perche": "servizi in tempo reale con credenziali e accreditamento; non sono banche dati da scaricare",
       "serve_per": "assistiti, esenzioni in corso, invio e controllo delle ricette"
+    },
+    {
+      "nome": "Elenco regionale delle esenzioni e delle prestazioni associate",
+      "perche": "non c'è un file in vigore: l'ultimo elenco pubblicato (D.D. 1167/2022, aggiornato dall'allegato C della D.D. 1452/2023) è precedente al nomenclatore in vigore, e dal 2024 la Regione rimanda all'allegato 8 del DPCM LEA (D.G.R. 3-8294/2024, punto 6). Fino al 3/12/2026 lo script scaricava ogni notte il PDF del 2022, che l'importazione non usa",
+      "serve_per": "R17: le prestazioni di ogni esenzione per malattia cronica vengono dall'allegato 8 (fonte salute_lea_allegati)"
     }
   ]
 }

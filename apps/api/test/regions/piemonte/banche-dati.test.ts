@@ -60,7 +60,6 @@ describe('banche dati del Piemonte: dall’output di sync al database', () => {
     expect(keys.filter((k) => k.startsWith('piemonte_')).sort()).toEqual([
       'piemonte_catalogo/catalogo_prova_allegato_c.pdf',
       'piemonte_dpc/farmaci_pht_dpc.pdf',
-      'piemonte_esenzioni_prestazioni/esenzioni_prestazioni_prova.pdf',
     ]);
   });
 
