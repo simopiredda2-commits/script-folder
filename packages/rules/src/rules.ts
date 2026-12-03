@@ -7,9 +7,10 @@ import { codedItems, value, type Rule, type RuleId } from './ruleset';
  * Le regole di prescrizione R1–R17 dei requisiti, R18 (D154), lo stato del paziente R19–R20 (D199),
  * i farmaci carenti R21 (D202), la confezione sospesa R22 (D210), gli stupefacenti R23 (D272), la nota
  * del nomenclatore R24 e le prestazioni della stessa branca R25 (D276), la nota AIFA abolita o fuori
- * dall'elenco delle note AIFA R26 (D326), come controlli formali (regola 3:
- * nessun suggerimento diagnostico o terapeutico). Nessun numero è scritto qui: i valori vengono dal file dei dati
- * (packages/rules/data/), e una regola di lint lo controlla.
+ * dall'elenco delle note AIFA R26 (D326), le branche diverse su ricette distinte R27 e i cicli di
+ * medicina fisica e riabilitazione R28 e R29 (D327), come controlli formali (regola 3: nessun
+ * suggerimento diagnostico o terapeutico). Nessun numero è scritto qui: i valori vengono dal file dei
+ * dati (packages/rules/data/), e una regola di lint lo controlla.
  */
 
 export interface Issue {
@@ -146,6 +147,69 @@ function specialistValidity(rule: Rule, ctx: RuleContext, first: number, other: 
     message: `${label}: la ricetta vale ${days} giorni, fino al ${italian(until)} compreso; ${booking}`,
   };
 }
+
+/**
+ * Il nome di una branca senza maiuscole né spazi in più: l'allegato 4 del DPCM LEA scrive «Medicina
+ * fisica e riabilitazione», il catalogo della regione può scrivere «Medicina Fisica E Riabilitazione».
+ */
+const branchKey = (branch: string) => branch.trim().toLowerCase().replace(/\s+/g, ' ');
+
+/** Una riga della ricetta specialistica con la sua voce nel catalogo in uso (R25, R27, R28; D327). */
+interface BranchLine {
+  line: LineContext;
+  /** Le branche della voce, come le scrive il catalogo. */
+  branches: readonly string[];
+  /** Visita della categoria «Altre»: appartiene alla branca delle altre prestazioni della ricetta. */
+  other: boolean;
+  /** Ciclo di medicina fisica e riabilitazione: si conta a parte (R28). */
+  rehabCycle: boolean;
+}
+
+/**
+ * Le righe della ricetta specialistica con la voce nel catalogo in uso e le sue branche (D327). Le
+ * altre, e tutte senza il catalogo, le controlla il servizio che riceve la ricetta.
+ */
+function branchLines(
+  ctx: RuleContext,
+  otherBranches: readonly string[],
+  cycleBranches: readonly string[],
+): BranchLine[] {
+  const catalog = ctx.serviceCatalog;
+  if (ctx.prescription.kind !== 'specialist_ssn' || !catalog) return [];
+  const other = new Set(otherBranches.map(branchKey));
+  const cycle = new Set(cycleBranches.map(branchKey));
+  return ctx.prescription.lines.flatMap((line): BranchLine[] => {
+    const entry = line.serviceCode ? catalog(line.serviceCode) : null;
+    const branches = entry?.branches ?? [];
+    if (!entry || branches.length === 0) return [];
+    const keys = branches.map(branchKey);
+    return [
+      {
+        line,
+        branches,
+        other: keys.some((k) => other.has(k)),
+        rehabCycle: entry.cycle === true && keys.some((k) => cycle.has(k)),
+      },
+    ];
+  });
+}
+
+/**
+ * Le branche comuni a tutte le righe, come le scrive la prima riga che non è una visita «Altre»: le
+ * visite «Altre» vanno con qualunque branca. Vuoto se le righe non hanno una branca comune; le
+ * branche della prima riga se la ricetta ha solo visite «Altre».
+ */
+function commonBranches(lines: readonly BranchLine[]): readonly string[] {
+  const fixed = lines.filter((l) => !l.other);
+  const [first, ...rest] = fixed;
+  if (!first) return lines[0]?.branches ?? [];
+  return first.branches.filter((b) =>
+    rest.every((l) => l.branches.some((x) => branchKey(x) === branchKey(b))),
+  );
+}
+
+/** Le branche tra virgolette, «A» o «B». */
+const quoted = (branches: readonly string[]) => branches.map((b) => `«${b}»`).join(' o ');
 
 const evaluators: Record<RuleId, Evaluator> = {
   R1: (rule, ctx) => {
@@ -722,29 +786,122 @@ const evaluators: Record<RuleId, Evaluator> = {
   },
 
   // Al più otto prestazioni della stessa branca sulla stessa ricetta (legge 8/1990, come la richiama
-  // la legenda dell'allegato 4 del DPCM LEA; D276): si contano le quantità. Una voce che nel catalogo
-  // sta in più branche può contare nell'una o nell'altra, e non si conta.
+  // la legenda dell'allegato 4 del DPCM LEA; D276): si contano le quantità. Dalla versione che lo dice,
+  // con la legge letta (D327): le visite «Altre» contano nella branca delle altre prestazioni, una
+  // voce in più branche in quella comune alle altre righe, e i cicli di medicina fisica e
+  // riabilitazione, che la legge mette fra le eccezioni, si contano a parte (R28). Prima una voce in
+  // più branche non si contava, perché poteva contare nell'una o nell'altra.
   R25: (rule, ctx) => {
     const max = value(rule, 'maxSameBranch');
     const p = ctx.prescription;
     const catalog = ctx.serviceCatalog;
     if (max === null || p.kind !== 'specialist_ssn' || !catalog) return [];
+    const issue = (branch: string, n: number): Issue => ({
+      ruleId: 'R25',
+      severity: severityOf(rule),
+      message: `${n} prestazioni della branca ${branch} sulla stessa ricetta: al più ${max}`,
+      remedy: `Dividi le prestazioni su più ricette, al più ${max} della stessa branca su ognuna`,
+    });
+    const lines = rule.lists?.otherBranches
+      ? branchLines(ctx, listOf(rule, 'otherBranches'), listOf(rule, 'cycleBranches')).filter(
+          (l) => !l.rehabCycle,
+        )
+      : null;
+    const common = lines ? commonBranches(lines) : [];
+    if (lines && common.length > 0) {
+      const n = lines.reduce((sum, l) => sum + l.line.quantity, 0);
+      return n > max ? [issue(quoted(common), n)] : [];
+    }
+    // Branche diverse, o una versione di prima: si contano per branca le righe di una branca sola.
+    // Con branche diverse la ricetta va divisa (R27), e il conto dice dove le prestazioni sono troppe.
+    const single = lines
+      ? lines
+          .filter((l) => !l.other && l.branches.length === 1)
+          .map((l) => ({ branch: l.branches[0]!, quantity: l.line.quantity }))
+      : p.lines.flatMap((l) => {
+          const branches = l.serviceCode ? (catalog(l.serviceCode)?.branches ?? []) : [];
+          return branches.length === 1 ? [{ branch: branches[0]!, quantity: l.quantity }] : [];
+        });
     const byBranch = new Map<string, number>();
-    for (const l of p.lines) {
-      const branches = l.serviceCode ? (catalog(l.serviceCode)?.branches ?? []) : [];
-      if (branches.length !== 1) continue;
-      const branch = branches[0]!;
-      byBranch.set(branch, (byBranch.get(branch) ?? 0) + l.quantity);
+    for (const { branch, quantity } of single) {
+      byBranch.set(branch, (byBranch.get(branch) ?? 0) + quantity);
     }
     return [...byBranch]
       .filter(([, n]) => n > max)
-      .map(([branch, n]) => ({
-        ruleId: 'R25' as const,
-        severity: severityOf(rule),
-        message: `${n} prestazioni della branca «${branch}» sulla stessa ricetta: al più ${max}`,
-        remedy: `Dividi le prestazioni su più ricette, al più ${max} della stessa branca su ognuna`,
-      }));
+      .map(([branch, n]) => issue(quoted([branch]), n));
   },
+
+  // Prestazioni di branche specialistiche diverse su ricette distinte (legge 8/1990, art. 1, comma 3;
+  // D327). Le visite della categoria «Altre» vanno con le prestazioni della branca a cui si
+  // riferiscono (legenda dell'allegato 4 del DPCM LEA), e una voce in più branche può stare con
+  // ognuna: la ricetta va divisa solo se nessuna branca è comune a tutte le righe.
+  R27: (rule, ctx) => {
+    const lines = branchLines(ctx, listOf(rule, 'otherBranches'), []);
+    if (lines.length === 0 || commonBranches(lines).length > 0) return [];
+    const groups = new Map<string, readonly string[]>();
+    for (const l of lines.filter((x) => !x.other)) {
+      groups.set(l.branches.map(branchKey).join('|'), l.branches);
+    }
+    const other = listOf(rule, 'otherBranches')[0];
+    return [
+      {
+        ruleId: 'R27',
+        severity: severityOf(rule),
+        message: `Prestazioni di branche diverse sulla stessa ricetta (${[...groups.values()].map(quoted).join(', ')}): vanno su ricette distinte`,
+        remedy: other
+          ? `Dividi le prestazioni su più ricette, una per branca; le visite della categoria «${other}» vanno con le prestazioni della branca a cui si riferiscono`
+          : 'Dividi le prestazioni su più ricette, una per branca',
+      },
+    ];
+  },
+
+  // Al più tre cicli di medicina fisica e riabilitazione su ogni ricetta (legge 8/1990, art. 1,
+  // comma 3; D327): le prestazioni a ciclo della branca, un ciclo per riga (R10). Fino a sei per le
+  // condizioni del decreto del Ministro della sanità del 20/10/1998 (R29): il programma non le
+  // conosce, e chiede al medico la condizione come motivo. Oltre, la ricetta si ferma.
+  R28: (rule, ctx, all) => {
+    const max = value(rule, 'maxCycles');
+    if (max === null) return [];
+    const cycles = branchLines(ctx, [], listOf(rule, 'cycleBranches'))
+      .filter((l) => l.rehabCycle)
+      .reduce((n, l) => n + l.line.quantity, 0);
+    if (cycles <= max) return [];
+    const r29 = all.R29 as Rule | undefined;
+    const raised = r29?.status === 'active' ? value(r29, 'maxCycles') : null;
+    const what = `${cycles} cicli di medicina fisica e riabilitazione sulla stessa ricetta`;
+    if (r29 && raised !== null && cycles <= raised) {
+      const reason = ctx.reasons.R29?.trim();
+      const asksReason = severityOf(r29) === 'warn' && !reason;
+      const text = `${what}: oltre ${max} solo per le condizioni del decreto del 20/10/1998, fino a ${raised}`;
+      return [
+        {
+          ruleId: 'R29',
+          severity: asksReason ? 'warn' : 'info',
+          source: r29.sources[0]?.title,
+          ...(asksReason ? { needs: 'reason' as const } : {}),
+          message: asksReason
+            ? `${text}. Serve un motivo per procedere: la condizione del decreto`
+            : reason
+              ? `${text}; motivo registrato: ${reason}`
+              : text,
+        },
+      ];
+    }
+    return [
+      {
+        ruleId: 'R28',
+        severity: severityOf(rule),
+        message:
+          raised !== null
+            ? `${what}: al più ${max}, o ${raised} per le condizioni del decreto del 20/10/1998`
+            : `${what}: al più ${max}`,
+        remedy: 'Dividi i cicli su più ricette',
+      },
+    ];
+  },
+
+  // R29 alza il limite di R28: si valuta dentro R28.
+  R29: () => [],
 
   // Paziente deceduto nella cartella: la ricetta non si fa (D199).
   R19: (rule, ctx) => {

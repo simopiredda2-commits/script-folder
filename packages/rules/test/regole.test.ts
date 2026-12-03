@@ -11,13 +11,14 @@ import {
   type RuleContext,
   type Ruleset,
   type SentLineContext,
+  type ServiceCatalogEntry,
 } from '../src';
 import { blocks, CF, ctx, line, of, run } from './helpers/contesto';
 
 describe('dati delle regole', () => {
   const [ruleset] = loadRulesets();
 
-  it('ogni versione è valida e contiene R1–R17 una volta ciascuna; R18 dalla .3, R19 e R20 dalla 2026-11-19.2, R21 dalla 2026-11-19.3, R22 dalla 2026-11-20.1, R23 dalla 2026-11-25.1, R24 e R25 dalla 2026-11-25.2; la 2026-11-26.1 senza le parti della regione; la 2026-12-02.1 con le decisioni fuori dai titoli delle fonti; R26 dalla 2026-12-03.1', () => {
+  it('ogni versione è valida e contiene R1–R17 una volta ciascuna; R18 dalla .3, R19 e R20 dalla 2026-11-19.2, R21 dalla 2026-11-19.3, R22 dalla 2026-11-20.1, R23 dalla 2026-11-25.1, R24 e R25 dalla 2026-11-25.2; la 2026-11-26.1 senza le parti della regione; la 2026-12-02.1 con le decisioni fuori dai titoli delle fonti; R26 dalla 2026-12-03.1; R27, R28 e R29 dalla 2026-12-03.2', () => {
     const all = loadRulesets();
     expect(all.map((r) => r.version)).toEqual([
       '2026-11-18.1',
@@ -33,10 +34,23 @@ describe('dati delle regole', () => {
       '2026-11-26.1',
       '2026-12-02.1',
       '2026-12-03.1',
+      '2026-12-03.2',
     ]);
-    const upTo17 = RULE_IDS.filter(
-      (id) => !['R18', 'R19', 'R20', 'R21', 'R22', 'R23', 'R24', 'R25', 'R26'].includes(id),
-    );
+    const later = [
+      'R18',
+      'R19',
+      'R20',
+      'R21',
+      'R22',
+      'R23',
+      'R24',
+      'R25',
+      'R26',
+      'R27',
+      'R28',
+      'R29',
+    ];
+    const upTo17 = RULE_IDS.filter((id) => !later.includes(id));
     for (const rs of all.slice(0, 2)) {
       expect(rs.rules.map((r) => r.id).sort()).toEqual([...upTo17].sort());
     }
@@ -47,7 +61,9 @@ describe('dati delle regole', () => {
     expect(all[5]!.rules.map((r) => r.id).sort()).toEqual(
       [...upTo17, 'R18', 'R19', 'R20', 'R21'].sort(),
     );
-    const upTo22 = RULE_IDS.filter((id) => !['R23', 'R24', 'R25', 'R26'].includes(id));
+    const upTo22 = RULE_IDS.filter(
+      (id) => !['R23', 'R24', 'R25', 'R26', 'R27', 'R28', 'R29'].includes(id),
+    );
     for (const rs of all.slice(6, 8)) {
       expect(rs.rules.map((r) => r.id).sort(), rs.version).toEqual([...upTo22].sort());
     }
@@ -57,7 +73,10 @@ describe('dati delle regole', () => {
         [...upTo22, 'R23', 'R24', 'R25'].sort(),
       );
     }
-    for (const rs of all.slice(12)) {
+    expect(all[12]!.rules.map((r) => r.id).sort()).toEqual(
+      [...upTo22, 'R23', 'R24', 'R25', 'R26'].sort(),
+    );
+    for (const rs of all.slice(13)) {
       expect(rs.rules.map((r) => r.id).sort(), rs.version).toEqual([...RULE_IDS].sort());
     }
   });
@@ -250,6 +269,50 @@ describe('dati delle regole', () => {
     expect(inForce).toContain('N01');
     expect(inForce.filter((n) => abolished.includes(n))).toEqual([]);
     expect(new Set(inForce).size).toBe(inForce.length);
+  });
+
+  it('dalla 2026-12-03.2 R25 sulla legge letta, e R27, R28 e R29 su branche e cicli (D327); le altre regole sono quelle della 2026-12-03.1', () => {
+    const all = loadRulesets();
+    const before = all.find((r) => r.version === '2026-12-03.1')!;
+    const now = all.find((r) => r.version === '2026-12-03.2')!;
+    expect(now.effectiveFrom).toBe('2026-12-03');
+    expect(rulesetAt('2026-12-03').version).toBe('2026-12-03.2');
+    const changed = ['R25', 'R27', 'R28', 'R29'];
+    expect(now.rules.filter((r) => !changed.includes(r.id))).toEqual(
+      before.rules.filter((r) => r.id !== 'R25'),
+    );
+    const rule = (id: string) => now.rules.find((r) => r.id === id)!;
+    // La legge letta su Normattiva, con le sue parole, è la prima fonte di R25, R27 e R28.
+    const law = 'https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legge:1989-11-25;382';
+    expect(rule('R25').sources[0]).toMatchObject({ url: law });
+    expect(rule('R25').sources[0]!.title).toMatch(/otto prestazioni della medesima branca/);
+    expect(rule('R27').sources[0]).toMatchObject({ url: law });
+    expect(rule('R27').sources[0]!.title).toMatch(
+      /branche specialistiche diverse devono essere formulate su ricette distinte/,
+    );
+    expect(rule('R28').sources[0]).toMatchObject({ url: law });
+    expect(rule('R28').sources[0]!.title).toMatch(/fino a tre cicli/);
+    expect(rule('R29').sources[0]!.url).toBe(
+      'https://www.gazzettaufficiale.it/eli/id/1999/01/05/099A0007/sg',
+    );
+    expect(rule('R25')).toMatchObject({ behavior: 'block', values: { maxSameBranch: 8 } });
+    expect(rule('R27')).toMatchObject({ behavior: 'block', values: {} });
+    expect(rule('R28')).toMatchObject({ behavior: 'block', values: { maxCycles: 3 } });
+    expect(rule('R29')).toMatchObject({ behavior: 'warn', values: { maxCycles: 6 } });
+    // I nomi delle branche come li scrive l'allegato 4 del DPCM LEA.
+    expect(rule('R25').lists).toEqual({
+      otherBranches: ['Altre'],
+      cycleBranches: ['Medicina fisica e riabilitazione'],
+    });
+    expect(rule('R27').lists).toEqual({ otherBranches: ['Altre'] });
+    expect(rule('R28').lists).toEqual({ cycleBranches: ['Medicina fisica e riabilitazione'] });
+    for (const id of changed) {
+      expect(rule(id).status, id).toBe('active');
+      expect(
+        rule(id).sources.some((x) => x.decisions?.includes('D327')),
+        id,
+      ).toBe(true);
+    }
   });
 
   it('ogni regola ha una fonte; le regole che bloccano hanno valori non vuoti', () => {
@@ -551,7 +614,8 @@ describe('R26 · nota AIFA abolita o fuori dall’elenco delle note AIFA (D326)'
     expect(issue!.source).toMatch(/^AIFA, «Elenco Note AIFA», letto il 3\/12\/2026/);
     expect(blocks(c, 'R26')).toBe(false);
     expect(blocks(c, 'R7')).toBe(true);
-    expect(run(c).rulesVersion).toBe('2026-12-03.1');
+    // Le versioni del 3/12/2026: R26 c'è dalla 2026-12-03.1.
+    expect(run(c).rulesVersion).toMatch(/^2026-12-03\./);
   });
 
   it('nota in vigore, scritta in tanti modi: niente', () => {
@@ -1541,5 +1605,173 @@ describe('R10, R24 e R25 · sedute, nota del nomenclatore e branca (D276)', () =
     expect(
       of(spec([{ serviceCode: 'PROVA.1', quantity: 9 }], { date: '2026-11-24' }), 'R25'),
     ).toEqual([]);
+  });
+});
+
+describe('R25, R27, R28 e R29 · branche diverse, otto prestazioni e cicli, sulla legge letta (D327)', () => {
+  // Codici di prova, non del catalogo vero; le branche scritte come le scrive il catalogo della
+  // regione, con le maiuscole, che l'allegato 4 del DPCM LEA non ha.
+  const MFR = 'Medicina Fisica E Riabilitazione';
+  const catalog = new Map<string, ServiceCatalogEntry>([
+    ['CARD.1', { nationalCode: 'CARD.1', branches: ['Cardiologia'] }],
+    ['LAB.1', { nationalCode: 'LAB.1', branches: ['Laboratorio'] }],
+    ['NEURO.1', { nationalCode: 'NEURO.1', branches: ['Neurologia'] }],
+    ['VISITA.A', { nationalCode: 'VISITA.A', branches: ['Altre'] }],
+    ['VISITA.AG', { nationalCode: 'VISITA.AG', branches: ['Altre', 'Gastroenterologia'] }],
+    ['DUE.1', { nationalCode: 'DUE.1', branches: ['Neurologia', MFR] }],
+    ['MFR.1', { nationalCode: 'MFR.1', branches: [MFR] }],
+    ['CICLO.M', { nationalCode: 'CICLO.M', branches: [MFR], cycle: true, sessions: 10 }],
+    [
+      'CICLO.MO',
+      { nationalCode: 'CICLO.MO', branches: [MFR, 'Ortopedia'], cycle: true, sessions: 4 },
+    ],
+    ['ORTO.1', { nationalCode: 'ORTO.1', branches: ['Ortopedia'] }],
+    ['CICLO.N', { nationalCode: 'CICLO.N', branches: ['Nefrologia'], cycle: true, sessions: 13 }],
+  ]);
+  const spec = (lines: Partial<LineContext>[], over: Partial<RuleContext> = {}) =>
+    ctx({
+      date: '2026-12-03',
+      prescription: {
+        kind: 'specialist_ssn',
+        accessType: 'subsequent',
+        diagnosticQuestion: 'Controllo',
+        lines: lines.map((l, i) =>
+          line({ id: `l${i + 1}`, drugAic: null, drugName: null, activeIngredient: null, ...l }),
+        ),
+      },
+      serviceCatalog: (code) => catalog.get(code) ?? null,
+      ...over,
+    });
+  const messages = (c: RuleContext, id: string) => of(c, id).map((i) => i.message);
+  const codes = (...list: string[]) => list.map((serviceCode) => ({ serviceCode }));
+  const cycles = (n: number, code = 'CICLO.M') =>
+    Array.from({ length: n }, () => ({ serviceCode: code }));
+
+  it('R27: branche diverse sulla stessa ricetta bloccano, e dicono come dividerla', () => {
+    const c = spec(codes('CARD.1', 'LAB.1', 'LAB.1'));
+    expect(blocks(c, 'R27')).toBe(true);
+    expect(of(c, 'R27')).toEqual([
+      expect.objectContaining({
+        message:
+          'Prestazioni di branche diverse sulla stessa ricetta («Cardiologia», «Laboratorio»): vanno su ricette distinte',
+        remedy:
+          'Dividi le prestazioni su più ricette, una per branca; le visite della categoria «Altre» vanno con le prestazioni della branca a cui si riferiscono',
+      }),
+    ]);
+    expect(of(spec(codes('LAB.1', 'LAB.1')), 'R27')).toEqual([]);
+    expect(run(spec(codes('CARD.1'))).rulesVersion).toBe('2026-12-03.2');
+  });
+
+  it('R27: le visite «Altre» vanno con qualunque branca, e una voce in più branche con una delle sue', () => {
+    expect(of(spec(codes('CARD.1', 'VISITA.A')), 'R27')).toEqual([]);
+    expect(of(spec(codes('VISITA.A', 'VISITA.AG')), 'R27')).toEqual([]);
+    expect(of(spec(codes('LAB.1', 'VISITA.AG')), 'R27')).toEqual([]);
+    expect(of(spec(codes('DUE.1', 'NEURO.1')), 'R27')).toEqual([]);
+    expect(of(spec(codes('DUE.1', 'MFR.1')), 'R27')).toEqual([]);
+    // Il ciclo di medicina fisica che sta anche in ortopedia va con l'ortopedia (Sistema TS).
+    expect(of(spec(codes('CICLO.MO', 'ORTO.1')), 'R27')).toEqual([]);
+    expect(messages(spec(codes('DUE.1', 'CARD.1', 'VISITA.A')), 'R27')).toEqual([
+      `Prestazioni di branche diverse sulla stessa ricetta («Neurologia» o «${MFR}», «Cardiologia»): vanno su ricette distinte`,
+    ]);
+    // Le branche si confrontano senza maiuscole.
+    const lower = new Map([['NEURO.2', { nationalCode: 'NEURO.2', branches: ['neurologia'] }]]);
+    expect(
+      of(
+        spec(codes('DUE.1', 'NEURO.2'), {
+          serviceCatalog: (code) => lower.get(code) ?? catalog.get(code) ?? null,
+        }),
+        'R27',
+      ),
+    ).toEqual([]);
+  });
+
+  it('R27: tace senza il catalogo, per i codici che il catalogo non ha, per i farmaci e prima della 2026-12-03.2', () => {
+    expect(of(spec(codes('CARD.1', 'NUOVO.1')), 'R27')).toEqual([]);
+    expect(of(spec(codes('CARD.1', 'LAB.1'), { serviceCatalog: undefined }), 'R27')).toEqual([]);
+    expect(
+      of(ctx({ date: '2026-12-03', serviceCatalog: (code) => catalog.get(code) ?? null }), 'R27'),
+    ).toEqual([]);
+    expect(of(spec(codes('CARD.1', 'LAB.1'), { date: '2026-12-02' }), 'R27')).toEqual([]);
+  });
+
+  it('R25: le visite «Altre» e le voci in più branche contano nella branca comune', () => {
+    const lab = (n: number) => ({ serviceCode: 'LAB.1', quantity: n });
+    expect(of(spec([lab(7), { serviceCode: 'VISITA.A' }]), 'R25')).toEqual([]);
+    const nine = spec([lab(8), { serviceCode: 'VISITA.A' }]);
+    expect(blocks(nine, 'R25')).toBe(true);
+    expect(of(nine, 'R25')).toEqual([
+      expect.objectContaining({
+        message: '9 prestazioni della branca «Laboratorio» sulla stessa ricetta: al più 8',
+        remedy: 'Dividi le prestazioni su più ricette, al più 8 della stessa branca su ognuna',
+      }),
+    ]);
+    expect(
+      messages(
+        spec([
+          { serviceCode: 'DUE.1', quantity: 5 },
+          { serviceCode: 'NEURO.1', quantity: 4 },
+        ]),
+        'R25',
+      ),
+    ).toEqual(['9 prestazioni della branca «Neurologia» sulla stessa ricetta: al più 8']);
+    expect(messages(spec([{ serviceCode: 'DUE.1', quantity: 9 }]), 'R25')).toEqual([
+      `9 prestazioni della branca «Neurologia» o «${MFR}» sulla stessa ricetta: al più 8`,
+    ]);
+  });
+
+  it('R25: i cicli di medicina fisica si contano a parte (R28); con branche diverse si conta per branca', () => {
+    expect(of(spec([...cycles(3), { serviceCode: 'MFR.1', quantity: 8 }]), 'R25')).toEqual([]);
+    const mixed = spec([{ serviceCode: 'LAB.1', quantity: 9 }, { serviceCode: 'CARD.1' }]);
+    expect(blocks(mixed, 'R27')).toBe(true);
+    expect(messages(mixed, 'R25')).toEqual([
+      '9 prestazioni della branca «Laboratorio» sulla stessa ricetta: al più 8',
+    ]);
+  });
+
+  it('R28 e R29: fino a tre cicli; da quattro a sei serve la condizione del decreto del 1998 come motivo', () => {
+    expect(of(spec(cycles(3)), 'R28')).toEqual([]);
+    expect(of(spec(cycles(3)), 'R29')).toEqual([]);
+    const four = spec(cycles(4));
+    expect(of(four, 'R28')).toEqual([]);
+    expect(blocks(four, 'R29')).toBe(true);
+    const [asked] = of(four, 'R29');
+    expect(asked).toMatchObject({
+      severity: 'warn',
+      needs: 'reason',
+      message:
+        '4 cicli di medicina fisica e riabilitazione sulla stessa ricetta: oltre 3 solo per le condizioni del decreto del 20/10/1998, fino a 6. Serve un motivo per procedere: la condizione del decreto',
+    });
+    // La fonte è il decreto, non la legge di R28.
+    expect(asked!.source).toMatch(/^Decreto del Ministro della sanità 20 ottobre 1998/);
+    const given = spec(cycles(6), { reasons: { R29: 'Lettera b), primi trenta giorni' } });
+    expect(blocks(given, 'R29')).toBe(false);
+    expect(messages(given, 'R29')).toEqual([
+      '6 cicli di medicina fisica e riabilitazione sulla stessa ricetta: oltre 3 solo per le condizioni del decreto del 20/10/1998, fino a 6; motivo registrato: Lettera b), primi trenta giorni',
+    ]);
+    expect(run(given).reasonsUsed).toEqual({ R29: 'Lettera b), primi trenta giorni' });
+  });
+
+  it('R28: oltre sei cicli blocca; contano anche i cicli in più branche, non quelli di altre branche', () => {
+    const seven = spec([...cycles(5), ...cycles(2, 'CICLO.MO')]);
+    expect(blocks(seven, 'R28')).toBe(true);
+    expect(of(seven, 'R28')).toEqual([
+      expect.objectContaining({
+        message:
+          '7 cicli di medicina fisica e riabilitazione sulla stessa ricetta: al più 3, o 6 per le condizioni del decreto del 20/10/1998',
+        remedy: 'Dividi i cicli su più ricette',
+      }),
+    ]);
+    expect(of(seven, 'R29')).toEqual([]);
+    // Il motivo non basta oltre sei.
+    expect(blocks(spec(cycles(7), { reasons: { R29: 'Lettera a)' } }), 'R28')).toBe(true);
+    // Le sedute di un'altra branca non sono cicli di medicina fisica (Sistema TS, N.SEDUTE).
+    expect(of(spec(cycles(5, 'CICLO.N')), 'R28')).toEqual([]);
+    expect(of(spec(cycles(5, 'CICLO.N')), 'R29')).toEqual([]);
+    // Una riga con quantità 2 conta due cicli (e R10 la ferma).
+    expect(of(spec([{ serviceCode: 'CICLO.M', quantity: 2 }, ...cycles(2)]), 'R29')).toHaveLength(
+      1,
+    );
+    // Prima della 2026-12-03.2 i cicli non si contavano.
+    expect(of(spec(cycles(7), { date: '2026-12-02' }), 'R28')).toEqual([]);
   });
 });
