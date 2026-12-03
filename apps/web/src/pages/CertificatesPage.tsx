@@ -1,3 +1,4 @@
+import { DOCTOR_ROLE_LABELS, DOCTOR_ROLES, startDateNotice } from '@mmg/domain/sick-leave';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
@@ -27,6 +28,7 @@ interface Draft {
   id: string | null;
   tipo: 'I' | 'C' | 'R';
   visita: 'A' | 'D' | 'P';
+  ruolo: 'S' | 'P';
   dataRilascio: string;
   dataInizio: string;
   dataFine: string;
@@ -47,6 +49,7 @@ const fresh = (residence: CertAddress | null): Draft => {
     id: null,
     tipo: 'I',
     visita: 'A',
+    ruolo: 'S',
     dataRilascio: today,
     dataInizio: today,
     dataFine: today,
@@ -66,6 +69,7 @@ const fromCertificate = (c: Certificate): Draft => ({
   id: c.id,
   tipo: c.tipo,
   visita: c.visita,
+  ruolo: c.ruolo,
   dataRilascio: c.dataRilascio,
   dataInizio: c.dataInizio,
   dataFine: c.dataFine,
@@ -83,6 +87,7 @@ const fromCertificate = (c: Certificate): Draft => ({
 const body = (d: Draft) => ({
   tipo: d.tipo,
   visita: d.visita,
+  ruolo: d.ruolo,
   dataRilascio: d.dataRilascio,
   dataInizio: d.dataInizio,
   dataFine: d.dataFine,
@@ -262,10 +267,17 @@ function CertificateForm({
   initial: Draft;
   onDone: () => void;
 }) {
-  const [d, setD, resetD] = usePersistentState<Draft>(
+  const [stored, setD, resetD] = usePersistentState<Draft>(
     `bozza-certificato-${patientId}-${initial.id ?? 'nuovo'}`,
     initial,
   );
+  // Le bozze ricordate prima del ruolo nel modulo non l'hanno: medico SSN, come nel servizio.
+  const d: Draft = { ...stored, ruolo: stored.ruolo ?? 'S' };
+  const startNotice = startDateNotice({
+    releaseDate: d.dataRilascio,
+    startDate: d.dataInizio,
+    visit: d.visita,
+  });
   /** Chiuso o inviato: la bozza ricordata nel browser non serve più. */
   const finish = () => {
     resetD();
@@ -361,6 +373,21 @@ function CertificateForm({
             </div>
           ))}
         </fieldset>
+        <fieldset className="scelta-in-riga">
+          <legend>Opera nel ruolo di</legend>
+          {DOCTOR_ROLES.map((v) => (
+            <div key={v} className="casella">
+              <input
+                type="radio"
+                id={`ruolo-${v}`}
+                name="ruolo"
+                checked={d.ruolo === v}
+                onChange={() => set({ ruolo: v })}
+              />
+              <label htmlFor={`ruolo-${v}`}>{DOCTOR_ROLE_LABELS[v]}</label>
+            </div>
+          ))}
+        </fieldset>
         <div className="campi-in-riga">
           <div className="campo">
             <label htmlFor="data-rilascio">Data di rilascio</label>
@@ -377,6 +404,7 @@ function CertificateForm({
               id="data-inizio"
               type="date"
               value={d.dataInizio}
+              aria-describedby={startNotice ? 'data-inizio-avviso' : undefined}
               onChange={(e) => set({ dataInizio: e.target.value })}
             />
           </div>
@@ -390,6 +418,11 @@ function CertificateForm({
             />
           </div>
         </div>
+        {startNotice && (
+          <p className="aiuto" id="data-inizio-avviso">
+            <Icon name="info" /> {startNotice}
+          </p>
+        )}
         <div className="campi-in-riga">
           <div className="campo campo-stretto">
             <label htmlFor="codice-diagnosi">Codice ICD-9-CM</label>
@@ -435,16 +468,22 @@ function CertificateForm({
             <input
               type="checkbox"
               id="trauma"
+              aria-describedby="trauma-aiuto"
               checked={d.trauma}
               onChange={(e) => set({ trauma: e.target.checked })}
             />
-            <label htmlFor="trauma">Trauma</label>
+            <label htmlFor="trauma">Evento traumatico</label>
           </div>
         </div>
+        <p className="aiuto" id="trauma-aiuto">
+          L’evento traumatico serve all’INPS per valutare un’azione verso eventuali terzi
+          responsabili (art. 42 della legge 183/2010).
+        </p>
         <div className="campo">
           <label htmlFor="agevolazioni">Agevolazioni</label>
           <select
             id="agevolazioni"
+            aria-describedby="agevolazioni-aiuto"
             value={d.agevolazioni}
             onChange={(e) => set({ agevolazioni: e.target.value as Draft['agevolazioni'] })}
           >
@@ -455,6 +494,10 @@ function CertificateForm({
               </option>
             ))}
           </select>
+          <p className="aiuto" id="agevolazioni-aiuto">
+            Esonerano il lavoratore dalle fasce di reperibilità. La causa di servizio vale solo per
+            alcune categorie di dipendenti pubblici, non per i lavoratori privati.
+          </p>
         </div>
       </fieldset>
       <fieldset disabled={busy}>

@@ -16,6 +16,8 @@ export interface Certificate {
   etichettaTipo: string;
   visita: 'A' | 'D' | 'P';
   etichettaVisita: string;
+  /** «Opera nel ruolo di»: S medico SSN, P libero professionista. */
+  ruolo: 'S' | 'P';
   dataRilascio: string;
   dataInizio: string;
   dataFine: string;

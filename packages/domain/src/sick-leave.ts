@@ -246,6 +246,36 @@ export function certificateTransition(
   }
 }
 
+/** La circolare dell'INPS sul giorno prima della visita, come si cita negli avvisi. */
+export const DAY_BEFORE_VISIT_SOURCE = 'circolare INPS n. 92 del 4/9/2026';
+
+/**
+ * Il giorno prima della visita (circolare INPS n. 92 del 4/9/2026). L'INPS riconosce la malattia
+ * dal giorno del rilascio del certificato, e anche dal giorno immediatamente precedente se il
+ * lavoratore si dichiara ammalato da quel giorno: con la visita domiciliare e, dalla circolare,
+ * anche con quella ambulatoriale, purché quel giorno non sia un festivo infrasettimanale, un sabato
+ * o una domenica (c'è la continuità assistenziale). Se il lavoratore si dichiara ammalato da più di
+ * un giorno prima, lo riconosce dal rilascio. Vale anche per continuazione e ricaduta. Il pronto
+ * soccorso la circolare non lo tratta: nessun avviso.
+ *
+ * È un avviso, non un controllo: la data la dichiara il lavoratore e il riconoscimento lo decide
+ * l'INPS. I festivi infrasettimanali non si calcolano: l'avviso li nomina (D325).
+ */
+export function startDateNotice(c: {
+  releaseDate: string;
+  startDate: string;
+  visit: VisitType;
+}): string | null {
+  if (c.visit === 'P' || c.startDate >= c.releaseDate) return null;
+  const before = addDays(c.releaseDate, -1);
+  if (c.startDate < before)
+    return `Il lavoratore si dichiara ammalato da più di un giorno prima della visita: l’INPS riconosce la malattia dal giorno del rilascio del certificato (${DAY_BEFORE_VISIT_SOURCE}).`;
+  const weekday = new Date(toTime(before)).getUTCDay();
+  if (weekday === 6 || weekday === 0)
+    return `Il giorno prima della visita è ${weekday === 6 ? 'un sabato' : 'una domenica'}: l’INPS non lo riconosce, perché quel giorno c’è la continuità assistenziale (${DAY_BEFORE_VISIT_SOURCE}).`;
+  return `L’INPS riconosce anche il giorno prima della visita, se non è un festivo infrasettimanale (${DAY_BEFORE_VISIT_SOURCE}).`;
+}
+
 /** Il giorno dopo, in AAAA-MM-GG: inizio di una continuazione. */
 export function nextDay(iso: string): string {
   return addDays(iso, 1);

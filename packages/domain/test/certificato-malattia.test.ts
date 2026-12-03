@@ -13,6 +13,7 @@ import {
   NO_HOUSE_NUMBER,
   nextDay,
   prognosisDays,
+  startDateNotice,
   type SickLeaveInput,
 } from '../src/sick-leave';
 
@@ -188,5 +189,39 @@ describe('indirizzo del certificato (schema XSD 3.2)', () => {
     expect(AVAILABILITY_NAME_PATTERN.test("D'Amico Rossi")).toBe(true);
     expect(AVAILABILITY_NAME_PATTERN.test('Nicolò')).toBe(false);
     expect(AVAILABILITY_NAME_PATTERN.test('X')).toBe(false);
+  });
+});
+
+describe('giorno prima della visita (circolare INPS n. 92 del 4/9/2026)', () => {
+  const notice = (startDate: string, releaseDate: string, visit: 'A' | 'D' | 'P' = 'A') =>
+    startDateNotice({ startDate, releaseDate, visit });
+
+  it('nessun avviso se la malattia comincia il giorno della visita, o con il pronto soccorso', () => {
+    expect(notice('2026-11-18', '2026-11-18')).toBeNull();
+    expect(notice('2026-11-17', '2026-11-18', 'P')).toBeNull();
+  });
+
+  it('il giorno prima, feriale: riconosciuto anche con la visita ambulatoriale, se non è festivo', () => {
+    for (const visit of ['A', 'D'] as const)
+      expect(notice('2026-11-17', '2026-11-18', visit)).toBe(
+        'L’INPS riconosce anche il giorno prima della visita, se non è un festivo infrasettimanale (circolare INPS n. 92 del 4/9/2026).',
+      );
+  });
+
+  it('il giorno prima è sabato o domenica: non riconosciuto, c’è la continuità assistenziale', () => {
+    // Lunedì 23/11/2026: il giorno prima è domenica 22.
+    expect(notice('2026-11-22', '2026-11-23')).toBe(
+      'Il giorno prima della visita è una domenica: l’INPS non lo riconosce, perché quel giorno c’è la continuità assistenziale (circolare INPS n. 92 del 4/9/2026).',
+    );
+    // Domenica 22/11/2026: il giorno prima è sabato 21.
+    expect(notice('2026-11-21', '2026-11-22', 'D')).toMatch(
+      /^Il giorno prima della visita è un sabato:/,
+    );
+  });
+
+  it('più di un giorno prima: l’INPS riconosce la malattia dal rilascio', () => {
+    expect(notice('2026-11-16', '2026-11-18', 'D')).toBe(
+      'Il lavoratore si dichiara ammalato da più di un giorno prima della visita: l’INPS riconosce la malattia dal giorno del rilascio del certificato (circolare INPS n. 92 del 4/9/2026).',
+    );
   });
 });
