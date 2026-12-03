@@ -565,18 +565,20 @@ describe('banche dati pubbliche: dall’output di sync al database', () => {
   it('A6: ogni versione in uso ha la sua data; la vecchiaia si segnala con la soglia della fonte', async () => {
     const versions = await new ReferenceData(t.db, repo).versions(today);
     const comuni = versions.find((v) => v.kind === 'comuni')!;
+    // L'ISTAT non dichiara una cadenza (D337): nessuna soglia. Senza soglia e senza aggiornamenti
+    // registrati non si sa: nessun avviso, né falso né vero.
     expect(comuni).toMatchObject({
       validFrom: today,
       validFromBasis: 'scaricamento',
-      staleAfterDays: 185,
-      stale: false,
+      staleAfterDays: null,
+      stale: null,
       staleReasons: [],
     });
-    // Senza soglia e senza aggiornamenti registrati non si sa: nessun avviso, né falso né vero.
     expect(versions.find((v) => v.series === 'aifa-anagrafica')).toMatchObject({
       staleAfterDays: null,
       stale: null,
     });
+    // Il meccanismo, con una soglia messa apposta.
     const thirty = {
       ...repo,
       mappings: repo.mappings.map((m) =>

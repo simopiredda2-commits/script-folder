@@ -244,9 +244,19 @@ Dalla cartella il medico apre il Fascicolo del paziente nella pagina regionale d
   - il nome del parametro del token: `tokenCCEMed` in 6.3 (p. 21), `tokenLCCE` nei facsimili delle dichiarazioni di certificazione (p. 34–35); con Shibboleth, `token` in 6.3 e `tokenLCCE` nel facsimile;
   - l'accesso per il programma (richiesta scritta, certificato X.509 del fornitore).
 
+## Guida HL7 Italia, pubblicazione del 25/05/2026 (D337)
+
+La guida CDA2 del PSS di HL7 Italia ha una pubblicazione del 25/05/2026, più nuova di quelle lette per D281 (10/09/2025 per lo schematron, 10/04/2026 per la pagina iniziale); indirizzi e impronte in `docs/provenienze.md`, «Fonti degli ultimi gruppi del ripasso». Le note tecniche sul PSS del portale del Fascicolo, che prima da qui non si raggiungeva, sono registrate nella sezione «Sistema TS, AgID e HL7» dello stesso file. Nella pubblicazione nuova cambiano nove template, fra cui il documento, le Allergie e i Commenti.
+
+Prova in locale: lo schematron compilato della guida (`hl7itig-2.16.840.1.113883.3.1937.777.63.4.32_svrl.xsl`), eseguito con Saxon-JS sui quattro documenti del programma che lo XSD e lo schematron 4.0 del Gateway accettano (casi 476, 477, 478 e 46 dell'accreditamento). Ogni documento dà 49 segnalazioni, 48 errori e un avviso; le 44 distinte sono le stesse in tutti e quattro. Con la pubblicazione del 10/09/2025 erano 50.
+
+- Errori della guida, confermati sullo XSD ufficiale del CDA2: `birthPlace` (lo XSD ha `birthplace`), `realtedSubject` (`relatedSubject`), `manufaturedMaterial` (`manufacturedMaterial`) e il codice LOINC 47519-4 chiesto con l'OID di ICD-9-CM (`2.16.840.1.113883.6.103`). Queste non si seguono.
+- Solo con la pubblicazione del 25/05/2026: nelle Allergie l'agente con il value set della guida e lo stato dell'allergia con il sistema `2.16.840.1.113883.2.9.77.22.11.7`; nelle persone assegnate (AssignedEntity) `@root`, `@extension` e un solo `telecom`; nella Lista dei problemi la data di fine (`high`) obbligatoria; nei Piani di cura l'attributo `@value`; `@assigningAuthorityName`; altre parti chiuse (`participantRole`, il `value` di alcune osservazioni).
+- Le altre ci sono anche con la pubblicazione del 10/09/2025.
+
+Il programma resta sui controlli del Ministero (D281: la guida dove non contrasta con il Ministero). L'allineamento alla pubblicazione nuova è nella parte D (11) di `docs/avanzamento.md`: segnalazione per segnalazione, con lo XSD e lo schematron 4.0 sempre verdi.
+
 ## Ancora da leggere
 
-- La guida HL7 Italia del PSS: il sito di HL7 Italia non si raggiunge da qui. Le regole da rispettare sono nello schematron ufficiale, che il simulatore applica (D132).
-- Le note tecniche sul PSS del portale del Fascicolo: sito non raggiungibile da qui.
 - Il DM 30/12/2024 (GU n. 33 del 10/2/2025) e il paragrafo 5.2 del DM 31/12/2024 sull'EDS: riguardano fasi e servizi dell'EDS, non servono a costruire la tappa 11.
 - Con la Regione, durante l'accreditamento: gli identificativi (OID) dei documenti e del repository, il custode del documento, la struttura del medico nel formato XON e l'uso del codice P81.

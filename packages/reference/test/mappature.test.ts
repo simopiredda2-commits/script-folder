@@ -62,14 +62,14 @@ describe('mappature del repository', () => {
   });
 
   it('soglia di vecchiaia (A6) solo dove la fonte dichiara una cadenza regolare (D156)', () => {
-    // ISTAT: «almeno ogni sei mesi» (sync/fonti.json) → 184 giorni più una notte.
+    // ISTAT: la pagina dell'elenco dei comuni non dichiara una cadenza (letta il 3/12/2026, D337):
+    // nessuna soglia, vale il controllo di ogni notte.
     const soglie = Object.fromEntries(repo.mappings.map((m) => [m.id, m.vecchiaDopoGiorni]));
-    expect(soglie['istat-comuni']).toBe(185);
+    expect(soglie['istat-comuni']).toBeNull();
     // Lista di trasparenza AIFA: «ogni mese, il 15» (sync/fonti.json) → 31 giorni più una notte.
     expect(soglie['aifa-trasparenza']).toBe(32);
     // Le altre no: vale il controllo di ogni notte.
     expect(repo.mappings.filter((m) => m.vecchiaDopoGiorni !== null).map((m) => m.id)).toEqual([
-      'istat-comuni',
       'aifa-trasparenza',
     ]);
   });

@@ -83,9 +83,10 @@ Fonti: «Procedura di qualificazione della Scheda Sanitaria Informatica SSI», A
   - «difformità accertata tra la versione distribuita e la versione qualificata»;
   - verifiche non superate nei tempi.
 - **Checklist, «Generalità»**: un ambito è validato solo se tutti i suoi requisiti «Funzionalità minima richiesta» sono fatti. Gli «Ulteriore livello di evoluzione» contano a favore, ma non sono obbligatori.
-- **Elenco dei prodotti** (versione 1.0 del 29/10/2026):
+- **Elenco dei prodotti** (aggiornato al 26/11/2026 e pubblicato il 27/11; prima la versione 1.0 del 29/10/2026, D337):
   - 22 prodotti qualificati;
-  - 4 di questi senza PSS (Asclepius, MDB2000, Milleweb, MedicalLive).
+  - 3 di questi senza PSS (Asclepius, MDB2000, MedicalLive): Milleweb, senza nella versione 1.0, ora ha il PSS;
+  - le colonne SIAP e PRREG dicono «No» per tutti.
 
 ## 2. Il modello architetturale
 
@@ -350,14 +351,15 @@ Da mandare a `isau_ssi@ariaspa.it` quando ARIA risponde alla mail del 26/11/2026
 
 Scaricati da Simone il 26/11/2026 dal portale del SISS, pagina «Procedura di Qualificazione Scheda Sanitaria Informatica (SSI)». Sono nella cartella «FOLDER Cartella Clinica/Lombardia» del suo Mac.
 
-| Documento                                                                                            | File                                                                                                        | Byte      | SHA-256                                                            |
-| ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------ |
-| ARIA, Procedura di qualificazione della SSI (Word)                                                   | `Procedura+di+qualificazione+della+Scheda+Sanitaria+Informatica+SSI.docx`                                   | 1.511.862 | `842f9a59d93f45ab7de60044bad0e2c99374421b50e5b8605bbacbbb1be78b3d` |
-| Allegato 1, schema della domanda di qualifica                                                        | `Allegato+1+-+Schema+per+la+redazione+della+domanda+di+qualifica+SSI.docx`                                  | 1.506.708 | `336308bd4b98faf604147b208bcb0b6bb46d70d64d0c70aa43aec326217f5d06` |
-| Allegato 2, Linee Guida Regionali per la SSI, CRS-LG-SSI#01, revisione 2.4 del 31/08/2026, 58 pagine | `Allegato+2+-+Linee+Guida+Regionali+per+la+Scheda+Sanitaria+Informatica.pdf`                                | 1.298.520 | `3ac7ba224136ebf66b86492aa5e9ec9fba342d9f4babc270a7c7fd816d2272cc` |
-| Allegato 2.5, checklist dei requisiti funzionali e non funzionali, revisione 3 del 10/09/2026        | `Allegato+2.5+-+Schema+per+l’autodichiarazione+del+possesso+dei+requisiti+funzionali+e+non+funzionali.docx` | 1.591.691 | `56505af37bb32b0d358d4c5c74f6c251ab8d92c735c47889dc7f617643bf6de0` |
-| Allegato 3, schema della richiesta di aggiornamento della versione qualificata                       | `Allegato+3+-+Schema+per+la+richiesta+di+aggiornamento+di+versione+qualificata.docx`                        | 1.500.894 | `1357d4900bf9e0919df10e439ad1b4fb685aaa15a0c6e52e0006a93a2f904559` |
-| Elenco delle SSI e stato della qualificazione, versione 1.0 del 29/10/2026                           | `Stato+Qualificazione+SSI.pdf`                                                                              | 301.628   | `975b35f91a089fa41983113f25e3bf7286e2f42bb1956df9b705eb5448f2e73f` |
+| Documento                                                                                                | File                                                                                                        | Byte      | SHA-256                                                            |
+| -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------ |
+| ARIA, Procedura di qualificazione della SSI (Word)                                                       | `Procedura+di+qualificazione+della+Scheda+Sanitaria+Informatica+SSI.docx`                                   | 1.511.862 | `842f9a59d93f45ab7de60044bad0e2c99374421b50e5b8605bbacbbb1be78b3d` |
+| Allegato 1, schema della domanda di qualifica                                                            | `Allegato+1+-+Schema+per+la+redazione+della+domanda+di+qualifica+SSI.docx`                                  | 1.506.708 | `336308bd4b98faf604147b208bcb0b6bb46d70d64d0c70aa43aec326217f5d06` |
+| Allegato 2, Linee Guida Regionali per la SSI, CRS-LG-SSI#01, revisione 2.4 del 31/08/2026, 58 pagine     | `Allegato+2+-+Linee+Guida+Regionali+per+la+Scheda+Sanitaria+Informatica.pdf`                                | 1.298.520 | `3ac7ba224136ebf66b86492aa5e9ec9fba342d9f4babc270a7c7fd816d2272cc` |
+| Allegato 2.5, checklist dei requisiti funzionali e non funzionali, revisione 3 del 10/09/2026            | `Allegato+2.5+-+Schema+per+l’autodichiarazione+del+possesso+dei+requisiti+funzionali+e+non+funzionali.docx` | 1.591.691 | `56505af37bb32b0d358d4c5c74f6c251ab8d92c735c47889dc7f617643bf6de0` |
+| Allegato 3, schema della richiesta di aggiornamento della versione qualificata                           | `Allegato+3+-+Schema+per+la+richiesta+di+aggiornamento+di+versione+qualificata.docx`                        | 1.500.894 | `1357d4900bf9e0919df10e439ad1b4fb685aaa15a0c6e52e0006a93a2f904559` |
+| Elenco delle SSI e stato della qualificazione, versione 1.0 del 29/10/2026                               | `Stato+Qualificazione+SSI.pdf`                                                                              | 301.628   | `975b35f91a089fa41983113f25e3bf7286e2f42bb1956df9b705eb5448f2e73f` |
+| Elenco delle SSI e stato della qualificazione, aggiornato al 26/11/2026 (pubblicato il 27/11/2026, D337) | `SSI_QUALIFICATE_AGG_20261127.pdf`                                                                          | 312.150   | `1aaeadcb7ff638869f7ad8b2d72ad1fa61e1cbe61dc3dab5a493e269a1e417e5` |
 
 ## 9. Verifiche nel codice dei punti «Da verificare» (Code, 26/11/2026)
 
