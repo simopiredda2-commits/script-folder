@@ -1168,6 +1168,10 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       has: f.getByRole('link', { name, exact: true }),
     });
     await settled(group);
+    const heading = f.locator('#senza-risposta');
+    const y = async () => Math.round((await heading.boundingBox())?.y ?? -1);
+    const t0 = await f.evaluate(() => performance.now());
+    const y0 = await y();
     await group.getByRole('button', { name: 'Stampa la ricetta rossa' }).click();
     // Se il modulo non si apre, l'errore dice che cosa mostra il riquadro (D295).
     const poligrafico = group.getByLabel(/Numero del modulo nella stampante/);
@@ -1181,7 +1185,18 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       );
     });
     await poligrafico.fill('010260000000101');
+    const y1 = await y();
     await group.getByRole('button', { name: 'Prepara la ricetta rossa' }).click();
+    await new Promise((r) => setTimeout(r, 1500));
+    const y2 = await y();
+    const later = await f.evaluate(
+      (t0) =>
+        ((window as Window & { __chiamate?: { at: number; what: string }[] }).__chiamate ?? [])
+          .filter((c) => c.at >= t0 - 3000)
+          .map((c) => `${Math.round(c.at - t0)}: ${c.what}`),
+      t0,
+    );
+    console.log(`SPERIMENTO y0=${y0} y1=${y1} y2=${y2}\n${later.join('\n')}`);
     // Se la ricetta rossa non risulta pronta, l'errore dice che cosa mostra la sezione e dove il
     // servizio ha la ricetta (con WebKit è caduta una volta sulla #84 dicendo solo che l'attesa era
     // scaduta).
