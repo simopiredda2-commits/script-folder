@@ -1182,7 +1182,31 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     });
     await poligrafico.fill('010260000000101');
     await group.getByRole('button', { name: 'Prepara la ricetta rossa' }).click();
-    await group.getByText(/Ricetta rossa pronta sul modulo/).waitFor({ timeout: 30_000 });
+    // Se la ricetta rossa non risulta pronta, l'errore dice che cosa mostra la sezione e dove il
+    // servizio ha la ricetta (con WebKit è caduta una volta sulla #84 dicendo solo che l'attesa era
+    // scaduta).
+    await group
+      .getByText(/Ricetta rossa pronta sul modulo/)
+      .waitFor({ timeout: 30_000 })
+      .catch(async (err: unknown) => {
+        const shown = await section
+          .innerText({ timeout: 2_000 })
+          .catch(() => '(sezione non trovata)');
+        const answer = await f
+          .evaluate(async () => {
+            const out: string[] = [];
+            for (const path of ['/api/ricette/senza-risposta', '/api/ricette-rosse']) {
+              const res = await fetch(path);
+              out.push(`${path}: ${res.status} ${await res.text()}`);
+            }
+            return out.join('\n');
+          })
+          .catch((e: unknown) => String(e));
+        throw new Error(
+          `La ricetta rossa di ${name} non risulta pronta.\nLa sezione mostra:\n${shown}\nIl servizio risponde:\n${answer}`,
+          { cause: err },
+        );
+      });
     await expectAccessible('ricetta rossa pronta');
     await group.getByRole('link', { name: 'Stampa sul modulo (PDF)' }).click();
     await viewer().locator('canvas').first().waitFor({ timeout: 30_000 });
