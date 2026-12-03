@@ -242,10 +242,51 @@ describe('credenziali e secondo fattore nei simulatori (D100–D102)', () => {
 
   it('il simulatore dei certificati vuole le credenziali del Sistema TS', async () => {
     const inps = new SimulatedSickLeaveGateway();
-    const doctor = { userId: 'u1', name: 'Medico inventato', fiscalCode: 'CF' };
+    const doctor = {
+      userId: 'u1',
+      name: 'Medico inventato',
+      fiscalCode: 'CF',
+      regionCode: '010',
+      aslCode: '301',
+    };
     expect(
       await inps.cancel({ protocol: 'SIM1', workerFiscalCode: 'W', doctor }, { ...auth, pin: '' }),
     ).toMatchObject({ outcome: 'rejected', code: 'PIN', authProblem: 'credentials' });
     expect(inps.receivedAuth).toEqual([{ operation: 'annullamento', username: 'utente-di-prova' }]);
+  });
+
+  it('il simulatore dei certificati scarta i codici di regione e ASL del medico non validi (221, 222)', async () => {
+    const inps = new SimulatedSickLeaveGateway();
+    const address = {
+      street: 'Via Inventata',
+      number: '1',
+      postalCode: '00000',
+      town: 'Comune',
+      province: 'XX',
+    };
+    const sickLeave = (regionCode: string, aslCode: string) => ({
+      localId: 'c1',
+      doctor: { userId: 'u1', name: 'Medico inventato', fiscalCode: 'CF', regionCode, aslCode },
+      workerFiscalCode: 'W',
+      residence: address,
+      sickness: {
+        role: 'S' as const,
+        releaseDate: '2026-12-01',
+        startDate: '2026-12-01',
+        endDate: '2026-12-03',
+        visit: 'A' as const,
+        type: 'I' as const,
+        diagnosisNotes: 'Diagnosi inventata',
+      },
+    });
+    expect(await inps.send(sickLeave('10', '301'), auth)).toMatchObject({
+      outcome: 'rejected',
+      code: '221',
+    });
+    expect(await inps.send(sickLeave('010', ''), auth)).toMatchObject({
+      outcome: 'rejected',
+      code: '222',
+    });
+    expect(await inps.send(sickLeave('010', '301'), auth)).toMatchObject({ outcome: 'accepted' });
   });
 });

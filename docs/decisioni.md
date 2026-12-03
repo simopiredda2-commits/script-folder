@@ -300,7 +300,7 @@ I requisiti mettono la medicina di gruppo con più archivi in fase 2, quindi è 
 
 **D105 · Tempo massimo di attesa dell’INPS: lo stesso delle ricette.** Per i certificati le fonti lette non indicano un tempo. Si usa lo stesso parametro delle ricette, 8 secondi (D94), configurabile (`sendTimeoutMs`). Oltre quel tempo l’esito è incerto e il certificato va in errore; si può riprovare.
 
-**D106 · Luogo sulla copia.** I fac-simile hanno «Luogo» accanto a protocollo e data, ma lo schema XSD non ha il campo. Si stampa:
+**D106 · Luogo sulla copia** (superata dalla D325: i fac-simile del DM 18/4/2012 il luogo non l'hanno). I fac-simile del DM 26/2/2010 hanno «Luogo» accanto a protocollo e data, ma lo schema XSD non ha il campo. Si stampava:
 
 - l’indirizzo dello studio per la visita ambulatoriale;
 - il comune della casa (reperibilità o residenza) per la domiciliare;
@@ -312,7 +312,7 @@ I requisiti mettono la medicina di gruppo con più archivi in fase 2, quindi è 
 
 Simone ha risposto con il pulsante: via alla pull request #4.
 
-**D108 · Al datore di lavoro protocollo con nome e cognome.** Risposta: «se indicare nome e cognome non viola la privacy, ok anche per nome e cognome». Verificato sulla fonte: l’attestato per il datore di lavoro (allegato B del DM 26/2/2010) contiene già cognome, nome e codice fiscale del lavoratore, e l’INPS lo mette a disposizione del datore (3.5). Quindi l’email non gli dice nulla di più di quello che riceve comunque.
+**D108 · Al datore di lavoro protocollo con nome e cognome.** Risposta: «se indicare nome e cognome non viola la privacy, ok anche per nome e cognome». Verificato sulla fonte: l’attestato per il datore di lavoro (allegato B del DM 26/2/2010) contiene già cognome, nome e codice fiscale del lavoratore, e l’INPS lo mette a disposizione del datore (3.5). Vale anche con il disciplinare che l'ha sostituito (D325): l'allegato B del DM 18/4/2012 ha gli stessi dati del lavoratore, e l'INPS mette l'attestato a disposizione del datore (3.5 e 3.6). Quindi l’email non gli dice nulla di più di quello che riceve comunque.
 
 - Il testo contiene protocollo, nome e cognome del lavoratore come all’invio; il nome sta solo nel testo, non nell’oggetto.
 - Mai la diagnosi né altri dati clinici.
@@ -3285,8 +3285,36 @@ Le scelte:
   - **cambio della chiave dei segreti**: nessun comando cifra di nuovo segreti e credenziali con una chiave nuova; oggi cambiarla vuol dire rifare il secondo fattore e reinserire le credenziali;
   - **ricetta bianca e presidi senza sistema**: il programma dà i dati da stampare, non il modulo cartaceo conforme;
   - **dopo un ripristino**: il programma può ridare un NRE di un lotto o l'identificativo progressivo del certificato di infortunio già usati nelle ore perse, e non ha più le ricette rosse stampate in quelle ore, quindi non le manda in DPCM. Come evitarlo: da completare con gli enti.
-- **Da verificare sulle fonti**: il certificato di malattia cartaceo quando il sistema non risponde. Il decreto letto non lo prevede; le circolari dell'INPS si leggono con il ripasso delle fonti.
+- **Da verificare sulle fonti**: il certificato di malattia cartaceo quando il sistema non risponde. Il decreto letto non lo prevede; le circolari dell'INPS si leggono con il ripasso delle fonti. Chiuso dalla D325: la guida e le FAQ dell'INPS lo prevedono, e ora c'è.
 - **Domande per la fermata**: l'impronta dei moduli del Gateway copre i loro file, non le librerie che usano (`@xmldom/xmldom`, `pdf-lib`, `xmllint-wasm`, `xpath`, `zod`). Un aggiornamento di una di queste rende il rilascio non equivalente, o basta rifare la fase 1 in locale e confrontare? Il registro tecnico tiene gli indirizzi di chi chiede, che sono dati degli utenti: per quanto si tengono, e chi li legge?
 - **Sabotaggi**: rifatti tutti prima della pull request (registro in `docs/avanzamento.md`). Due hanno trovato prove che non vedevano il guasto, ora corrette: l'impronta delle tabelle calcolata su un testo fisso passava la prova di ripristino, perché fra i due database cambiava solo il numero delle righe (ora la prova cambia anche un valore); il lettore del lockfile con l'ultima variante «peer» che vince passava il campione (ora il campione ha anche l'obbligatorio prima del facoltativo).
 - **Rilascio 0.16.0**: funzioni nuove (l'elenco in Oggi, il controllo del ripristino, l'inventario). Non tocca i moduli del Gateway.
 - **Non provato**: le procedure sui salvataggi veri (il servizio non è in produzione); il giro del lunedì del controllo delle vulnerabilità (finora solo i giri degli invii); il registro tecnico su un server vero, con le righe raccolte da chi ospita.
+
+**D325 · Certificati di malattia dell'INPS con le fonti ripassate: copia e attestato sul fac-simile del 2012, SMS con il solo protocollo, avvisi nel modulo, certificato su carta quando la trasmissione non è possibile.** Primo gruppo del ripasso delle fonti chiesto da Simone il 2/12/2026 («sui files che servono non ammetto dubbi»). Ogni documento si è scaricato dalla fonte ufficiale e confrontato con quello che il programma usava: indirizzi, byte e impronte in `docs/provenienze.md`, «Certificati di malattia dell'INPS»; che cosa ne viene, in `docs/certificati.md`.
+
+- **Che cosa era vecchio**:
+  - il progetto citava il disciplinare del DM 26/2/2010, sostituito da quello del DM 18/4/2012 (GU n. 128 del 4/6/2012);
+  - la guida dell'INPS del 2024 è sostituita da quella aggiornata a settembre 2026;
+  - le specifiche tecniche del Sistema TS 3.2 del 17/09/2013 restano le ultime.
+- **Copia e attestato sul fac-simile del 2012** (allegati A e B), con voci e ordine del fac-simile:
+  - PUC e data della visita, ruolo del medico, codici della regione e dell'ASL del medico, codice della struttura (vuoto per il medico di famiglia), giornata lavorata e pronto soccorso;
+  - niente luogo, che il fac-simile del 2012 non ha: D106 superata;
+  - D108 resta: l'allegato B del 2012 ha gli stessi dati del lavoratore.
+- **Codici della regione e dell'ASL**: la regione dello studio e l'ASL del medico, con i controlli 221–223 dell'INPS ripetuti prima dell'invio.
+- **SMS con il solo numero di protocollo (PUC)**: il disciplinare del 2012 (4.2) non ha più l'SMS con i dati dell'attestato; l'email porta copia e attestato.
+- **Nel modulo, accanto ai campi**:
+  - il ruolo del medico, SSN per difetto;
+  - l'avviso sul giorno prima della visita (circolare n. 92/2026). È un avviso, non un controllo: la data la dichiara il lavoratore e il riconoscimento lo decide l'INPS;
+  - gli aiuti su evento traumatico (articolo 42 della legge 183/2010) e agevolazioni (la causa di servizio solo per alcune categorie di dipendenti pubblici, guida e FAQ).
+- **Certificato su carta** (guida dell'INPS, passo 3, e FAQ), solo «nell'ipotesi eccezionale in cui il medico non ha potuto redigere il certificato telematico», con i dati obbligatori dell'articolo 8 del DPCM 26/3/2008. Il DPCM la carta non la prevede: il suo articolo 8 vuole la copia su carta del certificato telematico. Le scelte:
+  - **quando**: solo dopo un invio non riuscito per la trasmissione (INPS non raggiungibile, credenziali rifiutate). Dopo un invio senza risposta, solo quando il medico ha chiesto all'INPS e ha segnato che non è arrivato: potrebbe esserci, e la carta farebbe un doppione. Mai dopo uno scarto per i dati, che si correggono, e mai da una bozza, che si prova prima a inviare;
+  - **gli stessi controlli dell'invio**: su carta valgono gli stessi dati;
+  - **il motivo** lo scrive il medico; la pagina propone l'errore dell'ultimo invio, e lo ripropone se l'errore cambia con la scheda aperta;
+  - **due stampe**, il certificato per l'INPS e l'attestato per il datore di lavoro. Intestazione, timbro, luogo e descrizione del codice si fissano al rilascio, come i dati della copia telematica all'invio. Il motivo va solo sul certificato per l'INPS; l'attestato non ha la diagnosi. Le agevolazioni si attestano per esteso, come chiedono le FAQ. Firma e timbro stanno sulla pagina dei dati quando ci stanno. Le istruzioni per il lavoratore, con la loro fonte, sono su ogni stampa, tutte sulla stessa pagina, e nella pagina del programma;
+  - **dopo**, il certificato non si trasmette più: per le FAQ si corregge solo su carta. La rettifica su carta fa un certificato su carta nuovo, solo per anticipare la fine, entro la fine della prognosi, come la rettifica telematica. L'annullamento è solo nel programma, nel termine dell'annullamento telematico: all'INPS non era arrivato. La continuazione si fa come per un certificato inviato;
+  - **consegna solo su carta**, firmata e timbrata: niente email né SMS;
+  - **nel database** lo stato `paper` (migrazione 0079) e quando, chi e perché (migrazione 0080), con un vincolo che li vuole tutti e tre. Sono due migrazioni perché un valore nuovo di un tipo enumerato non si usa nella transazione che lo aggiunge. Nell'esportazione, senza cambiare la versione.
+- **Circolare n. 65/2026**: per le prestazioni ambulatoriali complesse la reperibilità può essere all'indirizzo della struttura; il modulo ha già la reperibilità diversa dalla residenza, quindi non cambia niente.
+- **Non costruito**: per i dipendenti pubblici, il DM 206/2017 (citato dalla guida) lascia a un altro medico un certificato che rettifica la prognosi, se chi l'ha redatto è assente o impedito. Da verificare con le specifiche del Sistema TS e con l'adattatore vero.
+- **Rilascio 0.17.0**: funzioni nuove. Non tocca i moduli del Gateway.

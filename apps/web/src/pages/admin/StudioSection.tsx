@@ -424,16 +424,11 @@ function StudioForm({
             help: 'La sigla di 2 lettere.',
           })}
         </div>
-        <p className="aiuto">
-          L’indirizzo completo va sulla copia del certificato INPS per la visita in studio
-          {data.indirizzoCompleto ? (
-            <>
-              : <strong>{data.indirizzoCompleto}</strong>.
-            </>
-          ) : (
-            '.'
-          )}
-        </p>
+        {data.indirizzoCompleto && (
+          <p className="aiuto">
+            Indirizzo completo: <strong>{data.indirizzoCompleto}</strong>.
+          </p>
+        )}
         <div className="campi-in-riga">
           {input('telefono', 'Telefono', { type: 'tel', maxLength: 30 })}
           {input('email', 'Email', { type: 'email', maxLength: 254 })}

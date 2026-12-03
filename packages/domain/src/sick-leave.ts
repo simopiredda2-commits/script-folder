@@ -5,9 +5,10 @@
  *   versione 3.2, 17/09/2013): tipi `tipoCertificato` (I, C, R), `tipoVisita` (A, D, P),
  *   `agevolazioni` (T, C, I), `ruolo` (S, P), schema del codice diagnosi ICD-9-CM, e i codici di
  *   errore dell'INPS ripetuti qui prima dell'invio (23, 24, 25, 26, 1003, 1004, 1007).
- * - DM 26 febbraio 2010, disciplinare tecnico (GU n. 65 del 19/3/2010): rettifica «esclusivamente
- *   entro il termine del periodo di prognosi», annullamento «esclusivamente entro il giorno
- *   successivo alla data di rilascio».
+ * - DM 18 aprile 2012, disciplinare tecnico (GU n. 128 del 4/6/2012), che sostituisce quello del
+ *   DM 26 febbraio 2010: rettifica «esclusivamente entro il termine del periodo di prognosi»,
+ *   annullamento «esclusivamente entro il giorno successivo alla data di rilascio» (3.3 e 3.4,
+ *   uguali a quelli del 2010).
  */
 
 export const SICK_LEAVE_TYPES = ['I', 'C', 'R'] as const;
@@ -36,6 +37,11 @@ export const BENEFIT_LABELS: Record<Benefit, string> = {
 
 export const DOCTOR_ROLES = ['S', 'P'] as const;
 export type DoctorRole = (typeof DOCTOR_ROLES)[number];
+/** «Opera nel ruolo di»: le parole del fac-simile del DM 18/4/2012 (allegati A e B). */
+export const DOCTOR_ROLE_LABELS: Record<DoctorRole, string> = {
+  S: 'Medico SSN',
+  P: 'Libero professionista',
+};
 
 /** Codice diagnosi ICD-9-CM 2007, come nello schema XSD delle specifiche (codiceDiagnosi). */
 export const ICD9_DIAGNOSIS_PATTERN = /^(E?[V0-9][0-9]{1,2}|E?[V0-9][0-9]{1,2}[.][0-9]{0,2})$/;
@@ -127,7 +133,7 @@ export function checkSickLeave(
   return issues;
 }
 
-/** Rettifica: solo per anticipare la fine, ed entro la fine della prognosi (DM 26/2/2010, 3.3). */
+/** Rettifica: solo per anticipare la fine, ed entro la fine della prognosi (DM 18/4/2012, 3.3). */
 export function canRectify(
   c: { endDate: string },
   newEndDate: string,
@@ -140,7 +146,7 @@ export function canRectify(
   return { ok: true };
 }
 
-/** Annullamento: entro il giorno successivo alla data di rilascio (DM 26/2/2010, 3.4). */
+/** Annullamento: entro il giorno successivo alla data di rilascio (DM 18/4/2012, 3.4). */
 export function canCancelSickLeave(
   c: { releaseDate: string },
   today: string,
@@ -159,6 +165,14 @@ export function canCancelSickLeave(
  * certificato nuovo e un protocollo nuovo). Gli stati sono del prodotto; i tempi sono del DM. Un
  * certificato rimasto «in invio» per un arresto del servizio si chiude con l'esito chiesto
  * all'INPS, come la ricetta (D233).
+ *
+ * Cartaceo (D325): se la trasmissione non è possibile (servizio non raggiungibile, senza risposta,
+ * credenziali rifiutate), il medico rilascia il certificato su carta. La guida dell'INPS lo
+ * riconosce valido solo «nell'ipotesi eccezionale in cui il medico non ha potuto redigere il
+ * certificato telematico» (guida «Certificazione di malattia e visite mediche di controllo»,
+ * settembre 2026, passo 3); per le FAQ dell'INPS «un certificato cartaceo si può correggere solo in
+ * modalità cartacea». Dopo, il certificato non si trasmette più: si rettifica su carta (solo per
+ * anticipare la fine, come il telematico) o si annulla nel programma.
  */
 export const CERTIFICATE_STATUSES = [
   'draft',
@@ -167,6 +181,7 @@ export const CERTIFICATE_STATUSES = [
   'error',
   'cancelled',
   'rectified',
+  'paper',
 ] as const;
 export type CertificateStatus = (typeof CERTIFICATE_STATUSES)[number];
 
@@ -177,6 +192,7 @@ export const CERTIFICATE_STATUS_LABELS: Record<CertificateStatus, string> = {
   error: 'Errore',
   cancelled: 'Annullato',
   rectified: 'Rettificato',
+  paper: 'Cartaceo',
 };
 
 export type CertificateEvent =
@@ -191,7 +207,11 @@ export type CertificateEvent =
    * (D233): arrivato, con il protocollo, oppure non arrivato.
    */
   | 'settle_arrived'
-  | 'settle_not_arrived';
+  | 'settle_not_arrived'
+  /** Rilascio su carta, quando la trasmissione non è possibile (D325). */
+  | 'issue_on_paper'
+  /** Rettifica su carta di un certificato rilasciato su carta: anticipa la fine (D325). */
+  | 'rectify_on_paper';
 
 /** Perché l'ultimo invio non è andato: come per le ricette (rifiuto, rete, tempo, accesso). */
 export type CertificateErrorKind = 'rejected' | 'unreachable' | 'timeout' | 'auth';
@@ -199,10 +219,21 @@ export type CertificateErrorKind = 'rejected' | 'unreachable' | 'timeout' | 'aut
 export type CertificateTransition =
   { ok: true; to: CertificateStatus } | { ok: false; reason: string };
 
+/** Perché un certificato rilasciato su carta non si trasmette più (FAQ dell'INPS, D325). */
+export const PAPER_ONLY_ON_PAPER =
+  'Un certificato rilasciato su carta non si trasmette più all’INPS: si corregge solo su carta';
+
 export function certificateTransition(
   from: CertificateStatus,
   event: CertificateEvent,
-  ctx: { lastErrorKind?: CertificateErrorKind | null } = {},
+  ctx: {
+    lastErrorKind?: CertificateErrorKind | null;
+    /**
+     * Rilascio su carta dopo un invio rimasto senza risposta: il medico ha chiesto all'INPS e il
+     * certificato non è arrivato (D325, come l'esito segnato a mano del D233).
+     */
+    notArrived?: boolean;
+  } = {},
 ): CertificateTransition {
   const ok = (to: CertificateStatus): CertificateTransition => ({ ok: true, to });
   const no = (reason: string): CertificateTransition => ({ ok: false, reason });
@@ -213,6 +244,8 @@ export function certificateTransition(
       if (from === 'error' && (kind === 'rejected' || kind === 'auth')) return ok('draft');
       if (from === 'error')
         return no('Un certificato senza risposta dell’INPS non si modifica: riprova l’invio');
+      if (from === 'paper')
+        return no('Un certificato rilasciato su carta non si modifica: si rettifica su carta');
       return no('Un certificato inviato non si modifica: si rettifica o si annulla');
     case 'start_sending':
       if (from === 'draft') return ok('sending');
@@ -221,23 +254,111 @@ export function certificateTransition(
       if (from === 'error')
         return no('L’INPS l’ha rifiutato: correggilo prima di inviarlo di nuovo');
       if (from === 'sending') return no('Invio già in corso');
+      if (from === 'paper') return no(PAPER_ONLY_ON_PAPER);
       return no('Questo certificato non si può inviare');
     case 'send_succeeded':
       return from === 'sending' ? ok('sent') : no('Nessun invio in corso');
     case 'send_failed':
       return from === 'sending' ? ok('error') : no('Nessun invio in corso');
     case 'cancel':
-      if (from === 'draft' || from === 'error' || from === 'sent') return ok('cancelled');
+      // Il cartaceo si annulla solo nel programma: all'INPS non è mai arrivato (D325).
+      if (from === 'draft' || from === 'error' || from === 'sent' || from === 'paper')
+        return ok('cancelled');
       if (from === 'sending') return no('Invio in corso: aspetta la risposta');
       return no('Già annullato o rettificato');
     case 'rectify':
+      if (from === 'paper') return no(PAPER_ONLY_ON_PAPER);
       return from === 'sent' ? ok('rectified') : no('Si rettifica solo un certificato inviato');
     case 'settle_arrived':
       return from === 'sending' ? ok('sent') : no('Nessun invio senza risposta da chiudere');
     case 'settle_not_arrived':
       // L'INPS ha detto che non è arrivato: come quando non risponde, si rimanda.
       return from === 'sending' ? ok('error') : no('Nessun invio senza risposta da chiudere');
+    case 'issue_on_paper':
+      // Su carta solo se la trasmissione non è stata possibile: servizio non raggiungibile,
+      // credenziali rifiutate o, dopo averlo chiesto all'INPS, invio senza risposta non arrivato.
+      if (from === 'error' && (kind === 'unreachable' || kind === 'auth')) return ok('paper');
+      if (from === 'error' && kind === 'timeout')
+        return ctx.notArrived
+          ? ok('paper')
+          : no(
+              'L’ultimo invio è rimasto senza risposta: il certificato potrebbe essere arrivato all’INPS. Chiedi all’INPS se è arrivato; se non è arrivato, si rilascia su carta',
+            );
+      if (from === 'error')
+        return no(
+          'L’INPS ha risposto e l’ha rifiutato: si corregge e si rimanda. Su carta solo se la trasmissione non è possibile',
+        );
+      if (from === 'draft')
+        return no(
+          'Prima si prova l’invio all’INPS: il certificato su carta vale solo se la trasmissione non è possibile',
+        );
+      if (from === 'sending') return no('Invio in corso: aspetta la risposta');
+      if (from === 'sent') return no('Il certificato è già arrivato all’INPS');
+      if (from === 'paper') return no('Il certificato è già rilasciato su carta');
+      return no('Già annullato o rettificato');
+    case 'rectify_on_paper':
+      return from === 'paper'
+        ? ok('rectified')
+        : no('Si rettifica su carta solo un certificato rilasciato su carta');
   }
+}
+
+/** Le fonti del certificato su carta, come si citano sulle stampe e nella pagina (D325). */
+export const PAPER_CERTIFICATE_SOURCE =
+  'guida dell’INPS «Certificazione di malattia e visite mediche di controllo», settembre 2026, passo 3; FAQ dell’INPS sui certificati di malattia telematici';
+
+/**
+ * Che cosa fa il lavoratore con il certificato su carta, dalla guida dell'INPS (passo 3: «Il
+ * certificato cartaceo va consegnato all'INPS (o inviato con raccomandata R/R) entro due giorni
+ * dalla redazione. L'attestato cartaceo deve essere trasmesso al datore di lavoro entro due giorni.
+ * Ricorda di comunicare sempre il corretto indirizzo di reperibilità») e dalle FAQ dell'INPS (copia
+ * «priva dei dati di diagnosi» all'azienda e, «se assicurato INPS», l'originale all'INPS).
+ */
+export const PAPER_CERTIFICATE_STEPS = [
+  'Il certificato va consegnato all’INPS, o inviato con raccomandata con ricevuta di ritorno, entro due giorni dal rilascio, se il lavoratore è assicurato all’INPS per la malattia.',
+  'L’attestato, senza la diagnosi, va trasmesso al datore di lavoro entro due giorni dal rilascio.',
+  'Il lavoratore comunica sempre il corretto indirizzo di reperibilità.',
+] as const;
+
+/**
+ * Il motivo scritto sul certificato che rettifica su carta un certificato su carta: le FAQ
+ * dell'INPS dicono che «un certificato cartaceo si può correggere solo in modalità cartacea».
+ */
+export const PAPER_RECTIFICATION_REASON =
+  'Rettifica su carta di un certificato rilasciato su carta: un certificato su carta si corregge solo su carta (FAQ dell’INPS)';
+
+/** Per i dipendenti pubblici, con le parole della guida dell'INPS (passo 3). */
+export const PAPER_CERTIFICATE_PUBLIC_SECTOR =
+  'Per i lavoratori del settore pubblico, i controlli sulla validità dei certificati di malattia sono a carico delle singole amministrazioni pubbliche interessate.';
+
+/** La circolare dell'INPS sul giorno prima della visita, come si cita negli avvisi. */
+export const DAY_BEFORE_VISIT_SOURCE = 'circolare INPS n. 92 del 4/9/2026';
+
+/**
+ * Il giorno prima della visita (circolare INPS n. 92 del 4/9/2026). L'INPS riconosce la malattia
+ * dal giorno del rilascio del certificato, e anche dal giorno immediatamente precedente se il
+ * lavoratore si dichiara ammalato da quel giorno: con la visita domiciliare e, dalla circolare,
+ * anche con quella ambulatoriale, purché quel giorno non sia un festivo infrasettimanale, un sabato
+ * o una domenica (c'è la continuità assistenziale). Se il lavoratore si dichiara ammalato da più di
+ * un giorno prima, lo riconosce dal rilascio. Vale anche per continuazione e ricaduta. Il pronto
+ * soccorso la circolare non lo tratta: nessun avviso.
+ *
+ * È un avviso, non un controllo: la data la dichiara il lavoratore e il riconoscimento lo decide
+ * l'INPS. I festivi infrasettimanali non si calcolano: l'avviso li nomina (D325).
+ */
+export function startDateNotice(c: {
+  releaseDate: string;
+  startDate: string;
+  visit: VisitType;
+}): string | null {
+  if (c.visit === 'P' || c.startDate >= c.releaseDate) return null;
+  const before = addDays(c.releaseDate, -1);
+  if (c.startDate < before)
+    return `Il lavoratore si dichiara ammalato da più di un giorno prima della visita: l’INPS riconosce la malattia dal giorno del rilascio del certificato (${DAY_BEFORE_VISIT_SOURCE}).`;
+  const weekday = new Date(toTime(before)).getUTCDay();
+  if (weekday === 6 || weekday === 0)
+    return `Il giorno prima della visita è ${weekday === 6 ? 'un sabato' : 'una domenica'}: l’INPS non lo riconosce, perché quel giorno c’è la continuità assistenziale (${DAY_BEFORE_VISIT_SOURCE}).`;
+  return `L’INPS riconosce anche il giorno prima della visita, se non è un festivo infrasettimanale (${DAY_BEFORE_VISIT_SOURCE}).`;
 }
 
 /** Il giorno dopo, in AAAA-MM-GG: inizio di una continuazione. */

@@ -6,6 +6,7 @@ import {
   canRectify,
   CERTIFICATE_STATUSES,
   certificateTransition,
+  PAPER_ONLY_ON_PAPER,
   AVAILABILITY_NAME_PATTERN,
   checkSickLeave,
   checkSickLeaveAddress,
@@ -13,6 +14,7 @@ import {
   NO_HOUSE_NUMBER,
   nextDay,
   prognosisDays,
+  startDateNotice,
   type SickLeaveInput,
 } from '../src/sick-leave';
 
@@ -103,6 +105,8 @@ describe('ciclo del certificato', () => {
     'rectify',
     'settle_arrived',
     'settle_not_arrived',
+    'issue_on_paper',
+    'rectify_on_paper',
   ] as const;
   // Le sole transizioni ammesse: tutte le altre sono rifiutate con un motivo.
   const ALLOWED: Record<string, string> = {
@@ -126,6 +130,11 @@ describe('ciclo del certificato', () => {
     // Invio rimasto senza risposta, esito chiesto all'INPS (D233).
     'sending|settle_arrived|': 'sent',
     'sending|settle_not_arrived|': 'error',
+    // Su carta se la trasmissione non è possibile; poi si rettifica su carta o si annulla (D325).
+    'error|issue_on_paper|unreachable': 'paper',
+    'error|issue_on_paper|auth': 'paper',
+    'paper|cancel|': 'cancelled',
+    'paper|rectify_on_paper|': 'rectified',
   };
   const cases = CERTIFICATE_STATUSES.flatMap((s) =>
     events.flatMap((e) => kinds.map((k) => [s, e, k] as const)),
@@ -139,6 +148,35 @@ describe('ciclo del certificato', () => {
       expect(r.ok).toBe(false);
       if (!r.ok) expect(r.reason.length).toBeGreaterThan(10);
     }
+  });
+
+  it('su carta dopo un invio senza risposta solo se l’INPS dice che non è arrivato (D325)', () => {
+    const ctx = { lastErrorKind: 'timeout' as const };
+    const before = certificateTransition('error', 'issue_on_paper', ctx);
+    expect(before.ok).toBe(false);
+    if (!before.ok) expect(before.reason).toMatch(/potrebbe essere arrivato all’INPS/);
+    expect(certificateTransition('error', 'issue_on_paper', { ...ctx, notArrived: true })).toEqual({
+      ok: true,
+      to: 'paper',
+    });
+    // La conferma non apre la carta a un certificato che l'INPS ha rifiutato o a una bozza.
+    for (const [from, kind] of [
+      ['error', 'rejected'],
+      ['draft', null],
+    ] as const)
+      expect(
+        certificateTransition(from, 'issue_on_paper', { lastErrorKind: kind, notArrived: true }).ok,
+      ).toBe(false);
+  });
+
+  it('il cartaceo non si trasmette, non si modifica, si rettifica solo su carta (FAQ INPS)', () => {
+    for (const event of ['start_sending', 'rectify'] as const) {
+      const r = certificateTransition('paper', event);
+      expect(r).toEqual({ ok: false, reason: PAPER_ONLY_ON_PAPER });
+    }
+    const edit = certificateTransition('paper', 'edit');
+    expect(edit.ok).toBe(false);
+    if (!edit.ok) expect(edit.reason).toMatch(/si rettifica su carta/);
   });
 
   it('continuazione dal giorno dopo; giorni di prognosi con gli estremi', () => {
@@ -188,5 +226,39 @@ describe('indirizzo del certificato (schema XSD 3.2)', () => {
     expect(AVAILABILITY_NAME_PATTERN.test("D'Amico Rossi")).toBe(true);
     expect(AVAILABILITY_NAME_PATTERN.test('Nicolò')).toBe(false);
     expect(AVAILABILITY_NAME_PATTERN.test('X')).toBe(false);
+  });
+});
+
+describe('giorno prima della visita (circolare INPS n. 92 del 4/9/2026)', () => {
+  const notice = (startDate: string, releaseDate: string, visit: 'A' | 'D' | 'P' = 'A') =>
+    startDateNotice({ startDate, releaseDate, visit });
+
+  it('nessun avviso se la malattia comincia il giorno della visita, o con il pronto soccorso', () => {
+    expect(notice('2026-11-18', '2026-11-18')).toBeNull();
+    expect(notice('2026-11-17', '2026-11-18', 'P')).toBeNull();
+  });
+
+  it('il giorno prima, feriale: riconosciuto anche con la visita ambulatoriale, se non è festivo', () => {
+    for (const visit of ['A', 'D'] as const)
+      expect(notice('2026-11-17', '2026-11-18', visit)).toBe(
+        'L’INPS riconosce anche il giorno prima della visita, se non è un festivo infrasettimanale (circolare INPS n. 92 del 4/9/2026).',
+      );
+  });
+
+  it('il giorno prima è sabato o domenica: non riconosciuto, c’è la continuità assistenziale', () => {
+    // Lunedì 23/11/2026: il giorno prima è domenica 22.
+    expect(notice('2026-11-22', '2026-11-23')).toBe(
+      'Il giorno prima della visita è una domenica: l’INPS non lo riconosce, perché quel giorno c’è la continuità assistenziale (circolare INPS n. 92 del 4/9/2026).',
+    );
+    // Domenica 22/11/2026: il giorno prima è sabato 21.
+    expect(notice('2026-11-21', '2026-11-22', 'D')).toMatch(
+      /^Il giorno prima della visita è un sabato:/,
+    );
+  });
+
+  it('più di un giorno prima: l’INPS riconosce la malattia dal rilascio', () => {
+    expect(notice('2026-11-16', '2026-11-18', 'D')).toBe(
+      'Il lavoratore si dichiara ammalato da più di un giorno prima della visita: l’INPS riconosce la malattia dal giorno del rilascio del certificato (circolare INPS n. 92 del 4/9/2026).',
+    );
   });
 });

@@ -1,3 +1,11 @@
+import {
+  DOCTOR_ROLE_LABELS,
+  DOCTOR_ROLES,
+  PAPER_CERTIFICATE_PUBLIC_SECTOR,
+  PAPER_CERTIFICATE_SOURCE,
+  PAPER_CERTIFICATE_STEPS,
+  startDateNotice,
+} from '@mmg/domain/sick-leave';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
@@ -27,6 +35,7 @@ interface Draft {
   id: string | null;
   tipo: 'I' | 'C' | 'R';
   visita: 'A' | 'D' | 'P';
+  ruolo: 'S' | 'P';
   dataRilascio: string;
   dataInizio: string;
   dataFine: string;
@@ -47,6 +56,7 @@ const fresh = (residence: CertAddress | null): Draft => {
     id: null,
     tipo: 'I',
     visita: 'A',
+    ruolo: 'S',
     dataRilascio: today,
     dataInizio: today,
     dataFine: today,
@@ -66,6 +76,7 @@ const fromCertificate = (c: Certificate): Draft => ({
   id: c.id,
   tipo: c.tipo,
   visita: c.visita,
+  ruolo: c.ruolo,
   dataRilascio: c.dataRilascio,
   dataInizio: c.dataInizio,
   dataFine: c.dataFine,
@@ -83,6 +94,7 @@ const fromCertificate = (c: Certificate): Draft => ({
 const body = (d: Draft) => ({
   tipo: d.tipo,
   visita: d.visita,
+  ruolo: d.ruolo,
   dataRilascio: d.dataRilascio,
   dataInizio: d.dataInizio,
   dataFine: d.dataFine,
@@ -262,10 +274,17 @@ function CertificateForm({
   initial: Draft;
   onDone: () => void;
 }) {
-  const [d, setD, resetD] = usePersistentState<Draft>(
+  const [stored, setD, resetD] = usePersistentState<Draft>(
     `bozza-certificato-${patientId}-${initial.id ?? 'nuovo'}`,
     initial,
   );
+  // Le bozze ricordate prima del ruolo nel modulo non l'hanno: medico SSN, come nel servizio.
+  const d: Draft = { ...stored, ruolo: stored.ruolo ?? 'S' };
+  const startNotice = startDateNotice({
+    releaseDate: d.dataRilascio,
+    startDate: d.dataInizio,
+    visit: d.visita,
+  });
   /** Chiuso o inviato: la bozza ricordata nel browser non serve più. */
   const finish = () => {
     resetD();
@@ -361,6 +380,21 @@ function CertificateForm({
             </div>
           ))}
         </fieldset>
+        <fieldset className="scelta-in-riga">
+          <legend>Opera nel ruolo di</legend>
+          {DOCTOR_ROLES.map((v) => (
+            <div key={v} className="casella">
+              <input
+                type="radio"
+                id={`ruolo-${v}`}
+                name="ruolo"
+                checked={d.ruolo === v}
+                onChange={() => set({ ruolo: v })}
+              />
+              <label htmlFor={`ruolo-${v}`}>{DOCTOR_ROLE_LABELS[v]}</label>
+            </div>
+          ))}
+        </fieldset>
         <div className="campi-in-riga">
           <div className="campo">
             <label htmlFor="data-rilascio">Data di rilascio</label>
@@ -377,6 +411,7 @@ function CertificateForm({
               id="data-inizio"
               type="date"
               value={d.dataInizio}
+              aria-describedby={startNotice ? 'data-inizio-avviso' : undefined}
               onChange={(e) => set({ dataInizio: e.target.value })}
             />
           </div>
@@ -390,6 +425,11 @@ function CertificateForm({
             />
           </div>
         </div>
+        {startNotice && (
+          <p className="aiuto" id="data-inizio-avviso">
+            <Icon name="info" /> {startNotice}
+          </p>
+        )}
         <div className="campi-in-riga">
           <div className="campo campo-stretto">
             <label htmlFor="codice-diagnosi">Codice ICD-9-CM</label>
@@ -435,16 +475,22 @@ function CertificateForm({
             <input
               type="checkbox"
               id="trauma"
+              aria-describedby="trauma-aiuto"
               checked={d.trauma}
               onChange={(e) => set({ trauma: e.target.checked })}
             />
-            <label htmlFor="trauma">Trauma</label>
+            <label htmlFor="trauma">Evento traumatico</label>
           </div>
         </div>
+        <p className="aiuto" id="trauma-aiuto">
+          L’evento traumatico serve all’INPS per valutare un’azione verso eventuali terzi
+          responsabili (art. 42 della legge 183/2010).
+        </p>
         <div className="campo">
           <label htmlFor="agevolazioni">Agevolazioni</label>
           <select
             id="agevolazioni"
+            aria-describedby="agevolazioni-aiuto"
             value={d.agevolazioni}
             onChange={(e) => set({ agevolazioni: e.target.value as Draft['agevolazioni'] })}
           >
@@ -455,6 +501,10 @@ function CertificateForm({
               </option>
             ))}
           </select>
+          <p className="aiuto" id="agevolazioni-aiuto">
+            Esonerano il lavoratore dalle fasce di reperibilità. La causa di servizio vale solo per
+            alcune categorie di dipendenti pubblici, non per i lavoratori privati.
+          </p>
         </div>
       </fieldset>
       <fieldset disabled={busy}>
@@ -536,6 +586,18 @@ function CertificateCard({
   const [newEnd, setNewEnd] = useState('');
   const [reason, setReason] = useState('');
   const [askedByWorker, setAskedByWorker] = useState(false);
+  // Su carta (D325): il motivo parte dall'errore dell'ultimo invio, il medico lo corregge. La
+  // scheda resta aperta mentre il certificato cambia (un invio nuovo, «Non è arrivato»): con un
+  // errore nuovo il motivo riparte da quello, e la casella dell'esito si toglie.
+  const lastError = (c.errore?.messaggio ?? '').slice(0, 500);
+  const [paperReason, setPaperReason] = useState(lastError);
+  const [notArrived, setNotArrived] = useState(false);
+  const [paperReasonFrom, setPaperReasonFrom] = useState(lastError);
+  if (paperReasonFrom !== lastError) {
+    setPaperReasonFrom(lastError);
+    setPaperReason(lastError);
+    setNotArrived(false);
+  }
   // Il PDF aperto: la sua consegna su carta si segna dopo averlo dato (audit D259).
   const [opened, setOpened] = useState<'copia' | 'attestato' | null>(null);
   const base = `/api/certificati/${c.id}`;
@@ -564,7 +626,7 @@ function CertificateCard({
       return canale === 'email'
         ? `Copia e attestato inviati per email a ${r.recapito}.`
         : canale === 'sms'
-          ? `SMS inviato a ${r.recapito}.`
+          ? `SMS con il numero di protocollo inviato a ${r.recapito}.`
           : `Protocollo inviato al datore di lavoro (${r.recapito}).`;
     });
 
@@ -591,6 +653,20 @@ function CertificateCard({
     (c.stato === 'error' && (c.errore?.tipo === 'rejected' || c.errore?.tipo === 'auth'));
   const retry =
     c.stato === 'error' && ['unreachable', 'timeout', 'auth'].includes(c.errore?.tipo ?? '');
+  // Copia e attestato: dell'invio all'INPS, oppure su carta (D325).
+  const printable = c.stato === 'sent' || c.stato === 'paper';
+  const onPaper = c.stato === 'paper';
+
+  const issueOnPaper = () =>
+    run(async () => {
+      await api(`${base}/cartaceo`, {
+        method: 'POST',
+        body: c.suCartaDopoRispostaMancata
+          ? { motivo: paperReason, nonArrivato: true }
+          : { motivo: paperReason },
+      });
+      return 'Rilasciato su carta: stampa il certificato per l’INPS e l’attestato, poi firmali e timbrali.';
+    });
 
   return (
     <li className="scheda-certificato" aria-labelledby={k('titolo')}>
@@ -613,7 +689,15 @@ function CertificateCard({
             · rettifica del protocollo <span className="codice">{c.rettificaDi}</span>
           </>
         )}
+        {c.rettificaDelCartaceoDel && (
+          <> · rettifica del certificato su carta del {date(c.rettificaDelCartaceoDel)}</>
+        )}
       </p>
+      {c.cartaceo && (
+        <p className="tenue">
+          Rilasciato su carta il {dateTime(c.cartaceo.il)}: {c.cartaceo.motivo}
+        </p>
+      )}
       {c.ricevutoIl && <p className="tenue">Ricevuto dall’INPS il {dateTime(c.ricevutoIl)}.</p>}
       {c.annullamento && (
         <p className="tenue">
@@ -653,6 +737,36 @@ function CertificateCard({
             <Icon name="ripeti" /> <span>Riprova l’invio</span>
           </button>
         )}
+        {onPaper && (
+          <>
+            <a
+              className="pulsante"
+              href={`${base}/copia`}
+              target="_blank"
+              rel="noopener"
+              onClick={() => setOpened('copia')}
+            >
+              <Icon name="stampa" /> <span>Certificato per l’INPS (PDF)</span>
+            </a>
+            <a
+              className="pulsante"
+              href={`${base}/attestato`}
+              target="_blank"
+              rel="noopener"
+              onClick={() => setOpened('attestato')}
+            >
+              <Icon name="stampa" /> <span>Attestato per il datore di lavoro (PDF)</span>
+            </a>
+            <button
+              type="button"
+              className="pulsante"
+              disabled={busy}
+              onClick={() => void continuation()}
+            >
+              <Icon name="aggiungi" /> <span>Continuazione</span>
+            </button>
+          </>
+        )}
         {c.stato === 'sent' && (
           <>
             <a
@@ -687,7 +801,7 @@ function CertificateCard({
               disabled={busy || !contacts.telefono}
               onClick={() => void deliver('sms')}
             >
-              <Icon name="apri" /> <span>SMS al lavoratore</span>
+              <Icon name="apri" /> <span>SMS al lavoratore con il protocollo</span>
             </button>
             <button
               type="button"
@@ -700,12 +814,73 @@ function CertificateCard({
           </>
         )}
       </div>
-      {c.stato === 'sent' && opened && (
+      {c.suCarta && (
+        <fieldset disabled={busy}>
+          <legend>Su carta, se la trasmissione non è possibile</legend>
+          <p>
+            Il certificato su carta vale solo quando il medico non ha potuto trasmetterlo: si stampa
+            il certificato per l’INPS e l’attestato per il datore di lavoro, si firmano e si
+            timbrano. Dopo non si trasmette più: si corregge solo su carta.
+          </p>
+          {c.suCartaDopoRispostaMancata && (
+            <div className="casella">
+              <input
+                type="checkbox"
+                id={k('non-arrivato')}
+                checked={notArrived}
+                onChange={(e) => setNotArrived(e.target.checked)}
+              />
+              <label htmlFor={k('non-arrivato')}>
+                Ho chiesto all’INPS: il certificato non è arrivato
+              </label>
+            </div>
+          )}
+          <div className="campo">
+            <label htmlFor={k('motivo-carta')}>Perché su carta</label>
+            <div className="campo-con-pulsante">
+              <input
+                id={k('motivo-carta')}
+                maxLength={500}
+                value={paperReason}
+                onChange={(e) => setPaperReason(e.target.value)}
+              />
+              <button
+                type="button"
+                className="pulsante"
+                disabled={
+                  paperReason.trim().length < 3 || (c.suCartaDopoRispostaMancata && !notArrived)
+                }
+                onClick={() => void issueOnPaper()}
+              >
+                <Icon name="stampa" /> <span>Rilascia su carta</span>
+              </button>
+            </div>
+          </div>
+        </fieldset>
+      )}
+      {onPaper && (
+        <div className="riquadro-cartaceo" role="group" aria-labelledby={k('lavoratore')}>
+          <h4 id={k('lavoratore')}>Che cosa fa il lavoratore</h4>
+          <ul>
+            {[...PAPER_CERTIFICATE_STEPS, PAPER_CERTIFICATE_PUBLIC_SECTOR].map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ul>
+          <p className="tenue">Fonte: {PAPER_CERTIFICATE_SOURCE}.</p>
+        </div>
+      )}
+      {printable && opened && (
         <div className="consegna-carta" role="group" aria-label="Consegna su carta">
           <p>
             Aprire il PDF non è una consegna. Quando hai stampato{' '}
-            {opened === 'copia' ? 'la copia' : 'l’attestato'} e l’hai dato al lavoratore, segnalo
-            qui.
+            {onPaper
+              ? opened === 'copia'
+                ? 'il certificato per l’INPS, l’hai firmato e timbrato'
+                : 'l’attestato, l’hai firmato e timbrato'
+              : opened === 'copia'
+                ? 'la copia'
+                : 'l’attestato'}{' '}
+            e l’hai dato al lavoratore, segnalo qui.
           </p>
           <button
             type="button"
@@ -718,9 +893,11 @@ function CertificateCard({
                   body: { documento: opened },
                 });
                 setOpened(null);
-                return opened === 'copia'
-                  ? 'Consegna della copia su carta registrata.'
-                  : 'Consegna dell’attestato su carta registrata.';
+                return opened === 'attestato'
+                  ? 'Consegna dell’attestato su carta registrata.'
+                  : onPaper
+                    ? 'Consegna del certificato su carta registrata.'
+                    : 'Consegna della copia su carta registrata.';
               })
             }
           >
@@ -729,7 +906,7 @@ function CertificateCard({
         </div>
       )}
       {/* Preferenze di stampa della postazione per la copia e l'attestato (tappa 14). */}
-      {c.stato === 'sent' && <PrintHint kind="certificato_inps" />}
+      {printable && <PrintHint kind="certificato_inps" />}
       {c.stato === 'sent' && !contacts.email && (
         <p className="tenue">Nessuna email del lavoratore in anagrafica.</p>
       )}
@@ -791,9 +968,49 @@ function CertificateCard({
         </fieldset>
       )}
 
+      {c.rettificabileSuCarta && (
+        <fieldset disabled={busy}>
+          <legend>Rettifica su carta: anticipa la fine della prognosi</legend>
+          <div className="campo">
+            <label htmlFor={k('nuova-fine-carta')}>Nuova fine della prognosi</label>
+            <div className="campo-con-pulsante">
+              <input
+                id={k('nuova-fine-carta')}
+                type="date"
+                max={c.dataFine}
+                value={newEnd}
+                onChange={(e) => setNewEnd(e.target.value)}
+              />
+              <button
+                type="button"
+                className="pulsante"
+                disabled={!newEnd}
+                onClick={() =>
+                  void run(async () => {
+                    await api(`${base}/rettifica-cartacea`, {
+                      method: 'POST',
+                      body: { dataFine: newEnd },
+                    });
+                    return 'Rettificato su carta: stampa il certificato nuovo, firmalo e timbralo.';
+                  })
+                }
+              >
+                <Icon name="fatto" /> <span>Rettifica su carta</span>
+              </button>
+            </div>
+          </div>
+        </fieldset>
+      )}
+
       {c.annullabile && (
         <fieldset disabled={busy}>
-          <legend>{c.stato === 'sent' ? 'Annullamento all’INPS' : 'Annulla la bozza'}</legend>
+          <legend>
+            {c.stato === 'sent'
+              ? 'Annullamento all’INPS'
+              : onPaper
+                ? 'Annulla il certificato su carta, solo nel programma'
+                : 'Annulla la bozza'}
+          </legend>
           <div className="campo">
             <label htmlFor={k('motivo')}>Motivo</label>
             <div className="campo-con-pulsante">
@@ -805,7 +1022,9 @@ function CertificateCard({
                 onClick={() =>
                   void run(async () => {
                     await api(`${base}/annulla`, { method: 'POST', body: { motivo: reason } });
-                    return 'Certificato annullato.';
+                    return onPaper
+                      ? 'Certificato su carta annullato nel programma: all’INPS non era mai arrivato.'
+                      : 'Certificato annullato.';
                   })
                 }
               >

@@ -1,5 +1,7 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   date,
   index,
   integer,
@@ -22,6 +24,7 @@ export const certificateStatus = pgEnum('certificate_status', [
   'error',
   'cancelled',
   'rectified',
+  'paper',
 ]);
 
 /**
@@ -79,10 +82,23 @@ export const sickLeaveCertificate = pgTable(
     lastErrorKind: sendErrorKind(),
     lastErrorCode: text(),
     lastErrorMessage: text(),
+    /**
+     * Rilascio su carta, quando la trasmissione non è possibile (D325): quando, chi e perché. Restano
+     * anche dopo la rettifica su carta o l'annullamento, per dire che il certificato era su carta.
+     */
+    paperIssuedAt: timestamp({ withTimezone: true }),
+    paperIssuedBy: uuid().references(() => appUser.id),
+    paperReason: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index().on(t.patientId)],
+  (t) => [
+    index().on(t.patientId),
+    check(
+      'sick_leave_certificate_paper',
+      sql`${t.status} <> 'paper' OR (${t.paperIssuedAt} IS NOT NULL AND ${t.paperIssuedBy} IS NOT NULL AND length(btrim(coalesce(${t.paperReason}, ''))) > 0)`,
+    ),
+  ],
 );
 
 /** Ogni chiamata all'INPS, riuscita o no: richiesta (senza credenziali), risposta, esito. */

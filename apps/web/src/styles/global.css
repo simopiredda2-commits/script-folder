@@ -2550,6 +2550,25 @@ textarea[aria-invalid='true'] {
   margin: 0;
 }
 
+/* Che cosa fa il lavoratore con il certificato su carta (D325). */
+.riquadro-cartaceo {
+  margin-top: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-muted);
+}
+
+.riquadro-cartaceo h4 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.riquadro-cartaceo ul {
+  margin: 0 0 0.5rem;
+  padding-left: 1.25rem;
+}
+
 /* Distinta consegnata all'ASL fuori dal programma (D232). */
 .consegna-distinta {
   margin-top: 1rem;
@@ -2651,6 +2670,13 @@ textarea[aria-invalid='true'] {
 .stato-draft {
   background: var(--color-mark);
   color: var(--color-on-mark);
+}
+
+/* Su carta (D325): valido, ma fuori dalla trasmissione; la parola dice «Cartaceo». */
+.stato-paper {
+  background: var(--color-info-surface);
+  color: var(--color-info);
+  border-color: var(--color-info);
 }
 
 /* Certificato di infortunio (D318): nel file per l'INAIL, scartato; il termine di invio, con il

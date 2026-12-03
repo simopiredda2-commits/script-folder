@@ -554,6 +554,20 @@
       "when": 1796235995563,
       "tag": "0078_modulo_ufficiale_dei_modelli",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1796261485915,
+      "tag": "0079_stato_cartaceo",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1796261487798,
+      "tag": "0080_certificato_cartaceo",
+      "breakpoints": true
     }
   ]
 }

@@ -60,6 +60,9 @@ export type AccessAction =
   | 'certificato_esito_invio'
   | 'certificato_rettifica'
   | 'certificato_annullamento'
+  /** Rilascio su carta e rettifica su carta del certificato di malattia (D325). */
+  | 'certificato_cartaceo'
+  | 'certificato_rettifica_cartacea'
   | 'stampa_certificato'
   | 'consegna_certificato'
   | 'lettura_consegne_certificato'

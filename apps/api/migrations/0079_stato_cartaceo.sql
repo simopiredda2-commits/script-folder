@@ -1,0 +1,1 @@
+ALTER TYPE "public"."certificate_status" ADD VALUE 'paper';

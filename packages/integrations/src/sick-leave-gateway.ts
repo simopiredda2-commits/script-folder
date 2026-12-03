@@ -21,9 +21,25 @@ export interface SickLeaveAddress {
   cadastralCode?: string | null;
 }
 
+/**
+ * Il medico nel messaggio. Per un medico le specifiche (5.3.1) vogliono codiceRegione, codiceAsl e
+ * il PIN cifrato, che passa con le credenziali; i due codici sono quelli dell'elenco del Ministero
+ * della Salute, obbligatori anche nel disciplinare del DM 18/4/2012 (5.2). Il SAC scarta un codice
+ * non valido (221, 222) o una coppia che non esiste (223).
+ */
+export interface SickLeaveDoctor {
+  userId: string;
+  name: string;
+  fiscalCode: string;
+  /** Codice della regione dell'ASL del medico, tre cifre, nell'elenco delle aziende sanitarie del Ministero. */
+  regionCode: string;
+  /** Codice dell'ASL o dell'azienda ospedaliera del medico, tre cifre. */
+  aslCode: string;
+}
+
 export interface SickLeaveMessage {
   localId: string;
-  doctor: { userId: string; name: string; fiscalCode: string; regionalCode?: string | null };
+  doctor: SickLeaveDoctor;
   workerFiscalCode: string;
   residence: SickLeaveAddress;
   availability?: { name?: string | null; address?: SickLeaveAddress | null } | null;
@@ -80,6 +96,19 @@ export interface SickLeaveGateway {
 }
 
 export type SimulatedSickLeaveOutcome = 'accepted' | 'rejected' | 'unreachable' | 'timeout';
+
+/** I codici di regione e ASL del medico: tre caratteri ciascuno, come nello schema (string3). */
+function codeProblem(doctor: SickLeaveDoctor): SickLeaveResult | null {
+  const bad = (code: string, message: string): SickLeaveResult => ({
+    outcome: 'rejected',
+    code,
+    message,
+    raw: { simulatore: true },
+  });
+  if (doctor.regionCode?.length !== 3) return bad('221', 'Inserire un codice regione valido');
+  if (doctor.aslCode?.length !== 3) return bad('222', 'Inserire un codice asl valido');
+  return null;
+}
 type Operation = 'invio' | 'rettifica' | 'annullamento';
 
 /**
@@ -139,6 +168,9 @@ export class SimulatedSickLeaveGateway implements SickLeaveGateway {
     this.received.push(message);
     const early = this.early('invio', auth);
     if (early) return Promise.resolve(early);
+    // Il SAC vuole i due codici del medico di tre caratteri (tipo string3 dello schema).
+    const codes = codeProblem(message.doctor);
+    if (codes) return Promise.resolve(codes);
     const protocol = this.next();
     this.issued.set(protocol, { endDate: message.sickness.endDate, closed: false });
     return Promise.resolve({
