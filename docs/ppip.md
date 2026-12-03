@@ -20,6 +20,7 @@ Le scelte di dettaglio sono in D213.
 - **ACN del 26/6/2026** (GU n. 149 del 30/6/2026). Cambia gli articoli 1, 31, 43 e 47; l'allegato 6 resta com'era.
 - **Accordo integrativo regionale del Piemonte (AIR 2024)**: pre-intesa del 21/5/2024, recepita con la DGR 27/5/2024, n. 31-8647 (BU n. 22 del 30/5/2024). Vale dal 1/1/2025. Per le PPIP conta:
   - art. 35, comma 4: le prestazioni dell'allegato 6 eseguite in ADI si pagano in più dell'accesso; ogni trasfusione di sangue intero o dei suoi derivati, in ADI o in ADR, vale 55 €;
+  - ripassato il 3/12/2026 (D335): gli AIR del 19/12/2024, del 13/1/2026 e dell'8/4/2026 (D.G.R. 40-936/2025 e 23-2480/2026) prorogano altre clausole e cambiano l'art. 16, comma 3; l'art. 35, comma 4, resta com'è. L'ACN più nuovo resta quello del 26/6/2026.
   - art. 30, comma 1, lettera c), n. 3 (medici ad attività oraria): rendicontazione delle prestazioni aggiuntive «attraverso portale regionale»;
   - art. 36, comma 6 (visite occasionali e assistenza ai turisti): per quella rendicontazione l'ASL predispone uno strumento di rilevazione su supporto digitale «come previsto per le prestazioni di cui all'Allegato 6».
 - **Da avere da Regione e ASL**: come si manda la distinta (portale, formato, modulo delle prestazioni multiple), l'accordo aziendale se prevede prestazioni della sezione C, chi autorizza le prestazioni della sezione B e con quali estremi.

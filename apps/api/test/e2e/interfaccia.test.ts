@@ -2065,9 +2065,10 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await page.getByRole('button', { name: 'Registra', exact: true }).click();
     await page.getByText('Voce registrata.').waitFor();
     // Durante il salvataggio il modulo è spento: il fuoco va all'esito, non alla pagina (D259).
-    await expect(
-      page.evaluate(() => document.activeElement?.textContent?.trim() ?? ''),
-    ).resolves.toBe('Voce registrata.');
+    // L'esito prende il fuoco con un effetto, dopo che il testo è già comparso: si aspetta (WebKit, D336).
+    await expect
+      .poll(() => page.evaluate(() => document.activeElement?.textContent?.trim() ?? ''))
+      .toBe('Voce registrata.');
     const item = page.locator('.voce').filter({ hasText: 'Problema della prova nel browser' });
     await item.waitFor();
     await check(page, 'voci cliniche', true);
