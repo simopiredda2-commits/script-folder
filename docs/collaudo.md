@@ -261,7 +261,7 @@ Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma 
 
 - **Chi**: Simone
 - **Dove**: «Strumenti › Importazione»
-- **Che cosa guardare**: un file d'esportazione del programma che lo studio usa oggi, senza dati veri, per provare l'importazione su un caso reale.
+- **Che cosa guardare**: un file d'esportazione del programma che lo studio usa oggi, senza dati veri, per provare l'importazione su un caso reale; e un Profilo Sanitario Sintetico in CDA2 di un paziente inventato scritto da quel programma, se lo scrive (D322).
 
 ### M5 · Banca dati farmaci con licenza
 
