@@ -216,7 +216,10 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
    * Nella pagina Ricette ogni sezione e le righe di ogni ricetta si caricano per conto loro, e le
    * ricette in bozza o da firmare fanno da sé il controllo delle regole: finendo, mostrano problemi
    * e versione. In tutti e due i casi le sezioni sotto scendono. Con WebKit il clic su «Stampa la
-   * ricetta rossa» è finito una volta nel vuoto (D295), e poi quello su «È arrivata» (D296).
+   * ricetta rossa» è finito una volta nel vuoto (D295), e poi quello su «È arrivata» (D296). Le
+   * righe dicono che si stanno caricando dalla D340: prima la ricetta restava vuota, senza segno, e
+   * il suo controllo partiva solo dopo, così l'attesa poteva finire mentre la pagina si allungava
+   * ancora (caduta della ricetta rossa con WebKit sulla #84).
    */
   async function settled(item?: Locator) {
     await f
@@ -1168,10 +1171,6 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       has: f.getByRole('link', { name, exact: true }),
     });
     await settled(group);
-    const heading = f.locator('#senza-risposta');
-    const y = async () => Math.round((await heading.boundingBox())?.y ?? -1);
-    const t0 = await f.evaluate(() => performance.now());
-    const y0 = await y();
     await group.getByRole('button', { name: 'Stampa la ricetta rossa' }).click();
     // Se il modulo non si apre, l'errore dice che cosa mostra il riquadro (D295).
     const poligrafico = group.getByLabel(/Numero del modulo nella stampante/);
@@ -1185,43 +1184,18 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       );
     });
     await poligrafico.fill('010260000000101');
-    const y1 = await y();
+    // Anche qui la pagina ferma prima del clic (D295, D340). Se la ricetta rossa non risulta pronta,
+    // l'errore dice che cosa c'è nella pagina e quali chiamate sono partite dopo il clic: con WebKit
+    // è caduta una volta sulla #84 dicendo solo che l'attesa era scaduta.
+    await settled(group);
+    const clickedAt = await f.evaluate(() => performance.now());
     await group.getByRole('button', { name: 'Prepara la ricetta rossa' }).click();
-    await new Promise((r) => setTimeout(r, 1500));
-    const y2 = await y();
-    const later = await f.evaluate(
-      (t0) =>
-        ((window as Window & { __chiamate?: { at: number; what: string }[] }).__chiamate ?? [])
-          .filter((c) => c.at >= t0 - 3000)
-          .map((c) => `${Math.round(c.at - t0)}: ${c.what}`),
-      t0,
-    );
-    (await import('node:fs')).appendFileSync(
-      '/tmp/claude-0/-home-user-script-folder/8a4bcd34-b078-510a-b3f1-e6b7e74df926/scratchpad/misura.txt',
-      `SPERIMENTO ${ENGINE} y0=${y0} y1=${y1} y2=${y2}\n${later.join('\n')}\n`,
-    );
-    // Se la ricetta rossa non risulta pronta, l'errore dice che cosa mostra la sezione e dove il
-    // servizio ha la ricetta (con WebKit è caduta una volta sulla #84 dicendo solo che l'attesa era
-    // scaduta).
     await group
       .getByText(/Ricetta rossa pronta sul modulo/)
       .waitFor({ timeout: 30_000 })
       .catch(async (err: unknown) => {
-        const shown = await section
-          .innerText({ timeout: 2_000 })
-          .catch(() => '(sezione non trovata)');
-        const answer = await f
-          .evaluate(async () => {
-            const out: string[] = [];
-            for (const path of ['/api/ricette/senza-risposta', '/api/ricette-rosse']) {
-              const res = await fetch(path);
-              out.push(`${path}: ${res.status} ${await res.text()}`);
-            }
-            return out.join('\n');
-          })
-          .catch((e: unknown) => String(e));
         throw new Error(
-          `La ricetta rossa di ${name} non risulta pronta.\nLa sezione mostra:\n${shown}\nIl servizio risponde:\n${answer}`,
+          `La ricetta rossa di ${name} non risulta pronta:\n${await pageState(clickedAt, /^Prepara la ricetta rossa/)}`,
           { cause: err },
         );
       });
