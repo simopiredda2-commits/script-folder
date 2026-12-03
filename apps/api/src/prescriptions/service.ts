@@ -1132,7 +1132,7 @@ export function createPrescriptionService(deps: PrescriptionDeps) {
       clearTimeout(timer);
     }
     // Ricetta SSN accettata senza codice di autenticazione: non è valida e il promemoria non si dà
-    // (specifiche del Sistema TS, prescrizione, 5/12/2024). Si tratta come un rifiuto.
+    // (specifiche del Sistema TS, prescrizione, 8/7/2026). Si tratta come un rifiuto.
     const ssn = p.kind === 'pharma_ssn' || p.kind === 'specialist_ssn';
     if (result.outcome === 'accepted' && ssn && !result.authCode) {
       result = {
@@ -1332,7 +1332,7 @@ export function createPrescriptionService(deps: PrescriptionDeps) {
     const snapshot = p.sendingSnapshot as SendingSnapshot | null;
     const message = snapshot?.message ?? (await buildMessage(p, p.signedBy!, studioDate(signedAt)));
     // La forma del numero, prima di tutto (audit D259): NRE di 15 caratteri secondo le specifiche
-    // del Sistema TS del 5/12/2024; NRBE di 12, che per il paziente con il codice fiscale comincia
+    // del Sistema TS dell'8/7/2026; NRBE di 12, che per il paziente con il codice fiscale comincia
     // con la lettera di controllo del codice fiscale mandato con la ricetta (DM 1/12/2022).
     const shape = !arrived
       ? null
@@ -1356,7 +1356,7 @@ export function createPrescriptionService(deps: PrescriptionDeps) {
     const authCode = white ? null : (arrived?.codiceAutenticazione ?? null);
     const ssn = p.kind === 'pharma_ssn' || p.kind === 'specialist_ssn';
     // Come nell'invio: una ricetta SSN senza il codice di autenticazione non è valida (specifiche
-    // del Sistema TS, prescrizione, 5/12/2024). Scelta di Simone del 21/11/2026 (D240).
+    // del Sistema TS, prescrizione, 8/7/2026). Scelta di Simone del 21/11/2026 (D240).
     if (arrived && ssn && !authCode)
       throw new HttpError(
         400,

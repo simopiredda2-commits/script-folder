@@ -162,7 +162,7 @@ try {
   await reminder.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await shot(page, '17-promemoria');
   // Il PDF del promemoria come lo riceve il paziente, in immagine (serve pdftoppm, di poppler):
-  // mezzo foglio A4 (specifiche del 28/02/2024, D217), la pagina A5 orizzontale per difetto
+  // mezzo foglio A4 (specifiche del 05/12/2024, D217), la pagina A5 orizzontale per difetto
   // (D222); con la carta A4 lo stesso riquadro prende la metà alta della pagina.
   const href = await reminder.getByRole('link', { name: 'Promemoria (PDF)' }).getAttribute('href');
   const pdfPath = join(work, 'promemoria.pdf');

@@ -120,7 +120,7 @@ export const prescription = pgTable(
     /**
      * Codice di autenticazione restituito dal SAC, anche tramite il servizio della regione: senza,
      * la ricetta SSN non è valida e il promemoria non si dà; va stampato su ogni promemoria
-     * (specifiche del Sistema TS, prescrizione, 5/12/2024).
+     * (specifiche del Sistema TS, prescrizione, 8/7/2026).
      */
     authCode: text(),
     /** Cognome e nome del medico come li restituisce il SAC, per il promemoria (stesse specifiche). */
@@ -288,7 +288,7 @@ export const prescriptionLine = pgTable(
     serviceCode: text(),
     /**
      * Codice del nomenclatore, il «codice DM» (codProdPrest): obbligatorio per la specialistica
-     * insieme a quello del catalogo (specifiche del Sistema TS, prescrizione, 5/12/2024; D154).
+     * insieme a quello del catalogo (specifiche del Sistema TS, prescrizione, 8/7/2026; D154).
      */
     serviceNationalCode: text(),
     serviceDescription: text(),

@@ -25,7 +25,7 @@ export const BARCODE_MODULE_MM = (25.4 * 4) / 300;
 /** Versione 1: barre alte 10 mm; il minimo del decreto è 7,5 mm. */
 export const BARCODE_HEIGHT_MM = 10;
 /**
- * Versione 2 (specifiche di stampa del 28/02/2024, D217). Modulo di 1/100 di pollice, 0,254 mm:
+ * Versione 2 (specifiche di stampa del 05/12/2024, D217). Modulo di 1/100 di pollice, 0,254 mm:
  * sopra il minimo di 0,240 mm del DM 2/11/2011 e abbastanza stretto perché il codice fiscale stia
  * nello spazio che il modello gli dà accanto al nome (66 mm). A 600 punti per pollice stretto e
  * largo (2,5 moduli) cadono su punti interi (6 e 15); a 300 lo stretto è di 3 punti.
@@ -158,7 +158,7 @@ export async function renderSoloNre(
 const pageFor = (paper: PaperSize): [number, number] => (paper === 'A5' ? A5_LANDSCAPE : A4);
 
 // ---------------------------------------------------------------------------------------------
-// Versione 2: specifiche di stampa del promemoria del Sistema TS, 28/02/2024 (D217).
+// Versione 2: specifiche di stampa del promemoria del Sistema TS, 05/12/2024 (D217).
 // ---------------------------------------------------------------------------------------------
 
 /** Margini e colonne del modello, in millimetri dal bordo sinistro della pagina. */
@@ -340,7 +340,7 @@ function heading(s: Sheet, d: PromemoriaDataV2, title: string) {
   return cfLeft - 2.6;
 }
 
-/** Il promemoria della ricetta SSN, modello del Sistema TS del 28/02/2024 (facsimile nr. 0). */
+/** Il promemoria della ricetta SSN, modello del Sistema TS del 05/12/2024 (facsimile nr. 0). */
 async function renderPromemoria2024(d: PromemoriaDataV2, paper: PaperSize): Promise<Uint8Array> {
   const { doc, page } = await newDocument(
     `Promemoria della ricetta ${d.nre}`,

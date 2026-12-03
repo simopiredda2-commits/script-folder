@@ -142,7 +142,7 @@ Le prove del database vogliono `DATABASE_URL`: senza, falliscono (non si saltano
 - `docs/modello-dati.md`: entità, stato e scelte.
 - `docs/ruoli-permessi.md`: ruoli, matrice generata dal codice, accesso.
 - `docs/esportazione.md`: formato dell'esportazione.
-- `docs/ricetta.md`: ciclo della ricetta e integrazioni simulate; promemoria secondo le specifiche di stampa del Sistema TS del 28/02/2024 (D217), su A5 per difetto (D222).
+- `docs/ricetta.md`: ciclo della ricetta e integrazioni simulate; promemoria secondo le specifiche di stampa del Sistema TS del 05/12/2024 (D217, D331), su A5 per difetto (D222).
 - `docs/regole.md`: regole di prescrizione, generate dai dati.
 - `docs/logo.md`: proposte di logo.
 - `docs/banche-dati.md`: importazione delle banche dati, mappature, trascrizioni, versioni; lista di trasparenza e farmaci carenti di AIFA (D202), stato delle confezioni (D205), registri e piani terapeutici AIFA (D206), nomenclatore dei presidi degli allegati 3 (D218) e 2 (D236) del DPCM LEA.
@@ -173,7 +173,7 @@ Le tappe da 0 a 17 e i blocchi che le hanno seguite, fino alla pull request #75 
 
 Che cosa resta, in quest'ordine (D268, D306):
 
-1. **Ripasso delle fonti** del progetto, per la regola sui file che servono, un gruppo alla volta, ognuno con la sua pull request. Fatti: certificati dell'INPS (D325), fonti dell'AIFA (D326), LEA (D327), catalogo ed esenzioni (D328, pull request #76), ICD-9-CM e ICD-10-IM (D330, pull request #77). Restano: promemoria e specifiche del Sistema TS; specifiche regionali; SIAP e RAO, con la D.D. 779/2026; modelli, ASL e PPIP; Fascicolo e HL7; Lombardia, INAIL, MDCG, GDPR e CycloneDX; OCR-A e ISTAT; documento finale. Le funzioni nuove emerse dal ripasso si fanno dopo (`docs/avanzamento.md`, «Che cosa resta aperto», parte D).
+1. **Ripasso delle fonti** del progetto, per la regola sui file che servono, un gruppo alla volta, ognuno con la sua pull request. Fatti: certificati dell'INPS (D325), fonti dell'AIFA (D326), LEA (D327), catalogo ed esenzioni (D328, pull request #76), ICD-9-CM e ICD-10-IM (D330, pull request #77), promemoria e specifiche del Sistema TS (D331, pull request #78). Restano: specifiche regionali; SIAP e RAO, con la D.D. 779/2026; modelli, ASL e PPIP; Fascicolo e HL7; Lombardia, INAIL, MDCG, GDPR e CycloneDX; OCR-A e ISTAT; documento finale. Le funzioni nuove emerse dal ripasso si fanno dopo (`docs/avanzamento.md`, «Che cosa resta aperto», parte D).
 2. **Nel pacchetto del Piemonte**: il modulo del SIAP con il CSI; la rendicontazione dell'AIR del Piemonte 2024 (D287): accessi domiciliari (ADI, ADP, ADP-PID), elenco dei vaccinati antinfluenzali per il portale, screening e indicatori di AFT, prestazioni aggiuntive di altri programmi nell'importazione, con i valori «da completare» dove mancano le regole dell'ASL. Con questa, il governo clinico che misura e non decide (D293, `docs/dispositivo-medico.md`): il meccanismo degli indicatori nel nucleo, quelli dell'AIR e dell'ASL nel pacchetto; prima di costruire il cruscotto, una bozza grafica con dati inventati da far vedere a Simone.
 3. **Dopo le risposte del CSI**, nel pacchetto del Piemonte: AURA, con i servizi per i medici e il giro di notte; variazione e cancellazione di una ricetta DPCM, archivio dei ricettari e presidi in DPCM.
 4. **Strumenti con l'intelligenza artificiale che non decidono** (D290): valori dei referti da validare, codici ICD-9 proposti dal testo del medico, ricerca in linee guida e schede tecniche senza i dati del paziente. La regola 3 resta: niente suggerimenti sul singolo paziente.

@@ -79,13 +79,13 @@ export const PRINT_DOCUMENT_KINDS: readonly PrintDocumentKind[] = [
     key: 'promemoria',
     label: 'Promemoria della ricetta SSN',
     description:
-      'Dalle specifiche di stampa del Sistema TS del 28/02/2024: completo, oppure con il solo numero di ricetta (NRE) e il codice fiscale.',
+      'Dalle specifiche di stampa del Sistema TS del 05/12/2024: completo, oppure con il solo numero di ricetta (NRE) e il codice fiscale.',
     output: 'pdf',
     paperChoices: ['A5', 'A4'],
     defaultPaper: 'A5',
     // Metà foglio A4 dalle specifiche di stampa (D217); A5 per difetto, A4 come scelta (D222).
     paperBasis:
-      'Le specifiche di stampa del 28/02/2024 vogliono il promemoria grande metà foglio A4. A5 orizzontale, per difetto; oppure A4 con il promemoria nella metà alta, per le stampanti senza A5: stampato al 100%, codici a barre nelle misure giuste.',
+      'Le specifiche di stampa del 05/12/2024 vogliono il promemoria grande metà foglio A4. A5 orizzontale, per difetto; oppure A4 con il promemoria nella metà alta, per le stampanti senza A5: stampato al 100%, codici a barre nelle misure giuste.',
     reminderVariant: true,
   },
   {
