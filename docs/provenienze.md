@@ -141,6 +141,10 @@ Dal 3/12/2026 ogni scheda dei LEA dice da quale PDF viene: la fonte `salute_lea_
 
 L'allegato 10 è stato letto e non trascritto (motivo in `docs/banche-dati.md`). Il 4D è trascritto dal 25/11/2026 nelle note del nomenclatore, con l'allegato 4 (D276), ed è il secondo file d'origine di quella scheda (D327). Gli altri allegati mandati lo stesso giorno sono più sotto, in «Altri allegati del DPCM LEA».
 
+### Terza parte dell'allegato 8 e malattie rare (3/12/2026, D338)
+
+La terza parte dell'allegato 8 (`packages/reference/data/trascrizioni/lea/allegato-8-prestazioni.csv`) è trascritta dallo stesso PDF della prima parte, con la stessa impronta (tabella qui sopra), e confrontata con il DPCM 7/8/2026 e con la parte 3 del DM 3/8/2026 (sotto, «Modifiche del 2026 ai LEA»). Per R17 sulle malattie rare, il DM 18/5/2001, n. 279, art. 6, comma 1, letto su Normattiva il 3/12/2026 (`https://www.normattiva.it/uri-res/N2Ls?urn:nir:ministero.sanita:decreto:2001-05-18;279~art6`); l'art. 7, comma 2, è fra le fonti di R17 dal ripasso del catalogo (D328). Testo di atti ufficiali (art. 5 della legge 633/1941).
+
 ### Esenzioni e prestazioni del SAR (D196)
 
 Letti, non trascritti: l'elenco è precedente al nuovo nomenclatore (`docs/banche-dati.md`). Atti ufficiali dal Bollettino della Regione Piemonte, scaricati il 19/11/2026.
@@ -152,7 +156,7 @@ Letti, non trascritti: l'elenco è precedente al nuovo nomenclatore (`docs/banch
 
 ### Modifiche del 2026 ai LEA (D216)
 
-Letta il 20/11/2026 per sapere che cosa cambiano il DPCM 7 agosto 2026 e il DM 3 agosto 2026; nel repository non entra niente. Il DPCM con i suoi allegati e il DM in tre parti, mandati da Simone il 21/11/2026, sono serviti a controllare le trascrizioni degli allegati 2, 7 e 8 (D236). Testo di atti ufficiali (art. 5 della legge 633/1941); i PDF restano fuori dal repository.
+Letta il 20/11/2026 per sapere che cosa cambiano il DPCM 7 agosto 2026 e il DM 3 agosto 2026; nel repository non entra niente. Il DPCM con i suoi allegati e il DM in tre parti, mandati da Simone il 21/11/2026, sono serviti a controllare le trascrizioni degli allegati 2, 7 e 8 (D236). Il 3/12/2026 il DPCM e la parte 3 del DM, scaricati di nuovo dal Drive di Simone con le stesse impronte, sono serviti a confrontare la terza parte dell'allegato 8 con i fogli D2–D4 dei due decreti (D338). Testo di atti ufficiali (art. 5 della legge 633/1941); i PDF restano fuori dal repository.
 
 | Documento                                                                                    | Indirizzo                                                                                      | Byte      | SHA-256                                                            |
 | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------ |
@@ -644,7 +648,7 @@ Il programma non usa le tariffe nazionali: mostra la tariffa indicativa del cata
 
 **Letti e senza dati per il programma** (D327): dieci PDF della pagina sono letti e non hanno dati da importare. Sono nell'elenco `packages/reference/data/trascrizioni/lea/letti-senza-dati.json`, ognuno con l'impronta letta e il motivo: il testo aggiornato del DPCM e gli allegati 1, 4B, 4C, 4RAD, 5, 6A, 6B, 11 e 12. L'importazione non li segnala finché il PDF in uso è quello letto; se cambia, chiede di rileggerlo. Restano da trascrivere gli allegati 4A, 9 e 10, che l'importazione continua a segnalare.
 
-**Gazzetta Ufficiale dopo il 30/9/2026**: i sommari della serie generale dal n. 228 (1/10/2026) al n. 281 (2/12/2026), letti uno per uno sul sito della Gazzetta, compresi i supplementi ordinari, non hanno atti, errata corrige o comunicati sui LEA (DPCM 12/1/2017, DPCM 7/8/2026, DM 3/8/2026). Il n. 282 del 3/12/2026 alle 9:10 era ancora «in fase di caricamento»: si rilegge prima di unire il gruppo del catalogo e delle esenzioni (D328). La pagina LEA del Ministero ha come ultimo atto il DPCM 7/8/2026.
+**Gazzetta Ufficiale dopo il 30/9/2026**: i sommari della serie generale dal n. 228 (1/10/2026) al n. 281 (2/12/2026), letti uno per uno sul sito della Gazzetta, compresi i supplementi ordinari, non hanno atti, errata corrige o comunicati sui LEA (DPCM 12/1/2017, DPCM 7/8/2026, DM 3/8/2026). Il n. 282 del 3/12/2026 era ancora «in fase di caricamento» alle 9:10, nel pomeriggio e alle 17:11: si legge una volta nella sessione dopo, con i numeri usciti dopo (D329, D338). La pagina LEA del Ministero ha come ultimo atto il DPCM 7/8/2026.
 
 ### Fonti del catalogo e delle esenzioni (3/12/2026, D328)
 

@@ -146,7 +146,7 @@ Le prove del database vogliono `DATABASE_URL`: senza, falliscono (non si saltano
 - `docs/ricetta.md`: ciclo della ricetta e integrazioni simulate; promemoria secondo le specifiche di stampa del Sistema TS del 05/12/2024 (D217, D331), su A5 per difetto (D222).
 - `docs/regole.md`: regole di prescrizione, generate dai dati.
 - `docs/logo.md`: proposte di logo.
-- `docs/banche-dati.md`: importazione delle banche dati, mappature, trascrizioni, versioni; lista di trasparenza e farmaci carenti di AIFA (D202), stato delle confezioni (D205), registri e piani terapeutici AIFA (D206), nomenclatore dei presidi degli allegati 3 (D218) e 2 (D236) del DPCM LEA.
+- `docs/banche-dati.md`: importazione delle banche dati, mappature, trascrizioni, versioni; lista di trasparenza e farmaci carenti di AIFA (D202), stato delle confezioni (D205), registri e piani terapeutici AIFA (D206), nomenclatore dei presidi degli allegati 3 (D218) e 2 (D236) del DPCM LEA, prestazioni delle esenzioni della terza parte dell'allegato 8 (D338).
 - `docs/catalogo-regionale.md`: catalogo regionale in vigore, trascritto dai PDF, e che cosa controllare (D159).
 - `docs/icd9cm.md`: catalogo delle diagnosi ICD-9-CM (versione italiana 2007 e aggiunte COVID-19), che cosa è diverso dal PDF e che cosa controllare (D186).
 - `docs/icd10im.md`: diagnosi ICD-10-IM (D311): elenco sistematico e tabella di transcodifica del Ministero come banche dati, con il periodo di validità delle righe; il problema in ICD-10-IM con il codice ICD-9-CM scelto dal medico per Profilo, SIAP e certificati; licenza CC BY-NC-ND 4.0 da chiarire, dati veri fuori dal programma.
