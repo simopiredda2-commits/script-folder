@@ -8,7 +8,7 @@ import { z } from 'zod';
  * stato del paziente, per scelta di Simone (D199); R21 sui farmaci carenti, dall'elenco AIFA (D202);
  * R22 sulla confezione sospesa, dall'anagrafica AIFA delle confezioni, per scelta di Simone (D210);
  * R23 sugli stupefacenti (D272); R24 sulla nota del nomenclatore e R25 sulle prestazioni della stessa
- * branca, dal DPCM LEA (D276).
+ * branca, dal DPCM LEA (D276); R26 sulla nota AIFA abolita o fuori dall'elenco delle note AIFA (D326).
  */
 export const RULE_IDS = [
   'R1',
@@ -36,6 +36,7 @@ export const RULE_IDS = [
   'R23',
   'R24',
   'R25',
+  'R26',
 ] as const;
 export type RuleId = (typeof RULE_IDS)[number];
 

@@ -43,6 +43,7 @@ describe('intestazioni: la stessa normalizzazione di sync', () => {
     '  Spazi   e\tTAB  ',
     'Codice Comune numerico con 107 Province (dal 2017 al 2025)',
     'Data 31022026 non valida',
+    'Elenco legge 648_25.11.2026',
   ];
 
   it('normalizeHeader coincide con _norma_cella di sync', () => {
@@ -51,6 +52,10 @@ describe('intestazioni: la stessa normalizzazione di sync', () => {
       samples,
     );
     expect(samples.map(normalizeHeader)).toEqual(expected);
+  });
+
+  it('la data si toglie senza le cifre che la precedono (legge 648)', () => {
+    expect(normalizeHeader('Elenco legge 648_25.11.2026')).toBe('elenco legge 648');
   });
 });
 

@@ -274,6 +274,11 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
    * Apre il riquadro della dimostrazione in uno stato noto (D241). Dopo un accesso il riquadro si
    * riduce da sé, entro un secondo: se è ancora aperto lo si riduce, poi lo si apre a mano, e
    * aperto a mano non si richiude da sé mentre lo si legge.
+   *
+   * Ridotto, il riquadro è un pulsante in fondo alla pagina, nel piede: mentre le sezioni della
+   * pagina arrivano, scende con loro. Se scende fra la pressione e il rilascio, il clic non arriva
+   * (D242): è successo con WebKit nella CI subito dopo un accesso, mentre «Oggi» finiva di caricarsi
+   * (giro 748). Si clicca a pulsante fermo e, se il riquadro non si apre, si clicca di nuovo.
    */
   async function openPanel() {
     const opener = f.locator('button.dimo-apri');
@@ -284,9 +289,32 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
         .click({ timeout: 5_000 })
         // Se intanto si è ridotto da sé, il pulsante non c'è più: va bene lo stesso.
         .catch(() => undefined);
-    await opener.click();
+    for (let attempt = 1; ; attempt++) {
+      await still(opener);
+      await opener.click();
+      // Aperto, il riquadro prende il posto del pulsante: se il pulsante resta, il clic non è arrivato.
+      const opened = await opener.waitFor({ state: 'detached', timeout: 5_000 }).then(
+        () => true,
+        () => false,
+      );
+      if (opened) break;
+      if (attempt === 3)
+        throw new Error('Il riquadro della dimostrazione non si apre: tre clic non sono arrivati');
+    }
     await panel.getByRole('heading', { level: 2, name: 'Dimostrazione' }).waitFor();
     return panel;
+  }
+
+  /** Aspetta che l'elemento resti fermo per 300 ms, al massimo 5 secondi; poi si va avanti comunque. */
+  async function still(item: Locator) {
+    let last = '';
+    let since = Date.now();
+    for (const end = Date.now() + 5_000; Date.now() < end;) {
+      const box = JSON.stringify(await item.boundingBox({ timeout: 1_000 }).catch(() => null));
+      if (box !== last) [last, since] = [box, Date.now()];
+      else if (Date.now() - since >= 300) return;
+      await page.waitForTimeout(50);
+    }
   }
 
   /**

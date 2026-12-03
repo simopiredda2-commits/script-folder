@@ -17,7 +17,7 @@ import { blocks, CF, ctx, line, of, run } from './helpers/contesto';
 describe('dati delle regole', () => {
   const [ruleset] = loadRulesets();
 
-  it('ogni versione è valida e contiene R1–R17 una volta ciascuna; R18 dalla .3, R19 e R20 dalla 2026-11-19.2, R21 dalla 2026-11-19.3, R22 dalla 2026-11-20.1, R23 dalla 2026-11-25.1, R24 e R25 dalla 2026-11-25.2; la 2026-11-26.1 senza le parti della regione; la 2026-12-02.1 con le decisioni fuori dai titoli delle fonti', () => {
+  it('ogni versione è valida e contiene R1–R17 una volta ciascuna; R18 dalla .3, R19 e R20 dalla 2026-11-19.2, R21 dalla 2026-11-19.3, R22 dalla 2026-11-20.1, R23 dalla 2026-11-25.1, R24 e R25 dalla 2026-11-25.2; la 2026-11-26.1 senza le parti della regione; la 2026-12-02.1 con le decisioni fuori dai titoli delle fonti; R26 dalla 2026-12-03.1', () => {
     const all = loadRulesets();
     expect(all.map((r) => r.version)).toEqual([
       '2026-11-18.1',
@@ -32,9 +32,10 @@ describe('dati delle regole', () => {
       '2026-11-25.2',
       '2026-11-26.1',
       '2026-12-02.1',
+      '2026-12-03.1',
     ]);
     const upTo17 = RULE_IDS.filter(
-      (id) => !['R18', 'R19', 'R20', 'R21', 'R22', 'R23', 'R24', 'R25'].includes(id),
+      (id) => !['R18', 'R19', 'R20', 'R21', 'R22', 'R23', 'R24', 'R25', 'R26'].includes(id),
     );
     for (const rs of all.slice(0, 2)) {
       expect(rs.rules.map((r) => r.id).sort()).toEqual([...upTo17].sort());
@@ -46,12 +47,17 @@ describe('dati delle regole', () => {
     expect(all[5]!.rules.map((r) => r.id).sort()).toEqual(
       [...upTo17, 'R18', 'R19', 'R20', 'R21'].sort(),
     );
-    const upTo22 = RULE_IDS.filter((id) => !['R23', 'R24', 'R25'].includes(id));
+    const upTo22 = RULE_IDS.filter((id) => !['R23', 'R24', 'R25', 'R26'].includes(id));
     for (const rs of all.slice(6, 8)) {
       expect(rs.rules.map((r) => r.id).sort(), rs.version).toEqual([...upTo22].sort());
     }
     expect(all[8]!.rules.map((r) => r.id).sort()).toEqual([...upTo22, 'R23'].sort());
-    for (const rs of all.slice(9)) {
+    for (const rs of all.slice(9, 12)) {
+      expect(rs.rules.map((r) => r.id).sort(), rs.version).toEqual(
+        [...upTo22, 'R23', 'R24', 'R25'].sort(),
+      );
+    }
+    for (const rs of all.slice(12)) {
       expect(rs.rules.map((r) => r.id).sort(), rs.version).toEqual([...RULE_IDS].sort());
     }
   });
@@ -224,6 +230,26 @@ describe('dati delle regole', () => {
     expect(beside.length).toBeGreaterThan(0);
     // Le versioni di prima sono storia: restano come erano.
     expect(fromTitles(before).length).toBeGreaterThan(0);
+  });
+
+  it('dalla 2026-12-03.1 R26 informa sulla nota AIFA abolita o fuori dall’elenco delle note AIFA, letto il 3/12/2026 (D326); le altre regole sono quelle della 2026-12-02.1', () => {
+    const all = loadRulesets();
+    const before = all.find((r) => r.version === '2026-12-02.1')!;
+    const now = all.find((r) => r.version === '2026-12-03.1')!;
+    expect(now.effectiveFrom).toBe('2026-12-03');
+    expect(now.rules.filter((r) => r.id !== 'R26')).toEqual(before.rules);
+    const r26 = now.rules.find((r) => r.id === 'R26')!;
+    expect(r26.behavior).toBe('inform');
+    expect(r26.status).toBe('active');
+    expect(r26.sources[0]!.url).toBe('https://www.aifa.gov.it/elenco-note-aifa');
+    // Gli elenchi come li dice la pagina dell'AIFA il 3/12/2026: 30 note in vigore, 11 abolite.
+    const inForce = r26.lists!.notesInForce!;
+    const abolished = r26.lists!.abolishedNotes!;
+    expect(inForce).toHaveLength(30);
+    expect(abolished).toEqual(['1', '2', '4', '8', '11', '41', '48', '84', '92', '93', '101']);
+    expect(inForce).toContain('N01');
+    expect(inForce.filter((n) => abolished.includes(n))).toEqual([]);
+    expect(new Set(inForce).size).toBe(inForce.length);
   });
 
   it('ogni regola ha una fonte; le regole che bloccano hanno valori non vuoti', () => {
@@ -507,6 +533,60 @@ describe('R7 · nota AIFA', () => {
   });
   it('vale anche la nota della banca dati', () => {
     expect(blocks(ctx({ facts: { aifaNote: '79' } }), 'R7')).toBe(true);
+  });
+});
+
+describe('R26 · nota AIFA abolita o fuori dall’elenco delle note AIFA (D326)', () => {
+  // La R26 c'è dalla versione 2026-12-03.1: le ricette di quel giorno in poi.
+  const on = (aifaNote: string | null, extra: Parameters<typeof ctx>[0] = {}) =>
+    ctx({ date: '2026-12-03', prescription: { lines: [line({ aifaNote })] }, ...extra });
+
+  it('nota abolita: informa con le parole dell’elenco, senza fermare; la R7 resta', () => {
+    const c = on('01');
+    const [issue] = of(c, 'R26');
+    expect(issue!.severity).toBe('info');
+    expect(issue!.message).toBe(
+      'Farmaco di prova 5 mg: la nota AIFA 01 è abolita secondo l’elenco delle note AIFA: controlla la nota della riga',
+    );
+    expect(issue!.source).toMatch(/^AIFA, «Elenco Note AIFA», letto il 3\/12\/2026/);
+    expect(blocks(c, 'R26')).toBe(false);
+    expect(blocks(c, 'R7')).toBe(true);
+    expect(run(c).rulesVersion).toBe('2026-12-03.1');
+  });
+
+  it('nota in vigore, scritta in tanti modi: niente', () => {
+    for (const n of ['13', 'Nota 13', 'nota 013', ' 79 ', 'N01', 'n01', 'Nota N01', '100'])
+      expect(of(on(n), 'R26'), n).toEqual([]);
+  });
+
+  it('nota che l’elenco non ha: informa che non c’è', () => {
+    expect(of(on('Nota 200'), 'R26')[0]!.message).toBe(
+      'Farmaco di prova 5 mg: la nota AIFA Nota 200 non è nell’elenco delle note AIFA: controlla la nota della riga',
+    );
+    // «N1» non è la N01, e la nota 01 abolita non è la N01 in vigore.
+    expect(of(on('N1'), 'R26')).toHaveLength(1);
+  });
+
+  it('vale anche la nota della banca dati; più note nello stesso campo si guardano una per una', () => {
+    expect(of(on(null, { facts: { aifaNote: '48' } }), 'R26')[0]!.message).toMatch(
+      /la nota AIFA 48 è abolita/,
+    );
+    const two = of(on('13, 48'), 'R26');
+    expect(two.map((i) => i.message)).toEqual([
+      'Farmaco di prova 5 mg: la nota AIFA 48 è abolita secondo l’elenco delle note AIFA: controlla la nota della riga',
+    ]);
+    expect(of(on('4/48'), 'R26')).toHaveLength(2);
+    expect(of(on('13 - 79'), 'R26')).toEqual([]);
+  });
+
+  it('senza nota, sulla ricetta bianca e con le versioni di prima: niente', () => {
+    expect(of(on(null), 'R26')).toEqual([]);
+    expect(
+      of(on('01', { prescription: { kind: 'white', lines: [line({ aifaNote: '01' })] } }), 'R26'),
+    ).toEqual([]);
+    const before = ctx({ date: '2026-12-02', prescription: { lines: [line({ aifaNote: '01' })] } });
+    expect(of(before, 'R26')).toEqual([]);
+    expect(run(before).rulesVersion).toBe('2026-12-02.1');
   });
 });
 

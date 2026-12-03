@@ -94,9 +94,21 @@ const DEMO_UNCHECKED = 'nessuno: copia della dimostrazione, ancora da controllar
  * `sync/` e l'importazione restano quelli veri.
  */
 const DEMO_AIFA = join(import.meta.dirname, '..', 'dati', 'aifa');
+/**
+ * Le liste della dimostrazione hanno il nome del file di AIFA, con la loro data; la pagina d'esempio
+ * collega gli estratti con il nome del loro file. Nella dimostrazione la pagina collega le liste vere
+ * (D326): `sync/` prende il nome dall'indirizzo, e la data del nome resta quella giusta.
+ */
+const LISTS_PAGE = 'aifa/liste-dei-farmaci.html';
 const CLASS_LISTS = [
-  'Classe-A_per_principio-attivo_30-6-2026.csv',
-  'Classe-H_per_principio-attivo_30-6-2026.csv',
+  {
+    example: 'Classe-A_per_principio-attivo_30-6-2026.csv',
+    demo: 'Classe-A_per_principio-attivo_31-07-2026.csv',
+  },
+  {
+    example: 'Classe-H_per_principio-attivo_30-6-2026.csv',
+    demo: 'Classe-H_per_principio-attivo_31-07-2026.csv',
+  },
 ];
 const unzip = (name: string) => gunzipSync(readFileSync(join(DEMO_AIFA, `${name}.gz`)));
 /** Il codice AIC di una riga dell'anagrafica: comincia con il codice fra virgolette. */
@@ -113,8 +125,15 @@ const lines = (data: Buffer) => {
 };
 
 function useDemoDrugs(site: ExampleSite) {
-  for (const name of CLASS_LISTS)
-    site.override(`aifa/documents/20142/3815901/${name}`, unzip(name));
+  let page = readFileSync(join(EXAMPLES_DIR, 'sito', LISTS_PAGE), 'utf8');
+  for (const { example, demo } of CLASS_LISTS) {
+    const link = (name: string) => `/aifa/documents/20142/3815901/${name}"`;
+    if (!page.includes(link(example)))
+      throw new Error(`Pagina d'esempio delle liste AIFA: manca il collegamento a ${example}`);
+    page = page.replaceAll(link(example), link(demo));
+    site.override(`aifa/documents/20142/3815901/${demo}`, unzip(demo));
+  }
+  site.override(LISTS_PAGE, Buffer.from(page, 'utf8'));
   const example = lines(
     readFileSync(join(EXAMPLES_DIR, 'sito', 'aifa', 'farmaci', 'confezioni_fornitura.csv')),
   );

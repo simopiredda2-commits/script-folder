@@ -43,7 +43,7 @@ describe('dati dimostrativi del seed', () => {
         .filter(Boolean)
         .map(fields);
     // Lista di classe A (cp1252: per queste righe è uguale a latin1) e anagrafica delle confezioni.
-    const [, ...classA] = rows('Classe-A_per_principio-attivo_30-6-2026.csv.gz', 'latin1');
+    const [, ...classA] = rows('Classe-A_per_principio-attivo_31-07-2026.csv.gz', 'latin1');
     const [head, ...packs] = rows('confezioni_fornitura.csv.gz', 'utf8');
     const col = (n: string) => head!.indexOf(n);
     const registry = new Map(packs.map((r) => [r[col('CODICE_AIC')]!, r]));

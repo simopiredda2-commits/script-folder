@@ -2797,7 +2797,10 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       .click();
     await page.getByRole('heading', { level: 1, name: 'Altri certificati' }).waitFor();
     await page.getByLabel('Modello').selectOption({ label: 'Certificato di prova nel browser' });
-    expect(await page.getByLabel('Luogo del rilascio').inputValue()).toBe('Comune di prova');
+    // Il luogo arriva con una richiesta a sé, che può finire dopo la cartella (caduta 746, WebKit).
+    await expect
+      .poll(() => page.getByLabel('Luogo del rilascio').inputValue(), { timeout: 10_000 })
+      .toBe('Comune di prova');
     await page.getByLabel('Testo', { exact: true }).fill('testo scritto nel browser.');
     const [preview] = await Promise.all([
       page.waitForResponse((r) => r.url().endsWith('/certificati-modelli/anteprima')),

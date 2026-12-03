@@ -8,8 +8,9 @@ Lo script scarica le banche dati pubbliche che servono all'ambiente di test dell
 
 | Fonte | Cosa | Stato al 17/11/2026 |
 |---|---|---|
-| `aifa_liste` | AIFA: anagrafica dei farmaci, classe A e H, liste di trasparenza, carenze, registri e piani (18 CSV) | verificata |
-| `aifa_note_pt` | AIFA: piani terapeutici che sostituiscono alcune note (PDF) | verificata |
+| `aifa_liste` | AIFA: anagrafica dei farmaci, classe A e H, liste di trasparenza, carenze, registri e piani (18 CSV) | verificata, ripassata il 3/12/2026 |
+| `aifa_note_pt` | AIFA: piani terapeutici che sostituiscono alcune note (PDF) | verificata, ripassata il 3/12/2026 |
+| `aifa_elenco_note` | AIFA: elenco delle note, in vigore e abolite (pagina osservata: nota nuova, titolo cambiato, nota uscita dall'elenco; D326) | verificata il 3/12/2026 |
 | `salute_icd9cm` | Ministero della Salute: manuale ICD-9-CM 2007 (PDF) e tabella sintetica dei codici; i dati entrano da una trascrizione controllata (D186) | da confermare al primo giro |
 | `salute_nsis_class` | Ministero della Salute: ICD-10-IM, elenco sistematico e tabella di transcodifica da e verso ICD-9-CM (licenza CC BY-NC-ND 4.0, D311) | verificata l'1/12/2026 |
 | `istat_comuni` | ISTAT: elenco dei comuni (link permanente) | verificata |
@@ -56,7 +57,7 @@ dati-pubblici/
 
 Il rapporto in JSON ha l'identificativo del giro (`giro`), l'inizio e la fine, le fonti elaborate e una riga per ogni file con il suo esito: `invariato`, `nuovo`, `aggiornato`, `da_verificare`, `errore`, `registrato`. Le ore hanno i millisecondi, così due giri vicini restano distinguibili. Il programma lo legge dopo ogni giro (`pnpm banche-dati:aggiorna`, D156).
 
-I nomi in `correnti/` non hanno date: `Classe-A_per_principio-attivo_30-6-2026.csv` diventa `3815901_Classe-A_per_principio-attivo.csv`. Il numero davanti è la cartella AIFA di origine, e serve a distinguere file con lo stesso nome. Così l'applicazione legge sempre lo stesso percorso.
+I nomi in `correnti/` non hanno date: `Classe-A_per_principio-attivo_30-6-2026.csv` diventa `3815901_Classe-A_per_principio-attivo.csv`. Il numero davanti è la cartella AIFA di origine, e serve a distinguere file con lo stesso nome. Così l'applicazione legge sempre lo stesso percorso. Una data comincia dove prima non c'è una cifra: `elenco-farmaci-MR-l648_25.11.2026.csv` (legge 648/1996) diventa `4308001_elenco-farmaci-MR-l648.csv`; fino al 3/12/2026 il programma toglieva anche «48» (D326).
 
 ## I controlli
 
@@ -75,7 +76,8 @@ python3 banche_dati.py --dest ~/dati-pubblici --accetta aifa_liste/825643_Lista_
 Il rapporto segnala anche:
 - un file che sparisce dalla pagina ufficiale;
 - una pagina che non ha più file da scaricare;
-- un atto nuovo sul Bollettino regionale.
+- un atto nuovo sul Bollettino regionale;
+- in una pagina osservata, un titolo cambiato (per esempio una nota AIFA che diventa «abolita») e, dove la fonte ha `segnala_spariti`, un link che esce dalla pagina o ci torna. Ogni cambiamento si segnala una volta sola.
 
 I PDF vanno comunque estratti e controllati prima di usarne i dati.
 
@@ -134,7 +136,8 @@ Le prove girano su un server finto in locale e coprono:
 - un file sparito dalla pagina;
 - una pagina di errore al posto del CSV;
 - un archivio guasto;
-- gli atti nuovi sul Bollettino.
+- gli atti nuovi sul Bollettino;
+- i titoli cambiati e i link usciti dalla pagina o tornati, in una pagina osservata.
 
 ## Avvertenze
 
