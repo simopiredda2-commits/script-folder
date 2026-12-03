@@ -23,7 +23,7 @@ Bozza (D324) per il requisito NF4.14, «Inventario aggiornato dei componenti sof
 | Che cosa                                                                        | Dove si tiene                                                                                                          |
 | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | Strumenti di sviluppo (lint, prove, compilazione, generazione delle migrazioni) | Nel lockfile; non arrivano al servizio. Gli avvisi li controlla lo stesso il controllo «Vulnerabilità».                |
-| Piattaforma: Node.js, PostgreSQL, sistema operativo, servizi di chi ospita      | Da completare con l'ospitalità: elenco con le versioni in produzione, aggiornato a ogni cambio.                        |
+| Piattaforma: Node.js, PostgreSQL, sistema operativo, servizi di chi ospita      | Da completare con chi ospita il servizio: elenco con le versioni in produzione, aggiornato a ogni cambio.              |
 | Python per `sync/`                                                              | Solo la libreria standard, senza pacchetti esterni; la versione sul server è da completare.                            |
 | File ufficiali e dati: schemi, moduli PDF, banche dati, trascrizioni            | Non sono componenti software: registro in `docs/provenienze.md` e `docs/banche-dati.md`, con fonte, data e impronta.   |
 | Caratteri del programma e marchio di SCRIPT                                     | I caratteri sono pacchetti npm e sono nell'inventario; i file del marchio di SCRIPT hanno le impronte in `SHA256SUMS`. |

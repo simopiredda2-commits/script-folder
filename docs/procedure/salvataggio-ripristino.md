@@ -20,7 +20,7 @@ Con il client di PostgreSQL 16, nel formato «custom», come nella prova automat
 pg_dump --format=custom --file SALVATAGGIO "$DATABASE_URL"
 ```
 
-- **Ogni quanto.** I requisiti chiedono almeno un salvataggio al giorno. Con uno al giorno si possono perdere fino a 24 ore di dati, contro la proposta di 1 ora: per l'ora serve un salvataggio continuo, come l'archiviazione continua del registro delle transazioni di PostgreSQL o un servizio equivalente di chi ospita. Da decidere con l'ospitalità.
+- **Ogni quanto.** I requisiti chiedono almeno un salvataggio al giorno. Con uno al giorno si possono perdere fino a 24 ore di dati, contro la proposta di 1 ora: per l'ora serve un salvataggio continuo, come l'archiviazione continua del registro delle transazioni di PostgreSQL o un servizio equivalente di chi ospita. Da decidere con chi ospita il servizio.
 - **Cifratura**: strumento e chiave dei salvataggi, diversa da `APP_ENCRYPTION_KEY` e custodita a parte, da completare.
 - **Dove**: fuori dal server del servizio e nell'Unione Europea (requisiti: server nell'UE, preferibilmente in Italia), con almeno una copia che chi entra nel server non può cancellare né cambiare ([Malware e ransomware](malware-ransomware.md)). Quante copie e per quanto tempo: da completare.
 - **Impronta dei dati**: per confrontare un ripristino con il database salvato. Su un database in uso le righe cambiano anche durante il salvataggio, quindi l'impronta di riferimento è quella della prima prova di ripristino di quel salvataggio (sotto). Con il servizio fermo, per esempio in una manutenzione, si può prendere anche prima del salvataggio, con lo stesso comando.

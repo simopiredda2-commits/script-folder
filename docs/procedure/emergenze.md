@@ -38,7 +38,7 @@ Le credenziali rifiutate o scadute non sono un'emergenza: Oggi lo dice nel riqua
 
 Per lo studio vale il punto 2. Per SCRIPT:
 
-1. **Accorgersene.** Il controllo continuo del servizio viene con l'ospitalità: strumento, soglie e chi riceve l'allarme sono da completare. Il registro tecnico del servizio aiuta a capire che cosa è successo e non contiene dati dei pazienti ([Incidenti di sicurezza](incidenti.md)).
+1. **Accorgersene.** Il controllo continuo del servizio si sceglie con chi lo ospita: strumento, soglie e chi riceve l'allarme sono da completare. Il registro tecnico del servizio aiuta a capire che cosa è successo e non contiene dati dei pazienti ([Incidenti di sicurezza](incidenti.md)).
 2. **Avvisare gli studi**: canale, testo e chi lo manda, da completare. Si dice che cosa non funziona, che cosa fare nel frattempo (punto 2) e quando si prevede il ritorno.
 3. **Ripristinare.** Se il database è perso o danneggiato: [Salvataggio e ripristino](salvataggio-ripristino.md). I requisiti propongono il ripristino entro 4 ore e una perdita massima di dati di 1 ora: valori da confermare.
 4. **Se la causa può essere un attacco** (accessi strani, file cifrati, dati cambiati): [Incidenti di sicurezza](incidenti.md) e [Malware e ransomware](malware-ransomware.md), prima di ripristinare.

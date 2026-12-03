@@ -2,7 +2,7 @@
 
 Bozze delle procedure scritte che servono a chi gestisce il servizio (D324). Le chiede il confronto con la qualificazione della Lombardia (`docs/lombardia.md`, requisiti NF4.4 e NF4.10–NF4.14), ma valgono per ogni studio: i requisiti chiedono backup cifrati con prova di ripristino, cifratura, registro degli accessi e un fornitore che sia responsabile del trattamento (`docs/requisiti.md`, «Requisiti non funzionali» e «Vincoli legali e di licenza»).
 
-Ogni procedura dice che cosa fa già il programma, con il file o la prova che lo controlla, e che cosa deve decidere o fare SCRIPT. Dove serve una scelta di SCRIPT (ospitalità, persone, recapiti, tempi) c'è «da completare»: nessun valore è stato messo al posto suo. Le norme citate sono state lette sulla fonte (`docs/provenienze.md`); non sono una consulenza legale, e i requisiti chiedono la revisione di professionisti prima dell'uso con pazienti reali.
+Ogni procedura dice che cosa fa già il programma, con il file o la prova che lo controlla, e che cosa deve decidere o fare SCRIPT. Dove serve una scelta di SCRIPT (chi ospita il servizio, persone, recapiti, tempi) c'è «da completare»: nessun valore è stato messo al posto suo. Le norme citate sono state lette sulla fonte (`docs/provenienze.md`); non sono una consulenza legale, e i requisiti chiedono la revisione di professionisti prima dell'uso con pazienti reali.
 
 | Procedura                                             | Requisito | Che cosa c'è nel programma                                                                                  |
 | ----------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------- |

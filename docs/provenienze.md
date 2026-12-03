@@ -517,6 +517,21 @@ Il DM 15 novembre 2023 è l'ultimo aggiornamento dell'elenco dell'art. 139: il 0
 
 La circolare del Ministero della salute prot. n. 7348 del 17/03/2016, da cui viene il termine delle 24 del giorno dopo la prestazione, non è sul sito del Ministero: il testo intero si è letto il 2/12/2026 sull'osservatorio Olympus dell'Università di Urbino, e la frase sul termine è uguale a quella che riportano le circolari INAIL n. 10/2016 e n. 25/2022. Il termine nel programma viene dal manuale INAIL V1.05 (§ 2.3), che lo scrive con le stesse parole.
 
+### Procedure di SCRIPT (2–3/12/2026, D324)
+
+Fonti delle bozze in `docs/procedure/`. Non entrano nel repository (D92).
+
+Il Regolamento (UE) 2016/679 è letto il 02/12/2026 nel testo italiano su EUR-Lex (`https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32016R0679`, Gazzetta ufficiale L 119 del 4/5/2016), con Firecrawl: il sito risponde ai programmi con una verifica. Il 03/12/2026 i passi citati in `docs/procedure/incidenti.md` (articolo 4, punto 12; articolo 28, paragrafo 3, lettera f; articolo 33, paragrafi 1 e 2) sono confrontati con il testo consolidato con le rettifiche (`CELEX:02016R0679-20160504`, versione 000.003): sono uguali. L'articolo 34 è letto sul testo consolidato.
+
+L'inventario dei componenti si controlla con gli schemi della libreria `@cyclonedx/cyclonedx-library` 10.5.1 (dipendenza di sviluppo di `packages/brand`), che li chiama «SNAPSHOT»; la prova ne fissa le impronte (`packages/brand/test/inventario-componenti.test.ts`). Il 02/12/2026, e di nuovo il 03/12/2026, gli schemi pubblicati da CycloneDX hanno lo stesso contenuto JSON di quelli della libreria, tolto «SNAPSHOT» dai nomi dei file collegati:
+
+| Schema                         | Indirizzo                                                    | Byte    | SHA-256                                                            |
+| ------------------------------ | ------------------------------------------------------------ | ------- | ------------------------------------------------------------------ |
+| CycloneDX 1.7                  | `https://cyclonedx.org/schema/bom-1.7.schema.json`           | 229.588 | `71152f97948eeeca2fd4a1434a9d29aab35d377be11828b504d029dfeeb1925a` |
+| Licenze SPDX                   | `https://cyclonedx.org/schema/spdx.schema.json`              | 54.225  | `33863a360fc4d348e183d89c1ca7aa0877f481e7eb55be2d4102a30386188a10` |
+| Definizioni della crittografia | `https://cyclonedx.org/schema/cryptography-defs.schema.json` | 10.280  | `95897594e42f7229523fd7a03272da284e0591b1c49550a8b62a355df6357249` |
+| Firma JSON (JSF 0.82)          | `https://cyclonedx.org/schema/jsf-0.82.schema.json`          | 5.017   | `2faf5eb3651f2ae5f46091a131770d8d847bbd121139d19c85fc7051bfa58c46` |
+
 ## Fuori dal repository
 
 Le banche dati pubbliche non sono nel repository. Le scarica `sync/` nello studio e le importa il programma: AIFA, ISTAT, Regione Piemonte, DPCM LEA. Fonti e versioni sono in `sync/fonti.json` e in `docs/banche-dati.md`. Le condizioni d'uso di ciascuna fonte sono da verificare e scrivere qui prima del lancio.
