@@ -2311,7 +2311,7 @@ Quarto gruppo del ripasso delle fonti, per la regola di Simone del 2/12/2026 sui
   - i giorni di ogni regione, che non superano il termine nazionale in ogni data in cui valgono insieme;
 - `packages/rules/test/regions/piemonte/regole.test.ts`: la versione 2026-12-03.1 con le delibere della Giunta, e gli stessi giorni dal 3/12/2026;
 - `sync/test_banche_dati.py`, con le pagine del Bollettino com'erano il 3/12/2026:
-  - `test_bollettino_del_piemonte`: indice, sezione degli atti e supplementi, titolo dopo il link, codifica, supplemento che non si legge;
+  - `test_bollettino_regionale`: indice, sezione degli atti e supplementi, titolo dopo il link, codifica, supplemento che non si legge;
   - `test_bollettino_a_gennaio_legge_il_numero_corrente_dell_anno_prima`;
   - `test_le_opzioni_delle_pagine_osservate`;
 - un giro vero di `sync/` il 3/12/2026, in una cartella di prova, su tre fonti del Piemonte:

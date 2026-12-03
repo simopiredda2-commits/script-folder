@@ -66,7 +66,7 @@ def pagina(*link):
 
 
 def sezione_bur(numero, *atti):
-    """Una sezione o un supplemento del numero corrente del Bollettino del Piemonte, come sul sito il
+    """Una sezione o un supplemento del numero corrente del Bollettino della regione, come sul suo sito il
     3/12/2026: in Windows-1252 senza dichiararlo, le direzioni come ancore senza chiusura, l'atto come
     link con il codice e il numero, il titolo dopo il link."""
     righe = [f"<HTML>\n<HEAD>\n<TITLE>BU n. {numero}</TITLE>\n</HEAD>\n<BODY BGCOLOR=\"#ffffff\">",
@@ -304,13 +304,15 @@ class ProvaGiri(unittest.TestCase):
         osservati = json.loads((self.dest / "osservati.json").read_text())
         self.assertNotIn("sparito_il", osservati["t_elenco"]["link"][f"{base}/nota-13"])
 
-    def test_bollettino_del_piemonte(self):
-        # La fonte vera del pacchetto, con il sito finto al posto di quello della Regione: l'indice del numero
-        # corrente porta alla sezione degli atti e ai supplementi (le delibere della Giunta escono nel
-        # supplemento 2). Due atti veri del n. 44 del 5/11/2026 e atti inventati senza le parole cercate.
-        fonte = next(f for f in ps.carica_fonti(ps.fonti_predefinite()) if f["id"] == "piemonte_bur_osserva")
-        sito = "https://www.regione.piemonte.it"
-        self.assertTrue(fonte["url"].startswith(sito + "/"))
+    def test_bollettino_regionale(self):
+        # La fonte vera del pacchetto della regione che legge il suo Bollettino con il titolo dopo il link,
+        # con il sito finto al posto di quello della Regione: l'indice del numero corrente porta alla sezione
+        # degli atti e ai supplementi (le delibere della Giunta escono nel supplemento 2). Due atti veri del
+        # n. 44 del 5/11/2026 e atti inventati senza le parole cercate.
+        fonti = [f for f in ps.carica_fonti(ps.fonti_predefinite()) if f.get("titolo_dopo_il_link")]
+        self.assertEqual(len(fonti), 1, "una fonte sola in questo formato: con un'altra la prova va estesa")
+        fonte = fonti[0]
+        sito = fonte["url"][: fonte["url"].index("/", fonte["url"].index("//") + 2)]  # schema e host
         fonte = {**fonte, "url": self.base + fonte["url"][len(sito):]}
         self.fonti.write_text(json.dumps({"fonti": [fonte]}), "utf-8")
         # l'anno di oggi e quello dopo: la prova non dipende dalla mezzanotte del 31 dicembre

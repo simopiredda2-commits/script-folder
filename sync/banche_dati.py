@@ -195,7 +195,7 @@ def leggi_pagina(rete: Rete, url: str, max_byte: int = 10_000_000) -> tuple[str,
         except LookupError:
             pass
     # Senza la codifica nella risposta: UTF-8, oppure Windows-1252 se il testo non è UTF-8
-    # (le pagine del Bollettino del Piemonte, che non la dichiarano).
+    # (come le pagine di un Bollettino regionale, che non la dichiarano).
     try:
         return dati.decode("utf-8"), finale
     except UnicodeDecodeError:

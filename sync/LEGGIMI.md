@@ -147,7 +147,7 @@ Le prove girano su un server finto in locale e coprono:
 - una pagina di errore al posto del CSV;
 - un archivio guasto;
 - gli atti nuovi sul Bollettino;
-- il Bollettino del Piemonte com'è sul sito: l'indice del numero corrente con la sezione degli atti e i supplementi, in Windows-1252, con il titolo dopo il link; lo stesso indirizzo che passa a un altro atto; un supplemento che non si legge; a gennaio il numero dell'anno prima;
+- il Bollettino di una regione com'è sul suo sito, con la fonte vera del pacchetto e un sito finto: l'indice del numero corrente con la sezione degli atti e i supplementi, in Windows-1252, con il titolo dopo il link; lo stesso indirizzo che passa a un altro atto; un supplemento che non si legge; a gennaio il numero dell'anno prima;
 - le opzioni delle pagine osservate scritte male in `fonti.json`;
 - i titoli cambiati e i link usciti dalla pagina o tornati, in una pagina osservata;
 - gli allegati dei LEA: link del Ministero e di trovanorme, nome del file dalla risposta, primo giro registrato e file cambiato da verificare (`verifica_sempre`).
