@@ -3457,3 +3457,9 @@ Con le regole, nello stesso pezzo, i file dei LEA legati alla pagina del Ministe
 - **Niente da cambiare**: codice, regole, tabelle e testi restano come sono; nessun rilascio.
 - **Gazzetta Ufficiale n. 282 del 3/12/2026**: alle 13:10 non era ancora nell'elenco degli ultimi 30 giorni (l'ultimo era il n. 281). Si legge con il gruppo successivo.
 - **Per il gruppo successivo** (modelli, ASL e PPIP), atti trovati negli indici: D.G.R. 23-2480/2026 (AIR del 13/1/2026, proroga di quello della D.G.R. 40-936/2025, e AIR dell'8/4/2026, che attua l'ACN); D.G.R. 29-2371/2026 (tavolo trattante dell'ACN adottato il 15/1/2026); D.G.R. 30-3336/2026 (giudizio al TAR del Lazio sull'intesa del 26/6/2026 per la medicina generale); D.D. 579/2026 (vaccinazioni del PNPV dei medici di medicina generale, con il modulo di consenso); D.D. 659/2025 (AFT).
+
+**D334 · Gli ultimi gruppi del ripasso in due pull request (3/12/2026).** Simone ha chiesto se non avessimo già visto gran parte di ciò che resta. Le funzioni sono fatte; il ripasso controlla solo che i file che usano siano all'ultima versione (D329). Le fonti dei gruppi rimasti sono state lette per lo più fra il 25/11 e il 3/12/2026; solo «modelli, ASL e PPIP» ha atti nuovi (D333).
+
+- **Scelta di Simone, con il pulsante**: due pull request invece di cinque. La prima per «modelli, ASL e PPIP»; la seconda per Fascicolo e HL7; Lombardia, INAIL, MDCG, GDPR e CycloneDX; OCR-A e ISTAT; e il documento finale, con il solo controllo delle versioni nuove.
+- **Perché**: meno attese delle prove su GitHub e meno token, con la stessa verifica sulla fonte ufficiale.
+- **Le funzioni della parte D e la rendicontazione dell'AIR** restano lavoro nuovo, dopo il ripasso, nell'ordine di «Le tappe».
