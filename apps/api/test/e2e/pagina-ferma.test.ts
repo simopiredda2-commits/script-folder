@@ -35,6 +35,15 @@ describe('pagina ferma nelle prove nel browser', { timeout: 30_000 }, () => {
           () => rs.end('ok', () => answered.set(rq.url ?? '', Date.now())),
           Number(url.searchParams.get('ms')),
         );
+      } else if (url.pathname === '/lenta') {
+        // La pagina di prova, dopo i millisecondi chiesti: il documento nuovo tarda ad arrivare.
+        setTimeout(
+          () => {
+            rs.setHeader('content-type', 'text/html; charset=utf-8');
+            rs.end('<!doctype html><html lang="it"><body><p>Pagina lenta</p></body></html>');
+          },
+          Number(url.searchParams.get('ms')),
+        );
       } else if (url.pathname === '/mai') {
         // Non risponde: la richiesta resta aperta finché il server non chiude.
       } else {
@@ -133,6 +142,29 @@ describe('pagina ferma nelle prove nel browser', { timeout: 30_000 }, () => {
     await expect(settle(p, 1500)).rejects.toThrow(
       /richieste ancora aperte: GET [^,]+\/mai\?nuova$/,
     );
+    await p.close();
+  });
+
+  it('non conta le richieste che la pagina di prima fa mentre la nuova arriva (caduta della #79)', async () => {
+    // La pagina di prima resta viva finché il documento nuovo non arriva, e chiede ancora: dopo
+    // «Firma e invia» riprende gli elenchi delle ricette. Con Chromium le richieste interrotte
+    // dall'arrivo del documento restano senza risposta e senza errore; partite dopo la richiesta
+    // del documento nuovo, la prova le contava aperte per sempre.
+    const p = await loaded();
+    let navigation = false;
+    let afterNavigation = 0;
+    p.on('request', (r) => {
+      if (r.isNavigationRequest()) navigation = true;
+      else if (navigation && r.url().includes('prima=1')) afterNavigation += 1;
+    });
+    await p.evaluate(() => {
+      // Richieste brevi e continue, poche aperte alla volta (il browser ne tiene sei per server).
+      setInterval(() => void fetch('/risposta?ms=50&prima=1').catch(() => undefined), 20);
+    });
+    const start = Date.now();
+    await p.goto(`${base}/lenta?ms=500`);
+    expect(Date.now() - start).toBeLessThan(5000);
+    if (ENGINE === 'chromium') expect(afterNavigation).toBeGreaterThan(0);
     await p.close();
   });
 

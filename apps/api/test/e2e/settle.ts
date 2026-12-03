@@ -44,11 +44,29 @@ export function settling(p: Page): Page {
   const order = new WeakMap<Request, number>();
   let count = 0;
   let documentAt = -1;
+  // L'indirizzo del documento chiesto e non ancora arrivato.
+  let arriving: string | null = null;
+  const withoutHash = (url: string) => url.split('#', 1)[0] ?? url;
   p.on('request', (r) => {
     order.set(r, count);
-    if (r.isNavigationRequest() && inMainFrame(p, r)) documentAt = count;
+    if (r.isNavigationRequest() && inMainFrame(p, r)) {
+      documentAt = count;
+      arriving = withoutHash(r.url());
+    }
     count += 1;
     seen.open.add(r);
+  });
+  // Finché il documento nuovo non arriva, la pagina di prima resta viva e può ancora chiedere:
+  // dopo «Firma e invia» riprende gli elenchi delle ricette, e se intanto la prova cambia pagina
+  // quelle richieste partono dopo la richiesta del documento nuovo. Chromium le interrompe
+  // all'arrivo del documento senza dirlo (caduta della #79). Il confine fra le richieste dei due
+  // documenti è quindi l'arrivo del documento nuovo; un cambio d'indirizzo dentro la pagina
+  // (history.pushState) non lo sposta.
+  p.on('framenavigated', (f) => {
+    if (f === p.mainFrame() && arriving !== null && withoutHash(f.url()) === arriving) {
+      documentAt = count;
+      arriving = null;
+    }
   });
   const closed = (r: Request) => {
     if (seen.open.delete(r) && seen.open.size === 0) seen.quietSince = Date.now();
