@@ -7,8 +7,8 @@
 - **D.D. 20 settembre 2026, n. 590/A1400B/2026** (BU Regione Piemonte n. 38 del 24/09/2026), allegato A: il catalogo intero. Vale per le ricette prescritte dal 21/09/2026 (punto 3 della determina). 194 pagine, 5116 righe, 26 branche.
 - **D.D. 30 ottobre 2026, n. 710/A1400B/2026** (BU n. 44 del 5/11/2026): allegato A, 27 voci prescrivibili fino al 29/10/2026; allegato C, 69 voci dal 30/10/2026; allegato B, 56 voci di radioterapia prescrivibili fino al 12/01/2027.
 - I PDF li ha mandati Simone il 18/11/2026; impronte in `docs/provenienze.md`. I PDF restano fuori dal repository.
-- **D.G.R. 2 novembre 2026, n. 40-3255** (BU n. 44 del 5/11/2026, supplemento ordinario n. 2), letta il 25/11/2026 (D264). Recepisce i decreti dei LEA del 2026 e riapprova come allegati A, B e C gli stessi elenchi della D.D. 710. Corregge i pacchetti di brachiterapia del trattamento breve, da «< 2 sedute» a «≤ 2 sedute»: la trascrizione ha già «<=2». L'allegato D fissa le regole dei pacchetti di radioterapia dal 2/11/2026, senza cambiare codici né tariffe. Codici e tariffe sono stati confrontati con la trascrizione: sono uguali, tranne la tariffa di 92.2C.5 (punto 6 di «Che cosa controllare»).
-  - Il testo della delibera è stato letto con uno strumento di lettura dei PDF: le tabelle hanno errori di lettura evidenti (per esempio «>20 sedute» diventa «20 sedute»), e le righe 92.2B.4 e 92.2B.5 si perdono al cambio di pagina. Il PDF (`dgr_03255_1050_02112026.pdf`) non si scarica da qui: la connessione con regione.piemonte.it si chiude a metà.
+- **D.G.R. 2 novembre 2026, n. 40-3255** (BU n. 44 del 5/11/2026, supplemento ordinario n. 2), letta il 25/11/2026 (D264). Recepisce i decreti dei LEA del 2026 e riapprova come allegati A, B e C gli stessi elenchi della D.D. 710. Corregge i pacchetti di brachiterapia del trattamento breve, da «< 2 sedute» a «≤ 2 sedute»: la trascrizione ha già «<=2». L'allegato D fissa le regole dei pacchetti di radioterapia dal 2/11/2026, senza cambiare codici né tariffe. Codici e tariffe sono stati confrontati con la trascrizione: sono uguali, compresa la tariffa di 92.2C.5 (punto 6 di «Che cosa controllare»).
+  - Il 25/11/2026 il testo della delibera era stato letto con uno strumento di lettura dei PDF, con errori di lettura evidenti nelle tabelle (per esempio «>20 sedute» diventa «20 sedute»). Il 3/12/2026 il PDF (`dgr_03255_1050_02112026.pdf`, 23 pagine) si è scaricato dal supplemento ordinario n. 2 al Bollettino n. 44 (D328): le 69 voci aggiunte hanno le tariffe della trascrizione, e le 27 e 56 voci tolte ci sono tutte.
   - La delibera elenca anche la storia del catalogo: D.D. 180/2024 del 13/3/2024, poi D.D. 990/2024, D.D. 444/2025 del 29/7/2025 e D.D. 590/2026. La D.D. 444/2025 non serve: la D.D. 590 ripubblica il catalogo intero (D159).
 - Il PDF dell'allegato A è stampato da un file Excel della Regione: in testa a ogni pagina c'è «Allegato A_Catalogo Ambulatoriale_092026_ALL.xlsx». Con quel file il confronto si fa da programma, riga per riga.
 
@@ -37,8 +37,10 @@ Colonne: codice del catalogo, codice del nomenclatore (DM), descrizione del cata
 3. Tutte le 69 righe «aggiunge» di `dd710-2026-dal-2026-10-30.csv`, con le pagine 21–23 del PDF della D.D. 710. Tre righe sembrano strane ma sono così nell'atto: 91.20.8 (la descrizione finisce con la virgola, la nota comincia con il punto), 90324 («LUTEOTROPINA (LH) e E FOLLITROPINA (FSH)»), 92.2A.1 («Radioterapia - Piano di cura cat. A», con le minuscole come tutte le voci nuove di radioterapia).
 4. Il numero delle righe «toglie»: 27 nell'allegato A, 56 nell'allegato B.
 5. Le 8 voci con un finale strano, nella tabella «Finali da guardare nel PDF»: sono uguali nella D.D. 990/2024, quindi il confronto non aiuta. Nel PDF si vede se il testo è proprio così o se la cella è tagliata in tutti e due gli atti.
-6. La tariffa di 92.2C.5 (Radioterapia - Trattamento lungo cat. C >20 sedute): nella trascrizione 11.261,50, come nel PDF della D.D. 710; nel testo della D.G.R. 40-3255 letto da qui 11.281,50. Quel testo ha altri errori di lettura, quindi la differenza può venire solo dalla lettura: si guarda la tariffa nell'allegato C della delibera.
+6. Fatto il 3/12/2026 (D328): la tariffa di 92.2C.5 (Radioterapia - Trattamento lungo cat. C >20 sedute) è 11.261,50 nel PDF della D.G.R. 40-3255, nel PDF della D.D. 710 e nella relazione tecnica del DM 3/8/2026, come nella trascrizione. Il «11.281,50» del 25/11 veniva dalla lettura del testo della delibera.
 7. Le 52 voci a ciclo (`ciclo` «sì»), con il numero di sedute, contro le colonne «Prestazione Ciclo» e «Numero Sedute» del PDF della D.D. 590 (D276). Le 24 voci con un codice del nomenclatore hanno lo stesso numero del ciclo nell'allegato 4 del DPCM LEA; le altre 28 no, perché il loro codice nel nomenclatore non c'è.
+
+Le tariffe di tutte le righe, non solo del campione, sono state confrontate da programma con i PDF ufficiali scaricati dal Bollettino il 3/12/2026: sono uguali (sezione «Tariffe confrontate con i decreti nazionali», che dice anche dove il catalogo è diverso dalle tariffe nazionali). Ai punti 2 e 3 restano da guardare codice, descrizione e branca.
 
 Controllato tutto, chi ha controllato scrive nome e cognome in `controllato_da` nelle tre schede (`.json`). Dal giro successivo il catalogo entra in uso, con il nome di chi l'ha controllato in ogni versione.
 
@@ -158,6 +160,37 @@ Per informazione. Tra le voci che i due cataloghi hanno in comune, sono le sole 
 - 93.39.9 (Medicina Fisica E Riabilitazione, p. 131): «PRECISAZIONI: Trattamento medio di 10 minuti per distretto» → «Ultrasuone terapia per seduta PRECISAZIONI: Trattamento medio di 10 minuti per distretto.».
 - 34.23 (Pneumologia, p. 155): «(vuota)» → «Da intendersi anche biopsia del polmone».
 
+## Tariffe confrontate con i decreti nazionali (D328)
+
+Il 3/12/2026, per il ripasso delle fonti, si sono fatti due confronti da programma.
+
+**La trascrizione con i PDF ufficiali.** I PDF della D.D. 590 (Bollettino n. 38, 208 pagine) e della D.D. 710 (Bollettino n. 44, 23 pagine) si sono scaricati dal Bollettino, con le impronte in `docs/provenienze.md`. Le tariffe delle 5107 voci della D.D. 590 e delle 69 voci aggiunte dalla D.D. 710 sono uguali a quelle della trascrizione.
+
+**Le tariffe con quelle nazionali**, prestazione per prestazione. Le fonti nazionali sono l'allegato 2 del DM 7/8/2026 sulle tariffe (GU n. 218 del 19/9/2026) e, per le prestazioni nuove del 2026, le relazioni tecniche del DM 3/8/2026 e del DPCM 7/8/2026: la D.D. 710 riporta la precisazione del Ministero che le tariffe massime delle prestazioni nuove sono quelle delle relazioni tecniche. La colonna «LEA N / LEA R» del PDF della D.D. 590 dice se la voce è dei LEA nazionali o regionali.
+
+L'allegato 2 del DM sulle tariffe scrive le prestazioni con i codici di prima del DM 3/8/2026, che ne cambia 18 (allegato B, tabella B3 «Modifica di codice»): dodici prime visite, da 89.7B.2 a 89.7C.4, che scalano di un posto (la chirurgia maxillo-facciale passa da 89.7B.2 a 89.7C.4, la medicina fisica e riabilitazione da 89.7B.3 a 89.7B.2, e così via), e sei esami di laboratorio (3 metil istidina, da 90.01.63 a 90.01.6, e cinque cross-match). Il catalogo usa i codici nuovi, come l'allegato 4 aggiornato. Il confronto passa dal codice nuovo al codice di prima con la tabella B3, così confronta la stessa prestazione. Le pagine dei due PDF con le prime visite (p. 70 del DM; p. 158 del PDF della D.D. 590, pagina 154 dell'allegato) si sono guardate anche come immagine.
+
+- **D.D. 590, allegato A (5107 voci)**:
+  - 4938 voci dei LEA nazionali hanno la tariffa che il DM dà alla stessa prestazione; 44 di queste hanno un codice cambiato dalla tabella B3.
+  - 15 voci di quattro prime visite con il codice cambiato hanno la tariffa che il DM scrive accanto allo stesso numero di codice, che nel DM è un'altra visita:
+
+    | Prima visita                                           | Codice nel catalogo | Voci | Tariffa del catalogo | Tariffa del DM per la stessa visita |
+    | ------------------------------------------------------ | ------------------- | ---- | -------------------- | ----------------------------------- |
+    | Odontostomatologica (nel catalogo «odontoiatrica»)     | 89.7B.5             | 4    | 26,00                | 26,40 (nel DM 89.7B.6)              |
+    | Oncologica                                             | 89.7B.6             | 1    | 26,40                | 26,00 (nel DM 89.7B.7)              |
+    | Otorinolaringoiatrica (anche audiologica e foniatrica) | 89.7B.8             | 4    | 26,00                | 27,20 (nel DM 89.7B.9)              |
+    | Pneumologica                                           | 89.7B.9             | 6    | 27,20                | 26,00 (nel DM 89.7C.1)              |
+
+    Nel PDF della D.D. 590 queste voci sono «LEA N». La D.D. 710 e la D.G.R. 40-3255 non le toccano, e gli atti della Regione non dicono perché la tariffa è diversa. Per le altre otto prime visite rinumerate la tariffa è 26,00 per tutte, quindi non cambia. Le tariffe del DM sono massime (art. 2, comma 2): per la prima visita pneumologica e per quella oncologica il catalogo scrive più della tariffa nazionale.
+
+  - 8 voci di radioterapia hanno una tariffa più bassa: sono le sedute che il DM paga meno oltre una soglia. Per 92.24.7 il DM scrive «Per un numero di sedute superiore a 10 la remunerazione è 157,5 fino a un massimo di 35»; così anche 92.24.A, 92.24.C e 92.24.D. Il catalogo divide la prestazione in voci: il primo ciclo a 210,00, i cicli successivi a 157,50. Dal 13/1/2027 queste voci escono dal catalogo (allegato B della D.D. 710).
+  - 146 voci dei LEA regionali non sono nel DM: le tariffe sono della Regione.
+- **D.D. 710, allegato C (69 voci dal 30/10/2026)**: 3 hanno la tariffa del DM, 51 quella della relazione tecnica del DM 3/8/2026 e 14 quella della relazione tecnica del DPCM 7/8/2026. L'ultima, 91.30.6 (stato mutazionale prognostico per il carcinoma mammario ormonoresponsivo in stadio precoce, 2.000,00), ha la tariffa della relazione tecnica del DM, dove però ha il codice 91.61.3. Il decreto e l'allegato 4 aggiornato scrivono 91.30.6, come il catalogo.
+
+**Le prestazioni dell'allegato 4 aggiornato** sono tutte nel catalogo (1853 codici), tranne una: 88.91.U, RM di encefalo e tronco encefalico, giunzione cranio spinale e relativo distretto vascolare senza e con contrasto, con anestesia e visita anestesiologica per i pazienti pediatrici o non collaboranti (nota H; 284,60 nel DM). È l'unica dell'allegato 4 con l'anestesia per i pazienti non collaboranti, e gli atti della Regione non dicono perché manca. Le 55 prestazioni che il DM 3/8/2026 elimina (allegato B, tabella B5) escono dal catalogo con la D.D. 710: le 38 di radioterapia (56 voci) dal 13/1/2027, le altre (21 voci) dal 30/10/2026. Una di queste, la GALT con il codice 91.6R.1 (4,60 nel DM), il catalogo non l'aveva: la GALT resta con il codice 90.25.6, a 11,15 come nel DM. Le altre sei voci tolte il 30/10/2026 hanno al loro posto voci nuove dell'allegato C (elastografia epatica, LH e FSH, polipectomie e mucosectomie in EGDS).
+
+Il programma mostra la tariffa del catalogo, come tariffa indicativa e a titolo informativo, anche per le 15 voci delle quattro prime visite: è quella che il catalogo in vigore scrive, e il programma non calcola il ticket. La differenza con le tariffe nazionali e la RM 88.91.U che manca sono da segnalare alla Regione (domanda per la fermata in `docs/avanzamento.md`).
+
 ## Verifiche sul catalogo usate dal codice
 
 Fatti letti sul catalogo e usati dal codice nazionale, che non nomina la regione (D303):
@@ -167,4 +200,4 @@ Fatti letti sul catalogo e usati dal codice nazionale, che non nomina la regione
 
 ## Come è stata fatta
 
-Estrazione automatica delle tabelle dei PDF (pdfplumber), poi i passi sopra; i programmi sono fuori dal repository, come i PDF. Le prove `packages/reference/test/catalogo-regionale.test.ts` e `apps/api/test/catalogo-regionale.test.ts` controllano i file: righe, branche, chiavi uniche, le voci citate qui, le modifiche della D.D. 710 applicate per data.
+Estrazione automatica delle tabelle dei PDF (pdfplumber), poi i passi sopra; i programmi sono fuori dal repository, come i PDF. I confronti del 3/12/2026 leggono il testo dei PDF (pdftotext) e la posizione delle colonne nell'intestazione di ogni pagina; anche questi programmi sono fuori dal repository. Le prove `packages/reference/test/catalogo-regionale.test.ts` e `apps/api/test/catalogo-regionale.test.ts` controllano i file: righe, branche, chiavi uniche, le voci citate qui, le modifiche della D.D. 710 applicate per data.

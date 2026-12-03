@@ -161,7 +161,7 @@ Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma 
 
 - **Chi**: Dr.ssa Rocca, con un consulente per i riferimenti normativi
 - **Dove**: `docs/regole.md`
-- **Che cosa guardare**: le 29 regole (la R12 fuori perimetro), con i valori e le fonti: oggi «Validata: no». In particolare le «Scelte da guardare»: come si contano i giorni di validità (R1), le confezioni per ricetta (R2–R4), la R8 fuori dalle classi A e H (D261), il principio attivo (R13), il delegato (R16), lo stato del paziente (R19, R20), carenze e confezioni sospese (R21, R22), la nota AIFA abolita o che l'elenco delle note AIFA non ha (R26: gli elenchi letti il 3/12/2026), le branche della ricetta specialistica, con le visite della categoria «Altre» e le voci in più branche (R25, R27), e i cicli di medicina fisica e riabilitazione: tre per ricetta, fino a sei solo per le condizioni del decreto del 20/10/1998, che il programma chiede come motivo (R28, R29; se il decreto si applica ancora è da confermare).
+- **Che cosa guardare**: le 29 regole (la R12 fuori perimetro), con i valori e le fonti: oggi «Validata: no». In particolare le «Scelte da guardare»: come si contano i giorni di validità, con il termine nazionale di 180 giorni per la ricetta specialistica quando la regione non ne dà uno suo (R1, DM 7/8/2026), le confezioni per ricetta (R2–R4), la R8 fuori dalle classi A e H (D261), il principio attivo (R13), il delegato (R16), l'esenzione senza l'elenco delle prestazioni, che la regola segnala senza fermare la ricetta (R17), lo stato del paziente (R19, R20), carenze e confezioni sospese (R21, R22), la nota AIFA abolita o che l'elenco delle note AIFA non ha (R26: gli elenchi letti il 3/12/2026), le branche della ricetta specialistica, con le visite della categoria «Altre» e le voci in più branche (R25, R27), e i cicli di medicina fisica e riabilitazione: tre per ricetta, fino a sei solo per le condizioni del decreto del 20/10/1998, che il programma chiede come motivo (R28, R29; se il decreto si applica ancora è da confermare).
 
 ### K2 · Diagnosi ICD-9-CM
 
@@ -173,7 +173,7 @@ Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma 
 
 - **Chi**: Dr.ssa Rocca, con l'ASL
 - **Dove**: `docs/catalogo-regionale.md`
-- **Che cosa guardare**: la D.D. 590/2026 e le modifiche della D.D. 710/2026 trascritte dai PDF.
+- **Che cosa guardare**: la D.D. 590/2026 e le modifiche della D.D. 710/2026 trascritte dai PDF. Con l'ASL anche le tariffe di quattro prime visite (odontostomatologica, oncologica, otorinolaringoiatrica, pneumologica) diverse da quelle nazionali per la stessa visita, e la RM 88.91.U con l'anestesia che il catalogo non ha (`docs/catalogo-regionale.md`, «Tariffe confrontate con i decreti nazionali»).
 
 ### K4 · Allegati del DPCM LEA
 
