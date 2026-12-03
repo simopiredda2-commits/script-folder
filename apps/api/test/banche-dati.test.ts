@@ -22,6 +22,7 @@ import {
   type ExampleSite,
 } from '../src/reference/example-site';
 import { importReferenceData, type ImportLine } from '../src/reference/importer';
+import { issuesOf, outcomeOf } from '../src/reference/update';
 import {
   compareEquivalents,
   drugRank,
@@ -737,6 +738,159 @@ describe('banche dati pubbliche: dall’output di sync al database', () => {
       expect(r['colonne.json']!.notes.join()).toMatch(/principio_attivo/);
       expect(r['origine.json']!.outcome).toBe('origine_non_trovata');
       expect(r['mezza.json']!.notes.join()).toMatch(/tutti e tre/);
+    });
+  });
+
+  describe('più file d’origine e documenti letti senza dati (D327)', () => {
+    type Pdf = { fonte: string; chiave: string; sha256: string };
+    // Due PDF dello stato di sync, presi dallo stato: i nomi sono dei pacchetti regionali.
+    let a: Pdf;
+    let b: Pdf;
+    const sheet = (over: object = {}) => ({
+      tipo: 'farmaci_dpc',
+      serie: 'dpc-prova-origini',
+      fonte: null,
+      chiave: null,
+      sha256_origine: null,
+      atto: 'Atto di prova',
+      in_vigore_dal: '2026-01-01',
+      trascritto_da: 'Persona di prova',
+      trascritto_il: '2026-12-03',
+      controllato_da: 'Seconda persona di prova',
+      ...over,
+    });
+    const origin = (p: Pdf) => ({ fonte: p.fonte, chiave: p.chiave, sha256_origine: p.sha256 });
+    const fresh = (name: string) => {
+      const d = join(work, name);
+      mkdirSync(d);
+      return d;
+    };
+    const transcribe = (d: string, name: string, s: object) => {
+      writeFileSync(
+        join(d, `${name}.csv`),
+        'principio_attivo;atc;nota_aifa;piano_terapeutico\nprova;;;no\n',
+      );
+      writeFileSync(join(d, `${name}.json`), JSON.stringify(s));
+    };
+    beforeAll(() => {
+      const pdfs = readSyncState(syncDir)
+        .filter((e) => e.corrente && e.sha256 && e.chiave.toLowerCase().endsWith('.pdf'))
+        .map((e) => ({ fonte: e.fonte, chiave: e.chiave, sha256: e.sha256! }));
+      expect(pdfs.length).toBeGreaterThanOrEqual(2);
+      [a, b] = pdfs as [Pdf, Pdf];
+    });
+
+    it('una trascrizione di più PDF entra solo se ognuno è quello trascritto', async () => {
+      const d = fresh('origini');
+      const key = (p: Pdf) => `${p.fonte}/${p.chiave}`;
+      // Il secondo PDF è cambiato dopo la trascrizione: superata, come per il primo.
+      transcribe(
+        d,
+        'unione',
+        sheet({ ...origin(a), altre_origini: [{ ...origin(b), sha256_origine: 'f'.repeat(64) }] }),
+      );
+      let r = byFile(await imp({ transcriptionsDir: d }));
+      expect(r['unione.json']!.outcome).toBe('trascrizione_superata');
+      expect(r['unione.json']!.notes.join()).toContain(key(b));
+      // Il secondo PDF ha la sua trascrizione, anche se superata: non ne chiede un'altra.
+      expect(r[key(b)]).toBeUndefined();
+      // Il secondo PDF non è nello stato di sync.
+      transcribe(
+        d,
+        'unione',
+        sheet({ ...origin(a), altre_origini: [{ ...origin(b), chiave: 'non-scaricato.pdf' }] }),
+      );
+      r = byFile(await imp({ transcriptionsDir: d }));
+      expect(r['unione.json']!.outcome).toBe('origine_non_trovata');
+      expect(r['unione.json']!.notes.join()).toContain(`${b.fonte}/non-scaricato.pdf`);
+      // Le altre origini senza la prima: la scheda non vale, e il PDF chiede la trascrizione.
+      transcribe(d, 'unione', sheet({ altre_origini: [origin(b)] }));
+      r = byFile(await imp({ transcriptionsDir: d }));
+      expect(r['unione.json']!.outcome).toBe('trascrizione_non_valida');
+      expect(r['unione.json']!.notes).toEqual([
+        'altre_origini vale solo con il primo file d’origine (fonte, chiave e sha256_origine)',
+      ]);
+      expect(r[key(b)]!.outcome).toBe('serve_trascrizione');
+      // Tutti e due quelli trascritti: entra, e la versione ricorda l'impronta del primo.
+      transcribe(d, 'unione', sheet({ ...origin(a), altre_origini: [origin(b)] }));
+      r = byFile(await imp({ transcriptionsDir: d }));
+      expect(r['unione.json']).toMatchObject({ outcome: 'importato', rows: 1 });
+      expect(r[key(a)]).toBeUndefined();
+      expect(r[key(b)]).toBeUndefined();
+      const [ds] = await t.db
+        .select()
+        .from(referenceDataset)
+        .where(eq(referenceDataset.series, 'dpc-prova-origini'));
+      expect(ds!.originSha256).toBe(a.sha256);
+      rmSync(d, { recursive: true });
+    });
+
+    it('un PDF letto e senza dati: vale per la versione letta, e l’elenco deve essere uno solo', async () => {
+      const d = fresh('letti');
+      const key = (p: Pdf) => `${p.fonte}/${p.chiave}`;
+      const doc = (p: Pdf, over: object = {}) => ({
+        ...origin(p),
+        documento: 'Documento di prova',
+        motivo: 'non ha dati per la ricetta',
+        letto_da: 'Persona di prova',
+        letto_il: '2026-12-03',
+        ...over,
+      });
+      const list = (docs: object[], sub = '') => {
+        mkdirSync(join(d, sub), { recursive: true });
+        writeFileSync(join(d, sub, 'letti-senza-dati.json'), JSON.stringify({ documenti: docs }));
+      };
+      // Il primo è quello letto; il secondo è cambiato dopo la lettura.
+      list([doc(a), doc(b, { sha256_origine: 'f'.repeat(64) })]);
+      let r = byFile(await imp({ transcriptionsDir: d }));
+      expect(r[key(a)]).toMatchObject({
+        outcome: 'letto_senza_dati',
+        notes: [
+          'Documento di prova: letto il 2026-12-03 (Persona di prova), senza dati per il programma: non ha dati per la ricetta',
+        ],
+      });
+      // Una lettura senza dati non chiede nulla a nessuno: il giro resta «ok».
+      expect(outcomeOf(0, [r[key(a)]!], null)).toBe('ok');
+      expect(issuesOf({ syncReport: null, importReport: [r[key(a)]!] })).toEqual([]);
+      expect(r[key(b)]!.outcome).toBe('serve_trascrizione');
+      expect(r[key(b)]!.notes.join()).toMatch(
+        new RegExp(
+          `cambiato dopo la lettura del 2026-12-03 \\(impronta ${b.sha256}\\); va riletto`,
+        ),
+      );
+      // Lo stesso documento due volte nello stesso elenco: l'elenco intero non vale.
+      list([doc(a), doc(a)]);
+      r = byFile(await imp({ transcriptionsDir: d }));
+      expect(r['letti-senza-dati.json']).toMatchObject({
+        outcome: 'trascrizione_non_valida',
+        notes: ['lo stesso documento (fonte e chiave) è nell’elenco più di una volta'],
+      });
+      expect(r[key(a)]!.outcome).toBe('serve_trascrizione');
+      // In due elenchi: non vale nessuna delle due letture.
+      list([doc(a)]);
+      list([doc(a)], 'altra');
+      r = byFile(await imp({ transcriptionsDir: d }));
+      for (const f of ['letti-senza-dati.json', join('altra', 'letti-senza-dati.json')])
+        expect(r[f]!.notes.join(), f).toMatch(/è in più elenchi dei documenti letti/);
+      expect(r[key(a)]!.outcome).toBe('serve_trascrizione');
+      rmSync(join(d, 'altra'), { recursive: true });
+      // Trascritto e anche dichiarato senza dati: vale la trascrizione, la dichiarazione no.
+      transcribe(d, 'trascritto', sheet({ ...origin(a), serie: 'dpc-prova-letti' }));
+      r = byFile(await imp({ transcriptionsDir: d }));
+      expect(r['letti-senza-dati.json']).toMatchObject({
+        outcome: 'trascrizione_non_valida',
+        notes: [`il documento ${key(a)} ha una trascrizione: non può essere anche senza dati`],
+      });
+      expect(r['trascritto.json']).toMatchObject({ outcome: 'importato', rows: 1 });
+      expect(r[key(a)]).toBeUndefined();
+      // Un elenco che non si legge, o con un campo che manca.
+      writeFileSync(join(d, 'letti-senza-dati.json'), '{');
+      r = byFile(await imp({ transcriptionsDir: d }));
+      expect(r['letti-senza-dati.json']!.notes).toEqual(['non è un JSON valido']);
+      list([{ ...doc(b), motivo: undefined }]);
+      r = byFile(await imp({ transcriptionsDir: d }));
+      expect(r['letti-senza-dati.json']!.notes.join()).toMatch(/^documenti\.0\.motivo: /);
+      rmSync(d, { recursive: true });
     });
   });
 

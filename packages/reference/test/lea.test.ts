@@ -1,11 +1,14 @@
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   exemptionFamily,
   extractRecords,
+  findReadWithoutData,
   findTranscriptions,
   loadMappings,
   mappingForTranscription,
+  originsOf,
   readTable,
   TRANSCRIPTIONS_DIR,
 } from '../src';
@@ -516,5 +519,60 @@ describe('allegati 4 e 4D del DPCM LEA: note del nomenclatore (D276)', () => {
     ]);
     expect(bad.records).toEqual([]);
     expect(bad.problems.map((p) => p.field)).toEqual(['noteKind']);
+  });
+});
+
+describe('file d’origine dei LEA (D327): i PDF della pagina del Ministero, con l’impronta registrata', () => {
+  const lea = join(TRANSCRIPTIONS_DIR, 'lea');
+  const sheets = findTranscriptions(lea);
+  const read = findReadWithoutData(lea);
+  const provenances = readFileSync(
+    join(import.meta.dirname, '../../../docs/provenienze.md'),
+    'utf8',
+  );
+  const transcribed = new Set(
+    sheets.found.flatMap((f) => originsOf(f.sheet).map((o) => `${o.fonte}/${o.chiave}`)),
+  );
+
+  it('ogni scheda dice da quali PDF viene, con impronte registrate nelle provenienze', () => {
+    expect(sheets.invalid).toEqual([]);
+    expect(sheets.found.map((f) => f.path).sort()).toEqual([
+      'allegato-2-ausili-monouso.json',
+      'allegato-3-presidi.json',
+      'allegato-4-note.json',
+      'allegato-7-malattie-rare.json',
+      'allegato-8-malattie-croniche.json',
+    ]);
+    for (const f of sheets.found) {
+      const origins = originsOf(f.sheet);
+      expect(origins.length, f.path).toBeGreaterThan(0);
+      for (const o of origins) {
+        expect(o.fonte, f.path).toBe('salute_lea_allegati');
+        expect(provenances, `${f.path}: ${o.chiave}`).toContain(o.sha256);
+      }
+    }
+    // Le note del nomenclatore vengono da due PDF: l'allegato 4 e l'allegato 4D.
+    const notes = sheets.found.find((f) => f.path === 'allegato-4-note.json')!;
+    expect(originsOf(notes.sheet).map((o) => o.chiave)).toEqual([
+      'Allegato_4_Nomenclatore_prestazioni_di_assistenza_specialistica_ambulatoriale.pdf',
+      'Allegato_4_D_Elenco_note_e_corrispondenti_condizioni_di_erogabilit_-indicazioni_appropriatezza_prescrittiva.pdf',
+    ]);
+  });
+
+  it('dieci PDF letti e senza dati, con l’impronta letta, nessuno anche trascritto', () => {
+    expect(read.invalid).toEqual([]);
+    expect(read.found).toHaveLength(10);
+    for (const d of read.found) {
+      expect(d.fonte, d.chiave).toBe('salute_lea_allegati');
+      expect(provenances, d.chiave).toContain(d.sha256_origine);
+      expect(transcribed.has(`${d.fonte}/${d.chiave}`), d.chiave).toBe(false);
+      // Il testo si legge nel rapporto dell'importazione: niente codici delle decisioni né percorsi.
+      for (const text of [d.documento, d.motivo])
+        expect(text, d.chiave).not.toMatch(/\bD\d{2,3}\b|\.(md|json|csv|pdf)\b|docs\//);
+    }
+    // Sedici dei diciannove PDF della pagina; gli allegati 4A, 9 e 10 aspettano la trascrizione.
+    expect(new Set([...transcribed, ...read.found.map((d) => `${d.fonte}/${d.chiave}`)]).size).toBe(
+      16,
+    );
   });
 });

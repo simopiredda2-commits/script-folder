@@ -12,6 +12,7 @@ Lo script scarica le banche dati pubbliche che servono all'ambiente di test dell
 | `aifa_note_pt` | AIFA: piani terapeutici che sostituiscono alcune note (PDF) | verificata, ripassata il 3/12/2026 |
 | `aifa_elenco_note` | AIFA: elenco delle note, in vigore e abolite (pagina osservata: nota nuova, titolo cambiato, nota uscita dall'elenco; D326) | verificata il 3/12/2026 |
 | `salute_icd9cm` | Ministero della Salute: manuale ICD-9-CM 2007 (PDF) e tabella sintetica dei codici; i dati entrano da una trascrizione controllata (D186) | da confermare al primo giro |
+| `salute_lea_allegati` | Ministero della Salute: testo del DPCM 12/1/2017 sui LEA aggiornato e i suoi allegati, dalla pagina «Il DPCM e gli allegati» (19 PDF, compresi i cinque della Gazzetta del 2017 su trovanorme); i dati entrano dalle trascrizioni controllate, che dicono il file da cui vengono (D327) | verificata il 3/12/2026, con un servizio che legge le pagine: il sito blocca questo ambiente |
 | `salute_nsis_class` | Ministero della Salute: ICD-10-IM, elenco sistematico e tabella di transcodifica da e verso ICD-9-CM (licenza CC BY-NC-ND 4.0, D311) | verificata l'1/12/2026 |
 | `istat_comuni` | ISTAT: elenco dei comuni (link permanente) | verificata |
 | `inail_comuni` | INAIL, certificato di infortunio: comuni con i periodi di validità, ASL, CAP e sedi INAIL (un file, tre fogli letti per nome; chiave fissa, D318) | verificata il 2/12/2026 |
@@ -81,6 +82,8 @@ Il rapporto segnala anche:
 
 I PDF vanno comunque estratti e controllati prima di usarne i dati.
 
+Una fonte con `verifica_sempre` (oggi gli allegati dei LEA) ha un controllo in più, perché i suoi dati si trascrivono a mano. Il primo giro registra i file; dopo, ogni file nuovo o cambiato resta in `archivio/`, la versione in uso non cambia e il rapporto lo segna **da verificare**, anche se passa gli altri controlli, finché una persona non lo accetta con `--accetta`. Accettato il file nuovo, l'importazione segna superata la trascrizione della versione di prima e chiede quella nuova; i dati già importati restano in uso finché non entra la trascrizione nuova (D327).
+
 Codici di uscita: `0` tutto a posto, `1` almeno un errore, `2` file da verificare a mano. Servono per farsi avvisare da cron o dal sistema di monitoraggio.
 
 ## Ogni notte
@@ -137,7 +140,8 @@ Le prove girano su un server finto in locale e coprono:
 - una pagina di errore al posto del CSV;
 - un archivio guasto;
 - gli atti nuovi sul Bollettino;
-- i titoli cambiati e i link usciti dalla pagina o tornati, in una pagina osservata.
+- i titoli cambiati e i link usciti dalla pagina o tornati, in una pagina osservata;
+- gli allegati dei LEA: link del Ministero e di trovanorme, nome del file dalla risposta, primo giro registrato e file cambiato da verificare (`verifica_sempre`).
 
 ## Avvertenze
 

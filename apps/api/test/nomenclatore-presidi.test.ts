@@ -42,10 +42,9 @@ describe('nomenclatore dei presidi dalle trascrizioni dei LEA (D218, D236)', () 
     s = await createScenario(t.db);
     doctor = await login(s, 'titolare');
     work = mkdtempSync(join(tmpdir(), 'mmg-presidi-'));
-    // Nessun file di sync: qui contano solo le trascrizioni.
-    syncDir = join(work, 'dati-pubblici');
-    mkdirSync(syncDir);
-    writeFileSync(join(syncDir, 'stato.json'), JSON.stringify({ versione: 1, file: {} }));
+    // Lo stato di sync con i PDF d'origine delle due trascrizioni, come dopo un giro sulla pagina dei
+    // LEA del Ministero (D327); i PDF non servono, perché i dati entrano dalle trascrizioni.
+    syncDir = syncState('dati-pubblici');
   });
   afterAll(async () => {
     await s?.app.close();
@@ -54,6 +53,28 @@ describe('nomenclatore dei presidi dalle trascrizioni dei LEA (D218, D236)', () 
   });
 
   const ANNEXES = ['allegato-2-ausili-monouso', 'allegato-3-presidi'];
+  /** Lo stato di sync con il PDF d'origine di ogni trascrizione; «changed» ha un'impronta nuova. */
+  function syncState(name: string, changed?: string) {
+    const dir = join(work, name);
+    mkdirSync(dir);
+    const file: Record<string, object> = {};
+    for (const base of ANNEXES) {
+      const o = JSON.parse(
+        readFileSync(join(TRANSCRIPTIONS_DIR, 'lea', `${base}.json`), 'utf-8'),
+      ) as {
+        fonte: string;
+        chiave: string;
+        sha256_origine: string;
+      };
+      file[`${o.fonte}/${o.chiave}`] = {
+        fonte: o.fonte,
+        chiave: o.chiave,
+        sha256: base === changed ? 'f'.repeat(64) : o.sha256_origine,
+      };
+    }
+    writeFileSync(join(dir, 'stato.json'), JSON.stringify({ versione: 1, file }));
+    return dir;
+  }
   /** Le due trascrizioni dei presidi del repository, con chi le ha controllate. */
   function transcriptions(name: string, checkedBy: string | null) {
     const dir = join(work, name);
@@ -69,11 +90,11 @@ describe('nomenclatore dei presidi dalle trascrizioni dei LEA (D218, D236)', () 
     }
     return dir;
   }
-  const load = async (dir: string) =>
+  const load = async (dir: string, sync = syncDir) =>
     (
       await importReferenceData({
         db: t.db,
-        syncDir,
+        syncDir: sync,
         transcriptionsDir: dir,
         mappings: loadMappings(),
         importedBy: 'prova',
@@ -92,6 +113,15 @@ describe('nomenclatore dei presidi dalle trascrizioni dei LEA (D218, D236)', () 
   it('da controllare: non entrano, e la scheda dei presidi non offre niente', async () => {
     expect(await load(transcriptions('da-controllare', null))).toEqual([
       ['lea/allegato-2-ausili-monouso.json', 'trascrizione_da_controllare', null],
+      ['lea/allegato-3-presidi.json', 'trascrizione_da_controllare', null],
+    ]);
+    expect(await catalog()).toEqual({ presidi: [], malattieRare: [] });
+  });
+
+  it('il PDF d’origine è cambiato alla fonte: la trascrizione è superata, anche prima del controllo', async () => {
+    const changed = syncState('pdf-cambiato', 'allegato-2-ausili-monouso');
+    expect(await load(transcriptions('superata', null), changed)).toEqual([
+      ['lea/allegato-2-ausili-monouso.json', 'trascrizione_superata', null],
       ['lea/allegato-3-presidi.json', 'trascrizione_da_controllare', null],
     ]);
     expect(await catalog()).toEqual({ presidi: [], malattieRare: [] });

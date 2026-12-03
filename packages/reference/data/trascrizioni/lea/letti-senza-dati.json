@@ -1,0 +1,94 @@
+{
+  "documenti": [
+    {
+      "fonte": "salute_lea_allegati",
+      "chiave": "Testo_del_DPCM_aggiornato.pdf",
+      "sha256_origine": "7645561497a500819a4f95e7f3e94276f0b91c3818ba2ca1a5124bb6cf7f2296",
+      "documento": "Testo del DPCM 12/1/2017 aggiornato al 2026",
+      "motivo": "testo degli articoli, non un elenco: le categorie dei presidi citano articoli e allegati, non il loro testo, e le modifiche del 2026 agli articoli 11, 14, 17, 18, 27, 33, 35 e 38 non cambiano il programma",
+      "letto_da": "Claude Code",
+      "letto_il": "2026-12-03"
+    },
+    {
+      "fonte": "salute_lea_allegati",
+      "chiave": "Allegato_1_Prevenzione_collettiva_e_sanit_pubblica.pdf",
+      "sha256_origine": "019c112491ec83a93df58db39220522691365b08aa2a9b45b525921f2caa4368",
+      "documento": "DPCM 12/1/2017, allegato 1: prevenzione collettiva e sanità pubblica",
+      "motivo": "descrive i programmi e le attività di prevenzione collettiva: non serve alla ricetta",
+      "letto_da": "Claude Code",
+      "letto_il": "2026-12-03"
+    },
+    {
+      "fonte": "salute_lea_allegati",
+      "chiave": "17A0201500600010110001.pdf",
+      "sha256_origine": "50a2532b9cae1d68aac5652398c1a431e3ed610c779872aa39bbf1438edbfa6f",
+      "documento": "DPCM 12/1/2017, allegato 4B: condizioni per la chirurgia refrattiva (Gazzetta del 2017)",
+      "motivo": "messo da parte perché poco utile al medico di famiglia; la nota 1 del nomenclatore vi rimanda, e il programma mostra il testo della nota («allegato 4 B»), non l'allegato",
+      "letto_da": "Claude Code",
+      "letto_il": "2026-12-03"
+    },
+    {
+      "fonte": "salute_lea_allegati",
+      "chiave": "17A0201500700010110001.pdf",
+      "sha256_origine": "6c101d4c2404e935c57e238c4cfc4cc113816a926f03075215c4bddeaf99d57a",
+      "documento": "DPCM 12/1/2017, allegato 4C: criteri per le condizioni di erogabilità delle prestazioni odontoiatriche (Gazzetta del 2017)",
+      "motivo": "messo da parte perché poco utile al medico di famiglia; definisce le condizioni di vulnerabilità sanitaria e sociale che le note delle prestazioni odontoiatriche citano, e il programma mostra il testo delle note, non l'allegato",
+      "letto_da": "Claude Code",
+      "letto_il": "2026-12-03"
+    },
+    {
+      "fonte": "salute_lea_allegati",
+      "chiave": "Allegato_4_RAD_Composizione_dei_pacchetti_di_radioterapia.pdf",
+      "sha256_origine": "d7d08623b7a20a63073be627cce085fb147f5a7f82bab7400c4c1791c1845615",
+      "documento": "DPCM 12/1/2017, allegato 4RAD: composizione dei pacchetti di radioterapia",
+      "motivo": "messo da parte perché poco utile al medico di famiglia: dice quali prestazioni compongono i pacchetti di radioterapia del nomenclatore",
+      "letto_da": "Claude Code",
+      "letto_il": "2026-12-03"
+    },
+    {
+      "fonte": "salute_lea_allegati",
+      "chiave": "Allegato_5_Ausili_su_misura_e_ausili_di_serie_elenchi_1_2A_e_2B_.pdf",
+      "sha256_origine": "0a2ddab437a30a90f24a83b5f0489242fa21f25db93d6c411c24251f0496aaf4",
+      "documento": "DPCM 12/1/2017, allegato 5: ausili su misura e ausili di serie (elenchi 1, 2A e 2B)",
+      "motivo": "messo da parte perché poco utile al medico di famiglia: è il nomenclatore dell'assistenza protesica",
+      "letto_da": "Claude Code",
+      "letto_il": "2026-12-03"
+    },
+    {
+      "fonte": "salute_lea_allegati",
+      "chiave": "Allegato_6A_DRG_ad_alto_rischio_di_non_appropriatezza_in_regime_di_degenza_ordinaria.pdf",
+      "sha256_origine": "c5742de175dfe2be0e5bc146723a726ef249d36d970f6ba42b18e00e484626f4",
+      "documento": "DPCM 12/1/2017, allegato 6A: DRG ad alto rischio di non appropriatezza in regime di degenza ordinaria",
+      "motivo": "messo da parte perché poco utile al medico di famiglia: riguarda i ricoveri",
+      "letto_da": "Claude Code",
+      "letto_il": "2026-12-03"
+    },
+    {
+      "fonte": "salute_lea_allegati",
+      "chiave": "17A0201501100010110001.pdf",
+      "sha256_origine": "25c70480dc78e43ce6a28a56ce8f8b65f97592fcb10a346adda08e856513cab8",
+      "documento": "DPCM 12/1/2017, allegato 6B: prestazioni ad alto rischio di non appropriatezza in day surgery, trasferibili in regime ambulatoriale (Gazzetta del 2017)",
+      "motivo": "messo da parte perché poco utile al medico di famiglia: riguarda i ricoveri in day surgery",
+      "letto_da": "Claude Code",
+      "letto_il": "2026-12-03"
+    },
+    {
+      "fonte": "salute_lea_allegati",
+      "chiave": "Allegato_11_Modalita_di_erogazione_dei_dispositivi_medici_monouso.pdf",
+      "sha256_origine": "66183860697bb16c579209ff68a727b19fc4538bc7046e3417e4addc2c9d9a9a",
+      "documento": "DPCM 12/1/2017, allegato 11: modalità di erogazione dei dispositivi medici monouso",
+      "motivo": "testo, non un elenco: dice come si prescrivono e si erogano i dispositivi dell'allegato 2, che è trascritto",
+      "letto_da": "Claude Code",
+      "letto_il": "2026-12-03"
+    },
+    {
+      "fonte": "salute_lea_allegati",
+      "chiave": "Allegato_12_Modalita_di_erogazione_delle_prestazioni_di_assistenza_protesica.pdf",
+      "sha256_origine": "9bbf9492b1e4e21af577d89de54f133982310005576df2c11c387a74af479440",
+      "documento": "DPCM 12/1/2017, allegato 12: modalità di erogazione delle prestazioni di assistenza protesica",
+      "motivo": "testo, non un elenco; messo da parte perché poco utile al medico di famiglia",
+      "letto_da": "Claude Code",
+      "letto_il": "2026-12-03"
+    }
+  ]
+}

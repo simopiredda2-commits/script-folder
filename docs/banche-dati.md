@@ -100,7 +100,9 @@ I PDF non si estraggono da soli. Una persona copia i dati in un CSV (UTF-8, sepa
 ```
 
 - `fonte`, `chiave` e `sha256_origine` vanno indicati tutti e tre, oppure nessuno (atto che `sync/` non scarica: si importa con la nota «origine non verificabile»).
-- Se il PDF in uso in `sync/` ha un'impronta diversa, la trascrizione è **superata** e non entra: va trascritta la versione nuova.
+- Se il PDF in uso in `sync/` ha un'impronta diversa, la trascrizione è **superata** e non entra: va trascritta la versione nuova. L'impronta si guarda prima del controllo: una trascrizione da controllare il cui PDF è cambiato è superata (D327).
+- `altre_origini` (facoltativo, D327): gli altri PDF da cui viene la trascrizione, quando ne unisce più d'uno, ognuno con `fonte`, `chiave` e `sha256_origine`, controllati come il primo. Vale solo con il primo file d'origine. Oggi la usa la scheda delle note del nomenclatore (allegati 4 e 4D del DPCM LEA).
+- Un PDF che non ha dati per il programma si dichiara letto in `letti-senza-dati.json`, con la sua impronta (D327, «Ripasso delle fonti dei LEA» più sotto).
 - `serie` (facoltativa) lega le versioni successive della stessa tabella, per esempio due determine sul catalogo.
 - `ambito` (facoltativo, D232) dice dove vale l'atto: `{"regione": "Piemonte"}`, `{"asl": "ASL TO3"}` o tutti e due. Senza, l'atto vale in tutta Italia. Oggi lo legge il catalogo delle prestazioni aggiuntive: un accordo aziendale vale solo per gli archivi della sua ASL, uno regionale solo per gli studi della sua regione. I nomi si confrontano senza maiuscole, accenti e segni. **Una serie vale in un solo ambito** (D239): una versione nuova dice lo stesso ambito delle versioni di prima, altrimenti l'importazione si ferma con «ambito_diverso» (l'atto di un'altra regione o di un'ASL va in una serie sua, campo `serie`). Un atto `solo_modifiche` che non ripete l'ambito lo eredita dalla versione che modifica. Un ambito sbagliato si corregge reimportando lo stesso CSV, alla stessa data, con l'ambito giusto: la versione nuova sostituisce quella sbagliata, che resta nello storico. Lo stesso codice due volte in una tabella delle prestazioni aggiuntive ferma l'importazione.
 - **Da controllare (D159).** Finché nessuno l'ha controllata, `controllato_da` è `null`: la trascrizione non entra in uso e ogni importazione la segnala come «trascrizione da controllare», tra le cose da guardare a mano. Chi la controlla scrive nome e cognome; dal giro successivo entra, con il suo nome nella versione.
@@ -434,6 +436,54 @@ Per la regola sui file che servono (richiesta di Simone del 2/12/2026) ogni font
 | `atc`                                                            | i codici ATC con la descrizione                                                                                                |
 
 Togliendo la data dai nomi dei file, `sync/` toglieva anche le cifre attaccate prima: «elenco-farmaci-MR-l648_25.11.2026» diventava «…-l6». Ora una data comincia dove prima non c'è una cifra, in `sync/` e nella stessa lettura delle intestazioni del programma; fra tutti i file scaricati e quelli del sito d'esempio cambia solo quel nome.
+
+## Ripasso delle fonti dei LEA (3/12/2026, D327)
+
+Per la regola sui file che servono ogni file dei LEA è stato riletto sulla pagina del Ministero «Il DPCM e gli allegati», aggiornata all'1/10/2026, e confrontato con la nostra copia per dimensione e impronta. Le impronte sono in `docs/provenienze.md`, «Fonti dei LEA».
+
+- **Uguali**: i PDF da cui vengono le trascrizioni (allegati 2, 3, 4D, 7 e 8) e gli altri allegati. L'allegato 4 ora è un PDF solo, con lo stesso testo delle cinque parti da cui è stata fatta la trascrizione. Le trascrizioni non cambiano e non c'è niente da reimportare.
+- **Nuovo**: il testo del DPCM 12/1/2017 aggiornato al 2026. Non cambia il programma: le categorie dei presidi citano articoli e allegati, non il loro testo.
+- **Gazzetta Ufficiale**: nei numeri dall'1/10/2026 (n. 228) al 2/12/2026 (n. 281) nessun atto nuovo sui LEA. Il n. 282 del 3/12/2026 alle 7 era ancora in caricamento: si rilegge prima dell'unione.
+
+**Da dove li prende il programma.** La pagina è una fonte di `sync/`, `salute_lea_allegati`: diciannove PDF, compresi i cinque della Gazzetta del 2017 che la pagina prende da trovanorme (il nome del file viene dalla risposta). Ha `verifica_sempre`: il primo giro registra i file; dopo, un file nuovo o cambiato resta da verificare finché una persona non lo accetta (`sync/LEGGIMI.md`).
+
+**Ogni scheda dice da quale PDF viene.** Le cinque schede dei LEA hanno `fonte`, `chiave` e `sha256_origine` del PDF della pagina. Quella delle note del nomenclatore ne ha due, l'allegato 4 e, in `altre_origini`, l'allegato 4D:
+
+```json
+"altre_origini": [
+  { "fonte": "salute_lea_allegati", "chiave": "Allegato_4_D_….pdf", "sha256_origine": "…" }
+]
+```
+
+L'importazione controlla ogni file d'origine come il primo. Se uno non è nello stato di `sync/`, la trascrizione non entra («PDF d'origine non trovato»); se uno è cambiato, è superata. La versione importata ricorda l'impronta del primo; il secondo si controlla a ogni importazione.
+
+**PDF letti e senza dati per il programma.** Un PDF che non ha dati da importare si dichiara nella cartella delle trascrizioni, in `letti-senza-dati.json`:
+
+```json
+{
+  "documenti": [
+    {
+      "fonte": "salute_lea_allegati",
+      "chiave": "Allegato_1_Prevenzione_collettiva_e_sanit_pubblica.pdf",
+      "sha256_origine": "impronta del PDF letto, come in stato.json",
+      "documento": "DPCM 12/1/2017, allegato 1: prevenzione collettiva e sanità pubblica",
+      "motivo": "descrive i programmi e le attività di prevenzione collettiva: non serve alla ricetta",
+      "letto_da": "Nome e cognome",
+      "letto_il": "AAAA-MM-GG"
+    }
+  ]
+}
+```
+
+Finché il PDF in uso ha l'impronta letta, l'importazione lo riporta come «letto, senza dati per il programma», con il motivo, e non chiede niente a nessuno: il giro resta «ok». Se il PDF cambia, torna a chiedere la trascrizione, con «va riletto». Lo stesso documento due volte nell'elenco, in due elenchi o insieme a una trascrizione rende non valide quelle dichiarazioni: non si saprebbe quale lettura conta. I testi di `documento` e `motivo` si leggono nel rapporto dell'importazione: niente codici delle decisioni né percorsi.
+
+| PDF della pagina                                                        | Nel programma                                                                                                                                                                                                                                |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| allegati 2, 3, 4 e 4D, 7, 8                                             | trascritti: sei PDF in cinque schede                                                                                                                                                                                                         |
+| testo del DPCM aggiornato, allegati 1, 4B, 4C, 4RAD, 5, 6A, 6B, 11 e 12 | letti, senza dati per il programma: dieci PDF, ognuno con il motivo                                                                                                                                                                          |
+| allegati 4A, 9 e 10                                                     | utili, non ancora trascritti: al 4A rimanda la nota 29 (densitometria ossea), il 9 elenca le malattie per le cure termali con il codice ICD-9-CM, il 10 le prestazioni per la gravidanza. L'importazione continua a chiedere la trascrizione |
+
+**Al primo giro vero.** Il sito del Ministero risponde 403 a questo ambiente. Se bloccasse anche il computer che fa l'aggiornamento, `sync/` segnerebbe la fonte come errore e le schede dei LEA avrebbero «PDF d'origine non trovato»: le versioni già importate restano in uso, quelle nuove non entrano. Da confermare al primo giro, come per `salute_icd9cm` e `salute_nsis_class`.
 
 ## Rotte
 
