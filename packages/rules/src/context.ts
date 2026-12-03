@@ -106,7 +106,6 @@ export interface PlanContext {
   packsAuthorized: number | null;
 }
 
-/** Una voce del catalogo regionale delle prestazioni in uso (R10, R18, R25; D154, D276). */
 /**
  * Una voce delle prestazioni di un'esenzione (R17, D338): una prestazione con il codice del
  * nomenclatore, la visita di controllo che l'allegato 8 del DPCM LEA scrive senza codice, o un testo
@@ -121,6 +120,7 @@ export interface ExemptionServiceEntry {
   condition: string | null;
 }
 
+/** Una voce del catalogo regionale delle prestazioni in uso (R10, R18, R25; D154, D276). */
 export interface ServiceCatalogEntry {
   nationalCode: string | null;
   /** La descrizione del catalogo: per le tabelle RAO, dove un codice vale per più discipline (D285). */
