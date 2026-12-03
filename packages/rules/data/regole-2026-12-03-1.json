@@ -730,7 +730,7 @@
         "abolishedNotes": ["1", "2", "4", "8", "11", "41", "48", "84", "92", "93", "101"]
       },
       "toComplete": [
-        "Le note per farmaco (codice AIC): l'AIFA non pubblica un elenco aperto; la nota della banca dati viene dalle liste dei farmaci e dalla DPC",
+        "Le note per farmaco (codice AIC): l'AIFA non pubblica un elenco aperto; la nota della banca dati viene dall'elenco della DPC della regione, perché le liste di classe A e H non hanno la colonna",
         "Gli elenchi cambiano con una versione nuova delle regole: il giro di ogni notte segnala da verificare ogni nota nuova, abolita o uscita dall'elenco"
       ]
     }

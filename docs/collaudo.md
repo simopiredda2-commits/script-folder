@@ -161,7 +161,7 @@ Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma 
 
 - **Chi**: Dr.ssa Rocca, con un consulente per i riferimenti normativi
 - **Dove**: `docs/regole.md`
-- **Che cosa guardare**: le 22 regole, con i valori e le fonti: oggi «Validata: no». In particolare le «Scelte da guardare»: come si contano i giorni di validità (R1), le confezioni per ricetta (R2–R4), la R8 fuori dalle classi A e H (D261), il principio attivo (R13), il delegato (R16), lo stato del paziente (R19, R20), carenze e confezioni sospese (R21, R22).
+- **Che cosa guardare**: le 26 regole (la R12 fuori perimetro), con i valori e le fonti: oggi «Validata: no». In particolare le «Scelte da guardare»: come si contano i giorni di validità (R1), le confezioni per ricetta (R2–R4), la R8 fuori dalle classi A e H (D261), il principio attivo (R13), il delegato (R16), lo stato del paziente (R19, R20), carenze e confezioni sospese (R21, R22), la nota AIFA abolita o che l'elenco delle note AIFA non ha (R26: gli elenchi letti il 3/12/2026).
 
 ### K2 · Diagnosi ICD-9-CM
 
