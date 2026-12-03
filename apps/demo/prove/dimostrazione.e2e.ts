@@ -234,6 +234,19 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
   }
 
   /**
+   * «Salva e chiudi» salva, poi chiude il modulo, che sta sopra l'elenco: chiuso il modulo, le
+   * schede dell'elenco salgono al suo posto. La prova aspetta il modulo chiuso e la pagina ferma
+   * prima del clic seguente (D341). Prima cliccava subito: il clic partiva mentre il salvataggio era
+   * ancora in corso, e se il modulo spariva fra la pressione e il rilascio, il clic finiva nel vuoto
+   * (caduta della scheda della malattia professionale con Firefox sulla #85).
+   */
+  async function saveAndClose(form: Locator) {
+    await form.getByRole('button', { name: 'Salva e chiudi' }).click();
+    await form.waitFor({ state: 'detached', timeout: 30_000 });
+    await settled();
+  }
+
+  /**
    * Che cosa mostra la pagina quando un'attesa scade (giro 737): indirizzo, chi è entrato, il
    * pulsante premuto, i messaggi e le chiamate al servizio partite dal momento `since` (di
    * `performance.now()` nella pagina), con l'esito e il tempo.
@@ -877,7 +890,7 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await form
       .getByText('Salvato. Nessun problema nei controlli: si può mettere nel file per l’INAIL.')
       .waitFor({ timeout: 30_000 });
-    await form.getByRole('button', { name: 'Salva e chiudi' }).click();
+    await saveAndClose(form);
     // La scheda per identificativo: lo stato cambia, l'identificativo resta.
     const card = f.locator('.scheda-certificato').filter({
       has: f.getByRole('heading', { name: new RegExp(`identificativo ${identifier}$`) }),
@@ -981,7 +994,7 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
         'Salvato. Nessun problema nei controlli: si può compilare sul servizio online dell’INAIL con la scheda.',
       )
       .waitFor({ timeout: 30_000 });
-    await form.getByRole('button', { name: 'Salva e chiudi' }).click();
+    await saveAndClose(form);
 
     const card = f
       .locator('.scheda-certificato')
