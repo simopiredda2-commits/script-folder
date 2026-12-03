@@ -3142,11 +3142,14 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
 
     // «Togli», con la conferma: la madre non è più fra i familiari né nella fascia.
     await page.goto(`${base}/pazienti/${minor}/amministrazione#familiari`);
+    const representative = page.getByText(/^Rappresentante: Maria Esempio/);
+    await representative.waitFor();
     await section.getByRole('button', { name: 'Togli Maria Esempio' }).click();
     await section.getByRole('button', { name: 'Conferma: togli Maria Esempio' }).click();
     await section.getByText(/tolto dai familiari: resta nello storico/).waitFor();
     await section.getByText('Nessun familiare registrato.').waitFor();
-    await expect(page.getByText(/^Rappresentante: Maria Esempio/).count()).resolves.toBe(0);
+    // Elenco e fascia si ricaricano con due richieste separate: si aspetta anche la fascia.
+    await representative.waitFor({ state: 'detached' });
   });
 
   it('informative per i pazienti (D317): il testo dello studio in Strumenti, informativa e modulo dalla pagina Privacy', async () => {
