@@ -2273,7 +2273,8 @@ Terzo gruppo del ripasso delle fonti, per la regola di Simone del 2/12/2026 sui 
 - `sync/test_banche_dati.py`: `test_allegati_dei_lea`, con la pagina com'era il 3/12/2026 (i diciannove PDF e non le immagini; il primo giro registra, dopo un file cambiato o nuovo aspetta una persona e uno tolto si segnala; le schede dei LEA vengono da PDF della fonte), e la prova del valore di `verifica_sempre`;
 - `packages/reference/test/lea.test.ts`: le cinque schede e i dieci PDF letti, con le impronte delle provenienze e i testi senza codici né percorsi;
 - `apps/api/test/banche-dati.test.ts` («più file d'origine e documenti letti senza dati») e `apps/api/test/nomenclatore-presidi.test.ts` (la trascrizione superata anche prima del controllo);
-- la dimostrazione: la costruzione si ferma se una scheda non entra.
+- la dimostrazione: la costruzione si ferma se una scheda non entra; intera nel browser con Chromium (`pnpm --filter @mmg/demo test:browser`), 44 prove verdi;
+- `pnpm test` (3054 prove TypeScript in 303 file e 11 prove di `sync/`) e `pnpm lint` verdi.
 
 **Scelte** (D327): R27 e R28 fermano la ricetta, perché lo dice la legge; R29 chiede il motivo e non la ferma, perché il decreto del 1998 vale fino ai percorsi della legge n. 662/1996 e non si è trovato un atto che lo sostituisca; dove la legenda dell'allegato 4 si può leggere in più modi, il programma non ferma una ricetta regolare in uno di quei modi. Un file nuovo o cambiato della pagina aspetta una persona, perché solo una persona può dire se la trascrizione vale ancora. I PDF senza dati si dichiarano con l'impronta, perché un avviso che c'è sempre non si legge più. La versione importata ricorda l'impronta del primo file d'origine, così non serve una migrazione.
 
