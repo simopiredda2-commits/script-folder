@@ -216,7 +216,10 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
    * Nella pagina Ricette ogni sezione e le righe di ogni ricetta si caricano per conto loro, e le
    * ricette in bozza o da firmare fanno da sé il controllo delle regole: finendo, mostrano problemi
    * e versione. In tutti e due i casi le sezioni sotto scendono. Con WebKit il clic su «Stampa la
-   * ricetta rossa» è finito una volta nel vuoto (D295), e poi quello su «È arrivata» (D296).
+   * ricetta rossa» è finito una volta nel vuoto (D295), e poi quello su «È arrivata» (D296). Le
+   * righe dicono che si stanno caricando dalla D340: prima la ricetta restava vuota, senza segno, e
+   * il suo controllo partiva solo dopo, così l'attesa poteva finire mentre la pagina si allungava
+   * ancora (caduta della ricetta rossa con WebKit sulla #84).
    */
   async function settled(item?: Locator) {
     await f
@@ -1181,8 +1184,21 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       );
     });
     await poligrafico.fill('010260000000101');
+    // Anche qui la pagina ferma prima del clic (D295, D340). Se la ricetta rossa non risulta pronta,
+    // l'errore dice che cosa c'è nella pagina e quali chiamate sono partite dopo il clic: con WebKit
+    // è caduta una volta sulla #84 dicendo solo che l'attesa era scaduta.
+    await settled(group);
+    const clickedAt = await f.evaluate(() => performance.now());
     await group.getByRole('button', { name: 'Prepara la ricetta rossa' }).click();
-    await group.getByText(/Ricetta rossa pronta sul modulo/).waitFor({ timeout: 30_000 });
+    await group
+      .getByText(/Ricetta rossa pronta sul modulo/)
+      .waitFor({ timeout: 30_000 })
+      .catch(async (err: unknown) => {
+        throw new Error(
+          `La ricetta rossa di ${name} non risulta pronta:\n${await pageState(clickedAt, /^Prepara la ricetta rossa/)}`,
+          { cause: err },
+        );
+      });
     await expectAccessible('ricetta rossa pronta');
     await group.getByRole('link', { name: 'Stampa sul modulo (PDF)' }).click();
     await viewer().locator('canvas').first().waitFor({ timeout: 30_000 });

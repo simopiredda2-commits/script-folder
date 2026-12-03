@@ -2,6 +2,7 @@ import { samePackUnit, type PackUnit } from '@mmg/reference';
 import {
   checkPrescription,
   type DrugFacts,
+  type ExemptionServiceEntry,
   type LineContext,
   type RuleContext,
   type ServiceCatalogEntry,
@@ -37,8 +38,8 @@ export interface RulesCheckDeps {
   drugFacts?: (aic: string | null) => DrugFacts | undefined;
   /** Sostituisce il catalogo delle esenzioni (prove). */
   exemptionExists?: (code: string) => boolean | undefined;
-  /** Sostituisce l'elenco regionale esenzione → prestazioni (R17, prove). */
-  exemptionServices?: (code: string) => ReadonlySet<string> | undefined;
+  /** Sostituisce le voci delle prestazioni delle esenzioni (R17, prove). */
+  exemptionServices?: (code: string) => readonly ExemptionServiceEntry[] | undefined;
   /** Sostituisce il catalogo regionale delle prestazioni (R10, R18, R25, prove). */
   serviceCatalog?: (code: string) => ServiceCatalogEntry | null;
   /** Sostituisce le note del nomenclatore (R24, prove). */

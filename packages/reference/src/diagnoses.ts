@@ -1,3 +1,4 @@
+import { exemptionServiceProblems } from './exemptions';
 import { type DataRecord, type DatasetKind, periodBounds } from './kinds';
 import { normalizeSearchText } from './search';
 
@@ -115,7 +116,8 @@ function icd10imProblems(records: readonly DataRecord[]): StructureProblem[] {
  * Controlli che guardano l'elenco intero, oltre alla forma di ogni campo: per le diagnosi ogni
  * codice una volta sola, e il padre di ogni sottocodice è il codice senza l'ultima cifra e c'è
  * nell'elenco; per le prestazioni aggiuntive ogni codice una volta sola (D239); per ICD-10-IM una
- * riga valida per codice a ogni data (D311). Per gli altri tipi nessun controllo.
+ * riga valida per codice a ogni data (D311); per le prestazioni delle esenzioni il codice o la
+ * descrizione secondo il tipo della voce (D338). Per gli altri tipi nessun controllo.
  */
 export function structureProblems(
   kind: DatasetKind,
@@ -123,6 +125,7 @@ export function structureProblems(
 ): StructureProblem[] {
   if (kind === 'prestazioni_aggiuntive') return repeatedCodes(records);
   if (kind === 'diagnosi_icd10im') return icd10imProblems(records);
+  if (kind === 'esenzioni_prestazioni') return exemptionServiceProblems(records);
   if (kind !== 'diagnosi') return [];
   const codes = new Set(records.map((r) => String(r.code)));
   const seen = new Set<string>();

@@ -129,6 +129,7 @@ Estratte dal manuale da Simone, con un controllo esterno e le correzioni della s
 | File (in `lea/`)               | Atto                                                                          | In vigore dal | Voci in vigore |
 | ------------------------------ | ----------------------------------------------------------------------------- | ------------- | -------------- |
 | `allegato-8-malattie-croniche` | DPCM LEA, allegato 8: codici delle malattie croniche (D190)                   | 30/10/2026    | 247            |
+| `allegato-8-prestazioni`       | DPCM LEA, allegato 8, terza parte: prestazioni delle esenzioni (D338)         | 30/10/2026    | 966            |
 | `allegato-7-malattie-rare`     | DPCM LEA, allegato 7: codici delle malattie rare (D195)                       | 30/10/2026    | 370            |
 | `allegato-3-presidi`           | DPCM LEA, allegato 3: presidi per diabete e malattie rare (D218)              | 19/03/2017    | 30             |
 | `allegato-2-ausili-monouso`    | DPCM LEA, allegato 2: ausili monouso, con l'allegato M del DM 3/8/2026 (D236) | 30/10/2026    | 87             |
@@ -163,7 +164,6 @@ Che cosa controllare: un campione di codici e descrizioni contro il PDF, in part
 
 Che cosa resta fuori, e perché:
 
-- **le prestazioni di ogni esenzione** (terza parte dell'allegato 8): finché mancano, R17 dice che il controllo non si fa. Fino al 3/12/2026 per R17 valeva l'elenco regionale, che il SAR usa per bloccare (D.D. 1167/2022, con l'elenco sostituito dall'allegato C della D.D. 1452/2023; perché non si importa: D196); dal 2024 la Regione rimanda all'allegato 8 (D.G.R. 3-8294/2024, punto 6; D328). Nella parte nazionale, inoltre, la «visita di controllo» non ha un codice (lo sceglie il medico nel nomenclatore), alcune prestazioni valgono solo in certi casi («limitatamente a…») e alcune condizioni non hanno un elenco («le prestazioni appropriate»): trascritte così, R17 bloccherebbe ricette giuste. Come trascriverle senza fermare ricette giuste è fra le funzioni rinviate a dopo il ripasso delle fonti (D328);
 - **l'allegato 10** (tutela della maternità): elenca le prestazioni per periodo, senza i codici di esenzione da riportare in ricetta.
 
 L'allegato 4D, che prima restava fuori, ora c'è, con l'allegato 4 che dice a quali prestazioni si applica ogni nota: «Note del nomenclatore», qui sotto (D276).
@@ -175,9 +175,25 @@ L'allegato 4D, che prima restava fuori, ora c'è, con l'allegato 4 che dice a qu
 - condizione 051: il PDF scrive «… DEFICIT FISICI, SENSORIALI E NEUROPSICHICI E DEL NEUROSVILUPPO», il foglio D1 «… DEFICIT FISICI, SENSORIALI, NEUROPSICHICI E DEL NEUROSVILUPPO»;
 - gruppo RFG102: il PDF scrive l'esempio «Sindrome di Allan-Herndon-Dudley», il foglio R3 «ALLAN-HERNDON-DURDLEY, SINDROME DI».
 
-I fogli D2–D4 (prestazioni delle esenzioni) riguardano la parte che non si trascrive (sopra). Le prove fissano alcune modifiche dei fogli R e D1 (`packages/reference/test/lea.test.ts`).
+I fogli D2–D4 dei due decreti, sulle prestazioni delle esenzioni, sono confrontati con la terza parte (qui sotto). Le prove fissano alcune modifiche dei fogli R e D1 (`packages/reference/test/lea.test.ts`).
 
-**Elenco esenzioni–prestazioni per R17 (D196).** Il SAR blocca le prestazioni non associate all'esenzione dal 28/06/2022 (D.D. 1167/2022). Il suo elenco è stato sostituito dall'allegato C della D.D. 1452/2023, in vigore dal 20/07/2023: 9871 righe, 48 esenzioni. È però precedente al nuovo nomenclatore, in vigore dal 30/12/2024: dei 1170 codici di prestazione distinti, solo 437 (37%) esistono nel catalogo regionale 2026, pari al 78% delle righe. Gli atti successivi letti (D.D. 868/2024, 990/2024, 444/2025, 590/2026, 710/2026) aggiornano il catalogo, non l'elenco. Per questo non si importa: usato per bloccare, fermerebbe ricette giuste. R17 resta «non verificabile» finché la Regione o il CSI Piemonte non danno l'elenco in uso nel SAR. Il ripasso del 3/12/2026 (D328) non ha trovato un elenco più nuovo: la D.G.R. 12/3/2024, n. 3-8294, punto 6, applica alle prestazioni del nomenclatore le esenzioni «nel rispetto delle modalità individuate in allegato 8 al DPCM LEA». Da allora la fonte della R17 è la legge (DM 329/1999, art. 3, comma 2; DM 279/2001, art. 7, comma 2; DPCM 12/1/2017, art. 53 e allegato 8), con la delibera fra le aggiunte del Piemonte, e `sync/` non scarica più il PDF del 2022. Finché non c'è l'elenco delle prestazioni, il controllo dice al medico che non si fa e che la ricetta in esenzione non porta prestazioni che l'esenzione non copre.
+**Terza parte dell'allegato 8: le prestazioni di ogni esenzione (D338).** Trascritta il 3/12/2026 dallo stesso PDF della prima parte, nella scheda `allegato-8-prestazioni`: 966 voci delle 66 condizioni, una riga per voce, nell'ordine dell'allegato. Ogni voce ha il tipo (889 prestazioni con il codice del nomenclatore, 49 visite di controllo e 28 testi scritti senza codice), la descrizione, il simbolo (H, R, $, ($), (§)), le note della sezione che la riguardano, la frequenza, il gruppo delle alternative («OPPURE») e la condizione della colonna di sinistra, come stampati. Il PDF si legge con le parole, la loro posizione e i riquadri ombreggiati delle alternative. Ogni codice è un codice del nomenclatore in vigore, controllato sui codici del catalogo regionale letto. Una prestazione senza codice, o una voce senza codice e senza descrizione, ferma l'importazione.
+
+Che cosa è diverso dal PDF: due codici corretti, con il codice stampato nella colonna `come_nel_pdf`, che non si importa. 91.49.02 della 054 è 91.49.2 nel nomenclatore. 92.12.3 della 009 non è un codice del nomenclatore né del catalogo e ha la descrizione di 99.12.3, come nella 006 e nella 028; lo scrive così già il foglio D3 del DPCM 7/8/2026.
+
+Confronto con i decreti del 2026 (3/12/2026): i fogli D2–D4 del DPCM 7/8/2026 (prestazioni delle esenzioni nuove 068, 069 e 070; aggiunte a 005, 007, 008, 009, 016 e 044; tolte a 009) e del DM 3/8/2026 (147 descrizioni nuove; elenchi cambiati di 007, 013, 016, 017, 028, 035 e 039; tolte a 016, 027, 035 e 039) sono tutti nella trascrizione. Il confronto è automatico sul testo dei PDF; le differenze, guardate a mano, sono solo la colonna della frequenza letta insieme alla descrizione. La condizione dell'asma grave (007) è scritta in tre modi con lo stesso senso; la trascrizione segue il PDF.
+
+Che cosa controllare, con un campione di voci contro il PDF:
+
+- la lettura delle condizioni: valgono per le voci accanto e sotto, fino alla condizione dopo; in 009 «Negli assistiti con controindicazioni alla RM» sta dentro un riquadro delle alternative e vale solo per le sue voci;
+- le incoerenze lasciate come stampate, in 024: 88.72.3 «non associabile a 88.72.3» e 93.18.1 descritta come rieducazione cardio-respiratoria di gruppo;
+- i simboli H e R, che il PDF non spiega;
+- le visite di controllo di 0A02 e 0B02, senza il testo della «* NOTA» delle altre, e quella di 055, con un testo diverso;
+- le due correzioni.
+
+R17 la usa dalla versione 2026-12-03.5 delle regole (`docs/regole.md`): blocca le prestazioni che l'esenzione non comprende e segnala, senza bloccare, quelle che il programma non può verificare.
+
+**Elenco esenzioni–prestazioni per R17 (D196).** Il SAR blocca le prestazioni non associate all'esenzione dal 28/06/2022 (D.D. 1167/2022). Il suo elenco è stato sostituito dall'allegato C della D.D. 1452/2023, in vigore dal 20/07/2023: 9871 righe, 48 esenzioni. È però precedente al nuovo nomenclatore, in vigore dal 30/12/2024: dei 1170 codici di prestazione distinti, solo 437 (37%) esistono nel catalogo regionale 2026, pari al 78% delle righe. Gli atti successivi letti (D.D. 868/2024, 990/2024, 444/2025, 590/2026, 710/2026) aggiornano il catalogo, non l'elenco. Per questo non si importa: usato per bloccare, fermerebbe ricette giuste. R17 resta «non verificabile» finché la Regione o il CSI Piemonte non danno l'elenco in uso nel SAR. Il ripasso del 3/12/2026 (D328) non ha trovato un elenco più nuovo: la D.G.R. 12/3/2024, n. 3-8294, punto 6, applica alle prestazioni del nomenclatore le esenzioni «nel rispetto delle modalità individuate in allegato 8 al DPCM LEA». Da allora la fonte della R17 è la legge (DM 329/1999, art. 3, comma 2; DM 279/2001, art. 7, comma 2; DPCM 12/1/2017, art. 53 e allegato 8), con la delibera fra le aggiunte del Piemonte, e `sync/` non scarica più il PDF del 2022. Dalla versione 2026-12-03.5 delle regole R17 usa la terza parte dell'allegato 8 (D338, sopra). Con le versioni di prima, o se la scheda non è importata, il controllo dice al medico che non si fa e che la ricetta in esenzione non porta prestazioni che l'esenzione non copre.
 
 ### Note del nomenclatore (D276)
 

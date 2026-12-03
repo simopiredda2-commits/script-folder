@@ -62,11 +62,6 @@ def genera(s) -> None:
     ], {"tipo": "prestazioni", "serie": "catalogo-piemonte", "fonte": "piemonte_catalogo",
         "chiave": "catalogo_prova_allegato_c.pdf", "sha256_origine": impronte["catalogo_prova_allegato_c.pdf"],
         "atto": "Catalogo di prova delle prestazioni", "in_vigore_dal": "2026-10-30"}, TRASCRIZIONI)
-    s.trascrizione("esenzioni-prestazioni/esenzioni_prestazioni_prova", [
-        "esenzione;prestazione",
-        "T01;89.7",
-    ], {"tipo": "esenzioni_prestazioni", "fonte": None, "chiave": None, "sha256_origine": None,
-        "atto": "Esenzioni e prestazioni di prova", "in_vigore_dal": "2026-01-01"}, TRASCRIZIONI)
     s.trascrizione_ppip("air-piemonte-2024", "piemonte-prestazioni-aggiuntive",
                         s.RADICE / "packages" / "regions" / "piemonte" / "data" / "trascrizioni" / "ppip",
                         TRASCRIZIONI)

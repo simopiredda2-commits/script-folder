@@ -377,13 +377,43 @@ export const KINDS = {
       quantityHeading: { type: 'text' },
     },
   },
+  /**
+   * Prestazioni di ogni esenzione: per le malattie croniche la terza parte dell'allegato 8 del DPCM
+   * LEA (D338). Ogni voce è una prestazione con il codice del nomenclatore, la visita di controllo
+   * che l'allegato scrive senza codice, o un testo senza codice («LE PRESTAZIONI SANITARIE
+   * APPROPRIATE…»), con quello che l'allegato stampa accanto: simbolo, note, frequenza, gruppo delle
+   * alternative («OPPURE») e condizione della colonna di sinistra.
+   */
   esenzioni_prestazioni: {
     label: 'Esenzioni e prestazioni associate',
     /** Campi che identificano una voce negli atti che aggiungono e tolgono voci (D157). */
-    changeKey: ['exemptionCode', 'serviceCode'],
+    changeKey: ['exemptionCode', 'entryType', 'serviceCode', 'condition', 'description'],
     fields: {
+      /** Il codice dell'esenzione; per l'allegato 8 quello della condizione (013, 0A02). */
       exemptionCode: { type: 'text', required: true },
-      serviceCode: { type: 'text', required: true },
+      /**
+       * «prestazione», «visita_controllo» o «testo»: un altro valore ferma l'importazione, perché
+       * la voce finirebbe fra le prestazioni dell'esenzione (D338).
+       */
+      entryType: {
+        type: 'text',
+        required: true,
+        pattern: /^(?:prestazione|visita_controllo|testo)$/,
+        patternLabel: '«prestazione», «visita_controllo» o «testo»',
+      },
+      /** Il codice del nomenclatore: c'è per le prestazioni, non per le voci senza codice. */
+      serviceCode: { type: 'text' },
+      description: { type: 'text' },
+      /** Il simbolo stampato accanto al codice (H, R, $, ($), (§)), se c'è. */
+      marker: { type: 'text' },
+      /** Le note della sezione che riguardano la voce («* NOTA: …», «($) …»). */
+      note: { type: 'text' },
+      /** La frequenza come la stampa l'allegato («Ogni 6 mesi»). */
+      frequency: { type: 'text' },
+      /** Il numero del gruppo di voci legate da «OPPURE» nella sezione. */
+      alternative: { type: 'text' },
+      /** La condizione della colonna di sinistra («In trattamento con farmaci biologici…»). */
+      condition: { type: 'text' },
     },
   },
   /**

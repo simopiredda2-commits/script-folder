@@ -62,7 +62,19 @@ function useLines(patientId: string, prescriptionId: string) {
   return { list, lines: list.data?.ricette.find((r) => r.id === prescriptionId)?.righe ?? [] };
 }
 
-function Lines({ lines }: { lines: PatientPrescriptions['ricette'][number]['righe'] }) {
+/**
+ * Le righe di una ricetta in coda. Finché non arrivano la pagina lo dice (D340): ogni ricetta le
+ * carica per conto suo e, arrivando, la allungano e spostano in basso le sezioni sotto; chi legge
+ * sa che la pagina non è ancora ferma, e lo sa anche la prova della dimostrazione (D295).
+ */
+function Lines({
+  lines,
+  loading = false,
+}: {
+  lines: PatientPrescriptions['ricette'][number]['righe'];
+  loading?: boolean;
+}) {
+  if (loading) return <Loading what="dati della ricetta" />;
   return (
     <ul className="elenco-semplice">
       {lines.map((l) => (
@@ -112,7 +124,7 @@ function QueueItem({
           · preparata da {prescription.preparataDa}, {dateTime(prescription.preparataIl)}
         </span>
       </p>
-      <Lines lines={lines} />
+      <Lines lines={lines} loading={list.loading && !list.data} />
       {prescription.errore && (
         <Notice kind="avviso">Ultimo invio non riuscito: {prescription.errore}</Notice>
       )}
@@ -267,7 +279,7 @@ function InterruptedItem({
   prescription: QueueGroup['ricette'][number];
   onChanged: () => void;
 }) {
-  const { lines } = useLines(patient.id, r.id);
+  const { list, lines } = useLines(patient.id, r.id);
   const [arrived, setArrived] = useState(false);
   const { isDoctor } = useSession();
   const signable = isDoctor && r.firmabile !== false;
@@ -280,7 +292,7 @@ function InterruptedItem({
           · preparata da {r.preparataDa}, {dateTime(r.preparataIl)}
         </span>
       </p>
-      <Lines lines={lines} />
+      <Lines lines={lines} loading={list.loading && !list.data} />
       {!signable && (
         <p className="tenue">
           Invio partito il {dateTime(r.firmataIl ?? r.preparataIl)}

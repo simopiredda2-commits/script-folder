@@ -35,6 +35,7 @@ import {
 import {
   shortageText,
   type DrugFacts,
+  type ExemptionServiceEntry,
   type ServiceCatalogEntry,
   type ServiceNoteFacts,
 } from '@mmg/rules';
@@ -1911,7 +1912,7 @@ export class ReferenceData {
     /** C'è un catalogo delle esenzioni in vigore alla data. */
     catalogLoaded: boolean;
     exemptionExists: (code: string) => boolean | undefined;
-    exemptionServices: (code: string) => ReadonlySet<string> | undefined;
+    exemptionServices: (code: string) => readonly ExemptionServiceEntry[] | undefined;
   }> {
     const [catalogIds, serviceIds] = await Promise.all([
       this.ids('esenzioni', date),
@@ -1927,15 +1928,24 @@ export class ReferenceData {
           ).map((r) => r.code),
         )
       : null;
-    const services = new Map<string, Set<string>>();
+    // Le voci di ogni esenzione (D338): le righe di un elenco di sole coppie sono prestazioni.
+    const services = new Map<string, ExemptionServiceEntry[]>();
     if (serviceIds.length) {
       for (const r of await this.db
         .select()
         .from(refExemptionService)
         .where(inArray(refExemptionService.datasetId, serviceIds))) {
-        let set = services.get(r.exemptionCode);
-        if (!set) services.set(r.exemptionCode, (set = new Set()));
-        set.add(r.serviceCode);
+        let list = services.get(r.exemptionCode);
+        if (!list) services.set(r.exemptionCode, (list = []));
+        list.push({
+          kind:
+            r.entryType === 'visita_controllo' || r.entryType === 'testo'
+              ? r.entryType
+              : 'prestazione',
+          serviceCode: r.serviceCode?.trim() || null,
+          description: r.description?.trim() || null,
+          condition: r.condition?.trim() || null,
+        });
       }
     }
     // Un codice assente è inesistente solo se il catalogo copre la sua famiglia (D190).
