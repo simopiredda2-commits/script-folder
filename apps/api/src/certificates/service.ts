@@ -1051,8 +1051,10 @@ export function createCertificateService(deps: CertificateDeps) {
   }
 
   /**
-   * Consegna (DM 26/2/2010, 4.2): al lavoratore copia e attestato per email, oppure un SMS con i
-   * dati essenziali dell'attestato; al datore di lavoro protocollo e nome del lavoratore, se il
+   * Consegna (DM 18/4/2012, disciplinare 4.2 e 3.6; circolare INPS 117/2011): al lavoratore copia
+   * e attestato in PDF per email, oppure per SMS il solo numero di protocollo (PUC), con cui vede
+   * l'attestato sul sito dell'INPS. L'SMS con i dati dell'attestato era del disciplinare del 2010 e
+   * quello del 2012 non l'ha più (D325). Al datore di lavoro protocollo e nome del lavoratore, se il
    * lavoratore lo chiede (D88, D108).
    */
   async function deliver(actor: Actor, id: string, body: unknown) {
@@ -1111,10 +1113,9 @@ export function createCertificateService(deps: CertificateDeps) {
       to = p.phone;
       channel = 'sms_lavoratore';
       if (!to) throw new HttpError(422, 'Nessun telefono del lavoratore in anagrafica');
-      const days = prognosisDays(c.startDate, c.endDate);
       result = await deps.sender.sendSms({
         to,
-        text: `Certificato di malattia INPS prot. ${c.protocol}, rilasciato il ${ddmmyyyy(c.releaseDate)}, prognosi dal ${ddmmyyyy(c.startDate)} al ${ddmmyyyy(c.endDate)} (${days} ${days === 1 ? 'giorno' : 'giorni'}). Lavoratore: ${worker}. Medico: ${data.doctor.name}.`,
+        text: `Certificato di malattia telematico: numero di protocollo (PUC) ${c.protocol}. Con il codice fiscale e questo numero si vede l’attestato sul sito dell’INPS.`,
       });
     }
     await deliveryRow(

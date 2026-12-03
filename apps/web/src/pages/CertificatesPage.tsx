@@ -564,7 +564,7 @@ function CertificateCard({
       return canale === 'email'
         ? `Copia e attestato inviati per email a ${r.recapito}.`
         : canale === 'sms'
-          ? `SMS inviato a ${r.recapito}.`
+          ? `SMS con il numero di protocollo inviato a ${r.recapito}.`
           : `Protocollo inviato al datore di lavoro (${r.recapito}).`;
     });
 
@@ -687,7 +687,7 @@ function CertificateCard({
               disabled={busy || !contacts.telefono}
               onClick={() => void deliver('sms')}
             >
-              <Icon name="apri" /> <span>SMS al lavoratore</span>
+              <Icon name="apri" /> <span>SMS al lavoratore con il protocollo</span>
             </button>
             <button
               type="button"

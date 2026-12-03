@@ -457,7 +457,7 @@ describe('certificati di malattia INPS (tappa 8)', () => {
     expect((await req('GET', `/api/certificati/${cert.id}/copia`)).statusCode).toBe(409);
   });
 
-  it('consegne: email al lavoratore con copia e attestato, SMS con i dati essenziali, al datore solo il protocollo', async () => {
+  it('consegne: email al lavoratore con copia e attestato, SMS con il solo protocollo (PUC), al datore solo il protocollo', async () => {
     const cert = await sent();
     const email = await req('POST', `/api/certificati/${cert.id}/consegna`, 'titolare', {
       canale: 'email',
@@ -474,9 +474,10 @@ describe('certificati di malattia INPS (tappa 8)', () => {
     expect(mail.text).not.toMatch(/487|influenzale/i);
     await req('POST', `/api/certificati/${cert.id}/consegna`, 'titolare', { canale: 'sms' });
     const sms = sender.sms.at(-1)!.text;
-    for (const part of [cert.protocollo!, 'rilasciato il', '(3 giorni)', 'Dott.ssa Elena Marchi'])
-      expect(sms, part).toContain(part);
-    expect(sms).not.toMatch(/487|influenzale/i);
+    // Il disciplinare del DM 18/4/2012 non ha più l'SMS con i dati dell'attestato: solo il PUC.
+    expect(sms).toBe(
+      `Certificato di malattia telematico: numero di protocollo (PUC) ${cert.protocollo}. Con il codice fiscale e questo numero si vede l’attestato sul sito dell’INPS.`,
+    );
     // Al datore di lavoro: solo se lo chiede il lavoratore, e solo il protocollo (D88).
     expect(
       (
