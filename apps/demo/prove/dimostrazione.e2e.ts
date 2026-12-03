@@ -1196,7 +1196,10 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
           .map((c) => `${Math.round(c.at - t0)}: ${c.what}`),
       t0,
     );
-    console.log(`SPERIMENTO y0=${y0} y1=${y1} y2=${y2}\n${later.join('\n')}`);
+    (await import('node:fs')).appendFileSync(
+      '/tmp/claude-0/-home-user-script-folder/8a4bcd34-b078-510a-b3f1-e6b7e74df926/scratchpad/misura.txt',
+      `SPERIMENTO ${ENGINE} y0=${y0} y1=${y1} y2=${y2}\n${later.join('\n')}\n`,
+    );
     // Se la ricetta rossa non risulta pronta, l'errore dice che cosa mostra la sezione e dove il
     // servizio ha la ricetta (con WebKit è caduta una volta sulla #84 dicendo solo che l'attesa era
     // scaduta).
