@@ -26,6 +26,7 @@ import {
   type Frame,
   type Locator,
   type Page,
+  type Request as PageRequest,
 } from 'playwright';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { DEMO_REGION } from '../../api/src/db/demo-seed';
@@ -153,10 +154,49 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       if (m.type() === 'error') problems.push(`console: ${m.text().slice(0, 300)}`);
     });
     const port = (server.address() as AddressInfo).port;
+    // Le richieste dell'avvio, con l'esito: se la dimostrazione non parte, dicono fin dove è
+    // arrivato il caricamento.
+    const startRequests: string[] = [];
+    const label = (r: PageRequest) =>
+      r
+        .url()
+        .replace(/^https?:\/\/[^/]+/, '')
+        .slice(0, 80);
+    const waiting = new Set<PageRequest>();
+    const started = (r: PageRequest) => waiting.add(r);
+    const finished = (r: PageRequest) => {
+      waiting.delete(r);
+      startRequests.push(`${label(r)} ok`);
+    };
+    const failed = (r: PageRequest) => {
+      waiting.delete(r);
+      startRequests.push(`${label(r)} fallita (${r.failure()?.errorText ?? '?'})`);
+    };
+    page.on('request', started);
+    page.on('requestfinished', finished);
+    page.on('requestfailed', failed);
     const t0 = Date.now();
     await page.goto(`http://127.0.0.1:${port}/cornice.html`);
     f = page.frames().find((x) => x.parentFrame() === page.mainFrame())!;
-    await f.getByLabel('Nome utente', { exact: true }).waitFor({ timeout: 90_000 });
+    // Se non parte, la prova dice che cosa mostra la pagina e fin dove è arrivato il caricamento:
+    // il primo avvio con WebKit è caduto una volta su main dicendo solo che l'attesa era scaduta,
+    // mentre di solito dura 9–15 s (prove su GitHub del 4/12/2026; D349).
+    await f
+      .getByLabel('Nome utente', { exact: true })
+      .waitFor({ timeout: 90_000 })
+      .catch(async (err: unknown) => {
+        const shown = await f
+          .locator('body')
+          .innerText()
+          .catch(() => '(pagina non leggibile)');
+        throw new Error(
+          `La dimostrazione non è partita in 90 s. La pagina mostra: «${shown.replace(/\s+/g, ' ').slice(0, 400)}». Richieste dell'avvio finite (${startRequests.length}), le ultime: ${startRequests.slice(-8).join(' | ') || 'nessuna'}. In attesa: ${[...waiting].map(label).join(' | ') || 'nessuna'}. Problemi: ${problems.join(' | ') || 'nessuno'}`,
+          { cause: err },
+        );
+      });
+    page.off('request', started);
+    page.off('requestfinished', finished);
+    page.off('requestfailed', failed);
     startMs = Date.now() - t0;
     // Le chiamate al servizio che finiscono con un errore del servizio (5xx) o senza risposta
     // (rifiutate) sono un problema. Le ultime chiamate restano scritte, con l'esito e il tempo:
