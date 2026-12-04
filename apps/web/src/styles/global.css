@@ -1796,6 +1796,27 @@ a.coda:hover {
   padding-left: 0.75rem;
 }
 
+/* Gli allegati 4A, 9 e 10 del DPCM LEA, come stampati (D350). */
+.allegato-lea {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.allegato-lea h3,
+.allegato-lea h4,
+.allegato-gruppo {
+  margin: 0.75rem 0 0;
+  font-size: 1rem;
+}
+
+.allegato-gruppo {
+  font-weight: 600;
+}
+
+.allegato-voce-rientro {
+  padding-left: 1.5rem;
+}
+
 /* Il tipo di terapia sulla riga della ricetta (D283). */
 .scelta-terapia {
   display: grid;

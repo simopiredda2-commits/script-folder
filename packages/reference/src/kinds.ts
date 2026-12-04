@@ -547,6 +547,46 @@ export const KINDS = {
       decreeNote: { type: 'text' },
     },
   },
+  /**
+   * Elenchi degli allegati 4A, 9 e 10 del DPCM LEA (D350): i fattori di rischio per la
+   * densitometria ossea, a cui rimanda la nota 29 del nomenclatore; le patologie con il codice
+   * ICD-9-CM e le prestazioni dell'assistenza termale; le prestazioni per la tutela della maternità
+   * e le condizioni della diagnosi prenatale invasiva. Una riga per voce, nell'ordine del PDF, con i
+   * titoli che valgono per le voci che seguono. Il programma li mostra come stampati: non decide.
+   */
+  lea_elenchi: {
+    label: 'Allegati 4A, 9 e 10 del DPCM LEA',
+    /** Campi che identificano una voce negli atti che aggiungono e tolgono voci (D157). */
+    changeKey: ['annex', 'entryType', 'code', 'description', 'condition'],
+    fields: {
+      annex: {
+        type: 'text',
+        required: true,
+        pattern: /^(?:4A|9|10A|10B|10C)$/,
+        patternLabel: '4A, 9, 10A, 10B o 10C',
+      },
+      section: { type: 'text', required: true },
+      subsection: { type: 'text' },
+      group: { type: 'text' },
+      /**
+       * «testo», «criterio», «diagnosi» (codice ICD-9-CM), «forma_clinica» (codice dell'allegato,
+       * come 654.6A) o «prestazione» (codice del nomenclatore o dell'allegato).
+       */
+      entryType: {
+        type: 'text',
+        required: true,
+        pattern: /^(?:testo|criterio|diagnosi|forma_clinica|prestazione)$/,
+        patternLabel: '«testo», «criterio», «diagnosi», «forma_clinica» o «prestazione»',
+      },
+      marker: { type: 'text' },
+      code: { type: 'text' },
+      description: { type: 'text', required: true },
+      condition: { type: 'text' },
+      note: { type: 'text' },
+      /** Posizione della voce nel PDF: l'ordine dell'elenco. */
+      position: { type: 'number', required: true },
+    },
+  },
 } as const satisfies Record<
   string,
   { label: string; changeKey?: readonly string[]; fields: Record<string, FieldSpec> }

@@ -46,11 +46,18 @@ if (!dest) throw new Error('Indica il file da scrivere (.tar.gz)');
 
 /**
  * Le trascrizioni che la dimostrazione mostra prima del controllo, per cartella: i presidi e le note
- * del nomenclatore del DPCM LEA (D276) e il catalogo regionale delle prestazioni di ogni pacchetto,
+ * del nomenclatore del DPCM LEA (D276), gli allegati 4A, 9 e 10 (D350) e il catalogo regionale delle prestazioni di ogni pacchetto,
  * tutte le sue schede (la versione intera e gli atti che la modificano, D303).
  */
 const UNCHECKED_TRANSCRIPTIONS: Record<string, string[]> = {
-  lea: ['allegato-2-ausili-monouso', 'allegato-3-presidi', 'allegato-4-note'],
+  lea: [
+    'allegato-2-ausili-monouso',
+    'allegato-3-presidi',
+    'allegato-4-note',
+    'allegato-4a-densitometria',
+    'allegato-9-assistenza-termale',
+    'allegato-10-maternita',
+  ],
   'malattie-professionali': ['dm-2023-11-15-elenco-art-139'],
   ...regionalCatalogs(),
 };

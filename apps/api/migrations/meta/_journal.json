@@ -575,6 +575,13 @@
       "when": 1796313572727,
       "tag": "0081_prestazioni_delle_esenzioni",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1796384579241,
+      "tag": "0082_allegati_lea",
+      "breakpoints": true
     }
   ]
 }

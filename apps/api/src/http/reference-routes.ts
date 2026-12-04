@@ -2,7 +2,7 @@ import type { DatasetKind } from '@mmg/reference';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { studioDate } from '../prescriptions/rules-check';
-import { SEARCH_LIMIT, type ReferenceData } from '../reference/lookup';
+import { LEA_LIST_ANNEXES, SEARCH_LIMIT, type ReferenceData } from '../reference/lookup';
 
 const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const dateQuery = z.object({
@@ -138,6 +138,34 @@ export function registerReferenceRoutes(
       // null: nessuna tabella di transcodifica in uso.
       icd9: icd9 ?? null,
       versioni: await reference.versions(date, ['diagnosi_icd10im', 'transcodifica_icd10im']),
+    };
+  });
+
+  // Allegati 4A, 9 e 10 del DPCM LEA (D350), come stampati, nella versione in uso alla data:
+  // l'allegato 4A sotto la nota 29 della ricetta, tutti e tre fra le banche dati da consultare.
+  app.get('/api/lea/allegati/:allegato', async (req) => {
+    const { allegato } = z.object({ allegato: z.enum(LEA_LIST_ANNEXES) }).parse(req.params);
+    const date = dateOf(dateQuery.parse(req.query));
+    const found = await reference.leaList(allegato, date);
+    return {
+      data: date,
+      allegato,
+      voci: found.entries.map((e) => ({
+        allegato: e.annex,
+        sezione: e.section,
+        sottosezione: e.subsection,
+        gruppo: e.group,
+        tipo: e.entryType,
+        simbolo: e.marker,
+        codice: e.code,
+        descrizione: e.description,
+        condizione: e.condition,
+        nota: e.note,
+      })),
+      disponibile: found.available,
+      atto: found.act,
+      controllatoDa: found.checkedBy,
+      versioni: await reference.versions(date, ['lea_elenchi']),
     };
   });
 

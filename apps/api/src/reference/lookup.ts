@@ -60,6 +60,7 @@ import {
   refInailNation,
   refInailPostalCode,
   refMunicipality,
+  refLeaList,
   refOccupationalDisease,
   refService,
   refServiceNote,
@@ -297,6 +298,22 @@ const DIAGNOSIS_SEARCH_LIMIT = 50;
 const ICD10IM_INDEXES = new Map<string, Icd10imIndex>();
 const TRANSCODING_INDEXES = new Map<string, TranscodingIndex>();
 const MAX_ICD10IM_INDEXES = 4;
+/** Gli allegati del DPCM LEA che il programma mostra (D350); «10» comprende 10A, 10B e 10C. */
+export const LEA_LIST_ANNEXES = ['4A', '9', '10'] as const;
+export type LeaListAnnex = (typeof LEA_LIST_ANNEXES)[number];
+/** Una voce di un allegato del DPCM LEA, come stampata (D350). */
+export interface LeaListEntry {
+  annex: string;
+  section: string;
+  subsection: string | null;
+  group: string | null;
+  entryType: string;
+  marker: string | null;
+  code: string | null;
+  description: string;
+  condition: string | null;
+  note: string | null;
+}
 /** Indici dell'elenco delle malattie dell'art. 139 (D320), per versione. */
 const OCCUPATIONAL_INDEXES = new Map<string, OccupationalDiseaseIndex>();
 const MAX_OCCUPATIONAL_INDEXES = 2;
@@ -1452,6 +1469,50 @@ export class ReferenceData {
       index: remember(OCCUPATIONAL_INDEXES, d.id, index, MAX_OCCUPATIONAL_INDEXES),
       ...meta,
     };
+  }
+
+  /**
+   * Le voci di un allegato del DPCM LEA in uso alla data (D350): 4A, 9 o 10 (con 10A, 10B e 10C),
+   * nell'ordine del PDF, con l'atto e chi l'ha controllato. Disponibile false: nessuna versione.
+   */
+  async leaList(
+    annex: LeaListAnnex,
+    date: string,
+  ): Promise<{
+    available: boolean;
+    entries: LeaListEntry[];
+    act: string | null;
+    checkedBy: string | null;
+  }> {
+    const annexes = annex === '10' ? ['10A', '10B', '10C'] : [annex];
+    const sets = await this.inEffect('lea_elenchi', date);
+    const t = refLeaList;
+    for (const d of sets) {
+      const rows = await this.db
+        .select()
+        .from(t)
+        .where(and(eq(t.datasetId, d.id), inArray(t.annex, annexes)))
+        .orderBy(t.position);
+      if (!rows.length) continue;
+      return {
+        available: true,
+        entries: rows.map((r) => ({
+          annex: r.annex,
+          section: r.section,
+          subsection: r.subsection || null,
+          group: r.group || null,
+          entryType: r.entryType,
+          marker: r.marker || null,
+          code: r.code || null,
+          description: r.description,
+          condition: r.condition || null,
+          note: r.note || null,
+        })),
+        act: d.act,
+        checkedBy: d.checkedBy,
+      };
+    }
+    return { available: false, entries: [], act: null, checkedBy: null };
   }
 
   /**

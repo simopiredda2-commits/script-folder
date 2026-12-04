@@ -126,13 +126,16 @@ Sono estratte in automatico dai PDF e restano **da controllare**. Che cosa è di
 
 Estratte dal manuale da Simone, con un controllo esterno e le correzioni della simulazione del controllo; restano **da controllare** (le controlla la Dr.ssa Rocca). Che cosa è diverso dal PDF e che cosa controllare: `docs/icd9cm.md`.
 
-| File (in `lea/`)               | Atto                                                                          | In vigore dal | Voci in vigore |
-| ------------------------------ | ----------------------------------------------------------------------------- | ------------- | -------------- |
-| `allegato-8-malattie-croniche` | DPCM LEA, allegato 8: codici delle malattie croniche (D190)                   | 30/10/2026    | 247            |
-| `allegato-8-prestazioni`       | DPCM LEA, allegato 8, terza parte: prestazioni delle esenzioni (D338)         | 30/10/2026    | 966            |
-| `allegato-7-malattie-rare`     | DPCM LEA, allegato 7: codici delle malattie rare (D195)                       | 30/10/2026    | 370            |
-| `allegato-3-presidi`           | DPCM LEA, allegato 3: presidi per diabete e malattie rare (D218)              | 19/03/2017    | 30             |
-| `allegato-2-ausili-monouso`    | DPCM LEA, allegato 2: ausili monouso, con l'allegato M del DM 3/8/2026 (D236) | 30/10/2026    | 87             |
+| File (in `lea/`)                | Atto                                                                          | In vigore dal | Voci in vigore |
+| ------------------------------- | ----------------------------------------------------------------------------- | ------------- | -------------- |
+| `allegato-8-malattie-croniche`  | DPCM LEA, allegato 8: codici delle malattie croniche (D190)                   | 30/10/2026    | 247            |
+| `allegato-8-prestazioni`        | DPCM LEA, allegato 8, terza parte: prestazioni delle esenzioni (D338)         | 30/10/2026    | 966            |
+| `allegato-7-malattie-rare`      | DPCM LEA, allegato 7: codici delle malattie rare (D195)                       | 30/10/2026    | 370            |
+| `allegato-3-presidi`            | DPCM LEA, allegato 3: presidi per diabete e malattie rare (D218)              | 19/03/2017    | 30             |
+| `allegato-2-ausili-monouso`     | DPCM LEA, allegato 2: ausili monouso, con l'allegato M del DM 3/8/2026 (D236) | 30/10/2026    | 87             |
+| `allegato-4a-densitometria`     | DPCM LEA, allegato 4A: fattori di rischio per la densitometria ossea (D350)   | 19/03/2017    | 44             |
+| `allegato-9-assistenza-termale` | DPCM LEA, allegato 9: assistenza termale (D350)                               | 19/03/2017    | 174            |
+| `allegato-10-maternita`         | DPCM LEA, allegato 10: tutela della maternità (D350)                          | 19/03/2017    | 94             |
 
 Gli allegati 7 e 8 sono estratti in automatico dai PDF della pagina del Ministero (versione del 29/9/2026), l'allegato 2 dalle celle del PDF del Ministero, l'allegato 3 dalla Gazzetta del 2017. Tutti **da controllare** (sotto, «Esenzioni del DPCM LEA» e «Presidi del DPCM LEA»).
 
@@ -164,7 +167,7 @@ Che cosa controllare: un campione di codici e descrizioni contro il PDF, in part
 
 Che cosa resta fuori, e perché:
 
-- **l'allegato 10** (tutela della maternità): elenca le prestazioni per periodo, senza i codici di esenzione da riportare in ricetta.
+- **l'allegato 10** (tutela della maternità) come elenco delle esenzioni: elenca le prestazioni per periodo, senza i codici di esenzione da riportare in ricetta. Dal 4/12/2026 è una banca dati da consultare, con il 4A e il 9 (D350, «Allegati 4A, 9 e 10 dei LEA»).
 
 L'allegato 4D, che prima restava fuori, ora c'è, con l'allegato 4 che dice a quali prestazioni si applica ogni nota: «Note del nomenclatore», qui sotto (D276).
 
@@ -284,6 +287,18 @@ Come si è controllata la trascrizione: le righe vengono dalla griglia delle tab
 Nel programma, quando la trascrizione è controllata e importata (A8): nel certificato di malattia professionale si cerca per parole, per codice identificativo (anche solo l'inizio, «III.6.10») o per ICD-10 (un codice trova anche gli intervalli che lo contengono), e la riga scelta porta lista, codice, malattia e ICD-10; il servizio controlla che il codice scritto sia nell'elenco in uso. Fino ad allora lista e codice si scrivono a mano e i codici non si controllano. Nella dimostrazione c'è la copia «da controllare», come per i nomenclatori dei presidi.
 
 Che cosa controllare: le 380 righe con le pagine 22–36 del PDF, in particolare i codici composti, le righe dell'agente II.6.42, le lavorazioni del gruppo 2 della lista I, i titoli e le sezioni, la nota (°) della lista II, gruppo 7. Da sapere: il manuale del servizio online dell'INAIL (2016) e il Mod. 5 SS bis citano l'elenco del DM 11/12/2009 «e s.m.i.»; quale elenco usino oggi le tabelle del servizio lo diranno quelle di CMP Gest, chieste all'INAIL (D320).
+
+### Allegati 4A, 9 e 10 dei LEA (D350)
+
+Trascritti il 4/12/2026 nella banca dati `lea_elenchi`, una riga per voce nell'ordine del PDF, come stampati:
+
+- **4A** (44 voci): i fattori di rischio per la densitometria ossea, con le due note sulla chemioterapia e sulla radioterapia. Al 4A rimanda la nota 29 del nomenclatore: nella ricetta si apre sotto la nota.
+- **9** (174 voci): le malattie che danno diritto alle cure termali, per gruppo, con il codice ICD-9-CM (114) e le forme cliniche (23); le prestazioni (35) per tutti gli assistiti, per gli assicurati dell'INAIL e dell'INPS, con i cicli dell'INPS nel gruppo e le cure fondamentali e complementari nella condizione.
+- **10** (94 voci): 10A, prestazioni in funzione preconcezionale; 10B, per periodo della gravidanza (sottosezione: trimestre; gruppo: settimane); 10C, testo e criteri. 91.23.7, stampato con la descrizione del test combinato dell'HIV, è corretto in 91.23.F, il codice di quella prestazione nel nomenclatore (D350).
+
+Come sono verificati e che cosa resta fuori: D350. Si consultano in «Farmaci e prestazioni», scheda «Allegati dei LEA». Nessun controllo sulla ricetta.
+
+Che cosa controllare: un campione di voci contro i tre PDF, in particolare i gruppi dell'allegato 9 e i periodi dell'allegato 10; la correzione di 91.23.7.
 
 ### Atti che modificano una tabella (D157)
 
@@ -493,11 +508,10 @@ L'importazione controlla ogni file d'origine come il primo. Se uno non è nello 
 
 Finché il PDF in uso ha l'impronta letta, l'importazione lo riporta come «letto, senza dati per il programma», con il motivo, e non chiede niente a nessuno: il giro resta «ok». Se il PDF cambia, torna a chiedere la trascrizione, con «va riletto». Lo stesso documento due volte nell'elenco, in due elenchi o insieme a una trascrizione rende non valide quelle dichiarazioni: non si saprebbe quale lettura conta. I testi di `documento` e `motivo` si leggono nel rapporto dell'importazione: niente codici delle decisioni né percorsi.
 
-| PDF della pagina                                                        | Nel programma                                                                                                                                                                                                                                |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| allegati 2, 3, 4 e 4D, 7, 8                                             | trascritti: sei PDF in cinque schede                                                                                                                                                                                                         |
-| testo del DPCM aggiornato, allegati 1, 4B, 4C, 4RAD, 5, 6A, 6B, 11 e 12 | letti, senza dati per il programma: dieci PDF, ognuno con il motivo                                                                                                                                                                          |
-| allegati 4A, 9 e 10                                                     | utili, non ancora trascritti: al 4A rimanda la nota 29 (densitometria ossea), il 9 elenca le malattie per le cure termali con il codice ICD-9-CM, il 10 le prestazioni per la gravidanza. L'importazione continua a chiedere la trascrizione |
+| PDF della pagina                                                        | Nel programma                                                        |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| allegati 2, 3, 4 e 4D, 4A, 7, 8, 9, 10                                  | trascritti: nove PDF in otto schede (4A, 9 e 10 dal 4/12/2026, D350) |
+| testo del DPCM aggiornato, allegati 1, 4B, 4C, 4RAD, 5, 6A, 6B, 11 e 12 | letti, senza dati per il programma: dieci PDF, ognuno con il motivo  |
 
 **Al primo giro vero.** Il sito del Ministero risponde 403 a questo ambiente. Se bloccasse anche il computer che fa l'aggiornamento, `sync/` segnerebbe la fonte come errore e le schede dei LEA avrebbero «PDF d'origine non trovato»: le versioni già importate restano in uso, quelle nuove non entrano. Da confermare al primo giro, come per `salute_icd9cm` e `salute_nsis_class`.
 
@@ -517,6 +531,7 @@ Servono una sessione; non sono dati dei pazienti, quindi niente registro degli a
 | `GET /api/diagnosi/:codice`                 | la voce di un codice (con o senza punto); `disponibile: false` se nessun catalogo è in uso                                                                                                                        |
 | `GET /api/presidi/nomenclatore`             | presidi del nomenclatore con il codice e malattie rare che danno diritto a quelli dell'allegato 3, in vigore oggi (D218)                                                                                          |
 | `GET /api/malattie-professionali?q=&lista=` | righe dell'elenco dell'art. 139 per parole, codice identificativo o ICD-10, con lista facoltativa (I, II, III), quante in tutto, atto, chi l'ha controllato; `disponibile: false` se l'elenco non è in uso (D320) |
+| `GET /api/lea/allegati/:allegato`           | l'allegato 4A, 9 o 10 del DPCM LEA, voce per voce come stampato, con l'atto e chi l'ha controllato; `disponibile: false` se non è in uso (D350)                                                                   |
 | `GET /api/banche-dati/aggiornamenti`        | ora e prossimo aggiornamento, giro in corso, ultimo giro con le cose da controllare, ultimi dieci giri                                                                                                            |
 | `POST /api/banche-dati/aggiornamenti`       | avvia subito un giro (solo l'amministratore dello studio); 409 se uno è in corso o se il servizio non è configurato                                                                                               |
 

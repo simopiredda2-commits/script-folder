@@ -7,6 +7,7 @@ import {
   type DatasetVersion,
 } from '../components/common';
 import { Icon } from '../components/Icon';
+import { LEA_ANNEX_TITLES, LeaAnnex, type LeaAnnexId } from '../components/LeaAnnex';
 import { ServiceResultText } from '../components/ServiceResult';
 import { RegistryDetails } from '../components/Registries';
 import { isSuspended, ShortageNote, SuspendedNote } from '../components/Shortage';
@@ -75,7 +76,8 @@ function Equivalents({ aic }: { aic: string }) {
 
 /** Ricerca farmaci (nome, principio attivo, AIC, ATC) e prestazioni del catalogo regionale. */
 export function DataSearchPage() {
-  const [tab, setTab] = useState<'farmaci' | 'prestazioni'>('farmaci');
+  const [tab, setTab] = useState<'farmaci' | 'prestazioni' | 'lea'>('farmaci');
+  const [annex, setAnnex] = useState<LeaAnnexId>('4A');
   const [text, setText] = useState('');
   const [filter, setFilter] = useState<Filter>('tutti');
   const [open, setOpen] = useState<string | null>(null);
@@ -113,95 +115,127 @@ export function DataSearchPage() {
         >
           <Icon name="esami" /> <span>Prestazioni ed esami</span>
         </button>
+        <button
+          type="button"
+          className="scheda"
+          aria-pressed={tab === 'lea'}
+          onClick={() => setTab('lea')}
+        >
+          <Icon name="esami" /> <span>Allegati dei LEA</span>
+        </button>
       </div>
-      <div role="search" className="ricerca">
-        <label htmlFor="cerca-banca-dati">
-          {tab === 'farmaci'
-            ? 'Nome commerciale, principio attivo, codice AIC o ATC'
-            : 'Prestazione, branca o codice'}
-        </label>
-        <div className="ricerca-campo">
-          <Icon name="cerca" />
-          <input
-            id="cerca-banca-dati"
-            type="search"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            autoComplete="off"
-          />
-        </div>
-      </div>
-      {tab === 'farmaci' && (
-        <fieldset className="scelta scelta-in-riga">
-          <legend>Mostra</legend>
-          {FILTERS.map(([f, label]) => (
-            <div key={f} className="casella">
-              <input
-                type="radio"
-                id={`filtro-${f}`}
-                name="filtro"
-                checked={filter === f}
-                onChange={() => setFilter(f)}
-              />
-              <label htmlFor={`filtro-${f}`}>{label}</label>
-            </div>
-          ))}
-        </fieldset>
-      )}
-      <DataVersions
-        versions={versions}
-        label={tab === 'farmaci' ? 'Banche dati dei farmaci' : 'Catalogo'}
-      />
-      <ErrorMessage error={drugs.error ?? services.error} />
-      <div aria-live="polite">
-        {tab === 'farmaci' && drugs.data && (
-          <>
-            <p className="tenue">
-              {shown.length === 0 ? `Nessun farmaco per «${q}».` : `${shown.length} farmaci`}
-            </p>
-            <ul className="risultati">
-              {shown.map((d) => (
-                <li key={d.aic} className="risultato risultato-colonna">
-                  <div>
-                    <strong>{d.name ?? d.activeIngredient}</strong>
-                    <div className="tenue">
-                      {[d.activeIngredient, ...drugFacts(d)].filter(Boolean).join(' · ')}
-                    </div>
-                    <div className="codice tenue">
-                      AIC {d.aic}
-                      {d.atc ? ` · ATC ${d.atc}` : ''}
-                    </div>
-                    {isSuspended(d.adminState) && <SuspendedNote />}
-                    {d.shortage && <ShortageNote shortage={d.shortage} details />}
-                    <RegistryDetails registries={d.registries ?? []} />
-                  </div>
-                  <button
-                    type="button"
-                    className="pulsante pulsante-piatto"
-                    aria-expanded={open === d.aic}
-                    onClick={() => setOpen(open === d.aic ? null : d.aic)}
-                  >
-                    {open === d.aic ? 'Nascondi gli equivalenti' : 'Mostra gli equivalenti'}
-                  </button>
-                  {open === d.aic && <Equivalents aic={d.aic} />}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-        {tab === 'prestazioni' && services.data && (
-          <ul className="risultati">
-            {services.data.prestazioni.length === 0 && (
-              <li className="tenue">Nessuna prestazione per «{q}».</li>
-            )}
-            {services.data.prestazioni.map((s) => (
-              <li key={s.regionalCode} className="risultato">
-                <ServiceResultText s={s} />
-              </li>
+      {tab === 'lea' && (
+        <>
+          <fieldset className="scelta scelta-in-riga">
+            <legend>Allegato del DPCM 12/1/2017</legend>
+            {(Object.keys(LEA_ANNEX_TITLES) as LeaAnnexId[]).map((a) => (
+              <div key={a} className="casella">
+                <input
+                  type="radio"
+                  id={`allegato-${a}`}
+                  name="allegato"
+                  checked={annex === a}
+                  onChange={() => setAnnex(a)}
+                />
+                <label htmlFor={`allegato-${a}`}>{LEA_ANNEX_TITLES[a]}</label>
+              </div>
             ))}
-          </ul>
-        )}
-      </div>
+          </fieldset>
+          <LeaAnnex key={annex} annex={annex} />
+        </>
+      )}
+      {tab !== 'lea' && (
+        <>
+          <div role="search" className="ricerca">
+            <label htmlFor="cerca-banca-dati">
+              {tab === 'farmaci'
+                ? 'Nome commerciale, principio attivo, codice AIC o ATC'
+                : 'Prestazione, branca o codice'}
+            </label>
+            <div className="ricerca-campo">
+              <Icon name="cerca" />
+              <input
+                id="cerca-banca-dati"
+                type="search"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                autoComplete="off"
+              />
+            </div>
+          </div>
+          {tab === 'farmaci' && (
+            <fieldset className="scelta scelta-in-riga">
+              <legend>Mostra</legend>
+              {FILTERS.map(([f, label]) => (
+                <div key={f} className="casella">
+                  <input
+                    type="radio"
+                    id={`filtro-${f}`}
+                    name="filtro"
+                    checked={filter === f}
+                    onChange={() => setFilter(f)}
+                  />
+                  <label htmlFor={`filtro-${f}`}>{label}</label>
+                </div>
+              ))}
+            </fieldset>
+          )}
+          <DataVersions
+            versions={versions}
+            label={tab === 'farmaci' ? 'Banche dati dei farmaci' : 'Catalogo'}
+          />
+          <ErrorMessage error={drugs.error ?? services.error} />
+          <div aria-live="polite">
+            {tab === 'farmaci' && drugs.data && (
+              <>
+                <p className="tenue">
+                  {shown.length === 0 ? `Nessun farmaco per «${q}».` : `${shown.length} farmaci`}
+                </p>
+                <ul className="risultati">
+                  {shown.map((d) => (
+                    <li key={d.aic} className="risultato risultato-colonna">
+                      <div>
+                        <strong>{d.name ?? d.activeIngredient}</strong>
+                        <div className="tenue">
+                          {[d.activeIngredient, ...drugFacts(d)].filter(Boolean).join(' · ')}
+                        </div>
+                        <div className="codice tenue">
+                          AIC {d.aic}
+                          {d.atc ? ` · ATC ${d.atc}` : ''}
+                        </div>
+                        {isSuspended(d.adminState) && <SuspendedNote />}
+                        {d.shortage && <ShortageNote shortage={d.shortage} details />}
+                        <RegistryDetails registries={d.registries ?? []} />
+                      </div>
+                      <button
+                        type="button"
+                        className="pulsante pulsante-piatto"
+                        aria-expanded={open === d.aic}
+                        onClick={() => setOpen(open === d.aic ? null : d.aic)}
+                      >
+                        {open === d.aic ? 'Nascondi gli equivalenti' : 'Mostra gli equivalenti'}
+                      </button>
+                      {open === d.aic && <Equivalents aic={d.aic} />}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {tab === 'prestazioni' && services.data && (
+              <ul className="risultati">
+                {services.data.prestazioni.length === 0 && (
+                  <li className="tenue">Nessuna prestazione per «{q}».</li>
+                )}
+                {services.data.prestazioni.map((s) => (
+                  <li key={s.regionalCode} className="risultato">
+                    <ServiceResultText s={s} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </>
+      )}
     </>
   );
 }
