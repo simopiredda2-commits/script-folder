@@ -112,6 +112,14 @@ describe('modelli dei certificati (tappa 13)', () => {
     ]);
   });
 
+  it('certificato sportivo non agonistico: da 0 a 6 anni non è obbligatorio, con le parole del decreto (D344)', () => {
+    const sport = officialTemplates().find((m) => m.key === 'sportivo-non-agonistico')!;
+    expect(sport.forDoctor[0]).toContain(
+      "«Non sono sottoposti ad obbligo di certificazione medica, per l'esercizio dell'attività sportiva in età prescolare, i bambini di età compresa tra 0 e 6 anni, ad eccezione dei casi specifici indicati dal pediatra»",
+    );
+    expect(sport.forDoctor[0]).toMatch(/28 febbraio 2018, art\. 1\)\.$/);
+  });
+
   it('modello proposto (D160): ufficiale oppure proposto, mai tutti e due e mai nessuno', () => {
     const dir = mkdtempSync(join(tmpdir(), 'mmg-modelli-'));
     try {

@@ -251,7 +251,10 @@ const evaluators: Record<RuleId, Evaluator> = {
         return [specialistValidity(rule, ctx, max, max, national?.title)];
       }
     }
-    const days = value(rule, 'validityDays');
+    // La ricetta dei presidi ha il suo termine dalla 2026-12-04.1 (D345): finché nessuna fonte lo
+    // dice resta vuoto, e la regola tace; le versioni di prima davano i giorni dei farmaci.
+    const devices = ctx.prescription.kind === 'devices' && 'devicesValidityDays' in rule.values;
+    const days = value(rule, devices ? 'devicesValidityDays' : 'validityDays');
     if (ctx.prescription.kind === 'white' || days === null) return [];
     // Conteggio inclusivo: il giorno di compilazione è il primo (come nell'esempio di R11).
     const until = addDays(ctx.date, days - 1);

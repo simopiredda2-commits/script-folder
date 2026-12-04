@@ -28,8 +28,20 @@
       "cadenza_alla_fonte": "con ogni nuova determina sul Bollettino ufficiale",
       "alimenta": "R14, ricerca prestazioni ed esami",
       "verificata": true,
-      "nota": "La pagina dell'atto nel Bollettino n. 44 del 5/11/2026 porta a un solo PDF, «Testo del documento»: la determina con gli allegati A, B e C. Il 3/12/2026 il PDF ufficiale (1.607.160 byte, SHA-256 629a87d525417dc4dec502bc4824ccee098e9f70f3bafcb1fda997cf6903ccbc) aveva, pagina per pagina, lo stesso testo della copia da cui vengono le trascrizioni. Il catalogo in vigore viene anche dalla D.D. 590 del 20/9/2026 (Bollettino n. 38) e la D.G.R. 40-3255 del 2/11/2026 ne riporta le stesse righe; gli atti nuovi li segnala piemonte_bur_osserva.",
+      "nota": "La pagina dell'atto nel Bollettino n. 44 del 5/11/2026 porta a un solo PDF, «Testo del documento»: la determina con gli allegati A, B e C. Il 3/12/2026 il PDF ufficiale (1.607.160 byte, SHA-256 629a87d525417dc4dec502bc4824ccee098e9f70f3bafcb1fda997cf6903ccbc) aveva, pagina per pagina, lo stesso testo della copia da cui vengono le trascrizioni. Il catalogo in vigore viene anche dalla D.D. 590 del 20/9/2026 (Bollettino n. 38, fonte piemonte_catalogo_dd590) e la D.G.R. 40-3255 del 2/11/2026 ne riporta le stesse righe; gli atti nuovi li segnala piemonte_bur_osserva.",
       "max_file": 10
+    },
+    {
+      "id": "piemonte_catalogo_dd590",
+      "ente": "Regione Piemonte",
+      "titolo": "Catalogo regionale delle prestazioni di specialistica (D.D. 590 del 20/9/2026)",
+      "tipo": "file",
+      "url": "https://www.regione.piemonte.it/governo/bollettino/abbonati/2026/38/attach/ddxst00000590_11200.pdf",
+      "licenza": "testo di atti ufficiali della Regione: art. 5 della legge 633/1941",
+      "cadenza_alla_fonte": "nessuna: l'atto è pubblicato e non cambia; le modifiche arrivano con atti nuovi, che segnala piemonte_bur_osserva",
+      "alimenta": "R14, ricerca prestazioni ed esami",
+      "verificata": true,
+      "nota": "Il PDF dell'atto nel Bollettino n. 38 del 24/9/2026 (208 pagine): la determina con l'allegato A, il catalogo per le ricette prescritte dal 21/9/2026, e l'allegato B. Il 4/12/2026 il PDF ufficiale (3.066.662 byte, SHA-256 528360dfd15755639783935bed3e3883a0a665935364f5afab8aa2acb7df20df) aveva, riga per riga, i codici e le tariffe della trascrizione, le sue descrizioni e le sue note; 15 descrizioni, tagliate nel PDF, la trascrizione le completa con il testo della D.D. 990/2024. Le modifiche della D.D. 710 vengono dalla fonte piemonte_catalogo."
     },
     {
       "id": "piemonte_bur_osserva",
