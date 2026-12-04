@@ -23,16 +23,41 @@ describe('catalogo regionale in vigore, nel database (D159)', () => {
   beforeAll(async () => {
     t = await createTestDatabase();
     work = mkdtempSync(join(tmpdir(), 'mmg-catalogo-'));
-    // Nessun file di sync: qui contano solo le trascrizioni.
-    syncDir = join(work, 'dati-pubblici');
-    mkdirSync(syncDir);
-    writeFileSync(join(syncDir, 'stato.json'), JSON.stringify({ versione: 1, file: {} }));
+    // Lo stato di sync con il PDF d'origine di ogni scheda (D343): quello del Bollettino.
+    syncDir = syncState('dati-pubblici');
   });
   afterAll(async () => {
     await t?.drop();
     if (work) rmSync(work, { recursive: true, force: true });
   });
 
+  /**
+   * Lo stato di sync con il PDF d'origine delle schede del catalogo, come lo scrive sync dopo il giro
+   * (D343); «changed» è una scheda il cui PDF in uso ha un'impronta diversa.
+   */
+  function syncState(name: string, changed?: string) {
+    const dir = join(work, name);
+    mkdirSync(dir);
+    const file: Record<string, object> = {};
+    for (const sheets of subdirsOf(
+      copyTranscriptions(join(work, `${name}-schede`)),
+      'piemonte_catalogo',
+    ))
+      for (const f of readdirSync(sheets).filter((n) => n.endsWith('.json'))) {
+        const o = JSON.parse(readFileSync(join(sheets, f), 'utf-8')) as {
+          fonte: string;
+          chiave: string;
+          sha256_origine: string;
+        };
+        file[`${o.fonte}/${o.chiave}`] = {
+          fonte: o.fonte,
+          chiave: o.chiave,
+          sha256: f === `${changed}.json` ? 'f'.repeat(64) : o.sha256_origine,
+        };
+      }
+    writeFileSync(join(dir, 'stato.json'), JSON.stringify({ versione: 1, file }));
+    return dir;
+  }
   /** Le trascrizioni del repository, nazionali e dei pacchetti (D292), con chi le ha controllate. */
   function transcriptions(name: string, checkedBy: string | null) {
     const dirs = copyTranscriptions(join(work, name));
@@ -43,10 +68,10 @@ describe('catalogo regionale in vigore, nel database (D159)', () => {
       }
     return dirs;
   }
-  const load = (dirs: string[]) =>
+  const load = (dirs: string[], sync = syncDir) =>
     importReferenceData({
       db: t.db,
-      syncDir,
+      syncDir: sync,
       transcriptionsDir: dirs,
       mappings: loadMappings(),
       importedBy: 'prova',
@@ -73,6 +98,22 @@ describe('catalogo regionale in vigore, nel database (D159)', () => {
     (await new ReferenceData(t.db, loadMappings()).searchServices(q, date)).map((s) =>
       `${s.regionalCode} ${s.fee ?? ''}`.trim(),
     );
+
+  it('se il PDF del Bollettino cambia, la scheda è superata: non entra, e senza di lei nemmeno le modifiche (D343)', async () => {
+    const report = await load(
+      transcriptions('superata', 'Persona di prova'),
+      syncState('pdf-cambiato', 'dd590-2026-allegato-a'),
+    );
+    expect(outcomes(report)).toEqual([
+      ['dd590-2026-allegato-a.json', 'trascrizione_superata'],
+      ['dd710-2026-dal-2026-10-30.json', 'base_mancante'],
+      ['dd710-2026-dal-2027-01-13.json', 'base_mancante'],
+    ]);
+    expect(report.find((l) => l.file.endsWith('dd590-2026-allegato-a.json'))!.notes.join()).toMatch(
+      /piemonte_catalogo_dd590\/ddxst00000590_11200\.pdf in uso è cambiato/,
+    );
+    expect(await versions()).toEqual([]);
+  });
 
   it('finché nessuno l’ha controllato non entra in uso, e il rapporto lo dice', async () => {
     const report = await load(transcriptions('da-controllare', null));

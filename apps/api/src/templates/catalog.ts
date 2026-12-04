@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { TEMPLATE_FIELD_TYPES, templateIssues, type CertificateTemplate } from '@mmg/domain';
 import { z } from 'zod';
@@ -133,4 +133,36 @@ let cache: CertificateTemplate[] | null = null;
 export function officialTemplates(): CertificateTemplate[] {
   cache ??= loadOfficialTemplates();
   return cache;
+}
+
+/**
+ * I modelli di un pacchetto regionale (D288, D347), in `modelli/regions/<chiave>/`, con le stesse
+ * regole dei nazionali; nessuno ha la chiave di un modello nazionale. Vuoto se il pacchetto non ne ha.
+ */
+export function loadRegionalTemplates(
+  region: string,
+  dir = OFFICIAL_TEMPLATES_DIR,
+): CertificateTemplate[] {
+  const here = join(dir, 'regions', region);
+  if (!existsSync(here)) return [];
+  const national = new Set(loadOfficialTemplates(dir).map((t) => t.key));
+  const templates = loadOfficialTemplates(here);
+  for (const t of templates)
+    if (national.has(t.key))
+      throw new Error(
+        `Modello ${t.key}.json del pacchetto ${region}: la chiave è di un modello nazionale`,
+      );
+  return templates;
+}
+
+const regional = new Map<string, CertificateTemplate[]>();
+
+/**
+ * I modelli del programma per uno studio: i nazionali e quelli del pacchetto della sua regione
+ * (D347). Gli studi delle altre regioni non vedono i modelli di un pacchetto.
+ */
+export function templatesForRegion(region: string | null): CertificateTemplate[] {
+  if (!region) return officialTemplates();
+  if (!regional.has(region)) regional.set(region, loadRegionalTemplates(region));
+  return [...officialTemplates(), ...regional.get(region)!];
 }

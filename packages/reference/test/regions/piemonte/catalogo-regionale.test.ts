@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   applyChanges,
@@ -7,6 +8,7 @@ import {
   findTranscriptions,
   loadMappings,
   mappingForTranscription,
+  originsOf,
   parseChanges,
   readTable,
   TRANSCRIPTION_DIRS,
@@ -35,6 +37,40 @@ const table = (name: string) => readTable(readFileSync(sheet(name).csvPath), `${
 const CATALOGO = 'dd590-2026-allegato-a';
 const DAL_30_OTTOBRE = 'dd710-2026-dal-2026-10-30';
 const DAL_13_GENNAIO = 'dd710-2026-dal-2027-01-13';
+
+const ROOT = join(import.meta.dirname, '..', '..', '..', '..', '..');
+
+describe('il PDF d’origine delle schede (D343)', () => {
+  it('ogni scheda dice da quale PDF del Bollettino viene, con l’impronta delle provenienze', () => {
+    const provenances = readFileSync(join(ROOT, 'docs', 'provenienze.md'), 'utf8');
+    const sources = (
+      JSON.parse(readFileSync(join(ROOT, 'sync', 'regions', 'piemonte', 'fonti.json'), 'utf8')) as {
+        fonti: { id: string; url: string }[];
+      }
+    ).fonti;
+    expect(
+      found
+        .map((f) => [
+          f.path.replace(/^.*\//, ''),
+          originsOf(f.sheet).map((o) => `${o.fonte}/${o.chiave}`),
+        ])
+        .sort(),
+    ).toEqual([
+      ['dd590-2026-allegato-a.json', ['piemonte_catalogo_dd590/ddxst00000590_11200.pdf']],
+      ['dd710-2026-dal-2026-10-30.json', ['piemonte_catalogo/ddxst00000710_11200.pdf']],
+      ['dd710-2026-dal-2027-01-13.json', ['piemonte_catalogo/ddxst00000710_11200.pdf']],
+    ]);
+    for (const f of found)
+      for (const o of originsOf(f.sheet)) {
+        expect(provenances, f.path).toContain(o.sha256);
+        // La fonte di sync è del pacchetto: il file della D.D. 590, la pagina dell'atto della D.D. 710.
+        const source = sources.find((s) => s.id === o.fonte);
+        expect(source, f.path).toBeDefined();
+        if (o.fonte === 'piemonte_catalogo_dd590')
+          expect(source!.url).toMatch(/\/ddxst00000590_11200\.pdf$/);
+      }
+  });
+});
 
 const full = extractRecords(mapping, table(CATALOGO));
 const october = parseChanges(mapping, table(DAL_30_OTTOBRE));

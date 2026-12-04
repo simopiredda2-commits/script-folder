@@ -437,19 +437,19 @@ Per la regola sui file che servono (richiesta di Simone del 2/12/2026) ogni font
 
 **Le liste che il programma non importa.** Gli altri file della fonte si scaricano e si conservano con le loro versioni, ma oggi nessuna regola e nessuna pagina li usa: senza mappatura l'importazione li lascia fuori e lo scrive nel rapporto. Se una funzione ne avrà bisogno, si aggiungeranno con un tipo di banca dati e una mappatura nuovi, controllati sul file vero.
 
-| File (nome stabile, senza la cartella)                           | Che cosa contiene, letto nel file del 3/12/2026                                                                                |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `Classe-A_per_nome-commerciale`, `Classe-H_per_nome-commerciale` | le stesse liste di classe A e H, ordinate per nome commerciale                                                                 |
-| `Elenco_Registri_PT_chiusi`                                      | i registri chiusi, con le colonne di quelli attivi più la data di fine del monitoraggio, il tipo e lo stato dell'accordo (MEA) |
-| `Strutture_registri_regioni`                                     | per ogni medicinale con registro: patologia, indicazione rimborsata, struttura sanitaria abilitata e regione                   |
-| `lista-farmaci-malattie-rare`                                    | farmaci per le malattie rare, con le determinazioni e le indicazioni (aggiornamento del 25/11/2026)                            |
-| `elenco-farmaci-MR-l648`                                         | farmaci erogabili a totale carico del SSN ai sensi della legge 648/1996 (aggiornamento del 25/11/2026)                         |
-| `Lista-farmaci-orfani`                                           | farmaci orfani: descrizione, date, AIC a 6 cifre, ATC, principio attivo, classe                                                |
-| `lista_farmaci_valutati_inserimento_classe_Cnn`                  | farmaci valutati per l'inserimento nella classe C(nn), con la procedura e il provvedimento dell'AIFA                           |
-| `programmi_uso_compassionevole`                                  | programmi di uso terapeutico (aggiornamento del 05/11/2026)                                                                    |
-| `Liste_sostanze_attive`                                          | sostanze attive con il numero di domande, per procedura (settembre 2022)                                                       |
-| `PA_confezioni`                                                  | per ogni confezione: principio attivo, quantità e unità di misura                                                              |
-| `atc`                                                            | i codici ATC con la descrizione                                                                                                |
+| File (nome stabile, senza la cartella)                           | Che cosa contiene, letto nel file del 3/12/2026                                                                                                                                                   |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Classe-A_per_nome-commerciale`, `Classe-H_per_nome-commerciale` | le stesse liste di classe A e H, ordinate per nome commerciale                                                                                                                                    |
+| `Elenco_Registri_PT_chiusi`                                      | i registri chiusi, con le colonne di quelli attivi più la data di fine del monitoraggio, il tipo e lo stato dell'accordo (MEA)                                                                    |
+| `Strutture_registri_regioni`                                     | per ogni medicinale con registro: patologia, indicazione rimborsata, struttura sanitaria abilitata e regione                                                                                      |
+| `lista-farmaci-malattie-rare`                                    | farmaci per le malattie rare, con le determinazioni e le indicazioni (aggiornamento del 25/11/2026)                                                                                               |
+| `elenco-farmaci-MR-l648`                                         | farmaci erogabili a totale carico del SSN ai sensi della legge 648/1996 (aggiornamento del 25/11/2026; il daraxonrasib, inserito con il comunicato dell'AIFA del 3/12/2026, non c'è ancora: D348) |
+| `Lista-farmaci-orfani`                                           | farmaci orfani: descrizione, date, AIC a 6 cifre, ATC, principio attivo, classe                                                                                                                   |
+| `lista_farmaci_valutati_inserimento_classe_Cnn`                  | farmaci valutati per l'inserimento nella classe C(nn), con la procedura e il provvedimento dell'AIFA                                                                                              |
+| `programmi_uso_compassionevole`                                  | programmi di uso terapeutico (aggiornamento del 05/11/2026)                                                                                                                                       |
+| `Liste_sostanze_attive`                                          | sostanze attive con il numero di domande, per procedura (settembre 2022)                                                                                                                          |
+| `PA_confezioni`                                                  | per ogni confezione: principio attivo, quantità e unità di misura                                                                                                                                 |
+| `atc`                                                            | i codici ATC con la descrizione                                                                                                                                                                   |
 
 Togliendo la data dai nomi dei file, `sync/` toglieva anche le cifre attaccate prima: «elenco-farmaci-MR-l648_25.11.2026» diventava «…-l6». Ora una data comincia dove prima non c'è una cifra, in `sync/` e nella stessa lettura delle intestazioni del programma; fra tutti i file scaricati e quelli del sito d'esempio cambia solo quel nome.
 
@@ -459,7 +459,7 @@ Per la regola sui file che servono ogni file dei LEA è stato riletto sulla pagi
 
 - **Uguali**: i PDF da cui vengono le trascrizioni (allegati 2, 3, 4D, 7 e 8) e gli altri allegati. L'allegato 4 ora è un PDF solo, con lo stesso testo delle cinque parti da cui è stata fatta la trascrizione. Le trascrizioni non cambiano e non c'è niente da reimportare.
 - **Nuovo**: il testo del DPCM 12/1/2017 aggiornato al 2026. Non cambia il programma: le categorie dei presidi citano articoli e allegati, non il loro testo.
-- **Gazzetta Ufficiale**: nei numeri dall'1/10/2026 (n. 228) al 2/12/2026 (n. 281) nessun atto nuovo sui LEA. Il n. 282 del 3/12/2026 alle 7 era ancora in caricamento: si rilegge prima dell'unione.
+- **Gazzetta Ufficiale**: nei numeri dall'1/10/2026 (n. 228) al 2/12/2026 (n. 281) nessun atto nuovo sui LEA. Il n. 282 del 3/12/2026 alle 7 era ancora in caricamento: si rilegge prima dell'unione. Letto il 4/12/2026: nessun atto sui LEA (D342); il n. 283 del 4/12/2026 si legge quando è caricato.
 
 **Da dove li prende il programma.** La pagina è una fonte di `sync/`, `salute_lea_allegati`: diciannove PDF, compresi i cinque della Gazzetta del 2017 che la pagina prende da trovanorme (il nome del file viene dalla risposta). Ha `verifica_sempre`: il primo giro registra i file; dopo, un file nuovo o cambiato resta da verificare finché una persona non lo accetta (`sync/LEGGIMI.md`).
 

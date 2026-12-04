@@ -21,7 +21,7 @@ import { blocks, CF, ctx, line, of, run } from './helpers/contesto';
 describe('dati delle regole', () => {
   const [ruleset] = loadRulesets();
 
-  it("ogni versione è valida e contiene R1–R17 una volta ciascuna; R18 dalla .3, R19 e R20 dalla 2026-11-19.2, R21 dalla 2026-11-19.3, R22 dalla 2026-11-20.1, R23 dalla 2026-11-25.1, R24 e R25 dalla 2026-11-25.2; la 2026-11-26.1 senza le parti della regione; la 2026-12-02.1 con le decisioni fuori dai titoli delle fonti; R26 dalla 2026-12-03.1; R27, R28 e R29 dalla 2026-12-03.2; R1 con il termine nazionale della specialistica e R17 con le basi di legge dalla 2026-12-03.3; R10 e R18 con le specifiche della prescrizione dell'8/7/2026 dalla 2026-12-03.4; R17 con le voci dell'allegato 8 dalla 2026-12-03.5", () => {
+  it("ogni versione è valida e contiene R1–R17 una volta ciascuna; R18 dalla .3, R19 e R20 dalla 2026-11-19.2, R21 dalla 2026-11-19.3, R22 dalla 2026-11-20.1, R23 dalla 2026-11-25.1, R24 e R25 dalla 2026-11-25.2; la 2026-11-26.1 senza le parti della regione; la 2026-12-02.1 con le decisioni fuori dai titoli delle fonti; R26 dalla 2026-12-03.1; R27, R28 e R29 dalla 2026-12-03.2; R1 con il termine nazionale della specialistica e R17 con le basi di legge dalla 2026-12-03.3; R10 e R18 con le specifiche della prescrizione dell'8/7/2026 dalla 2026-12-03.4; R17 con le voci dell'allegato 8 dalla 2026-12-03.5; R1 senza i giorni dei farmaci per i presidi dalla 2026-12-04.1", () => {
     const all = loadRulesets();
     expect(all.map((r) => r.version)).toEqual([
       '2026-11-18.1',
@@ -41,6 +41,7 @@ describe('dati delle regole', () => {
       '2026-12-03.3',
       '2026-12-03.4',
       '2026-12-03.5',
+      '2026-12-04.1',
     ]);
     const later = [
       'R18',
@@ -375,7 +376,6 @@ describe('dati delle regole', () => {
     const before = all.find((r) => r.version === '2026-12-03.3')!;
     const now = all.find((r) => r.version === '2026-12-03.4')!;
     expect(now.effectiveFrom).toBe('2026-12-03');
-    expect(now.effectiveFrom).toBe(all.at(-1)!.effectiveFrom);
     const changed = ['R10', 'R18'];
     expect(now.rules.filter((r) => !changed.includes(r.id))).toEqual(
       before.rules.filter((r) => !changed.includes(r.id)),
@@ -440,6 +440,29 @@ describe('dati delle regole', () => {
     expect(r17.toComplete.join(' ')).not.toMatch(/non ancora le prestazioni/);
     expect(now.valuesSource).toMatch(
       /dalla 2026-12-03\.5 R17 .*\(D338\); le altre regole come nella 2026-12-03\.4$/,
+    );
+  });
+
+  it('dalla 2026-12-04.1 cambia solo R1: il termine dei presidi è vuoto, da completare; le altre regole sono quelle della 2026-12-03.5 (D345)', () => {
+    const all = loadRulesets();
+    const before = all.find((r) => r.version === '2026-12-03.5')!;
+    const now = all.find((r) => r.version === '2026-12-04.1')!;
+    expect(now.effectiveFrom).toBe('2026-12-04');
+    expect(now.rules.filter((r) => r.id !== 'R1')).toEqual(
+      before.rules.filter((r) => r.id !== 'R1'),
+    );
+    const r1 = now.rules.find((r) => r.id === 'R1')!;
+    const old = before.rules.find((r) => r.id === 'R1')!;
+    // I giorni dei farmaci e della specialistica restano; si aggiunge il termine dei presidi, vuoto.
+    expect(r1.values).toEqual({ ...old.values, devicesValidityDays: null });
+    expect(r1.behavior).toBe(old.behavior);
+    const titles = r1.sources.map((x) => x.title);
+    for (const x of old.sources) expect(titles).toContain(x.title);
+    expect(r1.toComplete.join(' ')).toMatch(
+      /^Termine della ricetta dei presidi: nessuna fonte letta/,
+    );
+    expect(now.valuesSource).toMatch(
+      /dalla 2026-12-04\.1 .*\(D345\); le altre regole come nella 2026-12-03\.5$/,
     );
   });
 
@@ -533,6 +556,20 @@ describe('R1 · termine nazionale della ricetta specialistica (DM 7/8/2026, art.
     const [issue] = of(ctx({ date: '2026-12-03' }), 'R1');
     expect(issue!.message).toBe('La ricetta vale 30 giorni: fino al 01/01/2027 compreso');
     expect(issue!.source).toBe('Tabella AIFA di classificazione dei medicinali');
+  });
+
+  it('la ricetta dei presidi non prende più i 30 giorni dei farmaci: termine da completare (D345)', () => {
+    const devices = (date: string) => of(ctx({ date, prescription: { kind: 'devices' } }), 'R1');
+    expect(devices('2026-12-04')).toEqual([]);
+    expect(run(ctx({ date: '2026-12-04' })).rulesVersion).toBe('2026-12-04.1');
+    // La ricetta dei farmaci resta come prima, con la sua fonte.
+    expect(of(ctx({ date: '2026-12-04' }), 'R1')[0]!.message).toBe(
+      'La ricetta vale 30 giorni: fino al 02/01/2027 compreso',
+    );
+    // Con le versioni di prima i presidi avevano i giorni dei farmaci.
+    expect(devices('2026-12-03')[0]!.message).toBe(
+      'La ricetta vale 30 giorni: fino al 01/01/2027 compreso',
+    );
   });
 
   it('con le versioni di prima la specialistica di una regione senza termini valeva 30 giorni', () => {

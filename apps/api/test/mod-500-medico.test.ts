@@ -165,7 +165,14 @@ describe('Mod. 500 – Medico sul modulo ufficiale dell’INAIL (D321)', () => {
     const catalog = (await req('GET', '/api/modelli')).json<{
       ufficiali: { chiave: string; moduloUfficiale: boolean; chiedeLuogo: boolean }[];
     }>();
-    expect(catalog.ufficiali.map((x) => [x.chiave, x.moduloUfficiale, x.chiedeLuogo])).toEqual([
+    // Qui i modelli nazionali: quelli del pacchetto della regione dello studio li prova il pacchetto
+    // (D347).
+    const national = new Set(officialTemplates().map((t) => t.key));
+    expect(
+      catalog.ufficiali
+        .filter((x) => national.has(x.chiave))
+        .map((x) => [x.chiave, x.moduloUfficiale, x.chiedeLuogo]),
+    ).toEqual([
       ['mod-500-medico', true, false],
       ['patente-anamnestico', false, true],
       ['porto-armi-anamnestico', false, true],

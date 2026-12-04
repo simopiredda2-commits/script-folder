@@ -191,6 +191,11 @@ L'allegato 2 del DM sulle tariffe scrive le prestazioni con i codici di prima de
 
 Il programma mostra la tariffa del catalogo, come tariffa indicativa e a titolo informativo, anche per le 15 voci delle quattro prime visite: è quella che il catalogo in vigore scrive, e il programma non calcola il ticket. La differenza con le tariffe nazionali e la RM 88.91.U che manca sono da segnalare alla Regione (domanda per la fermata in `docs/avanzamento.md`).
 
+## Schede legate ai PDF e colonna «LEA N / LEA R» (4/12/2026)
+
+- **Schede legate ai PDF** (D343). Ognuna delle tre schede porta l'impronta del PDF del Bollettino da cui viene (`sha256_origine`); `sync/` scarica i due PDF (fonti `piemonte_catalogo_dd590` e `piemonte_catalogo`). Se un PDF cambia, la sua scheda è superata e non entra, e senza la scheda della D.D. 590 non entrano nemmeno quelle della D.D. 710.
+- **La colonna «LEA N / LEA R»** (D346) non si importa. Letta dal PDF della D.D. 590 con le coordinate del testo, ha 140 codici «LEA R», in 146 righe, e nessuno è negli elenchi delle prestazioni della terza parte dell'allegato 8. Le voci nuove della D.D. 710 con un codice dell'allegato 8 sono tutte «LEA N». Per le esenzioni non cambierebbe niente; si guarda di nuovo a ogni atto nuovo del catalogo.
+
 ## Verifiche sul catalogo usate dal codice
 
 Fatti letti sul catalogo e usati dal codice nazionale, che non nomina la regione (D303):
