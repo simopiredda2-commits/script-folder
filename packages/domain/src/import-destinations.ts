@@ -841,7 +841,8 @@ export const IMPORT_DESTINATIONS: readonly ImportDestination[] = [
     menu: 'Storia clinica › Vaccinazioni',
     order: 13,
     naturalKey: ['data', 'vaccino', 'lotto'],
-    notes: 'Data di somministrazione, vaccino, lotto e dose.',
+    notes:
+      'Data di somministrazione, vaccino, lotto e dose; per l’antinfluenzale stagione e categoria.',
     fields: [
       patientKey,
       { ...entryDate, label: 'Data di somministrazione' },
@@ -866,6 +867,21 @@ export const IMPORT_DESTINATIONS: readonly ImportDestination[] = [
         kind: 'text',
         max: 100,
         synonyms: ['campagna', 'stagione'],
+      },
+      // Per l'elenco dei vaccinati contro l'influenza (D354): valori del catalogo, controllati.
+      {
+        key: 'stagione',
+        label: 'Stagione antinfluenzale (es. 2026-2027)',
+        kind: 'text',
+        max: 9,
+        synonyms: ['stagioneantinfluenzale', 'stagioneinfluenzale'],
+      },
+      {
+        key: 'categoria',
+        label: 'Categoria della vaccinazione antinfluenzale (codice del catalogo)',
+        kind: 'text',
+        max: 40,
+        synonyms: ['categoriadirischio', 'categoriarischio', 'categoriaantinfluenzale'],
       },
       ...entryCommon,
       sourceId,

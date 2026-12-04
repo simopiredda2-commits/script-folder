@@ -1,0 +1,33 @@
+{
+  "versione": "2026-12-04.1",
+  "atto": "Accordo integrativo regionale del Piemonte per la medicina generale (pre-intesa del 21/5/2024, recepita con la DGR 27 maggio 2024, n. 31-8647, BU n. 22 del 30/5/2024), art. 37, punto 7",
+  "in_vigore_dal": "2025-01-01",
+  "trascritto_da": "Claude Code, dal testo del PDF della delibera e della nota della Regione",
+  "trascritto_il": "2026-12-04",
+  "controllato_da": null,
+  "nota": "PDF della delibera con l'impronta già in docs/provenienze.md. Gli accordi del 19/12/2024 (DGR 40-936/2025) e del 13/1/2026 e dell'8/4/2026 (DGR 23-2480/2026), letti il 4/12/2026, non cambiano l'art. 37, punto 7; la norma finale 8 dice che l'art. 37 andrà ridefinito, e non è ancora stato fatto. La nota della Regione del 25/09/2026 rimanda per le categorie all'allegato «Nota informativa sulla vaccinazione antinfluenzale», che non è sulla pagina dell'ASL TO4 che pubblica la nota né sulla pagina della Regione (4/12/2026): è una domanda per l'ASL. Le categorie restano quelle della Tabella 2 della circolare del Ministero, più il personale scolastico della pagina della Regione. L'accordo non dice a che data si conta l'età: il programma la conta al giorno della vaccinazione, da confermare con l'ASL. Il nome e il formato del portale non sono pubblici.",
+  "elenco": {
+    "contenuto": "Il medico dovrà fornire l’elenco nominativo dei soggetti vaccinati attraverso apposito portale con indicazione della data di nascita del soggetto e, in caso non si trattasse di ultra-sessantaquattrenni, della categoria di rischio di appartenenza, entro il 31 gennaio dell’anno successivo.",
+    "categoria_fino_a_anni": 64,
+    "entro_il": { "giorno": 31, "mese": 1 },
+    "canale": "Il portale indicato dalla Regione: nome e formato da completare (l'accordo dice «apposito portale»)",
+    "compenso": "La partecipazione alla campagna di vaccinazione dà luogo alla corresponsione della quota stabilita per le prestazioni aggiuntive di cui allegato 6 dell’A.C.N.; non sono previste forme di incentivazione economica aggiuntiva. L’erogazione dei corrispettivi economici è vincolata al rispetto degli obblighi di rendicontazione sopra indicati.",
+    "fonte": "AIR 2024, art. 37, punto 7"
+  },
+  "stagioni": [
+    {
+      "stagione": "2026-2027",
+      "atto": "Regione Piemonte, Direzione Sanità, nota prot. 22528 del 25/09/2026, «Raccomandazioni regionali per la campagna di vaccinazione influenzale 2026-2027»",
+      "inizio": "2026-10-13",
+      "registrazione": "Si raccomanda particolare cura affinché la registrazione di tutte le vaccinazioni effettuate da parte dei MMG/PLS, delle farmacie e delle Aziende Sanitarie della Regione avvenga tempestivamente ed esclusivamente attraverso l’applicativo informatico previsto, al fine di alimentare l’Anagrafe Vaccinale Nazionale (AVN), che rappresenta la fonte informativa per il calcolo delle coperture vaccinali raggiunte dalle singole Regioni e per la valutazione del corrispondente indicatore LEA.",
+      "categorie": [
+        {
+          "codice": "PERSONALE-SCOLASTICO",
+          "gruppo": "SERVIZI-LAVORATORI",
+          "descrizione": "Personale scolastico",
+          "fonte": "Regione Piemonte, pagina «Vaccinazione antinfluenzale 2026» (https://www.regione.piemonte.it/web/temi/sanita/vaccinazione-antinfluenzale-2026), «la vaccinazione è gratuita per»: «categorie professionali particolarmente esposte (operatori sanitari, personale scolastico, Forze dell'Ordine...)», letta il 4/12/2026"
+        }
+      ]
+    }
+  ]
+}

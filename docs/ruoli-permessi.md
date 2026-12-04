@@ -46,6 +46,7 @@ Calcolata dal codice (`packages/domain/src/permissions-matrix.ts`) chiamando le 
 | Registrare e annullare le prestazioni aggiuntive (PPIP) | Sì | Sì | Sì | Sì | No | No |
 | Inviare all’ASL la distinta mensile delle prestazioni aggiuntive | Sì | No | No | No | No | No |
 | Leggere e scaricare il riepilogo del mese degli accessi a domicilio | Sì | Sì | No | No | No | No |
+| Leggere e scaricare l’elenco dei vaccinati contro l’influenza della stagione | Sì | Sì | No | No | No | No |
 | Confermare, cambiare e scartare i propri contatti per il SIAP | Sì | No | Sì | Sì | No | No |
 | Decidere che cosa vede la segreteria dell’archivio e quali sono le medicazioni avanzate | Sì | No | No | No | No | No |
 | Autorizzare un sostituto o un collega di gruppo sull’archivio | Sì | No | No | No | No | No |

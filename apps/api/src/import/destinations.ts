@@ -152,7 +152,10 @@ const ENTRY_FIELDS = {
   stili_di_vita: { tipo: 'stile_di_vita', keys: ['fattore', 'valore'] },
   esame_obiettivo: { tipo: 'esame_obiettivo', keys: ['testo', 'scala', 'punteggio'] },
   capacita_motoria: { tipo: 'capacita_motoria', keys: ['capacita'] },
-  vaccinazioni: { tipo: 'vaccinazione', keys: ['vaccino', 'lotto', 'dose', 'campagna'] },
+  vaccinazioni: {
+    tipo: 'vaccinazione',
+    keys: ['vaccino', 'lotto', 'dose', 'campagna', 'stagione', 'categoria'],
+  },
   esami_laboratorio: {
     tipo: 'esame_laboratorio',
     keys: [

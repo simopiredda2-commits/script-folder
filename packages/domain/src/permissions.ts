@@ -75,6 +75,7 @@ export const ACTIONS = [
    * il medico nel diario (clinical.write).
    */
   'home_visits.report',
+  'flu_vaccinations.report',
   /**
    * Contatti del SIAP (D291): vederli, confermarli, cambiarli e scartarli, per gli atti propri. Solo
    * i medici, anche il sostituto per i contatti suoi; la segreteria no (regola 5).
@@ -145,6 +146,8 @@ export const ACTION_LABELS: Record<Action, string> = {
   'ppip.write': 'Registrare e annullare le prestazioni aggiuntive (PPIP)',
   'ppip.send': 'Inviare all’ASL la distinta mensile delle prestazioni aggiuntive',
   'home_visits.report': 'Leggere e scaricare il riepilogo del mese degli accessi a domicilio',
+  'flu_vaccinations.report':
+    'Leggere e scaricare l’elenco dei vaccinati contro l’influenza della stagione',
   'siap.contacts': 'Confermare, cambiare e scartare i propri contatti per il SIAP',
   'archive.settings':
     'Decidere che cosa vede la segreteria dell’archivio e quali sono le medicazioni avanzate',
@@ -206,6 +209,7 @@ const DOCTOR_ON_OWN_ARCHIVE: Action[] = [
   'ppip.write',
   'ppip.send',
   'home_visits.report',
+  'flu_vaccinations.report',
   'siap.contacts',
   'archive.settings',
   'archive.grants',
@@ -228,6 +232,7 @@ const DOCTOR_ON_GRANTED_ARCHIVE: Action[] = DOCTOR_ON_OWN_ARCHIVE.filter(
     a !== 'ppip.send' &&
     // Anche il riepilogo degli accessi a domicilio è dell'archivio (D353).
     a !== 'home_visits.report' &&
+    a !== 'flu_vaccinations.report' &&
     a !== 'access_log.read' &&
     a !== 'archive.settings' &&
     a !== 'archive.grants' &&
@@ -251,6 +256,7 @@ const SECRETARY: Action[] = [
   'ppip.write',
   // Il riepilogo del mese degli accessi a domicilio, come la distinta (D353).
   'home_visits.report',
+  'flu_vaccinations.report',
 ];
 
 const ADMINISTRATOR: Action[] = [
