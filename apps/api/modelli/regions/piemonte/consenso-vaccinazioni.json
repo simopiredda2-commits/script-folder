@@ -1,0 +1,43 @@
+{
+  "key": "consenso-vaccinazioni",
+  "title": "MODULO DI CONSENSO INFORMATO ALLA/E VACCINAZIONE/I",
+  "version": "2026-09-16",
+  "official": true,
+  "source": {
+    "act": "D.D. 16 settembre 2026, n. 579, allegato A: «Le vaccinazioni anti - pneumococco, anti-herpes zoster e anti - difterite tetano pertosse dei Medici di Medicina Generale in Regione Piemonte», con il modulo di consenso informato alla/e vaccinazione/i",
+    "publication": "Bollettino Ufficiale della Regione Piemonte n. 38 del 24/09/2026",
+    "url": "https://www.regione.piemonte.it/governo/bollettino/abbonati/2026/38/attach/dda1400000579_11200.pdf",
+    "checkedOn": "2026-12-04",
+    "note": "Testo della pagina 19 del PDF del Bollettino (26 pagine, impronta in docs/provenienze.md), copiato dal testo del PDF. «rispose» è un refuso del modulo e resta com'è. Le due colonne «ACCONSENTO E AUTORIZZO» e «RIFIUTO» si stampano una sotto l'altra, ognuna con la sua firma: la persona firma quella che sceglie. I trattini dell'elenco del modulo si stampano con «–». I dati della persona vengono dalla cartella, le vaccinazioni dal campo del medico, data e luogo dal rilascio."
+  },
+  "validityMonths": null,
+  "forDoctor": [
+    "«Il consenso dovrà essere acquisito dal MMG che esegue la vaccinazione» (D.D. 579/2026, allegato A).",
+    "«Il MMG prima di effettuare la somministrazione, verifica lo stato vaccinale del cittadino mediante attestazioni/documentazioni esibite dallo stesso o tramite la propria piattaforma dedicata, integrata con la piattaforma regionale SIRVA, dove vi è la possibilità di consultare la storia vaccinale dei residenti/domiciliati in Piemonte» (D.D. 579/2026, allegato A).",
+    "«Il MMG registra sulla piattaforma dedicata contestualmente all’avvenuta somministrazione» (D.D. 579/2026, allegato A): il programma non è ancora collegato alla piattaforma, quindi la registrazione si fa lì."
+  ],
+  "fields": [
+    {
+      "key": "vaccinazioni",
+      "label": "Vaccinazione/i proposta/e",
+      "type": "testo",
+      "required": true,
+      "max": 200,
+      "help": "Le vaccinazioni proposte oggi: il modulo le scrive dopo «In relazione alla/e vaccinazione/i» e in tutte e due le dichiarazioni."
+    }
+  ],
+  "body": [
+    "Io sottoscritto/a (nome e cognome) {{paziente.nome}} {{paziente.cognome}}\nnato/a a {{paziente.nato_a}} il {{paziente.nato_il}},\nResidente a {{paziente.comune_residenza}}\nindirizzo {{paziente.indirizzo}} {{paziente.numero_civico}}",
+    "In relazione alla/e vaccinazione/i {{campo.vaccinazioni}}\nche mi è/sono stata/e proposta/e in data odierna",
+    "DICHIARO",
+    "– di aver ricevuto informazioni sulla/e malattia/e da prevenire, sui rischi del rifiuto alla/e vaccinazione/i, sulle caratteristiche del/i vaccino/i impiegato/i e sui benefici e potenziali rischi della/e vaccinazione/i sopra indicata/e;",
+    "– di aver ricevuto informazioni sui motivi che consigliano il trattamento vaccinale proposto e le conseguenze sulla mia salute, in caso di rifiuto;",
+    "– di aver avuto la possibilità di fare domande relativamente alle informazioni ricevute e di aver compreso le rispose alle richieste di chiarimento relativamente alla/e malattia/e da prevenire, caratteristiche del vaccino/i impiegato/i, benefici e potenziali rischi e complicanze della/e vaccinazione/i sopra indicata/e;",
+    "– di essere stato informato/a che in base all’anamnesi relativa alla mia salute, non ci sono controindicazioni note, ad oggi, nei confronti del/i vaccino/i proposto/i;",
+    "– di aver avuto informazioni sulla necessità di trattenermi in ambulatorio per almeno 15 minuti, dopo la/le vaccinazione/i e di dover comunicare eventuali reazioni avverse.",
+    "ACCONSENTO E AUTORIZZO\nla somministrazione del/dei vaccino/i\n“{{campo.vaccinazioni}}”\nData e luogo: {{rilascio.data}}, {{rilascio.luogo}}\nFirma della persona che riceve il vaccino o del suo\nRappresentante legale\n…………………………………………………………………………………………………………",
+    "RIFIUTO\nla somministrazione del/dei vaccino/i\n“{{campo.vaccinazioni}}”\nData e luogo: {{rilascio.data}}, {{rilascio.luogo}}\nFirma della persona che rifiuta il vaccino o del suo\nRappresentante legale\n…………………………………………………………………………………………………………"
+  ],
+  "signature": "Timbro e Firma del Medico",
+  "reference": "D.D. 16 settembre 2026, n. 579, allegato A (BU Regione Piemonte n. 38 del 24/09/2026)"
+}

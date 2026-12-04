@@ -1,12 +1,19 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { REGIONAL_PACKAGES } from '@mmg/regions';
 import { eq } from 'drizzle-orm';
 import { PDFDict, PDFDocument, PDFName } from 'pdf-lib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { patient, templateCertificate } from '../src/db/schema';
 import { withActor } from '../src/db/tx';
-import { loadOfficialTemplates, officialTemplates } from '../src/templates/catalog';
+import {
+  loadOfficialTemplates,
+  loadRegionalTemplates,
+  OFFICIAL_TEMPLATES_DIR,
+  officialTemplates,
+  templatesForRegion,
+} from '../src/templates/catalog';
 import { validityEnd } from '../src/templates/service';
 import { createScenario, login, type Scenario } from './helpers/scenario';
 import { pdfText } from './helpers/pdf-text';
@@ -118,6 +125,25 @@ describe('modelli dei certificati (tappa 13)', () => {
       "«Non sono sottoposti ad obbligo di certificazione medica, per l'esercizio dell'attività sportiva in età prescolare, i bambini di età compresa tra 0 e 6 anni, ad eccezione dei casi specifici indicati dal pediatra»",
     );
     expect(sport.forDoctor[0]).toMatch(/28 febbraio 2018, art\. 1\)\.$/);
+  });
+
+  it('i modelli dei pacchetti regionali (D347): ogni file controllato, nessuno con la chiave di un nazionale; senza pacchetto solo i nazionali', () => {
+    for (const p of REGIONAL_PACKAGES)
+      expect(() => loadRegionalTemplates(p.key), p.key).not.toThrow();
+    expect(templatesForRegion(null)).toEqual(officialTemplates());
+    expect(loadRegionalTemplates('pacchetto-senza-modelli')).toEqual([]);
+    const dir = mkdtempSync(join(tmpdir(), 'mmg-modelli-regionali-'));
+    try {
+      const file = 'sportivo-non-agonistico.json';
+      mkdirSync(join(dir, 'regions', 'prova'), { recursive: true });
+      copyFileSync(join(OFFICIAL_TEMPLATES_DIR, file), join(dir, file));
+      copyFileSync(join(OFFICIAL_TEMPLATES_DIR, file), join(dir, 'regions', 'prova', file));
+      expect(() => loadRegionalTemplates('prova', dir)).toThrow(
+        /sportivo-non-agonistico\.json del pacchetto prova: la chiave è di un modello nazionale/,
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('modello proposto (D160): ufficiale oppure proposto, mai tutti e due e mai nessuno', () => {

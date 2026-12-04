@@ -26,9 +26,10 @@ import { appUser, doctorProfile, studioTemplate, templateCertificate } from '../
 import { withActor } from '../db/tx';
 import { HttpError } from '../http/errors';
 import { guardPatient } from '../patients/access';
+import { studioRegion } from '../regions/region';
 import { studioDate } from '../prescriptions/rules-check';
 import type { ReferenceData } from '../reference/lookup';
-import { officialTemplates } from './catalog';
+import { templatesForRegion } from './catalog';
 import { layoutOfficialForm, MissingOfficialForm, renderOfficialFormPdf } from './official-form';
 import { renderTemplatePdf } from './pdf';
 
@@ -233,7 +234,9 @@ export function createTemplateService(deps: {
         if (row) return fromStudio(row);
       }
     } else {
-      const t = officialTemplates().find((x) => x.key === key);
+      const t = templatesForRegion(await studioRegion(db, actor.studioId)).find(
+        (x) => x.key === key,
+      );
       if (t) return t;
     }
     throw new HttpError(404, 'Modello non trovato');
@@ -355,7 +358,7 @@ export function createTemplateService(deps: {
     /** Modelli ufficiali e modelli dello studio. */
     async catalog(actor: Actor) {
       return {
-        ufficiali: officialTemplates().map(templateView),
+        ufficiali: templatesForRegion(await studioRegion(db, actor.studioId)).map(templateView),
         studio: (await studioTemplates(actor.studioId)).map((r) => ({
           ...templateView(fromStudio(r)),
           id: r.id,
