@@ -30,6 +30,14 @@ describe('consultazione tra i medici dell’AFT (D161)', () => {
     });
   });
 
+  it('chi consulta non deve condividere pazienti suoi: il medico ad attività oraria non ne ha (D352)', () => {
+    const hourly = member('collega', { sharing: false });
+    expect(aftAccess(input({ memberships: [hourly, member('curante')] }))).toMatchObject({
+      allowed: true,
+      aftId: 'aft-1',
+    });
+  });
+
   it('ogni condizione che manca ferma l’accesso, con il suo motivo', () => {
     const denied = (over: Partial<AftAccessInput>) => aftAccess(input(over)).reason;
     expect(denied({ actor: { userId: 'collega', ownerDoctor: false } })).toMatch(

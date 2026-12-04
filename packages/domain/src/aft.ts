@@ -66,7 +66,11 @@ export const AFT_COMMON_REASONS = [
 export const AFT_REASON_MIN = 10;
 
 export interface AftAccessInput {
-  /** Chi consulta: deve essere un medico titolare. */
+  /**
+   * Chi consulta: un medico con il ruolo di titolare, cioè con il suo archivio nel programma, a
+   * ciclo di scelta o ad attività oraria (D352). Non deve condividere pazienti suoi: il medico ad
+   * attività oraria non ne ha.
+   */
   actor: { userId: string; ownerDoctor: boolean };
   /** Medico curante del paziente (titolare dell'archivio). */
   ownerUserId: string;
