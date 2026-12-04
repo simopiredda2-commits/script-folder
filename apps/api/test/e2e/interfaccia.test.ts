@@ -3553,6 +3553,57 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await check(page, 'voci cliniche: vaccinazioni', true);
   });
 
+  it('vaccinazione antinfluenzale: stagione, categoria scelta dal medico, elenco della stagione e CSV (D354)', async () => {
+    await gotoNewPage(page, `${base}/pazienti/${s.richPatient}/voci`);
+    await page.getByRole('heading', { level: 1, name: 'Voci cliniche' }).waitFor();
+    await page.getByRole('button', { name: 'Vaccinazioni' }).click();
+    await page
+      .getByLabel('Vaccino', { exact: true })
+      .fill('Vaccino antinfluenzale di prova nel browser');
+    await page.getByLabel('Stagione antinfluenzale').selectOption('2026-2027');
+    // La categoria la sceglie il medico: il programma non la propone (regola 3).
+    const category = page.getByLabel('Categoria', { exact: true });
+    await expect(category.inputValue()).resolves.toBe('');
+    await category.selectOption('CONTATTI');
+    await page
+      .locator('p.aiuto', { hasText: 'Familiari e contatti (adulti e bambini) di persone ad alto' })
+      .waitFor();
+    await check(page, 'nuova vaccinazione antinfluenzale', true);
+    await page.getByRole('button', { name: 'Registra', exact: true }).click();
+    await page.getByText('Voce registrata.').waitFor();
+    await page
+      .locator('.voce')
+      .filter({ hasText: 'stagione 2026-2027, categoria CONTATTI' })
+      .first()
+      .waitFor();
+
+    // L'elenco della stagione dell'archivio, con il CSV.
+    await gotoNewPage(page, `${base}/archivio/vaccinazioni-antinfluenzali?stagione=2026-2027`);
+    await page.getByRole('heading', { level: 1, name: 'Vaccinazioni antinfluenzali' }).waitFor();
+    await page
+      .getByRole('table', { name: 'Vaccinati della stagione 2026-2027, per cognome' })
+      .getByRole('row', { name: new RegExp(`${lastName} ${firstName}.*CONTATTI`) })
+      .first()
+      .waitFor();
+    await check(page, 'elenco dei vaccinati antinfluenzali', true);
+    const href = await page
+      .getByRole('link', { name: 'Scarica l’elenco in CSV' })
+      .getAttribute('href');
+    expect(href).toBe(
+      `/api/archivi/${s.archives.titolare}/vaccinazioni-antinfluenzali/esportazione?stagione=2026-2027&formato=elenco-vaccinati`,
+    );
+    const csv = await page.request.get(`${base}${href}`);
+    expect(csv.status()).toBe(200);
+    expect(csv.headers()['content-type']).toMatch(/^text\/csv/);
+    const lines = (await csv.text()).split('\r\n');
+    expect(lines[0]).toBe(
+      '\uFEFFCognome;Nome;Codice fiscale;Data di nascita;Data della vaccinazione;Categoria;Descrizione della categoria',
+    );
+    expect(
+      lines.some((l) => l.startsWith(`${lastName};${firstName};`) && l.includes(';CONTATTI;')),
+    ).toBe(true);
+  });
+
   it('ricetta fatta con un altro programma nei farmaci prescritti; terapia conclusa (tappa 15, D176)', async () => {
     await page.goto(`${base}/pazienti/${s.richPatient}/farmaci`);
     await page

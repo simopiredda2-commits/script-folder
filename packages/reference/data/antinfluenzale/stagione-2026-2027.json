@@ -1,0 +1,200 @@
+{
+  "versione": "2026-12-04.1",
+  "stagione": "2026-2027",
+  "atto": "Ministero della Salute, circolare «Prevenzione e controllo dell’influenza: raccomandazioni per la stagione 2026-2027», prot. 0005134 del 23/06/2026, paragrafo 4.3.3, Tabella 2",
+  "url": "https://www.trovanorme.salute.gov.it/norme/renderNormsanPdf?anno=2026&codLeg=112973&parte=1%20&serie=null",
+  "sha256": "bcd7307063cb97e4627d0b6f0dde880fb575020c72dbafef7e029e5e55d4d85b",
+  "trascritto_da": "Claude Code, dal testo del PDF (pagine 17 e 18)",
+  "trascritto_il": "2026-12-04",
+  "controllato_da": null,
+  "nota": "La Tabella 2 elenca le categorie per le quali la vaccinazione antinfluenzale stagionale è raccomandata e offerta attivamente e gratuitamente, senza un ordine di priorità. La circolare non dà codici alle categorie: i codici sono nostri, le descrizioni sono quelle stampate; le patologie a)–l) sono una categoria ciascuna. L’elenco «non è esaustivo» (paragrafo 4.3.3): il medico applica il suo giudizio clinico, e dopo le categorie eleggibili il vaccino si può offrire a chiunque lo richieda. La nota 13 della prima voce rimanda al Piano nazionale di prevenzione vaccinale 2023-2025 e al Calendario nazionale vaccinale. Le categorie le sceglie il medico: il programma non le propone dalle diagnosi.",
+  "gruppi": [
+    {
+      "codice": "ALTO-RISCHIO",
+      "nome": "Persone ad alto rischio di complicanze o ricoveri correlati all'influenza"
+    },
+    {
+      "codice": "SERVIZI-LAVORATORI",
+      "nome": "Persone addette a servizi pubblici di primario interesse collettivo e categorie di lavoratori"
+    },
+    {
+      "codice": "ANIMALI",
+      "nome": "Personale che, per motivi di lavoro, è a contatto con animali che potrebbero costituire fonte di infezione da virus influenzali non umani"
+    },
+    {
+      "codice": "ALTRE",
+      "nome": "Altre categorie"
+    }
+  ],
+  "categorie": [
+    {
+      "codice": "ETA-60",
+      "gruppo": "ALTO-RISCHIO",
+      "descrizione": "Persone di età pari o superiore a 60 anni"
+    },
+    {
+      "codice": "GRAVIDANZA",
+      "gruppo": "ALTO-RISCHIO",
+      "descrizione": "Donne che all’inizio della stagione epidemica si trovano in qualsiasi trimestre della gravidanza e nel periodo “postpartum”"
+    },
+    {
+      "codice": "PATOLOGIA-A",
+      "gruppo": "ALTO-RISCHIO",
+      "voce": "Persone di tutte le età affette da patologie che aumentano il rischio di complicanze da influenza",
+      "lettera": "a",
+      "descrizione": "malattie croniche a carico dell'apparato respiratorio (inclusa l’asma grave, la displasia broncopolmonare, la fibrosi cistica e la broncopatia cronico ostruttiva-BPCO)"
+    },
+    {
+      "codice": "PATOLOGIA-B",
+      "gruppo": "ALTO-RISCHIO",
+      "voce": "Persone di tutte le età affette da patologie che aumentano il rischio di complicanze da influenza",
+      "lettera": "b",
+      "descrizione": "malattie dell’apparato cardio-circolatorio, comprese le cardiopatie congenite e acquisite"
+    },
+    {
+      "codice": "PATOLOGIA-C",
+      "gruppo": "ALTO-RISCHIO",
+      "voce": "Persone di tutte le età affette da patologie che aumentano il rischio di complicanze da influenza",
+      "lettera": "c",
+      "descrizione": "diabete mellito e altre malattie metaboliche (inclusi gli obesi con indice di massa corporea BMI >30)"
+    },
+    {
+      "codice": "PATOLOGIA-D",
+      "gruppo": "ALTO-RISCHIO",
+      "voce": "Persone di tutte le età affette da patologie che aumentano il rischio di complicanze da influenza",
+      "lettera": "d",
+      "descrizione": "insufficienza renale/surrenale cronica"
+    },
+    {
+      "codice": "PATOLOGIA-E",
+      "gruppo": "ALTO-RISCHIO",
+      "voce": "Persone di tutte le età affette da patologie che aumentano il rischio di complicanze da influenza",
+      "lettera": "e",
+      "descrizione": "malattie degli organi emopoietici ed emoglobinopatie"
+    },
+    {
+      "codice": "PATOLOGIA-F",
+      "gruppo": "ALTO-RISCHIO",
+      "voce": "Persone di tutte le età affette da patologie che aumentano il rischio di complicanze da influenza",
+      "lettera": "f",
+      "descrizione": "malattie oncologiche, anche in corso di trattamento chemioterapico o immunoterapico o in follow-up"
+    },
+    {
+      "codice": "PATOLOGIA-G",
+      "gruppo": "ALTO-RISCHIO",
+      "voce": "Persone di tutte le età affette da patologie che aumentano il rischio di complicanze da influenza",
+      "lettera": "g",
+      "descrizione": "malattie congenite o acquisite che comportino carente produzione di anticorpi, immunosoppressione indotta da farmaci o da HIV"
+    },
+    {
+      "codice": "PATOLOGIA-H",
+      "gruppo": "ALTO-RISCHIO",
+      "voce": "Persone di tutte le età affette da patologie che aumentano il rischio di complicanze da influenza",
+      "lettera": "h",
+      "descrizione": "malattie infiammatorie croniche e sindromi da malassorbimento intestinali"
+    },
+    {
+      "codice": "PATOLOGIA-I",
+      "gruppo": "ALTO-RISCHIO",
+      "voce": "Persone di tutte le età affette da patologie che aumentano il rischio di complicanze da influenza",
+      "lettera": "i",
+      "descrizione": "patologie per le quali sono programmati importanti interventi chirurgici"
+    },
+    {
+      "codice": "PATOLOGIA-J",
+      "gruppo": "ALTO-RISCHIO",
+      "voce": "Persone di tutte le età affette da patologie che aumentano il rischio di complicanze da influenza",
+      "lettera": "j",
+      "descrizione": "patologie associate a un aumentato rischio di aspirazione delle secrezioni respiratorie (ad es. malattie neuromuscolari)"
+    },
+    {
+      "codice": "PATOLOGIA-K",
+      "gruppo": "ALTO-RISCHIO",
+      "voce": "Persone di tutte le età affette da patologie che aumentano il rischio di complicanze da influenza",
+      "lettera": "k",
+      "descrizione": "epatopatie croniche"
+    },
+    {
+      "codice": "PATOLOGIA-L",
+      "gruppo": "ALTO-RISCHIO",
+      "voce": "Persone di tutte le età affette da patologie che aumentano il rischio di complicanze da influenza",
+      "lettera": "l",
+      "descrizione": "persone candidate a trattamento immunomodulante o immunosoppressivo o in corso di trattamento"
+    },
+    {
+      "codice": "BAMBINI-6M-6A",
+      "gruppo": "ALTO-RISCHIO",
+      "descrizione": "Bambini nella fascia di età 6 mesi - 6 anni compresi"
+    },
+    {
+      "codice": "ACIDO-ACETILSALICILICO",
+      "gruppo": "ALTO-RISCHIO",
+      "descrizione": "Bambini e adolescenti in trattamento a lungo termine con acido acetilsalicilico, a rischio di Sindrome di Reye in caso di infezione influenzale"
+    },
+    {
+      "codice": "LUNGODEGENTI",
+      "gruppo": "ALTO-RISCHIO",
+      "descrizione": "Persone di qualunque età ricoverate presso strutture per lungodegenti"
+    },
+    {
+      "codice": "CONTATTI",
+      "gruppo": "ALTO-RISCHIO",
+      "descrizione": "Familiari e contatti (adulti e bambini) di persone ad alto rischio di complicanze (indipendentemente dal fatto che la persona a rischio sia stata o meno vaccinata)"
+    },
+    {
+      "codice": "SANITARI",
+      "gruppo": "SERVIZI-LAVORATORI",
+      "descrizione": "Medici e personale sanitario/sociosanitario (inclusi studenti che svolgono attività di tirocinio) di assistenza in strutture che, attraverso le loro attività, sono in grado di trasmettere l'influenza a chi è ad alto rischio di complicanze influenzali"
+    },
+    {
+      "codice": "FORZE-POLIZIA",
+      "gruppo": "SERVIZI-LAVORATORI",
+      "descrizione": "Forze di polizia"
+    },
+    {
+      "codice": "VIGILI-FUOCO",
+      "gruppo": "SERVIZI-LAVORATORI",
+      "descrizione": "Vigili del fuoco"
+    },
+    {
+      "codice": "SOCIALMENTE-UTILI",
+      "gruppo": "SERVIZI-LAVORATORI",
+      "descrizione": "Altre categorie socialmente utili che potrebbero avvantaggiarsi della vaccinazione, per motivi vincolati allo svolgimento della loro attività lavorativa; a tale riguardo, la vaccinazione è raccomandata ed è facoltà delle Regioni/PP.AA. definire i principi e le modalità dell’offerta a tali categorie"
+    },
+    {
+      "codice": "DATORI-LAVORO",
+      "gruppo": "SERVIZI-LAVORATORI",
+      "descrizione": "Infine, è pratica internazionalmente diffusa l’offerta attiva e gratuita della vaccinazione antinfluenzale da parte dei datori di lavoro ai lavoratori particolarmente esposti per attività svolta e al fine di contenere ricadute negative sulla produttività"
+    },
+    {
+      "codice": "ALLEVATORI",
+      "gruppo": "ANIMALI",
+      "descrizione": "Allevatori"
+    },
+    {
+      "codice": "ADDETTI-ALLEVAMENTO",
+      "gruppo": "ANIMALI",
+      "descrizione": "Addetti all’attività di allevamento"
+    },
+    {
+      "codice": "TRASPORTO-ANIMALI",
+      "gruppo": "ANIMALI",
+      "descrizione": "Addetti al trasporto di animali vivi"
+    },
+    {
+      "codice": "MACELLATORI",
+      "gruppo": "ANIMALI",
+      "descrizione": "Macellatori e vaccinatori"
+    },
+    {
+      "codice": "VETERINARI",
+      "gruppo": "ANIMALI",
+      "descrizione": "Veterinari pubblici e libero-professionisti, inclusi studenti che svolgono attività di tirocinio"
+    },
+    {
+      "codice": "DONATORI-SANGUE",
+      "gruppo": "ALTRE",
+      "descrizione": "Donatori di sangue"
+    }
+  ]
+}

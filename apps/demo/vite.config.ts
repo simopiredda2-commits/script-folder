@@ -18,12 +18,12 @@ const require = createRequire(import.meta.url);
 
 /**
  * I dati dei pacchetti regionali che il servizio legge mentre lavora (D295): le tabelle RAO, le
- * corrispondenze per il SIAP, le aggiunte alle regole di prescrizione (D296) e il catalogo delle
- * reti di patologia (D309) di ogni pacchetto,
- * `packages/regions/<chiave>/data/…`. Le trascrizioni no: entrano nel database di partenza
- * (scripts/prepara-database.ts).
+ * corrispondenze per il SIAP, le aggiunte alle regole di prescrizione (D296), il catalogo delle
+ * reti di patologia (D309), le cure domiciliari (D353) e la vaccinazione antinfluenzale (D354) di
+ * ogni pacchetto, `packages/regions/<chiave>/data/…`. Le trascrizioni no: entrano nel database di
+ * partenza (scripts/prepara-database.ts).
  */
-const REGIONAL_RUNTIME_DATA = ['rao', 'siap', 'regole', 'reti', 'domiciliari'];
+const REGIONAL_RUNTIME_DATA = ['rao', 'siap', 'regole', 'reti', 'domiciliari', 'antinfluenzale'];
 const regionalRuntimeFiles = () =>
   readdirSync(join(REPO, 'packages', 'regions'), { withFileTypes: true })
     .filter((e) => e.isDirectory())
@@ -41,6 +41,7 @@ const RUNTIME_FILES = [
   'packages/integrations/fse-ufficiale/dizionari',
   'packages/integrations/fse-ufficiale/icd9cm',
   'packages/integrations/fse-ufficiale/schematron',
+  'packages/reference/data/antinfluenzale',
   'packages/reference/data/domiciliari',
   'packages/reference/data/mappature.json',
   'packages/reference/data/rao',

@@ -1,6 +1,8 @@
+import { sql } from 'drizzle-orm';
 import {
   bigint,
   boolean,
+  check,
   date,
   index,
   integer,
@@ -285,19 +287,38 @@ export const examinationDetail = pgTable('examination_detail', {
 });
 
 /** Vaccinazione con lotto. */
-export const vaccinationDetail = pgTable('vaccination_detail', {
-  entryId: entryRef(),
-  vaccine: text().notNull(),
-  lot: text(),
-  doseNumber: integer(),
-  campaign: text(),
-  /**
-   * Il vaccino scelto dalla banca dati dei farmaci (D310): AIC della confezione e ATC, che il
-   * Profilo scrive come codice e traduzione. Senza, il vaccino è il nome scritto in cartella.
-   */
-  aicCode: text(),
-  atcCode: text(),
-});
+export const vaccinationDetail = pgTable(
+  'vaccination_detail',
+  {
+    entryId: entryRef(),
+    vaccine: text().notNull(),
+    lot: text(),
+    doseNumber: integer(),
+    campaign: text(),
+    /**
+     * Il vaccino scelto dalla banca dati dei farmaci (D310): AIC della confezione e ATC, che il
+     * Profilo scrive come codice e traduzione. Senza, il vaccino è il nome scritto in cartella.
+     */
+    aicCode: text(),
+    atcCode: text(),
+    /**
+     * Archivio del medico quando ha vaccinato (D354): l'elenco dei vaccinati della stagione resta
+     * suo anche se il paziente cambia medico. Vuoto per le vaccinazioni scritte prima.
+     */
+    archiveId: uuid().references(() => archive.id),
+    /** Stagione antinfluenzale, «2026-2027», e categoria del catalogo scelta dal medico (D354). */
+    influenzaSeason: text(),
+    riskCategory: text(),
+  },
+  (t) => [
+    index().on(t.archiveId, t.influenzaSeason),
+    check('vaccination_detail_influenza_season', sql`${t.influenzaSeason} ~ '^[0-9]{4}-[0-9]{4}$'`),
+    check(
+      'vaccination_detail_risk_category',
+      sql`${t.riskCategory} IS NULL OR (${t.influenzaSeason} IS NOT NULL AND ${t.riskCategory} ~ '^[A-Z][A-Z0-9-]*$')`,
+    ),
+  ],
+);
 
 /** Risultato di laboratorio come valore strutturato. */
 export const labResultDetail = pgTable('lab_result_detail', {

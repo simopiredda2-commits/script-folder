@@ -182,6 +182,11 @@ export function ReportsPage() {
             Accessi a domicilio: il riepilogo del mese per il Distretto
           </Link>
         </p>
+        <p className="collegamento-solo">
+          <Link to="/archivio/vaccinazioni-antinfluenzali">
+            Vaccinazioni antinfluenzali: l’elenco dei vaccinati della stagione
+          </Link>
+        </p>
       </form>
 
       {r.loading && !s && <Loading what="riepilogo" />}

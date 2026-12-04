@@ -62,6 +62,7 @@ import {
   ucumUnit,
   type DictionaryEntry,
 } from '@mmg/integrations';
+import { INFLUENZA_SEASON } from '@mmg/reference';
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Database } from '../db/client';
@@ -89,6 +90,7 @@ import {
 } from '../db/schema';
 import type { Tx } from '../db/tx';
 import { insertHomeVisit } from '../home-care/record';
+import { insertVaccination } from '../influenza/record';
 import { homeVisitView, type HomeVisitView } from '../home-care/visits';
 import { HttpError } from '../http/errors';
 
@@ -259,6 +261,15 @@ const vaccination = z
     aic: z.string().trim().regex(AIC_PATTERN).optional(),
     /** Scritto dal servizio, dalla banca dati: non dall'interfaccia. */
     atc: z.string().trim().toUpperCase().max(10).optional(),
+    /** Stagione antinfluenzale e categoria del catalogo, per l'elenco dei vaccinati (D354). */
+    stagione: INFLUENZA_SEASON.optional(),
+    categoria: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .max(40)
+      .regex(/^[A-Z][A-Z0-9-]*$/)
+      .optional(),
   })
   .strict();
 
@@ -508,6 +519,8 @@ export function entryIssues(
   if (e.data > today) out.push('Data della voce: è nel futuro');
   if (e.promemoria && e.promemoria < e.data)
     out.push('Promemoria: la data viene prima di quella della voce');
+  if (e.tipo === 'vaccinazione' && e.categoria && !e.stagione)
+    out.push('Vaccinazione: la categoria va con la stagione antinfluenzale');
   if (e.tipo === 'diario' && e.accesso) {
     if (e.contatto !== 'domicilio')
       out.push('Accesso a domicilio: va con il contatto «A domicilio»');
@@ -794,15 +807,7 @@ export async function insertEntry(
       });
       break;
     case 'vaccinazione':
-      await tx.insert(vaccinationDetail).values({
-        entryId,
-        vaccine: e.vaccino,
-        lot: e.lotto || null,
-        doseNumber: e.dose ?? null,
-        campaign: e.campagna || null,
-        aicCode: e.aic || null,
-        atcCode: (e.aic && e.atc) || null,
-      });
+      await insertVaccination(tx, patientId, entryId, e);
       break;
     case 'esame_laboratorio':
       // Il valore e gli estremi si conservano come li scrive il referto, senza conversioni.
@@ -958,6 +963,8 @@ export type EntryDetail =
       campagna: string | null;
       aic: string | null;
       atc: string | null;
+      stagione: string | null;
+      categoria: string | null;
     }
   | {
       esame: string;
@@ -1104,6 +1111,8 @@ async function loadDetails(db: Database | Tx, ids: string[]) {
       campagna: r.campaign,
       aic: r.aicCode,
       atc: r.atcCode,
+      stagione: r.influenzaSeason,
+      categoria: r.riskCategory,
     });
   for (const r of await db
     .select()

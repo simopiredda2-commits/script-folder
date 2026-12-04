@@ -1,0 +1,38 @@
+{
+  "versione": "2026-12-04.1",
+  "formati": [
+    {
+      "id": "elenco-vaccinati",
+      "titolo": "Elenco dei vaccinati: nominativo, data di nascita e categoria",
+      "fonte": "Requisiti del programma, con i campi che l'accordo della regione chiede per l'elenco; il formato del portale è da completare quando la Regione lo dirà",
+      "formatoData": "gg/mm/aaaa",
+      "colonne": [
+        { "intestazione": "Cognome", "campo": "cognome" },
+        { "intestazione": "Nome", "campo": "nome" },
+        { "intestazione": "Codice fiscale", "campo": "codiceFiscale" },
+        { "intestazione": "Data di nascita", "campo": "dataNascita" },
+        { "intestazione": "Data della vaccinazione", "campo": "data" },
+        { "intestazione": "Categoria", "campo": "categoria" },
+        { "intestazione": "Descrizione della categoria", "campo": "descrizioneCategoria" }
+      ]
+    },
+    {
+      "id": "registro-vaccinazioni",
+      "titolo": "Registro delle vaccinazioni della stagione, con vaccino e lotto",
+      "fonte": "Requisiti del programma: per controllare l'elenco con quanto registrato nell'applicativo della Regione",
+      "formatoData": "gg/mm/aaaa",
+      "colonne": [
+        { "intestazione": "Data della vaccinazione", "campo": "data" },
+        { "intestazione": "Cognome", "campo": "cognome" },
+        { "intestazione": "Nome", "campo": "nome" },
+        { "intestazione": "Codice fiscale", "campo": "codiceFiscale" },
+        { "intestazione": "Data di nascita", "campo": "dataNascita" },
+        { "intestazione": "Età", "campo": "eta" },
+        { "intestazione": "Vaccino", "campo": "vaccino" },
+        { "intestazione": "AIC", "campo": "aic" },
+        { "intestazione": "Lotto", "campo": "lotto" },
+        { "intestazione": "Categoria", "campo": "categoria" }
+      ]
+    }
+  ]
+}

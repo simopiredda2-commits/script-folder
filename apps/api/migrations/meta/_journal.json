@@ -589,6 +589,13 @@
       "when": 1796397954995,
       "tag": "0083_accessi_domiciliari",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1796406859739,
+      "tag": "0084_vaccinazioni_antinfluenzali",
+      "breakpoints": true
     }
   ]
 }

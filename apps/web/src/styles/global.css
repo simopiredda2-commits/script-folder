@@ -1511,11 +1511,12 @@ a.coda:hover {
   font-size: 0.875rem;
 }
 
-/* Collegamenti nelle tabelle delle prestazioni prescritte e della distinta delle PPIP: bersaglio
-   alto 44 px. */
+/* Collegamenti nelle tabelle delle prestazioni prescritte, della distinta delle PPIP e degli elenchi
+   della rendicontazione (D353, D354): bersaglio alto 44 px. */
 .tabella-prescritte a,
 .tabella-distinta a,
-.tabella-infortuni a {
+.tabella-infortuni a,
+.tabella-rendicontazione a {
   display: inline-flex;
   align-items: center;
   min-height: var(--size-min-target);

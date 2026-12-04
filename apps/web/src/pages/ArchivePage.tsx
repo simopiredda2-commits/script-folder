@@ -99,6 +99,7 @@ const SECTIONS = [
   { key: 'riepiloghi', label: 'Riepiloghi' },
   { key: 'prestazioni', label: 'Prestazioni aggiuntive' },
   { key: 'domicili', label: 'Accessi a domicilio' },
+  { key: 'antinfluenzale', label: 'Vaccinazioni antinfluenzali' },
   { key: 'siap', label: 'Contatti per il SIAP' },
   { key: 'infortuni', label: 'Certificati di infortunio' },
   { key: 'autorizzazioni', label: 'Autorizzazioni' },
@@ -278,6 +279,20 @@ export function ArchivePage() {
           </p>
           <Link className="pulsante" to="/archivio/accessi-domiciliari">
             <Icon name="firma" /> <span>Apri il riepilogo</span>
+          </Link>
+        </section>
+      )}
+      {open.key === 'antinfluenzale' && (
+        <section className="riquadro" aria-labelledby="titolo-antinfluenzale-archivio">
+          <h2 id="titolo-antinfluenzale-archivio">
+            <Icon name="firma" /> Vaccinazioni antinfluenzali
+          </h2>
+          <p>
+            I vaccinati della stagione, con la data di nascita e la categoria scelta nella voce
+            della vaccinazione, e il CSV per l’elenco che chiede l’accordo della regione.
+          </p>
+          <Link className="pulsante" to="/archivio/vaccinazioni-antinfluenzali">
+            <Icon name="firma" /> <span>Apri l’elenco</span>
           </Link>
         </section>
       )}

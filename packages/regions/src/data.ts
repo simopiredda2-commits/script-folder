@@ -14,7 +14,8 @@ export const REGIONS_DIR = join(import.meta.dirname, '..');
  * rendicontare (D353). Le cartelle
  * nazionali restano in `packages/reference/data/` e `packages/rules/data/`.
  */
-export type RegionalDataKind = 'trascrizioni' | 'rao' | 'siap' | 'regole' | 'reti' | 'domiciliari';
+export type RegionalDataKind =
+  'trascrizioni' | 'rao' | 'siap' | 'regole' | 'reti' | 'domiciliari' | 'antinfluenzale';
 
 /** La cartella di un tipo di dati di un pacchetto, se c'è. */
 export function regionalDataDir(kind: RegionalDataKind, pkg: RegionalPackage): string | null {

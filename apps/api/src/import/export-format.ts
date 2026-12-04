@@ -322,6 +322,8 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     lotto: text(d.lot),
     dose: text(d.dose_number),
     campagna: text(d.campaign),
+    stagione: text(d.influenza_season),
+    categoria: text(d.risk_category),
   }));
   const labs = of('lab_result').map(({ e, d }) => ({
     ...common(e),

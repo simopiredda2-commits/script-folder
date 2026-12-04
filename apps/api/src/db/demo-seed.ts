@@ -633,6 +633,12 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
     // (una annullata), una terapia conclusa. Valori inventati; nessuna estrazione casuale in più,
     // così gli altri pazienti dimostrativi restano gli stessi.
     for (const r of toSign) {
+      // La stagione e la categoria per l'elenco dei vaccinati (D354): la categoria dall'età, come
+      // la sceglierebbe il medico per un paziente inventato senza altre condizioni.
+      const [born] = await tx
+        .select({ birthDate: patient.birthDate })
+        .from(patient)
+        .where(eq(patient.id, r.patientId));
       await insertEntry(tx, r.patientId, doctorId, {
         tipo: 'vaccinazione',
         data: '2026-10-20',
@@ -640,6 +646,8 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
         lotto: 'LOTTO-DEMO-1',
         dose: 1,
         campagna: 'Campagna antinfluenzale 2026/2027',
+        stagione: '2026-2027',
+        categoria: ageAt(born!.birthDate, '2026-10-20') >= 60 ? 'ETA-60' : 'CONTATTI',
       });
       // Il vaccino dalla banca dati dei farmaci (D310): AIC e ATC di una confezione
       // dell'anagrafica AIFA pubblica, come li scrive il servizio quando il medico lo sceglie.

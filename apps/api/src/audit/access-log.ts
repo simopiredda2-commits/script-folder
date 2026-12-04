@@ -109,6 +109,8 @@ export type AccessAction =
   | 'esito_distinta_ppip'
   | 'riepilogo_accessi_domiciliari'
   | 'esportazione_accessi_domiciliari'
+  | 'elenco_vaccinazioni_antinfluenzali'
+  | 'esportazione_vaccinazioni_antinfluenzali'
   | 'lettura_profilo_sanitario'
   | 'bozza_profilo_sanitario'
   | 'validazione_profilo_sanitario'

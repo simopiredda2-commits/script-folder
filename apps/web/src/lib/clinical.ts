@@ -106,6 +106,33 @@ export interface HomeCareCatalog {
   }[];
 }
 
+/** Il catalogo della vaccinazione antinfluenzale dello studio (D354): stagioni e categorie. */
+export interface InfluenzaCatalog {
+  versione: string;
+  stagioni: {
+    stagione: string;
+    atti: string[];
+    inizio: string | null;
+    registrazione: string | null;
+    gruppi: { codice: string; nome: string }[];
+    categorie: {
+      codice: string;
+      gruppo: string;
+      voce?: string;
+      lettera?: string;
+      descrizione: string;
+      fonte: string;
+    }[];
+  }[];
+  elenco: { categoria_fino_a_anni: number | null; fonte: string; atto: string } | null;
+}
+
+/** La stagione antinfluenzale di una data: da agosto quella che comincia quell'anno (D354). */
+export function influenzaSeasonOf(date: string): string {
+  const y = Number(date.slice(0, 4));
+  return Number(date.slice(5, 7)) >= 8 ? `${y}-${y + 1}` : `${y - 1}-${y}`;
+}
+
 /** L'accesso a domicilio di una nota del diario (D353): ore, assistenza e voci fotografate. */
 export interface HomeVisit {
   inizio: string;

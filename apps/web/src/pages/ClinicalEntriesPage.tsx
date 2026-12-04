@@ -21,10 +21,12 @@ import { ProblemChoice } from '../components/ProblemChoice';
 import { api, ApiError, query } from '../lib/api';
 import {
   homeVisitOf,
+  influenzaSeasonOf,
   nameOf,
   useCatalog,
   type Catalog,
   type HomeCareCatalog,
+  type InfluenzaCatalog,
   type Entry,
   type EntryList,
   type EntryType,
@@ -206,6 +208,10 @@ export function entrySummary(e: Entry, catalog: Catalog | null): string {
         typeof d.dose === 'number' ? `dose ${d.dose}` : '',
         d.lotto ? `lotto ${text(d.lotto)}` : '',
         text(d.campagna),
+        // Stagione e categoria per l'elenco dei vaccinati (D354).
+        d.stagione
+          ? `stagione ${text(d.stagione)}${d.categoria ? `, categoria ${text(d.categoria)}` : ''}`
+          : '',
       ]
         .filter(Boolean)
         .join(' · ');
@@ -455,6 +461,12 @@ function NewEntryForm({
   const homeVisit = tipo === 'diario' && str('contatto') === 'domicilio';
   const homeCare = useApi<HomeCareCatalog>(homeVisit ? '/api/cure-domiciliari/catalogo' : null);
   const careItems = (homeCare.data?.voci ?? []).filter((v) => v.assistenza === str('assistenza'));
+  // Vaccinazione antinfluenzale (D354): stagione e categoria dal catalogo dello studio.
+  const flu = useApi<InfluenzaCatalog>(
+    tipo === 'vaccinazione' ? '/api/antinfluenzale/catalogo' : null,
+  );
+  const fluSeason = flu.data?.stagioni.find((s) => s.stagione === str('stagione'));
+  const fluCategory = fluSeason?.categorie.find((c) => c.codice === str('categoria_influenza'));
   /** I numeri della storia ostetrica scritti, per codice LOINC; nessuno se sono tutti vuoti (D310). */
   const pregnancyCounts = () => {
     const counts = Object.fromEntries(
@@ -570,6 +582,9 @@ function NewEntryForm({
           dose: dose === undefined ? undefined : Number(dose),
           campagna: value('campagna'),
           aic: value('aic'),
+          stagione: value('stagione'),
+          // Una chiave sua: «categoria» nel modulo è quella dei problemi, con «diagnosi» per difetto.
+          categoria: value('stagione') ? value('categoria_influenza') : undefined,
         };
       }
       case 'esame_laboratorio':
@@ -1099,6 +1114,14 @@ function NewEntryForm({
               onPick={(d) => {
                 set('aic', d.codice);
                 set('vaccino', d.nome);
+                // Un vaccino antinfluenzale (ATC J07BB) propone la stagione della data, se c'è.
+                const season = influenzaSeasonOf(str('data') || today);
+                if (
+                  d.dettaglio?.includes('ATC J07BB') &&
+                  !str('stagione') &&
+                  flu.data?.stagioni.some((s) => s.stagione === season)
+                )
+                  set('stagione', season);
               }}
             />
             <p className="aiuto" id={fid('vaccino-aiuto')}>
@@ -1110,6 +1133,64 @@ function NewEntryForm({
             <div className="campi-in-riga">
               {input('campagna', 'Campagna vaccinale', { maxLength: 200 })}
             </div>
+            <ErrorMessage error={flu.error} />
+            {flu.data && (
+              <>
+                <div className="campi-in-riga">
+                  {select(
+                    'stagione',
+                    'Stagione antinfluenzale',
+                    flu.data.stagioni.map((s) => ({ chiave: s.stagione, nome: s.stagione })),
+                    {
+                      empty: 'Nessuna',
+                      onPick: (v) => {
+                        if (!v) set('categoria_influenza', '');
+                      },
+                    },
+                  )}
+                  {fluSeason && (
+                    <div className="campo">
+                      <label htmlFor={fid('categoria_influenza')}>Categoria</label>
+                      <select
+                        id={fid('categoria_influenza')}
+                        value={str('categoria_influenza')}
+                        aria-describedby={fid('categoria-influenza-aiuto')}
+                        onChange={(e) => set('categoria_influenza', e.target.value)}
+                      >
+                        <option value="">Non scelta</option>
+                        {fluSeason.gruppi.map((g) => (
+                          <optgroup key={g.codice} label={g.nome}>
+                            {fluSeason.categorie
+                              .filter((c) => c.gruppo === g.codice)
+                              .map((c) => {
+                                const name = `${c.lettera ? `${c.lettera}) ` : ''}${c.descrizione}`;
+                                return (
+                                  <option key={c.codice} value={c.codice}>
+                                    {name.length > 90 ? `${name.slice(0, 89)}…` : name}
+                                  </option>
+                                );
+                              })}
+                          </optgroup>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </div>
+                {fluCategory && (
+                  <p className="aiuto">
+                    {fluCategory.voce ? `${fluCategory.voce}: ` : ''}
+                    {fluCategory.descrizione} ({fluCategory.fonte}).
+                  </p>
+                )}
+                <p className="aiuto" id={fid('categoria-influenza-aiuto')}>
+                  Con la stagione la vaccinazione entra nell’elenco dei vaccinati dell’archivio
+                  (Archivio, «Vaccinazioni antinfluenzali»). La categoria la sceglie il medico fra
+                  quelle della circolare della stagione: il programma non la propone.
+                  {flu.data.elenco?.categoria_fino_a_anni != null &&
+                    ` L’accordo della regione la chiede fino a ${flu.data.elenco.categoria_fino_a_anni} anni (${flu.data.elenco.fonte}).`}
+                </p>
+              </>
+            )}
           </>
         )}
         {tipo === 'esame_laboratorio' && (
