@@ -6,6 +6,7 @@ import {
   hl7Time,
   itDate,
   unitLabel,
+  type CdaFamilyCondition,
   type CdaProblem,
   type PssCdaInput,
 } from '../src/fse/cda';
@@ -187,6 +188,61 @@ describe('Profilo secondo la guida HL7 Italia v1.5', () => {
     const xml = buildPssCda(sampleInput());
     const custodian = /<custodian>.*<\/custodian>/s.exec(xml)![0];
     expect(custodian).toContain('<addr use="WP">');
+  });
+
+  it('l’id del documento dice chi assegna la radice, quando si sa (D351)', () => {
+    const base = sampleInput();
+    const named = sampleInput({ document: { ...base.document, idAuthority: 'Ente di prova' } });
+    const docId = (i: PssCdaInput) =>
+      /<ClinicalDocument[\s\S]*?(<id [^>]*>)/.exec(buildPssCda(i))![1];
+    expect(docId(named)).toContain('assigningAuthorityName="Ente di prova"');
+    expect(docId(base)).not.toContain('assigningAuthorityName');
+    expect(check(named).errors).toEqual([]);
+  });
+
+  it('chi firma ha un solo recapito: la PEC, poi la posta, poi il telefono (D351)', () => {
+    const legal = (i: PssCdaInput) =>
+      /<legalAuthenticator>.*<\/legalAuthenticator>/s.exec(buildPssCda(i))![0];
+    const base = sampleInput();
+    const t = base.author.telecoms;
+    expect(legal(base).match(/<telecom /g)).toHaveLength(1);
+    expect(legal(base)).toContain('mailto:medico@pec.invalid');
+    const noPec = sampleInput({ author: { ...base.author, telecoms: { ...t, pec: null } } });
+    expect(legal(noPec)).toContain('mailto:studio@esempio.invalid');
+    const phone = sampleInput({ author: { ...base.author, telecoms: { phone: t.phone } } });
+    expect(legal(phone)).toContain('tel:0000000000');
+    expect(/<author>.*<\/author>/s.exec(buildPssCda(base))![0].match(/<telecom /g)).toHaveLength(3);
+  });
+
+  it('l’anamnesi familiare ha la data in cui è stata rilevata, se c’è (D351)', () => {
+    const [f] = sampleInput().familyHistory as CdaFamilyCondition[];
+    const dated = sampleInput({ familyHistory: [{ ...f!, recordedOn: '2026-09-01' }] });
+    const obs = (i: PssCdaInput) =>
+      /4\.3\.16\.2"\/>(?:(?!<\/observation>).)*/s.exec(buildPssCda(i))![0];
+    expect(obs(dated)).toContain('<effectiveTime value="20260901"/>');
+    expect(obs(sampleInput())).toContain('<effectiveTime nullFlavor="UNK"/>');
+    expect(check(dated).errors).toEqual([]);
+  });
+
+  it('esenzioni, dispositivi, ricoveri e reti come nei modelli chiusi della guida (D351)', () => {
+    const xml = buildPssCda(sampleInput());
+    // Esenzione: dopo il codice lo stato, senza testo.
+    expect(xml).toMatch(/4\.3\.17\.1"\/><id [^>]*\/><code [^>]*\/><statusCode /);
+    expect(xml).not.toMatch(/4\.3\.17\.1"\/><id [^>]*\/><code [^>]*\/><text>/);
+    // Dispositivo: modello, codice e data.
+    expect(xml).toMatch(
+      /4\.3\.9\.1"\/><code [^>]*><originalText><reference value="#dsp-1"\/><\/originalText><\/code><effectiveTime /,
+    );
+    expect(xml).not.toMatch(/4\.3\.9\.1"\/><id /);
+    // Struttura del ricovero con classCode.
+    const body = xml.slice(xml.indexOf('<structuredBody>'));
+    expect(body).toContain('<representedOrganization classCode="ORG"><name>');
+    expect(body).not.toContain('<representedOrganization>');
+    // Rete con il codice: niente testo; senza codice il testo resta il legame con la tabella.
+    expect(xml).toMatch(/displayName="Rete IMA"\/><statusCode /);
+    expect(xml).toContain(
+      '<code nullFlavor="OTH"><originalText><reference value="#ret-2"/></originalText></code><text><reference value="#ret-2"/></text>',
+    );
   });
 
   it('ogni identificativo è un OID o un UUID, anche nelle voci di assenza', () => {

@@ -254,7 +254,41 @@ Prova in locale: lo schematron compilato della guida (`hl7itig-2.16.840.1.113883
 - Solo con la pubblicazione del 25/05/2026: nelle Allergie l'agente con il value set della guida e lo stato dell'allergia con il sistema `2.16.840.1.113883.2.9.77.22.11.7`; nelle persone assegnate (AssignedEntity) `@root`, `@extension` e un solo `telecom`; nella Lista dei problemi la data di fine (`high`) obbligatoria; nei Piani di cura l'attributo `@value`; `@assigningAuthorityName`; altre parti chiuse (`participantRole`, il `value` di alcune osservazioni).
 - Le altre ci sono anche con la pubblicazione del 10/09/2025.
 
-Il programma resta sui controlli del Ministero (D281: la guida dove non contrasta con il Ministero). L'allineamento alla pubblicazione nuova è nella parte D (11) di `docs/avanzamento.md`: segnalazione per segnalazione, con lo XSD e lo schematron 4.0 sempre verdi.
+Il programma resta sui controlli del Ministero (D281: la guida dove non contrasta con il Ministero). L'allineamento alla pubblicazione nuova, parte D (11) di `docs/avanzamento.md`, è fatto il 4/12/2026 (D351, rilascio 0.24.0): segnalazione per segnalazione, con lo XSD e lo schematron 4.0 sempre verdi.
+
+### Allineamento alla guida, segnalazione per segnalazione (D351)
+
+Le 44 segnalazioni distinte dello schematron della guida sui documenti dei casi 46, 476, 477 e 478, lette con la regola, il testo della pagina del modello, lo schematron 4.0, lo XSD e i dizionari del Gateway. I numeri sono quelli dell'elenco del 4/12/2026.
+
+| Segnalazioni             | Che cosa chiede la guida                                                             | Esito                                                                                              |
+| ------------------------ | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| 1                        | `assigningAuthorityName` nell'id del documento                                       | Seguita: il nome dell'organizzazione del Fascicolo delle impostazioni                              |
+| 3                        | Un solo `telecom` per chi firma                                                      | Seguita: la PEC, poi la posta, poi il telefono                                                     |
+| 7                        | La data dell'osservazione dell'anamnesi familiare                                    | Seguita dove c'è: la data della voce in cartella; senza, «UNK»                                     |
+| 26                       | Atto dell'esenzione senza `text`                                                     | Seguita                                                                                            |
+| 27, 28                   | Fornitura del dispositivo senza `id` e `text`                                        | Seguita; il rimando alla descrizione nel codice (`originalText`)                                   |
+| 31, 32                   | `representedOrganization` con `classCode="ORG"`                                      | Seguita                                                                                            |
+| 33, 34                   | Codice della rete senza `originalText`, atto senza `text`                            | Seguita con il codice; senza codice restano, legame con la tabella                                 |
+| 2, 19; 4, 24; 39; 13, 29 | `birthPlace`, `realtedSubject`, `manufaturedMaterial`, 47519-4 con l'OID di ICD-9-CM | Errori della guida (D337)                                                                          |
+| 25                       | Sezioni ammesse                                                                      | Errore: gli OID di 4.2.3, 4.2.13 e 4.2.14 hanno uno spazio                                         |
+| 5, 6                     | `codeSystemName` e `displayName` del gruppo familiare come date                      | Errore: tipo «ts»; i valori sono già quelli della guida                                            |
+| 8                        | `typeCode` sull'osservazione dell'età d'esordio                                      | Errore: lo XSD non ha l'attributo; `SUBJ` è sulla relazione                                        |
+| 9, 10                    | Codice dell'osservazione della gravidanza                                            | Il testo della guida e b196 ammettono «UNK»                                                        |
+| 11                       | Data puntuale nel piano di cura                                                      | Il testo della guida e b220 ammettono l'intervallo                                                 |
+| 14, 30                   | Procedura solo fra i trapianti (11.48)                                               | Il testo ammette ICD-9-CM; i trapianti «possono»                                                   |
+| 20, 35                   | Agente solo fra gli allergeni non farmaci (11.56)                                    | Il testo vuole ATC o AIC per i farmaci (b99)                                                       |
+| 38                       | Voce 4.3.2.3 obbligatoria nelle terapie                                              | Scelta fra 4.3.2.1 e 4.3.2.3 (b101)                                                                |
+| 23, 42                   | Problema solo fra gli organi mancanti                                                | Il valore del problema è in ICD-9-CM                                                               |
+| 40, 41                   | Regole del problema sull'atto dell'allergia                                          | Errore di contesto; la fine di un'allergia attiva contrasta con b75                                |
+| 21, 36                   | Criticità nel sistema 11.6                                                           | Contrasta con b85 (2.16.840.1.113883.5.1063)                                                       |
+| 22, 37                   | Stato dell'allergia nel sistema 11.7                                                 | Contrasta con b89                                                                                  |
+| 44                       | Stato del problema in LOINC                                                          | Le risposte «LA» non sono nel dizionario LOINC del Gateway (`/msg/vocabulary`): resta 11.11 (b165) |
+| 43                       | Fine dell'osservazione del problema                                                  | Solo per i problemi conclusi: la fine di un problema in corso non si inventa (b152)                |
+| 15, 16                   | `id` di chi ha eseguito il ricovero                                                  | Non si sa: c'è solo la struttura                                                                   |
+| 17, 18                   | Codice della rete di patologia                                                       | Manca il catalogo regionale: da completare                                                         |
+| 12                       | Avviso: codice del ricovero fuori dall'insieme di valori                             | Resta: dizionario 11.14 del Ministero, vincolo «extensible»                                        |
+
+Dopo le modifiche, sul caso 476: 36 segnalazioni distinte (41 in tutto), tutte fra quelle non seguite della tabella; le 8 seguite non ci sono più e non ne compaiono di nuove.
 
 ## Ancora da leggere
 
