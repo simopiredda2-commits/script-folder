@@ -893,7 +893,8 @@ function readPss(root: El, deadline: Deadline, notes: Notes): PssRead {
   /* Protesi, impianti e ausili. */
   function device(e: El) {
     const code = coded(doc, kid(e, 'code'));
-    const text = doc.text(kid(e, 'text'));
+    // La descrizione nel testo della voce o, come vuole la guida HL7 Italia (D351), nel codice.
+    const text = doc.text(kid(e, 'text')) || code?.original;
     const since = period(kid(e, 'effectiveTime')).start;
     push('protesi', {
       data: dated(since),

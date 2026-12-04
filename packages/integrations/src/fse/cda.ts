@@ -100,6 +100,8 @@ export interface CdaFamilyCondition {
   code: { code: string; display: string };
   text: string;
   onsetAge?: number | null;
+  /** Quando è stata rilevata l'anamnesi (effectiveTime, guida HL7 Italia; D351). */
+  recordedOn?: string | null;
 }
 
 export interface CdaVital {
@@ -182,6 +184,11 @@ export interface CdaLabResult {
 export interface PssCdaInput {
   document: {
     id: InstanceId;
+    /**
+     * Chi assegna la radice degli identificativi dei documenti (assigningAuthorityName dell'id,
+     * richiesto dalla guida HL7 Italia del 25/05/2026, D351).
+     */
+    idAuthority?: string | null;
     setId: InstanceId;
     version: number;
     /** Versione precedente sostituita da questa (relatedDocument RPLC). */
@@ -487,6 +494,16 @@ function addr(a: CdaAddress, use?: string): string {
 const completeAddress = (a: CdaAddress | null | undefined) =>
   a && a.postalCode && a.street ? a : null;
 
+/**
+ * Chi firma ha un solo recapito (guida HL7 Italia, «CDA AssignedEntity»; D351): la PEC, che ha
+ * valore legale, poi la posta, poi il telefono.
+ */
+function oneTelecom(t: CdaTelecoms): string {
+  if (t.pec) return el('telecom', { use: 'WP', value: `mailto:${t.pec}` });
+  if (t.email) return el('telecom', { use: 'WP', value: `mailto:${t.email}` });
+  return t.phone ? el('telecom', { use: 'WP', value: `tel:${t.phone.replace(/\s+/g, '')}` }) : '';
+}
+
 function telecoms(t: CdaTelecoms): string {
   return (
     (t.phone ? el('telecom', { use: 'WP', value: `tel:${t.phone.replace(/\s+/g, '')}` }) : '') +
@@ -609,6 +626,11 @@ function table(head: string[], rows: { id: string; cells: Cell[] }[]): string {
   );
 }
 
+/**
+ * Lo stato clinico resta nel dizionario 11.11 (D351): la guida HL7 Italia vuole LOINC per i
+ * problemi e 11.7 per le allergie, ma le risposte «LA» non sono nel dizionario LOINC del Gateway
+ * e lo schematron 4.0 non ammette 11.7 (b89).
+ */
 const statusObservation = (refId: string, active: boolean) =>
   el(
     'entryRelationship',
@@ -1234,7 +1256,10 @@ function familySection(input: PssCdaInput['familyHistory'], doc: string): string
                   }) +
                   el('text', {}, ref(refId)) +
                   el('statusCode', { code: 'completed' }) +
-                  el('effectiveTime', { nullFlavor: 'UNK' }) +
+                  // Il momento in cui è stata rilevata l'anamnesi; senza, «non noto».
+                  (f.recordedOn
+                    ? el('effectiveTime', { value: hl7Date(f.recordedOn) })
+                    : el('effectiveTime', { nullFlavor: 'UNK' })) +
                   el(
                     'value',
                     {
@@ -1441,7 +1466,7 @@ function exemptionsSection(input: CdaExemption[]): string {
     ],
   }));
   const entries = input
-    .map((x, i) =>
+    .map((x) =>
       el(
         'entry',
         {},
@@ -1451,7 +1476,7 @@ function exemptionsSection(input: CdaExemption[]): string {
           tid(TPL.exemption) +
             entryId(x.id) +
             el('code', { code: x.code, codeSystem: x.codeSystem, displayName: x.display }) +
-            el('text', {}, ref(`ese-${i + 1}`)) +
+            // L'atto della guida HL7 Italia non ha il testo (D351): la riga resta nella tabella.
             el('statusCode', { code: x.active ? 'active' : 'completed' }) +
             el(
               'effectiveTime',
@@ -1848,15 +1873,19 @@ function devicesSection(input: CdaDevice[]): string {
         el(
           'supply',
           { classCode: 'SPLY', moodCode: 'EVN' },
+          // La fornitura della guida HL7 Italia ha solo modello, codice e data (D351): il rimando
+          // alla descrizione sta nel codice, che la guida non chiude.
           tid(TPL.device) +
-            entryId(d.id) +
-            el('code', {
-              code: d.cnd.code,
-              codeSystem: OID.cnd,
-              codeSystemName: 'CND',
-              displayName: d.cnd.display,
-            }) +
-            el('text', {}, ref(`dsp-${i + 1}`)) +
+            el(
+              'code',
+              {
+                code: d.cnd.code,
+                codeSystem: OID.cnd,
+                codeSystemName: 'CND',
+                displayName: d.cnd.display,
+              },
+              el('originalText', {}, ref(`dsp-${i + 1}`)),
+            ) +
             // Senza la data, «non nota» (b212).
             (d.suppliedOn
               ? el('effectiveTime', { value: hl7Date(d.suppliedOn) })
@@ -2034,7 +2063,11 @@ const encounterEntry = (e: CdaEncounter, refId: string, within?: string) =>
               'assignedEntity',
               {},
               el('id', { nullFlavor: 'UNK' }) +
-                el('representedOrganization', {}, el('name', {}, xmlText(e.facility))),
+                el(
+                  'representedOrganization',
+                  { classCode: 'ORG' },
+                  el('name', {}, xmlText(e.facility)),
+                ),
             ),
           )
         : ''),
@@ -2235,7 +2268,9 @@ function diseaseNetworksSection(input: CdaDiseaseNetwork[]): string {
                   codeSystem: n.network.system,
                   displayName: n.network.display,
                 })) +
-            el('text', {}, ref(refId)) +
+            // Con il codice, l'atto della guida HL7 Italia non ha il testo (D351); senza, il testo
+            // resta il solo legame con la tabella.
+            ('text' in n.network ? el('text', {}, ref(refId)) : '') +
             el('statusCode', { code: n.status }) +
             // La fine c'è solo se l'appartenenza è conclusa o interrotta (b305).
             el(
@@ -2291,7 +2326,11 @@ export function buildPssCda(input: PssCdaInput): string {
       extension: PSS_TEMPLATE_VERSION,
       assigningAuthorityName: 'HL7 Italia',
     }) +
-    el('id', { root: d.id.root, extension: d.id.extension }) +
+    el('id', {
+      root: d.id.root,
+      extension: d.id.extension,
+      assigningAuthorityName: d.idAuthority || null,
+    }) +
     el('code', {
       code: PSS_LOINC,
       codeSystem: OID.loinc,
@@ -2392,7 +2431,7 @@ export function buildPssCda(input: PssCdaInput): string {
         el(
           'assignedEntity',
           {},
-          cfId(a.fiscalCode) + telecoms(a.telecoms) + el('assignedPerson', {}, name(a, a.prefix)),
+          cfId(a.fiscalCode) + oneTelecom(a.telecoms) + el('assignedPerson', {}, name(a, a.prefix)),
         ),
     ) +
     el(

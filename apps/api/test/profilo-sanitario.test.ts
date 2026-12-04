@@ -10,7 +10,14 @@ import {
 } from '@mmg/integrations';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { archiveGrant, fseTransmission, patient, pssDocument, therapy } from '../src/db/schema';
+import {
+  archiveGrant,
+  fseSetting,
+  fseTransmission,
+  patient,
+  pssDocument,
+  therapy,
+} from '../src/db/schema';
 import { withActor } from '../src/db/tx';
 import { studioDate } from '../src/prescriptions/rules-check';
 import { createScenario, login, type Scenario } from './helpers/scenario';
@@ -249,6 +256,12 @@ describe('Profilo Sanitario Sintetico nel Fascicolo (tappa 11)', () => {
     expect(xml).not.toContain('Problema oscurato');
     expect(xml).not.toContain('Farmaco riservato');
     expect(pssSchematron().validate(xml).errors).toEqual([]);
+    // Guida HL7 Italia (D351): chi assegna la radice è l'organizzazione del Fascicolo; l'anamnesi
+    // familiare ha la data in cui è stata rilevata.
+    const [setting] = await t.db.select().from(fseSetting);
+    const docId = /<ClinicalDocument[\s\S]*?(<id [^>]*>)/.exec(xml)![1];
+    expect(docId).toContain(`assigningAuthorityName="${setting!.organizationName}"`);
+    expect(xml).toMatch(/4\.3\.16\.2"\/>(?:(?!<\/observation>).)*<effectiveTime value="\d{8}"\/>/s);
     // Validato, non si sceglie più.
     expect((await req('PATCH', `${base()}/${draft.id}`, { assenze: {} })).statusCode).toBe(409);
   });

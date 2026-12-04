@@ -301,6 +301,8 @@ export function createPssService(deps: PssDeps) {
     return {
       document: {
         id: { root: r.docRoot, extension: r.docExtension },
+        // La radice la dà l'organizzazione del Fascicolo (la Regione, D133): il suo nome (D351).
+        idAuthority: s.organizationName,
         setId: { root: r.setRoot, extension: r.setExtension },
         version: r.version,
         replaces: replaces ? { root: replaces.docRoot, extension: replaces.docExtension } : null,

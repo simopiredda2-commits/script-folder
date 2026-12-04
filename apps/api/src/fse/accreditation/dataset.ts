@@ -16,6 +16,7 @@ export function accreditationInput(patientCf: string, doctorCf: string, at: Date
   return {
     document: {
       id: { root: '2.999.1.1', extension: 'PSS.ACCREDITAMENTO.1' },
+      idAuthority: 'Ente di prova',
       setId: { root: '2.999.1.1', extension: 'PSS.ACCREDITAMENTO.1' },
       version: 1,
       createdAt: at,
@@ -95,6 +96,7 @@ export function accreditationInput(patientCf: string, doctorCf: string, at: Date
         },
         text: 'Diabete della madre',
         onsetAge: 60,
+        recordedOn: '2026-09-01',
       },
     ],
     vitals: [

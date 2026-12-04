@@ -406,6 +406,7 @@ export async function composePss(
         code: { code: d.icdCode, display: d.text },
         text: d.text,
         onsetAge: d.onsetAge,
+        recordedOn: e.occurredOn,
       },
     });
   }
