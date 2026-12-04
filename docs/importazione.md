@@ -89,6 +89,7 @@ Ogni riga passa dagli **stessi controlli dell'inserimento a mano**. Il paziente 
 
 - **Paziente già in cartella:** si completano solo i campi vuoti; le differenze sono avvisi con il nome del campo, senza valori; lo stato non cambia.
 - **Paziente di un altro archivio dello studio:** la riga si scarta con un messaggio senza dati, e nel registro di quel paziente resta un accesso negato.
+- **Vaccinazione antinfluenzale** (D354): la stagione («2026-2027») e la categoria, con il codice del catalogo, si leggono se il file le ha e si controllano come nella voce. Una stagione che non è nel catalogo, o una categoria che non è fra quelle della stagione, scarta la riga con il motivo, senza fermare le altre.
 - **Voce senza data:** non entra. Non prende la data dell'importazione, perché la condivisione nell'AFT usa la data clinica (D161).
 - **Terapia già in corso:** una terapia in corso o sospesa con lo stesso farmaco (stesso AIC, o senza AIC lo stesso nome) c'è già in cartella: la riga si scarta e si aggiorna quella dalla cartella. Le terapie concluse sono storia ed entrano.
 - **Ricette fatte con altri programmi:** finiscono in uno storico a sola lettura. Non si firmano, non si inviano e non si annullano verso il SAR.

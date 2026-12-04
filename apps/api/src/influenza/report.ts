@@ -7,7 +7,8 @@ import { clinicalEntry, patient, vaccinationDetail } from '../db/schema';
 /**
  * Elenco dei vaccinati contro l'influenza di una stagione (D354): le vaccinazioni con la stagione
  * scritta, dell'archivio in cui era il paziente quando è stato vaccinato. Le voci annullate non
- * contano. Nell'elenco ci sono chi, quando, con che cosa e la categoria: niente testo clinico.
+ * contano. Nell'elenco ci sono chi, quando, con che cosa e la categoria: niente testo clinico. Le
+ * vaccinazioni riservate le vede solo chi legge le voci riservate (il medico).
  */
 export interface FluVaccinationRow {
   voce: string;
@@ -33,6 +34,7 @@ export async function seasonVaccinations(
   archiveId: string,
   season: string,
   catalog: InfluenzaCatalog,
+  reservedAllowed: boolean,
 ): Promise<FluVaccinationRow[]> {
   const rows = await db
     .select({ d: vaccinationDetail, e: clinicalEntry, pt: patient })
@@ -44,6 +46,7 @@ export async function seasonVaccinations(
         eq(vaccinationDetail.archiveId, archiveId),
         eq(vaccinationDetail.influenzaSeason, season),
         eq(clinicalEntry.status, 'active'),
+        reservedAllowed ? undefined : eq(clinicalEntry.reserved, false),
       ),
     )
     .orderBy(asc(patient.lastName), asc(patient.firstName), asc(clinicalEntry.occurredOn));
@@ -88,6 +91,7 @@ export async function unseasonedFluVaccinations(
   db: Pick<Database, 'select'>,
   archiveId: string,
   season: string,
+  reservedAllowed: boolean,
 ): Promise<UnseasonedRow[]> {
   const { from, to } = influenzaSeasonBounds(season);
   const rows = await db
@@ -103,6 +107,7 @@ export async function unseasonedFluVaccinations(
         eq(clinicalEntry.status, 'active'),
         gte(clinicalEntry.occurredOn, from),
         lte(clinicalEntry.occurredOn, to),
+        reservedAllowed ? undefined : eq(clinicalEntry.reserved, false),
       ),
     )
     .orderBy(asc(clinicalEntry.occurredOn), asc(patient.lastName), asc(patient.firstName));

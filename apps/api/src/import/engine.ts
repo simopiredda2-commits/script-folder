@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { MeasureLimits } from '@mmg/domain';
+import type { InfluenzaCatalog } from '@mmg/reference';
 import { and, eq } from 'drizzle-orm';
 import { importOrigin, patient } from '../db/schema';
 import type { Tx } from '../db/tx';
@@ -216,12 +217,14 @@ export interface RunContext extends WriteContext {
   exemptionExists?: (code: string) => boolean | undefined;
   /** I limiti dei parametri scritti dallo studio (D312). */
   measureLimits?: Partial<Record<string, MeasureLimits>>;
+  /** Il catalogo antinfluenzale dello studio (D354). */
+  influenza?: InfluenzaCatalog;
 }
 
 /** Esegue l'importazione nella transazione data. La transazione la chiude chi chiama. */
 export async function runImport(ctx: RunContext, parts: ResolvedPart[]): Promise<EngineResult> {
   const tx: Tx = ctx.tx;
-  const handlers = entryHandlers(ctx.exemptionExists, ctx.measureLimits);
+  const handlers = entryHandlers(ctx.exemptionExists, ctx.measureLimits, ctx.influenza);
   const counts = emptyCounts();
   const report: ReportRow[] = [];
   let truncated = false;

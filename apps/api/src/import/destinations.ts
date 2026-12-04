@@ -23,6 +23,7 @@ import {
   type PatientAdminInput,
   type PatientIdentityInput,
 } from '@mmg/domain';
+import type { InfluenzaCatalog } from '@mmg/reference';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { z, type ZodError } from 'zod';
 import { entryIssues, insertEntry, newEntryBody, type NewEntry } from '../clinical/entries';
@@ -36,6 +37,7 @@ import {
   therapy,
 } from '../db/schema';
 import type { Tx } from '../db/tx';
+import { influenzaIssues } from '../influenza/record';
 import {
   historicalIssues,
   insertHistorical,
@@ -219,7 +221,11 @@ function validateEntry(
   return { ok: true, entry: parsed.data };
 }
 
-function entryHandler(dest: EntryDestination): EntryHandler<EntryBody> {
+function entryHandler(
+  dest: EntryDestination,
+  /** Il catalogo antinfluenzale dello studio, per le vaccinazioni (D354). */
+  influenza?: InfluenzaCatalog,
+): EntryHandler<EntryBody> {
   const def = ENTRY_FIELDS[dest];
   return {
     table: 'clinical_entry',
@@ -241,6 +247,12 @@ function entryHandler(dest: EntryDestination): EntryHandler<EntryBody> {
       }
       const r = validateEntry(dest, raw, today, rename);
       if (!r.ok) return r;
+      // Stagione e categoria sul catalogo dello studio (D354): la riga si scarta qui, con il
+      // motivo, e non ferma tutta l'importazione al momento della scrittura.
+      if (influenza && r.entry.tipo === 'vaccinazione') {
+        const issues = influenzaIssues(r.entry, influenza);
+        if (issues.length) return { ok: false, errors: issues };
+      }
       const inactive = dest === 'allergie' && v.attiva === false;
       return {
         ok: true,
@@ -725,6 +737,8 @@ export function entryHandlers(
   exemptionExists?: (code: string) => boolean | undefined,
   /** I limiti dei parametri scritti dallo studio (D312). */
   measureLimits?: Partial<Record<string, MeasureLimits>>,
+  /** Il catalogo antinfluenzale dello studio (D354). */
+  influenza?: InfluenzaCatalog,
 ): Record<Exclude<ImportDestinationKey, 'pazienti'>, EntryHandler<unknown>> {
   return {
     esenzioni: exemptionsHandler(exemptionExists),
@@ -738,7 +752,7 @@ export function entryHandlers(
     esame_obiettivo: entryHandler('esame_obiettivo'),
     capacita_motoria: entryHandler('capacita_motoria'),
     parametri: measurementsHandler(measureLimits),
-    vaccinazioni: entryHandler('vaccinazioni'),
+    vaccinazioni: entryHandler('vaccinazioni', influenza),
     esami_laboratorio: entryHandler('esami_laboratorio'),
     terapie: therapiesHandler,
     ricette_passate: historicalHandler,

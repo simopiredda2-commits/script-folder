@@ -1,3 +1,4 @@
+import type { InfluenzaCatalog } from '@mmg/reference';
 import { eq } from 'drizzle-orm';
 import { archive, patient, vaccinationDetail } from '../db/schema';
 import type { Tx } from '../db/tx';
@@ -13,6 +14,25 @@ export interface VaccinationInput {
   atc?: string;
   stagione?: string;
   categoria?: string;
+}
+
+/**
+ * Che cosa non va nella stagione antinfluenzale e nella categoria, sul catalogo dello studio
+ * (D354). Le parole non riportano i valori: valgono anche per il rapporto dell'importazione, dove
+ * la riga si scarta con il motivo (D173).
+ */
+export function influenzaIssues(
+  e: Pick<VaccinationInput, 'stagione' | 'categoria'>,
+  catalog: InfluenzaCatalog,
+): string[] {
+  if (e.categoria && !e.stagione)
+    return ['Vaccinazione: la categoria va con la stagione antinfluenzale'];
+  if (!e.stagione) return [];
+  const season = catalog.stagioni.find((s) => s.stagione === e.stagione);
+  if (!season) return ['Vaccinazione: la stagione antinfluenzale non è nel catalogo'];
+  if (e.categoria && !season.categorie.some((c) => c.codice === e.categoria))
+    return ['Vaccinazione: la categoria non è fra quelle della stagione antinfluenzale'];
+  return [];
 }
 
 /**
@@ -32,19 +52,9 @@ export async function insertVaccination(
     .innerJoin(archive, eq(archive.id, patient.archiveId))
     .where(eq(patient.id, patientId));
   if (!row) throw new HttpError(404, 'Paziente non trovato');
-  if (e.categoria && !e.stagione)
-    throw new HttpError(400, 'Vaccinazione: la categoria va con la stagione antinfluenzale');
-  if (e.stagione) {
-    const season = (await studioInfluenzaCatalog(tx, row.studioId)).stagioni.find(
-      (s) => s.stagione === e.stagione,
-    );
-    if (!season)
-      throw new HttpError(400, `Vaccinazione: la stagione ${e.stagione} non è nel catalogo`);
-    if (e.categoria && !season.categorie.some((c) => c.codice === e.categoria))
-      throw new HttpError(
-        400,
-        `Vaccinazione: la categoria ${e.categoria} non è fra quelle della stagione ${e.stagione}`,
-      );
+  if (e.stagione || e.categoria) {
+    const [issue] = influenzaIssues(e, await studioInfluenzaCatalog(tx, row.studioId));
+    if (issue) throw new HttpError(400, issue);
   }
   await tx.insert(vaccinationDetail).values({
     entryId,

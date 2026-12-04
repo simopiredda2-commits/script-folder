@@ -159,6 +159,12 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Dove**: cartella › «Voci cliniche», una nota del diario con il contatto «A domicilio»; poi «Archivio › Accessi a domicilio», a cui porta anche «Riepiloghi»
 - **Che cosa guardare**: le ore di inizio e di fine, obbligatorie; il riquadro «Accesso a domicilio da rendicontare», con l'assistenza (ADI, ADP o ADP-PID) e le voci del catalogo; nel diario la riga «Accesso a domicilio dalle … alle …»; il riepilogo del mese per assistenza, con gli accessi di ogni assistito, l'importo e la scadenza, e sotto tutti gli accessi del mese; i due CSV, «acn-riepilogo» e «registro-accessi», senza il testo delle note. Le parole sono quelle dello studio? Che cosa manca al riepilogo per il Distretto? I compensi sono ancora da controllare (K12) (D353).
 
+### G24 · Vaccinazioni antinfluenzali
+
+- **Chi**: Dr.ssa Rocca
+- **Dove**: cartella › «Voci cliniche», una vaccinazione con un vaccino antinfluenzale scelto dalla banca dati; poi «Archivio › Vaccinazioni antinfluenzali», a cui porta anche «Riepiloghi»
+- **Che cosa guardare**: la stagione proposta quando il vaccino è un antinfluenzale; la categoria scelta fra quelle della stagione, raccolte per gruppo, con la descrizione e la fonte sotto, senza nessuna proposta del programma; nell'elenco della stagione i vaccinati per cognome con la data di nascita, l'età il giorno della vaccinazione e la categoria, «Da scegliere» fino a 64 anni quando manca; il riquadro «Che cosa chiede l'accordo», con la scadenza del 31 gennaio; le vaccinazioni antinfluenzali senza la stagione; i due CSV, «elenco-vaccinati» e «registro-vaccinazioni». Le categorie sono quelle che usa lo studio? Che cosa manca all'elenco per il portale? (D354)
+
 ## Parte 2 · Contenuti da controllare
 
 Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).
@@ -248,6 +254,12 @@ Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma 
 - **Chi**: Dr.ssa Rocca
 - **Dove**: `docs/rendicontazione.md`, «Il catalogo delle cure domiciliari»
 - **Che cosa guardare**: le voci e i compensi trascritti dall'ACN 2022-2024 (allegati 8 e 9: accesso ADI e ADP a 18,90 euro, riepilogo al Distretto entro il giorno 10 del mese dopo) e dall'AIR 2024 del Piemonte (art. 35: attivazione e dimissione dell'ADI a 75 euro, accesso a 27 euro; norma finale 12: scheda dell'ADP-PID a 75 euro, visita a 40 euro); che l'accesso ADI dell'AIR prenda il posto di quello dell'ACN (D353).
+
+### K13 · Categorie della vaccinazione antinfluenzale
+
+- **Chi**: Dr.ssa Rocca
+- **Dove**: `docs/rendicontazione.md`, «Vaccinati antinfluenzali»
+- **Che cosa guardare**: le 29 categorie trascritte dalla Tabella 2 della circolare del Ministero per la stagione 2026-2027, con le patologie a)–l) una per una; il personale scolastico aggiunto dalla pagina della Regione; che cosa chiede l'accordo (AIR 2024, art. 37, punto 7) (D354).
 
 ## Parte 3 · Decisioni e materiali di Simone
 
@@ -380,6 +392,12 @@ Quando arrivano le risposte, ogni voce diventa lavoro da fare qui, con le sue pr
 - **Chi**: Simone, con l'ASL e il CSI
 - **Dove**: `docs/rendicontazione.md`, «Che cosa controllare»
 - **Che cosa guardare**: come l'ASL vuole il riepilogo dell'ADI e dell'ADP (oggi il programma dà due CSV, «acn-riepilogo» e «registro-accessi»); con il CSI, il portale della Regione per l'ADP-PID, dove le visite si rendicontano una per una: un formato da aggiungere ai dati, o un invio da fare nel pacchetto del Piemonte (D353).
+
+### E13 · Elenco dei vaccinati antinfluenzali alla Regione
+
+- **Chi**: Simone, con l'ASL e il CSI
+- **Dove**: `docs/rendicontazione.md`, «Che cosa controllare»
+- **Che cosa guardare**: con il CSI, il nome del portale, il formato dell'elenco e i codici delle categorie che vuole (oggi il programma dà due CSV, «elenco-vaccinati» e «registro-vaccinazioni»): un formato da aggiungere ai dati, o un invio da fare nel pacchetto del Piemonte; con l'ASL, l'allegato «Nota informativa sulla vaccinazione antinfluenzale» della nota della Regione del 25/09/2026, la data a cui si contano i 64 anni e la voce delle prestazioni aggiuntive che paga la vaccinazione (D354).
 
 ## Parte 5 · Prove tecniche che restano
 

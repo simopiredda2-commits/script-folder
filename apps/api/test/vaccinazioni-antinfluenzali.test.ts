@@ -4,7 +4,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { accessLog, patient, refDrug, referenceDataset, vaccinationDetail } from '../src/db/schema';
 import { withActor } from '../src/db/tx';
 import { buildExport } from '../src/export/export';
+import { entryHandlers } from '../src/import/destinations';
 import { exportTables } from '../src/import/export-format';
+import { influenzaCatalog } from '../src/influenza/catalog';
 import { createScenario, login, type Scenario } from './helpers/scenario';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
 
@@ -123,9 +125,28 @@ describe('vaccinazione antinfluenzale ed elenco dei vaccinati (D354)', () => {
       expect(res.body).toMatch(message);
     };
     await bad({ categoria: 'ETA-60' }, /la categoria va con la stagione/);
-    await bad({ stagione: '2019-2020' }, /stagione 2019-2020 non è nel catalogo/);
+    await bad({ stagione: '2019-2020' }, /la stagione antinfluenzale non è nel catalogo/);
     await bad({ stagione: '2026-2028' }, /due anni di seguito/);
     await bad({ stagione: SEASON, categoria: 'NON-ESISTE' }, /non è fra quelle della stagione/);
+  });
+
+  it('nell’importazione la riga fuori dal catalogo si scarta con il motivo, senza valori del file', () => {
+    const handlers = entryHandlers(undefined, undefined, influenzaCatalog(null));
+    const row = (extra: Record<string, string>) =>
+      handlers.vaccinazioni.prepare(
+        { data: '2026-10-20', vaccino: 'Vaccino antinfluenzale', ...extra },
+        '2026-12-04',
+      );
+    expect(row({ stagione: SEASON, categoria: 'ETA-60' })).toMatchObject({ ok: true });
+    expect(row({ stagione: '2019-2020' })).toEqual({
+      ok: false,
+      errors: ['Vaccinazione: la stagione antinfluenzale non è nel catalogo'],
+    });
+    expect(row({ stagione: SEASON, categoria: 'NON-ESISTE' })).toEqual({
+      ok: false,
+      errors: ['Vaccinazione: la categoria non è fra quelle della stagione antinfluenzale'],
+    });
+    expect(row({ categoria: 'ETA-60' })).toMatchObject({ ok: false });
   });
 
   it('l’elenco della stagione: vaccinati dell’archivio con età e categoria', async () => {
@@ -209,7 +230,28 @@ describe('vaccinazione antinfluenzale ed elenco dei vaccinati (D354)', () => {
   });
 
   it('lo leggono il titolare e la segreteria; non un altro medico, e il no resta nel registro', async () => {
-    expect((await req('GET', listUrl(), await login(s, 'segreteria'))).statusCode).toBe(200);
+    // Una vaccinazione riservata: la vede il medico, non la segreteria, nemmeno nel CSV.
+    const reserved = await ok(s.patients.titolare[0]!, {
+      stagione: SEASON,
+      categoria: 'ETA-60',
+      riservata: true,
+    });
+    const secretary = await login(s, 'segreteria');
+    const forSecretary = await req('GET', listUrl(), secretary);
+    expect(forSecretary.statusCode).toBe(200);
+    const secretaryList = forSecretary.json<FluList & { soloNonRiservate: boolean }>();
+    expect(secretaryList.vaccinati.map((v) => v.voce)).not.toContain(reserved);
+    expect(secretaryList.soloNonRiservate).toBe(true);
+    const forDoctor = (await req('GET', listUrl(), doctor)).json<
+      FluList & { soloNonRiservate: boolean }
+    >();
+    expect(forDoctor.vaccinati.map((v) => v.voce)).toContain(reserved);
+    expect(forDoctor.soloNonRiservate).toBe(false);
+    const csvUrl = `/api/archivi/${s.archives.titolare}/vaccinazioni-antinfluenzali/esportazione?stagione=${SEASON}&formato=registro-vaccinazioni`;
+    const lines = (body: string) => body.split('\r\n').filter(Boolean).length;
+    expect(lines((await req('GET', csvUrl, secretary)).body)).toBe(
+      lines((await req('GET', csvUrl, doctor)).body) - 1,
+    );
     for (const who of ['collega', 'sostituto'] as const) {
       const res = await req('GET', listUrl(), await login(s, who));
       expect(res.statusCode, `${who}: ${res.body}`).toBe(403);

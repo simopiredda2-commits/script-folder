@@ -75,11 +75,18 @@ export function registerInfluenzaRoutes(
   app.get('/api/archivi/:id/vaccinazioni-antinfluenzali', async (req) => {
     const actor = req.actor!;
     const { id } = params.parse(req.params);
-    await guardArchive(actor, id, 'flu_vaccinations.report', 'elenco_vaccinazioni_antinfluenzali');
+    const ctx = await guardArchive(
+      actor,
+      id,
+      'flu_vaccinations.report',
+      'elenco_vaccinazioni_antinfluenzali',
+    );
     const { stagione } = seasonQuery.parse(req.query ?? {});
     const catalog = await studioInfluenzaCatalog(db, actor.studioId);
-    const rows = await seasonVaccinations(db, id, stagione, catalog);
-    const unseasoned = await unseasonedFluVaccinations(db, id, stagione);
+    // Le vaccinazioni riservate solo a chi legge le voci riservate: la segreteria no.
+    const reservedAllowed = can(actor, 'reserved.read', { ...ctx, now: now() }).allowed;
+    const rows = await seasonVaccinations(db, id, stagione, catalog, reservedAllowed);
+    const unseasoned = await unseasonedFluVaccinations(db, id, stagione, reservedAllowed);
     // L'elenco ha i nomi: una riga del registro per paziente.
     await logAccessForPatients(db, [...new Set([...rows, ...unseasoned].map((r) => r.patientId))], {
       studioId: actor.studioId,
@@ -111,6 +118,8 @@ export function registerInfluenzaRoutes(
       vaccinati: rows.map(({ patientId, ...r }) => ({ ...r, paziente: patientId })),
       senzaStagione: unseasoned.map(({ patientId, ...r }) => ({ ...r, paziente: patientId })),
       categorieMancanti: rows.filter((r) => r.categoriaMancante).length,
+      /** Chi guarda non vede le vaccinazioni riservate: la pagina lo dice, senza contarle. */
+      soloNonRiservate: !reservedAllowed,
       formati: loadFluFormats().formati.map((f) => ({
         id: f.id,
         titolo: f.titolo,
@@ -122,7 +131,7 @@ export function registerInfluenzaRoutes(
   app.get('/api/archivi/:id/vaccinazioni-antinfluenzali/esportazione', async (req, reply) => {
     const actor = req.actor!;
     const { id } = params.parse(req.params);
-    await guardArchive(
+    const ctx = await guardArchive(
       actor,
       id,
       'flu_vaccinations.report',
@@ -132,7 +141,8 @@ export function registerInfluenzaRoutes(
     const format = fluFormatById(formato);
     if (!format) throw new HttpError(400, `Formato dell'elenco sconosciuto: ${formato}`);
     const catalog = await studioInfluenzaCatalog(db, actor.studioId);
-    const rows = await seasonVaccinations(db, id, stagione, catalog);
+    const reservedAllowed = can(actor, 'reserved.read', { ...ctx, now: now() }).allowed;
+    const rows = await seasonVaccinations(db, id, stagione, catalog, reservedAllowed);
     await logAccessForPatients(db, [...new Set(rows.map((r) => r.patientId))], {
       studioId: actor.studioId,
       userId: actor.userId,

@@ -49,6 +49,8 @@ interface FluList {
     vaccino: string;
   }[];
   categorieMancanti: number;
+  /** Chi guarda non vede le vaccinazioni riservate (la segreteria). */
+  soloNonRiservate: boolean;
   formati: { id: string; titolo: string; fonte: string }[];
 }
 
@@ -237,6 +239,12 @@ export function FluVaccinationsReportPage() {
                   </tbody>
                 </table>
               </div>
+            )}
+            {x.soloNonRiservate && (
+              <p className="aiuto">
+                Le vaccinazioni segnate come riservate qui non ci sono: le vede solo il medico, che
+                manda l’elenco.
+              </p>
             )}
             <div className="campi-in-riga">
               <div className="campo">
