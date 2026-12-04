@@ -428,6 +428,27 @@
       },
       "vecchiaDopoGiorni": null,
       "nota": "Formato della trascrizione definito in docs/banche-dati.md, «Elenco delle malattie professionali (art. 139)» (D320). Nessuna soglia di vecchiaia: l'elenco cambia solo con un decreto del Ministro del lavoro."
+    },
+    {
+      "id": "trascrizione-lea-elenchi",
+      "titolo": "Allegati 4A, 9 e 10 del DPCM LEA (trascrizione)",
+      "tipo": "lea_elenchi",
+      "origine": "trascrizione",
+      "colonne": {
+        "annex": "allegato",
+        "section": "sezione",
+        "subsection": "sottosezione",
+        "group": "gruppo",
+        "entryType": "tipo",
+        "marker": "simbolo",
+        "code": "codice",
+        "description": "descrizione",
+        "condition": "condizione",
+        "note": "nota",
+        "position": "ordine"
+      },
+      "vecchiaDopoGiorni": null,
+      "nota": "Formato della trascrizione definito in docs/banche-dati.md, «Allegati 4A, 9 e 10 dei LEA» (D350). Nessuna soglia di vecchiaia: gli allegati cambiano solo con un decreto."
     }
   ]
 }

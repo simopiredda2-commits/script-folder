@@ -495,7 +495,7 @@ class ProvaGiri(unittest.TestCase):
             usate |= {(v["fonte"], v["chiave"]) for v in voci}
         self.assertEqual({f for f, _ in usate}, {"salute_lea_allegati"})
         self.assertEqual({c for _, c in usate} - set(primo), set())
-        self.assertEqual(len(usate), 16)  # 6 trascritti e 10 letti senza dati; restano 4A, 9 e 10
+        self.assertEqual(len(usate), 19)  # 9 trascritti (con 4A, 9 e 10, D350) e 10 letti senza dati: tutti
 
         self.assertEqual(self.giro(), 0)
         self.assertEqual({e for e, _ in righe().values()}, {"invariato"})

@@ -647,12 +647,15 @@ describe('file d’origine dei LEA (D327): i PDF della pagina del Ministero, con
   it('ogni scheda dice da quali PDF viene, con impronte registrate nelle provenienze', () => {
     expect(sheets.invalid).toEqual([]);
     expect(sheets.found.map((f) => f.path).sort()).toEqual([
+      'allegato-10-maternita.json',
       'allegato-2-ausili-monouso.json',
       'allegato-3-presidi.json',
       'allegato-4-note.json',
+      'allegato-4a-densitometria.json',
       'allegato-7-malattie-rare.json',
       'allegato-8-malattie-croniche.json',
       'allegato-8-prestazioni.json',
+      'allegato-9-assistenza-termale.json',
     ]);
     for (const f of sheets.found) {
       const origins = originsOf(f.sheet);
@@ -681,9 +684,105 @@ describe('file d’origine dei LEA (D327): i PDF della pagina del Ministero, con
       for (const text of [d.documento, d.motivo])
         expect(text, d.chiave).not.toMatch(/\bD\d{2,3}\b|\.(md|json|csv|pdf)\b|docs\//);
     }
-    // Sedici dei diciannove PDF della pagina; gli allegati 4A, 9 e 10 aspettano la trascrizione.
+    // Tutti i diciannove PDF della pagina: gli allegati 4A, 9 e 10 sono trascritti dal 4/12/2026 (D350).
     expect(new Set([...transcribed, ...read.found.map((d) => `${d.fonte}/${d.chiave}`)]).size).toBe(
-      16,
+      19,
     );
+  });
+});
+
+describe('allegati 4A, 9 e 10 del DPCM LEA (D350)', () => {
+  const found = findTranscriptions(TRANSCRIPTIONS_DIR).found;
+  const mapping = mappingForTranscription(loadMappings(), 'lea_elenchi')!;
+  const load = (base: string) => {
+    const f = found.find((x) => x.path === `lea/${base}.json`)!;
+    const t = readTable(readFileSync(f.csvPath), `${base}.csv`);
+    return { sheet: f.sheet, table: t, ...extractRecords(mapping, t) };
+  };
+  const a4 = load('allegato-4a-densitometria');
+  const a9 = load('allegato-9-assistenza-termale');
+  const a10 = load('allegato-10-maternita');
+  const kinds = (r: typeof a9.records) =>
+    r.reduce<Record<string, number>>((m, x) => {
+      m[String(x.entryType)] = (m[String(x.entryType)] ?? 0) + 1;
+      return m;
+    }, {});
+
+  it('tre schede intere, da controllare, dal 19/3/2017, ognuna dal suo PDF della pagina', () => {
+    for (const [x, serie] of [
+      [a4, 'lea-allegato-4a'],
+      [a9, 'lea-allegato-9'],
+      [a10, 'lea-allegato-10'],
+    ] as const) {
+      expect(x.sheet).toMatchObject({
+        tipo: 'lea_elenchi',
+        serie,
+        fonte: 'salute_lea_allegati',
+        in_vigore_dal: '2017-03-19',
+        controllato_da: null,
+      });
+      expect(x.missingColumns).toEqual([]);
+      expect(x.problems).toEqual([]);
+      expect(structureProblems('lea_elenchi', x.records)).toEqual([]);
+      // L'ordine del PDF, senza buchi.
+      expect(x.records.map((r) => r.position)).toEqual(x.records.map((_, i) => i + 1));
+    }
+  });
+
+  it('il 4A: 44 voci, i fattori maggiori e i minori, con le due note', () => {
+    expect(a4.records).toHaveLength(44);
+    expect(kinds(a4.records)).toEqual({ testo: 2, criterio: 42 });
+    expect(new Set(a4.records.map((r) => r.annex))).toEqual(new Set(['4A']));
+    expect(a4.records.filter((r) => r.note).map((r) => String(r.note).slice(0, 18))).toEqual([
+      '1 La Chemioterapia',
+      '2 La Radioterapia ',
+    ]);
+  });
+
+  it('il 9: 114 patologie con il codice ICD-9-CM, 23 forme cliniche e 35 prestazioni', () => {
+    expect(kinds(a9.records)).toEqual({
+      testo: 2,
+      diagnosi: 114,
+      forma_clinica: 23,
+      prestazione: 35,
+    });
+    const codes = a9.records.filter((r) => r.entryType === 'diagnosi').map((r) => r.code);
+    expect(new Set(codes).size).toBe(codes.length);
+    // Ogni forma clinica segue la sua patologia, che dice «limitatamente alle seguenti forme cliniche».
+    a9.records.forEach((r, i) => {
+      if (r.entryType !== 'forma_clinica') return;
+      const parent = String(r.code).slice(0, -1);
+      const before = a9.records
+        .slice(0, i)
+        .reverse()
+        .find((x) => x.entryType === 'diagnosi')!;
+      expect(before.code, String(r.code)).toBe(parent);
+      expect(String(before.description), parent).toMatch(
+        /limitatamente alle seguenti forme cliniche:$/,
+      );
+    });
+  });
+
+  it('il 10: 10A, 10B e 10C in ordine; il codice corretto ha accanto quello stampato', () => {
+    expect([...new Set(a10.records.map((r) => r.annex))]).toEqual(['10A', '10B', '10C']);
+    expect(a10.records).toHaveLength(94);
+    const i = a10.table[0]!.indexOf('come_nel_pdf');
+    const corrected = a10.table.slice(1).filter((r) => r[i]);
+    expect(corrected.map((r) => [r[a10.table[0]!.indexOf('codice')], r[i]])).toEqual([
+      ['91.23.F', '91.23.7'],
+    ]);
+  });
+
+  it('una diagnosi, una forma clinica o una prestazione senza il codice giusto ferma l’importazione', () => {
+    const base = { annex: '9', section: 'S', description: 'D', position: 1 };
+    expect(
+      structureProblems('lea_elenchi', [
+        { ...base, entryType: 'diagnosi', code: null },
+        { ...base, entryType: 'forma_clinica', code: '654.6' },
+        { ...base, entryType: 'prestazione', code: 'abc' },
+        { ...base, entryType: 'criterio', code: 'c.' },
+        { ...base, entryType: 'diagnosi', code: '715.90' },
+      ]).map((p) => p.index),
+    ).toEqual([0, 1, 2]);
   });
 });

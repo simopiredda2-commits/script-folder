@@ -1,3 +1,4 @@
+import { LEA_ANNEX_TITLES, LeaAnnex, leaAnnexIn } from '../components/LeaAnnex';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import {
@@ -1880,6 +1881,7 @@ function CatalogDetails({
   const c = line.catalog!;
   const note = c.note;
   const letters = note ? noteLetters(note.text) : [];
+  const noteAnnex = note ? leaAnnexIn(note.text) : null;
   return (
     <div className="catalogo-riga">
       {c.fee && (
@@ -1913,6 +1915,12 @@ function CatalogDetails({
               : ' · in ricetta basta il quesito diagnostico'}
           </p>
           <p className="tenue">{note.text}</p>
+          {noteAnnex && (
+            <details>
+              <summary>{LEA_ANNEX_TITLES[noteAnnex]}</summary>
+              <LeaAnnex annex={noteAnnex} compact />
+            </details>
+          )}
           {letters.length > 0 && (
             <div className="campo campo-stretto">
               <label htmlFor={`lettera-${line.key}`}>

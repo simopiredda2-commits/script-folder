@@ -492,6 +492,31 @@ export const refOccupationalDisease = pgTable(
   (t) => [index().on(t.datasetId, t.code), index().on(t.datasetId, t.position)],
 );
 
+/**
+ * Allegati 4A, 9 e 10 del DPCM LEA (D350): una riga per voce, nell'ordine del PDF, con i titoli
+ * che valgono per le voci che seguono.
+ */
+export const refLeaList = pgTable(
+  'ref_lea_list',
+  {
+    id: rowId(),
+    datasetId: datasetId(),
+    annex: text().notNull(),
+    section: text().notNull(),
+    subsection: text(),
+    group: text(),
+    entryType: text().notNull(),
+    marker: text(),
+    code: text(),
+    description: text().notNull(),
+    condition: text(),
+    note: text(),
+    /** L'ordine del PDF. */
+    position: integer().notNull(),
+  },
+  (t) => [index().on(t.datasetId, t.annex, t.position)],
+);
+
 /** Tabella dei dati di ogni tipo di banca dati. */
 export const REFERENCE_TABLES = {
   farmaci: refDrug,
@@ -515,6 +540,7 @@ export const REFERENCE_TABLES = {
   inail_cap: refInailPostalCode,
   inail_nazioni: refInailNation,
   malattie_professionali: refOccupationalDisease,
+  lea_elenchi: refLeaList,
 } as const;
 
 /**

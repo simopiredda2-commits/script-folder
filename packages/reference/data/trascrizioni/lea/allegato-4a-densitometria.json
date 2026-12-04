@@ -1,0 +1,13 @@
+{
+  "tipo": "lea_elenchi",
+  "serie": "lea-allegato-4a",
+  "fonte": "salute_lea_allegati",
+  "chiave": "17A0201500500010110001.pdf",
+  "sha256_origine": "4fd1858cddf1c82e1c7177958ba5d4c909ffe0e2d945554c5f841ec876b0e942",
+  "atto": "DPCM 12 gennaio 2017 (livelli essenziali di assistenza), allegato 4A: fattori di rischio per l'erogazione delle prestazioni di densitometria ossea, a cui rimanda la nota 29 del nomenclatore (Gazzetta Ufficiale, serie generale n. 65 del 18/3/2017, supplemento ordinario n. 15, pagine 170-171; il PDF che la pagina del Ministero della salute prende da trovanorme)",
+  "in_vigore_dal": "2017-03-19",
+  "trascritto_da": "Claude Code, dal testo del PDF, voce per voce",
+  "trascritto_il": "2026-12-04",
+  "controllato_da": null,
+  "nota": "Dal PDF della Gazzetta che la fonte salute_lea_allegati scarica dalla pagina del Ministero (D327): 2 pagine, la stessa impronta della copia mandata da Simone il 18/11/2026. 44 voci: i fattori di rischio maggiori (1. per soggetti di ogni età, lettere a-d con le terapie e le patologie elencate; 2. per le donne in menopausa, lettere a-c) e i fattori minori per le donne in menopausa (1-6) e per gli uomini oltre i 60 anni (1-5). Le voci dei punti c e d hanno nella colonna gruppo la lettera. Le note 1 e 2 (chemioterapia e radioterapia in età adulta) sono nella colonna nota delle due voci. «mmg/die», «thalassemia» e «< a 19Kg/m2.» come stampati; l'esponente di kg/m² è scritto 2. Una riga per voce, nell'ordine del PDF (colonna ordine). Colonne: allegato (4A, 9, 10A, 10B, 10C), sezione, sottosezione e gruppo come stampati (i titoli che valgono per le voci che seguono), tipo («testo», «criterio», «diagnosi», «forma_clinica», «prestazione»), simbolo stampato accanto al codice, codice, descrizione, condizione (il testo che limita la voce, come «Qualora non eseguito in funzione preconcezionale» o «A. Prestazioni termali fondamentali:»), nota (la nota a piè di pagina che riguarda la voce, con il suo numero). Testo come stampato, con le righe unite da uno spazio e le parole spezzate a fine riga unite senza spazio dopo il trattino. Le colonne pagina_pdf e come_nel_pdf servono al controllo e non si importano. Confrontata parola per parola con il testo del PDF (pdftotext -layout): mancano solo le intestazioni delle pagine e delle tabelle, il titolo, che è nell'atto, e i richiami alle note ripetuti. L'allegato non è cambiato dal DM 3/8/2026 né dal DPCM 7/8/2026 (docs/provenienze.md): vale dal 19/3/2017, il giorno dopo la Gazzetta. Che cosa controllare: docs/banche-dati.md, «Allegati 4A, 9 e 10 dei LEA» (D350)."
+}

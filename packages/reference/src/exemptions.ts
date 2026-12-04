@@ -42,3 +42,41 @@ export function exemptionServiceProblems(
   });
   return problems;
 }
+
+/**
+ * Voci degli allegati 4A, 9 e 10 del DPCM LEA (D350): una diagnosi ha il codice ICD-9-CM, una forma
+ * clinica il codice dell'allegato (la diagnosi con una lettera, come 654.6A), una prestazione il
+ * codice; un testo e un criterio non hanno un codice da cercare. Altrimenti la voce non si
+ * ritroverebbe dal codice: ferma l'importazione.
+ */
+export function leaListProblems(
+  records: readonly Record<string, unknown>[],
+): { index: number; field: string; problem: string }[] {
+  const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+  const FORMS: Record<string, [RegExp, string]> = {
+    diagnosi: [/^\d{3}(?:\.\d{1,2})?$/, 'codice ICD-9-CM (per esempio 715.0)'],
+    forma_clinica: [
+      /^\d{3}\.\d{1,2}[A-Z]$/,
+      'codice ICD-9-CM con una lettera (per esempio 654.6A)',
+    ],
+    prestazione: [
+      /^[0-9A-Z]{2}\.[0-9A-Z]{1,2}(?:\.[0-9A-Z]{1,2})?(?:\.A)?$/,
+      'codice della prestazione',
+    ],
+  };
+  const problems: { index: number; field: string; problem: string }[] = [];
+  records.forEach((r, index) => {
+    const form = FORMS[text(r.entryType)];
+    const code = text(r.code);
+    const where = `allegato ${text(r.annex)}, voce ${String(r.position)}`;
+    if (form && !form[0].test(code))
+      problems.push({
+        index,
+        field: 'code',
+        problem: code
+          ? `${where}: «${code}» non è un ${form[1]}`
+          : `${where}: ${text(r.entryType)} senza il codice`,
+      });
+  });
+  return problems;
+}
