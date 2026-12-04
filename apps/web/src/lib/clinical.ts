@@ -91,6 +91,37 @@ export interface Entry {
 }
 
 /** Un problema collegato a una voce o a una riga della cronologia (D315). */
+/** Il catalogo delle cure domiciliari dello studio, per la nota del diario (D353). */
+export interface HomeCareCatalog {
+  versione: string;
+  atti: string[];
+  assistenze: { codice: string; nome: string; fonte: string; nota?: string }[];
+  voci: {
+    codice: string;
+    assistenza: string;
+    descrizione: string;
+    compenso: string | null;
+    fonte: string;
+    atto: string;
+  }[];
+}
+
+/** L'accesso a domicilio di una nota del diario (D353): ore, assistenza e voci fotografate. */
+export interface HomeVisit {
+  inizio: string;
+  fine: string;
+  assistenza: { codice: string; nome: string } | null;
+  voci: { codice: string; descrizione: string; compenso: string | null; fonte: string }[];
+  catalogo: string;
+}
+
+/** L'accesso a domicilio di una voce, se è una nota del diario che lo ha. */
+export function homeVisitOf(e: Entry): HomeVisit | null {
+  if (e.tipo !== 'diario') return null;
+  const visit = (e.dettaglio as unknown as { accesso?: HomeVisit } | null)?.accesso;
+  return visit ?? null;
+}
+
 export interface LinkedProblem {
   id: string;
   descrizione: string;

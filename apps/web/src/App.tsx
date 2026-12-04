@@ -31,6 +31,7 @@ import { StudioToolsPage } from './pages/StudioToolsPage';
 import { SignQueuePage } from './pages/SignQueuePage';
 import { SuppliesPage } from './pages/SuppliesPage';
 import { PpipPage } from './pages/PpipPage';
+import { HomeVisitsReportPage } from './pages/HomeVisitsReportPage';
 import { PpipReportPage } from './pages/PpipReportPage';
 import { SiapContactsPage } from './pages/SiapContactsPage';
 import { HealthProfilePage } from './pages/HealthProfilePage';
@@ -98,6 +99,7 @@ function Screens() {
           <Route path="/archivio" element={<ArchivePage />} />
           <Route path="/archivio/riepiloghi" element={<ReportsPage />} />
           <Route path="/archivio/prestazioni-aggiuntive" element={<PpipReportPage />} />
+          <Route path="/archivio/accessi-domiciliari" element={<HomeVisitsReportPage />} />
           <Route path="/archivio/contatti-siap" element={<SiapContactsPage />} />
           <Route path="/archivio/infortuni" element={<WorkInjuryFilesPage />} />
           <Route path="/profilo/credenziali" element={<ServiceCredentialsPage />} />

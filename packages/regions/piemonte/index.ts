@@ -66,6 +66,13 @@ export const piemonte: RegionalPackage = {
       where: 'package',
       what: 'Prestazioni aggiuntive dell’accordo integrativo regionale 2024 (art. 35, comma 4), con la corrispondenza per il SIAP.',
     },
+    // Compensi dell'ADI e dell'ADP-PID (D353), in `data/domiciliari/`; le voci dell'accordo
+    // nazionale (ADI e ADP) sono nel nucleo.
+    {
+      part: 'reporting',
+      where: 'package',
+      what: 'Accordo integrativo regionale 2024: compensi dell’assistenza domiciliare integrata (art. 35: attivazione, dimissione e accessi) e della presa in carico domiciliare ADP-PID (norma finale 12), per le note del diario e il riepilogo del mese degli accessi a domicilio. Gli altri punti della rendicontazione sono da completare.',
+    },
     // D159, D260, in `data/`, con la fonte di `sync/regions/piemonte/` e i dati d'esempio (D303).
     {
       part: 'catalog',
