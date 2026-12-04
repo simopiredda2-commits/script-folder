@@ -25,6 +25,7 @@ import { registerAuthRoutes, SESSION_COOKIE } from './http/auth-routes';
 import { registerIdentityRoutes } from './http/identity-routes';
 import { registerRegistryRoutes } from './http/regional-registry-routes';
 import { registerReportRoutes } from './http/report-routes';
+import { registerHomeCareRoutes } from './http/home-care-routes';
 import { registerPpipRoutes } from './http/ppip-routes';
 import { registerSiapRoutes } from './http/siap-routes';
 import { createRegistryService, type RegistryRuntime } from './regional-registry/service';
@@ -623,6 +624,8 @@ export function buildApp({
     environment: config.environment ?? 'prova',
     sendTimeoutMs,
   });
+  // Accessi a domicilio (D353): catalogo delle cure domiciliari e riepilogo del mese con il CSV.
+  registerHomeCareRoutes(app, { db, now: now ?? (() => new Date()) });
   registerStudioListRoutes(app, adminDeps);
   // Pannello amministrativo del paziente e importazione da altri programmi (tappa 15).
   registerPatientAdminRoutes(app, adminDeps);

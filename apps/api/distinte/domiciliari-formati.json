@@ -1,0 +1,38 @@
+{
+  "versione": "2026-12-04.1",
+  "formati": [
+    {
+      "id": "acn-riepilogo",
+      "titolo": "Riepilogo per il Distretto: assistito e numero degli accessi",
+      "fonte": "ACN 2022-2024, allegati 8 e 9, art. 6, comma 1: entro il giorno 10 di ogni mese, cognome e nome dell'assistito e numero degli accessi effettivamente avvenuti",
+      "livello": "paziente",
+      "formatoData": "gg/mm/aaaa",
+      "decimali": "virgola",
+      "colonne": [
+        { "intestazione": "Assistenza", "campo": "assistenza" },
+        { "intestazione": "Cognome", "campo": "cognome" },
+        { "intestazione": "Nome", "campo": "nome" },
+        { "intestazione": "Numero degli accessi", "campo": "accessi" }
+      ]
+    },
+    {
+      "id": "registro-accessi",
+      "titolo": "Registro degli accessi del mese, uno per riga",
+      "fonte": "Requisiti del programma: il formato che chiede l'ASL è da completare quando l'ASL lo dirà",
+      "livello": "accesso",
+      "formatoData": "gg/mm/aaaa",
+      "decimali": "virgola",
+      "colonne": [
+        { "intestazione": "Data", "campo": "data" },
+        { "intestazione": "Ora di inizio", "campo": "inizio" },
+        { "intestazione": "Ora di fine", "campo": "fine" },
+        { "intestazione": "Cognome", "campo": "cognome" },
+        { "intestazione": "Nome", "campo": "nome" },
+        { "intestazione": "Codice fiscale", "campo": "codiceFiscale" },
+        { "intestazione": "Assistenza", "campo": "assistenza" },
+        { "intestazione": "Voci", "campo": "voci" },
+        { "intestazione": "Importo", "campo": "importo" }
+      ]
+    }
+  ]
+}
