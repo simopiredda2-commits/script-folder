@@ -43,7 +43,7 @@ describe('modelli del pacchetto del Piemonte (D347)', () => {
       official: true,
       signature: 'Timbro e Firma del Medico',
     });
-    expect(c!.source.url).toMatch(/\/2026\/38\/attach\/dda1400000579_11200\.pdf$/);
+    expect(c!.source?.url).toMatch(/\/2026\/38\/attach\/dda1400000579_11200\.pdf$/);
     // I cinque punti di «DICHIARO», con il refuso del modulo com'è.
     expect(c!.body.filter((p) => p.startsWith('– di '))).toHaveLength(5);
     expect(c!.body.join(' ')).toContain(

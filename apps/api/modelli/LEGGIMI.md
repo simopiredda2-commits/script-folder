@@ -56,6 +56,10 @@ Un modello ufficiale con `officialForm` non ha un testo suo (`body` vuoto): il c
 
 Il testo nei campi è in Helvetica, a 10 punti o meno se non entra; il numero di caratteri di ogni campo del PDF si rispetta. Un testo che non entra si dice prima del rilascio. Una prova controlla che il PDF abbia tutti i campi e le caselle che il modello nomina. Un modulo nuovo dell'ente si aggiunge accanto al vecchio, che resta per ristampare i certificati già rilasciati.
 
+## Modelli dei pacchetti regionali (D347)
+
+I modelli di una regione stanno in `regions/<chiave>/`, con la chiave del pacchetto (regola 9, D288). Hanno il formato e le regole dei modelli nazionali, e li vede solo uno studio di quella regione (`templatesForRegion` in `apps/api/src/templates/catalog.ts`). Un modello regionale non può avere la chiave di un modello nazionale: il servizio non parte.
+
 ## Struttura comune (D158)
 
 Tutti i modelli si stampano con la stessa struttura: intestazione del medico, titolo, riferimento normativo, testo, luogo e data, firme, note in fondo. Se il testo scrive già luogo e data con i segnaposto `{{rilascio.…}}`, la riga comune non si ripete. Regole delle pagine: un paragrafo che sta in una pagina non si spezza; l'ultimo paragrafo resta sulla pagina di luogo, data e firme; le note restano insieme.
@@ -67,6 +71,7 @@ Tutti i modelli si stampano con la stessa struttura: intestazione del medico, ti
 | `sportivo-non-agonistico.json`  | DM Salute 8 agosto 2014, allegato 2 (GU n. 243/2014)     | 12 mesi  |
 | `porto-armi-anamnestico.json`   | DM Sanità 28 aprile 1998, allegato 1 (GU n. 143/1998)    | 3 mesi   |
 | `mod-500-medico.json`           | INAIL, Mod. 500 – Medico, aggiornato all'11/02/2021 (allegato 4 della circolare n. 6/2021), sul PDF ufficiale (D321) | —        |
+| `regions/piemonte/consenso-vaccinazioni.json` | D.D. 16/9/2026, n. 579, allegato A, della Regione Piemonte (Bollettino n. 38/2026), modulo di consenso informato alle vaccinazioni; solo per gli studi del Piemonte (D347) | —        |
 
 ## Modelli proposti presenti
 
