@@ -1,0 +1,62 @@
+{
+  "versione": "2026-12-04.1",
+  "atto": "Accordo integrativo regionale del Piemonte per la medicina generale (pre-intesa del 21/5/2024, recepita con la DGR 27 maggio 2024, n. 31-8647, BU n. 22 del 30/5/2024), art. 35 e norma finale 12",
+  "in_vigore_dal": "2025-01-01",
+  "trascritto_da": "Claude Code, dal testo del PDF della delibera",
+  "trascritto_il": "2026-12-04",
+  "controllato_da": null,
+  "nota": "PDF della delibera con l'impronta già in docs/provenienze.md, riscaricato il 4/12/2026 con la stessa impronta. Gli accordi del 19/12/2024 (DGR 40-936/2025) e del 13/1/2026 e dell'8/4/2026 (DGR 23-2480/2026), letti il 4/12/2026, non cambiano l'art. 35 e la norma finale 12. La voce ADI-ACCESSO prende il posto di quella dell'ACN: i 27 euro comprendono l'importo dell'allegato 9, art. 5, comma 1. I formati dei portali della Regione non sono pubblici: il riepilogo è in CSV, con i campi che gli atti nominano, da confermare con l'ASL.",
+  "assistenze": [
+    {
+      "codice": "ADP-PID",
+      "nome": "Presa in carico domiciliare (ADP-PID)",
+      "fonte": "AIR 2024, norma finale 12",
+      "nota": "Per i pazienti ultra65enni pluripatologici o con gravi difficoltà ad accedere ai servizi, su proposta al Distretto; dura un anno, rinnovabile con una nuova scheda multidimensionale; da 4 a 6 visite domiciliari di controllo all'anno. Ogni visita si registra sul portale della Regione."
+    }
+  ],
+  "voci": [
+    {
+      "codice": "ADI-APERTURA",
+      "assistenza": "ADI",
+      "descrizione": "Apertura del caso: valutazione multidimensionale, piano di assistenza e presa in carico",
+      "compenso": "75.00",
+      "fonte": "AIR 2024, art. 35, comma 2, lettera a"
+    },
+    {
+      "codice": "ADI-DIMISSIONE",
+      "assistenza": "ADI",
+      "descrizione": "Dimissione protetta: attivazione e piano assistenziale con il collega ospedaliero",
+      "compenso": "75.00",
+      "fonte": "AIR 2024, art. 35, comma 2, lettera b"
+    },
+    {
+      "codice": "ADI-ACCESSO",
+      "assistenza": "ADI",
+      "descrizione": "Accesso programmato al domicilio del paziente in assistenza domiciliare integrata",
+      "compenso": "27.00",
+      "fonte": "AIR 2024, art. 35, comma 3: «complessivamente € 27 comprensive dell'importo previsto al comma 1), art. 5, allegato 9 dell'ACN»"
+    },
+    {
+      "codice": "PID-SCHEDA",
+      "assistenza": "ADP-PID",
+      "descrizione": "Scheda multidimensionale per l'attivazione o il rinnovo, con la prima visita domiciliare",
+      "compenso": "75.00",
+      "fonte": "AIR 2024, norma finale 12: «l'attivazione della scheda è contestuale all'avvenuta prima visita domiciliare»"
+    },
+    {
+      "codice": "PID-VISITA",
+      "assistenza": "ADP-PID",
+      "descrizione": "Visita domiciliare con la presa in carico complessiva del paziente",
+      "compenso": "40.00",
+      "fonte": "AIR 2024, norma finale 12"
+    }
+  ],
+  "riepiloghi": [
+    {
+      "assistenza": "ADP-PID",
+      "entro_il_giorno": null,
+      "contenuto": "A ogni visita, sul portale della Regione, per la rendicontazione",
+      "fonte": "AIR 2024, norma finale 12"
+    }
+  ]
+}

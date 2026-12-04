@@ -90,13 +90,13 @@ const failure = (err: unknown) =>
   err instanceof ApiError ? err : new ApiError(0, 'Servizio non raggiungibile');
 
 /** Il mese prima di quello dello studio: la distinta si manda per il mese finito. */
-function lastMonth(): string {
+export function lastMonth(): string {
   const [y, m] = studioToday().split('-').map(Number) as [number, number];
   return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
 }
 
 /** «ottobre 2026». */
-function monthName(month: string): string {
+export function monthName(month: string): string {
   const [y, m] = month.split('-').map(Number) as [number, number];
   return new Intl.DateTimeFormat('it-IT', {
     month: 'long',

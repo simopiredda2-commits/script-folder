@@ -177,6 +177,11 @@ export function ReportsPage() {
             Prestazioni aggiuntive (PPIP): la distinta del mese per l’ASL
           </Link>
         </p>
+        <p className="collegamento-solo">
+          <Link to="/archivio/accessi-domiciliari">
+            Accessi a domicilio: il riepilogo del mese per il Distretto
+          </Link>
+        </p>
       </form>
 
       {r.loading && !s && <Loading what="riepilogo" />}

@@ -20,14 +20,16 @@ import { Icon } from '../components/Icon';
 import { ProblemChoice } from '../components/ProblemChoice';
 import { api, ApiError, query } from '../lib/api';
 import {
+  homeVisitOf,
   nameOf,
   useCatalog,
   type Catalog,
+  type HomeCareCatalog,
   type Entry,
   type EntryList,
   type EntryType,
 } from '../lib/clinical';
-import { date, studioToday } from '../lib/format';
+import { date, money, studioToday } from '../lib/format';
 import { usePersistentState } from '../lib/storage';
 import { useApi } from '../lib/useApi';
 import { PatientBanner, type Patient, type Summary } from './RecordPage';
@@ -449,6 +451,10 @@ function NewEntryForm({
         ? 'ICD-10-IM'
         : 'ICD-9-CM';
   const value = (k: string) => str(k).trim() || undefined;
+  // Accessi a domicilio (D353): con il contatto «A domicilio» le ore, l'assistenza e le voci.
+  const homeVisit = tipo === 'diario' && str('contatto') === 'domicilio';
+  const homeCare = useApi<HomeCareCatalog>(homeVisit ? '/api/cure-domiciliari/catalogo' : null);
+  const careItems = (homeCare.data?.voci ?? []).filter((v) => v.assistenza === str('assistenza'));
   /** I numeri della storia ostetrica scritti, per codice LOINC; nessuno se sono tutti vuoti (D310). */
   const pregnancyCounts = () => {
     const counts = Object.fromEntries(
@@ -495,7 +501,22 @@ function NewEntryForm({
         };
       }
       case 'diario':
-        return { ...common, contatto: str('contatto'), testo: str('testo') };
+        return {
+          ...common,
+          contatto: str('contatto'),
+          testo: str('testo'),
+          // Le voci scelte dell'assistenza scelta: quelle di un'altra assistenza non partono.
+          accesso: homeVisit
+            ? {
+                inizio: str('inizio'),
+                fine: str('fine'),
+                assistenza: value('assistenza') ?? null,
+                voci: value('assistenza')
+                  ? careItems.filter((v) => f[`voce-${v.codice}`] === true).map((v) => v.codice)
+                  : undefined,
+              }
+            : undefined,
+        };
       case 'anamnesi': {
         const family = str('sezione') === 'familiare';
         const age = family ? value('etaEsordio') : undefined;
@@ -715,6 +736,12 @@ function NewEntryForm({
             { type: 'date', required: true, max: today, stretto: true },
           )}
           {tipo === 'diario' && select('contatto', 'Tipo di contatto', catalog.contatti)}
+          {homeVisit && (
+            <>
+              {input('inizio', 'Ora di inizio', { type: 'time', required: true, stretto: true })}
+              {input('fine', 'Ora di fine', { type: 'time', required: true, stretto: true })}
+            </>
+          )}
           {tipo === 'anamnesi' && select('sezione', 'Sezione', catalog.sezioniAnamnesi)}
         </div>
         {tipo === 'problema' && (
@@ -862,6 +889,35 @@ function NewEntryForm({
             value={str('testo')}
             onChange={(v) => set('testo', v)}
           />
+        )}
+        {homeVisit && (
+          <fieldset>
+            <legend>Accesso a domicilio da rendicontare</legend>
+            <ErrorMessage error={homeCare.error} />
+            {homeCare.data && (
+              <>
+                {select(
+                  'assistenza',
+                  'Assistenza',
+                  homeCare.data.assistenze.map((a) => ({
+                    chiave: a.codice,
+                    nome: `${a.nome} (${a.codice})`,
+                  })),
+                  { empty: 'Nessun programma di assistenza' },
+                )}
+                {careItems.map((v) =>
+                  check(
+                    `voce-${v.codice}`,
+                    `${v.descrizione}${v.compenso ? `: ${money(Number(v.compenso))}` : ''} (${v.fonte})`,
+                  ),
+                )}
+                <p className="aiuto">
+                  Le ore e le voci vanno nel riepilogo del mese degli accessi a domicilio; il testo
+                  della nota no. Voci e compensi: {homeCare.data.atti.join('; ')}.
+                </p>
+              </>
+            )}
+          </fieldset>
         )}
         {tipo === 'anamnesi' && area('testo', 'Testo')}
         {tipo === 'anamnesi' && str('sezione') === 'gravidanze' && (
@@ -1481,6 +1537,7 @@ export function EntryItem({
   // Il diario con l'evidenza (D315): su una riga accanto al contatto, o a blocchi sotto.
   const diaryText = e.tipo === 'diario' ? text(e.dettaglio?.testo) : '';
   const diaryBlock = diaryText.includes('\n');
+  const visit = homeVisitOf(e);
   return (
     <li className={`voce${annulled ? ' voce-annullata' : ''}`}>
       <p className="voce-testo">
@@ -1505,6 +1562,13 @@ export function EntryItem({
         <div className={annulled ? 'testo-annullato' : undefined}>
           <EmphasisText text={diaryText} />
         </div>
+      )}
+      {visit && (
+        <p className="tenue">
+          Accesso a domicilio dalle {visit.inizio} alle {visit.fine}
+          {visit.assistenza ? `, ${visit.assistenza.nome} (${visit.assistenza.codice})` : ''}
+          {visit.voci.length ? `: ${visit.voci.map((v) => v.descrizione).join('; ')}` : ''}.
+        </p>
       )}
       {(e.problemi ?? []).length > 0 && (
         <p className="problemi-collegati">

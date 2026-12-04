@@ -107,6 +107,8 @@ export type AccessAction =
   | 'invio_distinta_ppip'
   | 'consegna_distinta_ppip'
   | 'esito_distinta_ppip'
+  | 'riepilogo_accessi_domiciliari'
+  | 'esportazione_accessi_domiciliari'
   | 'lettura_profilo_sanitario'
   | 'bozza_profilo_sanitario'
   | 'validazione_profilo_sanitario'

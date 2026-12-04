@@ -23,7 +23,7 @@ const require = createRequire(import.meta.url);
  * `packages/regions/<chiave>/data/…`. Le trascrizioni no: entrano nel database di partenza
  * (scripts/prepara-database.ts).
  */
-const REGIONAL_RUNTIME_DATA = ['rao', 'siap', 'regole', 'reti'];
+const REGIONAL_RUNTIME_DATA = ['rao', 'siap', 'regole', 'reti', 'domiciliari'];
 const regionalRuntimeFiles = () =>
   readdirSync(join(REPO, 'packages', 'regions'), { withFileTypes: true })
     .filter((e) => e.isDirectory())
@@ -41,6 +41,7 @@ const RUNTIME_FILES = [
   'packages/integrations/fse-ufficiale/dizionari',
   'packages/integrations/fse-ufficiale/icd9cm',
   'packages/integrations/fse-ufficiale/schematron',
+  'packages/reference/data/domiciliari',
   'packages/reference/data/mappature.json',
   'packages/reference/data/rao',
   'packages/reference/data/ricerca-prestazioni.json',

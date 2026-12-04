@@ -98,6 +98,7 @@ const SECTIONS = [
   { key: 'esportazione', label: 'Esportazione completa' },
   { key: 'riepiloghi', label: 'Riepiloghi' },
   { key: 'prestazioni', label: 'Prestazioni aggiuntive' },
+  { key: 'domicili', label: 'Accessi a domicilio' },
   { key: 'siap', label: 'Contatti per il SIAP' },
   { key: 'infortuni', label: 'Certificati di infortunio' },
   { key: 'autorizzazioni', label: 'Autorizzazioni' },
@@ -262,6 +263,21 @@ export function ArchivePage() {
           </p>
           <Link className="pulsante" to="/archivio/prestazioni-aggiuntive">
             <Icon name="firma" /> <span>Apri la distinta</span>
+          </Link>
+        </section>
+      )}
+      {open.key === 'domicili' && (
+        <section className="riquadro" aria-labelledby="titolo-domicili-archivio">
+          <h2 id="titolo-domicili-archivio">
+            <Icon name="firma" /> Accessi a domicilio
+          </h2>
+          <p>
+            Gli accessi del mese per assistenza, con il numero degli accessi di ogni assistito e il
+            CSV per il riepilogo (ACN, allegati 8 e 9): da mandare al Distretto entro il giorno 10
+            del mese dopo.
+          </p>
+          <Link className="pulsante" to="/archivio/accessi-domiciliari">
+            <Icon name="firma" /> <span>Apri il riepilogo</span>
           </Link>
         </section>
       )}

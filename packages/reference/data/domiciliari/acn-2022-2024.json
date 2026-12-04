@@ -1,0 +1,51 @@
+{
+  "versione": "2026-12-04.1",
+  "atto": "Accordo collettivo nazionale per la disciplina dei rapporti con i medici di medicina generale, triennio 2022-2024 (intesa della Conferenza Stato-Regioni del 15/1/2026, Rep. atti n. 1/CSR; GU n. 24 del 30/1/2026, S.O. n. 5), allegati 8 e 9",
+  "in_vigore_dal": "2026-01-15",
+  "trascritto_da": "Claude Code, a vista dalle pagine 151 e 155 del supplemento, che sono immagini",
+  "trascritto_il": "2026-12-04",
+  "controllato_da": null,
+  "nota": "PDF del supplemento scaricato dalla Gazzetta Ufficiale il 4/12/2026, con l'impronta già in docs/provenienze.md. L'accordo del 26/6/2026 (GU n. 149 del 30/6/2026) cambia gli articoli 1, 31, 43 e 47 e non gli allegati 8 e 9. Gli accordi integrativi regionali possono dare altri compensi e altre voci: stanno nel pacchetto della regione.",
+  "assistenze": [
+    {
+      "codice": "ADI",
+      "nome": "Assistenza domiciliare integrata",
+      "fonte": "ACN 2022-2024, allegato 9"
+    },
+    {
+      "codice": "ADP",
+      "nome": "Assistenza domiciliare programmata ai soggetti non ambulabili",
+      "fonte": "ACN 2022-2024, allegato 8"
+    }
+  ],
+  "voci": [
+    {
+      "codice": "ADI-ACCESSO",
+      "assistenza": "ADI",
+      "descrizione": "Accesso al domicilio del paziente in assistenza domiciliare integrata",
+      "compenso": "18.90",
+      "fonte": "ACN 2022-2024, allegato 9, art. 5, comma 1: «compenso onnicomprensivo per ciascun accesso»"
+    },
+    {
+      "codice": "ADP-ACCESSO",
+      "assistenza": "ADP",
+      "descrizione": "Accesso al domicilio del paziente in assistenza domiciliare programmata",
+      "compenso": "18.90",
+      "fonte": "ACN 2022-2024, allegato 8, art. 5, comma 1: «compenso onnicomprensivo nella misura di regola ammontante a € 18,90 per accesso»"
+    }
+  ],
+  "riepiloghi": [
+    {
+      "assistenza": "ADI",
+      "entro_il_giorno": 10,
+      "contenuto": "Al Distretto, entro il giorno 10 del mese dopo, con un riepilogo: cognome e nome dell'assistito e numero degli accessi effettivamente avvenuti",
+      "fonte": "ACN 2022-2024, allegato 9, art. 6, comma 1"
+    },
+    {
+      "assistenza": "ADP",
+      "entro_il_giorno": 10,
+      "contenuto": "Al Distretto, entro 10 giorni del mese dopo, con un riepilogo: cognome e nome dell'assistito e numero degli accessi effettivamente avvenuti",
+      "fonte": "ACN 2022-2024, allegato 8, art. 6, comma 1"
+    }
+  ]
+}

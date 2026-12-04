@@ -71,6 +71,8 @@ export const ENTRY_TABLES = [
   'disease_network_detail',
   // I numeri della storia ostetrica di un'anamnesi (D310).
   'anamnesis_count',
+  // Gli accessi a domicilio delle note del diario (D353).
+  'home_visit_detail',
 ] as const;
 
 /** Tabelle collegate per ricetta: righe e invii esterni (richiesta, risposta, esito). */

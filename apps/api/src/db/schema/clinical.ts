@@ -4,6 +4,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   numeric,
   pgEnum,
   pgTable,
@@ -14,7 +15,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { patient } from './patients';
-import { appUser } from './users';
+import { appUser, archive } from './users';
 
 export const clinicalEntryKind = pgEnum('clinical_entry_kind', [
   'problem',
@@ -166,6 +167,42 @@ export const diaryDetail = pgTable('diary_detail', {
   contactType: contactType().notNull(),
   text: text().notNull(),
 });
+
+/** Una voce da rendicontare di un accesso a domicilio, com'era nel catalogo quel giorno (D353). */
+export interface HomeVisitItem {
+  codice: string;
+  descrizione: string;
+  /** In euro, con due decimali; vuoto se l'atto non lo dice. */
+  compenso: string | null;
+  fonte: string;
+}
+
+/**
+ * Accesso a domicilio (requisiti, «Accessi domiciliari»; D353): la nota del diario con il contatto
+ * «a domicilio» porta l'ora di inizio e di fine, il tipo di assistenza e le voci da rendicontare.
+ * Voci e compensi vengono dal catalogo in uso quando l'accesso si registra e restano com'erano
+ * anche quando il catalogo cambia. Le attività svolte sono il testo della nota.
+ */
+export const homeVisitDetail = pgTable(
+  'home_visit_detail',
+  {
+    entryId: entryRef(),
+    /** Archivio del medico: il riepilogo del mese resta suo anche se il paziente cambia medico. */
+    archiveId: uuid()
+      .notNull()
+      .references(() => archive.id),
+    /** Ora di inizio e di fine, HH:MM, nel giorno della voce. */
+    startTime: text().notNull(),
+    endTime: text().notNull(),
+    /** Codice del tipo di assistenza (ADI, ADP…): vuoto per una visita fuori dai programmi. */
+    careType: text(),
+    careName: text(),
+    items: jsonb().$type<HomeVisitItem[]>().notNull().default([]),
+    /** Versione del catalogo delle cure domiciliari da cui vengono voci e compensi. */
+    catalogVersion: text().notNull(),
+  },
+  (t) => [index().on(t.archiveId)],
+);
 
 /** Parametro o misura: pressione, peso, altezza, BMI, glicemia, saturazione… */
 export const measurementDetail = pgTable('measurement_detail', {

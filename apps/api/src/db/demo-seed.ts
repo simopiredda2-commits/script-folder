@@ -23,6 +23,7 @@ import { grantPeriod } from '../admin/archive-service';
 import { insertEntry } from '../clinical/entries';
 import { regionalCredentialsFor } from '../credentials/registry';
 import { storeCredentials } from '../credentials/service';
+import { insertHomeVisit } from '../home-care/record';
 import { startOfStudioDay } from '../http/today-routes';
 import { insertHistorical } from '../prescriptions/historical';
 import { studioDate } from '../prescriptions/rules-check';
@@ -532,6 +533,22 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
         contactType: 'office',
         text: 'Controllo periodico. Nota dimostrativa: paziente inventato.',
       });
+      // Un paziente su dieci ha un accesso a domicilio programmato (D353), con l'assistenza e la
+      // voce del catalogo delle cure domiciliari dello studio: il riepilogo del mese ha dei dati.
+      if (index % 10 === 3) {
+        const visitId = await entry('diary', false, problemIds);
+        await tx.insert(diaryDetail).values({
+          entryId: visitId,
+          contactType: 'home',
+          text: 'Accesso domiciliare programmato. Nota dimostrativa: paziente inventato.',
+        });
+        await insertHomeVisit(tx, pid, visitId, {
+          inizio: '16:00',
+          fine: '16:30',
+          assistenza: 'ADP',
+          voci: ['ADP-ACCESSO'],
+        });
+      }
       await tx.insert(measurementDetail).values({
         entryId: await entry('measurement'),
         measure: 'Pressione sistolica',

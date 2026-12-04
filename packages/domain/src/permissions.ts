@@ -70,6 +70,12 @@ export const ACTIONS = [
   /** Inviare all'ASL la distinta del mese: la firma e la manda il titolare (regola 5, D212). */
   'ppip.send',
   /**
+   * Riepilogo del mese degli accessi a domicilio dell'archivio, con il CSV (D353): come la distinta
+   * delle prestazioni aggiuntive, al titolare e alla segreteria confermata. Gli accessi li scrive
+   * il medico nel diario (clinical.write).
+   */
+  'home_visits.report',
+  /**
    * Contatti del SIAP (D291): vederli, confermarli, cambiarli e scartarli, per gli atti propri. Solo
    * i medici, anche il sostituto per i contatti suoi; la segreteria no (regola 5).
    */
@@ -138,6 +144,7 @@ export const ACTION_LABELS: Record<Action, string> = {
   'ppip.report': 'Leggere e scaricare la distinta mensile delle prestazioni aggiuntive',
   'ppip.write': 'Registrare e annullare le prestazioni aggiuntive (PPIP)',
   'ppip.send': 'Inviare all’ASL la distinta mensile delle prestazioni aggiuntive',
+  'home_visits.report': 'Leggere e scaricare il riepilogo del mese degli accessi a domicilio',
   'siap.contacts': 'Confermare, cambiare e scartare i propri contatti per il SIAP',
   'archive.settings':
     'Decidere che cosa vede la segreteria dell’archivio e quali sono le medicazioni avanzate',
@@ -198,6 +205,7 @@ const DOCTOR_ON_OWN_ARCHIVE: Action[] = [
   'ppip.report',
   'ppip.write',
   'ppip.send',
+  'home_visits.report',
   'siap.contacts',
   'archive.settings',
   'archive.grants',
@@ -218,6 +226,8 @@ const DOCTOR_ON_GRANTED_ARCHIVE: Action[] = DOCTOR_ON_OWN_ARCHIVE.filter(
     // registra (D212). La distinta è un riepilogo dell'archivio, come i riepiloghi (D232).
     a !== 'ppip.report' &&
     a !== 'ppip.send' &&
+    // Anche il riepilogo degli accessi a domicilio è dell'archivio (D353).
+    a !== 'home_visits.report' &&
     a !== 'access_log.read' &&
     a !== 'archive.settings' &&
     a !== 'archive.grants' &&
@@ -239,6 +249,8 @@ const SECRETARY: Action[] = [
   'ppip.read',
   'ppip.report',
   'ppip.write',
+  // Il riepilogo del mese degli accessi a domicilio, come la distinta (D353).
+  'home_visits.report',
 ];
 
 const ADMINISTRATOR: Action[] = [

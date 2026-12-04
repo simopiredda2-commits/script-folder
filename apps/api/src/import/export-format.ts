@@ -213,6 +213,16 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     notes.push(
       `${linked} voci collegate a problemi: i collegamenti non si importano da qui (restano nell’esportazione)`,
     );
+  // Gli accessi a domicilio delle note del diario (D353): la nota si importa, ore, assistenza e
+  // voci no. Restano nell'esportazione, e si dice quanti sono.
+  const activeIds = new Set(active.map((e) => text(e.id)));
+  const homeVisits = rows('home_visit_detail').filter((r) =>
+    activeIds.has(text(r.entry_id)),
+  ).length;
+  if (homeVisits)
+    notes.push(
+      `${homeVisits} accessi a domicilio: ore, assistenza e voci da rendicontare non si importano da qui (restano nell’esportazione)`,
+    );
   // Protesi, interventi, visite e ricoveri si importano (D322); piano di cura, donazione degli
   // organi e reti di patologia no: restano nell'esportazione, e si dice quante sono.
   const profileOnly = active.filter((e) =>

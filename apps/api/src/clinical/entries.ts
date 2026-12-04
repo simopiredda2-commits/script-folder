@@ -74,6 +74,7 @@ import {
   clinicalEntry,
   deviceDetail,
   diaryDetail,
+  homeVisitDetail,
   diseaseNetworkDetail,
   encounterDetail,
   examinationDetail,
@@ -87,6 +88,8 @@ import {
   vaccinationDetail,
 } from '../db/schema';
 import type { Tx } from '../db/tx';
+import { insertHomeVisit } from '../home-care/record';
+import { homeVisitView, type HomeVisitView } from '../home-care/visits';
 import { HttpError } from '../http/errors';
 
 const isoDate = z.iso.date();
@@ -141,12 +144,26 @@ const problem = z
   })
   .strict();
 
+const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Ora: si scrive HH:MM');
+
+/** L'accesso a domicilio della nota (D353): solo con il contatto «a domicilio». */
+const homeVisitBody = z
+  .object({
+    inizio: clockTime,
+    fine: clockTime,
+    /** Codice del tipo di assistenza (ADI, ADP…); vuoto per una visita fuori dai programmi. */
+    assistenza: z.string().trim().min(1).max(20).nullable().optional(),
+    voci: z.array(z.string().trim().min(1).max(30)).max(10).optional(),
+  })
+  .strict();
+
 const diary = z
   .object({
     tipo: z.literal('diario'),
     ...common,
     contatto: z.enum(CONTACT_TYPES),
     testo: longText(10000),
+    accesso: homeVisitBody.optional(),
   })
   .strict();
 
@@ -491,6 +508,12 @@ export function entryIssues(
   if (e.data > today) out.push('Data della voce: è nel futuro');
   if (e.promemoria && e.promemoria < e.data)
     out.push('Promemoria: la data viene prima di quella della voce');
+  if (e.tipo === 'diario' && e.accesso) {
+    if (e.contatto !== 'domicilio')
+      out.push('Accesso a domicilio: va con il contatto «A domicilio»');
+    if (e.accesso.fine <= e.accesso.inizio)
+      out.push('Accesso a domicilio: l’ora di fine viene dopo l’ora di inizio');
+  }
   // I problemi si collegano alle voci che li riguardano, non fra loro (D315).
   if (e.tipo === 'problema' && e.problemi?.length)
     out.push('Problemi collegati: un problema non si collega ad altri problemi');
@@ -695,9 +718,12 @@ export async function insertEntry(
       });
       break;
     case 'diario':
+      if (e.accesso && e.contatto !== 'domicilio')
+        throw new HttpError(400, 'Accesso a domicilio: va con il contatto «A domicilio»');
       await tx
         .insert(diaryDetail)
         .values({ entryId, contactType: CONTACT_KIND[e.contatto], text: e.testo });
+      if (e.accesso) await insertHomeVisit(tx, patientId, entryId, e.accesso);
       break;
     case 'misura': {
       const def = measureByKey(e.parametro)!;
@@ -900,7 +926,7 @@ export type EntryDetail =
       cronico: boolean;
       categoria: string | undefined;
     }
-  | { contatto: string | undefined; testo: string }
+  | { contatto: string | undefined; testo: string; accesso?: HomeVisitView }
   | { parametro: string; valore: string; unita: string }
   | {
       sezione: string | undefined;
@@ -1003,6 +1029,14 @@ async function loadDetails(db: Database | Tx, ids: string[]) {
     });
   for (const r of await db.select().from(diaryDetail).where(inArray(diaryDetail.entryId, ids)))
     out.set(r.entryId, { contatto: keyOf(CONTACT_KIND, r.contactType), testo: r.text });
+  // L'accesso a domicilio della nota (D353).
+  for (const r of await db
+    .select()
+    .from(homeVisitDetail)
+    .where(inArray(homeVisitDetail.entryId, ids))) {
+    const d = out.get(r.entryId);
+    if (d && 'contatto' in d) out.set(r.entryId, { ...d, accesso: homeVisitView(r) });
+  }
   for (const r of await db
     .select()
     .from(measurementDetail)
