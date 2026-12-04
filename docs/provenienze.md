@@ -212,6 +212,10 @@ Le trascrizioni delle prestazioni aggiuntive vengono dai PDF qui sotto: quella d
 | ACN del 26/6/2026, GU n. 149 del 30/6/2026                                                                  | `https://www.gazzettaufficiale.it/eli/gu/2026/06/30/149/sg/pdf`                                          | 5.729.781  | `67a5ed74a7b923e1ac7e233cc5fb20888052f3cc5c2306483058f697fe705464` |
 | Regione Piemonte, DGR 27/5/2024, n. 31-8647 (BU n. 22 del 30/5/2024): AIR della medicina generale           | `https://www.regione.piemonte.it/governo/bollettino/abbonati/2024/22/attach/dgr_08647_1050_27052024.pdf` | 948.622    | `0fe98d47eaca48c1f33273e35824045f8f90f0197f5b5a00ac5cb5c7857e91d6` |
 
+### Cure domiciliari (D353)
+
+Le voci delle cure domiciliari vengono dai PDF già registrati qui sopra, con le stesse impronte, scaricati di nuovo il 4/12/2026. Dal supplemento dell'ACN 2022-2024 (S.O. n. 5 alla GU n. 24 del 30/1/2026, `299f781f…`) gli allegati 8 (ADP) e 9 (ADI): art. 5, comma 1, il compenso di 18,90 euro per accesso, e art. 6, comma 1, il riepilogo al Distretto entro il giorno 10; le pagine sono immagini, lette a vista (pagine 151 e 155 del supplemento), trascritte in `packages/reference/data/domiciliari/acn-2022-2024.json`. Dall'AIR 2024 (D.G.R. 31-8647/2024) l'art. 35, commi 2 e 3, e la norma finale 12, trascritti in `packages/regions/piemonte/data/domiciliari/air-piemonte-2024.json`. Gli AIR del 2025 e del 2026 (D.G.R. 40-936/2025 e 23-2480/2026, righe nella tabella del ripasso delle fonti) non cambiano quelle parti. Trascrizioni di Claude Code, da controllare (`docs/rendicontazione.md`).
+
 ### Modelli ufficiali dei certificati (D158)
 
 Il testo dei file in `apps/api/modelli/` è copiato dagli atti, con la fonte in ogni file. Le pagine della Gazzetta sono state lette il 18/11/2026 e i PDF restano fuori dal repository.

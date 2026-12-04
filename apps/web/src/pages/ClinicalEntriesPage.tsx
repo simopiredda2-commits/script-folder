@@ -912,8 +912,8 @@ function NewEntryForm({
                   ),
                 )}
                 <p className="aiuto">
-                  Le ore e le voci vanno nel riepilogo del mese degli accessi a domicilio; il
-                  testo della nota no. Voci e compensi: {homeCare.data.atti.join('; ')}.
+                  Le ore e le voci vanno nel riepilogo del mese degli accessi a domicilio; il testo
+                  della nota no. Voci e compensi: {homeCare.data.atti.join('; ')}.
                 </p>
               </>
             )}

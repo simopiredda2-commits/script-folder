@@ -100,7 +100,11 @@ export function homeCareCsv(
       ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`
       : iso;
   const amount = (n: number | null) =>
-    n === null ? null : format.decimali === 'virgola' ? n.toFixed(2).replace('.', ',') : n.toFixed(2);
+    n === null
+      ? null
+      : format.decimali === 'virgola'
+        ? n.toFixed(2).replace('.', ',')
+        : n.toFixed(2);
   const records: Record<string, string | number | null>[] =
     format.livello === 'accesso'
       ? rows.map((r) => ({ ...r, data: date(r.data), importo: amount(r.importo) }))

@@ -50,22 +50,24 @@ describe('scelta del pacchetto regionale (D292)', () => {
   });
 
   it('la variante dell’ASL del medico, se il pacchetto ne ha una per quell’azienda', () => {
+    // Una parte che la regione non dà: la dà l'accordo aziendale di prova.
+    const part = REGIONAL_PARTS.find((x) => !pkg.parts.some((p) => p.part === x))!;
     const withAsl: RegionalPackage = {
       ...pkg,
       asl: [
         {
           code: '999',
-          parts: [{ part: 'reporting', where: 'package', what: 'Accordo aziendale di prova' }],
+          parts: [{ part, where: 'package', what: 'Accordo aziendale di prova' }],
         },
       ],
     };
     const s = selectRegionalPackage({ regionName, aslCode: ' 999 ' }, [withAsl]);
     expect(s.asl?.code).toBe('999');
     expect(s.parts.map((p) => p.what)).toContain('Accordo aziendale di prova');
-    expect(s.missing).not.toContain('reporting');
+    expect(s.missing).not.toContain(part);
     const other = selectRegionalPackage({ regionName, aslCode: '998' }, [withAsl]);
     expect(other.asl).toBeNull();
-    expect(other.missing).toContain('reporting');
+    expect(other.missing).toContain(part);
   });
 
   it('i pacchetti dell’elenco: cartella, regione dell’elenco del Ministero, parti senza doppioni, parole senza stato', () => {

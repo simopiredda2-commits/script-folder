@@ -28,7 +28,10 @@ const PREFIX = 'Accesso a domicilio';
  * Controlli formali dell'accesso e voci dal catalogo dello studio (D353). Il catalogo dice che cosa
  * si rendiconta e con quale compenso; il programma non sceglie per il medico (regola 3).
  */
-export function resolveHomeVisit(catalog: HomeCareCatalog, input: HomeVisitInput): ResolvedHomeVisit {
+export function resolveHomeVisit(
+  catalog: HomeCareCatalog,
+  input: HomeVisitInput,
+): ResolvedHomeVisit {
   if (input.fine <= input.inizio)
     throw new HttpError(400, `${PREFIX}: l’ora di fine viene dopo l’ora di inizio`);
   const codes = input.voci ?? [];
@@ -41,7 +44,10 @@ export function resolveHomeVisit(catalog: HomeCareCatalog, input: HomeVisitInput
   };
   if (!input.assistenza) {
     if (codes.length)
-      throw new HttpError(400, `${PREFIX}: le voci da rendicontare vanno con il tipo di assistenza`);
+      throw new HttpError(
+        400,
+        `${PREFIX}: le voci da rendicontare vanno con il tipo di assistenza`,
+      );
     return { ...base, careType: null, careName: null, items: [] };
   }
   const care = catalog.assistenze.find((a) => a.codice === input.assistenza);
