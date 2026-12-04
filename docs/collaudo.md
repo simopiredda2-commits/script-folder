@@ -153,6 +153,12 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Dove**: «Ricette › Invii senza risposta» e, nella cartella del paziente indicato nel riquadro «Dimostrazione», «Certificati»; al certificato porta anche Oggi, da «Certificati di malattia da inviare all'INPS»
 - **Che cosa guardare**: il certificato rimasto «in invio», segnato «Non è arrivato» dopo aver chiesto all'INPS; il riquadro «Su carta, se la trasmissione non è possibile», con il motivo che parte dall'ultimo errore; le due stampe da firmare e timbrare, il certificato per l'INPS e l'attestato per il datore di lavoro senza la diagnosi, tutte e due con le istruzioni per il lavoratore; poi la rettifica su carta, l'annullamento segnato solo nel programma e la continuazione. Le istruzioni sono chiare per il lavoratore? Il motivo proposto va bene, o va scritto sempre a mano? (D325)
 
+### G23 · Accessi a domicilio
+
+- **Chi**: Dr.ssa Rocca
+- **Dove**: cartella › «Voci cliniche», una nota del diario con il contatto «A domicilio»; poi «Archivio › Accessi a domicilio», a cui porta anche «Riepiloghi»
+- **Che cosa guardare**: le ore di inizio e di fine, obbligatorie; il riquadro «Accesso a domicilio da rendicontare», con l'assistenza (ADI, ADP o ADP-PID) e le voci del catalogo; nel diario la riga «Accesso a domicilio dalle … alle …»; il riepilogo del mese per assistenza, con gli accessi di ogni assistito, l'importo e la scadenza, e sotto tutti gli accessi del mese; i due CSV, «acn-riepilogo» e «registro-accessi», senza il testo delle note. Le parole sono quelle dello studio? Che cosa manca al riepilogo per il Distretto? I compensi sono ancora da controllare (K12) (D353).
+
 ## Parte 2 · Contenuti da controllare
 
 Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).
@@ -236,6 +242,12 @@ Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma 
   - i codici che la Gazzetta non stampa, composti da lista, gruppo e numero dell'agente (I.1.26, I.1.27, I.1.52, I.6.15);
   - le righe dell'agente 42 della lista II, gruppo 6, con i codici II.6.43. e I.6.14. come stampati;
   - le lavorazioni del gruppo 2 della lista I, i titoli e le sezioni, la nota (°) della lista II, gruppo 7.
+
+### K12 · Cure domiciliari
+
+- **Chi**: Dr.ssa Rocca
+- **Dove**: `docs/rendicontazione.md`, «Il catalogo delle cure domiciliari»
+- **Che cosa guardare**: le voci e i compensi trascritti dall'ACN 2022-2024 (allegati 8 e 9: accesso ADI e ADP a 18,90 euro, riepilogo al Distretto entro il giorno 10 del mese dopo) e dall'AIR 2024 del Piemonte (art. 35: attivazione e dimissione dell'ADI a 75 euro, accesso a 27 euro; norma finale 12: scheda dell'ADP-PID a 75 euro, visita a 40 euro); che l'accesso ADI dell'AIR prenda il posto di quello dell'ACN (D353).
 
 ## Parte 3 · Decisioni e materiali di Simone
 
@@ -362,6 +374,12 @@ Quando arrivano le risposte, ogni voce diventa lavoro da fare qui, con le sue pr
 - **Dove**: una stampante dello studio, poi la sede dell'INAIL con la domanda dell'assicurato; `docs/infortuni.md`
 - **Che cosa guardare**: il Mod. 500 stampato dal programma su carta A4, con margini e caselle come il modulo; firmato a mano, allegato alla domanda dell'assicurato e accettato dalla sede dell'INAIL senza richieste (D321).
 - **Quando**: al primo infortunio domestico vero
+
+### E12 · Accessi a domicilio all'ASL e alla Regione
+
+- **Chi**: Simone, con l'ASL e il CSI
+- **Dove**: `docs/rendicontazione.md`, «Che cosa controllare»
+- **Che cosa guardare**: come l'ASL vuole il riepilogo dell'ADI e dell'ADP (oggi il programma dà due CSV, «acn-riepilogo» e «registro-accessi»); con il CSI, il portale della Regione per l'ADP-PID, dove le visite si rendicontano una per una: un formato da aggiungere ai dati, o un invio da fare nel pacchetto del Piemonte (D353).
 
 ## Parte 5 · Prove tecniche che restano
 
