@@ -154,6 +154,9 @@ describe('destinazioni nuove: vaccinazioni, esami, ricette passate, terapie conc
         // Senza la scelta dalla banca dati dei farmaci il vaccino non ha codici (D310).
         aic: null,
         atc: null,
+        // Senza la stagione antinfluenzale non c'è la categoria (D354).
+        stagione: null,
+        categoria: null,
       });
       const item = (await timeline()).find((x) => x.id === id)!;
       expect(item).toMatchObject({
@@ -174,6 +177,8 @@ describe('destinazioni nuove: vaccinazioni, esami, ricette passate, terapie conc
         campagna: null,
         aic: null,
         atc: null,
+        stagione: null,
+        categoria: null,
       });
     });
 

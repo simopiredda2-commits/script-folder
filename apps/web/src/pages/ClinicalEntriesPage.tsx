@@ -466,7 +466,7 @@ function NewEntryForm({
     tipo === 'vaccinazione' ? '/api/antinfluenzale/catalogo' : null,
   );
   const fluSeason = flu.data?.stagioni.find((s) => s.stagione === str('stagione'));
-  const fluCategory = fluSeason?.categorie.find((c) => c.codice === str('categoria'));
+  const fluCategory = fluSeason?.categorie.find((c) => c.codice === str('categoria_influenza'));
   /** I numeri della storia ostetrica scritti, per codice LOINC; nessuno se sono tutti vuoti (D310). */
   const pregnancyCounts = () => {
     const counts = Object.fromEntries(
@@ -583,7 +583,8 @@ function NewEntryForm({
           campagna: value('campagna'),
           aic: value('aic'),
           stagione: value('stagione'),
-          categoria: value('stagione') ? value('categoria') : undefined,
+          // Una chiave sua: «categoria» nel modulo è quella dei problemi, con «diagnosi» per difetto.
+          categoria: value('stagione') ? value('categoria_influenza') : undefined,
         };
       }
       case 'esame_laboratorio':
@@ -1143,18 +1144,18 @@ function NewEntryForm({
                     {
                       empty: 'Nessuna',
                       onPick: (v) => {
-                        if (!v) set('categoria', '');
+                        if (!v) set('categoria_influenza', '');
                       },
                     },
                   )}
                   {fluSeason && (
                     <div className="campo">
-                      <label htmlFor={fid('categoria')}>Categoria</label>
+                      <label htmlFor={fid('categoria_influenza')}>Categoria</label>
                       <select
-                        id={fid('categoria')}
-                        value={str('categoria')}
-                        aria-describedby={fid('categoria-aiuto')}
-                        onChange={(e) => set('categoria', e.target.value)}
+                        id={fid('categoria_influenza')}
+                        value={str('categoria_influenza')}
+                        aria-describedby={fid('categoria-influenza-aiuto')}
+                        onChange={(e) => set('categoria_influenza', e.target.value)}
                       >
                         <option value="">Non scelta</option>
                         {fluSeason.gruppi.map((g) => (
@@ -1181,7 +1182,7 @@ function NewEntryForm({
                     {fluCategory.descrizione} ({fluCategory.fonte}).
                   </p>
                 )}
-                <p className="aiuto" id={fid('categoria-aiuto')}>
+                <p className="aiuto" id={fid('categoria-influenza-aiuto')}>
                   Con la stagione la vaccinazione entra nell’elenco dei vaccinati dell’archivio
                   (Archivio, «Vaccinazioni antinfluenzali»). La categoria la sceglie il medico fra
                   quelle della circolare della stagione: il programma non la propone.

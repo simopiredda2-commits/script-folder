@@ -196,7 +196,7 @@ export function HomeVisitsReportPage() {
                 </p>
               )}
               <div className="tabella-scorrevole">
-                <table className="tabella">
+                <table className="tabella tabella-rendicontazione">
                   <caption>
                     {g.nome}: assistiti e accessi di {monthName(x.mese)}
                   </caption>
@@ -232,7 +232,7 @@ export function HomeVisitsReportPage() {
               <p className="tenue">Nessun accesso a domicilio registrato nel mese.</p>
             ) : (
               <div className="tabella-scorrevole">
-                <table className="tabella">
+                <table className="tabella tabella-rendicontazione">
                   <caption>Accessi di {monthName(x.mese)}, uno per riga</caption>
                   <thead>
                     <tr>

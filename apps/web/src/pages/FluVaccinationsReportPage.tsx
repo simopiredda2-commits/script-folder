@@ -188,7 +188,7 @@ export function FluVaccinationsReportPage() {
               <p className="tenue">Nessuna vaccinazione con questa stagione.</p>
             ) : (
               <div className="tabella-scorrevole">
-                <table className="tabella">
+                <table className="tabella tabella-rendicontazione">
                   <caption>Vaccinati della stagione {x.stagione}, per cognome</caption>
                   <thead>
                     <tr>
@@ -286,7 +286,7 @@ export function FluVaccinationsReportPage() {
                 Queste vaccinazioni hanno un vaccino antinfluenzale (ATC J07BB) nei mesi della
                 stagione, ma senza la stagione scritta: nell’elenco non ci sono.
               </p>
-              <ul>
+              <ul className="elenco-semplice">
                 {x.senzaStagione.map((v) => (
                   <li key={v.voce}>
                     <Link to={`/pazienti/${v.paziente}/voci?tipo=vaccinazione`}>
