@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   governanceAreaTitle,
+  governanceDeclaration,
+  governancePeriod,
   governanceIndicatorsFor,
   governanceStatus,
   loadGovernanceCatalog,
@@ -168,5 +170,162 @@ describe('governo clinico: definizioni come dato (D361)', () => {
       tipo: 'err',
       testo: '3 senza.',
     });
+  });
+});
+
+describe('governo clinico: popolazioni ed esami con un nome, punti, periodi e fasce (D365)', () => {
+  const one = file().indicatori[0]!;
+  const quota = (popolazione: unknown, criterio: unknown) =>
+    ({ tipo: 'quota', popolazione, criterio }) as typeof one.calcolo;
+  const scored = (id: string, punti: number) => ({
+    ...one,
+    id,
+    soglie: [{ valore: 50, etichetta: 'LAP 50 %' }],
+    punteggio: { punti, soglia: 50 },
+  });
+  const scoredArea = (over: Record<string, unknown> = {}) => ({
+    id: 'a',
+    titolo: 'Area',
+    fonte: 'Fonte',
+    nota: null,
+    ordine: 2,
+    periodi: [
+      { dal: '2024-08-01', al: '2026-07-31', gruppo: 'équipe', media_aft: false, fonte: 'x' },
+      { dal: '2026-08-01', al: null, gruppo: 'AFT', media_aft: true, fonte: 'x' },
+    ],
+    punteggio: { massimo: 100, fasce: [{ da: 30, a: 100, individuali: '1 €', gruppo: '2 €' }] },
+    dichiarazione: { giorno: '09-30', titolo: 'Dichiarazione', fonte: 'x' },
+    ...over,
+  });
+
+  it('i riferimenti per nome si risolvono nel file; un nome che non c’è è un errore', () => {
+    const named = file({
+      popolazioni: { adulti: { eta_min: 18 } },
+      esami: { glicata: { nome: 'Emoglobina glicata', loinc: ['4548-4', '59261-8'] } },
+      indicatori: [
+        {
+          ...one,
+          calcolo: quota('adulti', {
+            tipo: 'ultimo_esame',
+            esame: 'glicata',
+            mesi: 12,
+            fino_a: [{ loinc: ['4548-4'], unita: '%', valore: 7.5 }],
+          }),
+        },
+      ],
+    });
+    expect(mergeGovernance([named]).indicatori[0]!.calcolo).toEqual({
+      tipo: 'quota',
+      popolazione: { eta_min: 18 },
+      criterio: {
+        tipo: 'ultimo_esame',
+        esame: { chiave: 'glicata', nome: 'Emoglobina glicata', loinc: ['4548-4', '59261-8'] },
+        mesi: 12,
+        fino_a: [{ loinc: ['4548-4'], unita: '%', valore: 7.5 }],
+      },
+    });
+    const withCalc = (calcolo: unknown) =>
+      file({ ...named, indicatori: [{ ...one, calcolo: calcolo as typeof one.calcolo }] });
+    expect(() =>
+      mergeGovernance([withCalc(quota('bambini', { tipo: 'vaccinazione_stagione' }))]),
+    ).toThrow(/uno: la popolazione «bambini» non è nel file/);
+    expect(() =>
+      mergeGovernance([withCalc(quota({}, { tipo: 'esami', mesi: 12, uno_fra: [['ldl']] }))]),
+    ).toThrow(/uno: l'esame «ldl» non è nel file/);
+    expect(() =>
+      mergeGovernance([
+        withCalc(
+          quota(
+            {},
+            {
+              tipo: 'ultimo_esame',
+              esame: 'glicata',
+              mesi: 12,
+              fino_a: [{ loinc: ['2089-1'], unita: 'mg/dL', valore: 130 }],
+            },
+          ),
+        ),
+      ]),
+    ).toThrow(/codici LOINC che l'esame «glicata» non ha: 2089-1/);
+    expect(() =>
+      mergeGovernance([file({ esami: { glicata: { nome: 'x', loinc: ['4548'] } } })]),
+    ).toThrow();
+  });
+
+  it('i punti: la soglia fra le soglie, la somma uguale al massimo, solo nelle aree con il punteggio', () => {
+    const ok = file({ aree: [scoredArea()], indicatori: [scored('uno', 60), scored('due', 40)] });
+    expect(mergeGovernance([ok]).indicatori.map((i) => i.punteggio!.punti)).toEqual([60, 40]);
+    expect(() =>
+      mergeGovernance([
+        file({
+          ...ok,
+          indicatori: [{ ...scored('uno', 100), punteggio: { punti: 100, soglia: 40 } }],
+        }),
+      ]),
+    ).toThrow(/uno: la soglia dei punti va fra le soglie/);
+    expect(() =>
+      mergeGovernance([file({ ...ok, indicatori: [scored('uno', 60), scored('due', 30)] })]),
+    ).toThrow(/i punti dell'area «a» fanno 90, non 100/);
+    expect(() => mergeGovernance([file({ indicatori: [scored('uno', 100)] })])).toThrow(
+      /«uno» dà punti in un'area senza punteggio \(«a»\)/,
+    );
+  });
+
+  it('periodi in ordine e senza buchi aperti; fasce in ordine dentro il massimo; la dichiarazione con i periodi', () => {
+    const merge = (over: Record<string, unknown>) =>
+      mergeGovernance([file({ aree: [scoredArea(over)], indicatori: [scored('uno', 100)] })]);
+    expect(() =>
+      merge({
+        periodi: [
+          { dal: '2026-08-01', al: '2026-07-31', gruppo: 'x', media_aft: false, fonte: 'x' },
+        ],
+      }),
+    ).toThrow(/a: un periodo finisce prima di cominciare/);
+    expect(() =>
+      merge({
+        periodi: [
+          { dal: '2024-08-01', al: null, gruppo: 'x', media_aft: false, fonte: 'x' },
+          { dal: '2026-08-01', al: null, gruppo: 'y', media_aft: true, fonte: 'x' },
+        ],
+      }),
+    ).toThrow(/a: i periodi vanno in ordine, senza sovrapporsi/);
+    expect(() =>
+      merge({
+        periodi: [
+          { dal: '2024-08-01', al: '2026-08-01', gruppo: 'x', media_aft: false, fonte: 'x' },
+          { dal: '2026-08-01', al: null, gruppo: 'y', media_aft: true, fonte: 'x' },
+        ],
+      }),
+    ).toThrow(/senza sovrapporsi/);
+    expect(() =>
+      merge({
+        punteggio: {
+          massimo: 100,
+          fasce: [
+            { da: 60, a: 100, individuali: null, gruppo: null },
+            { da: 30, a: 59, individuali: null, gruppo: null },
+          ],
+        },
+      }),
+    ).toThrow(/a: le fasce del punteggio vanno in ordine, dentro il massimo/);
+    expect(() =>
+      merge({
+        punteggio: { massimo: 100, fasce: [{ da: 30, a: 120, individuali: null, gruppo: null }] },
+      }),
+    ).toThrow(/dentro il massimo/);
+    expect(() => merge({ periodi: [] })).toThrow(/a: la dichiarazione vuole i periodi/);
+    // Senza fine, il periodo si ripete ogni anno dal suo giorno: anche dopo un 29 febbraio.
+    const a = merge({}).aree[0]!;
+    expect(governancePeriod(a, '2030-07-31')).toMatchObject({
+      dal: '2029-08-01',
+      al: '2030-07-31',
+    });
+    expect(governanceDeclaration(a, '2026-09-30')).toMatchObject({ entroIl: '2026-09-30' });
+    expect(governanceDeclaration(a, '2026-10-01')).toMatchObject({ entroIl: '2027-09-30' });
+    const leap = merge({
+      periodi: [{ dal: '2024-02-29', al: null, gruppo: 'x', media_aft: false, fonte: 'x' }],
+      dichiarazione: undefined,
+    }).aree[0]!;
+    expect(governancePeriod(leap, '2025-03-01')).toMatchObject({ dal: '2025-02-28' });
   });
 });

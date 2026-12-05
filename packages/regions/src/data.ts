@@ -53,6 +53,11 @@ export interface DiseaseNetworkCatalog {
   nota: string;
   sistema: string | null;
   reti: DiseaseNetwork[];
+  /**
+   * I nomi delle reti in uso nella regione, che il modulo suggerisce finché mancano i codici: con
+   * uno di questi nomi il governo clinico riconosce la rete (D365).
+   */
+  nomi?: string[];
 }
 
 /** Il catalogo delle reti di patologia di un pacchetto, se c'è (`data/reti/reti-di-patologia.json`). */
@@ -66,5 +71,7 @@ export function regionalDiseaseNetworks(pkg: RegionalPackage): DiseaseNetworkCat
     throw new Error(`Reti di patologia di ${pkg.name}: stato «${String(c.stato)}» non valido`);
   if (c.reti.length && !c.sistema)
     throw new Error(`Reti di patologia di ${pkg.name}: le reti vanno con il sistema di codifica`);
+  if (c.nomi && !c.nomi.every((n) => typeof n === 'string' && n.trim() === n && n.length > 0))
+    throw new Error(`Reti di patologia di ${pkg.name}: i nomi in uso sono testi non vuoti`);
   return c;
 }

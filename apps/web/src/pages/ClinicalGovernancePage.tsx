@@ -29,6 +29,22 @@ interface Indicator {
   valore: number | null;
   stato: { tipo: StatusKind; testo: string } | null;
   aft: { mediana: number | null; insieme: number | null; medici: number } | null;
+  /** I punti dell'indicatore, nelle aree con il punteggio (D365). */
+  punti: { ottenuti: number; possibili: number; soglia: number } | null;
+}
+
+interface Score {
+  totale: number;
+  massimo: number;
+  stato: { tipo: StatusKind; testo: string } | null;
+  fasce: { da: number; a: number; individuali: string | null; gruppo: string | null }[];
+  nomeGruppo: string | null;
+  gruppo: {
+    nome: string;
+    media: number | null;
+    medici: number;
+    fascia: { da: number; a: number } | null;
+  } | null;
 }
 
 interface Report {
@@ -45,6 +61,15 @@ interface Report {
     fonte: string;
     nota: string | null;
     indicatori: Indicator[];
+    periodo: {
+      dal: string;
+      al: string;
+      testo: string;
+      gruppo: string;
+      mediaAft: boolean;
+      fonte: string;
+    } | null;
+    punteggio: Score | null;
   }[];
   scadenze: {
     id: string;
@@ -184,6 +209,9 @@ function IndicatorRow({ i, catalog }: { i: Indicator; catalog: string }) {
     `${thousands(i.numeratore ?? 0)} su ${thousands(i.denominatore ?? 0)}`,
     i.aft?.mediana != null ? `mediana dell’AFT ${pct(i.aft.mediana, i.formato)}` : null,
     i.aft?.insieme != null ? `AFT nell’insieme ${pct(i.aft.insieme, i.formato)}` : null,
+    i.punti
+      ? `${i.punti.ottenuti} ${i.punti.ottenuti === 1 ? 'punto' : 'punti'} su ${i.punti.possibili}`
+      : null,
   ].filter(Boolean);
   return (
     <div className="governo-indicatore">
@@ -199,6 +227,72 @@ function IndicatorRow({ i, catalog }: { i: Indicator; catalog: string }) {
         </p>
       )}
       <HowCounted i={i} catalog={catalog} />
+    </div>
+  );
+}
+
+const decimal = (n: number) => n.toFixed(1).replace('.', ',');
+
+/**
+ * Il punteggio di un'area che lo prevede (D365): il totale, la fascia, le fasce con gli importi
+ * come li stampa la fonte (il programma non calcola euro) e la media del gruppo, se il periodo la
+ * prevede e i medici che condividono sono almeno tre.
+ */
+function ScoreBox({ p, mediaAft }: { p: Score; mediaAft: boolean }) {
+  const group = p.nomeGruppo ?? 'gruppo';
+  const band = (da: number) => (p.gruppo?.fascia?.da === da ? ' (fascia della media)' : '');
+  const g = p.gruppo;
+  const groupLine = !mediaAft
+    ? `Punteggio di gruppo (${group}): la media dei medici che ne fanno parte; il programma non ne conosce la composizione.`
+    : !g
+      ? `Punteggio di gruppo (${group}): la media si vede condividendo i conteggi.`
+      : g.media === null
+        ? `Punteggio di gruppo (${group}): servono almeno tre medici che condividono, con assistiti da contare (oggi ${g.medici}).`
+        : `Punteggio di gruppo (${group}), ${g.nome}: media di ${g.medici} medici ${decimal(g.media)} punti, ${
+            g.fascia ? `fascia da ${g.fascia.da} a ${g.fascia.a}` : 'nessuna fascia'
+          }.`;
+  return (
+    <div className="governo-punteggio">
+      <div className="governo-testa">
+        <h3 className="governo-nome">Punteggio</h3>
+        <span className="governo-valore">
+          {thousands(p.totale)}
+          {NB}su{NB}
+          {thousands(p.massimo)}
+        </span>
+      </div>
+      {p.stato && (
+        <p>
+          <Status s={p.stato} />
+        </p>
+      )}
+      <table className="tabella governo-fasce">
+        <caption>Fasce e importi come nella fonte</caption>
+        <thead>
+          <tr>
+            <th scope="col">Punti</th>
+            <th scope="col">Individuali</th>
+            <th scope="col">{group.charAt(0).toUpperCase() + group.slice(1)}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {p.fasce.map((f) => {
+            const mine = p.totale >= f.da && p.totale <= f.a;
+            return (
+              <tr key={f.da} className={mine ? 'governo-fascia-mia' : undefined}>
+                <td>
+                  da {f.da} a {f.a}
+                  {mine ? ' (la fascia del punteggio)' : ''}
+                  {band(f.da)}
+                </td>
+                <td>{f.individuali ?? '—'}</td>
+                <td>{f.gruppo ?? '—'}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="governo-fatti">{groupLine}</p>
     </div>
   );
 }
@@ -394,6 +488,15 @@ export function ClinicalGovernancePage() {
               >
                 <h2 id={`governo-area-${area.id}`}>{area.titolo}</h2>
                 <p className="governo-fonte">{area.fonte}</p>
+                {area.periodo && (
+                  <p className="governo-fatti">
+                    Periodo {area.periodo.testo}; gruppo: {area.periodo.gruppo} (
+                    {area.periodo.fonte}).
+                  </p>
+                )}
+                {area.punteggio && (
+                  <ScoreBox p={area.punteggio} mediaAft={area.periodo?.mediaAft ?? false} />
+                )}
                 {area.indicatori.length ? (
                   area.indicatori.map((i) => <IndicatorRow key={i.id} i={i} catalog={x.catalogo} />)
                 ) : (

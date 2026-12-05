@@ -1,6 +1,7 @@
 {
   "stato": "da completare",
-  "nota": "Il Profilo Sanitario Sintetico vuole per ogni rete di patologia il codice e l'OID del sistema di codifica della regione (guida HL7 Italia v1.5, sezione Reti di patologia). La Regione non li pubblica: si chiedono al CSI (docs/decisioni.md, D309). Finché mancano, nella cartella si scrive il nome della rete e nel Profilo il codice è «altro».",
+  "nota": "Il Profilo Sanitario Sintetico vuole per ogni rete di patologia il codice e l'OID del sistema di codifica della regione (guida HL7 Italia v1.5, sezione Reti di patologia). La Regione non li pubblica: si chiedono al CSI (docs/decisioni.md, D309). Finché mancano, nella cartella si scrive il nome della rete e nel Profilo il codice è «altro». I nomi in «nomi» sono quelli che il modulo suggerisce finché mancano i codici: «Gestione integrata del diabete» è la gestione integrata del diabete mellito di tipo 2 (accordo regionale del 2008, DGR 40-9920/2008), che il governo clinico riconosce da questo nome (D365).",
   "sistema": null,
-  "reti": []
+  "reti": [],
+  "nomi": ["Gestione integrata del diabete"]
 }

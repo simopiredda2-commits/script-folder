@@ -3339,6 +3339,28 @@ mark.evidenza {
   font-size: 0.9rem;
   color: var(--color-text-muted);
 }
+/* Il punteggio dell'area (D365): il totale, la fascia e le fasce della fonte. */
+.governo-punteggio {
+  margin: 0.75rem 0 0.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+}
+.governo-fasce {
+  margin: 0.5rem 0;
+  font-size: 0.9rem;
+}
+.governo-fasce caption {
+  text-align: left;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+/* La fascia del punteggio: l'evidenziatore, sfondo giallo e testo scuro (D69), con la parola. */
+.governo-fascia-mia > td {
+  background: var(--color-mark);
+  color: var(--color-on-mark);
+  font-weight: 600;
+}
 .governo-indicatore {
   padding: 1rem 0 0.75rem;
   border-top: 1px solid var(--color-divider);

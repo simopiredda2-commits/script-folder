@@ -52,9 +52,12 @@ describe('voci cliniche: tipi e controlli formali', () => {
       'Peso',
       'Altezza',
       'BMI',
+      'Circonferenza vita',
       'Glicemia',
       'Saturazione',
     ]);
+    // La circonferenza vita, che chiede la gestione integrata del diabete (D365).
+    expect(measureByKey('circonferenza_vita')).toMatchObject({ unit: 'cm' });
     expect(measureByKey('saturazione')).toMatchObject({ unit: '%', max: 100 });
     expect(measureByKey('frequenza_cardiaca')).toMatchObject({ unit: 'battiti/min' });
     expect(measureByKey('frequenza_respiratoria')).toMatchObject({ unit: 'atti/min' });
