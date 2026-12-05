@@ -1,6 +1,6 @@
 import { START_URL } from './start';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ACCESS_CHANGED, secondFactorCode, type Ready } from './bridge';
+import { ACCESS_CHANGED, secondFactorCode, stopService, type Ready } from './bridge';
 import { autoReduce } from './panel-state';
 
 type Code = Awaited<ReturnType<typeof secondFactorCode>>['code'];
@@ -241,7 +241,10 @@ export function DemoPanel({ ready, seconds }: { ready: Ready; seconds: number })
         type="button"
         className="dimo-ricomincia"
         // All'indirizzo d'avvio: da una pagina interna il Worker non si troverebbe (D232).
-        onClick={() => location.replace(START_URL)}
+        onClick={() => {
+          stopService();
+          location.replace(START_URL);
+        }}
       >
         Ricomincia da capo
       </button>

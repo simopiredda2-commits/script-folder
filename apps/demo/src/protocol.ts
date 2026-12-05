@@ -63,6 +63,12 @@ export interface InterruptedHints {
   service: string;
 }
 
+/**
+ * La fase dell'avvio in cui parte il database: da qui il lavoro è tutto nel browser, senza rete, e
+ * il ponte controlla che vada avanti (D358).
+ */
+export const DATABASE_START = 'Avvio il database nel browser…';
+
 export type ToWorker =
   | { type: 'start'; base: string }
   | { type: 'request'; id: number; request: WireRequest }

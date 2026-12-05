@@ -3627,3 +3627,22 @@ Rilascio 0.24.0, non equivalente: i moduli del CDA2 sono cambiati, impronta nuov
 - **Chi vede che cosa**: i pazienti degli archivi di cui si legge la terapia (il medico, la segreteria confermata dal titolare, D181, sostituto e medicina di gruppo con l'autorizzazione attiva); l'archivio è quello del paziente, come nella cartella. Senza il permesso sulle riservate non si vedono le righe delle terapie riservate né le ricette fatte con un altro programma che le rivelerebbero, come nei farmaci prescritti. Il paziente solo passa dalla sua guardia. Ogni paziente mostrato è nel registro degli accessi (`lettura_ricette_del_giorno`, con il giorno), anche un accesso negato.
 - **Ordine**: i pazienti per cognome e nome, come nelle altre sezioni della pagina; le ricette di un paziente dalla prima del giorno; quelle fatte con un altro programma, senza ora, in fondo.
 - **Non fatto**: l'elenco per farmaco (quante confezioni di ogni farmaco nel giorno), che Simone non ha chiesto; il passaggio al giorno precedente con ricette del paziente, al posto del giorno prima: la cartella ha già lo storico di ogni farmaco.
+
+**D357 · Avviso su minimatch e rilascio 0.25.0 (5/12/2026).** Il controllo «Vulnerabilità» della pull request #97 è caduto per un avviso uscito quel giorno (GHSA-3924-r96c-gp9w, gravità bassa): minimatch dalla 11.0.6 alla 11.0.9, sotto ESLint, solo fra gli strumenti di sviluppo; corretto nella 11.0.10. Come dice la procedura (`docs/procedure/vulnerabilita.md`, D324): override alla versione corretta più vicina, inventario dei componenti rigenerato, prove intere e lint, rilascio.
+
+- **Scelta**: un rilascio solo, la 0.25.0, con la Y perché ci sono funzioni nuove. Comprende anche D352–D354: le loro pull request (#92, #93, #95) non avevano cambiato il numero, e una 0.24.1 avrebbe presentato come correzione un programma con funzioni nuove. Il registro dei rilasci le elenca nella riga della 0.25.0.
+- **Motivo**: la numerazione decisa con D306 (Y per le funzioni nuove, Z per le correzioni), come dalla 0.17.0 alla 0.24.0, una pull request con funzioni nuove per rilascio.
+- **Moduli del Fascicolo**: non toccati, stessa impronta della 0.24.0; minimatch non è fra le librerie dei moduli.
+
+**D358 · Dimostrazione con WebKit: le due cadute ripassate prima della pull request #97 (5/12/2026).** Ripassate le esecuzioni rosse dopo l'ultima unione (D304): due cadute della prova della dimostrazione con WebKit. In tutte e due l'altra esecuzione dello stesso commit era verde.
+
+- **«Ricomincia da capo» da una pagina interna**, sul commit dell'unione della #96 (ramo della sessione di prima). Dopo 90 secondi la pagina mostrava ancora «Avvio il database nel browser…», senza errori; il primo avvio aveva preso 7,9 secondi. È la caduta di D234: allora non si sapeva che cosa mostrasse la pagina, ora sì. Causa probabile: il pulsante ricaricava la pagina senza fermare il Worker con il database (circa 60 MB), così con WebKit il database nuovo partiva mentre il vecchio era ancora in memoria. In più il ponte non aveva un limite all'avvio: un Worker fermo senza errori lasciava la pagina ferma per sempre. Correzione:
+  - il pulsante ferma il Worker prima di ricaricare;
+  - dopo lo scaricamento, se il servizio resta 60 secondi senza notizie, il ponte ferma il Worker e riparte una volta da capo;
+  - se si ferma una seconda volta, compare l'errore con il motivo;
+  - lo scaricamento resta senza limite, perché su una rete lenta può durare.
+
+  Quattro prove con un Worker finto, tre sabotaggi.
+
+- **Il clic su «ICD-10-IM» nelle voci cliniche**, sulla pull request #97. Dopo «Registra» la pagina ricarica la cartella e il problema nuovo entra nella testata. La testata può andare a capo e spostare il modulo sotto il clic che segue. Ora la prova aspetta il problema nella testata e nell'elenco prima di proseguire.
+- **Non provato**: WebKit, che qui non c'è; le cadute non si riproducono a comando, quindi la conferma viene dalle prove su GitHub. Che la prima causa sia il database vecchio ancora in memoria è un'ipotesi; il limite all'avvio vale comunque.
