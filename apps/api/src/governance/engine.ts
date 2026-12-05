@@ -380,8 +380,10 @@ export async function countIndicators(
   const rows = await inCareAt(db, archiveIds, day);
   const ids = inCareIds(db, archiveIds, day);
   const facts: Facts = {
-    problems: problems ? await openProblemCodes(db, ids, day) : new Map(),
-    measures: measureKeys.size ? await lastMeasurements(db, ids, day, [...measureKeys]) : new Map(),
+    problems: problems ? await openProblemCodes(db, ids, day) : new Map<string, string[]>(),
+    measures: measureKeys.size
+      ? await lastMeasurements(db, ids, day, [...measureKeys])
+      : new Map<string, Map<string, string>>(),
     smoking: smoking ? await smokingRecorded(db, ids, day) : new Set(),
     flu: flu ? await fluVaccinated(db, ids, day, season) : new Set(),
   };

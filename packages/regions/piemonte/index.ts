@@ -72,7 +72,7 @@ export const piemonte: RegionalPackage = {
     {
       part: 'reporting',
       where: 'package',
-      what: 'Accordo integrativo regionale 2024: compensi dell’assistenza domiciliare integrata (art. 35: attivazione, dimissione e accessi) e della presa in carico domiciliare ADP-PID (norma finale 12), per le note del diario e il riepilogo del mese degli accessi a domicilio; elenco dei vaccinati contro l’influenza (art. 37, punto 7: categoria fino a 64 anni, entro il 31 gennaio), con le aggiunte della Regione per la stagione. Gli altri punti della rendicontazione sono da completare.',
+      what: 'Accordo integrativo regionale 2024: compensi dell’assistenza domiciliare integrata (art. 35: attivazione, dimissione e accessi) e della presa in carico domiciliare ADP-PID (norma finale 12), per le note del diario e il riepilogo del mese degli accessi a domicilio; elenco dei vaccinati contro l’influenza (art. 37, punto 7: categoria fino a 64 anni, entro il 31 gennaio), con le aggiunte della Regione per la stagione; indicatori del governo clinico (artt. 16, 17 e 37: obiettivi dell’AFT e screening da completare, categoria dei vaccinati, diabete e scompenso). Gli altri punti della rendicontazione sono da completare.',
     },
     // D159, D260, in `data/`, con la fonte di `sync/regions/piemonte/` e i dati d'esempio (D303).
     {

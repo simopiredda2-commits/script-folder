@@ -237,7 +237,7 @@ function Figures({ r }: { r: Report }) {
       </div>
       {next && (
         <div>
-          <b>{date(next.entroIl!)}</b>
+          <b>{date(next.entroIl)}</b>
           <span className="governo-cifra-testo">prossima scadenza: {next.titolo}</span>
           {next.avviso && <Status s={{ tipo: 'warn', testo: 'Da sistemare prima dell’invio' }} />}
         </div>

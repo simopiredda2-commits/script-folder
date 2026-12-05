@@ -9,7 +9,7 @@ import {
   type GovernanceStatus,
   type InfluenzaCatalog,
 } from '@mmg/reference';
-import { and, asc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, isNull } from 'drizzle-orm';
 import type { Database } from '../db/client';
 import { aft, aftMember, archive } from '../db/schema';
 import { byCare, monthVisits } from '../home-care/report';
