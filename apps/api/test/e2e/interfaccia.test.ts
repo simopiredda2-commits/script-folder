@@ -4915,7 +4915,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       .getByRole('status')
       .filter({ hasText: /assistit[oi] in carico/ })
       .waitFor();
-    // I quattro numeri in cima (D360): nel pacchetto del Piemonte ci sono indicatori da completare.
+    // I quattro numeri in cima (D360): il pacchetto della regione ha indicatori da completare.
     await page.getByText(/^indicatori da completare$/).waitFor();
     await page.getByText(/^prossima scadenza: /).waitFor();
     await chronic.getByText('Come si conta').first().click();
