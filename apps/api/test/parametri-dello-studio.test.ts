@@ -71,6 +71,7 @@ describe('parametri dello studio: polso e respiro, unità e limiti (D312)', () =
       'peso',
       'altezza',
       'bmi',
+      'circonferenza_vita',
       'glicemia',
       'saturazione',
     ]);

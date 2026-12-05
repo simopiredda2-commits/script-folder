@@ -462,6 +462,26 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     expect(m.size, `${where}: la legenda non è piccola`).toBeLessThan(14);
   }
 
+  /**
+   * Registra il paziente del modulo «Nuovo paziente» e aspetta la sua cartella. Il controllo del
+   * codice fiscale arriva dopo una pausa e aggiunge una riga sopra il pulsante: un clic in quel
+   * momento va perso senza errore (D242). Con Firefox la prova ha aspettato la cartella 30 secondi
+   * (giro 868 del 5/12/2026): ora aspetta l'esito del controllo e la pagina ferma, e un
+   * rifiuto del servizio la fa cadere subito con il suo messaggio.
+   */
+  async function registerPatient(p: Page) {
+    await p
+      .getByText('Codice fiscale formalmente corretto e coerente con i dati scritti.')
+      .waitFor();
+    await settle(p);
+    await p.getByRole('button', { name: 'Registra il paziente' }).click();
+    const opened = p.getByRole('heading', { name: 'Terapia in corso' });
+    const refused = p.locator('main .messaggio-errore');
+    await opened.or(refused).first().waitFor();
+    if ((await refused.count()) > 0)
+      throw new Error(`Paziente non registrato: ${await refused.first().innerText()}`);
+  }
+
   async function adminSection(p: Page, name: string) {
     const group = p.getByRole('group', { name: 'Sezioni dei dati amministrativi' });
     await group.getByRole('button', { name, exact: true }).click();
@@ -3179,8 +3199,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await page.getByLabel('Codice catastale del luogo di nascita').fill(nuovo!.birthPlace.code);
     await page.getByLabel('Codice fiscale').fill(nuovo!.fiscalCode);
     await check(page, 'nuovo paziente', true);
-    await page.getByRole('button', { name: 'Registra il paziente' }).click();
-    await page.getByRole('heading', { name: 'Terapia in corso' }).waitFor();
+    await registerPatient(page);
 
     // Dati amministrativi: il canale del promemoria scelto dal paziente (R15).
     await page.getByRole('link', { name: 'Dati amministrativi' }).first().click();
@@ -3320,8 +3339,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await page.getByLabel('Temporaneo, con la scadenza della scelta').check();
     await page.getByLabel('Scadenza della scelta', { exact: true }).fill(scadenza);
     await check(page, 'nuovo paziente temporaneo', true);
-    await page.getByRole('button', { name: 'Registra il paziente' }).click();
-    await page.getByRole('heading', { name: 'Terapia in corso' }).waitFor();
+    await registerPatient(page);
     await page.locator('.testata-paziente').getByText('temporaneo', { exact: true }).waitFor();
     // La scelta del titolare c'è, in corso, con la scadenza.
     await page.getByRole('link', { name: 'Dati amministrativi' }).first().click();
@@ -4920,6 +4938,14 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await page.getByText(/^prossima scadenza: /).waitFor();
     await chronic.getByText('Come si conta').first().click();
     await chronic.getByText('Chi l’ha scritto').first().waitFor();
+    // Il punteggio della gestione integrata del diabete (D365): totale, stato e fasce della fonte.
+    const gid = page.getByRole('region', { name: /^Gestione integrata del diabete/ });
+    await gid.getByRole('heading', { level: 3, name: 'Punteggio' }).waitFor();
+    await gid.getByRole('table', { name: 'Fasce e importi come nella fonte' }).waitFor();
+    await gid.getByText('Nessuna fascia: la prima comincia da 300 punti.').waitFor();
+    await gid
+      .getByText(/^Periodo dal 1° agosto \d{4} al 31 luglio \d{4}; gruppo: (AFT|équipe)/)
+      .waitFor();
     await check(page, 'governo clinico', true);
     expect(await page.locator('main').innerText()).not.toMatch(/Cruscotto/);
     const href = await page

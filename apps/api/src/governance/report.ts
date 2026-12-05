@@ -101,7 +101,15 @@ export interface AreaView {
   fonte: string;
   nota: string | null;
   indicatori: IndicatorView[];
-  periodo: { dal: string; al: string; testo: string; gruppo: string; fonte: string } | null;
+  periodo: {
+    dal: string;
+    al: string;
+    testo: string;
+    gruppo: string;
+    /** Se nel periodo il punteggio di gruppo è la media dei medici dell'AFT. */
+    mediaAft: boolean;
+    fonte: string;
+  } | null;
   punteggio: ScoreView | null;
 }
 
@@ -420,6 +428,7 @@ export async function governanceReport(
             al: period.al,
             testo: governancePeriodLabel(period),
             gruppo: period.gruppo,
+            mediaAft: period.media_aft,
             fonte: period.fonte,
           }
         : null,

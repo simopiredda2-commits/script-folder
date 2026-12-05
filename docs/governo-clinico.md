@@ -2,7 +2,7 @@
 
 Il cruscotto del governo clinico misura e non decide (D293, D294). Per un archivio e un giorno conta quanti assistiti rispondono a una definizione scritta come dato, con la fonte. Non dà elenchi di pazienti né suggerimenti.
 
-Decisioni: D360 (bozza e risposte della fermata), D361 (indicatori, confronto con l'AFT, scadenze, CSV, permessi), D362 (chi si conta), D363 (forma della pagina).
+Decisioni: D360 (bozza e risposte della fermata), D361 (indicatori, confronto con l'AFT, scadenze, CSV, permessi), D362 (chi si conta), D363 (forma della pagina), D365 (gestione integrata del diabete: LAP, punti, periodi, dichiarazione).
 
 ## Dove si trova
 
@@ -26,20 +26,22 @@ Decisioni: D360 (bozza e risposte della fermata), D361 (indicatori, confronto co
 
 ## Indicatori (versione 2026-12-05.1)
 
-| Area                 | Indicatore                                 | Dove     | Fonte                                                                | Oggi                                        |
-| -------------------- | ------------------------------------------ | -------- | -------------------------------------------------------------------- | ------------------------------------------- |
-| Obiettivi dell'AFT   | Obiettivo di processo dell'anno            | Piemonte | AIR 2024, art. 16, cc. 2 e 3; art. 17, c. 5                          | Da completare: lo dà l'ASL                  |
-| Obiettivi dell'AFT   | Obiettivo di risultato dell'anno           | Piemonte | AIR 2024, art. 16, cc. 2 e 3                                         | Da completare: lo dà l'ASL                  |
-| Screening oncologici | Eleggibili inviati allo screening          | Piemonte | AIR 2024, art. 37, c. 6 (fasce del 25, 40 e 60 %, compensi per caso) | Da completare: criteri e invio              |
-| Antinfluenzale       | Assistiti di 65 anni e più vaccinati       | Nucleo   | Circolare 2026-2027, par. 4.4.3 (75 % minimo, 95 % ottimale)         | Calcolato                                   |
-| Antinfluenzale       | Vaccinati sotto i 65 anni con la categoria | Piemonte | AIR 2024, art. 37, c. 7                                              | Calcolato                                   |
-| Malattie croniche    | Diabete mellito (ICD-9-CM 250)             | Piemonte | AIR 2024, art. 17, c. 7; DPCM LEA, allegato 8, 013.250               | Calcolato                                   |
-| Malattie croniche    | Scompenso cardiaco (ICD-9-CM 428)          | Piemonte | AIR 2024, art. 17, c. 7; DPCM LEA, allegato 8, 021.428               | Calcolato                                   |
-| Malattie croniche    | BPCO                                       | Piemonte | AIR 2024, art. 17, c. 7                                              | Da completare: l'allegato 8 non ha i codici |
-| Malattie croniche    | Osteoporosi                                | Piemonte | AIR 2024, art. 17, c. 7                                              | Da completare: non è nell'allegato 8        |
-| Completezza          | Abitudine al fumo (adulti)                 | Nucleo   | Definizione del programma (il valore codificato è quello del SIAP)   | Calcolato                                   |
-| Completezza          | Peso negli ultimi 2 anni (adulti)          | Nucleo   | Definizione del programma                                            | Calcolato                                   |
-| Completezza          | Pressione arteriosa negli ultimi 2 anni    | Nucleo   | Definizione del programma                                            | Calcolato                                   |
+| Area                           | Indicatore                                    | Dove     | Fonte                                                                                                       | Oggi                                        |
+| ------------------------------ | --------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| Obiettivi dell'AFT             | Obiettivo di processo dell'anno               | Piemonte | AIR 2024, art. 16, cc. 2 e 3; art. 17, c. 5                                                                 | Da completare: lo dà l'ASL                  |
+| Obiettivi dell'AFT             | Obiettivo di risultato dell'anno              | Piemonte | AIR 2024, art. 16, cc. 2 e 3                                                                                | Da completare: lo dà l'ASL                  |
+| Gestione integrata del diabete | LAP 1.1–3.3 (11 indicatori, 1000 punti)       | Piemonte | Accordo del 21/7/2008 (D.G.R. 40-9920/2008), allegato D; AIR 2024, norma transitoria 5; D.G.R. 23-2480/2026 | Calcolato                                   |
+| Gestione integrata del diabete | Diabetici di tipo 2 con l'adesione registrata | Piemonte | Definizione del programma                                                                                   | Calcolato                                   |
+| Screening oncologici           | Eleggibili inviati allo screening             | Piemonte | AIR 2024, art. 37, c. 6 (fasce del 25, 40 e 60 %, compensi per caso)                                        | Da completare: criteri e invio              |
+| Antinfluenzale                 | Assistiti di 65 anni e più vaccinati          | Nucleo   | Circolare 2026-2027, par. 4.4.3 (75 % minimo, 95 % ottimale)                                                | Calcolato                                   |
+| Antinfluenzale                 | Vaccinati sotto i 65 anni con la categoria    | Piemonte | AIR 2024, art. 37, c. 7                                                                                     | Calcolato                                   |
+| Malattie croniche              | Diabete mellito (ICD-9-CM 250)                | Piemonte | AIR 2024, art. 17, c. 7; DPCM LEA, allegato 8, 013.250                                                      | Calcolato                                   |
+| Malattie croniche              | Scompenso cardiaco (ICD-9-CM 428)             | Piemonte | AIR 2024, art. 17, c. 7; DPCM LEA, allegato 8, 021.428                                                      | Calcolato                                   |
+| Malattie croniche              | BPCO                                          | Piemonte | AIR 2024, art. 17, c. 7                                                                                     | Da completare: l'allegato 8 non ha i codici |
+| Malattie croniche              | Osteoporosi                                   | Piemonte | AIR 2024, art. 17, c. 7                                                                                     | Da completare: non è nell'allegato 8        |
+| Completezza                    | Abitudine al fumo (adulti)                    | Nucleo   | Definizione del programma (il valore codificato è quello del SIAP)                                          | Calcolato                                   |
+| Completezza                    | Peso negli ultimi 2 anni (adulti)             | Nucleo   | Definizione del programma                                                                                   | Calcolato                                   |
+| Completezza                    | Pressione arteriosa negli ultimi 2 anni       | Nucleo   | Definizione del programma                                                                                   | Calcolato                                   |
 
 Le aree hanno la loro nota, con i compensi come li scrive l'accordo:
 
@@ -64,6 +66,30 @@ Il programma non calcola l'importo per il medico: dipende da come l'ASL somma i 
 - **Vaccinazione antinfluenzale**: della stagione del giorno, chiunque l'abbia scritta.
 - **Voci**: le riservate contano, come numeri; le annullate no.
 
+## Gestione integrata del diabete (D365)
+
+I livelli appropriati di performance (LAP) dell'accordo del 21/7/2008, allegato D. I valori vengono dalla scansione del Bollettino n. 45 del 6/11/2008 (pagine 39–49), trascritti da Claude Code.
+
+| Indicatore                                                    | Standard nazionale | LAP  | Punti |
+| ------------------------------------------------------------- | ------------------ | ---- | ----- |
+| 1.1 Diabetici di tipo 2 in gestione integrata sugli assistiti | 6 %                | 3 %  | 150   |
+| 2.1 Emoglobina glicata registrata negli ultimi 12 mesi        | 98 %               | 70 % | 100   |
+| 2.2 Profilo lipidico negli ultimi 12 mesi                     | 89 %               | 60 % | 100   |
+| 2.3 Pressione arteriosa negli ultimi 12 mesi                  | 97 %               | 90 % | 100   |
+| 2.4 BMI                                                       | n.r.               | 70 % | 50    |
+| 2.5 Circonferenza vita                                        | n.r.               | 50 % | 50    |
+| 2.6 Microalbuminuria negli ultimi 12 mesi                     | 86 %               | 50 % | 100   |
+| 2.7 Creatininemia negli ultimi 12 mesi                        | 86 %               | 60 % | 50    |
+| 3.1 Ultima emoglobina glicata ≤ 7,5 %                         | 43,1 %             | 25 % | 100   |
+| 3.2 Ultimo colesterolo LDL ≤ 130 mg/dL                        | 36,4 %             | 20 % | 100   |
+| 3.3 Diabetici ipertesi con pressione ≤ 130/80 mmHg            | 36,6 %             | 20 % | 100   |
+
+- **Chi si conta**: diabetici di tipo 2 dai 18 anni (ICD-9-CM 250.x0 e 250.x2), fuori il diabete in gravidanza e gestazionale (648.0, 648.8); in gestione integrata, con una voce di rete di patologia in corso con un nome in uso della regione. La quota di qualità dice quanti diabetici di tipo 2 non hanno l'adesione registrata.
+- **Esami**: per codice LOINC del dizionario del Ministero, con l'unità per le soglie (emoglobina glicata in % o in mmol/mol IFCC fino a 58,4; LDL in mg/dL). Un referto scritto senza codice LOINC non conta.
+- **Punti**: tutti dal LAP in su. Il totale ha la fascia della tabella dell'accordo (300–599, 600–799, 800–1000), con gli importi individuali e di gruppo come stampati; il programma non calcola euro.
+- **Periodi**: dal 1/8/2024 al 31/7/2026 il gruppo è l'équipe, di cui il programma non conosce la composizione; dal 1/8/2026 è l'AFT, un anno dal 1° agosto, e il punteggio di gruppo è la media dei medici che condividono i conteggi, da tre in su.
+- **Dichiarazione** (allegato B): entro il 30 settembre, con i diabetici seguiti al 30 luglio, fra le scadenze. I dati per paziente (scheda A1) vanno al sistema informativo regionale della GID: un'integrazione da chiedere al CSI e all'ASL.
+
 ## Confronto con l'AFT (D361)
 
 Ogni medico sceglie nella pagina dell'AFT se condividere i conteggi dei suoi archivi: solo numeri, senza nomi. Chi condivide vede, per ogni indicatore:
@@ -80,14 +106,17 @@ Ogni scadenza ha il conteggio degli atti registrati e l'avviso se qualcosa va si
 - la distinta delle prestazioni aggiuntive del mese, entro il 15 del mese dopo (ACN, allegato 6, c. 4);
 - i riepiloghi degli accessi a domicilio, con il giorno del catalogo delle cure domiciliari (D353);
 - l'elenco dei vaccinati antinfluenzali, entro il 31 gennaio (AIR 2024, art. 37, c. 7; D354).
+- la dichiarazione del punteggio della gestione integrata del diabete, entro il 30 settembre, con il punteggio del giorno o, passato il 30 luglio, il giorno dei dati (D365).
 
 ## CSV per l'ASL
 
 Il CSV ha una riga per indicatore, con queste colonne:
 
 ```
-archivio;al;area;indicatore;codici;numeratore;denominatore;percentuale;stato;mediana_aft;aft_insieme;fonte;catalogo
+archivio;al;area;indicatore;codici;numeratore;denominatore;percentuale;stato;mediana_aft;aft_insieme;punti;punti_possibili;media_punti_aft;fonte;catalogo
 ```
+
+Nelle aree con il punteggio (D365) ogni indicatore ha i punti ottenuti e possibili, e l'area ha una riga in più con il totale, la fascia e la media dell'AFT, se c'è.
 
 Il formato è come quello degli altri CSV del programma: separatore «;», BOM e virgola decimale. Il CSV non ha nomi di pazienti. Ogni lettura della pagina e ogni CSV vanno nel registro degli accessi, con l'archivio, il giorno e la versione del catalogo.
 
@@ -96,7 +125,7 @@ Il formato è come quello degli altri CSV del programma: separatore «;», BOM e
 1. Si sceglie il file giusto:
    - nel nucleo, `nazionale.json`, solo se la fonte è nazionale o la definizione è del programma;
    - altrimenti il file del pacchetto della regione (regola 9).
-2. Si scrive l'indicatore, compresa la fonte con l'articolo. Se un valore non c'è, si lascia `calcolo: null` con il motivo in `da_completare`.
+2. Si scrive l'indicatore, compresa la fonte con l'articolo. Se un valore non c'è, si lascia `calcolo: null` con il motivo in `da_completare`. Popolazioni ed esami usati più volte si scrivono una volta nel file, con un nome (`popolazioni`, `esami`); i punti, i periodi, le fasce e la dichiarazione stanno nell'indicatore e nell'area (D365).
 3. Si alza la versione del file.
 4. Le prove dei cataloghi controllano:
    - lo schema;
@@ -113,13 +142,16 @@ Il formato è come quello degli altri CSV del programma: separatore «;», BOM e
   - come si sommano i casi delle fasce;
   - i codici della BPCO e dell'osteoporosi;
   - se l'ASL vuole i conteggi in un formato suo.
+  - per la gestione integrata del diabete: la fine del periodo (31 luglio) e il giorno dei dati (30 luglio), l'unità degli importi della tabella, se i LAP valgono così anche per l'AFT, come si mandano i dati per paziente (D365).
 - **Dr.ssa Rocca** (B10):
   - le definizioni di chi si conta;
-  - i 24 mesi per peso e pressione e i 18 anni per la completezza.
+  - i 24 mesi per peso e pressione e i 18 anni per la completezza;
+  - per la gestione integrata del diabete: i codici del tipo 2, il nome della rete, i 12 mesi per BMI e circonferenza, il profilo lipidico, gli ipertesi da 401 a 405, gli esami con il codice LOINC (D365).
 
 ## Che cosa non è provato
 
 - Il formato vero dell'ASL.
+- I referti veri dei laboratori: codici LOINC e unità come arrivano.
 - I conteggi su un archivio di migliaia di pazienti: si fa una lettura per indicatore, provata sui dati dimostrativi (40 assistiti).
 - I lettori di schermo.
 - WebKit e Firefox in locale: girano nelle prove su GitHub.

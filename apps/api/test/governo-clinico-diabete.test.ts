@@ -235,12 +235,12 @@ describe('governo clinico: gestione integrata del diabete, LAP (D365)', () => {
     const c1 = await addPatient(a, a.archives.collega, a.users.collega.id, 'c1', '1959-09-09', [
       '250.00',
     ]);
-    await network(a, cookies.collega!, c1);
-    await lab(a, cookies.collega!, c1, '2026-10-01', '4548-4', '7,0', '%');
+    await network(a, cookies.collega, c1);
+    await lab(a, cookies.collega, c1, '2026-10-01', '4548-4', '7,0', '%');
     const b1 = await addPatient(b, b.archives.titolare, b.users.titolare.id, 'b1', '1961-01-01', [
       '250.02',
     ]);
-    await network(b, cookies.b!, b1);
+    await network(b, cookies.b, b1);
   });
   afterAll(async () => t?.drop());
 
@@ -356,7 +356,10 @@ describe('governo clinico: gestione integrata del diabete, LAP (D365)', () => {
       url: `/api/archivi/${a.archives.titolare}/governo-clinico/esportazione`,
       headers: { cookie: cookies.titolare! },
     });
-    const lines = csv.body.replace(/^﻿/, '').trim().split('\r\n');
+    const lines = csv.body
+      .replace(/^\uFEFF/, '')
+      .trim()
+      .split('\r\n');
     expect(
       lines.find((l) => l.includes(';gid-3-3-pressione-130-80') || l.includes('130/80')),
     ).toMatch(/;1;2;50,0;.*;100;100;/);
