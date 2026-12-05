@@ -264,6 +264,7 @@ describe('governo clinico: conteggi per archivio (D361, D362)', () => {
     expect(r.senzaScelta - baseline).toBe(2);
     expect(r.aree.map((x) => x.id)).toEqual([
       'aft',
+      'gestione-integrata-diabete',
       'screening',
       'antinfluenzale',
       'malattie-croniche',
@@ -373,7 +374,7 @@ describe('governo clinico: conteggi per archivio (D361, D362)', () => {
       .trim()
       .split('\r\n');
     expect(lines[0]).toBe(
-      'archivio;al;area;indicatore;codici;numeratore;denominatore;percentuale;stato;mediana_aft;aft_insieme;fonte;catalogo',
+      'archivio;al;area;indicatore;codici;numeratore;denominatore;percentuale;stato;mediana_aft;aft_insieme;punti;punti_possibili;media_punti_aft;fonte;catalogo',
     );
     const diabetes = lines.find((l) => l.includes(';250;'))!;
     expect(diabetes).toMatch(/;2;5;40,0;/);

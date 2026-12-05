@@ -191,6 +191,7 @@ export function registerClinicalRoutes(
         ? 'Scegli la rete dal catalogo della regione.'
         : 'La regione dello studio non ha ancora un catalogo delle reti di patologia con i codici: scrivi il nome della rete.',
       reti: catalog?.reti ?? [],
+      nomi: catalog?.nomi ?? [],
     };
   });
 

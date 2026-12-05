@@ -1,7 +1,15 @@
 import {
   governanceAreaTitle,
+  governanceDeclaration,
   governanceIndicatorsFor,
+  governancePeriod,
+  governancePeriodLabel,
+  governancePoints,
+  governanceScoreBand,
+  governanceScoreStatus,
   governanceStatus,
+  italianDate,
+  type GovernanceArea,
   influenzaListDeadline,
   influenzaSeasonOf,
   type GovernanceCatalog,
@@ -62,6 +70,29 @@ export interface IndicatorView {
   valore: number | null;
   stato: GovernanceStatus | null;
   aft: { mediana: number | null; insieme: number | null; medici: number } | null;
+  /** I punti dell'indicatore, se la fonte li dà: tutti dalla soglia in su (D365). */
+  punti: { ottenuti: number; possibili: number; soglia: number } | null;
+}
+
+/** Il punteggio dell'area: la somma dei punti, la fascia e la media del gruppo (D365). */
+export interface ScoreView {
+  totale: number;
+  massimo: number;
+  stato: GovernanceStatus | null;
+  /** Le fasce della fonte, con gli importi come stampati: del medico e del gruppo del periodo. */
+  fasce: { da: number; a: number; individuali: string | null; gruppo: string | null }[];
+  /** Il gruppo del periodo per la fonte: «équipe», «AFT». */
+  nomeGruppo: string | null;
+  /**
+   * La media dei punteggi dei medici dell'AFT che condividono i conteggi, con la sua fascia, da tre
+   * medici; solo nei periodi in cui il gruppo della fonte è l'AFT.
+   */
+  gruppo: {
+    nome: string;
+    media: number | null;
+    medici: number;
+    fascia: { da: number; a: number } | null;
+  } | null;
 }
 
 export interface AreaView {
@@ -70,6 +101,8 @@ export interface AreaView {
   fonte: string;
   nota: string | null;
   indicatori: IndicatorView[];
+  periodo: { dal: string; al: string; testo: string; gruppo: string; fonte: string } | null;
+  punteggio: ScoreView | null;
 }
 
 export interface DeadlineView {
@@ -181,6 +214,7 @@ function indicatorView(
   aftValues: IndicatorView['aft'],
 ): IndicatorView {
   const valore = count ? percent(count) : null;
+  const points = count && i.calcolo ? governancePoints(i, valore) : null;
   return {
     id: i.id,
     titolo: i.titolo,
@@ -203,6 +237,56 @@ function indicatorView(
     valore,
     stato: count && valore !== null ? governanceStatus(i, valore, count.den - count.num) : null,
     aft: aftValues,
+    punti:
+      points !== null && i.punteggio
+        ? { ottenuti: points, possibili: i.punteggio.punti, soglia: i.punteggio.soglia }
+        : null,
+  };
+}
+
+/**
+ * Il punteggio di un'area per l'archivio, con la fascia; la media dei medici dell'AFT che
+ * condividono, se nel periodo il gruppo della fonte è l'AFT, da tre medici con assistiti contati.
+ */
+function areaScore(
+  area: GovernanceArea,
+  indicators: readonly GovernanceIndicator[],
+  views: readonly IndicatorView[],
+  period: ReturnType<typeof governancePeriod>,
+  peers: Peers | null,
+  peerCounts: Map<string, ArchiveCounts>,
+): ScoreView | null {
+  if (!area.punteggio) return null;
+  const totale = views.reduce((s, i) => s + (i.punti?.ottenuti ?? 0), 0);
+  let gruppo: ScoreView['gruppo'] = null;
+  if (peers?.condivido && period?.media_aft) {
+    const scored = indicators.filter((i) => i.punteggio && i.calcolo);
+    const totals = [...peers.archivi.values()].flatMap((ids) => {
+      const counts = scored.map((i) => ({ i, c: doctorCount(peerCounts, ids, i.id) }));
+      if (!counts.some(({ c }) => c.den > 0)) return [];
+      return [counts.reduce((s, { i, c }) => s + (governancePoints(i, percent(c)) ?? 0), 0)];
+    });
+    const media =
+      totals.length >= AFT_MIN_DOCTORS ? totals.reduce((s, t) => s + t, 0) / totals.length : null;
+    gruppo = {
+      nome: peers.nome,
+      media,
+      medici: totals.length,
+      fascia: media === null ? null : governanceScoreBand(area, media),
+    };
+  }
+  return {
+    totale,
+    massimo: area.punteggio.massimo,
+    stato: governanceScoreStatus(area, totale),
+    fasce: area.punteggio.fasce.map((f) => ({
+      da: f.da,
+      a: f.a,
+      individuali: f.individuali,
+      gruppo: f.gruppo,
+    })),
+    nomeGruppo: period?.gruppo ?? null,
+    gruppo,
   };
 }
 
@@ -301,34 +385,68 @@ export async function governanceReport(
   for (const [id, c] of own) peerCounts.set(id, c);
   const mine = own.get(a.id)!;
   const year = Number(day.slice(0, 4));
-  const aree: AreaView[] = catalog.aree.map((area) => ({
-    id: area.id,
-    titolo: governanceAreaTitle(area, year, season),
-    fonte: area.fonte,
-    nota: area.nota,
-    indicatori: indicators
-      .filter((i) => i.area === area.id)
-      .map((i) => {
-        let aftValues: IndicatorView['aft'] = null;
-        if (peers?.condivido && comparable.includes(i)) {
-          const perDoctor = [...peers.archivi.values()].map((ids) =>
-            doctorCount(peerCounts, ids, i.id),
-          );
-          const counted = perDoctor.filter((c) => c.den > 0);
-          const enough = counted.length >= AFT_MIN_DOCTORS;
-          const total = counted.reduce((s, c) => ({ num: s.num + c.num, den: s.den + c.den }), {
-            num: 0,
-            den: 0,
-          });
-          aftValues = {
-            mediana: enough ? median(counted.map((c) => percent(c)!)) : null,
-            insieme: enough ? percent(total) : null,
-            medici: counted.length,
-          };
-        }
-        return indicatorView(i, mine.conteggi.get(i.id), aftValues);
-      }),
-  }));
+  const aree: AreaView[] = catalog.aree.map((area) => {
+    const inArea = indicators.filter((i) => i.area === area.id);
+    const period = governancePeriod(area, day);
+    const views = inArea.map((i) => {
+      let aftValues: IndicatorView['aft'] = null;
+      if (peers?.condivido && comparable.includes(i)) {
+        const perDoctor = [...peers.archivi.values()].map((ids) =>
+          doctorCount(peerCounts, ids, i.id),
+        );
+        const counted = perDoctor.filter((c) => c.den > 0);
+        const enough = counted.length >= AFT_MIN_DOCTORS;
+        const total = counted.reduce((s, c) => ({ num: s.num + c.num, den: s.den + c.den }), {
+          num: 0,
+          den: 0,
+        });
+        aftValues = {
+          mediana: enough ? median(counted.map((c) => percent(c)!)) : null,
+          insieme: enough ? percent(total) : null,
+          medici: counted.length,
+        };
+      }
+      return indicatorView(i, mine.conteggi.get(i.id), aftValues);
+    });
+    return {
+      id: area.id,
+      titolo: governanceAreaTitle(area, year, season),
+      fonte: area.fonte,
+      nota: area.nota,
+      indicatori: views,
+      periodo: period
+        ? {
+            dal: period.dal,
+            al: period.al,
+            testo: governancePeriodLabel(period),
+            gruppo: period.gruppo,
+            fonte: period.fonte,
+          }
+        : null,
+      punteggio: areaScore(area, inArea, views, period, peers, peerCounts),
+    };
+  });
+  // La dichiarazione del punteggio delle aree che la chiedono, con il punteggio di quel giorno.
+  const declarations: DeadlineView[] = catalog.aree.flatMap((area) => {
+    const due = governanceDeclaration(area, day);
+    const score = aree.find((x) => x.id === area.id)?.punteggio;
+    if (!due || !area.dichiarazione) return [];
+    return [
+      {
+        id: `dichiarazione-${area.id}`,
+        titolo: `${area.dichiarazione.titolo}, periodo ${governancePeriodLabel(due.periodo)}`,
+        entroIl: due.entroIl,
+        // Il punteggio di oggi finché i dati da dichiarare non sono passati; poi il giorno dei dati,
+        // che il conteggio a quella data dà.
+        conteggio:
+          day > due.datiAl
+            ? `Si dichiara con i dati al ${italianDate(due.datiAl)}: il conteggio a quel giorno li dà`
+            : `Punteggio al ${italianDate(day)}: ${score ? `${score.totale} su ${score.massimo}` : 'nessuno'}; si dichiara con i dati al ${italianDate(due.datiAl)}`,
+        fonte: area.dichiarazione.fonte,
+        avviso: false,
+      },
+    ];
+  });
   return {
     archivio: { id: a.id, nome: a.name },
     al: day,
@@ -340,16 +458,22 @@ export async function governanceReport(
       ? { nome: peers.nome, condivido: peers.condivido, medici: peers.archivi.size }
       : null,
     aree,
-    scadenze: await deadlines(db, input.studioId, a.id, day, influenza),
+    scadenze: [
+      ...(await deadlines(db, input.studioId, a.id, day, influenza)),
+      ...declarations,
+    ].sort((x, y) => (x.entroIl ?? '9999').localeCompare(y.entroIl ?? '9999')),
   };
 }
 
 const decimal = (v: number | null) => (v === null ? null : v.toFixed(1).replace('.', ','));
 
-/** Le righe del CSV per l'ASL: solo numeri, uno per indicatore, con la fonte e la versione. */
+/**
+ * Le righe del CSV per l'ASL: solo numeri, uno per indicatore, con la fonte e la versione; per le
+ * aree con il punteggio, una riga in più con il totale, la fascia e la media del gruppo (D365).
+ */
 export function governanceCsvRows(report: GovernanceReport): Record<string, unknown>[] {
-  return report.aree.flatMap((area) =>
-    area.indicatori.map((i) => ({
+  return report.aree.flatMap((area) => [
+    ...area.indicatori.map((i) => ({
       archivio: report.archivio.nome,
       al: report.al,
       area: area.titolo,
@@ -361,10 +485,37 @@ export function governanceCsvRows(report: GovernanceReport): Record<string, unkn
       stato: i.daCompletare ? `da completare: ${i.daCompletare}` : (i.stato?.testo ?? null),
       mediana_aft: decimal(i.aft?.mediana ?? null),
       aft_insieme: decimal(i.aft?.insieme ?? null),
+      punti: i.punti?.ottenuti ?? null,
+      punti_possibili: i.punti?.possibili ?? null,
+      media_punti_aft: null,
       fonte: i.fonte,
       catalogo: report.catalogo,
     })),
-  );
+    ...(area.punteggio
+      ? [
+          {
+            archivio: report.archivio.nome,
+            al: report.al,
+            area: area.titolo,
+            indicatore: area.periodo
+              ? `Punteggio dell’area, periodo ${area.periodo.testo}`
+              : 'Punteggio dell’area',
+            codici: null,
+            numeratore: null,
+            denominatore: null,
+            percentuale: null,
+            stato: area.punteggio.stato?.testo ?? null,
+            mediana_aft: null,
+            aft_insieme: null,
+            punti: area.punteggio.totale,
+            punti_possibili: area.punteggio.massimo,
+            media_punti_aft: decimal(area.punteggio.gruppo?.media ?? null),
+            fonte: area.fonte,
+            catalogo: report.catalogo,
+          },
+        ]
+      : []),
+  ]);
 }
 
 export const GOVERNANCE_CSV_COLUMNS = [
@@ -379,6 +530,9 @@ export const GOVERNANCE_CSV_COLUMNS = [
   'stato',
   'mediana_aft',
   'aft_insieme',
+  'punti',
+  'punti_possibili',
+  'media_punti_aft',
   'fonte',
   'catalogo',
 ];

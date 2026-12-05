@@ -1,0 +1,636 @@
+{
+  "versione": "2026-12-05.1",
+  "atto": "Accordo regionale del 21/7/2008 sulla gestione integrata del diabete mellito di tipo 2, approvato con la DGR 27 ottobre 2008, n. 40-9920 (BU n. 45 del 6/11/2008), allegati B, C e D; accordo integrativo regionale 2024, norma transitoria 5; accordo dell'8/4/2026 (DGR 23-2480/2026)",
+  "scritto_da": "Claude Code, dalla scansione del Bollettino (pagine 39–49) e dal testo delle delibere",
+  "scritto_il": "2026-12-05",
+  "controllato_da": null,
+  "nota": "Il Bollettino n. 45/2008 è una scansione senza testo: l'allegato D è trascritto a vista; impronte del file in docs/provenienze.md. Codici LOINC dal dizionario del Ministero (versione 2.82, D310); codici ICD-9-CM dalla versione italiana 2007. Periodi: il 1° agosto 2024 – 31 luglio 2025 della norma transitoria 5, portato al 31 luglio 2026 dall'accordo dell'8/4/2026, che dal 1° agosto 2026 mette «AFT» al posto di «équipe»; poi un anno dal 1° agosto, come nell'accordo del 2008 (dati al 30 luglio).",
+  "popolazioni": {
+    "diabetici-tipo-2": {
+      "eta_min": 18,
+      "problema_icd9": [
+        "250.00",
+        "250.02",
+        "250.10",
+        "250.12",
+        "250.20",
+        "250.22",
+        "250.30",
+        "250.32",
+        "250.40",
+        "250.42",
+        "250.50",
+        "250.52",
+        "250.60",
+        "250.62",
+        "250.70",
+        "250.72",
+        "250.80",
+        "250.82",
+        "250.90",
+        "250.92"
+      ],
+      "escludi_problema_icd9": ["648.0", "648.8"]
+    },
+    "gid": {
+      "eta_min": 18,
+      "problema_icd9": [
+        "250.00",
+        "250.02",
+        "250.10",
+        "250.12",
+        "250.20",
+        "250.22",
+        "250.30",
+        "250.32",
+        "250.40",
+        "250.42",
+        "250.50",
+        "250.52",
+        "250.60",
+        "250.62",
+        "250.70",
+        "250.72",
+        "250.80",
+        "250.82",
+        "250.90",
+        "250.92"
+      ],
+      "escludi_problema_icd9": ["648.0", "648.8"],
+      "rete_di_patologia": {
+        "nomi": [
+          "Gestione integrata del diabete",
+          "Gestione integrata del diabete mellito",
+          "Gestione integrata del diabete mellito di tipo 2"
+        ]
+      }
+    },
+    "gid-ipertesi": {
+      "eta_min": 18,
+      "problema_icd9": [
+        "250.00",
+        "250.02",
+        "250.10",
+        "250.12",
+        "250.20",
+        "250.22",
+        "250.30",
+        "250.32",
+        "250.40",
+        "250.42",
+        "250.50",
+        "250.52",
+        "250.60",
+        "250.62",
+        "250.70",
+        "250.72",
+        "250.80",
+        "250.82",
+        "250.90",
+        "250.92"
+      ],
+      "escludi_problema_icd9": ["648.0", "648.8"],
+      "rete_di_patologia": {
+        "nomi": [
+          "Gestione integrata del diabete",
+          "Gestione integrata del diabete mellito",
+          "Gestione integrata del diabete mellito di tipo 2"
+        ]
+      },
+      "anche_problema_icd9": ["401", "402", "403", "404", "405"]
+    }
+  },
+  "esami": {
+    "hba1c": {
+      "nome": "Emoglobina glicata (HbA1c)",
+      "loinc": ["4548-4", "17856-6", "4549-2", "59261-8", "71875-9", "62388-4"]
+    },
+    "colesterolo_ldl": {
+      "nome": "Colesterolo LDL",
+      "loinc": ["13457-7", "2089-1", "18262-6"]
+    },
+    "colesterolo_totale": {
+      "nome": "Colesterolo totale",
+      "loinc": ["2093-3"]
+    },
+    "colesterolo_hdl": {
+      "nome": "Colesterolo HDL",
+      "loinc": ["2085-9"]
+    },
+    "trigliceridi": {
+      "nome": "Trigliceridi",
+      "loinc": ["2571-8"]
+    },
+    "microalbuminuria": {
+      "nome": "Microalbuminuria",
+      "loinc": ["14957-5", "14959-1", "9318-7", "1754-1", "14956-7", "30000-4", "13705-9"]
+    },
+    "creatininemia": {
+      "nome": "Creatininemia",
+      "loinc": ["2160-0", "38483-4", "14682-9"]
+    }
+  },
+  "aree": [
+    {
+      "id": "gestione-integrata-diabete",
+      "titolo": "Gestione integrata del diabete: livelli appropriati di performance (LAP)",
+      "fonte": "Accordo regionale del 21/7/2008 sulla gestione integrata del diabete (DGR 40-9920/2008), allegato D; accordo integrativo regionale 2024, norma transitoria 5; accordo dell'8/4/2026 (DGR 23-2480/2026)",
+      "nota": "Ogni indicatore dà i suoi punti, in millesimi, se il valore è uguale o maggiore al LAP (allegato D); le fasce e gli importi sono quelli della tabella dell'accordo, che non dice a che cosa si riferisce l'importo. Il punteggio del gruppo è la media dei punteggi dei medici: fino al 31 luglio 2026 dell'équipe, con la sua composizione di prima (norma transitoria 5), dal 1° agosto 2026 dell'AFT. La dichiarazione del medico (allegato B) va al Distretto entro il 30 settembre, con i dati al 30 luglio; quella del gruppo la manda il referente entro il 15 ottobre (allegato C). Si contano i diabetici di tipo 2 con la rete di patologia «Gestione integrata del diabete» in corso.",
+      "ordine": 15,
+      "periodi": [
+        {
+          "dal": "2024-08-01",
+          "al": "2026-07-31",
+          "gruppo": "équipe",
+          "media_aft": false,
+          "fonte": "accordo integrativo regionale 2024, norma transitoria 5; accordo dell'8/4/2026 (DGR 23-2480/2026), che porta il periodo al 31 luglio 2026"
+        },
+        {
+          "dal": "2026-08-01",
+          "al": null,
+          "gruppo": "AFT",
+          "media_aft": true,
+          "fonte": "accordo dell'8/4/2026 (DGR 23-2480/2026): dal 1° agosto 2026 «AFT» al posto di «équipe»; un anno dal 1° agosto, come nell'accordo del 2008"
+        }
+      ],
+      "punteggio": {
+        "massimo": 1000,
+        "fasce": [
+          {
+            "da": 300,
+            "a": 599,
+            "individuali": "13,55 €",
+            "gruppo": "18,78 €"
+          },
+          {
+            "da": 600,
+            "a": 799,
+            "individuali": "23,55 €",
+            "gruppo": "28,78 €"
+          },
+          {
+            "da": 800,
+            "a": 1000,
+            "individuali": "33,55 €",
+            "gruppo": "38,78 €"
+          }
+        ]
+      },
+      "dichiarazione": {
+        "giorno": "09-30",
+        "dati_al": "07-30",
+        "titolo": "Dichiarazione del punteggio LAP della gestione integrata del diabete (allegato B)",
+        "fonte": "accordo del 2008 sulla gestione integrata del diabete, p. 2: entro il 30 settembre, al Distretto, con i diabetici seguiti al 30 luglio"
+      }
+    }
+  ],
+  "indicatori": [
+    {
+      "id": "gid-1-1-prevalenza",
+      "area": "gestione-integrata-diabete",
+      "titolo": "1.1 Diabetici di tipo 2 nella gestione integrata",
+      "tipo": "processo",
+      "che_cosa_misura": "Quota degli assistiti che sono diabetici di tipo 2 seguiti nella gestione integrata.",
+      "chi_si_conta": "I diabetici di tipo 2 nella gestione integrata: 18 anni o più, un problema aperto con un codice ICD-9-CM 250 di tipo II o non specificato (quinta cifra 0 o 2), la rete di patologia «Gestione integrata del diabete» in corso; esclusi il diabete in gravidanza (648.0) e la ridotta tolleranza al glucosio in gravidanza (648.8).",
+      "su_quali_assistiti": "Tutti gli assistiti in carico.",
+      "periodo": "Il giorno del calcolo; per la dichiarazione, il 30 luglio.",
+      "fonte": "Accordo del 2008 sulla gestione integrata del diabete, allegato D, indicatore 1.1: n. pazienti diabetici tipo 2 / n. totale pazienti assistiti; standard nazionale 6 %, LAP 3 %, 150 millesimi.",
+      "autore": "Regione Piemonte e sindacati dei medici di medicina generale (accordo del 21/7/2008)",
+      "calcolo": {
+        "tipo": "quota",
+        "popolazione": {},
+        "criterio": {
+          "tipo": "popolazione",
+          "popolazione": "gid"
+        }
+      },
+      "da_completare": null,
+      "soglie": [
+        {
+          "valore": 3,
+          "etichetta": "LAP 3 %"
+        },
+        {
+          "valore": 6,
+          "etichetta": "standard nazionale 6 %"
+        }
+      ],
+      "punteggio": {
+        "punti": 150,
+        "soglia": 3
+      },
+      "formato": "prevalenza",
+      "scala": 10
+    },
+    {
+      "id": "gid-2-1-hba1c",
+      "area": "gestione-integrata-diabete",
+      "titolo": "2.1 Emoglobina glicata (HbA1c) negli ultimi 12 mesi",
+      "tipo": "processo",
+      "che_cosa_misura": "Quota dei diabetici di tipo 2 nella gestione integrata con l'HbA1c registrata negli ultimi 12 mesi.",
+      "chi_si_conta": "Chi ha un risultato dell'HbA1c, con uno dei codici LOINC dell'esame, nei 12 mesi prima del giorno del calcolo.",
+      "su_quali_assistiti": "I diabetici di tipo 2 nella gestione integrata: 18 anni o più, un problema aperto con un codice ICD-9-CM 250 di tipo II o non specificato (quinta cifra 0 o 2), la rete di patologia «Gestione integrata del diabete» in corso; esclusi il diabete in gravidanza (648.0) e la ridotta tolleranza al glucosio in gravidanza (648.8).",
+      "periodo": "I 12 mesi prima del giorno del calcolo; per la dichiarazione, i dati al 30 luglio.",
+      "fonte": "Accordo del 2008 sulla gestione integrata del diabete, allegato D, indicatore 2.1: standard nazionale 98 %, LAP 70 %, 100 millesimi.",
+      "autore": "Regione Piemonte e sindacati dei medici di medicina generale (accordo del 21/7/2008)",
+      "calcolo": {
+        "tipo": "quota",
+        "popolazione": "gid",
+        "criterio": {
+          "tipo": "esami",
+          "mesi": 12,
+          "uno_fra": [["hba1c"]]
+        }
+      },
+      "da_completare": null,
+      "soglie": [
+        {
+          "valore": 70,
+          "etichetta": "LAP 70 %"
+        },
+        {
+          "valore": 98,
+          "etichetta": "standard nazionale 98 %"
+        }
+      ],
+      "punteggio": {
+        "punti": 100,
+        "soglia": 70
+      }
+    },
+    {
+      "id": "gid-2-2-profilo-lipidico",
+      "area": "gestione-integrata-diabete",
+      "titolo": "2.2 Profilo lipidico negli ultimi 12 mesi",
+      "tipo": "processo",
+      "che_cosa_misura": "Quota dei diabetici di tipo 2 nella gestione integrata con il profilo lipidico registrato negli ultimi 12 mesi.",
+      "chi_si_conta": "Chi ha il colesterolo LDL, oppure colesterolo totale, HDL e trigliceridi, nei 12 mesi prima del giorno del calcolo.",
+      "su_quali_assistiti": "I diabetici di tipo 2 nella gestione integrata: 18 anni o più, un problema aperto con un codice ICD-9-CM 250 di tipo II o non specificato (quinta cifra 0 o 2), la rete di patologia «Gestione integrata del diabete» in corso; esclusi il diabete in gravidanza (648.0) e la ridotta tolleranza al glucosio in gravidanza (648.8).",
+      "periodo": "I 12 mesi prima del giorno del calcolo; per la dichiarazione, i dati al 30 luglio.",
+      "fonte": "Accordo del 2008 sulla gestione integrata del diabete, allegato D, indicatore 2.2: standard nazionale 89 %, LAP 60 %, 100 millesimi.",
+      "autore": "Regione Piemonte e sindacati dei medici di medicina generale (accordo del 21/7/2008)",
+      "calcolo": {
+        "tipo": "quota",
+        "popolazione": "gid",
+        "criterio": {
+          "tipo": "esami",
+          "mesi": 12,
+          "uno_fra": [
+            ["colesterolo_ldl"],
+            ["colesterolo_totale", "colesterolo_hdl", "trigliceridi"]
+          ]
+        }
+      },
+      "da_completare": null,
+      "soglie": [
+        {
+          "valore": 60,
+          "etichetta": "LAP 60 %"
+        },
+        {
+          "valore": 89,
+          "etichetta": "standard nazionale 89 %"
+        }
+      ],
+      "punteggio": {
+        "punti": 100,
+        "soglia": 60
+      },
+      "nota": "Fra i limiti l'allegato D scrive «non calcolabile per trigliceridi > 200 mg/dl» (il colesterolo LDL calcolato): per questo conta anche il profilo con colesterolo totale, HDL e trigliceridi (D365)."
+    },
+    {
+      "id": "gid-2-3-pressione",
+      "area": "gestione-integrata-diabete",
+      "titolo": "2.3 Pressione arteriosa negli ultimi 12 mesi",
+      "tipo": "processo",
+      "che_cosa_misura": "Quota dei diabetici di tipo 2 nella gestione integrata con la pressione arteriosa registrata negli ultimi 12 mesi.",
+      "chi_si_conta": "Chi ha la pressione sistolica e la diastolica registrate nei 12 mesi prima del giorno del calcolo.",
+      "su_quali_assistiti": "I diabetici di tipo 2 nella gestione integrata: 18 anni o più, un problema aperto con un codice ICD-9-CM 250 di tipo II o non specificato (quinta cifra 0 o 2), la rete di patologia «Gestione integrata del diabete» in corso; esclusi il diabete in gravidanza (648.0) e la ridotta tolleranza al glucosio in gravidanza (648.8).",
+      "periodo": "I 12 mesi prima del giorno del calcolo; per la dichiarazione, i dati al 30 luglio.",
+      "fonte": "Accordo del 2008 sulla gestione integrata del diabete, allegato D, indicatore 2.3: standard nazionale 97 %, LAP 90 %, 100 millesimi.",
+      "autore": "Regione Piemonte e sindacati dei medici di medicina generale (accordo del 21/7/2008)",
+      "calcolo": {
+        "tipo": "quota",
+        "popolazione": "gid",
+        "criterio": {
+          "tipo": "misura",
+          "misure": ["pressione_sistolica", "pressione_diastolica"],
+          "mesi": 12
+        }
+      },
+      "da_completare": null,
+      "soglie": [
+        {
+          "valore": 90,
+          "etichetta": "LAP 90 %"
+        },
+        {
+          "valore": 97,
+          "etichetta": "standard nazionale 97 %"
+        }
+      ],
+      "punteggio": {
+        "punti": 100,
+        "soglia": 90
+      }
+    },
+    {
+      "id": "gid-2-4-bmi",
+      "area": "gestione-integrata-diabete",
+      "titolo": "2.4 BMI negli ultimi 12 mesi",
+      "tipo": "processo",
+      "che_cosa_misura": "Quota dei diabetici di tipo 2 nella gestione integrata con il BMI registrato negli ultimi 12 mesi.",
+      "chi_si_conta": "Chi ha il BMI registrato nei 12 mesi prima del giorno del calcolo.",
+      "su_quali_assistiti": "I diabetici di tipo 2 nella gestione integrata: 18 anni o più, un problema aperto con un codice ICD-9-CM 250 di tipo II o non specificato (quinta cifra 0 o 2), la rete di patologia «Gestione integrata del diabete» in corso; esclusi il diabete in gravidanza (648.0) e la ridotta tolleranza al glucosio in gravidanza (648.8).",
+      "periodo": "I 12 mesi prima del giorno del calcolo; per la dichiarazione, i dati al 30 luglio.",
+      "fonte": "Accordo del 2008 sulla gestione integrata del diabete, allegato D, indicatore 2.4: standard nazionale non rilevato, LAP 70 %, 50 millesimi.",
+      "autore": "Regione Piemonte e sindacati dei medici di medicina generale (accordo del 21/7/2008)",
+      "calcolo": {
+        "tipo": "quota",
+        "popolazione": "gid",
+        "criterio": {
+          "tipo": "misura",
+          "misure": ["bmi"],
+          "mesi": 12
+        }
+      },
+      "da_completare": null,
+      "soglie": [
+        {
+          "valore": 70,
+          "etichetta": "LAP 70 %"
+        }
+      ],
+      "punteggio": {
+        "punti": 50,
+        "soglia": 70
+      },
+      "nota": "L'allegato D scrive «BMI registrato», senza i 12 mesi: il programma li conta come per gli altri indicatori del follow-up (D365)."
+    },
+    {
+      "id": "gid-2-5-circonferenza-vita",
+      "area": "gestione-integrata-diabete",
+      "titolo": "2.5 Circonferenza vita negli ultimi 12 mesi",
+      "tipo": "processo",
+      "che_cosa_misura": "Quota dei diabetici di tipo 2 nella gestione integrata con la circonferenza vita registrata negli ultimi 12 mesi.",
+      "chi_si_conta": "Chi ha la circonferenza vita registrata nei 12 mesi prima del giorno del calcolo.",
+      "su_quali_assistiti": "I diabetici di tipo 2 nella gestione integrata: 18 anni o più, un problema aperto con un codice ICD-9-CM 250 di tipo II o non specificato (quinta cifra 0 o 2), la rete di patologia «Gestione integrata del diabete» in corso; esclusi il diabete in gravidanza (648.0) e la ridotta tolleranza al glucosio in gravidanza (648.8).",
+      "periodo": "I 12 mesi prima del giorno del calcolo; per la dichiarazione, i dati al 30 luglio.",
+      "fonte": "Accordo del 2008 sulla gestione integrata del diabete, allegato D, indicatore 2.5: standard nazionale non rilevato, LAP 50 %, 50 millesimi.",
+      "autore": "Regione Piemonte e sindacati dei medici di medicina generale (accordo del 21/7/2008)",
+      "calcolo": {
+        "tipo": "quota",
+        "popolazione": "gid",
+        "criterio": {
+          "tipo": "misura",
+          "misure": ["circonferenza_vita"],
+          "mesi": 12
+        }
+      },
+      "da_completare": null,
+      "soglie": [
+        {
+          "valore": 50,
+          "etichetta": "LAP 50 %"
+        }
+      ],
+      "punteggio": {
+        "punti": 50,
+        "soglia": 50
+      },
+      "nota": "L'allegato D scrive «circonferenza addominale registrata», senza i 12 mesi: il programma li conta come per gli altri indicatori del follow-up (D365)."
+    },
+    {
+      "id": "gid-2-6-microalbuminuria",
+      "area": "gestione-integrata-diabete",
+      "titolo": "2.6 Microalbuminuria negli ultimi 12 mesi",
+      "tipo": "processo",
+      "che_cosa_misura": "Quota dei diabetici di tipo 2 nella gestione integrata con una determinazione della microalbuminuria negli ultimi 12 mesi.",
+      "chi_si_conta": "Chi ha un risultato della microalbuminuria, con uno dei codici LOINC dell'esame, nei 12 mesi prima del giorno del calcolo.",
+      "su_quali_assistiti": "I diabetici di tipo 2 nella gestione integrata: 18 anni o più, un problema aperto con un codice ICD-9-CM 250 di tipo II o non specificato (quinta cifra 0 o 2), la rete di patologia «Gestione integrata del diabete» in corso; esclusi il diabete in gravidanza (648.0) e la ridotta tolleranza al glucosio in gravidanza (648.8).",
+      "periodo": "I 12 mesi prima del giorno del calcolo; per la dichiarazione, i dati al 30 luglio.",
+      "fonte": "Accordo del 2008 sulla gestione integrata del diabete, allegato D, indicatore 2.6: standard nazionale 86 %, LAP 50 %, 100 millesimi.",
+      "autore": "Regione Piemonte e sindacati dei medici di medicina generale (accordo del 21/7/2008)",
+      "calcolo": {
+        "tipo": "quota",
+        "popolazione": "gid",
+        "criterio": {
+          "tipo": "esami",
+          "mesi": 12,
+          "uno_fra": [["microalbuminuria"]]
+        }
+      },
+      "da_completare": null,
+      "soglie": [
+        {
+          "valore": 50,
+          "etichetta": "LAP 50 %"
+        },
+        {
+          "valore": 86,
+          "etichetta": "standard nazionale 86 %"
+        }
+      ],
+      "punteggio": {
+        "punti": 100,
+        "soglia": 50
+      }
+    },
+    {
+      "id": "gid-2-7-creatininemia",
+      "area": "gestione-integrata-diabete",
+      "titolo": "2.7 Creatininemia negli ultimi 12 mesi",
+      "tipo": "processo",
+      "che_cosa_misura": "Quota dei diabetici di tipo 2 nella gestione integrata con la creatininemia registrata negli ultimi 12 mesi.",
+      "chi_si_conta": "Chi ha un risultato della creatininemia, con uno dei codici LOINC dell'esame, nei 12 mesi prima del giorno del calcolo.",
+      "su_quali_assistiti": "I diabetici di tipo 2 nella gestione integrata: 18 anni o più, un problema aperto con un codice ICD-9-CM 250 di tipo II o non specificato (quinta cifra 0 o 2), la rete di patologia «Gestione integrata del diabete» in corso; esclusi il diabete in gravidanza (648.0) e la ridotta tolleranza al glucosio in gravidanza (648.8).",
+      "periodo": "I 12 mesi prima del giorno del calcolo; per la dichiarazione, i dati al 30 luglio.",
+      "fonte": "Accordo del 2008 sulla gestione integrata del diabete, allegato D, indicatore 2.7: standard nazionale 86 %, LAP 60 %, 50 millesimi.",
+      "autore": "Regione Piemonte e sindacati dei medici di medicina generale (accordo del 21/7/2008)",
+      "calcolo": {
+        "tipo": "quota",
+        "popolazione": "gid",
+        "criterio": {
+          "tipo": "esami",
+          "mesi": 12,
+          "uno_fra": [["creatininemia"]]
+        }
+      },
+      "da_completare": null,
+      "soglie": [
+        {
+          "valore": 60,
+          "etichetta": "LAP 60 %"
+        },
+        {
+          "valore": 86,
+          "etichetta": "standard nazionale 86 %"
+        }
+      ],
+      "punteggio": {
+        "punti": 50,
+        "soglia": 60
+      }
+    },
+    {
+      "id": "gid-3-1-hba1c-7-5",
+      "area": "gestione-integrata-diabete",
+      "titolo": "3.1 Ultima HbA1c fino al 7,5 %",
+      "tipo": "risultato",
+      "che_cosa_misura": "Quota dei diabetici di tipo 2 nella gestione integrata con l'ultima HbA1c registrata fino al 7,5 %.",
+      "chi_si_conta": "Chi ha l'ultima HbA1c dei 12 mesi fino al 7,5 % (LOINC 4548-4, 17856-6, 4549-2) o fino a 58,4 mmol/mol (LOINC 59261-8, IFCC); un risultato con un altro codice, in un'altra unità o che non è un numero non conta.",
+      "su_quali_assistiti": "I diabetici di tipo 2 nella gestione integrata: 18 anni o più, un problema aperto con un codice ICD-9-CM 250 di tipo II o non specificato (quinta cifra 0 o 2), la rete di patologia «Gestione integrata del diabete» in corso; esclusi il diabete in gravidanza (648.0) e la ridotta tolleranza al glucosio in gravidanza (648.8).",
+      "periodo": "L'ultimo valore dei 12 mesi prima del giorno del calcolo; per la dichiarazione, i dati al 30 luglio.",
+      "fonte": "Accordo del 2008 sulla gestione integrata del diabete, allegato D, indicatore 3.1: ultimo valore registrato di HbA1c ≤ 7,5 %; standard nazionale 43,1 %, LAP 25 %, 100 millesimi.",
+      "autore": "Regione Piemonte e sindacati dei medici di medicina generale (accordo del 21/7/2008)",
+      "calcolo": {
+        "tipo": "quota",
+        "popolazione": "gid",
+        "criterio": {
+          "tipo": "ultimo_esame",
+          "esame": "hba1c",
+          "mesi": 12,
+          "fino_a": [
+            {
+              "loinc": ["4548-4", "17856-6", "4549-2"],
+              "unita": "%",
+              "valore": 7.5
+            },
+            {
+              "loinc": ["59261-8"],
+              "unita": "mmol/mol",
+              "valore": 58.4
+            }
+          ]
+        }
+      },
+      "da_completare": null,
+      "soglie": [
+        {
+          "valore": 25,
+          "etichetta": "LAP 25 %"
+        },
+        {
+          "valore": 43.1,
+          "etichetta": "standard nazionale 43,1 %"
+        }
+      ],
+      "punteggio": {
+        "punti": 100,
+        "soglia": 25
+      },
+      "nota": "58,4 mmol/mol è il 7,5 % con l'equazione dell'NGSP e dell'IFCC: IFCC = 10,93 × NGSP − 23,50 = 58,475; con un decimale, 58,4 è l'ultimo valore che non supera il 7,5 % (NGSP, «IFCC Standardization», tabella 2)."
+    },
+    {
+      "id": "gid-3-2-ldl-130",
+      "area": "gestione-integrata-diabete",
+      "titolo": "3.2 Ultimo colesterolo LDL fino a 130 mg/dl",
+      "tipo": "risultato",
+      "che_cosa_misura": "Quota dei diabetici di tipo 2 nella gestione integrata con l'ultimo colesterolo LDL registrato fino a 130 mg/dl.",
+      "chi_si_conta": "Chi ha l'ultimo colesterolo LDL dei 12 mesi fino a 130 mg/dl (LOINC 13457-7, 2089-1, 18262-6); un risultato in un'altra unità o che non è un numero non conta.",
+      "su_quali_assistiti": "I diabetici di tipo 2 nella gestione integrata: 18 anni o più, un problema aperto con un codice ICD-9-CM 250 di tipo II o non specificato (quinta cifra 0 o 2), la rete di patologia «Gestione integrata del diabete» in corso; esclusi il diabete in gravidanza (648.0) e la ridotta tolleranza al glucosio in gravidanza (648.8).",
+      "periodo": "L'ultimo valore dei 12 mesi prima del giorno del calcolo; per la dichiarazione, i dati al 30 luglio.",
+      "fonte": "Accordo del 2008 sulla gestione integrata del diabete, allegato D, indicatore 3.2: ultimo valore registrato di colesterolo LDL ≤ 130 mg/dl; standard nazionale 36,4 %, LAP 20 %, 100 millesimi.",
+      "autore": "Regione Piemonte e sindacati dei medici di medicina generale (accordo del 21/7/2008)",
+      "calcolo": {
+        "tipo": "quota",
+        "popolazione": "gid",
+        "criterio": {
+          "tipo": "ultimo_esame",
+          "esame": "colesterolo_ldl",
+          "mesi": 12,
+          "fino_a": [
+            {
+              "loinc": ["13457-7", "2089-1", "18262-6"],
+              "unita": "mg/dL",
+              "valore": 130
+            }
+          ]
+        }
+      },
+      "da_completare": null,
+      "soglie": [
+        {
+          "valore": 20,
+          "etichetta": "LAP 20 %"
+        },
+        {
+          "valore": 36.4,
+          "etichetta": "standard nazionale 36,4 %"
+        }
+      ],
+      "punteggio": {
+        "punti": 100,
+        "soglia": 20
+      }
+    },
+    {
+      "id": "gid-3-3-pressione-130-80",
+      "area": "gestione-integrata-diabete",
+      "titolo": "3.3 Diabetici ipertesi con la pressione fino a 130/80 mmHg",
+      "tipo": "risultato",
+      "che_cosa_misura": "Quota dei diabetici di tipo 2 e ipertesi nella gestione integrata con la pressione arteriosa registrata fino a 130/80 mmHg.",
+      "chi_si_conta": "Chi ha l'ultima pressione sistolica dei 12 mesi fino a 130 mmHg e l'ultima diastolica fino a 80 mmHg.",
+      "su_quali_assistiti": "I diabetici di tipo 2 nella gestione integrata con un'ipertensione aperta (ICD-9-CM da 401 a 405): 18 anni o più, un problema aperto con un codice ICD-9-CM 250 di tipo II o non specificato (quinta cifra 0 o 2), la rete di patologia «Gestione integrata del diabete» in corso; esclusi il diabete in gravidanza (648.0) e la ridotta tolleranza al glucosio in gravidanza (648.8).",
+      "periodo": "L'ultimo valore dei 12 mesi prima del giorno del calcolo; per la dichiarazione, i dati al 30 luglio.",
+      "fonte": "Accordo del 2008 sulla gestione integrata del diabete, allegato D, indicatore 3.3: valore registrato di PA ≤ 130/80 mmHg nei diabetici di tipo 2 e ipertesi; standard nazionale 36,6 %, LAP 20 %, 100 millesimi.",
+      "autore": "Regione Piemonte e sindacati dei medici di medicina generale (accordo del 21/7/2008)",
+      "calcolo": {
+        "tipo": "quota",
+        "popolazione": "gid-ipertesi",
+        "criterio": {
+          "tipo": "ultime_misure",
+          "mesi": 12,
+          "fino_a": [
+            {
+              "misura": "pressione_sistolica",
+              "valore": 130
+            },
+            {
+              "misura": "pressione_diastolica",
+              "valore": 80
+            }
+          ]
+        }
+      },
+      "da_completare": null,
+      "soglie": [
+        {
+          "valore": 20,
+          "etichetta": "LAP 20 %"
+        },
+        {
+          "valore": 36.6,
+          "etichetta": "standard nazionale 36,6 %"
+        }
+      ],
+      "punteggio": {
+        "punti": 100,
+        "soglia": 20
+      },
+      "nota": "L'allegato D scrive «valore registrato di PA ≤ 130/80 mmHg», senza dire quale: il programma prende l'ultimo dei 12 mesi, per la sistolica e per la diastolica (D365)."
+    },
+    {
+      "id": "gid-registrata",
+      "area": "gestione-integrata-diabete",
+      "titolo": "Diabetici di tipo 2 con la gestione integrata registrata",
+      "tipo": "qualita",
+      "che_cosa_misura": "Quota dei diabetici di tipo 2 con la rete di patologia «Gestione integrata del diabete» in corso: gli altri non entrano negli indicatori dei LAP.",
+      "chi_si_conta": "Chi ha la rete di patologia «Gestione integrata del diabete» in corso il giorno del calcolo.",
+      "su_quali_assistiti": "I diabetici di tipo 2: 18 anni o più, un problema aperto con un codice ICD-9-CM 250 di tipo II o non specificato (quinta cifra 0 o 2); esclusi il diabete in gravidanza (648.0) e la ridotta tolleranza al glucosio in gravidanza (648.8). Chi entra nella gestione integrata lo decide il medico (accordo del 2008, p. 1).",
+      "periodo": "Il giorno del calcolo.",
+      "fonte": "Programma, per la completezza della cartella (D365).",
+      "autore": "Programma",
+      "calcolo": {
+        "tipo": "quota",
+        "popolazione": "diabetici-tipo-2",
+        "criterio": {
+          "tipo": "popolazione",
+          "popolazione": "gid"
+        }
+      },
+      "da_completare": null,
+      "confronto_aft": false
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { ageAt, MEASURES } from '@mmg/domain';
+import { ageAt, MEASURES, measureByKey, measureUnits } from '@mmg/domain';
 import {
   influenzaSeasonOf,
   type GovernanceComputation,
@@ -7,12 +7,14 @@ import {
   type GovernancePopulation,
   type InfluenzaCatalog,
 } from '@mmg/reference';
-import { and, eq, gt, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Database } from '../db/client';
 import {
   archive,
   clinicalEntry,
+  diseaseNetworkDetail,
+  labResultDetail,
   measurementDetail,
   patient,
   patientArchiveMove,
@@ -29,7 +31,7 @@ import { seasonVaccinations } from '../influenza/report';
  * paziente esce; le voci annullate no.
  */
 
-type Db = Pick<Database, 'select' | 'selectDistinct'>;
+type Db = Pick<Database, 'select' | 'selectDistinct' | 'selectDistinctOn'>;
 
 /** Un assistito in carico il giorno del conteggio: solo ciò che serve per contarlo. */
 export interface InCareRow {
@@ -180,18 +182,33 @@ async function openProblemCodes(
 const MEASURE_LABEL = new Map<string, string>(MEASURES.map((m) => [m.key, m.label]));
 const MEASURE_KEY = new Map<string, string>(MEASURES.map((m) => [m.label, m.key]));
 
-/** Il giorno dell'ultima misura di ogni tipo fino a quel giorno, per paziente, per chiave. */
+/** L'ultima misura di un tipo: il giorno e il valore nell'unità principale del parametro. */
+interface LastMeasure {
+  day: string;
+  value: number;
+}
+
+/** Il valore nell'unità principale: i grammi in chili, i metri in centimetri (D312). */
+function inMainUnit(key: string, value: number, unit: string): number {
+  const def = measureByKey(key);
+  const alt = def ? measureUnits(def).find((u) => u.unit === unit) : undefined;
+  return alt ? value * 10 ** alt.exponent : value;
+}
+
+/** L'ultima misura di ogni tipo fino a quel giorno, per paziente, per chiave. */
 async function lastMeasurements(
   db: Db,
   ids: ReturnType<typeof inCareIds>,
   day: string,
   keys: readonly string[],
-): Promise<Map<string, Map<string, string>>> {
+): Promise<Map<string, Map<string, LastMeasure>>> {
   const rows = await db
-    .select({
+    .selectDistinctOn([clinicalEntry.patientId, measurementDetail.measure], {
       patientId: clinicalEntry.patientId,
       measure: measurementDetail.measure,
-      last: sql<string>`max(${clinicalEntry.occurredOn})::text`,
+      day: sql<string>`${clinicalEntry.occurredOn}::text`,
+      value: measurementDetail.value,
+      unit: measurementDetail.unit,
     })
     .from(measurementDetail)
     .innerJoin(clinicalEntry, eq(clinicalEntry.id, measurementDetail.entryId))
@@ -206,13 +223,105 @@ async function lastMeasurements(
         ),
       ),
     )
-    .groupBy(clinicalEntry.patientId, measurementDetail.measure);
-  const out = new Map<string, Map<string, string>>();
+    .orderBy(
+      clinicalEntry.patientId,
+      measurementDetail.measure,
+      desc(clinicalEntry.occurredOn),
+      desc(clinicalEntry.createdAt),
+    );
+  const out = new Map<string, Map<string, LastMeasure>>();
   for (const r of rows) {
-    const m = out.get(r.patientId) ?? new Map<string, string>();
-    m.set(MEASURE_KEY.get(r.measure) ?? r.measure, r.last);
+    const m = out.get(r.patientId) ?? new Map<string, LastMeasure>();
+    const key = MEASURE_KEY.get(r.measure) ?? r.measure;
+    m.set(key, { day: r.day, value: inMainUnit(key, Number(r.value), r.unit) });
     out.set(r.patientId, m);
   }
+  return out;
+}
+
+/** Un risultato di laboratorio con il codice LOINC, dal più recente. */
+interface LabResult {
+  day: string;
+  loinc: string;
+  value: string;
+  unit: string | null;
+}
+
+/** I risultati con i codici LOINC dati, dopo `since` e fino a quel giorno, per paziente. */
+async function labResults(
+  db: Db,
+  ids: ReturnType<typeof inCareIds>,
+  day: string,
+  since: string,
+  codes: readonly string[],
+): Promise<Map<string, LabResult[]>> {
+  const rows = await db
+    .select({
+      patientId: clinicalEntry.patientId,
+      day: sql<string>`${clinicalEntry.occurredOn}::text`,
+      loinc: labResultDetail.loincCode,
+      value: labResultDetail.value,
+      unit: labResultDetail.unit,
+    })
+    .from(labResultDetail)
+    .innerJoin(clinicalEntry, eq(clinicalEntry.id, labResultDetail.entryId))
+    .where(
+      and(
+        inArray(clinicalEntry.patientId, ids),
+        eq(clinicalEntry.status, 'active'),
+        lte(clinicalEntry.occurredOn, day),
+        gt(clinicalEntry.occurredOn, since),
+        inArray(labResultDetail.loincCode, [...codes]),
+      ),
+    )
+    .orderBy(desc(clinicalEntry.occurredOn), desc(clinicalEntry.createdAt));
+  const out = new Map<string, LabResult[]>();
+  for (const r of rows) {
+    if (!r.loinc) continue;
+    const list = out.get(r.patientId) ?? [];
+    list.push({ day: r.day, loinc: r.loinc, value: r.value, unit: r.unit });
+    out.set(r.patientId, list);
+  }
+  return out;
+}
+
+/** Il nome di una rete senza maiuscole, accenti e punteggiatura: «Gestione integrata del diabete». */
+export const networkNameKey = (name: string) =>
+  name
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+/**
+ * Le reti di patologia in corso quel giorno, per paziente (D309): dall'inizio (o dalla data della
+ * voce) finché non è conclusa o interrotta; sospesa non conta.
+ */
+async function networksInForce(
+  db: Db,
+  ids: ReturnType<typeof inCareIds>,
+  day: string,
+): Promise<Map<string, string[]>> {
+  const d = diseaseNetworkDetail;
+  const rows = await db
+    .select({ patientId: clinicalEntry.patientId, name: d.networkName })
+    .from(d)
+    .innerJoin(clinicalEntry, eq(clinicalEntry.id, d.entryId))
+    .where(
+      and(
+        inArray(clinicalEntry.patientId, ids),
+        eq(clinicalEntry.status, 'active'),
+        sql`coalesce(${d.joinedOn}, ${clinicalEntry.occurredOn}) <= ${day}::date`,
+        or(
+          and(eq(d.state, 'active'), or(isNull(d.leftOn), gt(d.leftOn, day))),
+          and(inArray(d.state, ['completed', 'aborted']), gt(d.leftOn, day)),
+        ),
+      ),
+    );
+  const out = new Map<string, string[]>();
+  for (const r of rows)
+    out.set(r.patientId, [...(out.get(r.patientId) ?? []), networkNameKey(r.name)]);
   return out;
 }
 
@@ -261,9 +370,11 @@ async function fluVaccinated(
 
 interface Facts {
   problems: Map<string, string[]>;
-  measures: Map<string, Map<string, string>>;
+  measures: Map<string, Map<string, LastMeasure>>;
   smoking: Set<string>;
   flu: Set<string>;
+  networks: Map<string, string[]>;
+  labs: Map<string, LabResult[]>;
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -285,18 +396,39 @@ function hasProblem(facts: Facts, patientId: string, prefixes: readonly string[]
   return codes.some((c) => wanted.some((p) => c.startsWith(p)));
 }
 
-/** Nella popolazione dell'indicatore: età compiuta il giorno del conteggio, sesso, problema aperto. */
+/**
+ * Nella popolazione dell'indicatore: età compiuta il giorno del conteggio, sesso, problemi aperti
+ * (uno dei codici, anche uno del secondo elenco, nessuno degli esclusi), rete di patologia.
+ */
 function inPopulation(row: InCareRow, pop: GovernancePopulation, day: string, facts: Facts) {
   const age = ageAt(row.birthDate, day);
+  const id = row.patientId;
   if (pop.eta_min !== undefined && age < pop.eta_min) return false;
   if (pop.eta_max !== undefined && age > pop.eta_max) return false;
   if (pop.sesso !== undefined && row.sex !== pop.sesso) return false;
-  if (pop.problema_icd9 && !hasProblem(facts, row.patientId, pop.problema_icd9)) return false;
+  if (pop.problema_icd9 && !hasProblem(facts, id, pop.problema_icd9)) return false;
+  if (pop.anche_problema_icd9 && !hasProblem(facts, id, pop.anche_problema_icd9)) return false;
+  if (pop.escludi_problema_icd9 && hasProblem(facts, id, pop.escludi_problema_icd9)) return false;
+  if (pop.rete_di_patologia) {
+    const wanted = pop.rete_di_patologia.nomi.map(networkNameKey);
+    if (!(facts.networks.get(id) ?? []).some((n) => wanted.includes(n))) return false;
+  }
   return true;
 }
 
-/** Il criterio: per le misure, tutte quelle dell'elenco, registrate nei mesi prima del giorno. */
+/** Un risultato che è un numero, con la virgola o con il punto; «< 5» o «positivo» no. */
+export function labNumber(value: string): number | null {
+  return /^\s*\d+(?:[.,]\d+)?\s*$/.test(value) ? Number(value.trim().replace(',', '.')) : null;
+}
+const unitKey = (unit: string | null) => (unit ?? '').replace(/\s+/g, '').toLowerCase();
+
+/**
+ * Il criterio: per le misure, tutte quelle dell'elenco, registrate nei mesi prima del giorno; per
+ * gli esami, almeno un gruppo con tutti i suoi esami; per l'ultimo esame e le ultime misure, il
+ * valore più recente dei mesi prima del giorno, fino alla soglia compresa.
+ */
 function meets(row: InCareRow, criterion: GovernanceCriterion, day: string, facts: Facts) {
+  const labs = () => facts.labs.get(row.patientId) ?? [];
   switch (criterion.tipo) {
     case 'vaccinazione_stagione':
       return facts.flu.has(row.patientId);
@@ -307,7 +439,34 @@ function meets(row: InCareRow, criterion: GovernanceCriterion, day: string, fact
     case 'misura': {
       const since = monthsBefore(day, criterion.mesi);
       const last = facts.measures.get(row.patientId);
-      return criterion.misure.every((k) => (last?.get(k) ?? '') > since);
+      return criterion.misure.every((k) => (last?.get(k)?.day ?? '') > since);
+    }
+    case 'popolazione':
+      return inPopulation(row, criterion.popolazione, day, facts);
+    case 'esami': {
+      const since = monthsBefore(day, criterion.mesi);
+      const recent = labs().filter((l) => l.day > since);
+      return criterion.uno_fra.some((group) =>
+        group.every((e) => recent.some((l) => e.loinc.includes(l.loinc))),
+      );
+    }
+    case 'ultimo_esame': {
+      const since = monthsBefore(day, criterion.mesi);
+      const last = labs().find((l) => l.day > since && criterion.esame.loinc.includes(l.loinc));
+      if (!last) return false;
+      const rule = criterion.fino_a.find(
+        (r) => r.loinc.includes(last.loinc) && unitKey(r.unita) === unitKey(last.unit),
+      );
+      const value = labNumber(last.value);
+      return !!rule && value !== null && value <= rule.valore;
+    }
+    case 'ultime_misure': {
+      const since = monthsBefore(day, criterion.mesi);
+      const last = facts.measures.get(row.patientId);
+      return criterion.fino_a.every((r) => {
+        const m = last?.get(r.misura);
+        return !!m && m.day > since && m.value <= r.valore;
+      });
     }
   }
 }
@@ -365,15 +524,30 @@ export async function countIndicators(
   const quotas = indicators.flatMap((i) =>
     i.calcolo?.tipo === 'quota' ? [{ id: i.id, calc: i.calcolo }] : [],
   );
+  // Che cosa leggere: solo i dati che gli indicatori chiedono.
   const measureKeys = new Set<string>();
+  const labCodes = new Set<string>();
+  let labMonths = 0;
   let problems = false;
+  let networks = false;
   let smoking = false;
   let flu = false;
+  const population = (p: GovernancePopulation) => {
+    if (p.problema_icd9 || p.anche_problema_icd9 || p.escludi_problema_icd9) problems = true;
+    if (p.rete_di_patologia) networks = true;
+  };
   for (const { calc } of quotas) {
-    if (calc.popolazione.problema_icd9) problems = true;
+    population(calc.popolazione);
     const c = calc.criterio;
     if (c.tipo === 'problema_icd9') problems = true;
+    if (c.tipo === 'popolazione') population(c.popolazione);
     if (c.tipo === 'misura') c.misure.forEach((k) => measureKeys.add(k));
+    if (c.tipo === 'ultime_misure') c.fino_a.forEach((r) => measureKeys.add(r.misura));
+    if (c.tipo === 'esami' || c.tipo === 'ultimo_esame') {
+      const exams = c.tipo === 'esami' ? c.uno_fra.flat() : [c.esame];
+      exams.forEach((e) => e.loinc.forEach((code) => labCodes.add(code)));
+      labMonths = Math.max(labMonths, c.mesi);
+    }
     if (c.tipo === 'fumo') smoking = true;
     if (c.tipo === 'vaccinazione_stagione') flu = true;
   }
@@ -383,9 +557,13 @@ export async function countIndicators(
     problems: problems ? await openProblemCodes(db, ids, day) : new Map<string, string[]>(),
     measures: measureKeys.size
       ? await lastMeasurements(db, ids, day, [...measureKeys])
-      : new Map<string, Map<string, string>>(),
+      : new Map<string, Map<string, LastMeasure>>(),
     smoking: smoking ? await smokingRecorded(db, ids, day) : new Set(),
     flu: flu ? await fluVaccinated(db, ids, day, season) : new Set(),
+    networks: networks ? await networksInForce(db, ids, day) : new Map<string, string[]>(),
+    labs: labCodes.size
+      ? await labResults(db, ids, day, monthsBefore(day, labMonths), [...labCodes])
+      : new Map<string, LabResult[]>(),
   };
   const out = new Map<string, ArchiveCounts>();
   for (const archiveId of archiveIds) {

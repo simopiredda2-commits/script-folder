@@ -176,6 +176,8 @@ export const MEASURES = [
     alternatives: [{ unit: 'm', exponent: 2, digits: 1 }],
   },
   { key: 'bmi', label: 'BMI', unit: 'kg/m²' },
+  // La circonferenza vita, che la gestione integrata del diabete chiede (D365).
+  { key: 'circonferenza_vita', label: 'Circonferenza vita', unit: 'cm' },
   { key: 'glicemia', label: 'Glicemia', unit: 'mg/dL' },
   { key: 'saturazione', label: 'Saturazione', unit: '%', max: 100 },
 ] as const satisfies readonly MeasureDefinition[];

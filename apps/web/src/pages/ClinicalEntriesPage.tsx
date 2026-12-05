@@ -428,6 +428,7 @@ function NewEntryForm({
     stato: string;
     nota: string;
     reti: { codice: string; nome: string }[];
+    nomi: string[];
   }>(tipo === 'rete_di_patologia' ? '/api/voci-cliniche/reti-di-patologia' : null);
   // Le visite e i ricoveri del paziente, per dire dove è avvenuto l'intervento.
   const encounters = useApi<EntryList>(
@@ -1500,7 +1501,16 @@ function NewEntryForm({
                         set('rete', networks.data!.reti.find((r) => r.codice === code)?.nome ?? ''),
                     },
                   )
-                : input('rete', 'Rete di patologia', { required: true, maxLength: 200 })}
+                : input('rete', 'Rete di patologia', {
+                    required: true,
+                    maxLength: 200,
+                    list: fid('reti-nomi'),
+                  })}
+              <datalist id={fid('reti-nomi')}>
+                {(networks.data?.nomi ?? []).map((n) => (
+                  <option key={n} value={n} />
+                ))}
+              </datalist>
               {input('dal', 'Dal', { type: 'date', max: today, stretto: true })}
               {select('statoRete', 'Stato', catalog.statiAtto)}
               {(str('statoRete') === 'conclusa' || str('statoRete') === 'interrotta') &&

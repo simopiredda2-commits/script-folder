@@ -11,24 +11,55 @@ import { INFLUENZA_SEASON } from './influenza';
  * nazionali stanno qui (`data/governo-clinico/`); quelle della regione e dell'ASL nel pacchetto
  * regionale (`packages/regions/<chiave>/data/governo-clinico/`). Una definizione che aspetta un
  * valore dalla Regione o dall'ASL ha `calcolo` vuoto e dice che cosa manca (`da_completare`).
+ *
+ * Le popolazioni e gli esami che più indicatori usano si scrivono una volta nel file, con un nome,
+ * e gli indicatori li richiamano. Un indicatore può dare punti quando il valore raggiunge la soglia
+ * della fonte; l'area li somma, con le fasce della fonte, i periodi e la dichiarazione (D365).
  */
 export const GOVERNANCE_DIR = join(import.meta.dirname, '..', 'data', 'governo-clinico');
 
 /** Un codice ICD-9-CM o l'inizio di un codice: «250», «733.0». */
 const ICD9_PREFIX = z.string().regex(/^(?:[0-9]{3}|V[0-9]{2}|E[0-9]{3})(?:\.[0-9]{1,2})?$/);
+/** Il nome di una popolazione o di un esame del file: «gid», «colesterolo_ldl». */
+const KEY = z.string().regex(/^[a-z0-9]+(?:[-_][a-z0-9]+)*$/);
+/** Un codice LOINC: il numero e la cifra di controllo. */
+const LOINC = z.string().regex(/^[0-9]{1,7}-[0-9]$/);
+const DAY = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const MONTHS = z.number().int().min(1).max(120);
 
-/** Su quali assistiti in carico si conta: età al giorno del calcolo, sesso, un problema aperto. */
+/**
+ * Su quali assistiti in carico si conta: età al giorno del calcolo, sesso, un problema aperto,
+ * anche un secondo problema, nessuno dei problemi esclusi, una rete di patologia in corso.
+ */
 const populationSchema = z
   .object({
     eta_min: z.number().int().min(0).max(120).optional(),
     eta_max: z.number().int().min(0).max(120).optional(),
     sesso: z.enum(['F', 'M']).optional(),
     problema_icd9: z.array(ICD9_PREFIX).min(1).optional(),
+    /** Anche un problema aperto con uno di questi codici: per esempio l'ipertensione. */
+    anche_problema_icd9: z.array(ICD9_PREFIX).min(1).optional(),
+    /** Nessun problema aperto con questi codici: per esempio il diabete in gravidanza. */
+    escludi_problema_icd9: z.array(ICD9_PREFIX).min(1).optional(),
+    /**
+     * Una rete di patologia in corso quel giorno, con uno di questi nomi: così si scrive finché la
+     * regione non dà i codici (D309). Maiuscole, accenti e punteggiatura non contano.
+     */
+    rete_di_patologia: z
+      .object({ nomi: z.array(z.string().trim().min(1)).min(1) })
+      .strict()
+      .optional(),
   })
   .strict()
   .refine((p) => p.eta_min === undefined || p.eta_max === undefined || p.eta_min <= p.eta_max, {
     message: 'eta_min oltre eta_max',
   });
+
+/** Una popolazione scritta lì o il nome di una popolazione del file. */
+const populationRef = z.union([KEY, populationSchema]);
+
+/** Un esame del file: il nome e i codici LOINC del dizionario del Ministero che lo dicono (D310). */
+const examSchema = z.object({ nome: z.string().min(1), loinc: z.array(LOINC).min(1) }).strict();
 
 /** Chi si conta fra quelli: che cosa deve esserci nella cartella. */
 const criterionSchema = z.discriminatedUnion('tipo', [
@@ -46,12 +77,51 @@ const criterionSchema = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('fumo') }).strict(),
   /** Un problema aperto al giorno del calcolo con uno dei codici. */
   z.object({ tipo: z.literal('problema_icd9'), codici: z.array(ICD9_PREFIX).min(1) }).strict(),
+  /** Essere in una popolazione: per esempio nella gestione integrata, fra tutti gli assistiti. */
+  z.object({ tipo: z.literal('popolazione'), popolazione: populationRef }).strict(),
+  /** Esami con un risultato negli ultimi mesi: tutti quelli di almeno uno dei gruppi. */
+  z
+    .object({
+      tipo: z.literal('esami'),
+      mesi: MONTHS,
+      uno_fra: z.array(z.array(KEY).min(1)).min(1),
+    })
+    .strict(),
+  /**
+   * L'ultimo risultato dell'esame negli ultimi mesi, fino a un valore compreso: la soglia vale per
+   * i codici LOINC e l'unità della regola; un risultato con altri codici o in altre unità, o che
+   * non è un numero, non conta.
+   */
+  z
+    .object({
+      tipo: z.literal('ultimo_esame'),
+      esame: KEY,
+      mesi: MONTHS,
+      fino_a: z
+        .array(
+          z
+            .object({ loinc: z.array(LOINC).min(1), unita: z.string().min(1), valore: z.number() })
+            .strict(),
+        )
+        .min(1),
+    })
+    .strict(),
+  /** L'ultimo valore di ogni misura negli ultimi mesi, fino a un valore compreso: tutte. */
+  z
+    .object({
+      tipo: z.literal('ultime_misure'),
+      mesi: MONTHS,
+      fino_a: z
+        .array(z.object({ misura: z.string().regex(/^[a-z_]+$/), valore: z.number() }).strict())
+        .min(1),
+    })
+    .strict(),
 ]);
 
 const computationSchema = z.discriminatedUnion('tipo', [
   /** Quanti fra gli assistiti in carico della popolazione hanno il criterio. */
   z
-    .object({ tipo: z.literal('quota'), popolazione: populationSchema, criterio: criterionSchema })
+    .object({ tipo: z.literal('quota'), popolazione: populationRef, criterio: criterionSchema })
     .strict(),
   /**
    * Fra i vaccinati della stagione nell'elenco dell'archivio, quelli dell'età per cui l'accordo
@@ -112,9 +182,16 @@ const indicatorSchema = z
     confronto_aft: z.boolean().default(true),
     /** Una riga in più sotto l'indicatore, per esempio la maggiorazione dell'AFT. */
     nota: z.string().min(1).optional(),
+    /** I punti dell'indicatore quando il valore raggiunge la soglia, che è fra le `soglie`. */
+    punteggio: z
+      .object({ punti: z.number().int().positive(), soglia: z.number().min(0).max(100) })
+      .strict()
+      .optional(),
   })
   .strict()
   .superRefine((i, ctx) => {
+    if (i.punteggio && !i.soglie.some((s) => s.valore === i.punteggio!.soglia))
+      ctx.addIssue({ code: 'custom', message: `${i.id}: la soglia dei punti va fra le soglie` });
     if ((i.calcolo === null) === (i.da_completare === null))
       ctx.addIssue({
         code: 'custom',
@@ -128,6 +205,55 @@ const indicatorSchema = z
         ctx.addIssue({ code: 'custom', message: `${i.id}: soglie e fasce in ordine crescente` });
   });
 
+/**
+ * Un periodo della fonte, con il nome del gruppo di medici che vi fa la media; senza la fine, si
+ * ripete ogni anno dal giorno di inizio. `media_aft`: il gruppo è l'AFT del programma, e la media
+ * dei medici che condividono i conteggi si mostra.
+ */
+const periodSchema = z
+  .object({
+    dal: DAY,
+    al: DAY.nullable(),
+    gruppo: z.string().min(1),
+    media_aft: z.boolean(),
+    fonte: z.string().min(1),
+  })
+  .strict();
+
+/** Il punteggio dell'area: la somma dei punti dei suoi indicatori, con le fasce della fonte. */
+const scoreSchema = z
+  .object({
+    massimo: z.number().int().positive(),
+    fasce: z
+      .array(
+        z
+          .object({
+            da: z.number().int().min(0),
+            a: z.number().int().min(0),
+            /** Gli importi della fonte, come stampati: del medico e del gruppo. */
+            individuali: z.string().min(1).nullable(),
+            gruppo: z.string().min(1).nullable(),
+          })
+          .strict(),
+      )
+      .min(1),
+  })
+  .strict();
+
+/** La dichiarazione del punteggio di ogni periodo, entro un giorno dell'anno della sua fine. */
+const MONTH_DAY = /^(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])$/;
+
+const declarationSchema = z
+  .object({
+    /** Il giorno (MM-GG) entro cui si dichiara, nell'anno in cui il periodo finisce. */
+    giorno: z.string().regex(MONTH_DAY),
+    /** Il giorno (MM-GG) dei dati da dichiarare, in quell'anno, se la fonte lo dice; se no la fine. */
+    dati_al: z.string().regex(MONTH_DAY).optional(),
+    titolo: z.string().min(1),
+    fonte: z.string().min(1),
+  })
+  .strict();
+
 const areaSchema = z
   .object({
     id: z.string().regex(/^[a-z0-9-]+$/),
@@ -136,8 +262,27 @@ const areaSchema = z
     fonte: z.string().min(1),
     nota: z.string().min(1).nullable(),
     ordine: z.number().int(),
+    periodi: z.array(periodSchema).default([]),
+    punteggio: scoreSchema.optional(),
+    dichiarazione: declarationSchema.optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((a, ctx) => {
+    const issue = (message: string) =>
+      ctx.addIssue({ code: 'custom', message: `${a.id}: ${message}` });
+    a.periodi.forEach((p, k) => {
+      if (p.al !== null && p.al < p.dal) issue('un periodo finisce prima di cominciare');
+      const before = a.periodi[k - 1];
+      if (before && (before.al === null || before.al >= p.dal))
+        issue('i periodi vanno in ordine, senza sovrapporsi; solo l’ultimo può non finire');
+    });
+    const bands = a.punteggio?.fasce ?? [];
+    bands.forEach((f, k) => {
+      if (f.da > f.a || f.a > a.punteggio!.massimo || (k > 0 && f.da <= bands[k - 1]!.a))
+        issue('le fasce del punteggio vanno in ordine, dentro il massimo');
+    });
+    if (a.dichiarazione && !a.periodi.length) issue('la dichiarazione vuole i periodi');
+  });
 
 const fileSchema = z
   .object({
@@ -147,6 +292,10 @@ const fileSchema = z
     scritto_il: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     controllato_da: z.string().min(1).nullable(),
     nota: z.string().min(1),
+    /** Le popolazioni che gli indicatori del file richiamano per nome. */
+    popolazioni: z.record(KEY, populationSchema).default({}),
+    /** Gli esami che gli indicatori del file richiamano per nome. */
+    esami: z.record(KEY, examSchema).default({}),
     aree: z.array(areaSchema).default([]),
     /** Le fonti e le note che la regione aggiunge alle aree nazionali. */
     aggiunte_aree: z
@@ -166,12 +315,34 @@ const fileSchema = z
 
 export type GovernanceFile = z.input<typeof fileSchema>;
 export type GovernanceArea = z.infer<typeof areaSchema>;
-export type GovernanceIndicator = z.infer<typeof indicatorSchema>;
 export type GovernancePopulation = z.infer<typeof populationSchema>;
-export type GovernanceCriterion = z.infer<typeof criterionSchema>;
-export type GovernanceComputation = z.infer<typeof computationSchema>;
 export type GovernanceThreshold = z.infer<typeof thresholdSchema>;
 export type GovernanceBand = z.infer<typeof bandSchema>;
+type RawFile = z.infer<typeof fileSchema>;
+type RawCriterion = z.infer<typeof criterionSchema>;
+type RawIndicator = z.infer<typeof indicatorSchema>;
+
+/** Un esame del file, con il suo nome. */
+export interface GovernanceExam {
+  chiave: string;
+  nome: string;
+  loinc: string[];
+}
+
+/** Il criterio con le popolazioni e gli esami del file al posto dei loro nomi. */
+export type GovernanceCriterion =
+  | Exclude<RawCriterion, { tipo: 'popolazione' | 'esami' | 'ultimo_esame' }>
+  | { tipo: 'popolazione'; popolazione: GovernancePopulation }
+  | { tipo: 'esami'; mesi: number; uno_fra: GovernanceExam[][] }
+  | (Omit<Extract<RawCriterion, { tipo: 'ultimo_esame' }>, 'esame'> & { esame: GovernanceExam });
+
+export type GovernanceComputation =
+  | { tipo: 'quota'; popolazione: GovernancePopulation; criterio: GovernanceCriterion }
+  | { tipo: 'categoria_vaccinati' };
+
+export type GovernanceIndicator = Omit<RawIndicator, 'calcolo'> & {
+  calcolo: GovernanceComputation | null;
+};
 
 /** Le definizioni dello studio: le nazionali con quelle della sua regione, nell'ordine delle aree. */
 export interface GovernanceCatalog {
@@ -179,6 +350,55 @@ export interface GovernanceCatalog {
   versione: string;
   aree: GovernanceArea[];
   indicatori: GovernanceIndicator[];
+}
+
+/** Mette le popolazioni e gli esami del file al posto dei loro nomi; un nome che non c'è è un errore. */
+function resolveIndicators(f: RawFile): GovernanceIndicator[] {
+  const population = (ref: string | GovernancePopulation, id: string): GovernancePopulation => {
+    if (typeof ref !== 'string') return ref;
+    const p = f.popolazioni[ref];
+    if (!p) throw new Error(`Governo clinico, ${id}: la popolazione «${ref}» non è nel file`);
+    return p;
+  };
+  const exam = (key: string, id: string): GovernanceExam => {
+    const e = f.esami[key];
+    if (!e) throw new Error(`Governo clinico, ${id}: l'esame «${key}» non è nel file`);
+    return { chiave: key, ...e };
+  };
+  const criterion = (c: RawCriterion, id: string): GovernanceCriterion => {
+    switch (c.tipo) {
+      case 'popolazione':
+        return { tipo: 'popolazione', popolazione: population(c.popolazione, id) };
+      case 'esami':
+        return {
+          tipo: 'esami',
+          mesi: c.mesi,
+          uno_fra: c.uno_fra.map((g) => g.map((k) => exam(k, id))),
+        };
+      case 'ultimo_esame': {
+        const e = exam(c.esame, id);
+        const other = c.fino_a.flatMap((r) => r.loinc).filter((code) => !e.loinc.includes(code));
+        if (other.length)
+          throw new Error(
+            `Governo clinico, ${id}: codici LOINC che l'esame «${e.chiave}» non ha: ${other.join(', ')}`,
+          );
+        return { ...c, esame: e };
+      }
+      default:
+        return c;
+    }
+  };
+  return f.indicatori.map((i) => ({
+    ...i,
+    calcolo:
+      i.calcolo?.tipo === 'quota'
+        ? {
+            tipo: 'quota',
+            popolazione: population(i.calcolo.popolazione, i.id),
+            criterio: criterion(i.calcolo.criterio, i.id),
+          }
+        : i.calcolo,
+  }));
 }
 
 function readFiles(dir: string | null): z.infer<typeof fileSchema>[] {
@@ -211,7 +431,7 @@ export function mergeGovernance(files: readonly GovernanceFile[]): GovernanceCat
         throw new Error(`Governo clinico: area «${a.id}» ripetuta`);
       aree.push({ ...a });
     }
-    for (const i of f.indicatori) {
+    for (const i of resolveIndicators(f)) {
       if (indicatori.some((x) => x.id === i.id))
         throw new Error(`Governo clinico: indicatore «${i.id}» ripetuto`);
       indicatori.push(i);
@@ -229,6 +449,22 @@ export function mergeGovernance(files: readonly GovernanceFile[]): GovernanceCat
       throw new Error(
         `Governo clinico: l'indicatore «${i.id}» è in un'area che non c'è («${i.area}»)`,
       );
+  // I punti: solo nelle aree con il punteggio, e la loro somma è il massimo della fonte.
+  for (const a of aree) {
+    const scored = indicatori.filter((i) => i.area === a.id && i.punteggio);
+    if (!a.punteggio) {
+      if (scored.length)
+        throw new Error(
+          `Governo clinico: «${scored[0]!.id}» dà punti in un'area senza punteggio («${a.id}»)`,
+        );
+      continue;
+    }
+    const sum = scored.reduce((s, i) => s + i.punteggio!.punti, 0);
+    if (sum !== a.punteggio.massimo)
+      throw new Error(
+        `Governo clinico: i punti dell'area «${a.id}» fanno ${sum}, non ${a.punteggio.massimo}`,
+      );
+  }
   aree.sort((a, b) => a.ordine - b.ordine);
   const order = new Map(aree.map((a, k) => [a.id, k]));
   indicatori.sort((a, b) => order.get(a.area)! - order.get(b.area)!);
@@ -264,16 +500,38 @@ export interface GovernanceStatus {
   testo: string;
 }
 
+/** Un valore raggiunge la soglia: con un margine per gli arrotondamenti delle percentuali. */
+const reaches = (value: number, threshold: number) => value + 1e-9 >= threshold;
+
+/** I punti di un indicatore con il punteggio: tutti dalla soglia in su, nessuno sotto o senza valore. */
+export function governancePoints(
+  indicator: Pick<GovernanceIndicator, 'punteggio'>,
+  value: number | null,
+): number | null {
+  const p = indicator.punteggio;
+  if (!p) return null;
+  return value !== null && reaches(value, p.soglia) ? p.punti : 0;
+}
+
 /**
- * Lo stato di un valore rispetto alle soglie e alle fasce della fonte: sotto la prima soglia,
- * l'avviso che la definizione scrive; dalla soglia più alta raggiunta, il suo testo; con le fasce,
- * la fascia e il compenso. Senza soglie né fasce, nessuno stato: il programma non giudica.
+ * Lo stato di un valore rispetto alle soglie e alle fasce della fonte: con i punti, se la soglia dei
+ * punti è raggiunta; sotto la prima soglia, l'avviso che la definizione scrive; dalla soglia più
+ * alta raggiunta, il suo testo; con le fasce, la fascia e il compenso. Senza soglie né fasce,
+ * nessuno stato: il programma non giudica.
  */
 export function governanceStatus(
-  indicator: Pick<GovernanceIndicator, 'soglie' | 'fasce'>,
+  indicator: Pick<GovernanceIndicator, 'soglie' | 'fasce' | 'punteggio'>,
   value: number,
   missing = 0,
 ): GovernanceStatus | null {
+  const score = indicator.punteggio;
+  if (score) {
+    const label = indicator.soglie.find((s) => s.valore === score.soglia)!.etichetta;
+    const points = score.punti === 1 ? 'punto' : 'punti';
+    return reaches(value, score.soglia)
+      ? { tipo: 'ok', testo: `Soglia ${label} raggiunta: ${score.punti} ${points}.` }
+      : { tipo: 'warn', testo: `Sotto la soglia ${label}: 0 ${points} su ${score.punti}.` };
+  }
   if (indicator.fasce.length) {
     const band = indicator.fasce.find((f) => value <= f.fino_a) ?? indicator.fasce.at(-1)!;
     return {
@@ -290,4 +548,118 @@ export function governanceStatus(
   }
   const top = reached.at(-1)!;
   return top.raggiunta ? { tipo: 'ok', testo: top.raggiunta } : null;
+}
+
+/** Un periodo dell'area con le date del giorno del calcolo (D365). */
+export interface GovernancePeriod {
+  dal: string;
+  al: string;
+  gruppo: string;
+  media_aft: boolean;
+  fonte: string;
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const addYears = (day: string, years: number) => {
+  const y = Number(day.slice(0, 4)) + years;
+  const md = day.slice(5);
+  // Il 29 febbraio di un anno che non l'ha diventa il 28.
+  return md === '02-29' && !(y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0))
+    ? `${y}-02-28`
+    : `${y}-${md}`;
+};
+/** Il giorno prima. */
+export function dayBefore(day: string): string {
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+}
+
+/** Il periodo dell'area che contiene il giorno; quello senza fine si ripete ogni anno. */
+export function governancePeriod(
+  area: Pick<GovernanceArea, 'periodi'>,
+  day: string,
+): GovernancePeriod | null {
+  for (const p of area.periodi) {
+    if (day < p.dal) continue;
+    if (p.al !== null) {
+      if (day <= p.al) return { ...p, al: p.al };
+      continue;
+    }
+    let k = Number(day.slice(0, 4)) - Number(p.dal.slice(0, 4));
+    if (addYears(p.dal, k) > day) k--;
+    const dal = addYears(p.dal, k);
+    return { ...p, dal, al: dayBefore(addYears(dal, 1)) };
+  }
+  return null;
+}
+
+const MONTH_NAMES = [
+  'gennaio',
+  'febbraio',
+  'marzo',
+  'aprile',
+  'maggio',
+  'giugno',
+  'luglio',
+  'agosto',
+  'settembre',
+  'ottobre',
+  'novembre',
+  'dicembre',
+];
+/** «1° agosto 2026», «31 luglio 2027». */
+export function italianDate(day: string): string {
+  const d = Number(day.slice(8, 10));
+  return `${d === 1 ? '1°' : d} ${MONTH_NAMES[Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`;
+}
+/** «dal 1° agosto 2026 al 31 luglio 2027». */
+export const governancePeriodLabel = (p: Pick<GovernancePeriod, 'dal' | 'al'>) =>
+  `dal ${italianDate(p.dal)} al ${italianDate(p.al)}`;
+
+/**
+ * La dichiarazione del punteggio da fare per prima dal giorno dato: quella del periodo appena
+ * finito, finché il suo giorno non è passato, altrimenti quella del periodo in corso.
+ */
+export function governanceDeclaration(
+  area: Pick<GovernanceArea, 'periodi' | 'dichiarazione'>,
+  day: string,
+): { periodo: GovernancePeriod; entroIl: string; datiAl: string } | null {
+  const d = area.dichiarazione;
+  const current = d ? governancePeriod(area, day) : null;
+  if (!d || !current) return null;
+  const due = (p: GovernancePeriod) => `${p.al.slice(0, 4)}-${d.giorno}`;
+  const previous = governancePeriod(area, dayBefore(current.dal));
+  const periodo = previous && day <= due(previous) ? previous : current;
+  return {
+    periodo,
+    entroIl: due(periodo),
+    datiAl: d.dati_al ? `${periodo.al.slice(0, 4)}-${d.dati_al}` : periodo.al,
+  };
+}
+
+/**
+ * La fascia della fonte in cui cade un punteggio, se c'è: l'ultima da cui il punteggio parte. Una
+ * media fra due fasce (599,5) resta in quella sotto: la successiva comincia da 600.
+ */
+export function governanceScoreBand(
+  area: Pick<GovernanceArea, 'punteggio'>,
+  total: number,
+): { da: number; a: number } | null {
+  const score = area.punteggio;
+  const band = score ? [...score.fasce].reverse().find((f) => total >= f.da) : undefined;
+  return band && total <= score!.massimo ? { da: band.da, a: band.a } : null;
+}
+
+/** Lo stato del punteggio dell'area: la fascia della fonte, o nessuna fascia. */
+export function governanceScoreStatus(
+  area: Pick<GovernanceArea, 'punteggio'>,
+  total: number,
+): GovernanceStatus | null {
+  const bands = area.punteggio?.fasce;
+  if (!bands) return null;
+  const band = governanceScoreBand(area, total);
+  return band
+    ? { tipo: 'info', testo: `Fascia da ${band.da} a ${band.a} punti.` }
+    : { tipo: 'warn', testo: `Nessuna fascia: la prima comincia da ${bands[0]!.da} punti.` };
 }

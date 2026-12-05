@@ -14,8 +14,15 @@ export function checkMeasureKeys(catalog: GovernanceCatalog): GovernanceCatalog 
   const known = new Set<string>(MEASURE_KEYS);
   for (const i of catalog.indicatori) {
     const c = i.calcolo;
-    if (c?.tipo !== 'quota' || c.criterio.tipo !== 'misura') continue;
-    const unknown = c.criterio.misure.filter((m) => !known.has(m));
+    if (c?.tipo !== 'quota') continue;
+    const k = c.criterio;
+    const keys =
+      k.tipo === 'misura'
+        ? k.misure
+        : k.tipo === 'ultime_misure'
+          ? k.fino_a.map((r) => r.misura)
+          : [];
+    const unknown = keys.filter((m) => !known.has(m));
     if (unknown.length)
       throw new Error(`${i.id}: misure che il programma non registra: ${unknown.join(', ')}`);
   }
