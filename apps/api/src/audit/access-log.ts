@@ -113,6 +113,8 @@ export type AccessAction =
   | 'esportazione_accessi_domiciliari'
   | 'elenco_vaccinazioni_antinfluenzali'
   | 'esportazione_vaccinazioni_antinfluenzali'
+  | 'governo_clinico'
+  | 'esportazione_governo_clinico'
   | 'lettura_profilo_sanitario'
   | 'bozza_profilo_sanitario'
   | 'validazione_profilo_sanitario'

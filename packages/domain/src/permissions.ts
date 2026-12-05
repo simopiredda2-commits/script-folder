@@ -77,6 +77,11 @@ export const ACTIONS = [
   'home_visits.report',
   'flu_vaccinations.report',
   /**
+   * Il cruscotto del governo clinico dell'archivio (D361): solo conteggi, con il CSV per l'ASL. Lo
+   * leggono il titolare e la segreteria, come i riepiloghi; non chi ha solo l'accesso concesso.
+   */
+  'clinical_governance.read',
+  /**
    * Contatti del SIAP (D291): vederli, confermarli, cambiarli e scartarli, per gli atti propri. Solo
    * i medici, anche il sostituto per i contatti suoi; la segreteria no (regola 5).
    */
@@ -148,6 +153,8 @@ export const ACTION_LABELS: Record<Action, string> = {
   'home_visits.report': 'Leggere e scaricare il riepilogo del mese degli accessi a domicilio',
   'flu_vaccinations.report':
     'Leggere e scaricare l’elenco dei vaccinati contro l’influenza della stagione',
+  'clinical_governance.read':
+    'Leggere e scaricare i conteggi del governo clinico dell’archivio, senza nomi di pazienti',
   'siap.contacts': 'Confermare, cambiare e scartare i propri contatti per il SIAP',
   'archive.settings':
     'Decidere che cosa vede la segreteria dell’archivio e quali sono le medicazioni avanzate',
@@ -210,6 +217,7 @@ const DOCTOR_ON_OWN_ARCHIVE: Action[] = [
   'ppip.send',
   'home_visits.report',
   'flu_vaccinations.report',
+  'clinical_governance.read',
   'siap.contacts',
   'archive.settings',
   'archive.grants',
@@ -233,6 +241,8 @@ const DOCTOR_ON_GRANTED_ARCHIVE: Action[] = DOCTOR_ON_OWN_ARCHIVE.filter(
     // Anche il riepilogo degli accessi a domicilio è dell'archivio (D353).
     a !== 'home_visits.report' &&
     a !== 'flu_vaccinations.report' &&
+    // Anche il governo clinico è un riepilogo dell'archivio (D361).
+    a !== 'clinical_governance.read' &&
     a !== 'access_log.read' &&
     a !== 'archive.settings' &&
     a !== 'archive.grants' &&
@@ -257,6 +267,8 @@ const SECRETARY: Action[] = [
   // Il riepilogo del mese degli accessi a domicilio, come la distinta (D353).
   'home_visits.report',
   'flu_vaccinations.report',
+  // Il cruscotto del governo clinico, con il CSV: solo numeri (D361).
+  'clinical_governance.read',
 ];
 
 const ADMINISTRATOR: Action[] = [

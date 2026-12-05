@@ -1,0 +1,192 @@
+{
+  "versione": "2026-12-05.1",
+  "atto": "Accordo integrativo regionale del Piemonte per la medicina generale (pre-intesa del 21/5/2024, recepita con la DGR 27 maggio 2024, n. 31-8647, BU n. 22 del 30/5/2024), artt. 16, 17 e 37; art. 16, comma 3, come cambiato dall'accordo dell'8/4/2026 (DGR 23-2480/2026)",
+  "scritto_da": "Claude Code, dal testo del PDF della delibera",
+  "scritto_il": "2026-12-05",
+  "controllato_da": null,
+  "nota": "PDF della delibera con l'impronta già in docs/provenienze.md; l'accordo dell'8/4/2026 è letto per D335. Gli obiettivi dell'AFT li concorda ogni anno il tavolo di trattativa aziendale (art. 16, c. 2; art. 17, c. 5): da chiedere all'ASL. Per lo screening l'accordo dà le fasce e i compensi (art. 37, c. 6), non i criteri degli eleggibili né il modo dell'invio, che sono dei programmi regionali: da chiedere all'ASL e al CSI. Le categorie dei pazienti cronici sono quelle che l'art. 17, c. 7, cita come esempio; i codici ICD-9-CM sono quelli della tabella di corrispondenza dell'allegato 8 del DPCM LEA, dove ci sono.",
+  "aree": [
+    {
+      "id": "aft",
+      "titolo": "Obiettivi dell'AFT per il {anno}",
+      "fonte": "Accordo integrativo regionale 2024, artt. 16 e 17",
+      "nota": "Quota del progetto aziendale: 2,82 € per assistito l'anno, 1,98 € per gli indicatori di processo e 0,84 € per quelli di risultato (art. 16, c. 3, come cambiato dall'accordo dell'8/4/2026). La verifica somma i dati di tutti i medici dell'AFT; se l'AFT non raggiunge l'obiettivo, il conguaglio va solo ai medici che l'hanno raggiunto (art. 16, c. 4).",
+      "ordine": 10
+    },
+    {
+      "id": "screening",
+      "titolo": "Screening oncologici",
+      "fonte": "Accordo integrativo regionale 2024, art. 37, c. 6",
+      "nota": "Compenso per caso: 2,10 € fino al 40 % degli eleggibili inviati, 2,30 € oltre il 40 % fino al 60 %, 2,50 € oltre il 60 %; 0,50 € in più per caso se tutti i medici dell'AFT sono nella fascia (nella prima, con almeno il 25 %). Come si sommano i casi delle fasce: da chiedere all'ASL.",
+      "ordine": 20
+    }
+  ],
+  "aggiunte_aree": [
+    {
+      "area": "antinfluenzale",
+      "fonte": "accordo integrativo regionale 2024, art. 37, c. 7",
+      "nota": "L'elenco nominativo dei vaccinati va sul portale entro il 31 gennaio, con la data di nascita e, sotto i 65 anni, la categoria di rischio: il compenso dipende da questo obbligo."
+    },
+    {
+      "area": "malattie-croniche",
+      "fonte": "categorie dall'accordo integrativo regionale 2024, art. 17, c. 7; codici dal DPCM LEA, allegato 8",
+      "nota": "L'accordo lega una parte della quota del governo clinico (1,90 € per assistito l'anno) alla presa in carico della cronicità, con le categorie da definire in un'integrazione dell'accordo (art. 17, c. 7)."
+    }
+  ],
+  "indicatori": [
+    {
+      "id": "aft-processo",
+      "area": "aft",
+      "titolo": "Obiettivo di processo dell'anno",
+      "tipo": "processo",
+      "che_cosa_misura": "L'obiettivo aziendale assegnato alle AFT per l'anno, con i suoi indicatori di processo.",
+      "chi_si_conta": "Come dice l'obiettivo dell'ASL.",
+      "su_quali_assistiti": "Come dice l'obiettivo dell'ASL.",
+      "periodo": "L'anno del giorno del calcolo.",
+      "fonte": "Accordo integrativo regionale 2024, art. 16, cc. 2 e 3, e art. 17, c. 5.",
+      "autore": "Tavolo di trattativa aziendale dell'ASL",
+      "calcolo": null,
+      "da_completare": "L'ASL non l'ha ancora comunicato: lo concorda ogni anno il tavolo di trattativa aziendale."
+    },
+    {
+      "id": "aft-risultato",
+      "area": "aft",
+      "titolo": "Obiettivo di risultato dell'anno",
+      "tipo": "risultato",
+      "che_cosa_misura": "Il risultato dell'obiettivo aziendale assegnato alle AFT per l'anno.",
+      "chi_si_conta": "Come dice l'obiettivo dell'ASL.",
+      "su_quali_assistiti": "Come dice l'obiettivo dell'ASL.",
+      "periodo": "L'anno del giorno del calcolo.",
+      "fonte": "Accordo integrativo regionale 2024, art. 16, cc. 2 e 3.",
+      "autore": "Tavolo di trattativa aziendale dell'ASL",
+      "calcolo": null,
+      "da_completare": "L'ASL non l'ha ancora comunicato."
+    },
+    {
+      "id": "screening-eleggibili-inviati",
+      "area": "screening",
+      "titolo": "Eleggibili inviati allo screening",
+      "tipo": "processo",
+      "che_cosa_misura": "Quota degli assistiti eleggibili per gli screening oncologici che il medico ha inviato ai programmi regionali.",
+      "chi_si_conta": "Gli eleggibili inviati: come si registra l'invio, da chiedere all'ASL e al CSI.",
+      "su_quali_assistiti": "Gli eleggibili fra gli assistiti in carico, con i criteri dei programmi regionali.",
+      "periodo": "L'anno del giorno del calcolo.",
+      "fonte": "Accordo integrativo regionale 2024, art. 37, c. 6: fasce del 40 e del 60 %, e del 25 % per la maggiorazione nella prima fascia.",
+      "autore": "Regione Piemonte",
+      "calcolo": null,
+      "da_completare": "I criteri degli eleggibili e il modo dell'invio: sono dei programmi regionali di screening, da chiedere all'ASL e al CSI.",
+      "soglie": [
+        { "valore": 25, "etichetta": "25 %" },
+        { "valore": 40, "etichetta": "40 %" },
+        { "valore": 60, "etichetta": "60 %" }
+      ],
+      "fasce": [
+        { "fino_a": 40, "testo": "Fascia fino al 40 %", "compenso": "2,10 € per caso" },
+        {
+          "fino_a": 60,
+          "testo": "Fascia oltre il 40 % fino al 60 %",
+          "compenso": "2,30 € per caso"
+        },
+        { "fino_a": 100, "testo": "Fascia oltre il 60 %", "compenso": "2,50 € per caso" }
+      ]
+    },
+    {
+      "id": "antinfluenzale-categoria",
+      "area": "antinfluenzale",
+      "titolo": "Vaccinati sotto i 65 anni con la categoria di rischio",
+      "tipo": "rendicontazione",
+      "che_cosa_misura": "Quante vaccinazioni dell'elenco della stagione hanno la categoria di rischio che l'accordo chiede sotto i 65 anni.",
+      "chi_si_conta": "Le vaccinazioni con la categoria scelta dal catalogo della stagione.",
+      "su_quali_assistiti": "Le vaccinazioni della stagione nell'elenco dell'archivio, di chi aveva 64 anni o meno il giorno della vaccinazione.",
+      "periodo": "La stagione del giorno del calcolo.",
+      "fonte": "Accordo integrativo regionale 2024, art. 37, c. 7: l'elenco con la data di nascita e, se non si tratta di ultrasessantaquattrenni, la categoria di rischio.",
+      "autore": "Regione Piemonte",
+      "calcolo": { "tipo": "categoria_vaccinati" },
+      "da_completare": null,
+      "confronto_aft": false,
+      "soglie": [
+        {
+          "valore": 100,
+          "etichetta": "100 %",
+          "sotto": "{mancanti} senza categoria: l'elenco per il portale la chiede.",
+          "sotto_tipo": "err",
+          "raggiunta": "Tutte con la categoria."
+        }
+      ]
+    },
+    {
+      "id": "cronici-diabete",
+      "area": "malattie-croniche",
+      "titolo": "Diabete mellito",
+      "codici": "250",
+      "tipo": "conteggio",
+      "che_cosa_misura": "Quota degli assistiti con un problema aperto di diabete mellito.",
+      "chi_si_conta": "Assistiti con un problema aperto al giorno del calcolo con un codice ICD-9-CM della categoria 250; per un problema in ICD-10-IM, il codice ICD-9-CM scelto dal medico.",
+      "su_quali_assistiti": "Assistiti in carico al giorno del calcolo.",
+      "periodo": "Il giorno del calcolo.",
+      "fonte": "Accordo integrativo regionale 2024, art. 17, c. 7 («gli attuali modelli di gestione integrata»: la gestione integrata del diabete); DPCM 12/1/2017, allegato 8, tabella di corrispondenza, 013.250.",
+      "autore": "Regione Piemonte (categoria); Ministero della Salute (codice)",
+      "calcolo": {
+        "tipo": "quota",
+        "popolazione": {},
+        "criterio": { "tipo": "problema_icd9", "codici": ["250"] }
+      },
+      "da_completare": null,
+      "formato": "prevalenza",
+      "scala": 10
+    },
+    {
+      "id": "cronici-scompenso",
+      "area": "malattie-croniche",
+      "titolo": "Scompenso cardiaco",
+      "codici": "428",
+      "tipo": "conteggio",
+      "che_cosa_misura": "Quota degli assistiti con un problema aperto di scompenso cardiaco.",
+      "chi_si_conta": "Assistiti con un problema aperto al giorno del calcolo con un codice ICD-9-CM della categoria 428; per un problema in ICD-10-IM, il codice ICD-9-CM scelto dal medico.",
+      "su_quali_assistiti": "Assistiti in carico al giorno del calcolo.",
+      "periodo": "Il giorno del calcolo.",
+      "fonte": "Accordo integrativo regionale 2024, art. 17, c. 7 («scompenso cardiaco»); DPCM 12/1/2017, allegato 8, tabella di corrispondenza, 021.428.",
+      "autore": "Regione Piemonte (categoria); Ministero della Salute (codice)",
+      "calcolo": {
+        "tipo": "quota",
+        "popolazione": {},
+        "criterio": { "tipo": "problema_icd9", "codici": ["428"] }
+      },
+      "da_completare": null,
+      "formato": "prevalenza",
+      "scala": 10
+    },
+    {
+      "id": "cronici-bpco",
+      "area": "malattie-croniche",
+      "titolo": "BPCO",
+      "tipo": "conteggio",
+      "che_cosa_misura": "Quota degli assistiti con un problema aperto di broncopneumopatia cronica ostruttiva.",
+      "chi_si_conta": "Assistiti con un problema aperto con i codici della categoria, quando ci saranno.",
+      "su_quali_assistiti": "Assistiti in carico al giorno del calcolo.",
+      "periodo": "Il giorno del calcolo.",
+      "fonte": "Accordo integrativo regionale 2024, art. 17, c. 7 («BPCO»).",
+      "autore": "Regione Piemonte",
+      "calcolo": null,
+      "da_completare": "I codici ICD-9-CM: la tabella di corrispondenza dell'allegato 8 del DPCM LEA non li dà per la BPCO (057); li dirà l'integrazione dell'accordo regionale.",
+      "formato": "prevalenza",
+      "scala": 10
+    },
+    {
+      "id": "cronici-osteoporosi",
+      "area": "malattie-croniche",
+      "titolo": "Osteoporosi",
+      "tipo": "conteggio",
+      "che_cosa_misura": "Quota degli assistiti con un problema aperto di osteoporosi.",
+      "chi_si_conta": "Assistiti con un problema aperto con i codici della categoria, quando ci saranno.",
+      "su_quali_assistiti": "Assistiti in carico al giorno del calcolo.",
+      "periodo": "Il giorno del calcolo.",
+      "fonte": "Accordo integrativo regionale 2024, art. 17, c. 7 («osteoporosi»).",
+      "autore": "Regione Piemonte",
+      "calcolo": null,
+      "da_completare": "I codici ICD-9-CM: l'osteoporosi non è fra le malattie dell'allegato 8 del DPCM LEA; li dirà l'integrazione dell'accordo regionale.",
+      "formato": "prevalenza",
+      "scala": 10
+    }
+  ]
+}
