@@ -110,4 +110,21 @@ describe('avvio della dimostrazione: senza notizie dal database si riparte una v
     await vi.advanceTimersByTimeAsync(10 * 60_000);
     expect(FakeWorker.all).toHaveLength(1);
   });
+
+  it('dopo «Ricomincia da capo», prima che la pagina riparta: nessun errore dal Worker che non c’è più', async () => {
+    void start().catch(() => undefined);
+    nth(0).say(READY);
+    bridge.stopService();
+    // Il giro di ogni secondo del riquadro (con WebKit, giro 888): nessun codice e nessun errore.
+    const code = bridge.secondFactorCode().then(
+      () => 'risolta',
+      (e: unknown) => `rifiutata: ${String(e)}`,
+    );
+    const wait = new Promise((r) => setTimeout(r, 20, 'in attesa'));
+    expect(await Promise.race([code, wait])).toBe('in attesa');
+    // Una chiamata dell'interfaccia: rifiutata come quelle in corso, con il motivo.
+    await expect(bridge.callService(new Request('http://localhost/api/pazienti'))).rejects.toThrow(
+      'Servizio fermato',
+    );
+  });
 });

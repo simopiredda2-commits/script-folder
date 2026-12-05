@@ -31,8 +31,11 @@ const pending = new Map<number, Pending>();
 type CodeMessage = Extract<FromWorker, { type: 'code' }>;
 let codeWaiter: ((c: Omit<CodeMessage, 'type'>) => void) | null = null;
 
-const send = (message: ToWorker, transfer: Transferable[] = []) =>
-  worker!.postMessage(message, transfer);
+/** Al Worker del servizio. Dopo `stopService` non c'è più: chi chiama controlla prima `worker`. */
+const send = (message: ToWorker, transfer: Transferable[] = []) => {
+  if (!worker) throw new Error('Servizio fermato');
+  worker.postMessage(message, transfer);
+};
 
 /**
  * Senza notizie dal servizio per tanto, durante l'avvio, si riparte una volta da capo (D358). Vale
@@ -147,9 +150,14 @@ export function stopService() {
 /** L'evento che il riquadro ascolta per rileggere subito il codice. */
 export const ACCESS_CHANGED = 'dimostrazione-accesso';
 
-/** Il codice del secondo fattore di chi sta entrando, se si conosce. */
+/**
+ * Il codice del secondo fattore di chi sta entrando, se si conosce. Dopo «Ricomincia da capo» il
+ * servizio è fermo e la pagina sta per ripartire: nessuna risposta, e nessun errore dal giro di ogni
+ * secondo del riquadro (con WebKit `worker` era già nullo, giro 888).
+ */
 export function secondFactorCode(): Promise<Omit<CodeMessage, 'type'>> {
   return new Promise((resolve) => {
+    if (!worker) return;
     codeWaiter = resolve;
     send({ type: 'code' });
   });
@@ -179,6 +187,11 @@ export async function callService(request: Request): Promise<Response> {
     body: body && body.byteLength ? body : null,
   };
   const response = await new Promise<WireResponse>((resolve, reject) => {
+    // Fermato da «Ricomincia da capo»: rifiutata come le chiamate in corso (`stopService`).
+    if (!worker) {
+      reject(new Error('Servizio fermato'));
+      return;
+    }
     const id = ++nextId;
     pending.set(id, { resolve, reject });
     send({ type: 'request', id, request: wire }, wire.body ? [wire.body] : []);
