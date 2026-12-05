@@ -41,6 +41,17 @@ const registryNames = REGIONAL_PACKAGES.find((p) => p.key === regionalPackageKey
   .integrations!.registry!.names;
 const registryHints = `${registryNames.name} simulata`;
 const capitalized = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/**
+ * Il giorno dello studio (Europe/Rome), AAAA-MM-GG, spostato di `offset` giorni, come `studioDate`
+ * del servizio. Con `toISOString` sarebbe il giorno in UTC: fra la mezzanotte di Roma e quella di
+ * Greenwich è ancora ieri (CI del 5/12/2026, giro 885).
+ */
+const studioDay = (offset = 0) => {
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date());
+  return new Date(Date.parse(`${today}T12:00:00Z`) + offset * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+};
 
 const ROOT = resolve(import.meta.dirname, '..', 'dist', 'artifact');
 const ENGINES = { chromium, firefox, webkit };
@@ -862,7 +873,7 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await go(`/pazienti/${id}/certificati`);
     await f.getByRole('heading', { level: 1, name: 'Certificati di malattia' }).waitFor();
     await f.getByRole('button', { name: 'Nuovo certificato' }).click();
-    const end = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+    const end = studioDay(2);
     await f.getByLabel('Prognosi a tutto il').fill(end);
     await f.getByLabel('Codice ICD-9-CM').fill('487.1');
     await f.getByLabel('Diagnosi', { exact: true }).fill('Sindrome influenzale (dimostrazione)');
@@ -891,7 +902,7 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     const identifier = /^Certificato (\d+)/.exec(
       (await form.getByRole('heading', { level: 2 }).innerText()).trim(),
     )![1]!;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = studioDay();
     const pick = async (scope: typeof form, label: string, text: string, town: string) => {
       const search = scope.getByLabel(`${label}: nome del comune`);
       if (!(await search.count())) {
@@ -973,7 +984,7 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await f.getByRole('button', { name: 'Nuovo certificato di malattia professionale' }).click();
     const form = f.getByRole('form', { name: 'Certificato di malattia professionale · primo' });
     await form.waitFor();
-    const today = new Date().toISOString().slice(0, 10);
+    const today = studioDay();
     const day = today.split('-').reverse().join('/');
     const pick = async (scope: typeof form, label: string, text: string, town: string) => {
       const search = scope.getByLabel(`${label}: nome del comune`);
@@ -1069,8 +1080,7 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await f.getByRole('heading', { level: 1, name: 'Altri certificati' }).waitFor();
     await f.getByLabel('Modello').selectOption('mod-500-medico');
     // Date nel passato, contate da oggi: il modulo non accetta date dopo il rilascio.
-    const ago = (days: number) =>
-      new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+    const ago = (days: number) => studioDay(-days);
     await f
       .getByRole('group', { name: /^Prestazione/ })
       .getByLabel('Prestazione una tantum')
@@ -1598,7 +1608,7 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     const id = (await patients())[0]!.id;
     await go(`/pazienti/${id}/prestazioni-aggiuntive`);
     await f.getByRole('heading', { level: 1, name: 'Prestazioni aggiuntive' }).waitFor();
-    const today = new Date().toISOString().slice(0, 10);
+    const today = studioDay();
     await f.getByLabel('Data dell’esecuzione').fill(today);
     const select = f.getByLabel('Prestazione', { exact: true });
     await select.selectOption({ index: 1 });
@@ -1681,7 +1691,7 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     // La regola delle medicazioni avanzate: la prima prescrizione dello specialista è obbligatoria.
     for (const label of ['Prima prescrizione: specialista', 'Prima prescrizione: data'])
       expect(await f.getByLabel(label).getAttribute('required'), label).not.toBeNull();
-    const month = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+    const month = studioDay(-30);
     await f.getByLabel('Prima prescrizione: specialista').fill('Dr. Vulnologo di prova');
     await f.getByLabel('Prima prescrizione: data').fill(month);
     await f.getByRole('button', { name: /Registra la prescrizione/ }).click();
