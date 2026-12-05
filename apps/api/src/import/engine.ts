@@ -4,6 +4,7 @@ import type { InfluenzaCatalog } from '@mmg/reference';
 import { and, eq } from 'drizzle-orm';
 import { importOrigin, patient } from '../db/schema';
 import type { Tx } from '../db/tx';
+import type { ReferenceData, ReferenceScope } from '../reference/lookup';
 import {
   comparable,
   completePatient,
@@ -219,12 +220,19 @@ export interface RunContext extends WriteContext {
   measureLimits?: Partial<Record<string, MeasureLimits>>;
   /** Il catalogo antinfluenzale dello studio (D354). */
   influenza?: InfluenzaCatalog;
+  /** Banche dati e accordi dell'archivio, per le prestazioni aggiuntive (D364). */
+  ppip?: { reference: ReferenceData; scope: ReferenceScope };
 }
 
 /** Esegue l'importazione nella transazione data. La transazione la chiude chi chiama. */
 export async function runImport(ctx: RunContext, parts: ResolvedPart[]): Promise<EngineResult> {
   const tx: Tx = ctx.tx;
-  const handlers = entryHandlers(ctx.exemptionExists, ctx.measureLimits, ctx.influenza);
+  const handlers = entryHandlers(
+    ctx.exemptionExists,
+    ctx.measureLimits,
+    ctx.influenza,
+    ctx.ppip && { ...ctx.ppip, archiveId: ctx.archiveId, today: ctx.today },
+  );
   const counts = emptyCounts();
   const report: ReportRow[] = [];
   let truncated = false;

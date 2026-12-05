@@ -104,6 +104,17 @@ Ogni invio, consegna o esito segnato resta nella tabella `ppip_report`, con il c
 
 Il totale non c'è se una voce non ha il compenso nel catalogo. Il mese si sceglie con il campo del mese; dove il browser non ha il selettore e mostra un campo di testo, si scrive AAAA-MM o MM/AAAA, e un mese scritto male si dice.
 
+### Importate da un altro programma (D364)
+
+Le prestazioni fatte con un altro programma entrano con l'importazione (`docs/importazione.md`), con gli stessi controlli della registrazione a mano, nell'archivio in cui si importa. Voce e compenso vengono dal catalogo in vigore quel giorno, come a mano.
+
+- **Già inviata all'ASL**: lo dice una colonna facoltativa del file. Se il file non lo dice, la prestazione è già rendicontata quando la distinta del suo mese scadeva (il 15 del mese dopo) prima del giorno dell'importazione.
+- **Rendicontate con l'altro programma**: restano in cartella come storia, con la scritta «Rendicontata con un altro programma». Non entrano nelle distinte e non si annullano: la correzione si chiede all'ASL. Il database impedisce che partano con una distinta (migrazione 0086).
+- **Da rendicontare**: entrano nella distinta del loro mese, con un avviso nel rapporto dell'importazione; se il file dice che non è partita ma la distinta del mese è già scaduta, l'avviso dice la scadenza e decide il medico se mandarla. Finché non partono, nella distinta portano la nota «Importata da un altro programma», perché chi la manda controlli che non fossero già nella distinta mandata con l'altro programma.
+- **Doppioni**: una prestazione con lo stesso paziente, giorno e voce già in cartella risulta «già presente» e non si scrive. A mano due prestazioni uguali lo stesso giorno restano possibili.
+- In cartella ogni prestazione importata porta il programma da cui viene.
+- L'importazione si annulla, con le sue prestazioni, finché nessuna è partita con una distinta o è in partenza.
+
 ## Modello dei dati
 
 - **`ref_additional_service`**: le voci del catalogo, per versione della banca dati. Non si modifica.
@@ -111,7 +122,8 @@ Il totale non c'è se una voce non ha il compenso nel catalogo. Il mese si scegl
   - la voce com'era nel catalogo quel giorno: codice, sezione, descrizione, autorizzazione, compenso, versione della banca dati;
   - quantità, luogo, estremi dell'autorizzazione e note;
   - l'archivio in cui è registrata (`archive_id`, D232), che non cambia quando il paziente cambia medico;
-  - lo stato (registrata o annullata), l'invio con cui è partita e, durante un invio, da quando e di chi (`sending_since`, `sending_by`).
+  - lo stato (registrata o annullata), l'invio con cui è partita e, durante un invio, da quando e di chi (`sending_since`, `sending_by`);
+  - per quelle importate (D364): l'importazione da cui vengono (`import_batch_id`), il programma (`source_program`) e se l'altro programma le aveva già rendicontate (`reported_elsewhere`, solo con l'importazione).
 
   Lo storico delle modifiche è automatico. Le righe non si cancellano: si annullano con un motivo. Il database stesso tiene fermi i dati (migrazione 0042, D232): una prestazione registrata non cambia voce, data, quantità o luogo; una annullata o partita non cambia più; una «in invio» ha sempre chi la manda e non è partita né annullata.
 
@@ -170,8 +182,9 @@ Senza il controllo il catalogo non si usa.
   - il giorno dello spostamento si sceglie; dopo, la distinta del medico nuovo;
   - l'esportazione dei due archivi;
   - il paziente fermo durante la registrazione, e uno spostamento a metà che la ferma.
+- Servizio, importazione: `apps/api/test/importazione-ppip.test.ts`, 5 prove (D364): gli stessi controlli della registrazione a mano; le distinte con le sole prestazioni da rendicontare; la protezione nel database; «già presente»; l'annullamento dell'importazione e il suo blocco dopo l'invio della distinta; la nostra esportazione, che le riporta con «già inviata».
 - Archivi di un giorno: `packages/domain/test/spostamenti.test.ts` e, per la copia nella pagina, `apps/web/test/spostamenti.test.ts`.
-- Interfaccia: `apps/web/test/ppip.test.tsx`, 14 prove.
+- Interfaccia: `apps/web/test/ppip.test.tsx`, 16 prove (due per le prestazioni importate, D364).
 - Browser: `apps/api/test/e2e/interfaccia.test.ts`, «prestazioni aggiuntive (D212)». La prova registra dalla cartella una B2 con l'autorizzazione, apre la distinta dall'Archivio, scarica il CSV e manda la distinta al simulatore; poi controlla in cartella lo stato «Inviata all'ASL». Controlla anche accessibilità, bersagli e tablet.
 - Schermate: 72 (cartella) e 73 (distinta), in `docs/interfaccia.md`.
 
@@ -185,5 +198,6 @@ Senza il controllo il catalogo non si usa.
 - **Il pagamento dei compensi**: lo fa l'ASL, entro il secondo mese dopo l'invio (comma 7), e il programma non lo segue.
 - **Due prestazioni uguali lo stesso giorno** per lo stesso paziente: il programma non avvisa, perché la stessa voce può servire più volte nello stesso giorno (per questo c'è la quantità). Chi controlla la distinta le vede una accanto all'altra (D232).
 - **Il CSV è la distinta intera del mese**, anche con le prestazioni già partite, ognuna con il suo stato: si sceglie che cosa caricare quando l'ASL dirà come vuole il file.
+- **Le prestazioni importate** (D364): file veri di altri programmi e il modo in cui dicono che una prestazione è già partita; la regola per difetto sulla scadenza del mese è da vedere con la Dr.ssa Rocca.
 - **I numeri del simulatore** ripartono da capo a ogni avvio del servizio: valgono solo nelle prove.
 - **Il campo del mese come testo**: la prova dell'interfaccia controlla la lettura di AAAA-MM e MM/AAAA, non il campo in un browser senza il selettore del mese.

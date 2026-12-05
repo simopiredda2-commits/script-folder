@@ -439,6 +439,21 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
           })),
       ),
   ];
+  // Prestazioni aggiuntive (D364): quelle partite con una distinta, in partenza o già rendicontate
+  // con un altro programma entrano come già inviate, e restano fuori dalle distinte di qui.
+  const services = rows('ppip_record')
+    .filter((r) => r.status === 'active')
+    .map((r) => ({
+      codiceFiscale: cfOf.get(text(r.patient_id)) ?? '',
+      data: day(r.performed_on),
+      codice: text(r.code),
+      quantita: text(r.quantity),
+      luogo: r.place === 'home' ? 'domicilio' : 'studio',
+      autorizzazione: text(r.authorization_ref),
+      note: text(r.notes),
+      giaInviata: yes(!!r.report_id || !!r.sending_since || r.reported_elsewhere === true),
+      idOrigine: text(r.id),
+    }));
   const devices = sent.filter((p) => p.kind === 'devices').length;
   if (devices) notes.push(`${devices} prescrizioni di presidi: non si importano da qui`);
   for (const t of [
@@ -480,6 +495,7 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     destinationTable('Protesi, impianti e ausili', 'protesi', prostheses),
     destinationTable('Interventi e procedure', 'interventi', procedures),
     destinationTable('Visite e ricoveri', 'visite_ricoveri', encounters),
+    destinationTable('Prestazioni aggiuntive', 'prestazioni_aggiuntive', services),
   ].flatMap((x) => (x ? [x] : []));
   if (!built.length) throw new FileRejected('L’esportazione non contiene dati da importare.');
   return {

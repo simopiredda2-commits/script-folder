@@ -183,6 +183,12 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Dove**: «Archivio › Governo clinico», a cui porta anche «Riepiloghi»; per il confronto, la casella dei conteggi nella pagina dell'AFT
 - **Che cosa guardare**: in cima gli assistiti in carico, gli indicatori con un avviso, quelli da completare e la prossima scadenza; una scheda per area (obiettivi dell'AFT, screening, vaccinazione antinfluenzale, malattie croniche, completezza della cartella) con la barra, le soglie della fonte e lo stato con la parola; «Come si conta» con definizione, fonte, chi l'ha scritto e versione; le scadenze della rendicontazione; «Situazione al» con un giorno passato; il CSV per l'ASL, senza nomi. Il confronto con l'AFT c'è solo se il medico condivide i conteggi e da tre medici. Le definizioni sono quelle che usa lo studio? (D361–D363)
 
+### G28 · Prestazioni aggiuntive da un altro programma
+
+- **Chi**: Dr.ssa Rocca, come titolare
+- **Dove**: «Strumenti › Importazione», con un CSV di prestazioni aggiuntive di un paziente della dimostrazione (codice fiscale, data, codice della voce, luogo; se si vuole quantità, autorizzazione e «Già inviata all'ASL»); poi «Prestazioni aggiuntive» nella cartella del paziente e la distinta del mese dall'Archivio
+- **Che cosa guardare**: le righe passano dagli stessi controlli della registrazione a mano (voce fuori catalogo, autorizzazione mancante, data nel futuro: scartate con il motivo); senza la colonna, quelle dei mesi con la distinta già scaduta risultano «Rendicontata con un altro programma», restano in cartella senza «Annulla» e non entrano nella distinta; le altre entrano nella distinta del loro mese con la nota «Importata da un altro programma»; una prestazione già registrata a mano risulta «già presente»; l'importazione si annulla finché la distinta non parte. La regola per difetto va bene per lo studio? (D364)
+
 ## Parte 2 · Contenuti da controllare
 
 Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).

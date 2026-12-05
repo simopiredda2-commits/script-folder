@@ -34,6 +34,7 @@ import {
   importOrigin,
   patient,
   patientChoice,
+  ppipRecord,
   therapy,
 } from '../db/schema';
 import type { Tx } from '../db/tx';
@@ -44,7 +45,18 @@ import {
   newHistoricalBody,
   type NewHistorical,
 } from '../prescriptions/historical';
+import { HttpError } from '../http/errors';
 import { concludedTherapyIssues, therapyBody } from '../http/therapy-routes';
+import {
+  archiveMovesOf,
+  catalogItem,
+  insertPpip,
+  ppipArchiveFor,
+  ppipBody,
+  reportDeadline,
+  type PpipBody,
+} from '../ppip/service';
+import type { AdditionalServiceItem, ReferenceData, ReferenceScope } from '../reference/lookup';
 import type { FieldValue } from './transforms';
 
 /**
@@ -53,7 +65,8 @@ import type { FieldValue } from './transforms';
  * `therapyBody` e la stessa normalizzazione della rotta; dati del paziente ed esenzioni con gli
  * schemi comuni di `@mmg/domain` (patient-registry); vaccinazioni ed esami di laboratorio come
  * le altre voci; ricette fatte con altri programmi con `newHistoricalBody` e `historicalIssues`,
- * scritte da `insertHistorical`, come dalla rotta.
+ * scritte da `insertHistorical`, come dalla rotta; prestazioni aggiuntive con `ppipBody` e
+ * `catalogItem`, scritte da `insertPpip`, come dalla rotta (D364).
  *
  * Autore delle voci: il titolare che importa (come in ogni inserimento: authorUserId è l'utente
  * che scrive). La data clinica è quella del file: una voce senza data non entra.
@@ -732,6 +745,155 @@ const historicalHandler: EntryHandler<NewHistorical> = {
     ),
 };
 
+/* Prestazioni aggiuntive ---------------------------------------------------------------------- */
+
+/**
+ * Il catalogo delle prestazioni aggiuntive dell'archivio in cui si importa (D364): la regione dello
+ * studio e l'ASL del titolare, come nella registrazione a mano (D232).
+ */
+export interface PpipImportContext {
+  reference: ReferenceData;
+  scope: ReferenceScope;
+  archiveId: string;
+  today: string;
+}
+
+export interface PpipImport {
+  body: PpipBody;
+  /** «Già inviata all'ASL» dal file; null se il file non lo dice. */
+  alreadySent: boolean | null;
+}
+
+/**
+ * La prestazione è già stata rendicontata con l'altro programma (D364)? Lo dice il file; se non lo
+ * dice, sì quando la distinta del suo mese scadeva prima dell'importazione (il 15 del mese dopo).
+ */
+export function reportedElsewhere(p: PpipImport, today: string): boolean {
+  return p.alreadySent ?? today > reportDeadline(p.body.data.slice(0, 7));
+}
+
+const PPIP_KEYS = ['data', 'codice', 'quantita', 'luogo', 'autorizzazione', 'note'] as const;
+
+const monthName = (day: string) =>
+  new Date(`${day.slice(0, 7)}-01T12:00:00Z`).toLocaleDateString('it-IT', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+
+const itDay = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`;
+
+/** Gli avvisi di una prestazione che entra in una distinta di qui, da inviare (D364). */
+function ppipWarnings(p: PpipImport, today: string): string[] {
+  if (reportedElsewhere(p, today)) return [];
+  const deadline = reportDeadline(p.body.data.slice(0, 7));
+  // Il file dice che non è partita, ma la distinta del suo mese è già scaduta: entra lì, in ritardo.
+  if (today > deadline)
+    return [
+      `Entra nella distinta di ${monthName(p.body.data)}, scaduta il ${itDay(deadline)}: da inviare`,
+    ];
+  // Una prestazione che entra in una distinta ancora da inviare va controllata: se l'altro
+  // programma l'aveva già mandata, la colonna «Già inviata all'ASL» la tiene fuori.
+  return p.alreadySent === null
+    ? [
+        `Entra nella distinta di ${monthName(p.body.data)}, da inviare: se l’altro programma l’aveva già mandata, indica «Già inviata all’ASL»`,
+      ]
+    : [];
+}
+
+/**
+ * Prestazioni aggiuntive fatte con un altro programma (D287, D364), con gli stessi controlli della
+ * registrazione a mano: data non nel futuro né dopo il decesso, catalogo in vigore il giorno,
+ * estremi dell'autorizzazione dove servono, distinta dell'archivio che aveva il paziente quel
+ * giorno. Entrano nella distinta solo quelle dei mesi non ancora inviati.
+ */
+function ppipHandler(ctx?: PpipImportContext): EntryHandler<PpipImport> {
+  // La voce del catalogo trovata dal controllo, per la scrittura della stessa riga.
+  const items = new WeakMap<PpipImport, AdditionalServiceItem>();
+  return {
+    table: 'ppip_record',
+    prepare(v, today) {
+      const parsed = ppipBody.safeParse(pick(v, PPIP_KEYS));
+      if (!parsed.success)
+        return {
+          ok: false,
+          errors: zodMessages(parsed.error, fieldLabel('prestazioni_aggiuntive')),
+        };
+      const giaInviata = v.giaInviata;
+      const item: PpipImport = {
+        body: parsed.data,
+        alreadySent: typeof giaInviata === 'boolean' ? giaInviata : null,
+      };
+      return {
+        ok: true,
+        items: [
+          {
+            body: item,
+            naturalKey: naturalKeyOf('prestazioni_aggiuntive', { ...v, ...parsed.data }),
+          },
+        ],
+        warnings: ppipWarnings(item, today),
+      };
+    },
+    async existing(tx, patientId, { body }) {
+      const [row] = await tx
+        .select({ id: ppipRecord.id })
+        .from(ppipRecord)
+        .where(
+          and(
+            eq(ppipRecord.patientId, patientId),
+            eq(ppipRecord.performedOn, body.data),
+            eq(ppipRecord.code, body.codice),
+            eq(ppipRecord.status, 'active'),
+          ),
+        )
+        .limit(1);
+      return !!row;
+    },
+    async conflict(tx, patientId, p) {
+      if (!ctx) return 'Le banche dati non sono disponibili';
+      const [pt] = await tx
+        .select({ deceasedOn: patient.deceasedOn })
+        .from(patient)
+        .where(eq(patient.id, patientId));
+      try {
+        // Nella distinta dell'archivio in cui si importa, se il paziente era lì quel giorno (D240).
+        ppipArchiveFor(
+          await archiveMovesOf(tx, patientId),
+          ctx.archiveId,
+          p.body.data,
+          ctx.archiveId,
+        );
+        items.set(
+          p,
+          await catalogItem(ctx.reference, p.body, ctx.today, pt?.deceasedOn ?? null, ctx.scope),
+        );
+        return null;
+      } catch (err) {
+        if (err instanceof HttpError) return err.message;
+        throw err;
+      }
+    },
+    async write(wctx, patientId, p) {
+      const item = items.get(p);
+      // Il controllo viene sempre prima della scrittura (engine): senza, è un errore del motore.
+      if (!item) throw new Error('Prestazione aggiuntiva non controllata prima della scrittura');
+      return insertPpip(
+        wctx.tx,
+        { patientId, archiveId: wctx.archiveId },
+        wctx.userId,
+        p.body,
+        item,
+        {
+          batchId: wctx.batchId,
+          sourceProgram: wctx.sourceProgram,
+          reportedElsewhere: reportedElsewhere(p, wctx.today),
+        },
+      );
+    },
+  };
+}
+
 /** Gestori delle destinazioni diverse dai pazienti. */
 export function entryHandlers(
   exemptionExists?: (code: string) => boolean | undefined,
@@ -739,6 +901,8 @@ export function entryHandlers(
   measureLimits?: Partial<Record<string, MeasureLimits>>,
   /** Il catalogo antinfluenzale dello studio (D354). */
   influenza?: InfluenzaCatalog,
+  /** Il catalogo delle prestazioni aggiuntive dell'archivio (D364). */
+  ppip?: PpipImportContext,
 ): Record<Exclude<ImportDestinationKey, 'pazienti'>, EntryHandler<unknown>> {
   return {
     esenzioni: exemptionsHandler(exemptionExists),
@@ -759,6 +923,7 @@ export function entryHandlers(
     protesi: entryHandler('protesi'),
     interventi: entryHandler('interventi'),
     visite_ricoveri: entryHandler('visite_ricoveri'),
+    prestazioni_aggiuntive: ppipHandler(ppip),
   };
 }
 

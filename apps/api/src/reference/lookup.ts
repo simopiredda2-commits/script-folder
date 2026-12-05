@@ -41,6 +41,7 @@ import {
 } from '@mmg/rules';
 import { and, desc, eq, gte, ilike, inArray, isNotNull, lte, or, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../db/client';
+import type { Tx } from '../db/tx';
 import {
   refDiagnosis,
   refDiagnosisIcd10im,
@@ -476,7 +477,8 @@ export const compareAdditionalServices = (a: AdditionalServiceItem, b: Additiona
 
 export class ReferenceData {
   constructor(
-    private readonly db: Database,
+    /** Anche una transazione aperta, per leggere dentro di essa (D364). */
+    private readonly db: Database | Tx,
     private readonly mappings?: MappingSet,
     private readonly freshness?: Freshness,
   ) {}

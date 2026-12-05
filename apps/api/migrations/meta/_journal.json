@@ -603,6 +603,13 @@
       "when": 1796479418026,
       "tag": "0085_conteggi_aft",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1796495454997,
+      "tag": "0086_prestazioni_importate",
+      "breakpoints": true
     }
   ]
 }
