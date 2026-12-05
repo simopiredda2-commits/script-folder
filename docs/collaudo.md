@@ -165,6 +165,18 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Dove**: cartella › «Voci cliniche», una vaccinazione con un vaccino antinfluenzale scelto dalla banca dati; poi «Archivio › Vaccinazioni antinfluenzali», a cui porta anche «Riepiloghi»
 - **Che cosa guardare**: la stagione proposta quando il vaccino è un antinfluenzale; la categoria scelta fra quelle della stagione, raccolte per gruppo, con la descrizione e la fonte sotto, senza nessuna proposta del programma; nell'elenco della stagione i vaccinati per cognome con la data di nascita, l'età il giorno della vaccinazione e la categoria, «Da scegliere» fino a 64 anni quando manca; il riquadro «Che cosa chiede l'accordo», con la scadenza del 31 gennaio; le vaccinazioni antinfluenzali senza la stagione; i due CSV, «elenco-vaccinati» e «registro-vaccinazioni». Le categorie sono quelle che usa lo studio? Che cosa manca all'elenco per il portale? (D354)
 
+### G25 · Farmaci prescritti in «Nuova ricetta»
+
+- **Chi**: Simone e Dr.ssa Rocca
+- **Dove**: cartella › «Nuova ricetta», l'elenco «Farmaci prescritti»
+- **Che cosa guardare**: all'apertura un elenco solo, dalla ricetta più recente, con le righe sottili e il «+» per il resto; la legenda dei colori sopra l'elenco (cronica, ciclo, al bisogno, S, H, non in corso); il menu «Ordina» con «Per data, dalla più recente», «Per data, dalla più vecchia», «Per nome», «Prima le terapie in corso». L'elenco si legge bene anche con molti farmaci? (D355)
+
+### G26 · Farmaci prescritti nel giorno
+
+- **Chi**: Simone e Dr.ssa Rocca; anche la segreteria
+- **Dove**: pagina «Ricette», sezione «Farmaci prescritti nel giorno», sotto «Confermate»; e la data «Ultima ricetta» di un farmaco in «Nuova ricetta»
+- **Che cosa guardare**: oggi per difetto, «Giorno prima», «Giorno dopo» e «Oggi»; i totali del giorno; per ogni paziente le ricette inviate o stampate, anche già archiviate, e quelle fatte con un altro programma, con i farmaci e le confezioni; nessuna bozza e nessuna ricetta non partita. Dalla data «Ultima ricetta» di un farmaco, i farmaci di quel giorno per quel paziente, e «Tutti i pazienti»; tornando alla ricetta, la ricetta in corso c'è ancora. Con la segreteria, senza le terapie riservate. È abbastanza semplice? (D356)
+
 ## Parte 2 · Contenuti da controllare
 
 Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).

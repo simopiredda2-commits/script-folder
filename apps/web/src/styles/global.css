@@ -1302,6 +1302,50 @@ a.coda:hover {
   font-size: 0.75rem;
 }
 
+/* Nella ricetta la legenda sta su una riga che va a capo, sotto il titolo dell'elenco (D355). */
+.legenda-colori-in-riga {
+  margin: 0 0 0.5rem;
+}
+
+.legenda-colori-in-riga ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.875rem;
+}
+
+/*
+ * Il titolo dei farmaci prescritti nella ricetta con «Ordina» accanto (D355); dove la colonna è
+ * stretta «Ordina» va sotto il titolo. La scelta è piccola, il bersaglio resta di 44 px.
+ */
+.testa-farmaci-prescritti {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  margin: 1.25rem 0 0.25rem;
+}
+
+.testa-farmaci-prescritti h3 {
+  margin: 0;
+}
+
+.ordine-farmaci {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.ordine-farmaci label {
+  font-weight: 600;
+}
+
+.ordine-farmaci select {
+  width: auto;
+  padding: 0.25rem 0.5rem;
+}
+
 /* Titolo di un riquadro con qualcosa a destra (la legenda), sulla stessa riga. */
 .riquadro-testa {
   display: flex;
@@ -2053,19 +2097,22 @@ a.coda:hover {
   border-top: 1px solid var(--color-divider);
 }
 
-.coda-ricette {
+.coda-ricette,
+.elenco-del-giorno {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.coda-ricette > li > ul {
+.coda-ricette > li > ul,
+.elenco-del-giorno > li > ul {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.ricetta-in-coda {
+.ricetta-in-coda,
+.ricetta-del-giorno {
   padding: 0.75rem 0;
   border-top: 1px solid var(--color-divider);
 }
@@ -3222,7 +3269,9 @@ mark.evidenza {
 }
 
 /* I filtri della cronologia (D315): periodo, problema, diagnosi, ordine. */
-.filtri-cronologia {
+/* Anche il giorno dei farmaci prescritti, nella pagina «Ricette» (D356). */
+.filtri-cronologia,
+.filtri-giorno {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -3230,8 +3279,16 @@ mark.evidenza {
   margin: 0.75rem 0;
 }
 
-.filtri-cronologia .campo {
+.filtri-cronologia .campo,
+.filtri-giorno .campo {
   margin: 0;
+}
+
+.filtro-paziente {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
 }
 
 .cronologia-gruppo {

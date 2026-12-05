@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Database } from '../db/client';
+import { dayQuery, prescriptionsOfDay } from '../prescriptions/day';
 import { prescriptionHistory } from '../prescriptions/history';
 import { prescribedDrugs, prescribedServices } from '../prescriptions/prescribed';
 import type { PrescriptionService } from '../prescriptions/service';
@@ -138,4 +139,10 @@ export function registerPrescriptionRoutes(
   }));
 
   app.post('/api/ricette/archivia-confermate', async (req) => service.archiveConfirmed(req.actor!));
+
+  // I farmaci prescritti in un giorno, per tutti i pazienti o per uno solo (D356): solo le ricette
+  // inviate o stampate su carta, anche archiviate, e quelle fatte con un altro programma.
+  app.get('/api/ricette/del-giorno', async (req) =>
+    prescriptionsOfDay(db, now, req.actor!, dayQuery.parse(req.query ?? {})),
+  );
 }

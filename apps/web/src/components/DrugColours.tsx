@@ -39,11 +39,13 @@ export function OriginTag({ origin }: { origin: TherapyOrigin | null }) {
  * Legenda dei colori: la stessa per ogni paziente e sempre nello stesso punto, in testa
  * all'elenco dei farmaci: a destra del titolo «Terapia in corso» nella cartella e del titolo
  * della pagina dei farmaci prescritti. Piccola, su due colonne (D246, richiesta di Simone:
- * «rimpicciolisci la legenda, puoi anche incolonnarla su due colonne sulla destra»).
+ * «rimpicciolisci la legenda, puoi anche incolonnarla su due colonne sulla destra»). Nella
+ * ricetta sta su una riga che va a capo, sotto il titolo dei farmaci prescritti (`inline`): lì
+ * l'elenco è per data e il tipo di terapia lo dicono solo i colori (D355).
  */
-export function ColourLegend() {
+export function ColourLegend({ inline = false }: { inline?: boolean }) {
   return (
-    <div className="legenda-colori">
+    <div className={inline ? 'legenda-colori legenda-colori-in-riga' : 'legenda-colori'}>
       <p className="visivamente-nascosto" id="legenda-colori-farmaci">
         Legenda dei colori
       </p>

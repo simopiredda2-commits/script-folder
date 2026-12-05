@@ -4,6 +4,7 @@ import { query } from '../lib/api';
 import { date, PRESCRIPTION_STATUS, THERAPY_KIND } from '../lib/format';
 import { useApi } from '../lib/useApi';
 import { ErrorMessage, Loading } from './common';
+import { dayHref } from './DayPrescriptions';
 import { drugRowClass, type TherapyOrigin } from './DrugColours';
 import { Icon } from './Icon';
 import { countsText, historyHref, type PrescribedDrug } from './Prescribed';
@@ -37,6 +38,42 @@ export const drugGroup = (d: PrescribedDrug): 0 | 1 | 2 =>
  */
 export const byGroup = (drugs: readonly PrescribedDrug[]) =>
   [...drugs].sort((a, b) => drugGroup(a) - drugGroup(b));
+
+/**
+ * Come si ordinano i farmaci prescritti nella ricetta (D355, richiesta di Simone del 5/12/2026:
+ * «per data intendo dalla prescrizione più recente»). All'apertura vale il primo: un elenco solo,
+ * per data dell'ultima ricetta, dalla più recente. Come si prende il farmaco lo dicono i colori,
+ * spiegati dalla legenda accanto all'elenco, quindi le terapie in corso non devono stare in testa.
+ */
+export const DRUG_ORDERS = [
+  ['recenti', 'Per data, dalla più recente'],
+  ['vecchie', 'Per data, dalla più vecchia'],
+  ['nome', 'Per nome'],
+  ['gruppi', 'Prima le terapie in corso'],
+] as const;
+export type DrugOrder = (typeof DRUG_ORDERS)[number][0];
+
+const byName = (a: PrescribedDrug, b: PrescribedDrug) =>
+  a.farmaco.localeCompare(b.farmaco, 'it', { sensitivity: 'base' });
+
+/**
+ * L'elenco nell'ordine scelto. Per data conta il giorno dell'ultima ricetta (D245); le voci mai
+ * prescritte, senza data, stanno in fondo; a parità di giorno, per nome. «Prima le terapie in
+ * corso» sono i gruppi della pagina (D246), ognuno nell'ordine del servizio.
+ */
+export function sortDrugs(drugs: readonly PrescribedDrug[], order: DrugOrder): PrescribedDrug[] {
+  if (order === 'gruppi') return byGroup(drugs);
+  if (order === 'nome') return [...drugs].sort(byName);
+  const sign = order === 'recenti' ? -1 : 1;
+  return [...drugs].sort((a, b) => {
+    const x = a.ultimaPrescrizione?.il;
+    const y = b.ultimaPrescrizione?.il;
+    if (x === y) return byName(a, b);
+    if (!x) return 1;
+    if (!y) return -1;
+    return (x < y ? -1 : 1) * sign;
+  });
+}
 
 /** Le ricette di una voce, dentro la voce aperta (D246): le ultime, con lo stato e l'NRE. */
 interface HistoryEntry {
@@ -169,7 +206,15 @@ export function PrescribedDrugItem({
         <span className="farmaco-ultima-titolo">Ultima ricetta</span>
         {last ? (
           <span>
-            <span className="farmaco-ultima-data">{date(last.il)}</span> · {packages(last.quantita)}
+            {/* Il giorno porta ai farmaci prescritti quel giorno al paziente (D356). */}
+            <Link
+              className="farmaco-ultima-data"
+              to={dayHref(last.il, patientId)}
+              aria-label={`Farmaci prescritti il ${date(last.il)}`}
+            >
+              {date(last.il)}
+            </Link>{' '}
+            · {packages(last.quantita)}
           </span>
         ) : (
           <span className="tenue">nessuna</span>

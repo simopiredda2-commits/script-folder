@@ -11,12 +11,15 @@ import {
 } from '../components/common';
 import { Icon } from '../components/Icon';
 import type { PrescribedDrug } from '../components/Prescribed';
+import { ColourLegend } from '../components/DrugColours';
 import {
   AddDrugButton,
-  byGroup,
+  DRUG_ORDERS,
   packages as packsText,
   PackStepper,
   PrescribedDrugList,
+  sortDrugs,
+  type DrugOrder,
 } from '../components/PrescribedDrugs';
 import {
   cycleText,
@@ -606,6 +609,9 @@ export function PrescriptionEditor({ mode }: { mode: 'farmaci' | 'specialistica'
   const searchBox = useMoreBelow();
   const lineBox = useMoreBelow();
   const prescribedList = prescribed.data?.farmaci;
+  // All'apertura della ricetta i farmaci prescritti sono per data, dalla ricetta più recente
+  // (D355): l'ordine scelto con «Ordina» non si ricorda, così ogni ricetta riparte da lì.
+  const [drugOrder, setDrugOrder] = useState<DrugOrder>('recenti');
   const prescribedDrugs = therapies.loading ? undefined : prescribedList;
   // Solo se i farmaci prescritti non si leggono si aggiunge dalla terapia in corso, come prima:
   // mentre si leggono, niente, perché l'elenco di ripiego sparirebbe subito.
@@ -1087,11 +1093,29 @@ export function PrescriptionEditor({ mode }: { mode: 'farmaci' | 'specialistica'
           {mode === 'farmaci' && prescribedDrugs && prescribedDrugs.length > 0 && (
             <>
               {/* I farmaci prescritti (D246): in vista nome, tipo e ultima ricetta; il resto e
-                  lo storico col «+». «Aggiungi» su ogni farmaco (D249). Prima le terapie in
-                  corso, come nei gruppi della pagina. */}
-              <h3 id="titolo-farmaci-prescritti">Farmaci prescritti</h3>
+                  lo storico col «+». «Aggiungi» su ogni farmaco (D249). All'apertura un elenco
+                  solo, per data, dalla ricetta più recente; «Ordina» sceglie un altro ordine. Il
+                  tipo di terapia lo dicono i colori, spiegati dalla legenda (D355). */}
+              <div className="testa-farmaci-prescritti">
+                <h3 id="titolo-farmaci-prescritti">Farmaci prescritti</h3>
+                <div className="ordine-farmaci">
+                  <label htmlFor="ordine-farmaci">Ordina</label>
+                  <select
+                    id="ordine-farmaci"
+                    value={drugOrder}
+                    onChange={(e) => setDrugOrder(e.target.value as DrugOrder)}
+                  >
+                    {DRUG_ORDERS.map(([k, label]) => (
+                      <option key={k} value={k}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <ColourLegend inline />
               <PrescribedDrugList
-                drugs={byGroup(prescribedDrugs)}
+                drugs={sortDrugs(prescribedDrugs, drugOrder)}
                 patientId={id!}
                 label="titolo-farmaci-prescritti"
                 action={(d) => {
