@@ -40,6 +40,11 @@ interface PpipRecord {
   /** Sta partendo con la distinta del mese (D232). */
   inInvio: boolean;
   protocolloInvio: string | null;
+  /** Importata da un altro programma (D364), con il nome dato da chi ha importato. */
+  importata: boolean;
+  programma: string | null;
+  /** Già rendicontata all'ASL con l'altro programma: nella storia, fuori dalle distinte di qui. */
+  rendicontataAltrove: boolean;
   registrataDa: string;
   /**
    * Nella distinta di un altro archivio: quello che aveva il paziente il giorno dell'esecuzione,
@@ -177,13 +182,19 @@ function PpipItem({
         <span className="etichetta">
           {annulled
             ? 'Annullata'
-            : r.inviata
-              ? `Inviata all’ASL${r.protocolloInvio ? ` (${r.protocolloInvio})` : ''}`
-              : r.inInvio
-                ? 'In invio con la distinta'
-                : 'Da inviare'}
+            : r.rendicontataAltrove
+              ? 'Rendicontata con un altro programma'
+              : r.inviata
+                ? `Inviata all’ASL${r.protocolloInvio ? ` (${r.protocolloInvio})` : ''}`
+                : r.inInvio
+                  ? 'In invio con la distinta'
+                  : 'Da inviare'}
         </span>
-        <span className="tenue">registrata da {r.registrataDa}</span>
+        <span className="tenue">
+          {r.importata
+            ? `importata da ${r.programma ?? 'un altro programma'} (${r.registrataDa})`
+            : `registrata da ${r.registrataDa}`}
+        </span>
       </p>
       {r.altroArchivio && (
         <p className="tenue">
@@ -195,22 +206,27 @@ function PpipItem({
       {annulled && r.motivoAnnullamento && (
         <p className="tenue">Motivo dell’annullamento: {r.motivoAnnullamento}</p>
       )}
-      {canWrite && !annulled && !r.inviata && !r.inInvio && !r.altroArchivio && (
-        <div className="azioni">
-          <button
-            type="button"
-            className="pulsante pulsante-piatto"
-            aria-expanded={annulling}
-            onClick={() => setAnnulling((v) => !v)}
-          >
-            <Icon name="annulla" /> <span>Annulla</span>
-            <span className="visivamente-nascosto">
-              {' '}
-              {r.codice} del {date(r.data)}
-            </span>
-          </button>
-        </div>
-      )}
+      {canWrite &&
+        !annulled &&
+        !r.inviata &&
+        !r.inInvio &&
+        !r.altroArchivio &&
+        !r.rendicontataAltrove && (
+          <div className="azioni">
+            <button
+              type="button"
+              className="pulsante pulsante-piatto"
+              aria-expanded={annulling}
+              onClick={() => setAnnulling((v) => !v)}
+            >
+              <Icon name="annulla" /> <span>Annulla</span>
+              <span className="visivamente-nascosto">
+                {' '}
+                {r.codice} del {date(r.data)}
+              </span>
+            </button>
+          </div>
+        )}
       {annulling && (
         <form className="modulo-in-riga" onSubmit={(e) => void annul(e)}>
           <div className="campo">

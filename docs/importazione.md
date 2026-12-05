@@ -86,6 +86,7 @@ Ogni riga passa dagli **stessi controlli dell'inserimento a mano**. Il paziente 
 | Protesi, impianti e ausili (D322)                    | Voci cliniche › Protesi e impianti                                      | Codice fiscale, data della voce, codice CND del dispositivo                         |
 | Interventi e procedure (D322)                        | Voci cliniche › Interventi e procedure                                  | Codice fiscale, inizio, descrizione                                                 |
 | Visite e ricoveri (D322)                             | Voci cliniche › Visite e ricoveri                                       | Codice fiscale, inizio, tipo di visita o di ricovero (codice dell'elenco ufficiale) |
+| Prestazioni aggiuntive (PPIP) (D364)                 | Prestazioni aggiuntive · Distinta del mese                              | Codice fiscale, data, codice della voce, luogo                                      |
 
 - **Paziente già in cartella:** si completano solo i campi vuoti; le differenze sono avvisi con il nome del campo, senza valori; lo stato non cambia.
 - **Paziente di un altro archivio dello studio:** la riga si scarta con un messaggio senza dati, e nel registro di quel paziente resta un accesso negato.
@@ -95,12 +96,13 @@ Ogni riga passa dagli **stessi controlli dell'inserimento a mano**. Il paziente 
 - **Ricette fatte con altri programmi:** finiscono in uno storico a sola lettura. Non si firmano, non si inviano e non si annullano verso il SAR.
 - **Scelta del medico** (D174): è sempre del titolare che importa, perché il programma conosce solo i medici dello studio. Una scelta che vale in un periodo già coperto da un'altra scelta in cartella si scarta, con il motivo e senza date; la cessazione vuole il motivo, come nel pannello.
 - **Nucleo familiare** (D174): le righe con lo stesso valore nella colonna del nucleo vanno nello stesso nucleo, anche in importazioni diverse (maiuscole e minuscole non contano). L'etichetta è quella del file, se c'è, altrimenti il valore stesso; si cambia poi dal pannello. Un paziente che è già in un altro nucleo resta nel suo e la riga si scarta.
-- **Non ancora destinazioni** (scritte nel rapporto se servono): piani terapeutici, consensi, deleghe, genitori, tutori e familiari (D316), referti con allegati, presidi, prestazioni aggiuntive. Le prestazioni aggiuntive fatte con altri programmi entrano nel blocco della rendicontazione dell'AIR (D287), insieme alla categoria di rischio delle vaccinazioni antinfluenzali.
+- **Prestazioni aggiuntive** (D364): passano dagli stessi controlli della registrazione a mano (voce del catalogo in vigore quel giorno, autorizzazione per le voci che la chiedono, non nel futuro, non dopo il decesso) e vanno nell'archivio in cui si importa, se il paziente era lì quel giorno (D240). Voce e compenso vengono dal catalogo, non dal file. La colonna facoltativa «Già inviata all'ASL» dice se l'altro programma le aveva già rendicontate; se il file non lo dice, sono rendicontate quando la distinta del loro mese scadeva (il 15 del mese dopo) prima del giorno dell'importazione. Quelle rendicontate restano in cartella come storia: non entrano nelle distinte e non si annullano. Le altre entrano nella distinta del loro mese, con un avviso nel rapporto e la nota «Importata da un altro programma». Una prestazione con lo stesso paziente, giorno e voce già in cartella risulta «già presente». La nostra esportazione le riporta: quelle partite, in partenza o rendicontate altrove arrivano come già inviate.
+- **Non ancora destinazioni** (scritte nel rapporto se servono): piani terapeutici, consensi, deleghe, genitori, tutori e familiari (D316), referti con allegati, presidi.
 
 ## Doppioni, provenienza, annullamento
 
 - Ogni riga scritta ha la sua **provenienza** (`import_origin`): la chiave d'origine è un'impronta SHA-256 del codice fiscale e dei campi naturali, o dell'identificativo d'origine, mai dati in chiaro. Alla seconda importazione dello stesso file le righe risultano «già presenti».
-- Un'importazione si **annulla** con un motivo: le voci cliniche e le ricette passate si annullano come quelle scritte a mano, nulla si cancella. Non si annulla se una voce è stata modificata dopo, o se l'importazione ha scritto pazienti, esenzioni, scelte del medico, nuclei familiari o terapie (manca ancora il loro stato «annullato»).
+- Un'importazione si **annulla** con un motivo: le voci cliniche, le ricette passate e le prestazioni aggiuntive si annullano come quelle scritte a mano, nulla si cancella. Non si annulla se una voce è stata modificata dopo, se una prestazione aggiuntiva è partita con una distinta o è in partenza (la correzione si chiede all'ASL, D364), o se l'importazione ha scritto pazienti, esenzioni, scelte del medico, nuclei familiari o terapie (manca ancora il loro stato «annullato»).
 
 ## Sicurezza
 
@@ -112,7 +114,7 @@ Ogni riga passa dagli **stessi controlli dell'inserimento a mano**. Il paziente 
 
 ## Come provarlo
 
-`apps/api/test/importazione.test.ts`, `importazione-lettori.test.ts`, `importazione-esportazione.test.ts`, `importazione-pannello.test.ts`, `importazione-pss.test.ts` e `importazione-pss-servizio.test.ts` (D322), `packages/domain/test/import-destinations.test.ts`; le prove nel browser «importazione a passi» e «importazione del Profilo Sanitario Sintetico in CDA2», anche nella dimostrazione; in Strumenti › Importazione, come titolare, con un CSV di pazienti inventati o con il Profilo di un paziente inventato.
+`apps/api/test/importazione.test.ts`, `importazione-lettori.test.ts`, `importazione-esportazione.test.ts`, `importazione-pannello.test.ts`, `importazione-pss.test.ts` e `importazione-pss-servizio.test.ts` (D322), `importazione-ppip.test.ts` (D364), `packages/domain/test/import-destinations.test.ts`; le prove nel browser «importazione a passi» e «importazione del Profilo Sanitario Sintetico in CDA2», anche nella dimostrazione; in Strumenti › Importazione, come titolare, con un CSV di pazienti inventati o con il Profilo di un paziente inventato.
 
 ## Domande della fermata dopo la tappa 15, con le risposte
 
@@ -131,3 +133,4 @@ Fatte alla fermata del 19/11/2026 (D181). Dove la risposta non dice altro, resta
 - Archivi grandi: la scrittura è riga per riga, in una richiesta sola, senza lavoro in background.
 - Più istanze del servizio: il file sta nella memoria dell'istanza che l'ha ricevuto.
 - La specifica ECMA-376: date e formati degli XLSX presi da openpyxl.
+- Prestazioni aggiuntive (D364): come i programmi veri dicono, nel file, che una prestazione è già partita; la regola per difetto sulla scadenza del mese è da vedere con la Dr.ssa Rocca («Che cosa resta aperto», B11).

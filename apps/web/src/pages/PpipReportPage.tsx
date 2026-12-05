@@ -27,6 +27,8 @@ interface Row {
   /** Da quando la prestazione sta partendo con un invio della distinta (D232). */
   inInvioDal: string | null;
   protocolloInvio: string | null;
+  /** Importata da un altro programma (D364): da controllare prima dell'invio. */
+  importata: boolean;
 }
 
 interface Report {
@@ -358,6 +360,15 @@ export function PpipReportPage() {
                             <>
                               <br />
                               <span className="tenue">Autorizzazione: {r.autorizzazione}</span>
+                            </>
+                          )}
+                          {r.importata && !r.inviata && (
+                            <>
+                              <br />
+                              <span className="tenue">
+                                Importata da un altro programma: controlla che non fosse già nella
+                                distinta mandata con quello.
+                              </span>
                             </>
                           )}
                         </td>

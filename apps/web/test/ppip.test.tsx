@@ -229,6 +229,45 @@ describe('prestazioni aggiuntive in cartella (D212)', () => {
     expect(buttons[0]!.textContent).toMatch(/A4/);
   });
 
+  it('le prestazioni importate portano il programma; quelle già rendicontate non si annullano (D364)', async () => {
+    stubFetch({
+      '/api/io': ok(me('owner_doctor')),
+      '/api/oggi': ok({ data: '2026-11-20', appuntamenti: [], code: { daFirmare: 0 } }),
+      '/api/pazienti/p1': ok(PATIENT),
+      '/api/pazienti/p1/ppip': ok({
+        puoScrivere: true,
+        archivio: 'a1',
+        prestazioni: [
+          record({
+            id: 'r1',
+            importata: true,
+            programma: 'Programma di prova',
+            rendicontataAltrove: true,
+          }),
+          record({
+            id: 'r2',
+            codice: 'A3',
+            descrizione: 'Rimozione di punti',
+            importata: true,
+            programma: 'Programma di prova',
+            rendicontataAltrove: false,
+          }),
+        ],
+      }),
+      '/api/prestazioni-aggiuntive/catalogo': ok(CATALOG),
+    });
+    window.history.pushState({}, '', '/pazienti/p1/prestazioni-aggiuntive');
+    render(<App />);
+    const list = (await screen.findByRole('heading', { name: 'Prestazioni registrate' }))
+      .parentElement!;
+    await within(list).findByText('Rendicontata con un altro programma');
+    expect(within(list).getAllByText(/^importata da Programma di prova/)).toHaveLength(2);
+    // Si annulla solo quella da rendicontare: l'altra la corregge l'ASL.
+    const buttons = within(list).getAllByRole('button', { name: /^Annulla/ });
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]!.textContent).toMatch(/A3/);
+  });
+
   it('dopo «Sposta»: la distinta di chi aveva il paziente quel giorno; il giorno dello spostamento si sceglie (D240)', async () => {
     const calls = stubFetch({
       '/api/io': ok(me('owner_doctor')),
@@ -442,6 +481,24 @@ describe('distinta del mese nell’archivio (D212)', () => {
       righe: ['r1', 'r2'],
     });
     await waitFor(() => expect(screen.queryByRole('button', { name: /Invia all’ASL/ })).toBeNull());
+  });
+
+  it('una prestazione importata da un altro programma si controlla prima dell’invio (D364)', async () => {
+    const body = DISTINTA(true);
+    const righe = body.righe.map((r, i) => (i === 0 ? { ...r, importata: true } : r));
+    stubFetch({
+      '/api/io': ok(me('owner_doctor')),
+      '/api/oggi': ok({ data: '2026-11-20', appuntamenti: [], code: { daFirmare: 0 } }),
+      '/api/ppip/archivi': ok({ archivi: [{ id: 'a1', nome: 'Archivio di prova' }] }),
+      '/api/archivi/a1/ppip': ok({ ...body, righe }),
+    });
+    window.history.pushState({}, '', '/archivio/prestazioni-aggiuntive?mese=2026-10');
+    render(<App />);
+    expect(
+      await screen.findAllByText(
+        /^Importata da un altro programma: controlla che non fosse già nella distinta mandata con quello\.$/,
+      ),
+    ).toHaveLength(1);
   });
 
   it('la segreteria prepara e scarica; la distinta la manda il titolare', async () => {

@@ -86,7 +86,7 @@ const dayIt = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.sli
  * La regione dello studio e l'ASL del titolare dell'archivio: dove valgono l'accordo regionale e
  * quello aziendale (D232).
  */
-export async function archiveScope(db: Database, archiveId: string): Promise<ReferenceScope> {
+export async function archiveScope(db: Database | Tx, archiveId: string): Promise<ReferenceScope> {
   const [row] = await db
     .select({ region: studio.regionName, asl: doctorProfile.asl })
     .from(archive)
@@ -209,6 +209,8 @@ export async function insertPpip(
   userId: string,
   body: PpipBody,
   item: AdditionalServiceItem,
+  /** Prestazione importata da un altro programma (D364). */
+  imported?: { batchId: string; sourceProgram: string | null; reportedElsewhere: boolean },
 ) {
   const [row] = await tx
     .insert(ppipRecord)
@@ -226,6 +228,13 @@ export async function insertPpip(
       place: PLACES[body.luogo],
       authorizationRef: body.autorizzazione || null,
       notes: body.note || null,
+      ...(imported
+        ? {
+            importBatchId: imported.batchId,
+            sourceProgram: imported.sourceProgram,
+            reportedElsewhere: imported.reportedElsewhere,
+          }
+        : {}),
       createdBy: userId,
     })
     .returning({ id: ppipRecord.id });
@@ -265,6 +274,11 @@ export async function annulPpip(
   at: Date,
 ) {
   if (r.status === 'annulled') throw new HttpError(409, 'La prestazione è già annullata');
+  if (r.reportedElsewhere)
+    throw new HttpError(
+      409,
+      'La prestazione è già stata rendicontata all’ASL con un altro programma: la correzione si chiede all’ASL',
+    );
   if (r.reportId) {
     const [rep] = await tx
       .select({ sentAt: ppipReport.sentAt, protocol: ppipReport.protocol })
@@ -326,6 +340,11 @@ export async function listPpip(db: Database, patientId: string, currentArchiveId
     inviata: r.reportId !== null,
     inInvio: r.sendingSince !== null,
     protocolloInvio: protocol,
+    /** Importata da un altro programma (D364), con il nome che gli ha dato chi importa. */
+    importata: r.importBatchId !== null,
+    programma: r.sourceProgram,
+    /** Già rendicontata con l'altro programma: nella storia, fuori dalle distinte di qui. */
+    rendicontataAltrove: r.reportedElsewhere,
     registrataDa: by,
     /** Il nome dell'archivio solo se non è quello di adesso: la prestazione è nella sua distinta. */
     altroArchivio: r.archiveId === currentArchiveId ? null : archiveName,
@@ -367,11 +386,14 @@ export interface DistintaRow {
   /** Da quando la prestazione sta partendo con un invio della distinta (D232). */
   inInvioDal: string | null;
   protocolloInvio: string | null;
+  /** Importata da un altro programma, per un controllo prima dell'invio (D364). */
+  importata: boolean;
 }
 
 /**
  * Le prestazioni registrate (non annullate) del mese nell'archivio, cioè quelle registrate lì,
- * anche di pazienti passati poi a un altro medico (D232). Con `lock` restano bloccate fino alla
+ * anche di pazienti passati poi a un altro medico (D232); non quelle importate già rendicontate
+ * con un altro programma (D364). Con `lock` restano bloccate fino alla
  * fine della transazione.
  */
 export async function monthRows(
@@ -390,6 +412,8 @@ export async function monthRows(
       and(
         eq(ppipRecord.archiveId, archiveId),
         eq(ppipRecord.status, 'active'),
+        // Le prestazioni importate già rendicontate con l'altro programma restano fuori (D364).
+        eq(ppipRecord.reportedElsewhere, false),
         gte(ppipRecord.performedOn, from),
         lte(ppipRecord.performedOn, to),
       ),
@@ -422,6 +446,7 @@ export async function monthRows(
     inviata: r.reportId !== null,
     inInvioDal: r.sendingSince ? r.sendingSince.toISOString() : null,
     protocolloInvio: protocol,
+    importata: r.importBatchId !== null,
   }));
 }
 

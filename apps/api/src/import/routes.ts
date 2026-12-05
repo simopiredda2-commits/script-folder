@@ -24,6 +24,7 @@ import { HttpError } from '../http/errors';
 import { studioInfluenzaCatalog } from '../influenza/catalog';
 import { loadArchiveContext } from '../patients/access';
 import { archiveClosedToNewPatients } from '../patients/archive-owner';
+import { archiveScope } from '../ppip/service';
 import { studioDate } from '../prescriptions/rules-check';
 import { ReferenceData } from '../reference/lookup';
 import { entryHandlers } from './destinations';
@@ -470,6 +471,9 @@ export function registerImportRoutes(app: FastifyInstance, deps: AdminDeps): voi
             exemptionExists: lookups.exemptionExists,
             measureLimits: await measureLimitsOf(tx, actor.studioId),
             influenza: await studioInfluenzaCatalog(tx, actor.studioId),
+            // Il catalogo delle prestazioni aggiuntive dell'archivio, come nella registrazione (D364).
+            // Letti dentro la transazione, con la sua connessione.
+            ppip: { reference: new ReferenceData(tx), scope: await archiveScope(tx, archiveId) },
             onlyFictitious,
           },
           parts,

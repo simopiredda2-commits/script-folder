@@ -80,6 +80,8 @@ export const IMPORT_DESTINATION_KEYS = [
   'protesi',
   'interventi',
   'visite_ricoveri',
+  // Le prestazioni aggiuntive fatte con un altro programma (D287, D364).
+  'prestazioni_aggiuntive',
 ] as const;
 export type ImportDestinationKey = (typeof IMPORT_DESTINATION_KEYS)[number];
 
@@ -1330,6 +1332,74 @@ export const IMPORT_DESTINATIONS: readonly ImportDestination[] = [
         synonyms: ['motivo', 'motivoricovero', 'diagnosi'],
       },
       ...entryCommon,
+      sourceId,
+    ],
+  },
+  {
+    key: 'prestazioni_aggiuntive',
+    label: 'Prestazioni aggiuntive (PPIP)',
+    menu: 'Prestazioni aggiuntive · Distinta del mese',
+    order: 20,
+    naturalKey: ['data', 'codice', 'quantita'],
+    notes:
+      'Prestazioni fatte con un altro programma, con gli stessi controlli della registrazione a mano: catalogo in vigore il giorno, autorizzazione dove serve. Entrano nella distinta solo i mesi non ancora inviati; le altre restano nella storia della cartella.',
+    fields: [
+      patientKey,
+      {
+        key: 'data',
+        label: 'Data dell’esecuzione',
+        kind: 'date',
+        required: true,
+        synonyms: ['data', 'dataesecuzione', 'dataprestazione', 'eseguitail', 'del'],
+      },
+      {
+        key: 'codice',
+        label: 'Codice della prestazione (catalogo delle prestazioni aggiuntive)',
+        kind: 'code',
+        required: true,
+        synonyms: ['codice', 'codiceprestazione', 'codiceppip'],
+        hint: 'Il codice del catalogo in vigore il giorno dell’esecuzione. Se l’altro programma usa codici suoi, scrivi la corrispondenza.',
+      },
+      {
+        key: 'quantita',
+        label: 'Quantità',
+        kind: 'integer',
+        synonyms: ['quantita', 'qta', 'numeroprestazioni'],
+        hint: 'Se manca, 1.',
+      },
+      {
+        key: 'luogo',
+        label: 'Luogo',
+        kind: 'choice',
+        required: true,
+        choices: [
+          { key: 'studio', label: 'In studio', aliases: ['ambulatorio', 's'] },
+          { key: 'domicilio', label: 'A domicilio', aliases: ['domiciliare', 'casa', 'd'] },
+        ],
+        synonyms: ['luogo', 'luogoesecuzione', 'sede', 'dove'],
+        hint: 'Se il file non lo dice, scegli un valore fisso.',
+      },
+      {
+        key: 'autorizzazione',
+        label: 'Estremi dell’autorizzazione',
+        kind: 'text',
+        max: 200,
+        synonyms: ['autorizzazione', 'estremiautorizzazione', 'numeroautorizzazione'],
+        hint: 'Obbligatori per le prestazioni soggette ad autorizzazione, come nella registrazione a mano.',
+      },
+      {
+        key: 'note',
+        label: 'Note',
+        kind: 'text',
+        max: 500,
+        synonyms: ['note', 'annotazioni'],
+      },
+      yesNo(
+        'giaInviata',
+        'Già inviata all’ASL',
+        ['giainviata', 'inviata', 'rendicontata', 'giarendicontata', 'trasmessa'],
+        'Sì: già nella distinta mandata con l’altro programma, resta nella storia della cartella. Se manca, si considerano inviati i mesi la cui distinta scadeva prima dell’importazione.',
+      ),
       sourceId,
     ],
   },

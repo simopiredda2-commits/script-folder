@@ -3694,3 +3694,15 @@ Rilascio 0.24.0, non equivalente: i moduli del CDA2 sono cambiati, impronta nuov
 - **Prevalenze** con un decimale su una scala del 10 %, come nella bozza; oltre la scala la barra è piena e il numero resta quello giusto.
 - **Dove**: la sezione «Governo clinico» dell'archivio e un collegamento nei riepiloghi.
 - **Prove**: Chromium in locale, con axe; WebKit e Firefox nelle prove su GitHub. Non provati i lettori di schermo.
+
+**D364 · Le prestazioni aggiuntive fatte con un altro programma nell'importazione (5/12/2026).** Punto 2 di `CLAUDE.md` e D287.
+
+- **Destinazione nuova** «Prestazioni aggiuntive (PPIP)», nel menu della distinta del mese: paziente, data, codice della voce, quantità (1 se manca), luogo (obbligatorio, perché decide la voce e la distinta), estremi dell'autorizzazione, note e la colonna facoltativa «Già inviata all'ASL». Chiave naturale: data, codice e quantità.
+- **Gli stessi controlli della registrazione a mano**: voce del catalogo in vigore quel giorno, autorizzazione per le voci che la chiedono, non nel futuro, non dopo il decesso, paziente nell'archivio in cui si importa quel giorno (D240). La riga che non li passa si scarta con il motivo, senza fermare le altre. Voce e compenso si fotografano dal catalogo, come a mano: il compenso non si legge dal file, perché lo decidono gli accordi.
+- **Già rendicontata?** Lo dice il file. Se non lo dice, sì quando la distinta del suo mese scadeva (il 15 del mese dopo) prima del giorno dell'importazione. Motivo: chi cambia programma ha già mandato con quello le distinte dei mesi chiusi, e mandarle di nuovo chiederebbe all'ASL un pagamento doppio. Le prestazioni dei mesi con la distinta ancora aperta entrano nella distinta, con un avviso nel rapporto: se l'altro programma le aveva già mandate, lo si dice nel file, o si annullano.
+- **Rendicontate con l'altro programma** (`reported_elsewhere`): restano in cartella come storia, fuori dalle distinte; non si annullano dal programma, come quelle partite: la correzione si chiede all'ASL. Il database impedisce che partano con una distinta e tiene fermi l'importazione, il programma e il segno (migrazione 0086).
+- **Da rendicontare**: nella distinta del loro mese, con la nota «Importata da un altro programma» finché non partono.
+- **Doppioni**: una prestazione con lo stesso paziente, giorno e voce già in cartella, non annullata, risulta «già presente». A mano due prestazioni uguali lo stesso giorno restano possibili (`docs/ppip.md`); nell'importazione la stessa riga può arrivare due volte (stesso file, o prestazione già registrata a mano), e si sceglie di non scriverla di nuovo.
+- **Annullamento dell'importazione**: annulla anche le prestazioni, finché nessuna è partita con una distinta o è in partenza; dopo, l'importazione non si annulla più per intero.
+- **La nostra esportazione** si reimporta con le prestazioni aggiuntive: quelle partite, in partenza o già rendicontate altrove arrivano come «già inviate».
+- **Rilascio 0.26.0**, con la Y perché ci sono funzioni nuove (D306): comprende anche il governo clinico (D361–D363), la cui pull request (#99) non aveva cambiato il numero, come in D357.

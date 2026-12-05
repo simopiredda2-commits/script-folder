@@ -1,5 +1,7 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   date,
   index,
   integer,
@@ -11,6 +13,7 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { importBatch } from './imports';
 import { patient } from './patients';
 import { referenceDataset } from './reference';
 import { appUser, archive } from './users';
@@ -129,6 +132,14 @@ export const ppipRecord = pgTable(
     annulledAt: timestamp({ withTimezone: true }),
     annulledBy: uuid().references(() => appUser.id),
     annulReason: text(),
+    /** Importata da un altro programma (D364): l'importazione che l'ha scritta e il programma. */
+    importBatchId: uuid().references(() => importBatch.id),
+    sourceProgram: text(),
+    /**
+     * Già rendicontata all'ASL con l'altro programma (D364): resta nella storia della cartella,
+     * fuori dalle distinte di qui, e non si annulla. Solo per le prestazioni importate.
+     */
+    reportedElsewhere: boolean().notNull().default(false),
     createdBy: uuid()
       .notNull()
       .references(() => appUser.id),
@@ -138,5 +149,9 @@ export const ppipRecord = pgTable(
     index().on(t.patientId),
     index().on(t.performedOn),
     index().on(t.archiveId, t.performedOn),
+    check(
+      'ppip_record_reported_elsewhere_imported',
+      sql`not ${t.reportedElsewhere} or ${t.importBatchId} is not null`,
+    ),
   ],
 );
