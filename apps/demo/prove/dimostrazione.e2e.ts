@@ -1806,6 +1806,21 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await closeViewer();
   });
 
+  it('governo clinico: le schede con i conteggi e il CSV per l’ASL nel visore (D361)', async () => {
+    await go('/archivio/governo-clinico');
+    await f
+      .getByRole('region', { name: 'Completezza della cartella' })
+      .getByRole('img', { name: /^Valore / })
+      .first()
+      .waitFor({ timeout: 30_000 });
+    await f.getByRole('link', { name: 'Scarica il CSV per l’ASL' }).click();
+    await viewer()
+      .getByText(/archivio;al;area;indicatore/)
+      .first()
+      .waitFor({ timeout: 30_000 });
+    await closeViewer();
+  });
+
   it('contatti per il SIAP: il contatto proposto dagli atti di oggi si conferma con il numero del giorno (D291)', async () => {
     await go('/archivio/contatti-siap');
     await f.getByRole('heading', { level: 1, name: 'Contatti per il SIAP' }).waitFor();

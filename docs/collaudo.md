@@ -177,6 +177,12 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Dove**: pagina «Ricette», sezione «Farmaci prescritti nel giorno», sotto «Confermate»; e la data «Ultima ricetta» di un farmaco in «Nuova ricetta»
 - **Che cosa guardare**: oggi per difetto, «Giorno prima», «Giorno dopo» e «Oggi»; i totali del giorno; per ogni paziente le ricette inviate o stampate, anche già archiviate, e quelle fatte con un altro programma, con i farmaci e le confezioni; nessuna bozza e nessuna ricetta non partita. Dalla data «Ultima ricetta» di un farmaco, i farmaci di quel giorno per quel paziente, e «Tutti i pazienti»; tornando alla ricetta, la ricetta in corso c'è ancora. Con la segreteria, senza le terapie riservate. È abbastanza semplice? (D356)
 
+### G27 · Governo clinico
+
+- **Chi**: Simone e Dr.ssa Rocca; anche la segreteria
+- **Dove**: «Archivio › Governo clinico», a cui porta anche «Riepiloghi»; per il confronto, la casella dei conteggi nella pagina dell'AFT
+- **Che cosa guardare**: in cima gli assistiti in carico, gli indicatori con un avviso, quelli da completare e la prossima scadenza; una scheda per area (obiettivi dell'AFT, screening, vaccinazione antinfluenzale, malattie croniche, completezza della cartella) con la barra, le soglie della fonte e lo stato con la parola; «Come si conta» con definizione, fonte, chi l'ha scritto e versione; le scadenze della rendicontazione; «Situazione al» con un giorno passato; il CSV per l'ASL, senza nomi. Il confronto con l'AFT c'è solo se il medico condivide i conteggi e da tre medici. Le definizioni sono quelle che usa lo studio? (D361–D363)
+
 ## Parte 2 · Contenuti da controllare
 
 Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).
@@ -272,6 +278,12 @@ Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma 
 - **Chi**: Dr.ssa Rocca
 - **Dove**: `docs/rendicontazione.md`, «Vaccinati antinfluenzali»
 - **Che cosa guardare**: le 29 categorie trascritte dalla Tabella 2 della circolare del Ministero per la stagione 2026-2027, con le patologie a)–l) una per una; il personale scolastico aggiunto dalla pagina della Regione; che cosa chiede l'accordo (AIR 2024, art. 37, punto 7) (D354).
+
+### K14 · Indicatori del governo clinico
+
+- **Chi**: Dr.ssa Rocca
+- **Dove**: `docs/governo-clinico.md`, «Indicatori» e «Chi si conta»
+- **Che cosa guardare**: gli indicatori nazionali (vaccinati di 65 anni e più con gli obiettivi della circolare; completezza della cartella con i 18 anni e i 24 mesi scelti dal programma) e quelli del Piemonte dall'AIR 2024 (categoria dei vaccinati, diabete 250 e scompenso 428 dall'allegato 8 del DPCM LEA); chi si conta: assistiti con una scelta in corso, anche temporanea, problemi aperti senza i sospetti, voci riservate contate come numeri (D361, D362).
 
 ## Parte 3 · Decisioni e materiali di Simone
 
@@ -410,6 +422,12 @@ Quando arrivano le risposte, ogni voce diventa lavoro da fare qui, con le sue pr
 - **Chi**: Simone, con l'ASL e il CSI
 - **Dove**: `docs/rendicontazione.md`, «Che cosa controllare»
 - **Che cosa guardare**: con il CSI, il nome del portale, il formato dell'elenco e i codici delle categorie che vuole (oggi il programma dà due CSV, «elenco-vaccinati» e «registro-vaccinazioni»): un formato da aggiungere ai dati, o un invio da fare nel pacchetto del Piemonte; con l'ASL, l'allegato «Nota informativa sulla vaccinazione antinfluenzale» della nota della Regione del 25/09/2026, la data a cui si contano i 64 anni e la voce delle prestazioni aggiuntive che paga la vaccinazione (D354).
+
+### E14 · Obiettivi e criteri del governo clinico dall'ASL
+
+- **Chi**: Simone, con l'ASL
+- **Dove**: `docs/governo-clinico.md`, «Che cosa controllare»
+- **Che cosa guardare**: gli obiettivi di processo e di risultato dell'AFT per l'anno, con i loro indicatori (AIR 2024, art. 16, c. 2); per lo screening, i criteri degli eleggibili, come si registra l'invio e come si sommano i casi delle fasce (art. 37, c. 6); i codici della BPCO e dell'osteoporosi (art. 17, c. 7); se l'ASL vuole i conteggi in un formato suo, oggi il CSV del programma (D361).
 
 ## Parte 5 · Prove tecniche che restano
 
