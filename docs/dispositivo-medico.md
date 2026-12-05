@@ -71,6 +71,7 @@ La classe I si dichiara da soli, senza organismo notificato: per questo Simone h
 | Indicatori di governo clinico come numeri e percentuali sui pazienti del medico; confronto nell'AFT con soli numeri aggregati; registri | Dati di popolazione aggregati, registri (passo 4)     | Da fare, con l'AIR (D287, D293) |
 | Ricerca nelle linee guida e nelle schede tecniche senza i dati del paziente                                                             | Letteratura scientifica (passo 4)                     | Da fare (D290)                  |
 | Valori dei referti con l'intervallo stampato dal laboratorio, senza giudizio                                                            | Conservazione e visualizzazione                       | C'è (D71)                       |
+| Una scheda per esame: valore, intervallo e segno stampati dal laboratorio, grafico dei valori del paziente nel tempo                    | Conservazione e visualizzazione                       | Da fare (D368)                  |
 
 ### Le scelte prudenti (D294)
 
