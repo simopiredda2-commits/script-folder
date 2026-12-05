@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
-# WebKit e Firefox di Playwright per le prove in locale, come nella CI (D241).
+# WebKit e Firefox di Playwright per le prove in locale, come nella CI (D241); anche Chromium.
 #
 # Il contenitore in cloud ha già Chromium in /opt/pw-browsers: quella cartella non si tocca, e
 # Playwright non si reinstalla. Gli altri due motori si scaricano in una cartella a parte, con la
 # stessa versione di Playwright del progetto, e le librerie di sistema arrivano da apt. Serve che
 # la rete dell'ambiente in cloud permetta playwright.download.prss.microsoft.com.
 #
+# Il Chromium di /opt/pw-browsers può essere più nuovo di quello della CI (il 5/12/2026 158 contro
+# 153): per rifare qui una caduta di Chromium della CI si scarica anche quello del progetto, nella
+# stessa cartella a parte (D359).
+#
 # Uso:
-#   scripts/browser-locali.sh [webkit] [firefox]   scarica ciò che manca (per difetto: webkit)
+#   scripts/browser-locali.sh [webkit] [firefox] [chromium]   scarica ciò che manca (per difetto: webkit)
 #   scripts/browser-locali.sh --env                stampa la riga da dare alla shell
 #
 # Poi, per esempio:
@@ -25,9 +29,9 @@ browsers=("$@")
 [ "${#browsers[@]}" -eq 0 ] && browsers=(webkit)
 for b in "${browsers[@]}"; do
   case "$b" in
-    webkit | firefox) ;;
+    webkit | firefox | chromium) ;;
     *)
-      echo "Motore sconosciuto: $b (webkit o firefox; Chromium c'è già)" >&2
+      echo "Motore sconosciuto: $b (webkit, firefox o chromium)" >&2
       exit 64
       ;;
   esac

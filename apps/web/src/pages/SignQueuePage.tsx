@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { ConfirmQuestion, ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
+import { DayPrescriptions } from '../components/DayPrescriptions';
 import { Icon } from '../components/Icon';
 import { InterruptedSendPanel } from '../components/InterruptedSendPanel';
 import { RedPrintedNotice, type RedPrinted } from '../components/RedFormPrint';
@@ -777,6 +778,16 @@ export function SignQueuePage() {
           confermate» le toglie dall’elenco, e restano nello storico del paziente.
         </p>
         <ConfirmedQueue reloadKey={changes} />
+      </section>
+      <section aria-labelledby="nel-giorno">
+        <h2 id="nel-giorno" tabIndex={-1}>
+          Farmaci prescritti nel giorno
+        </h2>
+        <p className="tenue">
+          Le ricette inviate o stampate su carta, anche già archiviate, e quelle fatte con un altro
+          programma. Bozze e ricette non partite non contano.
+        </p>
+        <DayPrescriptions reloadKey={changes} />
       </section>
       <section aria-labelledby="non-inviate">
         <h2 id="non-inviate" tabIndex={-1}>

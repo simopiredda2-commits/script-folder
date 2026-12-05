@@ -28,6 +28,7 @@ import type {
   WireRequest,
   WireResponse,
 } from '../protocol';
+import { DATABASE_START } from '../protocol';
 
 /** Password di tutti gli utenti dimostrativi: la mostra la pagina, non è un segreto. */
 export const DEMO_PASSWORD = 'dimostrazione';
@@ -101,7 +102,7 @@ export async function start(
   ]);
   // Il dizionario LOINC del Ministero (D310) nel disco in memoria, dove il servizio lo legge.
   writeFileSync(LOINC_FILE, new Uint8Array(loinc));
-  progress('Avvio il database nel browser…');
+  progress(DATABASE_START);
   const [pgliteWasmModule, initdbWasmModule] = await Promise.all([
     WebAssembly.compile(wasm),
     WebAssembly.compile(initdb),

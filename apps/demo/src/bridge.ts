@@ -12,6 +12,7 @@ import type {
   WireRequest,
   WireResponse,
 } from './protocol';
+import { DATABASE_START } from './protocol';
 
 export interface Ready {
   users: DemoUser[];
@@ -33,50 +34,114 @@ let codeWaiter: ((c: Omit<CodeMessage, 'type'>) => void) | null = null;
 const send = (message: ToWorker, transfer: Transferable[] = []) =>
   worker!.postMessage(message, transfer);
 
+/**
+ * Senza notizie dal servizio per tanto, durante l'avvio, si riparte una volta da capo (D358). Vale
+ * dopo lo scaricamento, che su una rete lenta può durare: da lì il lavoro è tutto nel browser. Con
+ * WebKit, dopo «Ricomincia da capo», il database si è fermato senza errori e la pagina restava su
+ * «Avvio il database nel browser…» per sempre.
+ */
+export const START_STALL_MS = 60_000;
+
+export interface StartOptions {
+  stallMs?: number;
+  /** Per le prove: un Worker finto al posto di quello del servizio. */
+  createWorker?: (url: string) => Worker;
+}
+
+const serviceWorker = (url: string) => new Worker(url, { type: 'module', name: 'servizio' });
+
 /** Avvia il servizio; `onProgress` riceve le fasi da mostrare. */
 export function startService(
   workerUrl: string,
   onProgress: (message: string) => void,
+  { stallMs = START_STALL_MS, createWorker = serviceWorker }: StartOptions = {},
 ): Promise<Ready> {
+  const base = new URL('.', new URL(workerUrl, document.baseURI)).href;
   return new Promise((resolve, reject) => {
-    try {
-      worker = new Worker(workerUrl, { type: 'module', name: 'servizio' });
-    } catch (err) {
-      reject(err instanceof Error ? err : new Error(String(err)));
-      return;
-    }
+    let attempts = 0;
     let started = false;
-    worker.onerror = (e) => {
-      if (!started) reject(new Error(e.message || 'Il Worker del servizio non è partito'));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const fail = (err: Error) => {
+      clearTimeout(timer);
+      if (!started) reject(err);
     };
-    worker.onmessage = (event: MessageEvent<FromWorker>) => {
-      const m = event.data;
-      if (m.type === 'progress') onProgress(m.message);
-      else if (m.type === 'ready') {
-        started = true;
-        resolve({
-          users: m.users,
-          registry: m.registry,
-          aft: m.aft,
-          interrupted: m.interrupted,
-          password: m.password,
-          ms: m.ms,
-        });
-      } else if (m.type === 'failed') reject(new Error(m.message));
-      else if (m.type === 'response') {
-        pending.get(m.id)?.resolve(m.response);
-        pending.delete(m.id);
-      } else if (m.type === 'request-failed') {
-        pending.get(m.id)?.reject(new Error(m.message));
-        pending.delete(m.id);
-      } else if (m.type === 'code') {
-        codeWaiter?.({ code: m.code, loggedIn: m.loggedIn, sessionSince: m.sessionSince });
-        codeWaiter = null;
+    const launch = () => {
+      attempts++;
+      clearTimeout(timer);
+      let own: Worker;
+      try {
+        own = worker = createWorker(workerUrl);
+      } catch (err) {
+        fail(err instanceof Error ? err : new Error(String(err)));
+        return;
       }
+      let watching = false;
+      // Fermo il servizio, o fermato da «Ricomincia da capo» (allora `worker` non è più questo).
+      const stalled = () => {
+        if (own !== worker) return;
+        own.terminate();
+        if (attempts < 2) {
+          onProgress('Il database non ha risposto: riparto da capo…');
+          launch();
+        } else
+          fail(
+            new Error(
+              `il servizio è rimasto senza notizie per ${Math.round(stallMs / 1000)} secondi durante l'avvio, due volte`,
+            ),
+          );
+      };
+      own.onerror = (e) => {
+        if (own === worker) fail(new Error(e.message || 'Il Worker del servizio non è partito'));
+      };
+      own.onmessage = (event: MessageEvent<FromWorker>) => {
+        if (own !== worker) return;
+        const m = event.data;
+        if (m.type === 'progress') {
+          onProgress(m.message);
+          // Ogni fase dopo l'avvio del database rimette il conto da capo.
+          if (m.message === DATABASE_START) watching = true;
+          if (watching && !started) {
+            clearTimeout(timer);
+            timer = setTimeout(stalled, stallMs);
+          }
+        } else if (m.type === 'ready') {
+          clearTimeout(timer);
+          started = true;
+          resolve({
+            users: m.users,
+            registry: m.registry,
+            aft: m.aft,
+            interrupted: m.interrupted,
+            password: m.password,
+            ms: m.ms,
+          });
+        } else if (m.type === 'failed') fail(new Error(m.message));
+        else if (m.type === 'response') {
+          pending.get(m.id)?.resolve(m.response);
+          pending.delete(m.id);
+        } else if (m.type === 'request-failed') {
+          pending.get(m.id)?.reject(new Error(m.message));
+          pending.delete(m.id);
+        } else if (m.type === 'code') {
+          codeWaiter?.({ code: m.code, loggedIn: m.loggedIn, sessionSince: m.sessionSince });
+          codeWaiter = null;
+        }
+      };
+      send({ type: 'start', base });
     };
-    const base = new URL('.', new URL(workerUrl, document.baseURI)).href;
-    send({ type: 'start', base });
+    launch();
   });
+}
+
+/**
+ * Ferma il servizio prima di «Ricomincia da capo» (D358): il database vecchio, circa 60 MB, non resta
+ * in memoria mentre parte quello nuovo.
+ */
+export function stopService() {
+  worker?.terminate();
+  worker = null;
+  for (const p of pending.values()) p.reject(new Error('Servizio fermato'));
+  pending.clear();
 }
 
 /** L'evento che il riquadro ascolta per rileggere subito il codice. */

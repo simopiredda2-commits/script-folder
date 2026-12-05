@@ -139,7 +139,15 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await p.getByRole('heading', { level: 1, name: 'Oggi' }).waitFor();
   }
 
-  /** Nessuna violazione WCAG 2.2 A e AA trovata da axe-core. */
+  /**
+   * Nessuna violazione WCAG 2.2 A e AA trovata da axe-core, con il motivo di ogni elemento (D359).
+   *
+   * Gli elementi che restano in vista mentre si scorre (il campo di ricerca della ricetta, D274, e
+   * le azioni in fondo) durante il controllo stanno al loro posto nella pagina: ciò che gli passa
+   * sotto si raggiunge scorrendo, e axe lo contava come un bersaglio coperto secondo dove i clic
+   * avevano lasciato la colonna. Il 5/12/2026, con il Chromium della CI, a fine colonna il campo di
+   * ricerca copriva 32 px di «Ordina» dei farmaci prescritti, e la prova cadeva.
+   */
   async function expectAccessible(p: Page, where: string) {
     await p.addScriptTag({ content: AXE });
     const violations = await p.evaluate(async (tags) => {
@@ -150,15 +158,41 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
               c: unknown,
               o: unknown,
             ) => Promise<{
-              violations: { id: string; help: string; nodes: { target: string[] }[] }[];
+              violations: {
+                id: string;
+                help: string;
+                nodes: { target: string[]; failureSummary?: string }[];
+              }[];
             }>;
           };
         }
       ).axe;
-      const r = await axe.run(document, { runOnly: { type: 'tag', values: tags } });
-      return r.violations.map(
-        (v) => `${v.id}: ${v.help} → ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
+      const sticky = [...document.querySelectorAll<HTMLElement>('body *')].filter(
+        (e) => getComputedStyle(e).position === 'sticky',
       );
+      const before = sticky.map((e) => ({
+        value: e.style.getPropertyValue('position'),
+        priority: e.style.getPropertyPriority('position'),
+      }));
+      for (const e of sticky) e.style.setProperty('position', 'static', 'important');
+      try {
+        const r = await axe.run(document, { runOnly: { type: 'tag', values: tags } });
+        return r.violations.map(
+          (v) =>
+            `${v.id}: ${v.help} → ${v.nodes
+              .map(
+                (n) =>
+                  `${n.target.join(' ')} (${(n.failureSummary ?? '').replace(/\s+/g, ' ').trim()})`,
+              )
+              .join(', ')}`,
+        );
+      } finally {
+        sticky.forEach((e, i) => {
+          const { value, priority } = before[i]!;
+          if (value) e.style.setProperty('position', value, priority);
+          else e.style.removeProperty('position');
+        });
+      }
     }, WCAG_TAGS);
     expect(violations, where).toEqual([]);
   }

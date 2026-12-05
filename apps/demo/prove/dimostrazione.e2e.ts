@@ -1459,6 +1459,12 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await f.getByLabel(/Patologia cronica/).check();
     await f.getByRole('button', { name: 'Registra', exact: true }).click();
     await f.getByText('Voce registrata.').waitFor();
+    // Dopo «Registra» la pagina ricarica la cartella: il problema nuovo entra nella testata, che può
+    // andare a capo e spostare il modulo sotto il clic che segue (caduta con WebKit del 5/12/2026).
+    // Si prosegue quando è nella testata e nell'elenco.
+    const added = 'Ipertensione arteriosa (dimostrazione)';
+    await f.locator('.testata-avvisi .pillola-problema', { hasText: added }).waitFor();
+    await f.locator('.voce').filter({ hasText: added }).waitFor();
     // Lo stesso in ICD-10-IM: la ricerca nell'elenco d'esempio e i codici ICD-9-CM della tabella.
     await classification.getByLabel('ICD-10-IM', { exact: true }).check();
     await f.getByLabel('Descrizione').fill('Ipertensione in ICD-10-IM (dimostrazione)');

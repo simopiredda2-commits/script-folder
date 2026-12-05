@@ -211,17 +211,28 @@ export async function visibleHistorical(
     .select()
     .from(therapy)
     .where(and(eq(therapy.patientId, patientId), eq(therapy.reserved, true)));
-  return rows.filter((r) => {
-    const l = historicalLine(r);
-    // Le prestazioni non sono mai di una terapia.
-    if (r.kind === 'prestazione') return true;
-    return !reserved.some(
-      (t) =>
-        same(t.drugAic, l.drugAic) ||
-        same(t.activeIngredient, l.activeIngredient) ||
-        same(t.drugName, l.drugName),
-    );
-  });
+  return rows.filter((r) => !revealsReserved(r, reserved));
+}
+
+/**
+ * Una ricetta passata che rivelerebbe una terapia riservata del paziente: stesso AIC, stesso
+ * principio attivo o stesso nome. Le prestazioni non sono mai di una terapia.
+ */
+export function revealsReserved(
+  r: Row,
+  reserved: readonly Pick<
+    typeof therapy.$inferSelect,
+    'drugAic' | 'activeIngredient' | 'drugName'
+  >[],
+): boolean {
+  if (r.kind === 'prestazione') return false;
+  const l = historicalLine(r);
+  return reserved.some(
+    (t) =>
+      same(t.drugAic, l.drugAic) ||
+      same(t.activeIngredient, l.activeIngredient) ||
+      same(t.drugName, l.drugName),
+  );
 }
 
 /** Le ricette passate ancora valide (non annullate) di un elenco: quelle che si contano. */

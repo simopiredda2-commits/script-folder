@@ -35,6 +35,8 @@ export type AccessAction =
   | 'lettura_registro'
   | 'lettura_storico_prescrizioni'
   | 'lettura_farmaci_prescritti'
+  /** Farmaci prescritti in un giorno, nella pagina «Ricette» (D356). */
+  | 'lettura_ricette_del_giorno'
   | 'lettura_prestazioni_prescritte'
   | 'lettura_cronologia'
   | 'lettura_esami'

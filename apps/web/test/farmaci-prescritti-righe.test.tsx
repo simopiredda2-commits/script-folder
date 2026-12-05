@@ -3,7 +3,12 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ColourLegend } from '../src/components/DrugColours';
 import type { PrescribedDrug } from '../src/components/Prescribed';
-import { byGroup, packages, PrescribedDrugList } from '../src/components/PrescribedDrugs';
+import {
+  byGroup,
+  packages,
+  PrescribedDrugList,
+  sortDrugs,
+} from '../src/components/PrescribedDrugs';
 import { OpenRecordsProvider } from '../src/lib/openRecords';
 import { SessionProvider } from '../src/lib/session';
 import {
@@ -173,6 +178,12 @@ describe('farmaci prescritti in una riga, con i dettagli che si aprono (D246)', 
     expect(item.querySelector('.farmaco-ultima')!.textContent).toBe(
       'Ultima ricetta10/11/2026 · 2 confezioni',
     );
+    // Il giorno porta ai farmaci prescritti quel giorno al paziente, nella pagina «Ricette» (D356).
+    expect(
+      within(item)
+        .getByRole('link', { name: 'Farmaci prescritti il 10/11/2026' })
+        .getAttribute('href'),
+    ).toBe('/ricette?il=2026-11-10&paziente=p1#nel-giorno');
     const details = document.getElementById(open.getAttribute('aria-controls')!)!;
     expect(details.hidden).toBe(true);
     expect(details.textContent).toBe('');
@@ -458,17 +469,33 @@ describe('i farmaci prescritti nella ricetta (D246)', () => {
     );
   }
 
-  it('in testa le terapie in corso, poi sospese o concluse, poi senza terapia, come i gruppi della pagina', async () => {
+  const names = (list: HTMLElement) =>
+    within(list)
+      .getAllByRole('listitem')
+      .map((li) => li.querySelector('.farmaco-nome')!.textContent);
+
+  it('all’apertura un elenco solo, dalla ricetta più recente, con la legenda dei colori (D355)', async () => {
     renderEditor();
     const list = await screen.findByRole('list', { name: 'Farmaci prescritti' });
-    expect(
-      within(list)
-        .getAllByRole('listitem')
-        .map((li) => li.querySelector('.farmaco-nome')!.textContent),
-    ).toEqual([
-      'Farmaco di prova 5 mg',
+    // La terapia sospesa del 20/11 prima della cronica in corso del 10/11: conta la data.
+    expect(names(list)).toEqual([
       'Farmaco sospeso di prova 20 mg',
+      'Farmaco di prova 5 mg',
       'Altro farmaco di prova 10 mg',
+    ]);
+    expect(screen.getByLabelText<HTMLSelectElement>('Ordina').value).toBe('recenti');
+    // Il tipo di terapia lo dicono i colori: la legenda sta accanto all'elenco.
+    expect(
+      within(screen.getByRole('list', { name: 'Legenda dei colori' }))
+        .getAllByRole('listitem')
+        .map((li) => li.textContent.trim()),
+    ).toEqual([
+      'Cronica',
+      'Ciclo con data di fine',
+      'Al bisogno',
+      'S Suggerita dallo specialista',
+      'H Da ricovero',
+      'Non in corso',
     ]);
     // «Aggiungi» su ogni farmaco, anche la terapia sospesa (D249).
     expect(
@@ -476,8 +503,8 @@ describe('i farmaci prescritti nella ricetta (D246)', () => {
         .getAllByRole('button', { name: /^Aggiungi/ })
         .map((b) => b.textContent.trim()),
     ).toEqual([
-      'Aggiungi Farmaco di prova 5 mg',
       'Aggiungi Farmaco sospeso di prova 20 mg',
+      'Aggiungi Farmaco di prova 5 mg',
       'Aggiungi Altro farmaco di prova 10 mg',
     ]);
     expect(
@@ -487,6 +514,31 @@ describe('i farmaci prescritti nella ricetta (D246)', () => {
         })
         .getAttribute('href'),
     ).toBe(`/pazienti/${PATIENT_ID}/farmaci`);
+  });
+
+  it('«Ordina» cambia l’ordine: dalla più vecchia, per nome, prima le terapie in corso (D355)', async () => {
+    renderEditor();
+    const list = await screen.findByRole('list', { name: 'Farmaci prescritti' });
+    const order = screen.getByLabelText('Ordina');
+    fireEvent.change(order, { target: { value: 'vecchie' } });
+    expect(names(list)).toEqual([
+      'Altro farmaco di prova 10 mg',
+      'Farmaco di prova 5 mg',
+      'Farmaco sospeso di prova 20 mg',
+    ]);
+    fireEvent.change(order, { target: { value: 'nome' } });
+    expect(names(list)).toEqual([
+      'Altro farmaco di prova 10 mg',
+      'Farmaco di prova 5 mg',
+      'Farmaco sospeso di prova 20 mg',
+    ]);
+    // L'ordine di prima (D246, D247): i gruppi della pagina uno dopo l'altro.
+    fireEvent.change(order, { target: { value: 'gruppi' } });
+    expect(names(list)).toEqual([
+      'Farmaco di prova 5 mg',
+      'Farmaco sospeso di prova 20 mg',
+      'Altro farmaco di prova 10 mg',
+    ]);
   });
 
   it('«Aggiungi» della terapia in corso mette nella ricetta la riga con la sua posologia', async () => {
@@ -578,6 +630,33 @@ describe('i farmaci prescritti nella ricetta (D246)', () => {
     await screen.findByRole('heading', { name: 'Dalla terapia in corso' });
     expect(screen.queryByRole('list', { name: 'Farmaci prescritti' })).toBeNull();
     expect(screen.getByText('1 compressa, una volta al giorno, mattina')).toBeTruthy();
+  });
+
+  it('per data: le voci mai prescritte in fondo, a parità di giorno per nome (D355)', () => {
+    const never = {
+      ...CHRONIC,
+      chiave: 'terapia:t9',
+      farmaco: 'Mai prescritto',
+      ultimaPrescrizione: null,
+    };
+    const sameDay = { ...OCCASIONAL, chiave: 'aic:1', farmaco: 'Allo stesso giorno' };
+    const drugs = [never, CHRONIC, OCCASIONAL, SUSPENDED, sameDay];
+    expect(sortDrugs(drugs, 'recenti').map((d) => d.farmaco)).toEqual([
+      'Farmaco sospeso di prova 20 mg',
+      'Farmaco di prova 5 mg',
+      'Allo stesso giorno',
+      'Altro farmaco di prova 10 mg',
+      'Mai prescritto',
+    ]);
+    expect(sortDrugs(drugs, 'vecchie').map((d) => d.farmaco)).toEqual([
+      'Allo stesso giorno',
+      'Altro farmaco di prova 10 mg',
+      'Farmaco di prova 5 mg',
+      'Farmaco sospeso di prova 20 mg',
+      'Mai prescritto',
+    ]);
+    // L'elenco del servizio non cambia.
+    expect(drugs[0]).toBe(never);
   });
 
   it('l’ordine dei gruppi tiene, dentro ogni gruppo, l’ordine del servizio', () => {
