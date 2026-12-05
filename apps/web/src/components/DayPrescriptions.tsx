@@ -63,6 +63,17 @@ export function dayTotals(t: DayResponse['totali']): string {
   ].join(' · ');
 }
 
+/** I totali del giorno, contati sulle ricette mostrate. */
+export function totalsOf(groups: DayResponse['pazienti']): DayResponse['totali'] {
+  const drugs = groups.flatMap((g) => g.ricette.flatMap((r) => r.farmaci));
+  return {
+    pazienti: groups.length,
+    ricette: groups.reduce((n, g) => n + g.ricette.length, 0),
+    confezioni: drugs.reduce((n, d) => n + (d.confezioni ?? 0), 0),
+    senzaQuantita: drugs.filter((d) => d.confezioni === null).length,
+  };
+}
+
 const VALID_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export function DayPrescriptions({ reloadKey = 0 }: { reloadKey?: number }) {
@@ -89,6 +100,8 @@ export function DayPrescriptions({ reloadKey = 0 }: { reloadKey?: number }) {
     void setParams(p, { replace: true, preventScrollReset: true });
   };
   const data = list.data;
+  // Una risposta senza i dati attesi non fa cadere la pagina: la sezione dice che non c'è niente.
+  const groups = Array.isArray(data?.pazienti) ? data.pazienti : [];
   const only = data?.paziente;
   return (
     <>
@@ -135,11 +148,11 @@ export function DayPrescriptions({ reloadKey = 0 }: { reloadKey?: number }) {
       ) : (
         <>
           <p aria-live="polite">
-            <strong>{longDate(data.il)}</strong>: {dayTotals(data.totali)}.
+            <strong>{longDate(data.il ?? day)}</strong>: {dayTotals(totalsOf(groups))}.
           </p>
-          {data.pazienti.length > 0 && (
+          {groups.length > 0 && (
             <ul className="elenco-del-giorno">
-              {data.pazienti.map((g) => (
+              {groups.map((g) => (
                 <li key={g.paziente.id} className="riquadro">
                   <h3>
                     <Link to={`/pazienti/${g.paziente.id}`}>

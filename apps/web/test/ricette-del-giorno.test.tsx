@@ -6,6 +6,7 @@ import {
   dayHref,
   dayTotals,
   shiftDay,
+  totalsOf,
   type DayResponse,
 } from '../src/components/DayPrescriptions';
 import { studioToday } from '../src/lib/format';
@@ -96,6 +97,17 @@ describe('farmaci prescritti nel giorno (D356)', () => {
     expect(shiftDay('2026-12-31', 1)).toBe('2027-01-01');
   });
 
+  it('i totali si contano sulle ricette mostrate, come quelli del servizio', () => {
+    expect(totalsOf(DAY.pazienti)).toEqual(DAY.totali);
+    expect(totalsOf([])).toEqual({ pazienti: 0, ricette: 0, confezioni: 0, senzaQuantita: 0 });
+  });
+
+  it('una risposta senza i dati attesi non fa cadere la pagina', async () => {
+    show('/ricette?il=2026-11-10', () => ({}) as unknown as DayResponse);
+    await screen.findByText(/nessun farmaco prescritto/);
+    expect(screen.getByText('Martedì 10 novembre 2026')).toBeTruthy();
+  });
+
   it('dayHref e dayTotals', () => {
     expect(dayHref('2026-11-10', 'p1')).toBe('/ricette?il=2026-11-10&paziente=p1#nel-giorno');
     expect(dayHref('2026-11-10')).toBe('/ricette?il=2026-11-10#nel-giorno');
@@ -121,10 +133,12 @@ describe('farmaci prescritti nel giorno (D356)', () => {
       'Solo Paziente Inventato · Tutti i pazienti',
     );
     const item = screen.getByRole('link', { name: 'Paziente Inventato' }).closest('li')!;
-    expect([...item.querySelectorAll('.ricetta-del-giorno > p')].map((p) => p.textContent)).toEqual([
-      'Farmaceutica SSN · inviata alle 10:42 · NRE 0101A4000000001 · Medico inventato',
-      'Con un altro programma (Programma di prova)',
-    ]);
+    expect([...item.querySelectorAll('.ricetta-del-giorno > p')].map((p) => p.textContent)).toEqual(
+      [
+        'Farmaceutica SSN · inviata alle 10:42 · NRE 0101A4000000001 · Medico inventato',
+        'Con un altro programma (Programma di prova)',
+      ],
+    );
     expect(
       within(item)
         .getAllByRole('listitem')
