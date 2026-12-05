@@ -1,0 +1,1349 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bozza strumenti con l'intelligenza artificiale</title>
+    <style>
+      /* VOICE lavoro: schermate del programma, sobrie, come usciranno
+   IDEA i tre strumenti di D290 dove il medico li trova, con dati inventati e codici veri delle banche dati
+   COLOUR i token del programma (D69): giallo solo dietro testo scuro, le proposte in blu con la parola
+   TYPE Special Gothic Expanded One per i titoli, IBM Plex Sans per il testo, IBM Plex Mono per i codici
+   LAYOUT cornice del programma; uno strumento per scheda; poi le regole comuni e che cosa resta fuori */
+      @font-face {
+        font-family: 'Special Gothic Expanded One';
+        src: url(caratteri/special-gothic-expanded-one-latin-400-normal.woff2) format('woff2');
+        font-weight: 400;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'IBM Plex Sans';
+        src: url(caratteri/ibm-plex-sans-latin-400-normal.woff2) format('woff2');
+        font-weight: 400;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'IBM Plex Sans';
+        src: url(caratteri/ibm-plex-sans-latin-400-italic.woff2) format('woff2');
+        font-weight: 400;
+        font-style: italic;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'IBM Plex Sans';
+        src: url(caratteri/ibm-plex-sans-latin-500-normal.woff2) format('woff2');
+        font-weight: 500;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'IBM Plex Sans';
+        src: url(caratteri/ibm-plex-sans-latin-600-normal.woff2) format('woff2');
+        font-weight: 600;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'IBM Plex Mono';
+        src: url(caratteri/ibm-plex-mono-latin-400-normal.woff2) format('woff2');
+        font-weight: 400;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'IBM Plex Mono';
+        src: url(caratteri/ibm-plex-mono-latin-500-normal.woff2) format('woff2');
+        font-weight: 500;
+        font-display: swap;
+      }
+      :root {
+        color-scheme: light;
+        --bg: #f5f6fa;
+        --surface: #ffffff;
+        --muted-surface: #eceef5;
+        --text: #0e1435;
+        --text-muted: #4a5070;
+        --border: #7a809c;
+        --divider: #d5d8e5;
+        --primary: #1b237a;
+        --accent: #4d6bfe;
+        --focus: #4d6bfe;
+        --mark: #ffe45c;
+        --on-mark: #0e1435;
+        --danger: #a4161a;
+        --danger-s: #fce9ea;
+        --warn: #8a3b00;
+        --warn-s: #ffe9d6;
+        --ok: #17663a;
+        --ok-s: #e5f4ea;
+        --info: #1b237a;
+        --info-s: #e8ecff;
+        --font-display: 'Special Gothic Expanded One', 'IBM Plex Sans', system-ui, sans-serif;
+        --font-text: 'IBM Plex Sans', system-ui, sans-serif;
+        --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      html {
+        background: var(--bg);
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 17px/1.55 var(--font-text);
+        overflow-x: clip;
+      }
+      a {
+        color: var(--primary);
+      }
+      svg.i {
+        width: 20px;
+        height: 20px;
+        flex: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      code {
+        font-family: var(--font-mono);
+        font-size: 0.88em;
+        background: var(--muted-surface);
+        border-radius: 4px;
+        padding: 1px 5px;
+        white-space: nowrap;
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      :focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 2px;
+      }
+      .bozza {
+        background: var(--text);
+        color: #fff;
+        padding: 10px max(16px, 2vw);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 20px;
+      }
+      .bozza p {
+        margin: 0;
+        font-size: 15px;
+        flex: 1 1 30em;
+      }
+      .bozza strong {
+        font-family: var(--font-display);
+        font-weight: 400;
+        font-size: 16px;
+        margin-right: 6px;
+      }
+      .bozza nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .bozza nav a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 14px;
+        border: 1px solid #8fa0ff;
+        border-radius: 8px;
+        color: #fff;
+        text-decoration: none;
+        font-size: 15px;
+        font-weight: 500;
+      }
+      .bozza nav a[aria-current] {
+        background: var(--mark);
+        border-color: var(--mark);
+        color: var(--on-mark);
+        font-weight: 600;
+      }
+      .shell {
+        background: var(--surface);
+        border-bottom: 1px solid var(--divider);
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding: 0 max(16px, 2vw);
+        min-height: 66px;
+      }
+      .logo {
+        display: block;
+        height: 32px;
+        width: auto;
+      }
+      .menu {
+        display: flex;
+        gap: 2px;
+        flex: 1;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .menu > span {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 62px;
+        padding: 0 12px;
+        border-bottom: 3px solid transparent;
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .menu > span[aria-current] {
+        color: var(--primary);
+        border-bottom-color: var(--primary);
+      }
+      .badge {
+        display: inline-grid;
+        place-items: center;
+        min-width: 26px;
+        height: 26px;
+        padding: 0 7px;
+        border-radius: 999px;
+        background: var(--mark);
+        color: var(--on-mark);
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .user {
+        line-height: 1.2;
+        text-align: right;
+        white-space: nowrap;
+        font-weight: 500;
+      }
+      .user small {
+        display: block;
+        color: var(--text-muted);
+        font-size: 14px;
+        font-weight: 400;
+      }
+      main {
+        max-width: 1440px;
+        margin: 0 auto;
+        padding: 22px max(16px, 2vw) 36px;
+      }
+      .crumb {
+        margin: 0;
+        font-size: 16px;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: var(--font-display);
+        font-weight: 400;
+        line-height: 1.12;
+        margin: 0;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: 34px;
+        margin: 6px 0 8px;
+      }
+      h2 {
+        font-size: 22px;
+      }
+      h3 {
+        font-size: 19px;
+      }
+      .lead {
+        margin: 0 0 20px;
+        color: var(--text-muted);
+        max-width: 72ch;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--divider);
+        border-radius: 8px;
+        padding: 22px 24px;
+        margin: 0 0 20px;
+      }
+      .fields {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(15em, 1fr));
+        gap: 16px;
+        margin-top: 14px;
+      }
+      label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 6px;
+      }
+      select {
+        width: 100%;
+        min-height: 48px;
+        padding: 0 12px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--surface);
+        color: var(--text);
+        font: inherit;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 16px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 48px;
+        padding: 0 18px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface);
+        color: var(--text);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .btn.primary {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff;
+      }
+      .btn.sm {
+        min-height: 44px;
+        padding: 0 14px;
+        font-size: 15px;
+      }
+      .note {
+        margin: 12px 0 0;
+        font-size: 15px;
+        color: var(--text-muted);
+      }
+      .finding {
+        margin: 0 0 16px;
+        font-size: 18px;
+        max-width: 80ch;
+      }
+      .figures {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(14em, 1fr));
+        background: var(--surface);
+        border: 1px solid var(--divider);
+        border-radius: 8px;
+        margin: 0 0 20px;
+        overflow: hidden;
+      }
+      .figure {
+        padding: 18px 22px;
+        box-shadow:
+          -1px 0 0 var(--divider),
+          0 -1px 0 var(--divider);
+      }
+      .figure b {
+        display: block;
+        font-family: var(--font-display);
+        font-weight: 400;
+        font-size: clamp(26px, 3vw, 32px);
+        line-height: 1.1;
+        white-space: nowrap;
+      }
+      .figure > span:not(.st) {
+        display: block;
+        color: var(--text-muted);
+        font-size: 15px;
+        margin: 4px 0 8px;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 22px;
+        margin: 0 0 14px;
+        font-size: 15px;
+        color: var(--text-muted);
+      }
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .lg-fill {
+        width: 28px;
+        height: 12px;
+        border-radius: 3px;
+        background: var(--accent);
+      }
+      .lg-med {
+        width: 3px;
+        height: 20px;
+        border-radius: 2px;
+        background: var(--text);
+      }
+      .lg-mark {
+        height: 20px;
+        border-left: 2px dashed var(--text-muted);
+      }
+      .st {
+        display: inline-flex;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 5px 10px;
+        border-radius: 6px;
+        font-size: 15px;
+        font-weight: 500;
+        line-height: 1.4;
+      }
+      .st svg {
+        width: 18px;
+        height: 18px;
+        margin-top: 1px;
+      }
+      .st.ok {
+        background: var(--ok-s);
+        color: var(--ok);
+      }
+      .st.warn {
+        background: var(--warn-s);
+        color: var(--warn);
+      }
+      .st.info {
+        background: var(--info-s);
+        color: var(--info);
+      }
+      .st.err {
+        background: var(--danger-s);
+        color: var(--danger);
+      }
+      .bar {
+        position: relative;
+        height: 14px;
+        margin: 14px 0 4px;
+        background: var(--muted-surface);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+      }
+      .bar .fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        background: var(--accent);
+        border-radius: 3px 0 0 3px;
+      }
+      .bar .mk {
+        position: absolute;
+        top: -7px;
+        bottom: -7px;
+        margin-left: -1px;
+        border-left: 2px dashed var(--text-muted);
+      }
+      .bar .med {
+        position: absolute;
+        top: -7px;
+        bottom: -7px;
+        width: 3px;
+        margin-left: -1.5px;
+        border-radius: 2px;
+        background: var(--text);
+      }
+      .scale {
+        position: relative;
+        height: 20px;
+        font-size: 13px;
+        color: var(--text-muted);
+      }
+      .scale span {
+        position: absolute;
+        top: 2px;
+        white-space: nowrap;
+      }
+      .scale.two {
+        height: 38px;
+      }
+      .scale span.r2 {
+        top: 20px;
+      }
+      .scale-note {
+        font-size: 13px;
+        color: var(--text-muted);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+      }
+      .grid > .card {
+        margin: 0;
+      }
+      .src {
+        margin: 4px 0 4px;
+        font-size: 14px;
+        color: var(--text-muted);
+      }
+      .area-note {
+        margin: 14px 0 0;
+        padding-top: 12px;
+        border-top: 1px solid var(--divider);
+        font-size: 14px;
+        color: var(--text-muted);
+      }
+      .ind {
+        padding: 16px 0 12px;
+        border-top: 1px solid var(--divider);
+      }
+      .src + .ind {
+        border-top: 0;
+      }
+      .ind-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+      }
+      .ind-name {
+        font-weight: 600;
+      }
+      .ind-val {
+        font-family: var(--font-display);
+        font-size: 26px;
+        line-height: 1.1;
+        white-space: nowrap;
+      }
+      .ind-sub {
+        font-size: 15px;
+        color: var(--text-muted);
+      }
+      .ind-foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px 12px;
+        margin-top: 8px;
+      }
+      .ind.minor {
+        padding: 10px 0 6px 18px;
+      }
+      .ind.minor .ind-name {
+        font-weight: 500;
+      }
+      .ind.minor .ind-val {
+        font-size: 20px;
+      }
+      .ind.minor .bar {
+        height: 10px;
+        margin-top: 10px;
+      }
+      .tag {
+        display: inline-block;
+        padding: 1px 8px;
+        border-radius: 999px;
+        background: var(--muted-surface);
+        font-size: 13px;
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .linkbtn {
+        min-height: 44px;
+        padding: 0 4px;
+        border: 0;
+        background: none;
+        color: var(--primary);
+        font: inherit;
+        font-size: 15px;
+        text-decoration: underline;
+        cursor: pointer;
+      }
+      .fake {
+        color: var(--primary);
+        text-decoration: underline;
+        font-size: 15px;
+      }
+      .dl {
+        list-style: none;
+        margin: 10px 0 0;
+        padding: 0;
+      }
+      .dl li {
+        display: grid;
+        grid-template-columns: 7.5em minmax(0, 1fr) auto;
+        gap: 6px 16px;
+        align-items: start;
+        padding: 14px 0;
+        border-top: 1px solid var(--divider);
+      }
+      .dl small,
+      .tb small {
+        display: block;
+        font-size: 14px;
+        color: var(--text-muted);
+      }
+      .when {
+        font-family: var(--font-mono);
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .dl .r {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 6px;
+      }
+      .tb-wrap {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 360px;
+        gap: 20px;
+        align-items: start;
+      }
+      .tb-wrap > .card {
+        margin: 0;
+      }
+      .panel {
+        position: sticky;
+        top: 12px;
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      .tb {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 16px;
+        margin-top: 12px;
+      }
+      .tb th {
+        padding: 10px 12px;
+        background: var(--muted-surface);
+        text-align: left;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .tb td {
+        padding: 12px;
+        border-bottom: 1px solid var(--divider);
+        vertical-align: top;
+      }
+      .tb .grp th {
+        padding: 20px 12px 8px;
+        background: none;
+        border-bottom: 2px solid var(--primary);
+        font-family: var(--font-display);
+        font-weight: 400;
+        font-size: 18px;
+        white-space: normal;
+      }
+      .tb .grp th small {
+        font-family: var(--font-text);
+        font-size: 14px;
+      }
+      .tb .v small {
+        white-space: nowrap;
+      }
+      .tb .v b {
+        font-family: var(--font-display);
+        font-weight: 400;
+        font-size: 22px;
+        white-space: nowrap;
+      }
+      .tb .b {
+        width: 30%;
+        min-width: 170px;
+      }
+      .tb .b .bar {
+        margin-top: 6px;
+      }
+      .tb tr.sel td:first-child {
+        background: var(--mark);
+        color: var(--on-mark);
+      }
+      .big {
+        margin: 12px 0 4px;
+        font-family: var(--font-display);
+        font-size: 30px;
+        line-height: 1.1;
+      }
+      .big small {
+        font-family: var(--font-text);
+        font-size: 16px;
+        color: var(--text-muted);
+      }
+      .def {
+        display: grid;
+        grid-template-columns: 9.5em minmax(0, 1fr);
+        gap: 8px 14px;
+        margin: 14px 0 0;
+        font-size: 16px;
+      }
+      .def dt {
+        font-weight: 600;
+      }
+      .def dd {
+        margin: 0;
+      }
+      .panel .def {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .panel .def dd {
+        margin-bottom: 6px;
+      }
+      dialog {
+        width: min(660px, calc(100vw - 32px));
+        max-height: calc(100vh - 32px);
+        padding: 0;
+        border: 1px solid var(--divider);
+        border-radius: 10px;
+        color: var(--text);
+      }
+      dialog::backdrop {
+        background: rgba(14, 20, 53, 0.5);
+      }
+      .dlg-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 16px 24px;
+        border-bottom: 1px solid var(--divider);
+      }
+      .dlg-body {
+        padding: 6px 24px 24px;
+      }
+      .foot {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 8px 20px;
+        padding: 14px max(16px, 2vw);
+        border-top: 1px solid var(--divider);
+        font-size: 14px;
+        color: var(--text-muted);
+      }
+      .sig {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      @media (max-width: 1180px) {
+        .tb-wrap {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .panel {
+          display: none;
+        }
+      }
+      @media (max-width: 1000px) {
+        .grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      @media (max-width: 760px) {
+        .user {
+          display: none;
+        }
+        h1 {
+          font-size: 28px;
+        }
+        .dl li {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .dl .r {
+          align-items: flex-start;
+        }
+      }
+      @media (max-width: 600px) {
+        .card {
+          padding: 18px 16px;
+        }
+        .def {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .def dd {
+          margin-bottom: 6px;
+        }
+        .scale span {
+          display: none;
+        }
+        .tb {
+          font-size: 15px;
+        }
+        .stack thead {
+          display: none;
+        }
+        .stack tr {
+          display: grid;
+          padding: 10px 0;
+          border-bottom: 1px solid var(--divider);
+        }
+        .stack .grp {
+          border-bottom: 0;
+        }
+        .stack td {
+          display: block;
+          border: 0;
+          padding: 4px 0;
+        }
+        .stack td::before {
+          content: attr(data-l);
+          display: block;
+          font-size: 13px;
+          font-weight: 600;
+          color: var(--text-muted);
+        }
+        .stack td:empty {
+          display: none;
+        }
+        .tb .b {
+          width: auto;
+        }
+      }
+
+      .two {
+        display: grid;
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+        gap: 20px;
+        align-items: start;
+        margin-top: 14px;
+      }
+      @media (max-width: 980px) {
+        .two {
+          grid-template-columns: 1fr;
+        }
+      }
+      .doc {
+        font: 14px/1.5 var(--font-mono);
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 16px;
+      }
+      .doc p {
+        margin: 0 0 6px;
+      }
+      .doc .r {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .panel-h {
+        margin: 0 0 6px;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text-muted);
+      }
+      .prop {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 2px 10px;
+        border-radius: 999px;
+        background: var(--info-s);
+        color: var(--info);
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .hl {
+        background: var(--mark);
+        color: var(--on-mark);
+        border-radius: 2px;
+        padding: 0 2px;
+      }
+      .textbox {
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: #fff;
+        padding: 12px 14px;
+        margin: 8px 0 0;
+      }
+      .mono {
+        font-family: var(--font-mono);
+        font-weight: 500;
+      }
+      .ph {
+        color: var(--text-muted);
+        font-style: italic;
+      }
+      .props {
+        list-style: none;
+        margin: 12px 0 0;
+        padding: 0;
+      }
+      .props li {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 0;
+        border-top: 1px solid var(--divider);
+      }
+      .props .what {
+        flex: 1 1 380px;
+      }
+      .props .what small {
+        display: block;
+        color: var(--text-muted);
+        font-size: 14px;
+      }
+      .acts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .search {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .search input {
+        flex: 1 1 300px;
+        min-height: 48px;
+        padding: 0 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font: inherit;
+      }
+      fieldset.chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        border: 0;
+        padding: 0;
+        margin: 12px 0 0;
+      }
+      fieldset.chips legend {
+        padding: 0;
+        margin-bottom: 4px;
+        font-size: 15px;
+        color: var(--text-muted);
+      }
+      .chips label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 44px;
+      }
+      .hit {
+        border-top: 1px solid var(--divider);
+        padding: 14px 0 4px;
+      }
+      .hit h3 {
+        margin: 0 0 4px;
+        font-size: 17px;
+      }
+      .hit blockquote {
+        margin: 6px 0;
+        padding: 6px 12px;
+        border-left: 3px solid var(--divider);
+      }
+      .variant {
+        margin-top: 16px;
+        padding: 14px 16px;
+        border: 1px dashed var(--border);
+        border-radius: 8px;
+      }
+      .variant h3 {
+        margin: 0 0 6px;
+        font-size: 17px;
+      }
+      ul.plain {
+        margin: 8px 0 0;
+        padding-left: 1.2em;
+      }
+      ul.plain li {
+        margin: 4px 0;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="bozza">
+      <p>
+        <strong>Bozza degli strumenti con l'intelligenza artificiale</strong> Tre strumenti che non
+        decidono (D290): leggono e propongono, il medico conferma. Dati inventati; il servizio di
+        intelligenza artificiale è un simulatore e nessun fornitore è scelto. I pulsanti sono finti.
+      </p>
+      <nav aria-label="Parti della bozza">
+        <a href="#referti">1 · Valori dei referti</a>
+        <a href="#codici">2 · Codici dal testo</a>
+        <a href="#fonti">3 · Ricerca nelle fonti</a>
+        <a href="#regole">Regole comuni</a>
+        <a href="#fuori">Che cosa resta fuori</a>
+      </nav>
+    </div>
+
+    <header class="shell">
+      <img class="logo" src="marchi/con-nome.svg" alt="Folder" width="126" height="32" />
+      <div class="menu" aria-label="Menu del programma">
+        <span
+          ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+            <path d="M3.5 10h17M8 3v4M16 3v4" /></svg
+          >Oggi</span
+        >
+        <span aria-current="page"
+          ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4.5 20.5c.8-3.8 3.8-5.5 7.5-5.5s6.7 1.7 7.5 5.5" /></svg
+          >Pazienti</span
+        >
+        <span
+          ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 3h8.5L18 6.5V21H6z" />
+            <path d="M9 10h6M9 14h6M9 17.5h3.5" /></svg
+          >Ricette <span class="badge">3</span></span
+        >
+        <span
+          ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10.6 4.6a5 5 0 0 1 7.1 7.1l-6.4 6.4a5 5 0 0 1-7.1-7.1z" />
+            <path d="M7.5 8.5l7.4 7.4" /></svg
+          >Farmaci e prestazioni</span
+        >
+        <span
+          ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3.5" y="4" width="17" height="5" rx="1" />
+            <path d="M5 9v11h14V9M10 13h4" /></svg
+          >Archivio</span
+        >
+        <span
+          ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7h9M18 7h2M4 17h3M12 17h8" />
+            <circle cx="15.5" cy="7" r="2.3" />
+            <circle cx="9.5" cy="17" r="2.3" /></svg
+          >Strumenti</span
+        >
+      </div>
+      <div class="user">Dott.ssa Elena Marchi<small>Studio</small></div>
+    </header>
+
+    <main id="main">
+      <p class="crumb">Bozza · D290</p>
+      <h1>Strumenti con l'intelligenza artificiale</h1>
+      <p class="lead">
+        Leggono e propongono; il medico conferma ogni proposta, e senza la sua conferma in cartella
+        non entra niente. Nessun suggerimento di diagnosi o di terapia sul paziente (regola 3).
+      </p>
+
+      <section class="card" id="referti" aria-labelledby="referti-t">
+        <h2 id="referti-t">1 · Valori dei referti, da validare</h2>
+        <p class="src">
+          Dove: cartella del paziente › Esami di laboratorio › «Leggi un referto». Paziente
+          inventata: Anna Bianchi, 67 anni.
+        </p>
+        <div class="two">
+          <div>
+            <p class="panel-h">Referto caricato (PDF, 1 pagina)</p>
+            <div class="doc" role="img" aria-label="Referto d'esempio con sei esami">
+              <p>Laboratorio d'esempio · Referto del 28/11/2026</p>
+              <p>Paziente: BIANCHI ANNA</p>
+              <p class="r">
+                <span>Emoglobina glicata (HbA1c)</span><span>51 mmol/mol (20–42)</span>
+              </p>
+              <p class="r"><span>Colesterolo totale</span><span>212 mg/dL (&lt; 200)</span></p>
+              <p class="r"><span>Colesterolo HDL</span><span>48 mg/dL (&gt; 40)</span></p>
+              <p class="r"><span>Trigliceridi</span><span>160 mg/dL (&lt; 150)</span></p>
+              <p class="r">
+                <span>Colesterolo LDL calcolato</span><span>132 mg/dL (&lt; 115)</span>
+              </p>
+              <p class="r"><span>Creatinina</span><span>0,9? mg/dL (0,50–0,90)</span></p>
+            </div>
+          </div>
+          <div>
+            <p class="panel-h">
+              Valori letti
+              <span class="prop"
+                ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 4v4M12 16v4M4 12h4M16 12h4" /></svg
+                >Proposta automatica</span
+              >
+            </p>
+            <div class="scroll">
+              <table class="tb">
+                <caption class="sr">
+                  Valori letti dal referto, da validare
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Registra</th>
+                    <th scope="col">Esame, come scritto</th>
+                    <th scope="col">Valore</th>
+                    <th scope="col">Codice LOINC proposto</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>
+                      <input type="checkbox" checked aria-label="Registra Emoglobina glicata" />
+                    </td>
+                    <td>Emoglobina glicata (HbA1c)<small>intervallo stampato 20–42</small></td>
+                    <td class="mono">51 mmol/mol</td>
+                    <td>
+                      <span class="mono">59261-8</span
+                      ><small>HbA1c standardized per IFCC-RMP for CDT (Bld) [Molar fraction]</small>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <input type="checkbox" checked aria-label="Registra Colesterolo totale" />
+                    </td>
+                    <td>Colesterolo totale<small>intervallo stampato &lt; 200</small></td>
+                    <td class="mono">212 mg/dL</td>
+                    <td><span class="mono">2093-3</span><small>Cholesterol [Mass/Vol]</small></td>
+                  </tr>
+                  <tr>
+                    <td><input type="checkbox" checked aria-label="Registra Colesterolo HDL" /></td>
+                    <td>Colesterolo HDL<small>intervallo stampato &gt; 40</small></td>
+                    <td class="mono">48 mg/dL</td>
+                    <td>
+                      <span class="mono">2085-9</span><small>Cholesterol in HDL [Mass/Vol]</small>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><input type="checkbox" checked aria-label="Registra Trigliceridi" /></td>
+                    <td>Trigliceridi<small>intervallo stampato &lt; 150</small></td>
+                    <td class="mono">160 mg/dL</td>
+                    <td><span class="mono">2571-8</span><small>Triglyceride [Mass/Vol]</small></td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <input
+                        type="checkbox"
+                        checked
+                        aria-label="Registra Colesterolo LDL calcolato"
+                      />
+                    </td>
+                    <td>Colesterolo LDL calcolato<small>intervallo stampato &lt; 115</small></td>
+                    <td class="mono">132 mg/dL</td>
+                    <td>
+                      <span class="mono">13457-7</span
+                      ><small>Cholesterol in LDL Calc [Mass/Vol]</small>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><input type="checkbox" aria-label="Registra Creatinina" /></td>
+                    <td>Creatinina<small>intervallo stampato 0,50–0,90</small></td>
+                    <td>
+                      <label class="sr" for="crea">Valore della creatinina</label>
+                      <input id="crea" class="mono" value="0,9" size="5" /> mg/dL
+                      <span class="st warn"
+                        ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M12 3.5 21.5 20h-19z" />
+                          <path d="M12 10v4.5M12 17.2v.3" /></svg
+                        ><span>Da controllare: ultima cifra non letta</span></span
+                      >
+                    </td>
+                    <td><span class="mono">2160-0</span><small>Creatinine [Mass/Vol]</small></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="acts" style="margin-top: 14px">
+              <button class="btn primary" type="button">Registra i 5 valori scelti</button>
+              <button class="btn" type="button">Scarta la lettura</button>
+            </p>
+          </div>
+        </div>
+        <ul class="plain note">
+          <li>
+            Un valore letto con incertezza non è scelto: il medico lo corregge guardando il referto
+            e lo sceglie.
+          </li>
+          <li>
+            Nessun colore e nessun segno di valore alto o basso: accanto c'è l'intervallo stampato
+            sul referto, senza giudizio, come oggi negli esami scritti a mano.
+          </li>
+          <li>
+            I codici LOINC vengono dal dizionario ufficiale del programma; il medico li cambia. Ogni
+            valore registrato porta «letto dal referto del 28/11/2026, confermato da» chi l'ha
+            confermato, e il referto resta allegato.
+          </li>
+          <li>
+            Il referto va al servizio di intelligenza artificiale: prima del servizio vero servono
+            il fornitore nell'UE e la valutazione d'impatto sulla protezione dei dati.
+          </li>
+        </ul>
+      </section>
+
+      <section class="card" id="codici" aria-labelledby="codici-t">
+        <h2 id="codici-t">2 · Codici ICD-9-CM dal testo del medico</h2>
+        <p class="src">
+          Dove: cartella › Diario clinico e «Problemi e diagnosi», pulsante «Proponi i codici». Solo
+          dal testo che il medico ha scritto.
+        </p>
+        <p class="panel-h" style="margin-top: 14px">Nota del diario, 5/12/2026</p>
+        <div class="textbox">
+          Controllo. <mark class="hl">Diabete mellito tipo 2</mark> in buon compenso con dieta e
+          metformina. <mark class="hl">Ipertensione arteriosa</mark> nota, valori a domicilio nella
+          norma.
+        </div>
+        <p class="panel-h" style="margin-top: 16px">
+          Codici per le parole evidenziate
+          <span class="prop"
+            ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 4v4M12 16v4M4 12h4M16 12h4" /></svg
+            >Proposta automatica</span
+          >
+        </p>
+        <ul class="props">
+          <li>
+            <div class="what">
+              <span class="mono">250.00</span> · Diabete mellito, tipo II o non specificato, non
+              definito se scompensato, senza menzione di complicazioni
+              <small>Dal testo: «Diabete mellito tipo 2»</small>
+            </div>
+            <span class="st ok"
+              ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m5 12.5 4.5 4.5L19 7.5" /></svg
+              ><span>Già fra i problemi aperti</span></span
+            >
+          </li>
+          <li>
+            <div class="what">
+              <span class="mono">401.9</span> · Ipertensione essenziale non specificata
+              <small>Dal testo: «Ipertensione arteriosa»</small>
+            </div>
+            <span class="acts">
+              <button class="btn sm primary" type="button">Aggiungi ai problemi</button>
+              <button class="btn sm" type="button">Cambia il codice</button>
+              <button class="btn sm" type="button">Non serve</button>
+            </span>
+          </li>
+        </ul>
+        <ul class="plain note">
+          <li>
+            Solo codici del catalogo ICD-9-CM del programma (versione italiana 2007), per le parole
+            che il medico ha scritto; nessuna diagnosi che il testo non dice.
+          </li>
+          <li>
+            Il problema nasce solo con «Aggiungi ai problemi», come oggi con il codice scelto a
+            mano.
+          </li>
+          <li>
+            Anche qui la nota va al servizio di intelligenza artificiale, con le stesse condizioni
+            dei referti.
+          </li>
+        </ul>
+      </section>
+
+      <section class="card" id="fonti" aria-labelledby="fonti-t">
+        <h2 id="fonti-t">3 · Ricerca nelle linee guida e nelle schede tecniche</h2>
+        <p class="src">
+          Dove: Farmaci e prestazioni › «Cerca nelle fonti». Non si apre dalla cartella e non riceve
+          dati del paziente.
+        </p>
+        <form class="search" role="search" aria-label="Cerca nelle fonti" onsubmit="return false;">
+          <label class="sr" for="q">Domanda</label>
+          <input id="q" value="metformina: dose con funzione renale ridotta" />
+          <button class="btn primary" type="submit">Cerca</button>
+        </form>
+        <fieldset class="chips">
+          <legend>Fonti</legend>
+          <label><input type="checkbox" checked /> Schede tecniche dei farmaci (AIFA)</label>
+          <label><input type="checkbox" checked /> Linee guida del Sistema nazionale (ISS)</label>
+        </fieldset>
+        <div class="hit">
+          <h3>
+            Riassunto delle caratteristiche del prodotto ·
+            <span class="ph">[un medicinale con metformina]</span>
+          </h3>
+          <p class="src">Sezione 4.2, «Posologia e modo di somministrazione»</p>
+          <blockquote class="ph">[il passo della scheda, come stampato]</blockquote>
+          <p class="src">
+            Banca dati farmaci dell'AIFA · documento del <span class="ph">[data]</span> ·
+            <span class="fake">Apri la fonte</span>
+          </p>
+        </div>
+        <div class="hit">
+          <h3>Linea guida · <span class="ph">[titolo della linea guida]</span></h3>
+          <p class="src"><span class="ph">[capitolo e raccomandazione]</span></p>
+          <blockquote class="ph">[il passo della linea guida, come stampato]</blockquote>
+          <p class="src">
+            Sistema nazionale linee guida dell'ISS · <span class="ph">[anno e versione]</span> ·
+            <span class="fake">Apri la fonte</span>
+          </p>
+        </div>
+        <ul class="plain note">
+          <li>
+            Il risultato sono passi delle fonti, con il link e la data: il programma non scrive un
+            consiglio. I passi della bozza sono segnaposto: nessun testo inventato.
+          </li>
+          <li>
+            Una domanda con un codice fiscale o con il nome di un assistito dello studio non parte:
+            il programma avvisa e chiede di toglierli.
+          </li>
+          <li>
+            Prima di usarle si controllano le condizioni d'uso delle fonti (voce M8 del collaudo).
+          </li>
+        </ul>
+        <div class="variant">
+          <h3>Variante da scegliere: con un riassunto</h3>
+          <p>
+            Sopra i passi, poche righe scritte dal servizio, ogni frase con la sua citazione. Più
+            comodo da leggere; più vicino a un consiglio, perché il testo lo scrive il programma.
+          </p>
+        </div>
+      </section>
+
+      <section class="card" id="regole" aria-labelledby="regole-t">
+        <h2 id="regole-t">Regole comuni</h2>
+        <dl class="def">
+          <dt>Proposta automatica</dt>
+          <dd>
+            Ogni proposta lo dice con la parola; senza la conferma del medico non entra in cartella.
+          </dd>
+          <dt>Chi</dt>
+          <dd>
+            Il medico conferma (titolare, sostituto autorizzato). La segreteria può avviare la
+            lettura di un referto, che poi il medico conferma (regola 5).
+          </dd>
+          <dt>Registro</dt>
+          <dd>
+            Ogni proposta e ogni conferma nel registro: chi, quando, il servizio e la versione del
+            modello.
+          </dd>
+          <dt>Spento per difetto</dt>
+          <dd>L'amministratore lo accende per lo studio in Strumenti, quando c'è il fornitore.</dd>
+          <dt>Servizio</dt>
+          <dd>
+            Oggi un simulatore (regola 7). Quello vero nell'UE (regola 8), con un contratto che
+            escluda l'uso dei dati per addestrare i modelli, e la valutazione d'impatto sulla
+            protezione dei dati (GDPR, art. 35) prima di collegarlo.
+          </dd>
+        </dl>
+      </section>
+
+      <section class="card" id="fuori" aria-labelledby="fuori-t">
+        <h2 id="fuori-t">Che cosa resta fuori (regola 3, D290)</h2>
+        <ul class="plain">
+          <li>
+            Suggerimenti di diagnosi o di terapia sul singolo paziente, anche con «decide il
+            medico».
+          </li>
+          <li>Il riassunto della cartella e le domande libere sui dati del paziente.</li>
+          <li>Giudizi sui valori (alto, basso, fuori obiettivo) e avvisi clinici.</li>
+          <li>Priorità di revisione delle terapie.</li>
+          <li>Risposte senza la fonte.</li>
+        </ul>
+        <p class="st info" style="margin-top: 12px">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 11v6M12 7.5v.5" /></svg
+          ><span>Il confine è quello di <code>docs/dispositivo-medico.md</code> (D293, D294).</span>
+        </p>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span class="sig"
+        >Folder <img src="marchi/script_simbolo.svg" alt="" width="16" height="16" /> by
+        SCRIPT</span
+      >
+      <span>Solo pazienti inventati in questo ambiente</span>
+    </footer>
+  </body>
+</html>
