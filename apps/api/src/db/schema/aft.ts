@@ -60,6 +60,13 @@ export const aftMember = pgTable(
     leftAt: timestamp({ withTimezone: true }),
     sharing: boolean().notNull().default(false),
     sharingChangedAt: timestamp({ withTimezone: true }),
+    /**
+     * Condivide i conteggi del governo clinico con l'AFT (D361): solo numeri, per la mediana dei
+     * medici e il valore dell'AFT nell'insieme; nessun dato dei pazienti. Lo decide il medico, a
+     * parte dalla condivisione dei pazienti, e chi non condivide non vede il confronto.
+     */
+    sharesCounts: boolean().notNull().default(false),
+    sharesCountsChangedAt: timestamp({ withTimezone: true }),
   },
   (t) => [
     // Una sola riga aperta (invito in attesa o membro) per medico e AFT.

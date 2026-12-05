@@ -3309,3 +3309,210 @@ mark.evidenza {
 .versioni-nota li > .tenue {
   margin: 0;
 }
+
+/* Governo clinico (D360, D361): schede per area, barre con le soglie e la mediana dell'AFT. */
+.governo-griglia {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+.governo-griglia > .riquadro {
+  margin: 0;
+}
+@media (max-width: 1000px) {
+  .governo-griglia {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.governo-fonte,
+.governo-scala,
+.governo-fatti {
+  margin: 0.25rem 0;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+.governo-nota {
+  margin: 0.75rem 0 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-divider);
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+.governo-indicatore {
+  padding: 1rem 0 0.75rem;
+  border-top: 1px solid var(--color-divider);
+}
+.governo-fonte + .governo-indicatore {
+  border-top: 0;
+}
+.governo-testa {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+.governo-nome {
+  margin: 0;
+  font-family: var(--font-text);
+  font-size: 1rem;
+  font-weight: 600;
+}
+.governo-valore {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.governo-barra {
+  position: relative;
+  height: 14px;
+  margin: 0.9rem 0 0.25rem;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+}
+.governo-riempimento {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--color-primary);
+  border-radius: 3px 0 0 3px;
+}
+.governo-soglia,
+.governo-mediana {
+  position: absolute;
+  top: -7px;
+  bottom: -7px;
+}
+.governo-soglia {
+  margin-left: -1px;
+  border-left: 2px dashed var(--color-text-muted);
+}
+.governo-mediana {
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--color-text);
+}
+.governo-stato {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+.governo-stato .icona {
+  flex: none;
+  margin-top: 0.2rem;
+}
+.governo-come > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-primary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.governo-definizione {
+  display: grid;
+  grid-template-columns: 11em minmax(0, 1fr);
+  gap: 0.25rem 1rem;
+  margin: 0.5rem 0;
+}
+.governo-definizione dt {
+  font-weight: 600;
+}
+.governo-definizione dd {
+  margin: 0;
+}
+@media (max-width: 600px) {
+  .governo-definizione {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.governo-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
+  color: var(--color-text-muted);
+}
+.governo-legenda > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.governo-legenda i {
+  display: inline-block;
+}
+.governo-legenda-valore {
+  width: 28px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--color-primary);
+}
+.governo-legenda-mediana {
+  width: 3px;
+  height: 20px;
+  border-radius: 2px;
+  background: var(--color-text);
+}
+.governo-legenda-soglia {
+  height: 20px;
+  border-left: 2px dashed var(--color-text-muted);
+}
+.governo-scadenze {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+.governo-scadenze li {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr) auto;
+  gap: 0.4rem 1rem;
+  align-items: start;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--color-divider);
+}
+.governo-scadenze small {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+.governo-quando {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .governo-scadenze li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.governo-cifre {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14em, 1fr));
+  background: var(--color-surface);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius);
+  margin: 0 0 1rem;
+  overflow: hidden;
+}
+.governo-cifre > div {
+  padding: 1rem 1.25rem;
+  min-width: 0;
+  box-shadow:
+    -1px 0 0 var(--color-divider),
+    0 -1px 0 var(--color-divider);
+}
+.governo-cifre b {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.6rem, 3vw, 2rem);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.governo-cifra-testo {
+  display: block;
+  color: var(--color-text-muted);
+  margin: 0.25rem 0 0.5rem;
+}

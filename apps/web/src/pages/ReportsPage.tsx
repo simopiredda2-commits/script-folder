@@ -187,6 +187,11 @@ export function ReportsPage() {
             Vaccinazioni antinfluenzali: l’elenco dei vaccinati della stagione
           </Link>
         </p>
+        <p className="collegamento-solo">
+          <Link to="/archivio/governo-clinico">
+            Governo clinico: i conteggi degli indicatori dell’archivio, senza nomi di pazienti
+          </Link>
+        </p>
       </form>
 
       {r.loading && !s && <Loading what="riepilogo" />}

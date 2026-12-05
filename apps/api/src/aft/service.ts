@@ -198,6 +198,7 @@ export function createAftService({ db, now }: { db: Database; now: () => Date })
         uccpNome: a!.uccpName,
         uccpCodiceStruttura: a!.uccpStructureCode,
         condivido: member.sharing,
+        condividoConteggi: member.sharesCounts,
         dal: member.joinedAt,
         membri: rows.map((r) => ({
           nome: r.name,
@@ -205,6 +206,7 @@ export function createAftService({ db, now }: { db: Database; now: () => Date })
           codiceRegionale: r.regionalCode,
           stato: r.m.joinedAt ? 'membro' : 'invitato',
           condivide: r.m.joinedAt ? r.m.sharing : false,
+          condivideConteggi: r.m.joinedAt ? r.m.sharesCounts : false,
           io: r.m.userId === actor.userId,
         })),
       },
@@ -395,6 +397,30 @@ export function createAftService({ db, now }: { db: Database; now: () => Date })
     });
   }
 
+  /**
+   * Il medico decide se condividere con l'AFT i conteggi del governo clinico del suo archivio (D361):
+   * solo numeri, per il confronto con la mediana; chi non li condivide non vede il confronto.
+   */
+  async function setCountsSharing(actor: Actor, aftId: string, on: boolean) {
+    requireOwnerDoctor(actor);
+    const row = await activeMember(db, aftId, actor.userId);
+    if (!row) throw new HttpError(403, 'Non sei in questa AFT');
+    await withActor(db, actor.userId, (tx) =>
+      tx
+        .update(aftMember)
+        .set({ sharesCounts: on, sharesCountsChangedAt: now() })
+        .where(eq(aftMember.id, row.id)),
+    );
+    await logAccess(db, {
+      studioId: actor.studioId,
+      userId: actor.userId,
+      action: 'impostazioni_aft',
+      outcome: 'riuscito',
+      workstation: actor.workstation,
+      details: { aft: aftId, conteggi: on },
+    });
+  }
+
   /** Uscita dall'AFT: la condivisione finisce subito, la storia resta. */
   async function leave(actor: Actor, aftId: string) {
     requireOwnerDoctor(actor);
@@ -403,7 +429,13 @@ export function createAftService({ db, now }: { db: Database; now: () => Date })
     await withActor(db, actor.userId, (tx) =>
       tx
         .update(aftMember)
-        .set({ leftAt: now(), sharing: false, sharingChangedAt: now() })
+        .set({
+          leftAt: now(),
+          sharing: false,
+          sharingChangedAt: now(),
+          sharesCounts: false,
+          sharesCountsChangedAt: now(),
+        })
         .where(eq(aftMember.id, row.id)),
     );
   }
@@ -709,6 +741,7 @@ export function createAftService({ db, now }: { db: Database; now: () => Date })
     invite,
     respond,
     setSharing,
+    setCountsSharing,
     leave,
     consult,
     consultationsOf,

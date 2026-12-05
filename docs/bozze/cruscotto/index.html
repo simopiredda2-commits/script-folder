@@ -1,0 +1,1427 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bozza cruscotto governo clinico</title>
+    <style>
+      /* VOICE lavoro: una schermata del programma, sobria e ordinata, come uscirà
+   IDEA la pagina vera «Archivio › Governo clinico», con dati inventati e le soglie vere delle fonti
+   PICTURE le barre degli indicatori, con la mediana dell'AFT e le soglie dell'accordo
+   COLOUR i token del programma (D69): fondo #F5F6FA, blu di SCRIPT, giallo solo dietro testo scuro
+   TYPE Special Gothic Expanded One per i titoli, IBM Plex Sans per il testo, IBM Plex Mono per i codici
+   LAYOUT cornice del programma, filtri, numeri chiave; poi schede per area (A) o tabella unica (B) */
+      @font-face {
+        font-family: 'Special Gothic Expanded One';
+        src: url(caratteri/special-gothic-expanded-one-latin-400-normal.woff2) format('woff2');
+        font-weight: 400;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'IBM Plex Sans';
+        src: url(caratteri/ibm-plex-sans-latin-400-normal.woff2) format('woff2');
+        font-weight: 400;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'IBM Plex Sans';
+        src: url(caratteri/ibm-plex-sans-latin-400-italic.woff2) format('woff2');
+        font-weight: 400;
+        font-style: italic;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'IBM Plex Sans';
+        src: url(caratteri/ibm-plex-sans-latin-500-normal.woff2) format('woff2');
+        font-weight: 500;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'IBM Plex Sans';
+        src: url(caratteri/ibm-plex-sans-latin-600-normal.woff2) format('woff2');
+        font-weight: 600;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'IBM Plex Mono';
+        src: url(caratteri/ibm-plex-mono-latin-400-normal.woff2) format('woff2');
+        font-weight: 400;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'IBM Plex Mono';
+        src: url(caratteri/ibm-plex-mono-latin-500-normal.woff2) format('woff2');
+        font-weight: 500;
+        font-display: swap;
+      }
+      :root {
+        color-scheme: light;
+        --bg: #f5f6fa;
+        --surface: #ffffff;
+        --muted-surface: #eceef5;
+        --text: #0e1435;
+        --text-muted: #4a5070;
+        --border: #7a809c;
+        --divider: #d5d8e5;
+        --primary: #1b237a;
+        --accent: #4d6bfe;
+        --focus: #4d6bfe;
+        --mark: #ffe45c;
+        --on-mark: #0e1435;
+        --danger: #a4161a;
+        --danger-s: #fce9ea;
+        --warn: #8a3b00;
+        --warn-s: #ffe9d6;
+        --ok: #17663a;
+        --ok-s: #e5f4ea;
+        --info: #1b237a;
+        --info-s: #e8ecff;
+        --font-display: 'Special Gothic Expanded One', 'IBM Plex Sans', system-ui, sans-serif;
+        --font-text: 'IBM Plex Sans', system-ui, sans-serif;
+        --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      html {
+        background: var(--bg);
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 17px/1.55 var(--font-text);
+        overflow-x: clip;
+      }
+      a {
+        color: var(--primary);
+      }
+      svg.i {
+        width: 20px;
+        height: 20px;
+        flex: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      code {
+        font-family: var(--font-mono);
+        font-size: 0.88em;
+        background: var(--muted-surface);
+        border-radius: 4px;
+        padding: 1px 5px;
+        white-space: nowrap;
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      :focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 2px;
+      }
+      .bozza {
+        background: var(--text);
+        color: #fff;
+        padding: 10px max(16px, 2vw);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 20px;
+      }
+      .bozza p {
+        margin: 0;
+        font-size: 15px;
+        flex: 1 1 30em;
+      }
+      .bozza strong {
+        font-family: var(--font-display);
+        font-weight: 400;
+        font-size: 16px;
+        margin-right: 6px;
+      }
+      .bozza nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .bozza nav a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 14px;
+        border: 1px solid #8fa0ff;
+        border-radius: 8px;
+        color: #fff;
+        text-decoration: none;
+        font-size: 15px;
+        font-weight: 500;
+      }
+      .bozza nav a[aria-current] {
+        background: var(--mark);
+        border-color: var(--mark);
+        color: var(--on-mark);
+        font-weight: 600;
+      }
+      .shell {
+        background: var(--surface);
+        border-bottom: 1px solid var(--divider);
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding: 0 max(16px, 2vw);
+        min-height: 66px;
+      }
+      .logo {
+        display: block;
+        height: 32px;
+        width: auto;
+      }
+      .menu {
+        display: flex;
+        gap: 2px;
+        flex: 1;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .menu > span {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 62px;
+        padding: 0 12px;
+        border-bottom: 3px solid transparent;
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .menu > span[aria-current] {
+        color: var(--primary);
+        border-bottom-color: var(--primary);
+      }
+      .badge {
+        display: inline-grid;
+        place-items: center;
+        min-width: 26px;
+        height: 26px;
+        padding: 0 7px;
+        border-radius: 999px;
+        background: var(--mark);
+        color: var(--on-mark);
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .user {
+        line-height: 1.2;
+        text-align: right;
+        white-space: nowrap;
+        font-weight: 500;
+      }
+      .user small {
+        display: block;
+        color: var(--text-muted);
+        font-size: 14px;
+        font-weight: 400;
+      }
+      main {
+        max-width: 1440px;
+        margin: 0 auto;
+        padding: 22px max(16px, 2vw) 36px;
+      }
+      .crumb {
+        margin: 0;
+        font-size: 16px;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: var(--font-display);
+        font-weight: 400;
+        line-height: 1.12;
+        margin: 0;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: 34px;
+        margin: 6px 0 8px;
+      }
+      h2 {
+        font-size: 22px;
+      }
+      h3 {
+        font-size: 19px;
+      }
+      .lead {
+        margin: 0 0 20px;
+        color: var(--text-muted);
+        max-width: 72ch;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--divider);
+        border-radius: 8px;
+        padding: 22px 24px;
+        margin: 0 0 20px;
+      }
+      .fields {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(15em, 1fr));
+        gap: 16px;
+        margin-top: 14px;
+      }
+      label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 6px;
+      }
+      select {
+        width: 100%;
+        min-height: 48px;
+        padding: 0 12px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--surface);
+        color: var(--text);
+        font: inherit;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 16px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 48px;
+        padding: 0 18px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface);
+        color: var(--text);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .btn.primary {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff;
+      }
+      .btn.sm {
+        min-height: 44px;
+        padding: 0 14px;
+        font-size: 15px;
+      }
+      .note {
+        margin: 12px 0 0;
+        font-size: 15px;
+        color: var(--text-muted);
+      }
+      .finding {
+        margin: 0 0 16px;
+        font-size: 18px;
+        max-width: 80ch;
+      }
+      .figures {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(14em, 1fr));
+        background: var(--surface);
+        border: 1px solid var(--divider);
+        border-radius: 8px;
+        margin: 0 0 20px;
+        overflow: hidden;
+      }
+      .figure {
+        padding: 18px 22px;
+        box-shadow:
+          -1px 0 0 var(--divider),
+          0 -1px 0 var(--divider);
+      }
+      .figure b {
+        display: block;
+        font-family: var(--font-display);
+        font-weight: 400;
+        font-size: clamp(26px, 3vw, 32px);
+        line-height: 1.1;
+        white-space: nowrap;
+      }
+      .figure > span:not(.st) {
+        display: block;
+        color: var(--text-muted);
+        font-size: 15px;
+        margin: 4px 0 8px;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 22px;
+        margin: 0 0 14px;
+        font-size: 15px;
+        color: var(--text-muted);
+      }
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .lg-fill {
+        width: 28px;
+        height: 12px;
+        border-radius: 3px;
+        background: var(--accent);
+      }
+      .lg-med {
+        width: 3px;
+        height: 20px;
+        border-radius: 2px;
+        background: var(--text);
+      }
+      .lg-mark {
+        height: 20px;
+        border-left: 2px dashed var(--text-muted);
+      }
+      .st {
+        display: inline-flex;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 5px 10px;
+        border-radius: 6px;
+        font-size: 15px;
+        font-weight: 500;
+        line-height: 1.4;
+      }
+      .st svg {
+        width: 18px;
+        height: 18px;
+        margin-top: 1px;
+      }
+      .st.ok {
+        background: var(--ok-s);
+        color: var(--ok);
+      }
+      .st.warn {
+        background: var(--warn-s);
+        color: var(--warn);
+      }
+      .st.info {
+        background: var(--info-s);
+        color: var(--info);
+      }
+      .st.err {
+        background: var(--danger-s);
+        color: var(--danger);
+      }
+      .bar {
+        position: relative;
+        height: 14px;
+        margin: 14px 0 4px;
+        background: var(--muted-surface);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+      }
+      .bar .fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        background: var(--accent);
+        border-radius: 3px 0 0 3px;
+      }
+      .bar .mk {
+        position: absolute;
+        top: -7px;
+        bottom: -7px;
+        margin-left: -1px;
+        border-left: 2px dashed var(--text-muted);
+      }
+      .bar .med {
+        position: absolute;
+        top: -7px;
+        bottom: -7px;
+        width: 3px;
+        margin-left: -1.5px;
+        border-radius: 2px;
+        background: var(--text);
+      }
+      .scale {
+        position: relative;
+        height: 20px;
+        font-size: 13px;
+        color: var(--text-muted);
+      }
+      .scale span {
+        position: absolute;
+        top: 2px;
+        white-space: nowrap;
+      }
+      .scale.two {
+        height: 38px;
+      }
+      .scale span.r2 {
+        top: 20px;
+      }
+      .scale-note {
+        font-size: 13px;
+        color: var(--text-muted);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+      }
+      .grid > .card {
+        margin: 0;
+      }
+      .src {
+        margin: 4px 0 4px;
+        font-size: 14px;
+        color: var(--text-muted);
+      }
+      .area-note {
+        margin: 14px 0 0;
+        padding-top: 12px;
+        border-top: 1px solid var(--divider);
+        font-size: 14px;
+        color: var(--text-muted);
+      }
+      .ind {
+        padding: 16px 0 12px;
+        border-top: 1px solid var(--divider);
+      }
+      .src + .ind {
+        border-top: 0;
+      }
+      .ind-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+      }
+      .ind-name {
+        font-weight: 600;
+      }
+      .ind-val {
+        font-family: var(--font-display);
+        font-size: 26px;
+        line-height: 1.1;
+        white-space: nowrap;
+      }
+      .ind-sub {
+        font-size: 15px;
+        color: var(--text-muted);
+      }
+      .ind-foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px 12px;
+        margin-top: 8px;
+      }
+      .ind.minor {
+        padding: 10px 0 6px 18px;
+      }
+      .ind.minor .ind-name {
+        font-weight: 500;
+      }
+      .ind.minor .ind-val {
+        font-size: 20px;
+      }
+      .ind.minor .bar {
+        height: 10px;
+        margin-top: 10px;
+      }
+      .tag {
+        display: inline-block;
+        padding: 1px 8px;
+        border-radius: 999px;
+        background: var(--muted-surface);
+        font-size: 13px;
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .linkbtn {
+        min-height: 44px;
+        padding: 0 4px;
+        border: 0;
+        background: none;
+        color: var(--primary);
+        font: inherit;
+        font-size: 15px;
+        text-decoration: underline;
+        cursor: pointer;
+      }
+      .fake {
+        color: var(--primary);
+        text-decoration: underline;
+        font-size: 15px;
+      }
+      .dl {
+        list-style: none;
+        margin: 10px 0 0;
+        padding: 0;
+      }
+      .dl li {
+        display: grid;
+        grid-template-columns: 7.5em minmax(0, 1fr) auto;
+        gap: 6px 16px;
+        align-items: start;
+        padding: 14px 0;
+        border-top: 1px solid var(--divider);
+      }
+      .dl small,
+      .tb small {
+        display: block;
+        font-size: 14px;
+        color: var(--text-muted);
+      }
+      .when {
+        font-family: var(--font-mono);
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .dl .r {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 6px;
+      }
+      .tb-wrap {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 360px;
+        gap: 20px;
+        align-items: start;
+      }
+      .tb-wrap > .card {
+        margin: 0;
+      }
+      .panel {
+        position: sticky;
+        top: 12px;
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      .tb {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 16px;
+        margin-top: 12px;
+      }
+      .tb th {
+        padding: 10px 12px;
+        background: var(--muted-surface);
+        text-align: left;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .tb td {
+        padding: 12px;
+        border-bottom: 1px solid var(--divider);
+        vertical-align: top;
+      }
+      .tb .grp th {
+        padding: 20px 12px 8px;
+        background: none;
+        border-bottom: 2px solid var(--primary);
+        font-family: var(--font-display);
+        font-weight: 400;
+        font-size: 18px;
+        white-space: normal;
+      }
+      .tb .grp th small {
+        font-family: var(--font-text);
+        font-size: 14px;
+      }
+      .tb .v small {
+        white-space: nowrap;
+      }
+      .tb .v b {
+        font-family: var(--font-display);
+        font-weight: 400;
+        font-size: 22px;
+        white-space: nowrap;
+      }
+      .tb .b {
+        width: 30%;
+        min-width: 170px;
+      }
+      .tb .b .bar {
+        margin-top: 6px;
+      }
+      .tb tr.sel td:first-child {
+        background: var(--mark);
+        color: var(--on-mark);
+      }
+      .big {
+        margin: 12px 0 4px;
+        font-family: var(--font-display);
+        font-size: 30px;
+        line-height: 1.1;
+      }
+      .big small {
+        font-family: var(--font-text);
+        font-size: 16px;
+        color: var(--text-muted);
+      }
+      .def {
+        display: grid;
+        grid-template-columns: 9.5em minmax(0, 1fr);
+        gap: 8px 14px;
+        margin: 14px 0 0;
+        font-size: 16px;
+      }
+      .def dt {
+        font-weight: 600;
+      }
+      .def dd {
+        margin: 0;
+      }
+      .panel .def {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .panel .def dd {
+        margin-bottom: 6px;
+      }
+      dialog {
+        width: min(660px, calc(100vw - 32px));
+        max-height: calc(100vh - 32px);
+        padding: 0;
+        border: 1px solid var(--divider);
+        border-radius: 10px;
+        color: var(--text);
+      }
+      dialog::backdrop {
+        background: rgba(14, 20, 53, 0.5);
+      }
+      .dlg-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 16px 24px;
+        border-bottom: 1px solid var(--divider);
+      }
+      .dlg-body {
+        padding: 6px 24px 24px;
+      }
+      .foot {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 8px 20px;
+        padding: 14px max(16px, 2vw);
+        border-top: 1px solid var(--divider);
+        font-size: 14px;
+        color: var(--text-muted);
+      }
+      .sig {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      @media (max-width: 1180px) {
+        .tb-wrap {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .panel {
+          display: none;
+        }
+      }
+      @media (max-width: 1000px) {
+        .grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      @media (max-width: 760px) {
+        .user {
+          display: none;
+        }
+        h1 {
+          font-size: 28px;
+        }
+        .dl li {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .dl .r {
+          align-items: flex-start;
+        }
+      }
+      @media (max-width: 600px) {
+        .card {
+          padding: 18px 16px;
+        }
+        .def {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .def dd {
+          margin-bottom: 6px;
+        }
+        .scale span {
+          display: none;
+        }
+        .tb {
+          font-size: 15px;
+        }
+        .stack thead {
+          display: none;
+        }
+        .stack tr {
+          display: grid;
+          padding: 10px 0;
+          border-bottom: 1px solid var(--divider);
+        }
+        .stack .grp {
+          border-bottom: 0;
+        }
+        .stack td {
+          display: block;
+          border: 0;
+          padding: 4px 0;
+        }
+        .stack td::before {
+          content: attr(data-l);
+          display: block;
+          font-size: 13px;
+          font-weight: 600;
+          color: var(--text-muted);
+        }
+        .stack td:empty {
+          display: none;
+        }
+        .tb .b {
+          width: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bozza">
+      <p>
+        <strong>Bozza del cruscotto</strong> Due proposte con gli stessi dati, da guardare e
+        scegliere. Dati inventati: nessun paziente, medico o AFT veri. Funzionano solo il cambio di
+        proposta, «Come si conta» e «Dettagli».
+      </p>
+      <nav aria-label="Proposte">
+        <a href="#proposta-a">Proposta A · Schede per area</a>
+        <a href="#proposta-b">Proposta B · Tabella unica</a>
+      </nav>
+    </div>
+
+    <header class="shell">
+      <img class="logo" src="marchi/con-nome.svg" alt="Folder" width="126" height="32" />
+      <div class="menu" aria-label="Menu del programma">
+        <span
+          ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+            <path d="M3.5 10h17M8 3v4M16 3v4" /></svg
+          >Oggi</span
+        >
+        <span
+          ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4.5 20.5c.8-3.8 3.8-5.5 7.5-5.5s6.7 1.7 7.5 5.5" /></svg
+          >Pazienti</span
+        >
+        <span
+          ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 3h8.5L18 6.5V21H6z" />
+            <path d="M9 10h6M9 14h6M9 17.5h3.5" /></svg
+          >Ricette <span class="badge">3</span></span
+        >
+        <span
+          ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10.6 4.6a5 5 0 0 1 7.1 7.1l-6.4 6.4a5 5 0 0 1-7.1-7.1z" />
+            <path d="M7.5 8.5l7.4 7.4" /></svg
+          >Farmaci e prestazioni</span
+        >
+        <span aria-current="page"
+          ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3.5" y="4" width="17" height="5" rx="1" />
+            <path d="M5 9v11h14V9M10 13h4" /></svg
+          >Archivio</span
+        >
+        <span
+          ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7h9M18 7h2M4 17h3M12 17h8" />
+            <circle cx="15.5" cy="7" r="2.3" />
+            <circle cx="9.5" cy="17" r="2.3" /></svg
+          >Strumenti</span
+        >
+      </div>
+      <div class="user">Dott.ssa Elena Marchi<small>Studio</small></div>
+    </header>
+
+    <main id="main">
+      <p class="crumb"><span class="fake">Archivio</span> / Governo clinico</p>
+      <h1>Governo clinico</h1>
+      <p class="lead">
+        Conteggi sui pazienti dell'archivio, ognuno con la sua fonte e la sua versione. Solo numeri:
+        il programma conta, non indica chi richiamare.
+      </p>
+
+      <section class="card" aria-labelledby="f-t">
+        <h2 id="f-t">Archivio e periodo</h2>
+        <div class="fields">
+          <div>
+            <label for="f-arch">Archivio</label
+            ><select id="f-arch">
+              <option>Dott.ssa Elena Marchi · 1.312 assistiti</option>
+            </select>
+          </div>
+          <div>
+            <label for="f-anno">Obiettivi dell'anno</label
+            ><select id="f-anno">
+              <option>2026</option>
+              <option>2025</option>
+            </select>
+          </div>
+          <div>
+            <label for="f-al">Dati al</label
+            ><select id="f-al">
+              <option>30/11/2026 (fine del mese)</option>
+              <option>31/10/2026</option>
+            </select>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn primary" type="button">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="6.5" />
+              <path d="m16 16 4.5 4.5" /></svg
+            >Mostra
+          </button>
+          <button class="btn" type="button">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4.5h-4.5" /></svg
+            >Ricalcola adesso
+          </button>
+          <button class="btn" type="button">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14" /></svg
+            >Scarica in CSV per l'ASL
+          </button>
+        </div>
+        <p class="note">
+          Ultimo calcolo: 05/12/2026 alle 02:30. Indicatori del Piemonte, versione 2026-12-05.1.
+          Confronto con l'AFT 07 di prova: 12 medici su 12 condividono i conteggi; si vedono solo
+          numeri dell'AFT, nessun dato dei singoli colleghi e nessun paziente. Il CSV ha solo
+          numeri.
+        </p>
+      </section>
+
+      <p class="finding">
+        Al 30/11/2026 l'archivio raggiunge l'obiettivo di processo dell'AFT (d'esempio), che
+        nell'insieme dell'AFT è al 66&nbsp;%; lo screening è nella fascia dal 40 al 60&nbsp;%; i
+        vaccinati di 65 anni e più sono sotto l'obiettivo minimo.
+      </p>
+      <div class="figures" id="figures"></div>
+
+      <p class="legend" aria-label="Come leggere le barre">
+        <span><i class="lg-fill"></i>valore dell'archivio</span
+        ><span><i class="lg-med"></i>mediana dei medici dell'AFT</span
+        ><span><i class="lg-mark"></i>soglia o obiettivo della fonte</span>
+      </p>
+
+      <div id="vista-a"></div>
+      <div id="vista-b" hidden></div>
+    </main>
+
+    <footer class="foot">
+      <span class="sig"
+        >Folder <img src="marchi/script_simbolo.svg" alt="" width="16" height="16" /> by
+        SCRIPT</span
+      >
+      <span>Solo pazienti inventati in questo ambiente</span>
+    </footer>
+
+    <dialog id="dlg" aria-labelledby="dlg-t">
+      <div class="dlg-head">
+        <h2 id="dlg-t">Come si conta</h2>
+        <button class="btn sm" type="button" id="dlg-x">Chiudi</button>
+      </div>
+      <div class="dlg-body" id="dlg-b"></div>
+    </dialog>
+
+    <script>
+      {
+        const NB = ' ';
+        const ICON = {
+          ok: '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 3 3 5-6"/>',
+          warn: '<path d="M12 3.5 21.5 20h-19z"/><path d="M12 10v4.5M12 17.2v.3"/>',
+          info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.6v.3"/>',
+          err: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>',
+        };
+        const WORD = { ok: 'Esito', warn: 'Avviso', info: 'Informazione', err: 'Errore' };
+        const NO_LIST =
+          "Dietro questo numero non c'è un elenco di pazienti: il programma conta, non indica chi richiamare.";
+        const PIE = 'Indicatori del Piemonte, versione 2026-12-05.1.';
+
+        const AREAS = [
+          {
+            id: 'aft',
+            title: "Obiettivi dell'AFT per il 2026",
+            src: 'Accordo integrativo regionale 2024, artt. 16 e 17',
+            note: "Quota del progetto aziendale: 2,82 € per assistito, 1,98 € per gli indicatori di processo e 0,84 € per quelli di risultato (accordo dell'8/4/2026). La verifica somma i dati di tutti i medici dell'AFT; se l'AFT non raggiunge l'obiettivo, il saldo va ai medici che l'hanno raggiunto (art. 16, c. 4).",
+          },
+          {
+            id: 'scr',
+            title: 'Screening oncologici',
+            src: 'Accordo integrativo regionale 2024, art. 37, c. 6',
+            note: "Compenso per caso: 2,10 € fino al 40 % degli eleggibili inviati, 2,30 € oltre il 40 % fino al 60 %, 2,50 € oltre il 60 %; 0,50 € in più per caso se tutti i medici dell'AFT sono nella fascia (nella prima, con almeno il 25 %). Come si sommano i casi delle fasce: da chiedere all'ASL.",
+          },
+          {
+            id: 'flu',
+            title: 'Vaccinazione antinfluenzale 2026-2027',
+            src: 'Circolare del Ministero della Salute del 23/06/2026, par. 4.4.3; accordo integrativo regionale 2024, art. 37, c. 7',
+            note: "L'elenco nominativo dei vaccinati va sul portale entro il 31/01/2027, con la data di nascita e, sotto i 65 anni, la categoria di rischio: il compenso dipende da questo obbligo.",
+          },
+          {
+            id: 'cro',
+            title: 'Malattie croniche',
+            src: 'Problemi aperti in cartella, con i codici ICD-9-CM scelti dal medico',
+            note: "Categorie come quelle che l'accordo cita per la presa in carico della cronicità (art. 17, c. 7). Solo conteggi: nessun elenco di pazienti.",
+          },
+          {
+            id: 'dat',
+            title: 'Completezza della cartella',
+            src: 'Definizioni del programma, da scegliere',
+            note: 'Misura la qualità dei dati registrati, non la salute dei pazienti: su 1.087 assistiti di 18 anni e più.',
+          },
+        ];
+        const AREA = Object.fromEntries(AREAS.map((a) => [a.id, a]));
+
+        const cro = (name, code, n, med) => ({
+          area: 'cro',
+          id: 'cro-' + code,
+          name,
+          code,
+          n,
+          d: 1312,
+          med,
+          fmt: 'prev',
+          max: 10,
+          kind: 'Conteggio',
+          def: {
+            what: 'Assistiti in carico con un problema aperto in cartella con questi codici.',
+            num: 'Assistiti con il problema aperto, codici ICD-9-CM ' + code + '.',
+            den: 'Assistiti in carico al 30/11/2026 (1.312).',
+            period: 'Al 30/11/2026.',
+            source:
+              "Codici scelti dal medico; categorie citate dall'accordo integrativo regionale 2024, art. 17, c. 7.",
+            author: 'Dott.ssa Elena Marchi, il 12/11/2026.',
+            version: 'Scritto dal medico, versione 1.',
+          },
+        });
+        const dat = (name, n, med, period) => ({
+          area: 'dat',
+          id: 'dat-' + n,
+          name,
+          n,
+          d: 1087,
+          med,
+          kind: 'Qualità del dato',
+          def: {
+            what: 'Quota degli assistiti di 18 anni e più con il dato registrato in cartella.',
+            num: 'Assistiti di 18 anni e più con il dato.',
+            den: 'Assistiti in carico di 18 anni e più (1.087).',
+            period,
+            source: 'Definizioni del programma, da scegliere.',
+            author: 'Programma.',
+            version: 'Bozza.',
+          },
+        });
+        const scr = (name, n, d, med) => ({
+          area: 'scr',
+          id: 'scr-' + n,
+          name,
+          n,
+          d,
+          med,
+          minor: true,
+          kind: 'Processo',
+          def: {
+            what: 'Eleggibili inviati al programma di screening ' + name.toLowerCase() + '.',
+            num: 'Eleggibili inviati, registrati in cartella nel 2026.',
+            den: "Eleggibili per questo programma, con i criteri dell'ASL: da completare.",
+            period: 'Dal 01/01/2026 al 30/11/2026.',
+            source: 'Accordo integrativo regionale 2024, art. 37, c. 6.',
+            author: 'Regione Piemonte.',
+            version: PIE,
+          },
+        });
+
+        const IND = [
+          {
+            area: 'aft',
+            id: 'aft-p',
+            name: "Assistiti con diabete con emoglobina glicata registrata nell'anno",
+            kind: 'Processo',
+            sample: true,
+            n: 71,
+            d: 96,
+            med: 68,
+            aft: 66,
+            marks: [{ at: 70, label: 'obiettivo 70 %' }],
+            status: {
+              t: 'ok',
+              text: "Archivio: obiettivo raggiunto. AFT nell'insieme: 66 %, non ancora.",
+              short: "Raggiunto dall'archivio, non dall'AFT",
+            },
+            def: {
+              what: "Quota degli assistiti con un problema aperto di diabete mellito che hanno almeno un valore di emoglobina glicata registrato nell'anno.",
+              num: 'Assistiti con un valore di emoglobina glicata con data nel 2026.',
+              den: 'Assistiti in carico al 30/11/2026 con un problema aperto di codice ICD-9-CM 250.',
+              period: 'Dal 01/01/2026 al 30/11/2026.',
+              source:
+                "Esempio. Gli obiettivi li assegna l'ASL e li concorda il tavolo di trattativa aziendale (accordo integrativo regionale 2024, art. 16, c. 2, e art. 17, c. 5).",
+              author: "Tavolo di trattativa aziendale dell'ASL (esempio).",
+              version: PIE,
+            },
+          },
+          {
+            area: 'aft',
+            id: 'aft-r',
+            name: 'Obiettivo di risultato del 2026',
+            kind: 'Risultato',
+            missing: true,
+            status: {
+              t: 'info',
+              text: "Da completare: l'ASL non l'ha ancora comunicato.",
+              short: 'Da completare',
+            },
+            def: {
+              what: "Lo stabilisce l'ASL.",
+              num: 'Da completare.',
+              den: 'Da completare.',
+              period: '2026.',
+              source:
+                "Accordo integrativo regionale 2024, art. 16, c. 2 e 3; quota dall'accordo dell'8/4/2026.",
+              author: "Tavolo di trattativa aziendale dell'ASL.",
+              version: 'Da completare.',
+            },
+          },
+          {
+            area: 'scr',
+            id: 'scr-t',
+            name: 'Eleggibili inviati allo screening',
+            kind: 'Processo',
+            n: 219,
+            d: 412,
+            med: 47,
+            marks: [
+              { at: 25, label: '25 %' },
+              { at: 40, label: '40 %' },
+              { at: 60, label: '60 %' },
+            ],
+            status: {
+              t: 'info',
+              text: 'Fascia oltre il 40 % fino al 60 %: 2,30 € per caso.',
+              short: 'Fascia da 2,30 € per caso',
+            },
+            sub: "Per i 0,50 € in più serve tutta l'AFT oltre il 40 %: oggi 10 medici su 12.",
+            def: {
+              what: 'Quota degli assistiti eleggibili per gli screening oncologici che il medico ha inviato ai programmi regionali.',
+              num: 'Eleggibili inviati, registrati in cartella nel 2026.',
+              den: "Eleggibili fra gli assistiti in carico, con i criteri dei programmi regionali: da completare con l'ASL.",
+              period: 'Dal 01/01/2026 al 30/11/2026.',
+              source:
+                'Accordo integrativo regionale 2024, art. 37, c. 6: soglie del 40 e del 60 %, e del 25 % per la maggiorazione nella prima fascia.',
+              author: 'Regione Piemonte.',
+              version: PIE,
+            },
+          },
+          scr('Cervice uterina', 104, 179, 52),
+          scr('Mammella', 71, 139, 49),
+          scr('Colon-retto', 44, 94, 41),
+          {
+            area: 'flu',
+            id: 'flu-65',
+            name: 'Assistiti di 65 anni e più vaccinati',
+            kind: 'Processo',
+            n: 207,
+            d: 304,
+            med: 64,
+            marks: [
+              { at: 75, label: '75 % minimo' },
+              { at: 95, label: '95 % ottimale' },
+            ],
+            status: {
+              t: 'warn',
+              text: "Sotto il 75 %, l'obiettivo minimo della circolare.",
+              short: 'Sotto il 75 % minimo',
+            },
+            def: {
+              what: 'Copertura antinfluenzale degli assistiti di 65 anni e più nella stagione 2026-2027.',
+              num: 'Assistiti con una vaccinazione antinfluenzale della stagione 2026-2027.',
+              den: 'Assistiti in carico al 30/11/2026 con 65 anni compiuti.',
+              period: 'Stagione 2026-2027: vaccinazioni dal 13/10/2026 al 30/11/2026.',
+              source:
+                "Circolare del Ministero della Salute «Prevenzione e controllo dell'influenza: raccomandazioni per la stagione 2026-2027» del 23/06/2026, par. 4.4.3: 75 % obiettivo minimo perseguibile, 95 % obiettivo ottimale.",
+              author: 'Ministero della Salute.',
+              version: 'Catalogo della stagione 2026-2027.',
+            },
+          },
+          {
+            area: 'flu',
+            id: 'flu-cat',
+            name: 'Vaccinati sotto i 65 anni con la categoria di rischio',
+            kind: 'Rendicontazione',
+            n: 83,
+            d: 86,
+            status: {
+              t: 'err',
+              text: "3 vaccinazioni senza categoria: l'elenco per il portale la chiede.",
+              short: '3 senza categoria',
+            },
+            link: 'Elenco dei vaccinati',
+            nota: "L'elenco delle vaccinazioni senza categoria è un elenco di atti già fatti, per la rendicontazione: c'è già, nella pagina dei vaccinati antinfluenzali.",
+            def: {
+              what: 'Vaccinazioni antinfluenzali di assistiti sotto i 65 anni con la categoria di rischio registrata.',
+              num: 'Vaccinazioni con la categoria.',
+              den: 'Vaccinazioni antinfluenzali della stagione 2026-2027 di assistiti sotto i 65 anni.',
+              period: 'Stagione 2026-2027.',
+              source: 'Accordo integrativo regionale 2024, art. 37, c. 7.',
+              author: 'Regione Piemonte.',
+              version: PIE,
+            },
+          },
+          cro('Diabete mellito', '250', 96, 6.9),
+          cro('BPCO', '491, 492, 496', 41, 3.4),
+          cro('Scompenso cardiaco', '428', 18, 1.6),
+          cro('Osteoporosi', '733.0', 52, 3.7),
+          dat('Abitudine al fumo', 880, 76, 'Sempre.'),
+          dat('Peso negli ultimi 2 anni', 804, 70, 'Dal 01/12/2024 al 30/11/2026.'),
+          dat('Pressione arteriosa negli ultimi 2 anni', 674, 66, 'Dal 01/12/2024 al 30/11/2026.'),
+          dat('Allergie e intolleranze, anche «nessuna nota»', 957, 81, 'Sempre.'),
+        ];
+        const BY_ID = Object.fromEntries(IND.map((i) => [i.id, i]));
+
+        const SCAD = [
+          {
+            when: '10/12/2026',
+            what: 'Accessi a domicilio di novembre',
+            detail: 'Riepilogo al Distretto. ACN 2022-2024, allegati 8 e 9, art. 6, c. 1.',
+            st: { t: 'warn', text: 'Da inviare' },
+            link: 'Accessi a domicilio',
+          },
+          {
+            when: '31/01/2027',
+            what: 'Elenco dei vaccinati antinfluenzali 2026-2027',
+            detail: 'Sul portale della Regione. Accordo integrativo regionale 2024, art. 37, c. 7.',
+            st: { t: 'err', text: '3 senza categoria' },
+            link: 'Vaccinati antinfluenzali',
+          },
+          {
+            when: 'da completare',
+            what: 'Distinta delle prestazioni aggiuntive di novembre',
+            detail: "All'ASL, con il CSV. Il termine lo dice l'ASL.",
+            st: { t: 'info', text: 'Pronta, da inviare' },
+            link: 'Distinta del mese',
+          },
+        ];
+
+        const FIG = [
+          { big: '1.312', label: 'assistiti in carico al 30/11/2026' },
+          {
+            big: '53' + NB + '%',
+            label: 'eleggibili inviati allo screening',
+            st: { t: 'info', text: 'Fascia da 2,30 € per caso' },
+          },
+          {
+            big: '68' + NB + '%',
+            label: 'vaccinati di 65 anni e più',
+            st: { t: 'warn', text: 'Sotto il 75 % minimo' },
+          },
+          {
+            big: '2',
+            label: "da completare con l'ASL",
+            st: { t: 'info', text: 'Obiettivo di risultato, criteri dello screening' },
+          },
+        ];
+
+        const nbsp = (s) => s.replace(/ %/g, NB + '%').replace(/ €/g, NB + '€');
+        const num = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        const dec = (x) => x.toFixed(1).replace('.', ',');
+        const pct = (i) => (i.n / i.d) * 100;
+        const fv = (i) => (i.fmt === 'prev' ? dec(pct(i)) : Math.round(pct(i))) + NB + '%';
+        const fm = (i) => (i.fmt === 'prev' ? dec(i.med) : i.med) + NB + '%';
+        const st = (s, short) =>
+          s
+            ? `<span class="st ${s.t}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[s.t]}</svg><span><span class="sr">${WORD[s.t]}: </span>${nbsp(short && s.short ? s.short : s.text)}</span></span>`
+            : '';
+
+        const bar = (i) => {
+          const max = i.max || 100;
+          const pos = (v) => Math.max(0, Math.min(100, (v / max) * 100));
+          const marks = i.marks || [];
+          const aria =
+            'Valore ' +
+            fv(i) +
+            (i.med != null ? ", mediana dell'AFT " + fm(i) : '') +
+            (marks.length ? ', soglie: ' + marks.map((m) => m.label).join(', ') : '');
+          const labels = marks
+            .map((m) => {
+              const p = pos(m.at);
+              const tx = p > 85 ? '-100%' : p < 12 ? '0' : '-50%';
+              return `<span style="left:${p}%;transform:translateX(${tx})">${nbsp(m.label)}</span>`;
+            })
+            .join('');
+          return (
+            `<div class="bar" role="img" aria-label="${aria}"><span class="fill" style="width:${pos(pct(i))}%"></span>` +
+            marks.map((m) => `<span class="mk" style="left:${pos(m.at)}%"></span>`).join('') +
+            (i.med != null ? `<span class="med" style="left:${pos(i.med)}%"></span>` : '') +
+            '</div>' +
+            (labels ? `<div class="scale" aria-hidden="true">${labels}</div>` : '') +
+            (max !== 100 ? `<div class="scale-note">Scala da 0 a ${max}${NB}%</div>` : '')
+          );
+        };
+
+        const fixScales = () => {
+          for (const sc of document.querySelectorAll('.scale')) {
+            const right = [-Infinity, -Infinity];
+            let two = false;
+            for (const l of sc.children) {
+              l.classList.remove('r2');
+              const r = l.getBoundingClientRect();
+              if (!r.width) continue;
+              const row = r.left >= right[0] + 8 ? 0 : 1;
+              right[row] = r.right;
+              if (row) {
+                l.classList.add('r2');
+                two = true;
+              }
+            }
+            sc.classList.toggle('two', two);
+          }
+        };
+        const facts = (i) =>
+          `${num(i.n)} su ${num(i.d)}` +
+          (i.med != null ? ` · mediana dell'AFT ${fm(i)}` : '') +
+          (i.aft != null ? ` · AFT nell'insieme ${i.aft}${NB}%` : '');
+        const more = (i, label) =>
+          `<button class="linkbtn" type="button" data-ind="${i.id}">${label}</button>`;
+
+        const rowA = (i) =>
+          i.missing
+            ? `<div class="ind"><div class="ind-head"><span class="ind-name">${i.name}</span><span class="tag">${i.kind}</span></div><div class="ind-foot">${st(i.status)}${more(i, 'Come si conta')}</div></div>`
+            : `<div class="ind${i.minor ? ' minor' : ''}">
+        <div class="ind-head"><span class="ind-name">${i.name}${i.code ? ` <code>${i.code}</code>` : ''}</span><span class="ind-val">${fv(i)}</span></div>
+        <div class="ind-sub">${facts(i)}${i.sample ? " · <em>obiettivo d'esempio</em>" : ''}</div>
+        ${bar(i)}
+        ${i.minor ? '' : `<div class="ind-foot">${st(i.status)}${i.link ? `<span class="fake">${i.link}</span>` : ''}${more(i, 'Come si conta')}</div>`}
+        ${i.sub ? `<p class="ind-sub">${nbsp(i.sub)}</p>` : ''}
+      </div>`;
+
+        const scadenze = (
+          k,
+        ) => `<section class="card" aria-labelledby="sc-${k}"><h2 id="sc-${k}">Scadenze della rendicontazione</h2>
+    <p class="src">Elenchi di atti già fatti: visite a domicilio, vaccinazioni, prestazioni.</p>
+    <ul class="dl">${SCAD.map((s) => `<li><span class="when">${s.when}</span><span><b>${s.what}</b><small>${s.detail}</small></span><span class="r">${st(s.st)}<span class="fake">${s.link}</span></span></li>`).join('')}</ul></section>`;
+
+        const viewA = () =>
+          `<div class="grid">${AREAS.map(
+            (a) =>
+              `<section class="card" aria-labelledby="a-${a.id}"><h2 id="a-${a.id}">${a.title}</h2><p class="src">${a.src}</p>${IND.filter(
+                (i) => i.area === a.id,
+              )
+                .map(rowA)
+                .join('')}<p class="area-note">${nbsp(a.note)}</p></section>`,
+          ).join('')}${scadenze('a')}</div>`;
+
+        const rowB = (i) => `<tr data-row="${i.id}">
+      <td><b>${i.name}</b>${i.code ? ` <code>${i.code}</code>` : ''}<small>${i.kind}${i.sample ? " · obiettivo d'esempio" : ''}</small></td>
+      <td class="v">${i.missing ? '—' : `<b>${fv(i)}</b><small>${num(i.n)} su ${num(i.d)}</small>`}</td>
+      <td class="b">${i.missing ? '' : bar(i)}${i.med != null ? `<small>Mediana dell'AFT ${fm(i)}${i.aft != null ? `; AFT nell'insieme ${i.aft}${NB}%` : ''}</small>` : ''}</td>
+      <td>${st(i.status, true)}</td>
+      <td>${`<button class="btn sm" type="button" data-ind="${i.id}">Dettagli</button>`}</td></tr>`;
+
+        const viewB =
+          () => `<div class="tb-wrap"><section class="card" aria-labelledby="tb-t"><h2 id="tb-t">Indicatori</h2>
+      <div class="scroll"><table class="tb stack"><thead><tr><th>Indicatore</th><th>Valore</th><th>Confronto con l'AFT</th><th>Stato</th><th><span class="sr">Dettagli</span></th></tr></thead>
+      <tbody>${AREAS.map(
+        (a) =>
+          `<tr class="grp"><th colspan="5" scope="colgroup">${a.title}<small>${a.src}</small></th></tr>${IND.filter(
+            (i) => i.area === a.id,
+          )
+            .map(rowB)
+            .join('')}`,
+      ).join('')}</tbody></table></div>
+      <p class="area-note">${AREAS.map((a) => `<b>${a.title}.</b> ${nbsp(a.note)}`).join('<br>')}</p></section>
+      <aside class="card panel" id="panel" aria-live="polite"></aside></div>${scadenze('b')}`;
+
+        const detail = (
+          i,
+        ) => `<h3>${i.name}</h3><p class="src">${AREA[i.area].title} · ${i.kind}${i.sample ? " · obiettivo d'esempio" : ''}</p>
+    ${i.missing ? st(i.status) : `<p class="big">${fv(i)} <small>${facts(i)}</small></p>${i.status ? `<p>${st(i.status)}</p>` : ''}`}
+    <dl class="def"><dt>Che cosa misura</dt><dd>${i.def.what}</dd><dt>Chi si conta</dt><dd>${i.def.num}</dd><dt>Su quali assistiti</dt><dd>${i.def.den}</dd><dt>Periodo</dt><dd>${i.def.period}</dd><dt>Fonte</dt><dd>${nbsp(i.def.source)}</dd><dt>Chi l'ha scritto</dt><dd>${i.def.author}</dd><dt>Versione</dt><dd>${i.def.version}</dd></dl>
+    <p class="note">${i.nota || NO_LIST}</p>`;
+
+        document.getElementById('figures').innerHTML = FIG.map(
+          (f) => `<div class="figure"><b>${f.big}</b><span>${f.label}</span>${st(f.st)}</div>`,
+        ).join('');
+        const A = document.getElementById('vista-a');
+        const B = document.getElementById('vista-b');
+        A.innerHTML = viewA();
+        B.innerHTML = viewB();
+        for (const c of B.querySelectorAll('.stack td:not([data-l])')) {
+          const row = c.closest('table').tHead.rows[0];
+          const h = row.cells[c.cellIndex];
+          c.dataset.l = h && !h.querySelector('.sr') ? h.textContent : '';
+        }
+
+        const panel = document.getElementById('panel');
+        const dlg = document.getElementById('dlg');
+        const dlgBody = document.getElementById('dlg-b');
+        const wide = window.matchMedia('(min-width: 1181px)');
+        let selected = 'aft-p';
+        const select = (id) => {
+          selected = id;
+          for (const r of B.querySelectorAll('tr[data-row]'))
+            r.classList.toggle('sel', r.dataset.row === id);
+          panel.innerHTML = `<h2>Come si conta</h2>${detail(BY_ID[id])}`;
+        };
+        const openDialog = (id) => {
+          dlgBody.innerHTML = detail(BY_ID[id]);
+          if (typeof dlg.showModal === 'function') dlg.showModal();
+          else dlg.setAttribute('open', '');
+        };
+        document.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-ind]');
+          if (!b) return;
+          const id = b.dataset.ind;
+          if (!B.hidden) {
+            select(id);
+            if (!wide.matches) openDialog(id);
+          } else openDialog(id);
+        });
+        document
+          .getElementById('dlg-x')
+          .addEventListener('click', () => (dlg.close ? dlg.close() : dlg.removeAttribute('open')));
+
+        const route = () => {
+          const b = location.hash === '#proposta-b';
+          A.hidden = b;
+          B.hidden = !b;
+          for (const a of document.querySelectorAll('.bozza nav a')) {
+            if ((a.hash === '#proposta-b') === b) a.setAttribute('aria-current', 'page');
+            else a.removeAttribute('aria-current');
+          }
+          fixScales();
+        };
+        select(selected);
+        route();
+        window.addEventListener('hashchange', route);
+        window.addEventListener('resize', fixScales);
+        document.fonts.ready.then(fixScales);
+      }
+    </script>
+  </body>
+</html>

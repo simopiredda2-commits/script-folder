@@ -596,6 +596,13 @@
       "when": 1796406859739,
       "tag": "0084_vaccinazioni_antinfluenzali",
       "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1796479418026,
+      "tag": "0085_conteggi_aft",
+      "breakpoints": true
     }
   ]
 }

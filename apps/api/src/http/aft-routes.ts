@@ -54,6 +54,12 @@ export function registerAftRoutes(app: FastifyInstance, service: AftService) {
     return { ok: true };
   });
 
+  app.post('/api/aft/:id/conteggi', async (req) => {
+    const { id } = aftParams.parse(req.params);
+    await service.setCountsSharing(req.actor!, id, sharingBody.parse(req.body).condivide);
+    return { ok: true };
+  });
+
   app.post('/api/aft/:id/esci', async (req) => {
     const { id } = aftParams.parse(req.params);
     await service.leave(req.actor!, id);

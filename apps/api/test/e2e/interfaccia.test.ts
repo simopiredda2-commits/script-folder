@@ -34,8 +34,10 @@ import {
   measurementDetail,
   occupationalDiseaseCertificate,
   patient,
+  patientChoice,
   prescription,
   prescriptionLine,
+  problemDetail,
   refDrug,
   referenceDataset,
   sickLeaveCertificate,
@@ -4854,5 +4856,80 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       .waitFor();
     await card.getByRole('button', { name: 'Continuativo' }).waitFor();
     await check(page, 'certificato di malattia professionale inviato', true);
+  });
+
+  it('governo clinico (D360, D361): schede per area, «Come si conta», CSV per l’ASL, senza nomi', async () => {
+    // Un assistito inventato in carico, con un diabete: in fondo, per non cambiare le altre prove.
+    const [p] = await withActor(t.db, s.users.titolare.id, (tx) =>
+      tx
+        .insert(patient)
+        .values({
+          studioId: s.studioId,
+          archiveId: s.archives.titolare,
+          firstName: 'Prova',
+          lastName: 'Cruscotto',
+          sex: 'F',
+          birthDate: '1950-02-02',
+          fiscalCode: buildFiscalCode({
+            surname: 'Cruscotto',
+            name: 'Prova',
+            birthDate: '1950-02-02',
+            sex: 'F',
+            placeCode: 'X001',
+          }),
+        })
+        .returning({ id: patient.id }),
+    );
+    await t.db.insert(patientChoice).values({
+      patientId: p!.id,
+      doctorUserId: s.users.titolare.id,
+      chosenOn: '2020-01-01',
+      source: 'manual',
+    });
+    const [e] = await withActor(t.db, s.users.titolare.id, (tx) =>
+      tx
+        .insert(clinicalEntry)
+        .values({
+          patientId: p!.id,
+          kind: 'problem',
+          occurredOn: '2024-01-10',
+          authorUserId: s.users.titolare.id,
+        })
+        .returning({ id: clinicalEntry.id }),
+    );
+    await t.db
+      .insert(problemDetail)
+      .values({ entryId: e!.id, icdCode: '250.00', description: 'Diabete mellito' });
+
+    await gotoNewPage(page, `${base}/archivio?sezione=governo`);
+    await page.getByRole('link', { name: 'Apri il governo clinico' }).click();
+    await page.getByRole('heading', { level: 1, name: 'Governo clinico' }).waitFor();
+    const chronic = page.getByRole('region', { name: 'Malattie croniche' });
+    await chronic.getByRole('heading', { level: 3, name: /Diabete mellito/ }).waitFor();
+    await chronic
+      .getByRole('img', { name: /^Valore \d+,\d\s%/ })
+      .first()
+      .waitFor();
+    await page.getByRole('region', { name: 'Scadenze della rendicontazione' }).waitFor();
+    await page
+      .getByRole('status')
+      .filter({ hasText: /assistit[oi] in carico/ })
+      .waitFor();
+    // I quattro numeri in cima (D360): il pacchetto della regione ha indicatori da completare.
+    await page.getByText(/^indicatori da completare$/).waitFor();
+    await page.getByText(/^prossima scadenza: /).waitFor();
+    await chronic.getByText('Come si conta').first().click();
+    await chronic.getByText('Chi l’ha scritto').first().waitFor();
+    await check(page, 'governo clinico', true);
+    expect(await page.locator('main').innerText()).not.toMatch(/Cruscotto/);
+    const href = await page
+      .getByRole('link', { name: 'Scarica il CSV per l’ASL' })
+      .getAttribute('href');
+    expect(href).toBe(`/api/archivi/${s.archives.titolare}/governo-clinico/esportazione`);
+    const csv = await page.request.get(`${base}${href}`);
+    expect(csv.status()).toBe(200);
+    const text = await csv.text();
+    expect(text.split('\r\n')[0]).toMatch(/^\uFEFFarchivio;al;area;indicatore;/);
+    expect(text).not.toMatch(/Cruscotto/);
   });
 });

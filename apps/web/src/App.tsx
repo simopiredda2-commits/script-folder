@@ -31,6 +31,7 @@ import { StudioToolsPage } from './pages/StudioToolsPage';
 import { SignQueuePage } from './pages/SignQueuePage';
 import { SuppliesPage } from './pages/SuppliesPage';
 import { PpipPage } from './pages/PpipPage';
+import { ClinicalGovernancePage } from './pages/ClinicalGovernancePage';
 import { FluVaccinationsReportPage } from './pages/FluVaccinationsReportPage';
 import { HomeVisitsReportPage } from './pages/HomeVisitsReportPage';
 import { PpipReportPage } from './pages/PpipReportPage';
@@ -105,6 +106,7 @@ function Screens() {
             path="/archivio/vaccinazioni-antinfluenzali"
             element={<FluVaccinationsReportPage />}
           />
+          <Route path="/archivio/governo-clinico" element={<ClinicalGovernancePage />} />
           <Route path="/archivio/contatti-siap" element={<SiapContactsPage />} />
           <Route path="/archivio/infortuni" element={<WorkInjuryFilesPage />} />
           <Route path="/profilo/credenziali" element={<ServiceCredentialsPage />} />

@@ -1,0 +1,119 @@
+{
+  "versione": "2026-12-05.1",
+  "atto": "Definizioni nazionali del governo clinico: la copertura antinfluenzale degli ultrasessantacinquenni con gli obiettivi della circolare del Ministero della Salute, e la completezza dei dati della cartella",
+  "scritto_da": "Claude Code, dalla circolare e dalle scelte del programma (D361)",
+  "scritto_il": "2026-12-05",
+  "controllato_da": null,
+  "nota": "Gli obiettivi di copertura sono del par. 4.4.3 della circolare per la stagione 2026-2027 (prot. 0005134 del 23/06/2026), riletto sul PDF con l'impronta in docs/provenienze.md; per un'altra stagione si aggiunge l'indicatore con la sua circolare. La completezza della cartella misura i dati scritti, non la salute dei pazienti: le definizioni sono del programma, come la scelta dei 18 anni e dei 2 anni (D361). L'età si conta al giorno del calcolo.",
+  "aree": [
+    {
+      "id": "antinfluenzale",
+      "titolo": "Vaccinazione antinfluenzale {stagione}",
+      "fonte": "Circolare del Ministero della Salute per la stagione {stagione}",
+      "nota": null,
+      "ordine": 30
+    },
+    {
+      "id": "malattie-croniche",
+      "titolo": "Malattie croniche",
+      "fonte": "Problemi aperti in cartella, con i codici ICD-9-CM scelti dal medico",
+      "nota": "Solo conteggi: nessun elenco di pazienti.",
+      "ordine": 40
+    },
+    {
+      "id": "completezza",
+      "titolo": "Completezza della cartella",
+      "fonte": "Definizioni del programma sui dati della cartella",
+      "nota": "Misura la qualità dei dati registrati, non la salute dei pazienti.",
+      "ordine": 50
+    }
+  ],
+  "indicatori": [
+    {
+      "id": "antinfluenzale-65-anni",
+      "area": "antinfluenzale",
+      "titolo": "Assistiti di 65 anni e più vaccinati",
+      "tipo": "processo",
+      "che_cosa_misura": "Copertura antinfluenzale degli assistiti di 65 anni e più nella stagione.",
+      "chi_si_conta": "Assistiti con una vaccinazione antinfluenzale della stagione scritta in cartella, chiunque l'abbia fatta.",
+      "su_quali_assistiti": "Assistiti in carico al giorno del calcolo, con 65 anni compiuti quel giorno.",
+      "periodo": "La stagione del giorno del calcolo, dal 1° agosto al 31 luglio.",
+      "fonte": "Ministero della Salute, circolare «Prevenzione e controllo dell’influenza: raccomandazioni per la stagione 2026-2027», prot. 0005134 del 23/06/2026, par. 4.4.3: negli ultrasessantacinquenni 75 % obiettivo minimo perseguibile, 95 % obiettivo ottimale.",
+      "autore": "Ministero della Salute",
+      "stagione": "2026-2027",
+      "calcolo": {
+        "tipo": "quota",
+        "popolazione": { "eta_min": 65 },
+        "criterio": { "tipo": "vaccinazione_stagione" }
+      },
+      "da_completare": null,
+      "soglie": [
+        {
+          "valore": 75,
+          "etichetta": "75 % minimo",
+          "sotto": "Sotto il 75 %, l'obiettivo minimo della circolare.",
+          "raggiunta": "Raggiunto il 75 %, l'obiettivo minimo della circolare."
+        },
+        {
+          "valore": 95,
+          "etichetta": "95 % ottimale",
+          "raggiunta": "Raggiunto il 95 %, l'obiettivo ottimale della circolare."
+        }
+      ]
+    },
+    {
+      "id": "completezza-fumo",
+      "area": "completezza",
+      "titolo": "Abitudine al fumo",
+      "tipo": "qualita",
+      "che_cosa_misura": "Quota delle cartelle degli adulti con l'abitudine al fumo scritta.",
+      "chi_si_conta": "Assistiti con una voce «Stile di vita» sul fumo con il valore sì o no.",
+      "su_quali_assistiti": "Assistiti in carico al giorno del calcolo, con 18 anni compiuti.",
+      "periodo": "Qualsiasi data fino al giorno del calcolo.",
+      "fonte": "Definizione del programma: il valore codificato è quello che chiede il SIAP.",
+      "autore": "Programma",
+      "calcolo": {
+        "tipo": "quota",
+        "popolazione": { "eta_min": 18 },
+        "criterio": { "tipo": "fumo" }
+      },
+      "da_completare": null
+    },
+    {
+      "id": "completezza-peso",
+      "area": "completezza",
+      "titolo": "Peso negli ultimi 2 anni",
+      "tipo": "qualita",
+      "che_cosa_misura": "Quota delle cartelle degli adulti con un peso misurato di recente.",
+      "chi_si_conta": "Assistiti con il parametro «Peso» scritto negli ultimi 24 mesi.",
+      "su_quali_assistiti": "Assistiti in carico al giorno del calcolo, con 18 anni compiuti.",
+      "periodo": "I 24 mesi fino al giorno del calcolo.",
+      "fonte": "Definizione del programma.",
+      "autore": "Programma",
+      "calcolo": {
+        "tipo": "quota",
+        "popolazione": { "eta_min": 18 },
+        "criterio": { "tipo": "misura", "misure": ["peso"], "mesi": 24 }
+      },
+      "da_completare": null
+    },
+    {
+      "id": "completezza-pressione",
+      "area": "completezza",
+      "titolo": "Pressione arteriosa negli ultimi 2 anni",
+      "tipo": "qualita",
+      "che_cosa_misura": "Quota delle cartelle degli adulti con una pressione arteriosa misurata di recente.",
+      "chi_si_conta": "Assistiti con la pressione sistolica scritta negli ultimi 24 mesi.",
+      "su_quali_assistiti": "Assistiti in carico al giorno del calcolo, con 18 anni compiuti.",
+      "periodo": "I 24 mesi fino al giorno del calcolo.",
+      "fonte": "Definizione del programma.",
+      "autore": "Programma",
+      "calcolo": {
+        "tipo": "quota",
+        "popolazione": { "eta_min": 18 },
+        "criterio": { "tipo": "misura", "misure": ["pressione_sistolica"], "mesi": 24 }
+      },
+      "da_completare": null
+    }
+  ]
+}
