@@ -1,4 +1,4 @@
-import { ageAt } from '@mmg/domain';
+import { ageAt, MEASURES } from '@mmg/domain';
 import {
   influenzaSeasonOf,
   type GovernanceComputation,
@@ -173,7 +173,14 @@ async function openProblemCodes(
   return out;
 }
 
-/** Il giorno dell'ultima misura di ogni tipo fino a quel giorno, per paziente. */
+/**
+ * La voce della misura porta il nome del parametro («Peso»), non la chiave del catalogo delle
+ * misure (`peso`): gli indicatori usano le chiavi, e qui si passa dall'una all'altro.
+ */
+const MEASURE_LABEL = new Map<string, string>(MEASURES.map((m) => [m.key, m.label]));
+const MEASURE_KEY = new Map<string, string>(MEASURES.map((m) => [m.label, m.key]));
+
+/** Il giorno dell'ultima misura di ogni tipo fino a quel giorno, per paziente, per chiave. */
 async function lastMeasurements(
   db: Db,
   ids: ReturnType<typeof inCareIds>,
@@ -193,14 +200,17 @@ async function lastMeasurements(
         inArray(clinicalEntry.patientId, ids),
         eq(clinicalEntry.status, 'active'),
         lte(clinicalEntry.occurredOn, day),
-        inArray(measurementDetail.measure, [...keys]),
+        inArray(
+          measurementDetail.measure,
+          keys.map((k) => MEASURE_LABEL.get(k) ?? k),
+        ),
       ),
     )
     .groupBy(clinicalEntry.patientId, measurementDetail.measure);
   const out = new Map<string, Map<string, string>>();
   for (const r of rows) {
     const m = out.get(r.patientId) ?? new Map<string, string>();
-    m.set(r.measure, r.last);
+    m.set(MEASURE_KEY.get(r.measure) ?? r.measure, r.last);
     out.set(r.patientId, m);
   }
   return out;

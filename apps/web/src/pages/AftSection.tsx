@@ -12,6 +12,8 @@ interface Member {
   codiceRegionale: string | null;
   stato: 'membro' | 'invitato';
   condivide: boolean;
+  /** Condivide i conteggi del governo clinico (D361). */
+  condivideConteggi: boolean;
   io: boolean;
 }
 interface Overview {
@@ -25,6 +27,8 @@ interface Overview {
     uccpNome: string | null;
     uccpCodiceStruttura: string | null;
     condivido: boolean;
+    /** Condivido i conteggi del governo clinico dei miei archivi (D361). */
+    condividoConteggi: boolean;
     dal: string;
     membri: Member[];
   } | null;
@@ -220,6 +224,11 @@ function Membership({
     setSharing(on);
     if (!(await run(`/api/aft/${a.id}/condivisione`, { condivide: on }))) setSharing(!on);
   };
+  const [counts, setCounts] = useState(a.condividoConteggi);
+  const toggleCounts = async (on: boolean) => {
+    setCounts(on);
+    if (!(await run(`/api/aft/${a.id}/conteggi`, { condivide: on }))) setCounts(!on);
+  };
   const invite = async (e: FormEvent) => {
     e.preventDefault();
     if (await run(`/api/aft/${a.id}/inviti`, { codiceRegionale: code })) setCode('');
@@ -242,6 +251,7 @@ function Membership({
             <th scope="col">Codice regionale</th>
             <th scope="col">Stato</th>
             <th scope="col">Condivide</th>
+            <th scope="col">Conteggi</th>
           </tr>
         </thead>
         <tbody>
@@ -255,6 +265,7 @@ function Membership({
               <td>{m.codiceRegionale ?? '—'}</td>
               <td>{m.stato === 'membro' ? 'Membro' : 'Invitato, in attesa'}</td>
               <td>{m.condivide ? 'Sì' : 'No'}</td>
+              <td>{m.condivideConteggi ? 'Sì' : 'No'}</td>
             </tr>
           ))}
         </tbody>
@@ -276,6 +287,23 @@ function Membership({
         <p className="tenue">
           Il consenso del paziente si registra nella sua cartella, in «Privacy»: «Condivisione della
           scheda sanitaria con i medici dell’AFT».
+        </p>
+        <div className="casella">
+          <input
+            id="aft-conteggi"
+            type="checkbox"
+            checked={counts}
+            disabled={busy}
+            onChange={(e) => void toggleCounts(e.target.checked)}
+          />
+          <label htmlFor="aft-conteggi">
+            Condivido con i medici dell’AFT i conteggi del governo clinico dei miei archivi: solo
+            numeri, senza nomi di pazienti
+          </label>
+        </div>
+        <p className="tenue">
+          Nel governo clinico il confronto con l’AFT (mediana dei medici e AFT nell’insieme) si vede
+          solo condividendo, e solo quando i medici che condividono sono almeno tre.
         </p>
       </fieldset>
       <form onSubmit={(e) => void invite(e)} className="modulo">

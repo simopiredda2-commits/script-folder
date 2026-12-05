@@ -100,6 +100,7 @@ const SECTIONS = [
   { key: 'prestazioni', label: 'Prestazioni aggiuntive' },
   { key: 'domicili', label: 'Accessi a domicilio' },
   { key: 'antinfluenzale', label: 'Vaccinazioni antinfluenzali' },
+  { key: 'governo', label: 'Governo clinico' },
   { key: 'siap', label: 'Contatti per il SIAP' },
   { key: 'infortuni', label: 'Certificati di infortunio' },
   { key: 'autorizzazioni', label: 'Autorizzazioni' },
@@ -293,6 +294,21 @@ export function ArchivePage() {
           </p>
           <Link className="pulsante" to="/archivio/vaccinazioni-antinfluenzali">
             <Icon name="firma" /> <span>Apri l’elenco</span>
+          </Link>
+        </section>
+      )}
+      {open.key === 'governo' && (
+        <section className="riquadro" aria-labelledby="titolo-governo-archivio">
+          <h2 id="titolo-governo-archivio">
+            <Icon name="elenco" /> Governo clinico
+          </h2>
+          <p>
+            Gli indicatori dell’accordo della regione, della circolare antinfluenzale e della
+            completezza della cartella, contati sugli assistiti in carico a una data: solo numeri,
+            con il confronto con l’AFT se condividi i conteggi, e il CSV per l’ASL.
+          </p>
+          <Link className="pulsante" to="/archivio/governo-clinico">
+            <Icon name="elenco" /> <span>Apri il governo clinico</span>
           </Link>
         </section>
       )}

@@ -15,6 +15,7 @@ import {
   vaccinationDetail,
 } from '../src/db/schema';
 import { withActor } from '../src/db/tx';
+import { checkMeasureKeys, governanceCatalog as studioCatalogFor } from '../src/governance/catalog';
 import { median, monthsBefore } from '../src/governance/engine';
 import { createScenario, login, type Scenario } from './helpers/scenario';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
@@ -149,9 +150,15 @@ describe('governo clinico: conteggi per archivio (D361, D362)', () => {
     const entryId = await entry(a, patientId, 'problem', day);
     await t.db.insert(problemDetail).values({ entryId, ...detail });
   };
+  /** Le misure dal servizio, come le registra il medico: la voce porta il nome del parametro. */
   const measure = async (patientId: string, key: string, day: string) => {
-    const entryId = await entry(a, patientId, 'measurement', day);
-    await t.db.insert(measurementDetail).values({ entryId, measure: key, value: '70', unit: 'kg' });
+    const res = await a.app.inject({
+      method: 'POST',
+      url: `/api/pazienti/${patientId}/voci`,
+      headers: { cookie: cookies.titolare! },
+      payload: { tipo: 'misura', data: day, parametro: key, valore: key === 'peso' ? '70' : '130' },
+    });
+    expect(res.statusCode, res.body).toBe(201);
   };
   const smoking = async (patientId: string, status: 'yes' | 'no' | 'unknown', day: string) => {
     const entryId = await entry(a, patientId, 'risk_factor', day);
@@ -309,6 +316,14 @@ describe('governo clinico: conteggi per archivio (D361, D362)', () => {
     // Il peso di P2 è di 24 mesi esatti prima: fuori dalla finestra.
     expect(indicator(r, 'completezza-peso')).toMatchObject({ numeratore: 1, denominatore: 5 });
     expect(indicator(r, 'completezza-pressione')).toMatchObject({ numeratore: 1, denominatore: 5 });
+    // La voce porta il nome del parametro, non la chiave: il conteggio passa dall'uno all'altra.
+    const [row] = await t.db
+      .select({ measure: measurementDetail.measure })
+      .from(measurementDetail)
+      .innerJoin(clinicalEntry, eq(clinicalEntry.id, measurementDetail.entryId))
+      .where(eq(clinicalEntry.patientId, ids.p1!))
+      .limit(1);
+    expect(['Peso', 'Pressione sistolica']).toContain(row!.measure);
   });
 
   it('a una data passata: chi era in carico allora, e nell’archivio in cui era', async () => {
@@ -417,6 +432,18 @@ describe('governo clinico: conteggi per archivio (D361, D362)', () => {
     await share(cookies.collega!, false);
     r = await reportOf(a.archives.titolare, cookies.titolare!);
     expect(indicator(r, 'cronici-diabete').aft!.medici).toBe(2);
+  });
+
+  it('una misura che il programma non registra ferma il catalogo al caricamento', () => {
+    const catalog = studioCatalogFor(null);
+    expect(checkMeasureKeys(catalog)).toBe(catalog);
+    const wrong = structuredClone(catalog);
+    const i = wrong.indicatori.find((x) => x.id === 'completezza-peso')!;
+    if (i.calcolo?.tipo === 'quota' && i.calcolo.criterio.tipo === 'misura')
+      i.calcolo.criterio.misure = ['peso_corporeo'];
+    expect(() => checkMeasureKeys(wrong)).toThrow(
+      'completezza-peso: misure che il programma non registra: peso_corporeo',
+    );
   });
 
   it('aritmetica: mediana e mesi prima', () => {

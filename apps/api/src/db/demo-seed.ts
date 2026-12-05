@@ -619,6 +619,44 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
         });
       }
     }
+    // Il governo clinico (D361): il fumo, il peso e la vaccinazione antinfluenzale della stagione
+    // per una parte dei pazienti dimostrativi, scelti dalla posizione e non estratti: le
+    // estrazioni restano le stesse e i pazienti delle schermate non cambiano. Quelli delle ricette
+    // da firmare hanno già la loro vaccinazione, più sotto.
+    const signing = new Set(toSign.map((r) => r.patientId));
+    for (const [index, pid] of pids.entries()) {
+      if (index % 4 !== 0)
+        await insertEntry(tx, pid, doctorId, {
+          tipo: 'stile_di_vita',
+          data: '2026-02-10',
+          fattore: 'Fumo',
+          fumo: index % 5 === 0 ? 'yes' : 'no',
+        });
+      if (index % 3 !== 0)
+        await insertEntry(tx, pid, doctorId, {
+          tipo: 'misura',
+          data: '2026-09-15',
+          parametro: 'peso',
+          valore: String(58 + (index % 30)),
+        });
+      const age = ageAt(people[index]!.birthDate, '2026-10-22');
+      if (signing.has(pid) || !(age >= 65 ? index % 5 < 3 : index % 6 === 0)) continue;
+      await insertEntry(tx, pid, doctorId, {
+        tipo: 'vaccinazione',
+        data: '2026-10-22',
+        vaccino: 'Vaccino antinfluenzale dimostrativo',
+        lotto: 'LOTTO-DEMO-3',
+        dose: 1,
+        campagna: 'Campagna antinfluenzale 2026/2027',
+        stagione: '2026-2027',
+        // Sotto i 65 anni una vaccinazione su due senza categoria: il cruscotto lo segnala.
+        ...(age >= 60
+          ? { categoria: 'ETA-60' }
+          : index % 12 === 0
+            ? { categoria: 'CONTATTI' }
+            : {}),
+      });
+    }
     // Un nucleo familiare inventato con due pazienti dello stesso archivio (tappa 15).
     const [fam] = await tx
       .insert(family)
