@@ -1,9 +1,10 @@
 import { TRANSCRIPTIONS_DIR } from '@mmg/reference';
-import { buildFiscalCode } from '@mmg/domain';
+import { buildFiscalCode, importDestination } from '@mmg/domain';
 import { and, eq, isNotNull, sql } from 'drizzle-orm';
 import { strToU8 } from 'fflate';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { patient, ppipRecord } from '../src/db/schema';
+import { exportTables } from '../src/import/export-format';
 import { column } from './helpers/importazione-xlsx';
 import { importPpipCatalog } from './helpers/ppip';
 import { createScenario, login, type Scenario } from './helpers/scenario';
@@ -222,7 +223,10 @@ describe('importazione delle prestazioni aggiuntive (D364)', () => {
       'Entra nella distinta di novembre 2026, da inviare: se l’altro programma l’aveva già mandata, indica «Già inviata all’ASL»',
     ]);
     expect(rapporto[1]!.avvisi).toEqual([]);
-    expect(rapporto[2]!.avvisi).toEqual([]);
+    // Il file dice che non è partita, ma la distinta di ottobre è scaduta: entra lì, con l'avviso.
+    expect(rapporto[2]!.avvisi).toEqual([
+      'Entra nella distinta di ottobre 2026, scaduta il 15/11/2026: da inviare',
+    ]);
     expect(rapporto[3]!.motivi.join(' ')).toMatch(/soggetta ad autorizzazione/);
     expect(rapporto[4]!.motivi.join(' ')).toMatch(/non è nel catalogo/);
     expect(rapporto[5]!.motivi.join(' ')).toMatch(/nel futuro/);
@@ -365,5 +369,40 @@ describe('importazione delle prestazioni aggiuntive (D364)', () => {
       motivo: 'Importazione di prova',
     });
     expect(first.json<{ errore: string }>().errore).toMatch(/pazienti creati/);
+  });
+
+  it('la nostra esportazione le riporta: partite o rendicontate altrove arrivano come già inviate', async () => {
+    const res = await inject('GET', '/api/esportazione');
+    expect(res.statusCode).toBe(200);
+    const { tables, mapping } = exportTables(JSON.parse(res.body) as Record<string, unknown>);
+    expect(mapping.parti.find((p) => p.tabella === 'Prestazioni aggiuntive')?.destinazione).toBe(
+      'prestazioni_aggiuntive',
+    );
+    const table = tables.find((x) => x.name === 'Prestazioni aggiuntive')!;
+    const header = table.records[0]!.cells;
+    const fields = importDestination('prestazioni_aggiuntive')!.fields;
+    const at = (key: string) => header.indexOf(fields.find((f) => f.key === key)!.label);
+    const rows = table.records
+      .slice(1)
+      .map((r) => r.cells)
+      .filter((c) => c[at('codiceFiscale')] === MARTA)
+      .map((c) => [
+        c[at('data')],
+        c[at('codice')],
+        c[at('quantita')],
+        c[at('luogo')],
+        c[at('giaInviata')],
+      ])
+      .sort();
+    // Le annullate non ci sono; le due di ottobre partite con la distinta, e quelle rendicontate
+    // con l'altro programma, sono già inviate; restano da inviare le due di novembre.
+    expect(rows).toEqual([
+      ['2026-10-05', 'A3', '2', 'domicilio', '1'],
+      ['2026-10-06', 'A1', '1', 'studio', '1'],
+      ['2026-10-08', 'A2', '1', 'studio', '1'],
+      ['2026-11-03', 'A1', '1', 'studio', '0'],
+      ['2026-11-07', 'B1', '1', 'studio', '1'],
+      ['2026-11-10', 'A4', '1', 'studio', '0'],
+    ]);
   });
 });

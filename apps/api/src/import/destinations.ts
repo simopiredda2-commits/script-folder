@@ -781,6 +781,26 @@ const monthName = (day: string) =>
     timeZone: 'UTC',
   });
 
+const itDay = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`;
+
+/** Gli avvisi di una prestazione che entra in una distinta di qui, da inviare (D364). */
+function ppipWarnings(p: PpipImport, today: string): string[] {
+  if (reportedElsewhere(p, today)) return [];
+  const deadline = reportDeadline(p.body.data.slice(0, 7));
+  // Il file dice che non è partita, ma la distinta del suo mese è già scaduta: entra lì, in ritardo.
+  if (today > deadline)
+    return [
+      `Entra nella distinta di ${monthName(p.body.data)}, scaduta il ${itDay(deadline)}: da inviare`,
+    ];
+  // Una prestazione che entra in una distinta ancora da inviare va controllata: se l'altro
+  // programma l'aveva già mandata, la colonna «Già inviata all'ASL» la tiene fuori.
+  return p.alreadySent === null
+    ? [
+        `Entra nella distinta di ${monthName(p.body.data)}, da inviare: se l’altro programma l’aveva già mandata, indica «Già inviata all’ASL»`,
+      ]
+    : [];
+}
+
 /**
  * Prestazioni aggiuntive fatte con un altro programma (D287, D364), con gli stessi controlli della
  * registrazione a mano: data non nel futuro né dopo il decesso, catalogo in vigore il giorno,
@@ -812,14 +832,7 @@ function ppipHandler(ctx?: PpipImportContext): EntryHandler<PpipImport> {
             naturalKey: naturalKeyOf('prestazioni_aggiuntive', { ...v, ...parsed.data }),
           },
         ],
-        // Una prestazione che entra in una distinta ancora da inviare va controllata: se l'altro
-        // programma l'aveva già mandata, la colonna «Già inviata all'ASL» la tiene fuori.
-        warnings:
-          item.alreadySent === null && !reportedElsewhere(item, today)
-            ? [
-                `Entra nella distinta di ${monthName(item.body.data)}, da inviare: se l’altro programma l’aveva già mandata, indica «Già inviata all’ASL»`,
-              ]
-            : [],
+        warnings: ppipWarnings(item, today),
       };
     },
     async existing(tx, patientId, { body }) {

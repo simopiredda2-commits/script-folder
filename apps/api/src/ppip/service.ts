@@ -393,8 +393,7 @@ export interface DistintaRow {
 /**
  * Le prestazioni registrate (non annullate) del mese nell'archivio, cioè quelle registrate lì,
  * anche di pazienti passati poi a un altro medico (D232); non quelle importate già rendicontate
- * con un altro programma (D364). Con `lock` restano bloccate fino alla
- * fine della transazione.
+ * con un altro programma (D364). Con `lock` restano bloccate fino alla fine della transazione.
  */
 export async function monthRows(
   db: Database | Tx,

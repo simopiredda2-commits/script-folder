@@ -110,7 +110,7 @@ Le prestazioni fatte con un altro programma entrano con l'importazione (`docs/im
 
 - **Già inviata all'ASL**: lo dice una colonna facoltativa del file. Se il file non lo dice, la prestazione è già rendicontata quando la distinta del suo mese scadeva (il 15 del mese dopo) prima del giorno dell'importazione.
 - **Rendicontate con l'altro programma**: restano in cartella come storia, con la scritta «Rendicontata con un altro programma». Non entrano nelle distinte e non si annullano: la correzione si chiede all'ASL. Il database impedisce che partano con una distinta (migrazione 0086).
-- **Da rendicontare**: entrano nella distinta del loro mese, con un avviso nel rapporto dell'importazione. Finché non partono, nella distinta portano la nota «Importata da un altro programma», perché chi la manda controlli che non fossero già nella distinta mandata con l'altro programma.
+- **Da rendicontare**: entrano nella distinta del loro mese, con un avviso nel rapporto dell'importazione; se il file dice che non è partita ma la distinta del mese è già scaduta, l'avviso dice la scadenza e decide il medico se mandarla. Finché non partono, nella distinta portano la nota «Importata da un altro programma», perché chi la manda controlli che non fossero già nella distinta mandata con l'altro programma.
 - **Doppioni**: una prestazione con lo stesso paziente, giorno e voce già in cartella risulta «già presente» e non si scrive. A mano due prestazioni uguali lo stesso giorno restano possibili.
 - In cartella ogni prestazione importata porta il programma da cui viene.
 - L'importazione si annulla, con le sue prestazioni, finché nessuna è partita con una distinta o è in partenza.
@@ -182,7 +182,7 @@ Senza il controllo il catalogo non si usa.
   - il giorno dello spostamento si sceglie; dopo, la distinta del medico nuovo;
   - l'esportazione dei due archivi;
   - il paziente fermo durante la registrazione, e uno spostamento a metà che la ferma.
-- Servizio, importazione: `apps/api/test/importazione-ppip.test.ts`, 4 prove (D364): gli stessi controlli della registrazione a mano; le distinte con le sole prestazioni da rendicontare; la protezione nel database; «già presente»; l'annullamento dell'importazione e il suo blocco dopo l'invio della distinta.
+- Servizio, importazione: `apps/api/test/importazione-ppip.test.ts`, 5 prove (D364): gli stessi controlli della registrazione a mano; le distinte con le sole prestazioni da rendicontare; la protezione nel database; «già presente»; l'annullamento dell'importazione e il suo blocco dopo l'invio della distinta; la nostra esportazione, che le riporta con «già inviata».
 - Archivi di un giorno: `packages/domain/test/spostamenti.test.ts` e, per la copia nella pagina, `apps/web/test/spostamenti.test.ts`.
 - Interfaccia: `apps/web/test/ppip.test.tsx`, 16 prove (due per le prestazioni importate, D364).
 - Browser: `apps/api/test/e2e/interfaccia.test.ts`, «prestazioni aggiuntive (D212)». La prova registra dalla cartella una B2 con l'autorizzazione, apre la distinta dall'Archivio, scarica il CSV e manda la distinta al simulatore; poi controlla in cartella lo stato «Inviata all'ASL». Controlla anche accessibilità, bersagli e tablet.

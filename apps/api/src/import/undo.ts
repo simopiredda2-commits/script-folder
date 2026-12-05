@@ -173,7 +173,7 @@ export async function undoBatch(
     if (services.length !== ppipIds.length)
       throw new HttpError(
         409,
-        'Nel frattempo una prestazione aggiuntiva di questa importazione è partita con la distinta: l’importazione non si annulla più per intero.',
+        'Nel frattempo una prestazione aggiuntiva di questa importazione è partita con la distinta o è stata annullata: l’importazione non si annulla più per intero.',
       );
     await tx
       .update(importBatch)
