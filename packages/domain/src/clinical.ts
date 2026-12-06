@@ -427,8 +427,7 @@ export interface LabReference {
 
 /**
  * Controlli formali sull'intervallo di riferimento: minimo e massimo sono numeri e il minimo non
- * supera il massimo. Il valore dell'esame non si confronta con l'intervallo (regola 3, D71): il
- * confronto automatico va prima validato con il consulente regolatorio.
+ * supera il massimo. Il confronto del valore con l'intervallo è in `labPosition` (D369).
  */
 export function checkLabReference(r: LabReference): string[] {
   const out: string[] = [];
@@ -447,6 +446,42 @@ export function checkLabReference(r: LabReference): string[] {
     if (n(min) > n(max)) out.push('Intervallo: il minimo è più grande del massimo');
   }
   return out;
+}
+
+/** Dove sta il valore rispetto all'intervallo del referto: sotto il minimo o sopra il massimo. */
+export type LabPosition = 'below' | 'above';
+
+/**
+ * Un numero con il punto seguito da tre cifre («150.000», «1.020») può avere il punto delle
+ * migliaia o i decimali: non si legge senza dubbi. Con lo zero davanti («0.350») sono decimali.
+ */
+const LAB_AMBIGUOUS = /^[-+]?[1-9]\d{0,2}\.\d{3}$/;
+
+const labNumber = (s: string | null | undefined): number | null => {
+  const v = s?.trim() ?? '';
+  return LAB_BOUND_SIMPLE.test(v) && !LAB_AMBIGUOUS.test(v) ? Number(v.replace(',', '.')) : null;
+};
+
+/**
+ * Il valore di un esame rispetto all'intervallo stampato sul suo referto (D369): «below» sotto il
+ * minimo, «above» sopra il massimo, null dentro l'intervallo o quando il confronto non si fa. È il
+ * confronto del risultato con i limiti fissati dall'utilizzatore, che cambia solo la
+ * rappresentazione (MDCG 2019-11 rev. 1, punto f.1): i limiti sono quelli del laboratorio, che chi
+ * registra trascrive e il medico conferma. Si confrontano solo numeri che si leggono senza dubbi;
+ * un intervallo scritto come testo («< 200», «negativo») si legge sul referto, senza calcolo.
+ */
+export function labPosition(
+  value: string | null | undefined,
+  r: LabReference & { intervallo?: string | null },
+): LabPosition | null {
+  if (r.intervallo?.trim()) return null;
+  const v = labNumber(value);
+  if (v === null) return null;
+  const min = labNumber(r.minimo);
+  const max = labNumber(r.massimo);
+  if (min !== null && v < min) return 'below';
+  if (max !== null && v > max) return 'above';
+  return null;
 }
 
 /* Le sezioni del Profilo che mancavano al caso 476 (D309) ---------------------------------- */

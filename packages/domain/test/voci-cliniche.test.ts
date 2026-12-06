@@ -15,6 +15,7 @@ import {
   checkPregnancyCounts,
   PREGNANCY_COUNTS,
   checkLabReference,
+  labPosition,
   checkPeriod,
   checkProblemDates,
   entryTypeOf,
@@ -256,6 +257,34 @@ describe('voci cliniche: tipi e controlli formali', () => {
     expect(checkLabReference({ minimo: '1.234,5', massimo: '2' })).toEqual([]);
     // Spazi e vuoti come «non scritto».
     expect(checkLabReference({ minimo: '  ', massimo: '' })).toEqual([]);
+  });
+
+  it('il valore rispetto all’intervallo del referto (D369): solo numeri che si leggono senza dubbi', () => {
+    const glucose = { minimo: '70', massimo: '99' };
+    expect(labPosition('98', glucose)).toBeNull();
+    expect(labPosition('112', glucose)).toBe('above');
+    expect(labPosition('65', glucose)).toBe('below');
+    // Gli estremi sono dentro l'intervallo.
+    expect(labPosition('99', glucose)).toBeNull();
+    expect(labPosition('70', glucose)).toBeNull();
+    // La virgola e il punto dei decimali, anche mescolati fra valore ed estremi.
+    expect(labPosition('6,4', { minimo: '4,0', massimo: '6.0' })).toBe('above');
+    expect(labPosition('0,30', { minimo: '0.350', massimo: '4,94' })).toBe('below');
+    // Un estremo solo.
+    expect(labPosition('130', { massimo: '115' })).toBe('above');
+    expect(labPosition('35', { minimo: '40' })).toBe('below');
+    expect(labPosition('-3', { minimo: '-2', massimo: '+2' })).toBe('below');
+    // Il punto con tre cifre può essere delle migliaia: quell'estremo non si confronta.
+    expect(labPosition('250', { minimo: '150.000', massimo: '450.000' })).toBeNull();
+    expect(labPosition('1.040', { minimo: '1.005', massimo: '1.030' })).toBeNull();
+    expect(labPosition('1.234,5', { massimo: '2' })).toBeNull();
+    // Un valore o un intervallo scritti come testo si leggono sul referto.
+    expect(labPosition('negativo', glucose)).toBeNull();
+    expect(labPosition('< 5', glucose)).toBeNull();
+    expect(labPosition('112', { ...glucose, intervallo: '70–99 a digiuno' })).toBeNull();
+    expect(labPosition('112', {})).toBeNull();
+    expect(labPosition(null, glucose)).toBeNull();
+    expect(labPosition(' 112 ', { minimo: ' ', massimo: ' 99 ' })).toBe('above');
   });
 
   it('periodi e fine degli atti delle voci del caso 476 (D309)', () => {

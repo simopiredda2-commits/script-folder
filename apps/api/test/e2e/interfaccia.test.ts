@@ -698,6 +698,24 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
           referenceText: '4,0–6,0 %',
         });
       }
+      // Un valore fuori da minimo e massimo del suo referto (D369).
+      const [outside] = await tx
+        .insert(clinicalEntry)
+        .values({
+          patientId: s.richPatient,
+          kind: 'lab_result',
+          occurredOn: '2026-11-12',
+          authorUserId: s.users.titolare.id,
+        })
+        .returning();
+      await tx.insert(labResultDetail).values({
+        entryId: outside!.id,
+        analyte: 'Transaminasi di prova',
+        value: '68',
+        unit: 'U/L',
+        referenceLow: '10',
+        referenceHigh: '49',
+      });
       const [m] = await tx
         .insert(clinicalEntry)
         .values({
@@ -1478,11 +1496,30 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await check(page, 'avviso di prestazione già prescritta');
   });
 
-  it('esami: valori e intervallo del referto, senza giudizio', async () => {
+  it('esami: valori e intervallo del referto; il valore fuori intervallo con simbolo e parola (D369)', async () => {
     await page.goto(`${base}/pazienti/${s.richPatient}/esami`);
-    await page.getByRole('cell', { name: '7,1 %' }).waitFor();
-    expect(await page.locator('main').innerText()).not.toMatch(/\bsopra\b|\bsotto\b/i);
+    // L'intervallo scritto come testo si legge sul referto: nessun segno.
+    const text = page.getByRole('cell', { name: '7,1 %' });
+    await text.waitFor();
+    expect(await text.locator('.esame-segno').count()).toBe(0);
+    // Fuori da minimo e massimo: il valore in grassetto, simbolo e parola nel colore degli avvisi.
+    const outside = page.getByRole('cell', { name: /^68 U\/L\s*Sopra l’intervallo del referto$/ });
+    await outside.waitFor();
+    expect(await outside.locator('[data-icona="avviso"]').count()).toBe(1);
+    await expect(
+      outside.evaluate((el) => [
+        getComputedStyle(el).fontWeight,
+        getComputedStyle(el.querySelector('.esame-segno')!).color,
+      ]),
+    ).resolves.toEqual(['700', 'rgb(138, 59, 0)']);
     await check(page, 'esami', true);
+    // Nelle voci cliniche lo stesso segno, e nel riassunto di una riga le parole (D369).
+    await page.goto(`${base}/pazienti/${s.richPatient}/voci?tipo=esame_laboratorio`);
+    await page
+      .locator('.voce-testo')
+      .filter({ hasText: 'Transaminasi di prova' })
+      .locator('.esame-segno')
+      .waitFor();
   });
 
   it('ricerca farmaci con filtri, equivalenti e data della banca dati (A6)', async () => {

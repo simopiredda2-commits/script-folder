@@ -1,8 +1,10 @@
+import { labPosition } from '@mmg/domain/clinical';
 import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { LoincUcumSearch } from '../components/CodeSearch';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
 import { Icon } from '../components/Icon';
+import { LabFlag } from '../components/LabFlag';
 import { ProblemChoice } from '../components/ProblemChoice';
 import { api, ApiError } from '../lib/api';
 import { useCatalog, type EntryList } from '../lib/clinical';
@@ -185,8 +187,8 @@ function NewReportForm({ patientId, onSaved }: { patientId: string; onSaved: () 
         </div>
         <p className="aiuto" id="referto-intervallo-aiuto">
           Per ogni esame il valore come sul referto (un numero o un testo, per esempio «negativo»).
-          Minimo e massimo sono numeri; un intervallo scritto in altro modo va nel testo. Il valore
-          non si confronta con l’intervallo.
+          Minimo e massimo sono numeri; un intervallo scritto in altro modo va nel testo. Un valore
+          fuori da minimo e massimo è segnato nei risultati.
         </p>
         {d.righe.map((row, i) => (
           <fieldset key={row.key}>
@@ -312,9 +314,9 @@ function NewReportForm({ patientId, onSaved }: { patientId: string; onSaved: () 
 
 /**
  * Risultati degli esami (D282): gli ultimi tre referti affiancati, con l'intervallo stampato sul referto.
- * Nessun «sopra» o «sotto»: un confronto automatico è da validare con il consulente regolatorio
- * (regola 3, D71). Dalla tappa 15 il medico aggiunge qui i referti; un risultato sbagliato si
- * annulla dalle voci cliniche, come le altre voci.
+ * Il valore fuori da minimo e massimo del suo referto è in grassetto, con il simbolo e la parola
+ * nel colore degli avvisi (D369). Dalla tappa 15 il medico aggiunge qui i referti; un risultato
+ * sbagliato si annulla dalle voci cliniche, come le altre voci.
  */
 export function ExamsPage() {
   const { id } = useParams<{ id: string }>();
@@ -384,9 +386,17 @@ export function ExamsPage() {
                     <th scope="row">{a}</th>
                     {dates.map((d) => {
                       const c = cell(a, d);
+                      // Il confronto con l'intervallo del referto di quel giorno (D369).
+                      const position = c ? labPosition(c.valore, c) : null;
                       return (
-                        <td key={d} className="numero">
+                        <td key={d} className={position ? 'numero esame-fuori' : 'numero'}>
                           {c ? `${c.valore}${c.unita ? ` ${c.unita}` : ''}` : '—'}
+                          {position && (
+                            <>
+                              {' '}
+                              <LabFlag position={position} />
+                            </>
+                          )}
                         </td>
                       );
                     })}
@@ -398,8 +408,9 @@ export function ExamsPage() {
           </div>
         )}
         <Notice kind="info">
-          I valori si leggono accanto all’intervallo stampato sul referto. Il confronto automatico
-          con l’intervallo non c’è: va prima validato con il consulente regolatorio.
+          I valori si leggono accanto all’intervallo stampato sul referto. Un valore fuori da minimo
+          e massimo del referto di quel giorno è in grassetto, con «Sopra» o «Sotto»; un intervallo
+          scritto in altro modo («&lt; 200», «negativo») si legge sul referto, senza confronto.
         </Notice>
         {exams.data?.puoScrivere && (
           <p className="aiuto">

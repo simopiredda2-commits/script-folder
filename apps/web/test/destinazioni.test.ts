@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pastWhat } from '../src/components/PastPrescriptions';
 import { countsText, pastCountsText, type PastPrescription } from '../src/components/Prescribed';
-import { labRange } from '../src/pages/ClinicalEntriesPage';
+import { examPosition, labRange } from '../src/pages/ClinicalEntriesPage';
 import { reportBody } from '../src/pages/ExamsPage';
 
 /** Conti di una voce dei prescritti, senza ricette di nessun tipo. */
@@ -79,6 +79,18 @@ describe('destinazioni della tappa 15 nell’interfaccia', () => {
     expect(labRange({ minimo: '70', unita: 'mg/dL' })).toBe('minimo 70 mg/dL');
     expect(labRange({ massimo: '200' })).toBe('massimo 200');
     expect(labRange({ intervallo: 'negativo', minimo: '1', massimo: '2' })).toBe('negativo');
+  });
+
+  it('il valore fuori dall’intervallo del referto (D369): dai campi della voce', () => {
+    expect(examPosition({ valore: '68', minimo: '10', massimo: '49' })).toBe('above');
+    expect(examPosition({ valore: '8', minimo: '10', massimo: '49' })).toBe('below');
+    expect(examPosition({ valore: '30', minimo: '10', massimo: '49' })).toBeNull();
+    // Il testo stampato sul referto vince su minimo e massimo, come nella colonna dell'intervallo.
+    expect(
+      examPosition({ valore: '68', intervallo: 'negativo', minimo: '1', massimo: '2' }),
+    ).toBeNull();
+    expect(examPosition({ valore: 68, minimo: 10, massimo: 49 })).toBeNull();
+    expect(examPosition({})).toBeNull();
   });
 
   it('il referto per il servizio: righe vuote fuori, spazi tolti, vuoti come non scritti', () => {

@@ -775,6 +775,14 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
           codiceLoinc: '4548-4',
         },
         { esame: 'Esame dimostrativo', valore: 'negativo', intervallo: 'negativo' },
+        // Un valore fuori dall'intervallo del referto: la pagina lo segna (D369).
+        {
+          esame: 'Alanina aminotransferasi (ALT)',
+          valore: '68',
+          unita: 'U/L',
+          minimo: '10',
+          massimo: '49',
+        },
       ])
         await insertEntry(tx, r.patientId, doctorId, {
           tipo: 'esame_laboratorio',

@@ -195,6 +195,12 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Dove**: cartella di un diabetico di tipo 2 della dimostrazione: «Reti di patologia» (il nome proposto «Gestione integrata del diabete»), esami di laboratorio con il codice LOINC, misure (pressione, BMI, circonferenza vita); poi «Archivio › Governo clinico», la scheda «Gestione integrata del diabete»
 - **Che cosa guardare**: gli undici indicatori con le soglie LAP e gli standard nazionali, i punti di ciascuno; il riquadro del punteggio con il totale su 1000, la fascia con la parola, le fasce e gli importi come nell'accordo; il periodo (équipe fino al 31/7/2026, AFT dopo); con tre medici che condividono, la media dell'AFT; fra le scadenze la dichiarazione entro il 30 settembre con i dati al 30 luglio; «Situazione al» un giorno di luglio. Un diabetico con l'adesione sospesa, minorenne o in gravidanza non si conta. Il punteggio torna con quello che lo studio dichiara? (D365)
 
+### G30 · Valori fuori dall'intervallo del referto
+
+- **Chi**: Dr.ssa Rocca
+- **Dove**: cartella di un paziente della dimostrazione con esami di laboratorio: «Esami» e «Voci cliniche», filtro «Esame di laboratorio»
+- **Che cosa guardare**: il valore fuori da minimo e massimo stampati sul referto di quel giorno è in grassetto, con il simbolo e «Sopra» o «Sotto» nel colore degli avvisi; dentro l'intervallo, o con un intervallo scritto come testo («< 200», «negativo»), nessun segno; lo stesso segno nelle voci cliniche. Un numero con il punto che può essere delle migliaia («1.040») non si confronta. Il segno si legge bene e basta? (D369)
+
 ## Parte 2 · Contenuti da controllare
 
 Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).
@@ -315,7 +321,7 @@ Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma 
 
 - **Chi**: Simone, senza consulente esterno (D294)
 - **Dove**: `docs/dispositivo-medico.md`
-- **Che cosa guardare**: che il programma resti fuori dai dispositivi medici, con le scelte prudenti: controlli solo formali, nessun suggerimento, niente elenchi di pazienti da richiamare, i valori dei referti senza giudizio.
+- **Che cosa guardare**: che il programma resti fuori dai dispositivi medici, con le scelte prudenti: controlli solo formali, nessun suggerimento, niente elenchi di pazienti da richiamare, i valori dei referti senza giudizio, tranne il segno del valore fuori dall'intervallo stampato sul referto (D369).
 
 ### M3 · Avvocato
 

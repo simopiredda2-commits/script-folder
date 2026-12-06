@@ -957,6 +957,25 @@ legend {
   color: var(--color-danger);
 }
 
+/* Valore fuori dall'intervallo del referto (D369): il valore in grassetto, simbolo e parola nel
+   colore degli avvisi (D69). */
+.esame-fuori {
+  font-weight: 700;
+}
+
+.esame-segno {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--color-warning);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.esame-segno .icona {
+  flex: none;
+}
+
 /* Farmaco carente secondo l'elenco AIFA (D202): simbolo, parola e testo dell'elenco. */
 .carenza {
   display: flex;
