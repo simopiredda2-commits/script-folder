@@ -211,7 +211,7 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 
 - **Chi**: Dr.ssa Rocca, con chi lavora in segreteria
 - **Dove**: utente `medico`: «Oggi», «Referti da confermare», poi la lettura preparata nella dimostrazione; utente `segreteria`: la cartella di un paziente, «Risultati degli esami»
-- **Che cosa guardare**: la segreteria legge un referto inventato in PDF o in immagine e lo manda al medico con «Prepara per il medico»; non vede gli esami del paziente e può ritirare la sua lettura, con il motivo. Il medico trova la lettura in «Oggi» con chi l'ha preparata, apre il file, corregge un valore se serve, sceglie riservatezza e problemi e conferma: gli esami entrano in cartella con il file allegato. Una lettura sbagliata il medico la scarta, con il motivo. I passaggi tra segreteria e medico sono quelli dello studio? (D371)
+- **Che cosa guardare**: la segreteria legge un referto inventato in PDF o in immagine e lo manda al medico con «Prepara per il medico»; non vede gli esami del paziente e può ritirare la sua lettura, con il motivo. Il medico trova la lettura in «Oggi» con chi l'ha preparata, apre il file, corregge un valore se serve, sceglie riservatezza e problemi e conferma: gli esami entrano in cartella con il file allegato. Se stava scrivendo altri valori, si mettono da parte e tornano dopo. Una lettura sbagliata il medico la scarta, con il motivo. I passaggi tra segreteria e medico sono quelli dello studio? (D371)
 
 ## Parte 2 · Contenuti da controllare
 

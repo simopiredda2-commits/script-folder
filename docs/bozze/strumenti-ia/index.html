@@ -958,6 +958,378 @@
       ul.plain li {
         margin: 4px 0;
       }
+
+      /* Esami nel tempo e schede delle linee guida (D367–D369) */
+      .exams {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr));
+        gap: 12px;
+        margin-top: 16px;
+      }
+      .exam {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+        width: 100%;
+        margin: 0;
+        padding: 14px 16px 10px;
+        border: 1px solid var(--divider);
+        border-radius: 8px;
+        background: var(--surface);
+        color: var(--text);
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      .exam:hover {
+        border-color: var(--accent);
+      }
+      .exam.on {
+        border-color: var(--primary);
+        box-shadow:
+          inset 0 5px 0 var(--mark),
+          0 0 0 1px var(--primary);
+      }
+      .exam:focus-visible,
+      .limit input:focus-visible,
+      [data-pass]:focus-visible,
+      .open h3:focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 2px;
+      }
+      .ex-n {
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .val {
+        display: block;
+        margin: 2px 0 0;
+      }
+      .val b {
+        font-family: var(--font-display);
+        font-size: 28px;
+        font-weight: 400;
+        line-height: 1.15;
+      }
+      .val .u {
+        margin-left: 6px;
+        font-size: 15px;
+        color: var(--text-muted);
+      }
+      .ex-i {
+        margin: 0;
+        font-size: 14px;
+        color: var(--text-muted);
+      }
+      .exam .st,
+      .vals .st {
+        padding: 2px 8px;
+        font-size: 14px;
+      }
+      .spark {
+        display: block;
+        width: 100%;
+        min-height: 56px;
+        margin-top: 4px;
+      }
+      .spark svg,
+      .chart svg {
+        display: block;
+      }
+      .ex-f {
+        font-size: 13px;
+        color: var(--text-muted);
+      }
+      .chart {
+        width: 100%;
+        min-height: 230px;
+        margin-top: 8px;
+      }
+      .ln {
+        fill: none;
+        stroke: var(--accent);
+        stroke-width: 2.5;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      .ln.l2 {
+        stroke: var(--primary);
+        stroke-dasharray: 7 5;
+      }
+      .pt {
+        fill: var(--surface);
+        stroke: var(--primary);
+        stroke-width: 2;
+      }
+      .pt.out {
+        fill: var(--warn);
+        stroke: var(--warn);
+      }
+      .gr {
+        stroke: var(--divider);
+      }
+      .ax {
+        font: 500 12px var(--font-mono);
+        fill: var(--text-muted);
+      }
+      .lim {
+        stroke: var(--text);
+        stroke-width: 1.5;
+        stroke-dasharray: 2 4;
+      }
+      .lim-t {
+        font: 600 12px var(--font-text);
+        fill: var(--text);
+      }
+      .key {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 18px;
+        margin: 10px 0 0;
+        font-size: 14px;
+        color: var(--text-muted);
+      }
+      .key span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .key svg {
+        width: 22px;
+        height: 14px;
+        flex: none;
+      }
+      .open {
+        margin-top: 16px;
+        padding: 18px 20px;
+        border: 2px solid var(--primary);
+        border-radius: 8px;
+      }
+      .open h3 {
+        margin: 0;
+      }
+      .open .lo {
+        margin-left: 10px;
+        font-size: 14px;
+        color: var(--text-muted);
+      }
+      .vals {
+        margin-top: 14px;
+      }
+      .vals th {
+        white-space: normal;
+      }
+      @media (max-width: 600px) {
+        .vals th,
+        .vals td {
+          padding: 8px 6px;
+        }
+      }
+      .cell {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 8px;
+      }
+      .val-s {
+        font-family: var(--font-mono);
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .val-s.fuori {
+        font-weight: 700;
+      }
+      .gl {
+        margin: 0 0 18px;
+      }
+      .gl h4 {
+        margin: 0;
+        font-size: 17px;
+      }
+      .band {
+        display: flex;
+        gap: 2px;
+        background: var(--surface);
+        margin: 10px 0 4px;
+        border: 1px solid var(--divider);
+        border-radius: 6px;
+        overflow: hidden;
+      }
+      .band > span {
+        flex: 1 1 0;
+        padding: 8px 6px 7px;
+        font-size: 13px;
+        line-height: 1.3;
+      }
+      .band b {
+        display: block;
+        font: 500 14px var(--font-mono);
+        white-space: nowrap;
+      }
+      .tg {
+        display: grid;
+        gap: 2px;
+        background: var(--surface);
+        list-style: none;
+        margin: 10px 0 4px;
+        padding: 0;
+        border: 1px solid var(--divider);
+        border-radius: 6px;
+        overflow: hidden;
+      }
+      .tg li {
+        display: grid;
+        grid-template-columns: 7.5em minmax(0, 1fr);
+        gap: 2px 12px;
+        padding: 8px 10px;
+        font-size: 15px;
+        line-height: 1.35;
+      }
+      .tg b {
+        font: 500 15px var(--font-mono);
+      }
+      .tg small {
+        display: block;
+        font-size: 13px;
+      }
+      .tg li.sc {
+        background: var(--mark);
+        color: var(--on-mark);
+      }
+      .tg .sct {
+        font-weight: 600;
+      }
+      .t1 {
+        background: #ecf1fe;
+        color: var(--text);
+      }
+      .t2 {
+        background: #aebfee;
+        color: var(--text);
+      }
+      .t3 {
+        background: #7d93db;
+        color: var(--text);
+      }
+      .t4 {
+        background: #536ccb;
+        color: #fff;
+      }
+      .t5 {
+        background: #3348b2;
+        color: #fff;
+      }
+      .t6 {
+        background: #1e2b77;
+        color: #fff;
+      }
+      .bp {
+        width: 100%;
+        margin-top: 8px;
+        border-collapse: separate;
+        border-spacing: 2px;
+        font-size: 14px;
+      }
+      .bp th,
+      .bp td {
+        padding: 6px;
+        text-align: center;
+      }
+      .bp thead th {
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.25;
+        vertical-align: bottom;
+        border-radius: 4px;
+      }
+      .bp tbody th {
+        text-align: left;
+        font-weight: 600;
+      }
+      .bp td {
+        font-family: var(--font-mono);
+        font-weight: 500;
+        white-space: nowrap;
+        background: var(--muted-surface);
+        border-radius: 4px;
+      }
+      .bp .conn td {
+        padding: 0;
+        background: none;
+        font-family: var(--font-text);
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+      .pass blockquote {
+        margin: 8px 0;
+        padding: 8px 12px;
+        border-left: 3px solid var(--accent);
+        background: var(--muted-surface);
+        font-size: 15px;
+      }
+      .pass blockquote p {
+        margin: 2px 0;
+      }
+      .limit {
+        margin: 16px 0 0;
+        padding: 10px 14px 6px;
+        border: 1px solid var(--divider);
+        border-radius: 8px;
+      }
+      .limit legend {
+        padding: 0 4px;
+        font-weight: 600;
+      }
+      .limit label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 44px;
+        margin: 0;
+        font-weight: 400;
+      }
+      .limit input {
+        width: 20px;
+        height: 20px;
+        flex: none;
+        accent-color: var(--primary);
+      }
+      .nw {
+        white-space: nowrap;
+      }
+      .who {
+        margin: 8px 0 0;
+        font-size: 15px;
+      }
+      .sub {
+        margin: 30px 0 0;
+      }
+      .two.rev {
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      }
+      .two.even {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      }
+      @media (max-width: 980px) {
+        .two.rev,
+        .two.even {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      @media (max-width: 600px) {
+        .open {
+          padding: 14px 12px;
+        }
+        .tg li {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .band > span {
+          padding: 6px 3px;
+          font-size: 12px;
+        }
+      }
     </style>
   </head>
 
@@ -965,11 +1337,14 @@
     <div class="bozza">
       <p>
         <strong>Bozza degli strumenti con l'intelligenza artificiale</strong> Tre strumenti che non
-        decidono (D290): leggono e propongono, il medico conferma. Dati inventati; il servizio di
-        intelligenza artificiale è un simulatore e nessun fornitore è scelto. I pulsanti sono finti.
+        decidono (D290): leggono e propongono, il medico conferma. Aggiornata il 6/12/2026 con gli
+        esami nel tempo e gli intervalli delle linee guida (D367–D369) e con i colori delle schede
+        (D373). Dati inventati; il servizio di intelligenza artificiale è un simulatore e nessun
+        fornitore è scelto. I pulsanti sono finti, tranne quelli degli esami nel tempo.
       </p>
       <nav aria-label="Parti della bozza">
         <a href="#referti">1 · Valori dei referti</a>
+        <a href="#schede">Esami nel tempo</a>
         <a href="#codici">2 · Codici dal testo</a>
         <a href="#fonti">3 · Ricerca nelle fonti</a>
         <a href="#regole">Regole comuni</a>
@@ -1022,7 +1397,7 @@
     </header>
 
     <main id="main">
-      <p class="crumb">Bozza · D290</p>
+      <p class="crumb">Bozza · D290, D367–D369, D373</p>
       <h1>Strumenti con l'intelligenza artificiale</h1>
       <p class="lead">
         Leggono e propongono; il medico conferma ogni proposta, e senza la sua conferma in cartella
@@ -1032,15 +1407,24 @@
       <section class="card" id="referti" aria-labelledby="referti-t">
         <h2 id="referti-t">1 · Valori dei referti, da validare</h2>
         <p class="src">
-          Dove: cartella del paziente › Esami di laboratorio › «Leggi un referto». Paziente
-          inventata: Anna Bianchi, 67 anni.
+          Dove: cartella del paziente › Risultati degli esami › «Leggi il referto dal file».
+          Paziente inventata: Anna Bianchi, 67 anni.
+        </p>
+        <p class="st ok">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m5 12.5 4.5 4.5L19 7.5" /></svg
+          ><span
+            >Costruito il 6/12/2026: la lettura si fa nel browser, dal testo del PDF o dalla
+            scansione (D370), e la segreteria può prepararla per il medico (D371).</span
+          >
         </p>
         <div class="two">
           <div>
             <p class="panel-h">Referto caricato (PDF, 1 pagina)</p>
-            <div class="doc" role="img" aria-label="Referto d'esempio con sei esami">
+            <div class="doc" role="img" aria-label="Referto d'esempio con otto esami">
               <p>Laboratorio d'esempio · Referto del 28/11/2026</p>
               <p>Paziente: BIANCHI ANNA</p>
+              <p class="r"><span>Glucosio a digiuno</span><span>118 mg/dL (70–99)</span></p>
               <p class="r">
                 <span>Emoglobina glicata (HbA1c)</span><span>51 mmol/mol (20–42)</span>
               </p>
@@ -1051,6 +1435,9 @@
                 <span>Colesterolo LDL calcolato</span><span>132 mg/dL (&lt; 115)</span>
               </p>
               <p class="r"><span>Creatinina</span><span>0,9? mg/dL (0,50–0,90)</span></p>
+              <p class="r">
+                <span>eGFR (CKD-EPI 2021)</span><span>68 mL/min/1,73 m² (&gt; 60)</span>
+              </p>
             </div>
           </div>
           <div>
@@ -1076,6 +1463,16 @@
                   </tr>
                 </thead>
                 <tbody>
+                  <tr>
+                    <td>
+                      <input type="checkbox" checked aria-label="Registra Glucosio a digiuno" />
+                    </td>
+                    <td>Glucosio a digiuno<small>intervallo stampato 70–99</small></td>
+                    <td class="mono">118 mg/dL</td>
+                    <td>
+                      <span class="mono">1558-6</span><small>Glucose post fast [Mass/Vol]</small>
+                    </td>
+                  </tr>
                   <tr>
                     <td>
                       <input type="checkbox" checked aria-label="Registra Emoglobina glicata" />
@@ -1139,11 +1536,23 @@
                     </td>
                     <td><span class="mono">2160-0</span><small>Creatinine [Mass/Vol]</small></td>
                   </tr>
+                  <tr>
+                    <td><input type="checkbox" checked aria-label="Registra eGFR" /></td>
+                    <td>eGFR (CKD-EPI 2021)<small>intervallo stampato &gt; 60</small></td>
+                    <td class="mono">68 mL/min/1,73 m²</td>
+                    <td>
+                      <span class="mono">98979-8</span
+                      ><small
+                        >GFR Creatinine-based formula (CKD-EPI 2021)/1.73 sq M (S/P/Bld) [Vol
+                        rate/Area]</small
+                      >
+                    </td>
+                  </tr>
                 </tbody>
               </table>
             </div>
             <p class="acts" style="margin-top: 14px">
-              <button class="btn primary" type="button">Registra i 5 valori scelti</button>
+              <button class="btn primary" type="button">Registra i 7 valori scelti</button>
               <button class="btn" type="button">Scarta la lettura</button>
             </p>
           </div>
@@ -1154,8 +1563,9 @@
             e lo sceglie.
           </li>
           <li>
-            Nessun colore e nessun segno di valore alto o basso: accanto c'è l'intervallo stampato
-            sul referto, senza giudizio, come oggi negli esami scritti a mano.
+            Registrato il referto, il valore fuori dall'intervallo stampato è in grassetto, con il
+            simbolo e «Sopra» o «Sotto» nel colore degli avvisi (D369): si vede negli esami nel
+            tempo, qui sotto.
           </li>
           <li>
             I codici LOINC vengono dal dizionario ufficiale del programma; il medico li cambia. Ogni
@@ -1163,8 +1573,197 @@
             confermato, e il referto resta allegato.
           </li>
           <li>
-            Il referto va al servizio di intelligenza artificiale: prima del servizio vero servono
-            il fornitore nell'UE e la valutazione d'impatto sulla protezione dei dati.
+            La lettura si fa nel browser, con pdf.js per il testo e Tesseract per le scansioni: il
+            referto non esce dallo studio (D370). Il servizio di intelligenza artificiale, simulato,
+            resta per i referti che la lettura nel browser non riconosce, se serviranno.
+          </li>
+        </ul>
+      </section>
+
+      <section class="card" id="schede" aria-labelledby="schede-t">
+        <h2 id="schede-t">Esami nel tempo e intervalli delle linee guida</h2>
+        <p class="src">
+          Dove: cartella del paziente › Risultati degli esami, sopra la tabella dei referti. Stessa
+          paziente inventata, con cinque referti dal 12/12/2024 al 28/11/2026. Un clic su un esame
+          apre il grafico, i valori e la scheda della linea guida (D367, D368, D369).
+        </p>
+        <p class="st info">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 11v6M12 7.5v.5" /></svg
+          ><span
+            >Valore, unità, data e intervallo vengono dal referto. Il colore degli avvisi vuol dire
+            fuori dall'intervallo del referto di quel giorno, o fuori dal limite scelto dal medico:
+            mai un limite scelto dal programma.</span
+          >
+        </p>
+        <div class="exams" id="exams"></div>
+        <p class="key">
+          <span
+            ><svg viewBox="0 0 22 14" aria-hidden="true">
+              <circle class="pt" cx="11" cy="7" r="4" /></svg
+            >nell'intervallo del referto</span
+          ><span
+            ><svg viewBox="0 0 22 14" aria-hidden="true">
+              <path class="pt out" d="M11 1.5 16.5 7 11 12.5 5.5 7z" /></svg
+            >fuori dall'intervallo del referto</span
+          ><span
+            ><svg viewBox="0 0 22 14" aria-hidden="true">
+              <line class="lim" x1="1" x2="21" y1="7" y2="7" /></svg
+            >limite scelto dal medico</span
+          >
+        </p>
+        <div class="open" id="aperta"></div>
+
+        <h3 class="sub">Pressione arteriosa, accanto alle misure in Parametri</h3>
+        <div class="two even">
+          <div>
+            <p class="val"><b>138/86</b><span class="u">mmHg</span></p>
+            <p class="ex-i">
+              <span class="when">28/11/2026</span> · misurata in studio · senza colore (D369, punto
+              3)
+            </p>
+            <div
+              class="chart"
+              data-chart="pa"
+              role="img"
+              aria-label="Pressione arteriosa, mmHg: 12/12/2024 148/88; 16/06/2025 142/86; 11/12/2025 136/84; 09/06/2026 134/82; 28/11/2026 138/86"
+            ></div>
+            <p class="key">
+              <span
+                ><svg viewBox="0 0 22 14" aria-hidden="true">
+                  <line class="ln" x1="1" x2="21" y1="7" y2="7" /></svg
+                >sistolica</span
+              ><span
+                ><svg viewBox="0 0 22 14" aria-hidden="true">
+                  <line class="ln l2" x1="1" x2="21" y1="7" y2="7" /></svg
+                >diastolica</span
+              >
+            </p>
+          </div>
+          <div class="gl">
+            <h4>Classi della pressione misurata in ambulatorio</h4>
+            <p class="src">
+              «2023 ESH Guidelines for the management of arterial hypertension», J Hypertens
+              2023;41(12):1874–2071 · tabella 1 · nomi delle classi tradotti da noi
+            </p>
+            <div class="scroll">
+              <table class="bp">
+                <caption class="sr">
+                  Classi della pressione misurata in ambulatorio, linee guida ESH 2023, tabella 1
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col"><span class="sr">Misura</span></th>
+                    <th scope="col" class="t1">Ottimale</th>
+                    <th scope="col" class="t2">Normale</th>
+                    <th scope="col" class="t3">Normale-alta</th>
+                    <th scope="col" class="t4">Ipertensione di grado 1</th>
+                    <th scope="col" class="t5">Ipertensione di grado 2</th>
+                    <th scope="col" class="t6">Ipertensione di grado 3</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Sistolica</th>
+                    <td>&lt; 120</td>
+                    <td>120–129</td>
+                    <td>130–139</td>
+                    <td>140–159</td>
+                    <td>160–179</td>
+                    <td>≥ 180</td>
+                  </tr>
+                  <tr class="conn">
+                    <th scope="row"><span class="sr">Legame fra le due misure</span></th>
+                    <td>e</td>
+                    <td>e</td>
+                    <td>e/o</td>
+                    <td>e/o</td>
+                    <td>e/o</td>
+                    <td>e/o</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Diastolica</th>
+                    <td>&lt; 80</td>
+                    <td>80–84</td>
+                    <td>85–89</td>
+                    <td>90–99</td>
+                    <td>100–109</td>
+                    <td>≥ 110</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <ul class="plain note">
+              <li>In mmHg. La classe è quella del valore più alto, sistolico o diastolico.</li>
+              <li>
+                Ipertensione sistolica isolata: sistolica ≥ 140 e diastolica &lt; 90; diastolica
+                isolata: sistolica &lt; 140 e diastolica ≥ 90. Si gradua 1, 2 o 3 con gli stessi
+                valori. La stessa classificazione vale dai 16 anni.
+              </li>
+            </ul>
+            <p class="acts">
+              <button
+                class="btn sm"
+                type="button"
+                data-pass
+                aria-expanded="false"
+                aria-controls="p-pa"
+              >
+                Leggi il passo
+              </button>
+            </p>
+            <div class="pass" id="p-pa" hidden>
+              <p class="st info">
+                <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 11v6M12 7.5v.5" /></svg
+                ><span
+                  >Passo non riprodotto: l'articolo ha tutti i diritti riservati. Si mostra quando
+                  SCRIPT ha le condizioni d'uso (voce M8 del collaudo); intanto il collegamento alla
+                  fonte.</span
+                >
+              </p>
+              <p class="src"><span class="fake">Apri la fonte</span></p>
+            </div>
+          </div>
+        </div>
+
+        <ul class="plain note">
+          <li>
+            Fuori dall'intervallo del referto di quel giorno il valore è in grassetto, con il
+            simbolo e «Sopra» o «Sotto» nel colore degli avvisi, come già nel programma (D369); nel
+            grafico il punto è un rombo. Si confrontano solo numeri.
+          </li>
+          <li>
+            La scheda della linea guida è uguale per ogni paziente: il programma non mette il valore
+            della paziente sulla scheda e non sceglie la classe o l'obiettivo (D367). Il confronto
+            lo fa il medico. Le fasce vanno dal blu chiaro al blu scuro nell'ordine della fonte, con
+            una linea bianca fra l'una e l'altra: niente verde, giallo e rosso, che sarebbero un
+            giudizio (D373).
+          </li>
+          <li>
+            <strong>Proposta da approvare</strong> (D369, punto 2): il medico sceglie per la
+            paziente un limite dalla scheda; il programma colora rispetto a quel limite, lo disegna
+            nel grafico, segna in giallo la fascia scelta, come una selezione (D373), e scrive chi
+            l'ha scelto, quando e da quale fonte. Mai un limite scelto dai dati della paziente.
+            Nella bozza si prova con l'LDL, dove è scelto «rischio alto», e con l'emoglobina
+            glicata, senza limite.
+          </li>
+          <li>
+            Schede solo dove una fonte dà livelli decisionali, letta sul file ufficiale il 6/12/2026
+            (D369, punto 5): Nota 13 dell'AIFA per l'LDL; linea guida SID-AMD del 2025 e Standard
+            italiani AMD-SID del 2018 per emoglobina glicata e glicemia; KDIGO 2024 per il filtrato
+            glomerulare; ESH 2023 per la pressione. Per colesterolo totale, HDL, trigliceridi e
+            creatinina vale l'intervallo del referto.
+          </li>
+          <li>
+            «Leggi il passo» mostra il testo della fonte quando si può riprodurre: oggi solo la Nota
+            13, che è un atto pubblico. KDIGO ha la licenza CC BY-NC-ND 4.0, che esclude l'uso
+            commerciale; la linea guida SID-AMD non dichiara una licenza; ESH 2023 ha tutti i
+            diritti riservati; gli Standard 2018 vietano di riprodurne qualsiasi parte senza
+            l'autorizzazione di AMD e SID. Prima di costruire si chiedono i permessi (voce M8 del
+            collaudo); per gli Standard anche per i valori, o si usa un'altra fonte pubblica.
           </li>
         </ul>
       </section>
@@ -1281,10 +1880,11 @@
           </li>
         </ul>
         <div class="variant">
-          <h3>Variante da scegliere: con un riassunto</h3>
+          <h3>Variante scartata: con un riassunto</h3>
           <p>
             Sopra i passi, poche righe scritte dal servizio, ogni frase con la sua citazione. Più
             comodo da leggere; più vicino a un consiglio, perché il testo lo scrive il programma.
+            Non si fa: solo i passi delle fonti (D366, punto 2).
           </p>
         </div>
       </section>
@@ -1314,6 +1914,11 @@
             escluda l'uso dei dati per addestrare i modelli, e la valutazione d'impatto sulla
             protezione dei dati (GDPR, art. 35) prima di collegarlo.
           </dd>
+          <dt>Linee guida</dt>
+          <dd>
+            Gli intervalli sono dati versionati con fonte, sezione, versione e data, come le regole;
+            la scheda e «Leggi il passo» vengono dallo stesso dato (D367).
+          </dd>
         </dl>
       </section>
 
@@ -1325,7 +1930,12 @@
             medico».
           </li>
           <li>Il riassunto della cartella e le domande libere sui dati del paziente.</li>
-          <li>Giudizi sui valori (alto, basso, fuori obiettivo) e avvisi clinici.</li>
+          <li>
+            Giudizi scelti dal programma: la classe o l'obiettivo del paziente, il suo valore sulla
+            scheda di una linea guida, gli avvisi clinici. Il colore c'è solo rispetto
+            all'intervallo del referto e al limite scelto dal medico (D369); la pressione resta
+            senza colore.
+          </li>
           <li>Priorità di revisione delle terapie.</li>
           <li>Risposte senza la fonte.</li>
         </ul>
@@ -1345,5 +1955,418 @@
       >
       <span>Solo pazienti inventati in questo ambiente</span>
     </footer>
+    <script>
+      // Esami nel tempo (D367–D369). Paziente, referti e scelte sono inventati; i valori delle
+      // schede sono quelli delle fonti, letti sui file ufficiali il 6/12/2026 (docs/provenienze.md).
+      const DATE = ['12/12/2024', '16/06/2025', '11/12/2025', '09/06/2026', '28/11/2026'];
+      const MEDICO = 'Dott.ssa Elena Marchi';
+      const OGGI = '06/12/2026';
+      const AVVISO =
+        '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 21.5 20h-19z" /><path d="M12 10v4.5M12 17.2v.3" /></svg>';
+      const INFO =
+        '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.5" /></svg>';
+
+      // Intervallo del referto: lo e hi compresi; lt «minore di»; gt «maggiore di».
+      const ESAMI = [
+        {
+          id: 'hba1c',
+          nome: 'Emoglobina glicata (HbA1c)',
+          loinc: '59261-8',
+          u: 'mmol/mol',
+          v: [58, 56, 54, 49, 51],
+          lo: 20,
+          hi: 42,
+          int: '20–42',
+          schede: ['hba1c-ob', 'hba1c-dx'],
+        },
+        {
+          id: 'glu',
+          nome: 'Glucosio a digiuno',
+          loinc: '1558-6',
+          u: 'mg/dL',
+          v: [142, 131, 124, 112, 118],
+          lo: 70,
+          hi: 99,
+          int: '70–99',
+          schede: ['glu-dx'],
+        },
+        {
+          id: 'ldl',
+          nome: 'Colesterolo LDL calcolato',
+          loinc: '13457-7',
+          u: 'mg/dL',
+          v: [158, 141, 126, 119, 132],
+          lt: 115,
+          int: '&lt; 115',
+          schede: ['ldl'],
+        },
+        {
+          id: 'col',
+          nome: 'Colesterolo totale',
+          loinc: '2093-3',
+          u: 'mg/dL',
+          v: [238, 221, 205, 196, 212],
+          lt: 200,
+          int: '&lt; 200',
+        },
+        {
+          id: 'hdl',
+          nome: 'Colesterolo HDL',
+          loinc: '2085-9',
+          u: 'mg/dL',
+          v: [44, 46, 47, 49, 48],
+          gt: 40,
+          int: '&gt; 40',
+        },
+        {
+          id: 'tg',
+          nome: 'Trigliceridi',
+          loinc: '2571-8',
+          u: 'mg/dL',
+          v: [182, 170, 158, 141, 160],
+          lt: 150,
+          int: '&lt; 150',
+        },
+        {
+          id: 'crea',
+          nome: 'Creatinina',
+          loinc: '2160-0',
+          u: 'mg/dL',
+          v: [0.82, 0.85, 0.84, 0.88, 0.92],
+          lo: 0.5,
+          hi: 0.9,
+          int: '0,50–0,90',
+          dec: 2,
+        },
+        {
+          id: 'egfr',
+          nome: 'Filtrato glomerulare stimato (eGFR, CKD-EPI 2021)',
+          loinc: '98979-8',
+          u: 'mL/min/1,73 m²',
+          v: [79, 76, 77, 72, 68],
+          gt: 60,
+          int: '&gt; 60',
+          schede: ['egfr'],
+        },
+      ];
+
+      const STANDARD =
+        'AMD e SID, «Standard italiani per la cura del diabete mellito 2018», 27/4/2018 · I.A, Criteri diagnostici, pagina 4';
+      const SCHEDE = {
+        ldl: {
+          titolo: 'Obiettivi dell’LDL per classe di rischio',
+          fonte:
+            'Nota 13 dell’AIFA, aggiornata dalla determina DG 26/2023 · tabella delle categorie di rischio, pagina 2',
+          righe: [
+            ['&lt; 130', 'Rischio medio', 'score 2-3%', 't1'],
+            ['&lt; 115', 'Rischio moderato', 'score 4-5%', 't2'],
+            ['&lt; 100', 'Rischio alto', 'score &gt;5% &lt;10%', 't3'],
+            [
+              '&lt; 70',
+              'Rischio molto alto',
+              'score ≥10% · riduzione di almeno il 50% del colesterolo LDL',
+              't4',
+            ],
+          ],
+          lim: ['medio', 'moderato', 'alto', 'moltoalto'],
+          nota: 'Colesterolo LDL in mg/dL. La classe di rischio la stabilisce il medico, con i criteri della Nota.',
+          passo:
+            '<blockquote><p>Classificazione dei pazienti — Target terapeutico (Colesterolo LDL in mg/dL)</p><p>Pazienti con rischio medio: score 2-3% — Colesterolo LDL &lt;130</p><p>Pazienti con rischio moderato: score 4-5% — Colesterolo LDL &lt;115</p><p>Pazienti con rischio alto: score &gt;5% &lt;10% — Colesterolo LDL &lt;100</p><p>Pazienti con rischio molto alto: score ≥10% — Colesterolo LDL &lt;70 (riduzione di almeno il 50% del colesterolo LDL)</p></blockquote><p class="src">Nota 13 dell’AIFA, pagina 2: le prime due colonne della tabella, come sono stampate · <span class="fake">Apri la fonte</span></p>',
+        },
+        'hba1c-ob': {
+          titolo: 'Obiettivi nel diabete di tipo 2',
+          fonte:
+            'SID e AMD, «La terapia del diabete mellito di tipo 2», Sistema Nazionale Linee Guida dell’ISS, aggiornamento del 27/10/2025 · raccomandazioni 1.1, 1.2.1 e 1.2.2',
+          righe: [
+            [
+              'tra 49 e 58',
+              'Con farmaci associati a ipoglicemia',
+              'raccomandazione 1.1 · 6,6–7,5%',
+              't2',
+            ],
+            [
+              '&lt; 53',
+              'Con farmaci non associati a ipoglicemia',
+              'raccomandazione 1.2.1, «si raccomanda» · 7,0%',
+              't3',
+            ],
+            [
+              '≤ 48',
+              'Con farmaci non associati a ipoglicemia',
+              'raccomandazione 1.2.2, «si suggerisce» · 6,5%',
+              't4',
+            ],
+          ],
+          lim: ['r11', 'r121', 'r122'],
+          nota: 'Emoglobina glicata in mmol/mol; in percentuale come nella fonte. Quale raccomandazione vale lo stabilisce il medico, dalla terapia.',
+          licenza: 'la linea guida non dichiara una licenza',
+        },
+        'hba1c-dx': {
+          titolo: 'Valori nella diagnosi',
+          fonte: STANDARD,
+          banda: [
+            ['&lt; 42', '', 't1'],
+            ['42–48', 'meritevoli di attenzione · 6,00–6,49%', 't3'],
+            ['≥ 48', 'diabete · 6,5%', 't5'],
+          ],
+          nota: 'In mmol/mol. Per la diagnosi, senza i sintomi tipici, il valore va confermato in almeno due occasioni, con un dosaggio standardizzato e allineato IFCC; i valori meritevoli di attenzione identificano soggetti a rischio di diabete e malattie cardiovascolari.',
+          licenza:
+            'il documento vieta di riprodurne qualsiasi parte senza l’autorizzazione di AMD e SID',
+        },
+        'glu-dx': {
+          titolo: 'Valori nella diagnosi',
+          fonte: STANDARD,
+          banda: [
+            ['&lt; 100', '', 't1'],
+            ['100–125', 'alterata glicemia a digiuno (IFG)', 't3'],
+            ['≥ 126', 'diabete', 't5'],
+          ],
+          nota: 'Glicemia a digiuno in mg/dL, dopo almeno 8 ore senza cibo. Per la diagnosi, senza i sintomi tipici, il valore va confermato in almeno due occasioni; con i sintomi tipici basta una glicemia casuale ≥ 200 mg/dL, anche una volta sola.',
+          licenza:
+            'il documento vieta di riprodurne qualsiasi parte senza l’autorizzazione di AMD e SID',
+        },
+        egfr: {
+          titolo: 'Categorie del filtrato glomerulare',
+          fonte:
+            'KDIGO 2024 Clinical Practice Guideline for the Evaluation and Management of Chronic Kidney Disease, Kidney International 2024;105(Suppl 4S):S117–S314 · tabella 2, pagina S137 · nomi tradotti da noi',
+          banda: [
+            ['&lt; 15', 'G5', 't6'],
+            ['15–29', 'G4', 't5'],
+            ['30–44', 'G3b', 't4'],
+            ['45–59', 'G3a', 't3'],
+            ['60–89', 'G2', 't2'],
+            ['≥ 90', 'G1', 't1'],
+          ],
+          nota: 'In mL/min per 1,73 m². G1 normale o alto; G2 lievemente ridotto, rispetto al giovane adulto; G3a da lievemente a moderatamente ridotto; G3b da moderatamente a gravemente ridotto; G4 gravemente ridotto; G5 insufficienza renale. Senza segni di danno renale né G1 né G2 bastano per la malattia renale cronica.',
+          licenza: 'la licenza CC BY-NC-ND 4.0 esclude l’uso commerciale',
+        },
+      };
+
+      // Limiti che il medico può scegliere dalla scheda (proposta di D369, punto 2).
+      const LIMITI = {
+        ldl: {
+          fonte: 'Nota 13',
+          opz: [
+            { k: 'medio', op: '<', hi: 130, lim: '&lt; 130 mg/dL', nome: 'rischio medio' },
+            { k: 'moderato', op: '<', hi: 115, lim: '&lt; 115 mg/dL', nome: 'rischio moderato' },
+            { k: 'alto', op: '<', hi: 100, lim: '&lt; 100 mg/dL', nome: 'rischio alto' },
+            { k: 'moltoalto', op: '<', hi: 70, lim: '&lt; 70 mg/dL', nome: 'rischio molto alto' },
+          ],
+        },
+        hba1c: {
+          fonte: 'linea guida SID-AMD',
+          opz: [
+            {
+              k: 'r11',
+              op: 'tra',
+              lo: 49,
+              hi: 58,
+              lim: 'tra 49 e 58 mmol/mol',
+              nome: 'raccomandazione 1.1',
+            },
+            { k: 'r121', op: '<', hi: 53, lim: '&lt; 53 mmol/mol', nome: 'raccomandazione 1.2.1' },
+            { k: 'r122', op: '≤', hi: 48, lim: '≤ 48 mmol/mol', nome: 'raccomandazione 1.2.2' },
+          ],
+        },
+      };
+      const scelti = { ldl: { k: 'alto', quando: '28/11/2026' } };
+      let aperto = 'ldl';
+
+      const trova = (id) => ESAMI.find((e) => e.id === id);
+      const num = (v, dec) => (dec ? v.toFixed(dec) : String(Math.round(v))).replace('.', ',');
+      const opzione = (e) => scelti[e.id] && LIMITI[e.id].opz.find((o) => o.k === scelti[e.id].k);
+      function fuoriReferto(e, v) {
+        if ((e.hi != null && v > e.hi) || (e.lt != null && v >= e.lt)) return 'Sopra';
+        if ((e.lo != null && v < e.lo) || (e.gt != null && v <= e.gt)) return 'Sotto';
+        return '';
+      }
+      function fuoriLimite(o, v) {
+        if (!o) return '';
+        if (o.op === 'tra') return v < o.lo ? 'Sotto' : v > o.hi ? 'Sopra' : '';
+        return (o.op === '<' ? v >= o.hi : v > o.hi) ? 'Sopra' : '';
+      }
+      const segno = (parola, resto) =>
+        parola ? `<span class="st warn">${AVVISO}<span>${parola}${resto}</span></span>` : '';
+      const segnoReferto = (p) => segno(p, '<span class="sr"> l’intervallo del referto</span>');
+      const segnoLimite = (p, o) => segno(p, ` il limite scelto: ${o ? o.lim : ''}`);
+      const linee = (e) => {
+        const o = opzione(e);
+        return !o ? [] : o.op === 'tra' ? [o.hi, o.lo] : [o.hi];
+      };
+
+      function card(e) {
+        const i = DATE.length - 1;
+        const o = opzione(e);
+        const fr = fuoriReferto(e, e.v[i]);
+        const fl = fuoriLimite(o, e.v[i]);
+        return `<button class="exam${e.id === aperto ? ' on' : ''}" type="button" data-id="${e.id}" aria-expanded="${e.id === aperto}" aria-controls="aperta">
+          <span class="ex-n">${e.nome}</span>
+          <span class="val"><b>${num(e.v[i], e.dec)}</b><span class="u">${e.u}</span></span>
+          <span class="ex-i"><span class="when">${DATE[i]}</span> · intervallo del referto <span class="nw">${e.int}</span></span>
+          ${segnoReferto(fr)}${segnoLimite(fl, o)}
+          <span class="spark" data-spark="${e.id}"></span>
+          <span class="ex-f">${e.schede ? 'Con la scheda della linea guida' : 'Vale l’intervallo del referto'}</span>
+        </button>`;
+      }
+
+      function scheda(k, e) {
+        const s = SCHEDE[k];
+        const sc = s.lim && scelti[e.id] ? s.lim.indexOf(scelti[e.id].k) : -1;
+        const corpo = s.banda
+          ? `<div class="band">${s.banda.map(([r, n, t]) => `<span class="${t}"><b>${r}</b>${n}</span>`).join('')}</div>`
+          : `<ul class="tg">${s.righe.map(([r, n, d, t], i) => `<li class="${t}${i === sc ? ' sc' : ''}"><b>${r}</b><span>${n}<small>${d}</small>${i === sc ? '<small class="sct">Limite scelto per questa paziente</small>' : ''}</span></li>`).join('')}</ul>`;
+        const passo =
+          s.passo ||
+          `<p class="st info">${INFO}<span>Passo non riprodotto: ${s.licenza}. Si mostra quando SCRIPT ha le condizioni d’uso (voce M8 del collaudo); intanto il collegamento alla fonte.</span></p><p class="src"><span class="fake">Apri la fonte</span></p>`;
+        return `<div class="gl"><h4>${s.titolo}</h4><p class="src">${s.fonte}</p>${corpo}<p class="note">${s.nota}</p>
+          <p class="acts"><button class="btn sm" type="button" data-pass aria-expanded="false" aria-controls="p-${k}">Leggi il passo</button></p>
+          <div class="pass" id="p-${k}" hidden>${passo}</div></div>`;
+      }
+
+      function scelta(e) {
+        const L = LIMITI[e.id];
+        const s = scelti[e.id];
+        const o = opzione(e);
+        const voce = (k, testo) =>
+          `<label><input type="radio" name="lim-${e.id}" value="${k}"${(s ? s.k : '') === k ? ' checked' : ''} />${testo}</label>`;
+        return `<fieldset class="limit"><legend>Limite per questa paziente</legend>${voce('', 'Nessun limite: solo l’intervallo del referto')}${L.opz.map((x) => voce(x.k, `${x.lim} · ${x.nome}`)).join('')}</fieldset>
+          <p class="who">${o ? `Scelto da ${MEDICO} il ${s.quando}: ${o.lim}, ${L.fonte}, ${o.nome}.` : 'Nessun limite scelto per questa paziente.'}</p>
+          <p class="note">Proposta da approvare (D369, punto 2). La classe di rischio o la terapia le stabilisce il medico: il programma non le calcola e non propone il limite.</p>`;
+      }
+
+      function pannello(e) {
+        const o = opzione(e);
+        const righe = e.v
+          .map((v, i) => {
+            const fr = fuoriReferto(e, v);
+            const fl = fuoriLimite(o, v);
+            return `<tr><td class="when">${DATE[i]}</td><td><span class="cell"><span class="val-s${fr || fl ? ' fuori' : ''}">${num(v, e.dec)}</span>${segnoReferto(fr)}${segnoLimite(fl, o)}</span></td><td class="nw">${e.int}</td></tr>`;
+          })
+          .reverse()
+          .join('');
+        const schede = e.schede
+          ? e.schede.map((k) => scheda(k, e)).join('')
+          : `<p class="st info">${INFO}<span>Per questo esame vale l’intervallo del referto: nessuna fonte ufficiale dà livelli decisionali uguali per tutti (D369, punto 5).</span></p>`;
+        return `<h3 id="aperta-t" tabindex="-1">${e.nome}<span class="mono lo">LOINC ${e.loinc}</span></h3>
+          <div class="two rev">
+            <div>
+              <div class="chart" data-chart="${e.id}" role="img" aria-label="${e.nome}, ${e.u}: ${e.v.map((v, i) => `${DATE[i]} ${num(v, e.dec)}`).join('; ')}"></div>
+              <div class="scroll"><table class="tb vals"><caption class="sr">Valori dei referti</caption><thead><tr><th scope="col">Referto del</th><th scope="col">Valore, ${e.u}</th><th scope="col">Intervallo del referto</th></tr></thead><tbody>${righe}</tbody></table></div>
+            </div>
+            <div>${schede}${LIMITI[e.id] ? scelta(e) : ''}</div>
+          </div>`;
+      }
+
+      function tacca(grezzo) {
+        const q = 10 ** Math.floor(Math.log10(grezzo));
+        const n = grezzo / q;
+        return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * q;
+      }
+
+      // Grafico dei valori nel tempo, in scala con le date dei referti.
+      function grafico(el, serie, { dec = 0, mini = false, limiti = [], etichetta = '' } = {}) {
+        const w = Math.max(160, Math.round(el.clientWidth));
+        const h = mini ? 56 : 230;
+        const p = mini ? { l: 6, r: 6, t: 8, b: 8 } : { l: 48, r: 14, t: 18, b: 30 };
+        const tutti = serie.flatMap((s) => s.v).concat(limiti);
+        const m = (Math.max(...tutti) - Math.min(...tutti)) * 0.18 || 1;
+        const lo = Math.min(...tutti) - m;
+        const hi = Math.max(...tutti) + m;
+        const g = DATE.map((d) => {
+          const [a, b, c] = d.split('/').map(Number);
+          return Date.UTC(c, b - 1, a);
+        });
+        const x = (i) => p.l + ((g[i] - g[0]) / (g[g.length - 1] - g[0])) * (w - p.l - p.r);
+        const y = (v) => p.t + ((hi - v) / (hi - lo)) * (h - p.t - p.b);
+        let s = '';
+        if (!mini) {
+          const passo = tacca((hi - lo) / 5);
+          for (let t = Math.ceil(lo / passo) * passo; t <= hi; t += passo) {
+            s += `<line class="gr" x1="${p.l}" x2="${w - p.r}" y1="${y(t)}" y2="${y(t)}" /><text class="ax" x="${p.l - 8}" y="${y(t) + 4}" text-anchor="end">${num(t, dec)}</text>`;
+          }
+          DATE.forEach((d, i) => {
+            const ultimo = i === DATE.length - 1;
+            if (w >= 420 || i === 0 || ultimo) {
+              s += `<text class="ax" x="${x(i)}" y="${h - 8}" text-anchor="${i === 0 ? 'start' : ultimo ? 'end' : 'middle'}">${d.slice(3)}</text>`;
+            }
+          });
+        }
+        limiti.forEach((l, i) => {
+          s += `<line class="lim" x1="${p.l}" x2="${w - p.r}" y1="${y(l)}" y2="${y(l)}" />`;
+          if (etichetta && i === 0)
+            s += `<text class="lim-t" x="${w - p.r}" y="${y(l) - 6}" text-anchor="end">${etichetta}</text>`;
+        });
+        for (const se of serie) {
+          s += `<polyline class="ln${se.l2 ? ' l2' : ''}" points="${se.v.map((v, i) => `${x(i)},${y(v)}`).join(' ')}" />`;
+          se.v.forEach((v, i) => {
+            const cx = x(i);
+            const cy = y(v);
+            const r = mini ? 3.5 : 5;
+            s +=
+              se.fuori && se.fuori[i]
+                ? `<path class="pt out" d="M${cx} ${cy - r - 1.5} ${cx + r + 1.5} ${cy} ${cx} ${cy + r + 1.5} ${cx - r - 1.5} ${cy}z" />`
+                : `<circle class="pt" cx="${cx}" cy="${cy}" r="${r}" />`;
+          });
+        }
+        el.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${s}</svg>`;
+      }
+
+      function disegnaGrafici() {
+        const serie = (e) => ({ v: e.v, fuori: e.v.map((v) => !!fuoriReferto(e, v)) });
+        document.querySelectorAll('[data-spark]').forEach((el) => {
+          const e = trova(el.dataset.spark);
+          grafico(el, [serie(e)], { dec: e.dec, mini: true, limiti: linee(e) });
+        });
+        document.querySelectorAll('[data-chart]').forEach((el) => {
+          if (el.dataset.chart === 'pa') {
+            grafico(el, [{ v: [148, 142, 136, 134, 138] }, { v: [88, 86, 84, 82, 86], l2: true }]);
+            return;
+          }
+          const e = trova(el.dataset.chart);
+          const o = opzione(e);
+          grafico(el, [serie(e)], {
+            dec: e.dec,
+            limiti: linee(e),
+            etichetta: o ? `limite scelto ${o.lim}` : '',
+          });
+        });
+      }
+
+      function mostra(fuoco) {
+        document.getElementById('exams').innerHTML = ESAMI.map(card).join('');
+        document.getElementById('aperta').innerHTML = pannello(trova(aperto));
+        disegnaGrafici();
+        if (fuoco) document.querySelector(fuoco).focus();
+      }
+
+      document.addEventListener('click', (ev) => {
+        const c = ev.target.closest('.exam');
+        if (c) {
+          aperto = c.dataset.id;
+          mostra('#aperta-t');
+          return;
+        }
+        const b = ev.target.closest('[data-pass]');
+        if (b) {
+          const d = document.getElementById(b.getAttribute('aria-controls'));
+          d.hidden = !d.hidden;
+          b.setAttribute('aria-expanded', String(!d.hidden));
+        }
+      });
+      document.addEventListener('change', (ev) => {
+        const r = ev.target.closest('.limit input');
+        if (!r) return;
+        const id = r.name.slice(4);
+        if (r.value) scelti[id] = { k: r.value, quando: OGGI };
+        else delete scelti[id];
+        mostra(`.limit input[value="${r.value}"]`);
+      });
+      let attesa = 0;
+      window.addEventListener('resize', () => {
+        cancelAnimationFrame(attesa);
+        attesa = requestAnimationFrame(disegnaGrafici);
+      });
+      mostra();
+    </script>
   </body>
 </html>
