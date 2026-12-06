@@ -1,6 +1,6 @@
 import { LEA_ANNEX_TITLES, LeaAnnex, leaAnnexIn } from '../components/LeaAnnex';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import {
   DataVersions,
   ErrorMessage,
@@ -580,6 +580,107 @@ export async function renewIntoCurrentPrescription(
   return { mode, added: added.length };
 }
 
+/** Una voce di «Visite ed esami prescritti» da prescrivere di nuovo (D375). */
+export interface ServiceToRenew {
+  codice: string;
+  descrizione: string;
+}
+
+/** Che cosa ha fatto «Prescrivi di nuovo» (D375). */
+export interface ServiceRenewalOutcome {
+  /** Voci messe nella ricetta in corso. */
+  added: number;
+  /** Ricette aggiunte a quelle che seguono. */
+  queued: number;
+  /** Voci che il catalogo in vigore oggi non ha: non vanno in ricetta. */
+  missing: ServiceToRenew[];
+  /** Voci già nella ricetta in corso o in quelle che seguono: non si ripetono. */
+  already: ServiceToRenew[];
+  /** Nessun catalogo in uso: le branche non si conoscono e le voci non si dividono. */
+  noCatalog: boolean;
+}
+
+/**
+ * «Prescrivi di nuovo» le visite e gli esami scelti fra quelli già prescritti (D375, richiesta di
+ * Simone del 6/12/2026). Il servizio prende le voci dal catalogo in vigore oggi e le divide sulle
+ * ricette che servono con le regole in vigore (R25, R27, R28); qui le righe vanno nella ricetta
+ * specialistica in corso, da rivedere e firmare, e le altre fra le ricette che seguono. Non si
+ * manda niente.
+ * - Le voci già nella ricetta in corso o fra quelle che seguono non si ripetono.
+ * - Se la ricetta di prima è già fatta si ricomincia da capo, come con «Rinnova» (D278).
+ * - Se la ricetta in corso è preparata e non ancora finita, le voci vanno tutte fra quelle che
+ *   seguono: si preparano dopo.
+ * - Una riga per voce, una prestazione; sedute, nota e lettera le sceglie il medico nella ricetta.
+ */
+export async function renewServicesIntoCurrentPrescription(
+  patientId: string,
+  services: readonly ServiceToRenew[],
+): Promise<ServiceRenewalOutcome> {
+  const key = (field: string) => draftKey(patientId, 'specialistica', field);
+  const previous = readStored<{ status?: string } | null>(key('bozza'), null);
+  if (previous && FINISHED_STATUSES.has(previous.status ?? '')) {
+    for (const field of DRAFT_FIELDS) removeStored(key(field));
+  }
+  const locked = readStored(key('bozza'), null) !== null;
+  const current = readStored<Line[]>(key('righe'), []);
+  const following = readStored<Line[][]>(key('seguito'), []);
+  const norm = (code: string | null | undefined) => code?.trim().toUpperCase() ?? '';
+  const present = new Set([...current, ...following.flat()].map((l) => norm(l.serviceCode)));
+  const byCode = new Map<string, ServiceToRenew>();
+  const already: ServiceToRenew[] = [];
+  for (const s of services) {
+    if (present.has(norm(s.codice))) already.push(s);
+    else if (!byCode.has(norm(s.codice))) byCode.set(norm(s.codice), s);
+  }
+  const outcome = { added: 0, queued: 0, missing: [], already, noCatalog: false };
+  if (byCode.size === 0) return outcome;
+  const inPrescription = current.map((l) => l.serviceCode?.trim()).filter((c): c is string => !!c);
+  const out = await api<{
+    ricette: { codice: string; codiceNazionale: string | null; descrizione: string | null }[][];
+    fuoriCatalogo: string[];
+    catalogo: boolean;
+  }>(`/api/pazienti/${patientId}/prestazioni-prescritte/di-nuovo`, {
+    method: 'POST',
+    body: {
+      codici: [...byCode.values()].map((s) => s.codice),
+      ...(!locked && inPrescription.length ? { inRicetta: inPrescription } : {}),
+    },
+  });
+  const groups = await Promise.all(
+    out.ricette.map((g) =>
+      Promise.all(
+        g.map(async (r): Promise<Line> => {
+          const catalog = await catalogInfoFor(r.codice);
+          const note = catalog?.note ?? null;
+          return {
+            key: newKey(),
+            serviceCode: r.codice,
+            serviceNationalCode: r.codiceNazionale,
+            serviceDescription:
+              r.descrizione ?? byCode.get(norm(r.codice))?.descrizione ?? r.codice,
+            quantity: 1,
+            ...(note ? { serviceNote: note.note } : {}),
+            ...(catalog ? { catalog } : {}),
+          };
+        }),
+      ),
+    ),
+  );
+  // La prima va nella ricetta in corso, se non è già preparata: anche vuota, se nessuna voce la
+  // raggiunge. Le altre seguono.
+  const [first = [], ...rest] = groups;
+  const queued = locked ? groups.filter((g) => g.length) : rest;
+  if (!locked && first.length) writeStored(key('righe'), [...current, ...first]);
+  if (queued.length) writeStored(key('seguito'), [...following, ...queued]);
+  return {
+    ...outcome,
+    added: locked ? 0 : first.length,
+    queued: queued.length,
+    missing: out.fuoriCatalogo.map((c) => byCode.get(norm(c)) ?? { codice: c, descrizione: c }),
+    noCatalog: !out.catalogo,
+  };
+}
+
 export function PrescriptionEditor({ mode }: { mode: 'farmaci' | 'specialistica' }) {
   const { id } = useParams<{ id: string }>();
   const record = useApi<{
@@ -683,6 +784,13 @@ export function PrescriptionEditor({ mode }: { mode: 'farmaci' | 'specialistica'
     /** La ricetta rossa stampata sul modulo del Poligrafico (D270). */
     red?: RedPrinted;
   } | null>(k('bozza'), null);
+  // Le ricette che seguono, con le visite e gli esami prescritti di nuovo (D375).
+  const [following, setFollowing] = usePersistentState<Line[][]>(k('seguito'), []);
+  // Che cosa ha fatto «Prescrivi di nuovo», arrivando qui: si dice finché la ricetta è quella.
+  const location = useLocation();
+  const [renewal, setRenewal] = useState(
+    () => (location.state as { diNuovo?: ServiceRenewalOutcome } | null)?.diNuovo,
+  );
   // Il medico firma e invia in un passo (D255). Non si ricorda: tornando alla bozza, il medico
   // vede i controlli e firma con il pulsante.
   const { isDoctor } = useSession();
@@ -714,6 +822,7 @@ export function PrescriptionEditor({ mode }: { mode: 'farmaci' | 'specialistica'
   };
   const startOver = async () => {
     if (!(await dropDraft('Lasciata con «Nuova ricetta da capo»'))) return;
+    setRenewal(undefined);
     for (const reset of [resetKind, resetLines, resetExemption, resetChannel, resetAccess]) reset();
     for (const reset of [resetPriority, resetQuestion, resetRao, resetDraft, resetObscured])
       reset();
@@ -729,6 +838,22 @@ export function PrescriptionEditor({ mode }: { mode: 'farmaci' | 'specialistica'
     resetDraft();
     setOneStep(false);
     setError(null);
+  };
+  /**
+   * La ricetta che segue (D375), finita quella in corso: le sue righe, con accesso, priorità,
+   * quesito, esenzione, canale e oscuramento di quella di prima, da controllare.
+   */
+  const prepareNext = () => {
+    const [next, ...rest] = following;
+    if (!next) return;
+    resetDraft();
+    resetRao();
+    setLines(next.map((l) => ({ ...l, key: newKey() })));
+    setFollowing(rest);
+    setRenewal(undefined);
+    setOneStep(false);
+    setError(null);
+    lineHeading.current?.focus();
   };
   // Le righe in ricetta restano chiuse: si aprono col clic sulla riga (D242).
   const [openLines, setOpenLines] = useState<ReadonlySet<string>>(() => new Set());
@@ -1190,6 +1315,7 @@ export function PrescriptionEditor({ mode }: { mode: 'farmaci' | 'specialistica'
               </button>
             )}
           </div>
+          {mode === 'specialistica' && renewal && <ServiceRenewalNotice outcome={renewal} />}
           {/* Il totale delle confezioni, che cambia con «− N +» e con il campo della riga (D250):
               è quello che contano i limiti per ricetta (R2–R4) quando si prepara la ricetta. */}
           {mode === 'farmaci' && lines.length > 0 && (
@@ -1674,9 +1800,129 @@ export function PrescriptionEditor({ mode }: { mode: 'farmaci' | 'specialistica'
               </button>
             </div>
           )}
+          {mode === 'specialistica' && following.length > 0 && (
+            <FollowingPrescriptions
+              following={following}
+              waitFor={
+                draft
+                  ? FINISHED_STATUSES.has(draft.status)
+                    ? null
+                    : 'Prima si firma e si invia questa ricetta, o si toglie con «Nuova ricetta da capo».'
+                  : lines.length > 0
+                    ? 'Prima si prepara e si firma questa ricetta, o si toglie con «Ricomincia».'
+                    : null
+              }
+              onNext={prepareNext}
+              onDrop={() => setFollowing([])}
+            />
+          )}
         </section>
       </div>
     </>
+  );
+}
+
+/**
+ * Che cosa ha fatto «Prescrivi di nuovo» (D375): nella ricetta all'arrivo, e nella pagina delle
+ * visite ed esami prescritti se non ha messo niente.
+ */
+export function ServiceRenewalNotice({ outcome }: { outcome: ServiceRenewalOutcome }) {
+  const { added, queued, missing, already } = outcome;
+  return (
+    <>
+      {(added > 0 || queued > 0) && (
+        <Notice kind="fatto">
+          {added > 0 &&
+            `${added === 1 ? 'Messa' : 'Messe'} in questa ricetta ${count(added, 'voce', 'voci')}, dal catalogo in vigore oggi. `}
+          {queued > 0 &&
+            `${queued === 1 ? 'Segue un’altra ricetta' : `Seguono altre ${queued} ricette`}, sotto. `}
+          Si controllano e si firmano.
+        </Notice>
+      )}
+      {missing.length > 0 && (
+        <Notice kind="avviso">
+          <p>
+            {missing.length === 1
+              ? 'Non messa in ricetta, perché non è nel catalogo in vigore oggi:'
+              : 'Non messe in ricetta, perché non sono nel catalogo in vigore oggi:'}
+          </p>
+          <ul>
+            {missing.map((s) => (
+              <li key={s.codice}>
+                <span className="codice">{s.codice}</span> {s.descrizione}
+              </li>
+            ))}
+          </ul>
+          <p>Si cercano nel catalogo, con la ricerca delle prestazioni.</p>
+        </Notice>
+      )}
+      {already.length > 0 && (
+        <Notice kind="info">
+          Già in ricetta, non {already.length === 1 ? 'messa' : 'messe'} di nuovo:{' '}
+          {already.map((s) => s.descrizione).join('; ')}.
+        </Notice>
+      )}
+      {outcome.noCatalog && (
+        <Notice kind="avviso">
+          Nessun catalogo delle prestazioni in uso: le branche non si conoscono, e le voci restano
+          su una ricetta.
+        </Notice>
+      )}
+    </>
+  );
+}
+
+/**
+ * Le ricette che seguono (D375): le visite e gli esami prescritti di nuovo che non stanno sulla
+ * ricetta in corso, divisi con le regole in vigore. Si preparano una alla volta, finita quella in
+ * corso.
+ */
+function FollowingPrescriptions({
+  following,
+  waitFor,
+  onNext,
+  onDrop,
+}: {
+  following: Line[][];
+  /** Perché la prossima non si prepara ancora; null se si può. */
+  waitFor: string | null;
+  onNext: () => void;
+  onDrop: () => void;
+}) {
+  return (
+    <section className="ricette-che-seguono" aria-labelledby="titolo-ricette-che-seguono">
+      <h3 id="titolo-ricette-che-seguono">Ricette che seguono</h3>
+      <p>
+        Le visite e gli esami scelti non stanno tutti su una ricetta: su ognuna al più otto
+        prestazioni della stessa branca, e branche diverse su ricette distinte.
+      </p>
+      <ol>
+        {following.map((g, i) => (
+          <li key={i}>
+            {count(g.length, 'prestazione', 'prestazioni')}:{' '}
+            {g.map((l) => l.serviceDescription ?? l.serviceCode).join('; ')}
+          </li>
+        ))}
+      </ol>
+      {waitFor && <p className="aiuto">{waitFor}</p>}
+      <div className="azioni">
+        <button
+          type="button"
+          className="pulsante pulsante-primario"
+          disabled={waitFor !== null}
+          onClick={onNext}
+        >
+          <Icon name="ricette" /> <span>Prepara la ricetta che segue</span>
+        </button>
+        <button type="button" className="pulsante pulsante-piatto" onClick={onDrop}>
+          <Icon name="annulla" /> <span>Togli le ricette che seguono</span>
+        </button>
+      </div>
+      <p className="aiuto">
+        La ricetta che segue riprende accesso, priorità, quesito, esenzione e oscuramento di quella
+        di prima: si controllano prima di firmare.
+      </p>
+    </section>
   );
 }
 

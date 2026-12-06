@@ -63,7 +63,7 @@ Una ricetta inviata si annulla solo se l'ente non l'ha ancora lavorata. Prima di
 
 - La segreteria prepara le ripetizioni di terapie croniche non riservate, nella coda «da firmare». Sulla riga può proporre il tipo di terapia, che il medico conferma o no alla firma (D283). Le ripetizioni sono **raggruppate** (scelta della seconda fermata): più terapie nella stessa ricetta se hanno lo stesso tipo di ricetta e la stessa esenzione, senza superare il limite di confezioni di R2 in vigore. Non firma, non invia, non prepara ricette nuove.
 - Il medico prepara, firma e invia. Il sostituto e il collega autorizzato firmano **a nome loro**.
-- Ogni operazione passa dalla guardia sui dati del paziente e finisce nel registro degli accessi (`ricetta_bozza`, `ricetta_ripetizione`, `ricetta_da_firmare`, `ricetta_firma_invio`, `ricetta_esito_invio`, `ricetta_annullamento`, `ricetta_cartacea`).
+- Ogni operazione passa dalla guardia sui dati del paziente e finisce nel registro degli accessi (`ricetta_bozza`, `ricetta_ripetizione`, `ricetta_rinnovo_prestazioni`, `ricetta_da_firmare`, `ricetta_firma_invio`, `ricetta_esito_invio`, `ricetta_annullamento`, `ricetta_cartacea`).
 
 ## Integrazioni
 
@@ -164,6 +164,12 @@ Quando la ricetta SSN farmaceutica o specialistica non ha esito dal SAR, la Regi
   - **Da quattro a sei cicli (R29)**: solo per le condizioni del decreto del 20/10/1998. Il programma non ferma la ricetta e chiede il motivo, cioè la condizione del decreto, che resta registrato con la ricetta. Il decreto vale fino ai percorsi diagnostici e terapeutici della legge n. 662/1996: la conferma che si applica ancora è fra le verifiche della Dr.ssa Rocca.
   - Prima della versione 2026-12-03.2 R25 contava per branca senza le visite «Altre» e senza le voci in più branche, e R27, R28 e R29 non c'erano: le ricette di allora si ricontrollano con quelle regole.
 - **Tariffa**: quella indicativa del catalogo, nella ricerca e sulla riga, a titolo informativo. Non va nel messaggio né sul promemoria.
+
+## Visite ed esami di nuovo in ricetta (D375)
+
+- In «Visite ed esami prescritti» il medico spunta le voci e sceglie «Prescrivi di nuovo». Le voci vanno nella ricetta specialistica in corso, dal catalogo in vigore oggi, da rivedere e firmare; quelle che il catalogo di oggi non ha si dicono e restano fuori. Le voci già in ricetta non si ripetono.
+- Se le voci non stanno su una ricetta (più di otto della stessa branca, branche diverse, più di tre cicli di medicina fisica e riabilitazione), il servizio le divide con le regole in vigore, R25, R27 e R28 (`packages/rules/src/split.ts`). La prima va nella ricetta in corso; le altre sono le «Ricette che seguono», che il medico prepara una alla volta, finita quella in corso, con accesso, priorità, quesito ed esenzione di quella di prima da controllare.
+- Il servizio non crea ricette: prepara le righe (`POST /api/pazienti/:id/prestazioni-prescritte/di-nuovo`), solo per il medico.
 
 ## Da completare (servono le specifiche e le credenziali di collaudo)
 

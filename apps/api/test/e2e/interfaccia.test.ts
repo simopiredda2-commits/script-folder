@@ -1502,6 +1502,48 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await check(page, 'avviso di prestazione già prescritta');
   });
 
+  it('visite ed esami già prescritti di nuovo in ricetta, con le ricette che seguono (D375)', async () => {
+    // Nella ricetta in corso l'esame di prova: la visita, di un'altra branca, non la raggiunge.
+    await freshPrescription(
+      page,
+      `${base}/pazienti/${s.richPatient}/specialistica`,
+      'Ricetta specialistica',
+      'Prestazione, branca o codice',
+    );
+    await page.getByLabel('Prestazione, branca o codice').fill('prova esame');
+    await page
+      .locator('.risultato')
+      .filter({ hasText: 'Esame di prova' })
+      .getByRole('button', { name: 'Aggiungi' })
+      .click();
+    const lines = page.locator('.righe-ricetta .riga-ricetta');
+    await lines.filter({ hasText: 'Esame di prova' }).waitFor();
+    await gotoNewPage(page, `${base}/pazienti/${s.richPatient}/visite-ed-esami`);
+    await page.getByRole('heading', { name: 'Visite ed esami prescritti', level: 1 }).waitFor();
+    await page.getByRole('checkbox', { name: 'Scegli Visita di prova' }).check();
+    // Quella scritta a mano non è nel catalogo di oggi: non va in ricetta, e si dice.
+    await page.getByRole('checkbox', { name: 'Scegli PRESTAZIONE NUOVA DI PROVA' }).check();
+    await check(page, 'visite ed esami scelti da prescrivere di nuovo');
+    await page.getByRole('button', { name: 'Prescrivi di nuovo 2 voci' }).click();
+    await page.waitForURL(/\/specialistica$/);
+    await page
+      .getByText('Non messa in ricetta, perché non è nel catalogo in vigore oggi:')
+      .waitFor();
+    const following = page.getByRole('region', { name: 'Ricette che seguono' });
+    await following.getByText('1 prestazione: Visita di prova').waitFor();
+    const next = following.getByRole('button', { name: 'Prepara la ricetta che segue' });
+    expect(await next.isDisabled()).toBe(true);
+    await check(page, 'ricette che seguono');
+    // Tolta la ricetta in corso, la visita passa nella ricetta che segue.
+    await page.getByRole('button', { name: 'Ricomincia' }).click();
+    await next.click();
+    await lines.filter({ hasText: 'Visita di prova' }).waitFor();
+    expect(await page.getByRole('region', { name: 'Ricette che seguono' }).count()).toBe(0);
+    // Le prove dopo trovano la ricetta in corso vuota.
+    await page.getByRole('button', { name: 'Ricomincia' }).click();
+    await page.getByText('Aggiungi una prestazione dalla ricerca.').waitFor();
+  });
+
   it('esami: valori e intervallo del referto; il valore fuori intervallo con simbolo e parola (D369)', async () => {
     await page.goto(`${base}/pazienti/${s.richPatient}/esami`);
     // L'intervallo scritto come testo si legge sul referto: nessun segno.

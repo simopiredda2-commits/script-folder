@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
 import { ColourLegend } from '../components/DrugColours';
@@ -13,11 +13,16 @@ import {
   type PrescribedDrug,
   type PrescribedService,
 } from '../components/Prescribed';
+import { asApiError, type ApiError } from '../lib/api';
+import { useSession } from '../lib/session';
 import { useApi } from '../lib/useApi';
 import {
   addToCurrentPrescription,
   currentPrescriptionLocked,
   lineFromPrescribed,
+  renewServicesIntoCurrentPrescription,
+  ServiceRenewalNotice,
+  type ServiceRenewalOutcome,
 } from './PrescriptionEditor';
 import { PatientBanner, type Patient, type Summary, type TherapyRow } from './RecordPage';
 
@@ -173,10 +178,43 @@ export function PrescribedServicesPage() {
   const services = useApi<{ prestazioni: PrescribedService[] } & WithPast>(
     `/api/pazienti/${id}/prestazioni-prescritte`,
   );
+  // «Prescrivi di nuovo» le voci spuntate (D375): solo il medico, come «Rinnova» (D278).
+  const { isDoctor } = useSession();
+  const navigate = useNavigate();
+  const [chosen, setChosen] = useState<ReadonlySet<string>>(() => new Set());
+  const [busy, setBusy] = useState(false);
+  const [outcome, setOutcome] = useState<ServiceRenewalOutcome | null>(null);
+  const [renewError, setRenewError] = useState<ApiError | null>(null);
   if (record.loading && !record.data) return <Loading what="dati della cartella" />;
   if (!record.data) return <ErrorMessage error={record.error} />;
   const p = record.data.paziente;
   const list = services.data?.prestazioni ?? [];
+  const canRenew = isDoctor && p.status !== 'deceased';
+  const picked = list.filter((x) => x.codice && chosen.has(x.chiave));
+  const toggle = (key: string, on: boolean) => {
+    const next = new Set(chosen);
+    if (on) next.add(key);
+    else next.delete(key);
+    setChosen(next);
+  };
+  async function renew() {
+    setOutcome(null);
+    setRenewError(null);
+    setBusy(true);
+    try {
+      const done = await renewServicesIntoCurrentPrescription(
+        id!,
+        picked.map((x) => ({ codice: x.codice!, descrizione: x.descrizione })),
+      );
+      if (done.added > 0 || done.queued > 0)
+        void navigate(`/pazienti/${id}/specialistica`, { state: { diNuovo: done } });
+      else setOutcome(done);
+    } catch (e) {
+      setRenewError(asApiError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <>
       <PageHeader
@@ -217,6 +255,11 @@ export function PrescribedServicesPage() {
                 <table className="tabella tabella-prescritte">
                   <thead>
                     <tr>
+                      {canRenew && (
+                        <th scope="col">
+                          <span className="visivamente-nascosto">Scegli</span>
+                        </th>
+                      )}
                       <th scope="col">Prestazione</th>
                       <th scope="col">Codice</th>
                       <th scope="col">Ricette</th>
@@ -226,6 +269,23 @@ export function PrescribedServicesPage() {
                   <tbody>
                     {items.map((x) => (
                       <tr key={x.chiave}>
+                        {canRenew && (
+                          <td>
+                            {x.codice ? (
+                              // L'etichetta intorno alla casella porta il bersaglio a 44 px.
+                              <label className="bersaglio-casella">
+                                <input
+                                  type="checkbox"
+                                  checked={chosen.has(x.chiave)}
+                                  onChange={(e) => toggle(x.chiave, e.target.checked)}
+                                  aria-label={`Scegli ${x.descrizione}`}
+                                />
+                              </label>
+                            ) : (
+                              <span className="segnaposto-casella" aria-hidden="true" />
+                            )}
+                          </td>
+                        )}
                         <td>
                           <Link to={historyHref(id!, x.storico)}>{x.descrizione}</Link>
                           {!!x.altroProgramma?.ricette && (
@@ -245,6 +305,36 @@ export function PrescribedServicesPage() {
             </section>
           );
         })}
+      {services.data && canRenew && list.some((x) => x.codice) && (
+        <div className="riquadro">
+          <div className="azioni">
+            <button
+              type="button"
+              className="pulsante pulsante-primario"
+              disabled={picked.length === 0 || busy}
+              onClick={() => void renew()}
+            >
+              <Icon name="ripeti" />
+              <span>
+                Prescrivi di nuovo{' '}
+                {picked.length === 0
+                  ? 'le voci scelte'
+                  : picked.length === 1
+                    ? '1 voce'
+                    : `${picked.length} voci`}
+              </span>
+            </button>
+          </div>
+          <p className="aiuto">
+            Le voci scelte vanno nella ricetta specialistica in corso, dal catalogo in vigore oggi,
+            da rivedere e firmare. Su ogni ricetta stanno al più otto prestazioni della stessa
+            branca, e branche diverse vanno su ricette distinte: le altre ricette si preparano dopo.
+            Le voci senza codice del catalogo si cercano nella ricetta.
+          </p>
+          <ErrorMessage error={renewError} />
+          {outcome && <ServiceRenewalNotice outcome={outcome} />}
+        </div>
+      )}
       {services.data && (
         <PastPrescriptionsSection
           patientId={id!}

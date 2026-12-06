@@ -1206,6 +1206,17 @@ a.coda:hover {
   border-bottom: 1px solid var(--color-divider);
 }
 
+/* Le ricette che seguono, con le visite e gli esami prescritti di nuovo (D375). */
+.ricette-che-seguono {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-divider);
+}
+
+.ricette-che-seguono h3 {
+  margin: 0 0 0.5rem;
+}
+
 .bersaglio-casella,
 .segnaposto-casella {
   display: inline-flex;
