@@ -3815,3 +3815,22 @@ Prove:
 Non provati: WebKit e Firefox in locale (li prova la CI) e i referti veri dello studio.
 
 Caduta della CI nel giro 901, sullo stesso commit verde nel giro 902. Nella prova di D370 la «scansione» era una fotografia della pagina fatta da Chromium a ogni giro. Su una macchina della CI uno «0» dell'intervallo non è stato letto. La prova di D371, con lo stesso paziente, ha trovato le righe rimaste nel modulo e le ha mescolate con quelle della lettura: un difetto vero, corretto mettendo da parte i valori non registrati. La scansione ora è un'immagine fissa con dati inventati (`apps/api/test/e2e/immagini/`, con `genera.ts` e l'impronta nella prova delle provenienze): ogni macchina e ogni browser leggono lo stesso file.
+
+**D372 · Bozza aggiornata: esami nel tempo e intervalli delle linee guida (6/12/2026).** È il punto 5 di D367, con la proposta del punto 2 di D369, per la fermata. Nella bozza `docs/bozze/strumenti-ia/` e nella pagina privata https://claude.ai/artifact/UADVbSDEeUUwDfsCVmZz1x c'è la parte «Esami nel tempo e intervalli delle linee guida», con dati inventati e coerenti tra loro (l'LDL con la formula di Friedewald, il filtrato con l'equazione CKD-EPI 2021).
+
+1. **La scheda dell'esame** (D368): l'ultimo valore, l'unità, la data, l'intervallo del referto, il segno «Sopra» o «Sotto» nel colore degli avvisi come nel programma (D369) e il grafico piccolo dei valori nel tempo, con i punti fuori dall'intervallo del referto a rombo. Aperta: il grafico grande in scala con le date, i valori di ogni referto con il suo intervallo, le schede delle linee guida e, dove la fonte dà obiettivi, la scelta del limite.
+2. **Le schede delle linee guida**, uguali per tutti, con fonte, sezione e pagina, lette sui file ufficiali (`docs/provenienze.md`):
+   - LDL: obiettivi per classe di rischio della Nota 13 (< 130, < 115, < 100, < 70 con la riduzione di almeno il 50%);
+   - emoglobina glicata: obiettivi della linea guida SID-AMD del 2025 (raccomandazioni 1.1, 1.2.1 e 1.2.2) e valori nella diagnosi degli Standard italiani 2018 (42–48 meritevoli di attenzione, ≥ 48 diabete);
+   - glicemia a digiuno: valori nella diagnosi degli Standard 2018 (100–125 alterata glicemia a digiuno, ≥ 126 diabete);
+   - filtrato glomerulare: categorie da G1 a G5 di KDIGO 2024, tabella 2;
+   - pressione: classi della tabella 1 dell'ESH 2023, senza colore (D369, punto 3).
+
+   Per colesterolo totale, HDL, trigliceridi e creatinina vale l'intervallo del referto (D369, punto 5). Tinte di blu progressive (D367). I nomi delle classi di KDIGO e dell'ESH li traduciamo noi: la sintesi italiana di KDIGO non li dà.
+
+3. **Il limite scelto dal medico** (proposta di D369, punto 2): per l'LDL e l'emoglobina glicata, dove la fonte dà obiettivi, il medico sceglie un limite della scheda; il programma segna «Sopra» o «Sotto il limite scelto», lo disegna nel grafico e scrive chi l'ha scelto, quando e da quale fonte. Il programma non calcola la classe di rischio e non propone il limite. Per le soglie della diagnosi e per il filtrato non si sceglie niente: non sono obiettivi.
+4. **«Leggi il passo»** mostra il testo solo dove si può riprodurre: la Nota 13, atto pubblico. Per le altre fonti il motivo e il collegamento: KDIGO ha la licenza CC BY-NC-ND 4.0, che esclude l'uso commerciale; la linea guida SID-AMD non dichiara una licenza; l'articolo dell'ESH ha tutti i diritti riservati; gli Standard 2018 vietano di riprodurne qualsiasi parte senza l'autorizzazione di AMD e SID. Per gli Standard la domanda della voce M8 del collaudo riguarda anche i valori; in alternativa, un'altra fonte pubblica con gli stessi criteri.
+5. **La pressione con l'ESH 2023**: è la linea guida della società europea dell'ipertensione, con sei classi della pressione misurata in ambulatorio. La linea guida dell'ESC del 2024 usa tre categorie (non elevata, elevata, ipertensione), lette per ora su due articoli che la riassumono. Quale mostrare è una domanda per la Dr.ssa Rocca alla fermata.
+6. **La prima parte della bozza** dice che la lettura dei referti è costruita, nel browser (D370, D371), e il referto d'esempio ha anche glucosio e filtrato; la variante della ricerca con il riassunto è segnata come scartata (D366, punto 2).
+
+Provata con Chromium a 1280, 720 e 400 px: nessun errore, nessuno scorrimento orizzontale, schede, limite e passi funzionano. Non provati: WebKit, Firefox, lettori di schermo e la pagina dentro la cornice di claude.ai.
