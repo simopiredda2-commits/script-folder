@@ -19,7 +19,8 @@ import { guardPatient } from '../patients/access';
 import { studioDate } from '../prescriptions/rules-check';
 
 const params = z.object({ id: z.uuid() });
-const readingParams = z.object({ id: z.uuid(), letturaId: z.uuid() });
+/** Il secondo parametro si legge dopo il controllo del paziente, che scrive il registro anche quando nega. */
+const readingParams = z.object({ letturaId: z.uuid() });
 
 /**
  * Letture dei referti di laboratorio preparate per il medico (D366, punto 3; D371): chi ha il
@@ -66,16 +67,18 @@ export function registerLabReadingRoutes(app: FastifyInstance, db: Database, now
 
   app.get(`${base}/:letturaId`, scoped, async (req) => {
     const actor = req.actor!;
-    const { id, letturaId } = readingParams.parse(req.params);
+    const { id } = params.parse(req.params);
     await guardPatient(db, actor, id, 'clinical.write', 'lettura_letture_referti');
+    const { letturaId } = readingParams.parse(req.params);
     return { lettura: await loadReading(db, id, letturaId) };
   });
 
   /** Il file della lettura, per il medico che la confronta con i valori; senza script. */
   app.get(`${base}/:letturaId/file`, scoped, async (req, reply) => {
     const actor = req.actor!;
-    const { id, letturaId } = readingParams.parse(req.params);
+    const { id } = params.parse(req.params);
     await guardPatient(db, actor, id, 'clinical.write', 'lettura_letture_referti');
+    const { letturaId } = readingParams.parse(req.params);
     const f = await readingFile(db, id, letturaId);
     return reply
       .header('content-type', f.tipo)
@@ -87,7 +90,7 @@ export function registerLabReadingRoutes(app: FastifyInstance, db: Database, now
 
   app.post(`${base}/:letturaId/conferma`, scoped, async (req, reply) => {
     const actor = req.actor!;
-    const { id, letturaId } = readingParams.parse(req.params);
+    const { id } = params.parse(req.params);
     const { patient } = await guardPatient(
       db,
       actor,
@@ -95,6 +98,7 @@ export function registerLabReadingRoutes(app: FastifyInstance, db: Database, now
       'clinical.write',
       'lettura_referto_confermata',
     );
+    const { letturaId } = readingParams.parse(req.params);
     const body = confirmReadingBody.parse(req.body);
     const at = now();
     const saved = await withActor(db, actor.userId, (tx) =>
@@ -106,7 +110,7 @@ export function registerLabReadingRoutes(app: FastifyInstance, db: Database, now
   /** Lo scarto con il motivo: il medico, o chi l'ha preparata. */
   app.post(`${base}/:letturaId/scarta`, scoped, async (req) => {
     const actor = req.actor!;
-    const { id, letturaId } = readingParams.parse(req.params);
+    const { id } = params.parse(req.params);
     const { context } = await guardPatient(
       db,
       actor,
@@ -114,6 +118,7 @@ export function registerLabReadingRoutes(app: FastifyInstance, db: Database, now
       'lab_report.prepare',
       'lettura_referto_scartata',
     );
+    const { letturaId } = readingParams.parse(req.params);
     const { motivo } = discardReadingBody.parse(req.body);
     const at = now();
     const canConfirm = can(actor, 'clinical.write', { ...context, now: at }).allowed;

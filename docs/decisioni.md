@@ -3778,4 +3778,38 @@ Come funziona (6/12/2026):
 5. **Un difetto di Tesseract 7.0.0 aggirato.** Con il modello passato già caricato (`{ code, data }`), l'avvio del motore usa i dati al posto del nome della lingua. Il nostro Worker (`apps/web/ocr/ocr-worker.js`) corregge il messaggio prima di caricare quello di Tesseract. I valori predefiniti di Tesseract puntano a una CDN: noi passiamo sempre i nostri percorsi, e nella costruzione gli indirizzi si tolgono dal Worker di Tesseract e dal modulo dei valori predefiniti (`apps/web/vite-ocr.ts`), perché il codice servito non nomini CDN (regola 8); la costruzione si ferma se una versione nuova li scrive in un altro modo.
 6. **Verificato** sui due referti di Simone, in locale e cancellati dopo: dal testo del PDF 49 esami su 49; dalle pagine trasformate in immagini, nel browser, 44 identici su 49, e negli esami riconosciuti nessun numero diverso. Il codice fiscale letto da una scansione può avere una lettera sbagliata (una D letta O): è segnato come non valido e il medico conferma il paziente.
 7. **Due difetti trovati dalla prova nel browser e corretti.** Nella pagina degli esami le righe lette passate dall'importazione sparivano: con StrictMode, nelle prove e in sviluppo, gli effetti girano due volte al montaggio, e l'effetto della bozza ricordata rileggeva la memoria della scheda, che non aveva ancora le righe appena scritte. Lo stato ricordato (`usePersistentState`, D68) ora rilegge la memoria solo quando cambia la chiave, cioè il paziente; una prova lo controlla con StrictMode. Nel PDF di sole immagini il riconoscimento ha letto «O - 200» con la lettera O al posto dello zero: nelle righe lette da una scansione, e solo lì, una O in un numero (nell'intervallo, o nel numero all'inizio dell'esito) si legge come zero se senza non si legge un numero, e la riga è segnata «da controllare»; una O seguita da altre parole, come «O Rh positivo» del gruppo sanguigno, resta com'è. Nel testo di un PDF la O resta quella stampata.
-8. **Resta per la pull request successiva**: la preparazione della lettura da parte della segreteria (punto 3 di D366), con le letture in attesa nella cartella, l'elenco «Referti da confermare» in «Oggi», chi ha preparato e chi ha confermato nel registro, e le letture in attesa nell'esportazione completa.
+8. **Fatta nella pull request successiva (D371)**: la preparazione della lettura da parte della segreteria (punto 3 di D366), con le letture in attesa nella cartella, l'elenco «Referti da confermare» in «Oggi», chi ha preparato e chi ha confermato nel registro, e le letture in attesa nell'esportazione completa.
+
+**D371 · La segreteria prepara la lettura di un referto, il medico la conferma (6/12/2026).** È il punto 3 di D366 («la segreteria può avviare la lettura di un referto, il medico conferma») e il punto 8 di D370. Alla fermata dopo la #106 Simone ha risposto «Avanti con la seconda parte (Consigliata)» e «Continua qui».
+
+Come funziona:
+
+1. **Il permesso.** Azione nuova `lab_report.prepare`, «Preparare la lettura di un referto di laboratorio, che conferma il medico»: l'hanno la segreteria e il medico, nel suo archivio e in quelli che gli sono aperti. La conferma resta del medico, con `clinical.write`. La segreteria non legge gli esami già in cartella.
+2. **La lettura preparata.** Chi prepara legge il file nel browser come in D370, dal testo o dalla scansione, controlla data, laboratorio e righe e la manda al medico con «Prepara per il medico». Con la lettura vanno le righe con «da controllare» dove la lettura non è sicura, il codice fiscale letto, il metodo (testo, scansione o tutti e due), le note per il medico e sempre il file: il medico controlla sul referto. Il codice fiscale si confronta come in D370: se manca o è diverso, chi prepara segna di aver controllato che il referto sia di quel paziente. Lo stesso file, con la stessa impronta, non si prepara due volte per lo stesso paziente finché la prima lettura è in attesa. Chi prepara non sceglie la riservatezza e i problemi: li sceglie il medico quando conferma.
+3. **La conferma del medico.** Il medico apre la lettura dalla pagina degli esami («Letture in attesa del medico», «Apri per confermare») o da «Oggi». Il modulo del nuovo referto si riempie con le righe preparate, con «da controllare» dove serve, e il file si apre a parte con «Apri il file». Il medico corregge, sceglie riservatezza e problemi e, se il codice fiscale manca o è diverso, segna di nuovo la casella del controllo; poi «Conferma e registra». In una transazione si scrivono gli esami come li ha lasciati il medico e la voce «referto» con il file allegato, e la lettura diventa confermata, con il riferimento alla voce. Il file passa all'allegato e ne resta una copia sola: quella della lettura si toglie solo quando l'allegato con la stessa impronta c'è.
+4. **Scarto e ritiro.** Una lettura sbagliata non si cancella: il medico la scarta, o chi l'ha preparata la ritira, sempre con il motivo. La lettura di un altro la scarta solo il medico. Lettura e file restano, scartati, nel database e nell'esportazione.
+5. **Chi ha fatto che cosa.** La lettura tiene chi l'ha preparata e quando, chi l'ha confermata o scartata e quando, e il motivo dello scarto. Ogni cambiamento va nella storia (`mmg_record_change`); ogni accesso va nel registro, anche quello negato, con i codici `lettura_referto_preparata`, `lettura_letture_referti`, `lettura_referto_confermata` e `lettura_referto_scartata`. Il database impedisce di:
+   - cancellare una lettura;
+   - modificare una lettura preparata (i valori li corregge il medico nella conferma, che scrive gli esami);
+   - cambiare una lettura confermata o scartata;
+   - aggiungere il file a una lettura non in attesa, o modificarlo;
+   - togliere il file prima che sia passato al referto confermato.
+
+   Un vincolo lega lo stato ai campi della decisione:
+   - in attesa: nessuna decisione;
+   - confermata: chi, quando e la voce del referto;
+   - scartata: chi, quando e il motivo.
+
+6. **«Oggi».** Per chi scrive in cartella, «Referti da confermare» elenca le letture in attesa negli archivi dove scrive, dalla più vecchia. Per ognuna ci sono paziente, data, laboratorio, esami e righe da controllare, chi l'ha preparata e quando. Il collegamento apre la pagina degli esami con la lettura. Per la segreteria l'elenco non c'è.
+7. **Esportazione completa.** La tabella `lab_reading` entra con le altre tabelle del paziente. I file delle letture in attesa o scartate vanno nella sezione `letture_referti` del JSON, con le impronte, e nella cartella `letture-referti/` dello ZIP, con l'indice `letture-referti.csv`. Il file di una lettura confermata è l'allegato del referto. La versione dell'esportazione resta 2: si aggiungono una tabella e una sezione, e niente di quello che c'era cambia.
+8. **Dimostrazione e collaudo.** Nella dimostrazione la segreteria ha preparato la lettura di un referto inventato in PDF per un paziente, e il medico la trova in «Oggi». Nel collaudo la voce è G32.
+
+Prove:
+
+- servizio: 9 prove (preparazione, controlli del codice fiscale, doppioni, permessi, conferma con correzione, scarto e ritiro, protezioni del database, «Oggi», esportazione);
+- interfaccia: 2 prove;
+- nel browser con Chromium: la segreteria prepara e ritira; il medico apre da «Oggi», corregge e conferma; con axe, i bersagli da 44 px e la vista tablet;
+- dimostrazione: il medico apre il file nel visore e conferma;
+- otto sabotaggi, nel registro di `docs/avanzamento.md`.
+
+Non provati: WebKit e Firefox in locale (li prova la CI) e i referti veri dello studio.

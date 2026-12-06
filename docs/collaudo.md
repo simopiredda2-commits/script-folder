@@ -207,6 +207,12 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Dove**: utente `medico`: cartella di un paziente della dimostrazione, «Risultati degli esami», «Leggi il referto dal file»; poi «Strumenti › Importazione» con lo stesso file
 - **Che cosa guardare**: un referto inventato in PDF e la sua foto o scansione (JPEG o PNG); data, laboratorio e righe proposti, con «da controllare» dove la lettura non è sicura; il codice fiscale del referto confrontato con quello del paziente, e la casella da segnare quando manca o è diverso; il file del referto allegato quando si registra. Dall'importazione, il paziente trovato dal codice fiscale e la pagina dei suoi esami con i valori letti. I valori proposti sono quelli del referto? I passaggi sono chiari? (D370)
 
+### G32 · La segreteria prepara, il medico conferma
+
+- **Chi**: Dr.ssa Rocca, con chi lavora in segreteria
+- **Dove**: utente `medico`: «Oggi», «Referti da confermare», poi la lettura preparata nella dimostrazione; utente `segreteria`: la cartella di un paziente, «Risultati degli esami»
+- **Che cosa guardare**: la segreteria legge un referto inventato in PDF o in immagine e lo manda al medico con «Prepara per il medico»; non vede gli esami del paziente e può ritirare la sua lettura, con il motivo. Il medico trova la lettura in «Oggi» con chi l'ha preparata, apre il file, corregge un valore se serve, sceglie riservatezza e problemi e conferma: gli esami entrano in cartella con il file allegato. Una lettura sbagliata il medico la scarta, con il motivo. I passaggi tra segreteria e medico sono quelli dello studio? (D371)
+
 ## Parte 2 · Contenuti da controllare
 
 Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).

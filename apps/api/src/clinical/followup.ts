@@ -65,12 +65,7 @@ export function decodeFile(f: z.infer<typeof fileBody>): Buffer {
 }
 
 /** Salva un allegato su una voce: metadati, impronta e contenuto nel database. */
-export async function storeAttachment(
-  tx: Tx,
-  entryId: string,
-  f: FileMeta,
-  bytes: Buffer,
-) {
+export async function storeAttachment(tx: Tx, entryId: string, f: FileMeta, bytes: Buffer) {
   const [row] = await tx
     .insert(attachment)
     .values({
