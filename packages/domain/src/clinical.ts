@@ -457,7 +457,8 @@ export type LabPosition = 'below' | 'above';
  */
 const LAB_AMBIGUOUS = /^[-+]?[1-9]\d{0,2}\.\d{3}$/;
 
-const labNumber = (s: string | null | undefined): number | null => {
+/** Il numero di un valore o di un limite, o null quando non si legge senza dubbi. */
+export const labNumber = (s: string | null | undefined): number | null => {
   const v = s?.trim() ?? '';
   return LAB_BOUND_SIMPLE.test(v) && !LAB_AMBIGUOUS.test(v) ? Number(v.replace(',', '.')) : null;
 };

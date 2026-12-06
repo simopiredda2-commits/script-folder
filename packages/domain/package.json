@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./clinical": "./src/clinical.ts",
+    "./lab-reading": "./src/lab-reading.ts",
     "./emphasis": "./src/emphasis.ts",
     "./sick-leave": "./src/sick-leave.ts",
     "./work-injury": "./src/work-injury.ts",

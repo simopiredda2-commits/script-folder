@@ -353,6 +353,90 @@
     },
     {
       "type": "library",
+      "name": "canvas-linux-x64-gnu",
+      "group": "@napi-rs",
+      "version": "1.1.1",
+      "bom-ref": "pkg:npm/%40napi-rs/canvas-linux-x64-gnu@1.1.1",
+      "description": "Canvas for Node.js with skia backend",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "edb65f0c8f65c4aaa3f702511e249006298245a9f10c61d813b4ee8273a6149f527298054ac2c7150b4e1fdc2f99b42f070bf99c1b830462651b4fbb88690dfb"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40napi-rs/canvas-linux-x64-gnu@1.1.1",
+      "externalReferences": [
+        {
+          "url": "https://github.com/Brooooooklyn/canvas#readme",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "canvas-linux-x64-musl",
+      "group": "@napi-rs",
+      "version": "1.1.1",
+      "bom-ref": "pkg:npm/%40napi-rs/canvas-linux-x64-musl@1.1.1",
+      "description": "Canvas for Node.js with skia backend",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "c5a1687f6a7468eec2ef388c08b7ae7af7b4f4f54429809e6e58cb4cbde7cb1a1a46c62912706b5013f5695a5f0f5364e3ae1d73bff03d5db77e41dd38189eda"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40napi-rs/canvas-linux-x64-musl@1.1.1",
+      "externalReferences": [
+        {
+          "url": "https://github.com/Brooooooklyn/canvas#readme",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "canvas",
+      "group": "@napi-rs",
+      "version": "1.1.1",
+      "bom-ref": "pkg:npm/%40napi-rs/canvas@1.1.1",
+      "description": "Canvas for Node.js with skia backend",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "53236ca67c74ad772501330e057896832d71b565125039b850e3baf983bcc73c9529a651a6f2be4a52520ad468488f49fe612a9252623d8b6ba0dd41fa180b5e"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40napi-rs/canvas@1.1.1",
+      "externalReferences": [
+        {
+          "url": "https://github.com/Brooooooklyn/canvas#readme",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "fontkit",
       "group": "@pdf-lib",
       "version": "1.1.1",
@@ -678,6 +762,33 @@
       "externalReferences": [
         {
           "url": "https://github.com/fastify/avvio#readme",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "bmp-js",
+      "version": "0.1.0",
+      "bom-ref": "pkg:npm/bmp-js@0.1.0",
+      "description": "A pure javascript BMP encoder and decoder",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "bc7752d7d0a763787088d7646aa93ddc3be354b7db11c23c9b2b38523b96ae55f585a0e6ae8a3ca38c42ce1e300fa0c657a1f1442c9abb084746a3137c446d8f"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/bmp-js@0.1.0",
+      "externalReferences": [
+        {
+          "url": "https://github.com/shaozilee/bmp-js#readme",
           "type": "website"
         }
       ]
@@ -1089,6 +1200,33 @@
     },
     {
       "type": "library",
+      "name": "idb-keyval",
+      "version": "6.3.0",
+      "bom-ref": "pkg:npm/idb-keyval@6.3.0",
+      "description": "A super-simple-small keyval store built on top of IndexedDB",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "ba6fb6760016998b2eeb5e445e9595c1299aa4984e3741b8deddca6bf1156a88733d05d232a284a9e0cafe8216dcec3e057685d8fbd273ea014c5a7bf770393b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/idb-keyval@6.3.0",
+      "externalReferences": [
+        {
+          "url": "https://github.com/jakearchibald/idb-keyval#readme",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "ipaddr.js",
       "version": "2.5.0",
       "bom-ref": "pkg:npm/ipaddr.js@2.5.0",
@@ -1110,6 +1248,33 @@
       "externalReferences": [
         {
           "url": "https://github.com/whitequark/ipaddr.js#readme",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "is-url",
+      "version": "1.2.4",
+      "bom-ref": "pkg:npm/is-url@1.2.4",
+      "description": "Check whether a string is a URL.",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "213bc68a6f058518987b8210e6e1d2923ee955a3c3ac24e435ddf2ab7715ee26407097474d430f3041dca923b2f7167da857a7402be2fb6c231fd6b59d7a87c3"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/is-url@1.2.4",
+      "externalReferences": [
+        {
+          "url": "https://github.com/segmentio/is-url#readme",
           "type": "website"
         }
       ]
@@ -1197,6 +1362,33 @@
     },
     {
       "type": "library",
+      "name": "node-fetch",
+      "version": "2.7.0",
+      "bom-ref": "pkg:npm/node-fetch@2.7.0",
+      "description": "A light-weight module that brings window.fetch to node.js",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "7381517d49bf75b71667b53ed56ab40300b214bfb79edd9b130d39c1fc52cfe0d6a56b22b609928189b2d9d41d5b2282d7af7810b3ea32cfd8cd448da332edf0"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/node-fetch@2.7.0",
+      "externalReferences": [
+        {
+          "url": "https://github.com/bitinn/node-fetch",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "on-exit-leak-free",
       "version": "2.1.2",
       "bom-ref": "pkg:npm/on-exit-leak-free@2.1.2",
@@ -1218,6 +1410,33 @@
       "externalReferences": [
         {
           "url": "https://github.com/mcollina/on-exit-or-gc#readme",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "opencollective-postinstall",
+      "version": "2.0.3",
+      "bom-ref": "pkg:npm/opencollective-postinstall@2.0.3",
+      "description": "Lightweight npm postinstall message to invite people to donate to your collective",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "f0057fb02b6ecd4793a3c8102b9a83673011aee941dde82d2f3160b5ea81dad713e0cc3b07c2adec97031e696d8f3e853801ecbd37af93bd206446e1338652f5"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/opencollective-postinstall@2.0.3",
+      "externalReferences": [
+        {
+          "url": "https://github.com/opencollective/opencollective-postinstall#readme",
           "type": "website"
         }
       ]
@@ -1270,6 +1489,33 @@
       "externalReferences": [
         {
           "url": "https://pdf-lib.js.org",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pdfjs-dist",
+      "version": "6.4.299",
+      "bom-ref": "pkg:npm/pdfjs-dist@6.4.299",
+      "description": "Generic build of Mozilla's PDF.js library.",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "015975dfccc02ed7da00fbc00ee944d0f65385b6330814bbf672f8a4e48bffa4a6ff8007e40db5043f551edf7b3a50aecc9b82a66799b40b648a78ac17855bd6"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/pdfjs-dist@6.4.299",
+      "externalReferences": [
+        {
+          "url": "https://mozilla.github.io/pdf.js/",
           "type": "website"
         }
       ]
@@ -1843,6 +2089,33 @@
     },
     {
       "type": "library",
+      "name": "regenerator-runtime",
+      "version": "0.13.11",
+      "bom-ref": "pkg:npm/regenerator-runtime@0.13.11",
+      "description": "Runtime for Regenerator-compiled generator and async functions.",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "918d40655af645afadfa9895689e20c5a15a45e6551f8d0028da3b5025fa5be744c01a3fda8649cea7ee375a8bab5a0be39a39e9c3da4d710bc2b4e1f05a6082"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/regenerator-runtime@0.13.11",
+      "externalReferences": [
+        {
+          "url": "https://github.com/facebook/regenerator/tree/main#readme",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "require-from-string",
       "version": "2.0.2",
       "bom-ref": "pkg:npm/require-from-string@2.0.2",
@@ -2194,6 +2467,60 @@
     },
     {
       "type": "library",
+      "name": "tesseract.js-core",
+      "version": "7.0.0",
+      "bom-ref": "pkg:npm/tesseract.js-core@7.0.0",
+      "description": "Tesseract C++ API in Pure Javascript",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "5a7347e75f0dce66d2abdce04cf7a817c73ec668a54bcac5225d5829b93fa6dbae73ba7a70b3442cdb8f033726b18c38e7471ae9b2daf23dedd1502dab8df957"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/tesseract.js-core@7.0.0",
+      "externalReferences": [
+        {
+          "url": "https://github.com/naptha/tesseract.js-core",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "tesseract.js",
+      "version": "7.0.0",
+      "bom-ref": "pkg:npm/tesseract.js@7.0.0",
+      "description": "Pure Javascript Multilingual OCR",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "7b13c191dfb3fb033506e324c7f063bf8dce78b07184be64296b33ffd258f835dc5dd8818e201c874578f50477a0026a09a2f9a94444d2fc7d128f86e5813b98"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/tesseract.js@7.0.0",
+      "externalReferences": [
+        {
+          "url": "https://github.com/naptha/tesseract.js",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "thread-stream",
       "version": "4.2.1",
       "bom-ref": "pkg:npm/thread-stream@4.2.1",
@@ -2242,6 +2569,33 @@
       "externalReferences": [
         {
           "url": "https://github.com/kibertoad/toad-cache",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "tr46",
+      "version": "0.0.3",
+      "bom-ref": "pkg:npm/tr46@0.0.3",
+      "description": "An implementation of the Unicode TR46 spec",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "37758cb2ea95eba953df40ab5cd6c48f1e06130968c37bfaaebe2609cbfaa6b9dfc214b4d6b920c857633cd05877d6ebecba57575f849a1d357c79ead86760af"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/tr46@0.0.3",
+      "externalReferences": [
+        {
+          "url": "https://github.com/Sebmaster/tr46.js#readme",
           "type": "website"
         }
       ]
@@ -2329,6 +2683,87 @@
     },
     {
       "type": "library",
+      "name": "wasm-feature-detect",
+      "version": "1.10.1",
+      "bom-ref": "pkg:npm/wasm-feature-detect@1.10.1",
+      "description": "A small library to detect which features of WebAssembly are supported in your current browser.",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "fb0cfdf96a4c2a043b1f5b66e359c96c5c00bf05f80ea6348cd63c065c3941eea11e0d7284227e02a5344789605fba77a72a3c8ab608975fa630da01c128f666"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/wasm-feature-detect@1.10.1",
+      "externalReferences": [
+        {
+          "url": "https://github.com/GoogleChromeLabs/wasm-feature-detect#readme",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "webidl-conversions",
+      "version": "3.0.1",
+      "bom-ref": "pkg:npm/webidl-conversions@3.0.1",
+      "description": "Implements the WebIDL algorithms for converting to and from JavaScript values",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "d89027df3f0047aae32bc4a6f28ad10b487f6dc97f0ea2fbb513dd199e08d428dd17e11a30b998c411f25ee28bf38f5eb9c3c586f068c4cb1f95f39bf24c5a79"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-2-Clause"
+          }
+        }
+      ],
+      "purl": "pkg:npm/webidl-conversions@3.0.1",
+      "externalReferences": [
+        {
+          "url": "https://github.com/jsdom/webidl-conversions#readme",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "whatwg-url",
+      "version": "5.0.0",
+      "bom-ref": "pkg:npm/whatwg-url@5.0.0",
+      "description": "An implementation of the WHATWG URL Standard's URL API and parsing machinery",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "b1a139ee7ba9c64eafdc7637e7e8f307061ad2b292cb45d1f094b164fc202ebef2b34201ce11af880d7f4d41892e6495aacf296fd027bc809712e3872e9ad84f"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/whatwg-url@5.0.0",
+      "externalReferences": [
+        {
+          "url": "https://github.com/jsdom/whatwg-url#readme",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "xmllint-wasm",
       "version": "5.3.0",
       "bom-ref": "pkg:npm/xmllint-wasm@5.3.0",
@@ -2410,6 +2845,33 @@
     },
     {
       "type": "library",
+      "name": "zlibjs",
+      "version": "0.3.1",
+      "bom-ref": "pkg:npm/zlibjs@0.3.1",
+      "description": "zlib, gzip and zip implementation in JavaScript",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "f89f51ae04ca3a69711520c7a34a48d7133a04b554bfea34653f4036d0b11a48c8542094771f5a95417c1a6f9d18b29b9249227562071436470cca5f213b78fb"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/zlibjs@0.3.1",
+      "externalReferences": [
+        {
+          "url": "https://github.com/imaya/zlib.js",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "zod",
       "version": "4.6.7",
       "bom-ref": "pkg:npm/zod@4.6.7",
@@ -2450,10 +2912,13 @@
         "pkg:npm/fastify@5.12.8",
         "pkg:npm/fflate@0.8.3",
         "pkg:npm/pdf-lib@1.17.1",
+        "pkg:npm/pdfjs-dist@6.4.299",
         "pkg:npm/pg@8.23.1",
         "pkg:npm/react-dom@19.3.1",
         "pkg:npm/react-router@7.18.5",
         "pkg:npm/react@19.3.1",
+        "pkg:npm/tesseract.js-core@7.0.0",
+        "pkg:npm/tesseract.js@7.0.0",
         "pkg:npm/uqr@0.1.3",
         "pkg:npm/xmllint-wasm@5.3.0",
         "pkg:npm/xpath@0.0.34",
@@ -2514,6 +2979,19 @@
     },
     {
       "ref": "pkg:npm/%40fontsource/special-gothic-expanded-one@5.3.0"
+    },
+    {
+      "ref": "pkg:npm/%40napi-rs/canvas-linux-x64-gnu@1.1.1"
+    },
+    {
+      "ref": "pkg:npm/%40napi-rs/canvas-linux-x64-musl@1.1.1"
+    },
+    {
+      "ref": "pkg:npm/%40napi-rs/canvas@1.1.1",
+      "dependsOn": [
+        "pkg:npm/%40napi-rs/canvas-linux-x64-gnu@1.1.1",
+        "pkg:npm/%40napi-rs/canvas-linux-x64-musl@1.1.1"
+      ]
     },
     {
       "ref": "pkg:npm/%40pdf-lib/fontkit@1.1.1",
@@ -2580,6 +3058,9 @@
         "pkg:npm/%40fastify/error@4.2.1",
         "pkg:npm/fastq@1.20.3"
       ]
+    },
+    {
+      "ref": "pkg:npm/bmp-js@0.1.0"
     },
     {
       "ref": "pkg:npm/cookie@1.1.1"
@@ -2668,7 +3149,13 @@
       ]
     },
     {
+      "ref": "pkg:npm/idb-keyval@6.3.0"
+    },
+    {
       "ref": "pkg:npm/ipaddr.js@2.5.0"
+    },
+    {
+      "ref": "pkg:npm/is-url@1.2.4"
     },
     {
       "ref": "pkg:npm/json-schema-ref-resolver@3.0.1",
@@ -2689,7 +3176,16 @@
       ]
     },
     {
+      "ref": "pkg:npm/node-fetch@2.7.0",
+      "dependsOn": [
+        "pkg:npm/whatwg-url@5.0.0"
+      ]
+    },
+    {
       "ref": "pkg:npm/on-exit-leak-free@2.1.2"
+    },
+    {
+      "ref": "pkg:npm/opencollective-postinstall@2.0.3"
     },
     {
       "ref": "pkg:npm/pako@1.0.11"
@@ -2701,6 +3197,12 @@
         "pkg:npm/%40pdf-lib/upng@1.0.1",
         "pkg:npm/pako@1.0.11",
         "pkg:npm/tslib@1.14.1"
+      ]
+    },
+    {
+      "ref": "pkg:npm/pdfjs-dist@6.4.299",
+      "dependsOn": [
+        "pkg:npm/%40napi-rs/canvas@1.1.1"
       ]
     },
     {
@@ -2817,6 +3319,9 @@
       "ref": "pkg:npm/real-require@1.0.0"
     },
     {
+      "ref": "pkg:npm/regenerator-runtime@0.13.11"
+    },
+    {
       "ref": "pkg:npm/require-from-string@2.0.2"
     },
     {
@@ -2862,6 +3367,23 @@
       "ref": "pkg:npm/split2@4.2.0"
     },
     {
+      "ref": "pkg:npm/tesseract.js-core@7.0.0"
+    },
+    {
+      "ref": "pkg:npm/tesseract.js@7.0.0",
+      "dependsOn": [
+        "pkg:npm/bmp-js@0.1.0",
+        "pkg:npm/idb-keyval@6.3.0",
+        "pkg:npm/is-url@1.2.4",
+        "pkg:npm/node-fetch@2.7.0",
+        "pkg:npm/opencollective-postinstall@2.0.3",
+        "pkg:npm/regenerator-runtime@0.13.11",
+        "pkg:npm/tesseract.js-core@7.0.0",
+        "pkg:npm/wasm-feature-detect@1.10.1",
+        "pkg:npm/zlibjs@0.3.1"
+      ]
+    },
+    {
       "ref": "pkg:npm/thread-stream@4.2.1",
       "dependsOn": [
         "pkg:npm/real-require@1.0.0"
@@ -2871,6 +3393,9 @@
       "ref": "pkg:npm/toad-cache@3.7.4"
     },
     {
+      "ref": "pkg:npm/tr46@0.0.3"
+    },
+    {
       "ref": "pkg:npm/tslib@1.14.1"
     },
     {
@@ -2878,6 +3403,19 @@
     },
     {
       "ref": "pkg:npm/uqr@0.1.3"
+    },
+    {
+      "ref": "pkg:npm/wasm-feature-detect@1.10.1"
+    },
+    {
+      "ref": "pkg:npm/webidl-conversions@3.0.1"
+    },
+    {
+      "ref": "pkg:npm/whatwg-url@5.0.0",
+      "dependsOn": [
+        "pkg:npm/tr46@0.0.3",
+        "pkg:npm/webidl-conversions@3.0.1"
+      ]
     },
     {
       "ref": "pkg:npm/xmllint-wasm@5.3.0",
@@ -2890,6 +3428,9 @@
     },
     {
       "ref": "pkg:npm/xtend@4.0.2"
+    },
+    {
+      "ref": "pkg:npm/zlibjs@0.3.1"
     },
     {
       "ref": "pkg:npm/zod@4.6.7"

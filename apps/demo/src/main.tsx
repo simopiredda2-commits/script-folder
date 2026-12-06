@@ -15,6 +15,7 @@ import { DemoPanel } from './DemoPanel';
 import { installDialogs } from './dialogs';
 import { installNavigation } from './navigation';
 import { installDocumentViewer } from './viewer';
+import { ocrSettings } from '../../web/src/lib/report-reading';
 import workerUrl from './worker/index.ts?worker&url';
 
 const status = document.getElementById('avvio-stato');
@@ -49,6 +50,15 @@ function renderApp() {
 
 installFetch();
 installDocumentViewer();
+// Il riconoscimento del testo dei referti (D370): i file stanno accanto alla pagina, come il Worker
+// del servizio; il modello arriva in base64 compresso, perché l'artifact serve solo file di testo.
+ocrSettings.base = () => new URL('.', new URL(workerUrl, document.baseURI)).href;
+ocrSettings.modelFile = 'ocr-ita.traineddata.txt';
+ocrSettings.decodeModel = async (res) => {
+  const bytes = Uint8Array.from(atob(await res.text()), (c) => c.charCodeAt(0));
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+};
 installDialogs();
 installNavigation(renderApp);
 

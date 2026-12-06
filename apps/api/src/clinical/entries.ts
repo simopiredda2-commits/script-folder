@@ -89,6 +89,7 @@ import {
   vaccinationDetail,
 } from '../db/schema';
 import type { Tx } from '../db/tx';
+import { fileBody } from './followup';
 import { insertHomeVisit } from '../home-care/record';
 import { insertVaccination } from '../influenza/record';
 import { homeVisitView, type HomeVisitView } from '../home-care/visits';
@@ -422,6 +423,13 @@ export const newLabResultsBody = z
     oscurata: z.boolean().optional(),
     problemi: common.problemi,
     risultati: z.array(z.object(labFields).strict()).min(1).max(LAB_RESULTS_MAX),
+    /** Il laboratorio, come è scritto sul referto (D370). */
+    laboratorio: optionalText(200),
+    /**
+     * Il file del referto letto nel browser (D370): si allega a una voce «referto» con la data, la
+     * riservatezza e l'oscuramento degli esami, nella stessa transazione.
+     */
+    referto: fileBody.optional(),
   })
   .strict();
 

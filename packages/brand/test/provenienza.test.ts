@@ -13,7 +13,7 @@ import { repoRoot } from './nome-prodotto';
  * regola 6, è un controllo su tutto il repository.
  */
 const MEDIA =
-  /\.(png|jpe?g|gif|webp|bmp|tiff?|heic|heif|avif|ico|svg|pdf|docx?|xlsx?|pptx?|od[tsp]|rtf|zip|7z|rar|tar|gz|tgz|mp4|mov|webm|mp3|wav)$/i;
+  /\.(png|jpe?g|gif|webp|bmp|tiff?|heic|heif|avif|ico|svg|pdf|docx?|xlsx?|pptx?|od[tsp]|rtf|zip|7z|rar|tar|gz|tgz|mp4|mov|webm|mp3|wav|traineddata)$/i;
 
 const read = (rel: string) => readFileSync(join(repoRoot, rel), 'utf-8');
 
@@ -89,6 +89,16 @@ const INAIL_OFFICIAL_NAMES = namesIn(`${INAIL_OFFICIAL}SHA256SUMS`);
 const OFFICIAL_FORMS = 'apps/api/modelli/moduli/';
 const OFFICIAL_FORMS_NAMES = namesIn(`${OFFICIAL_FORMS}SHA256SUMS`);
 
+/** Il modello italiano del riconoscimento del testo, copiato senza modifiche (D370). */
+const OCR_MODEL = 'apps/web/ocr/';
+const OCR_MODEL_SUMS = new Map(
+  read(`${OCR_MODEL}SHA256SUMS`)
+    .split('\n')
+    .map((line) => /^([0-9a-f]{64}) [ *](.+)$/.exec(line.trim()))
+    .filter((m): m is RegExpExecArray => m !== null)
+    .map((m) => [m[2]!, m[1]!] as const),
+);
+
 /** Da dove viene un file; `null` se non ha una provenienza dichiarata. */
 function originOf(path: string, shots: Set<string>, examples: Set<string>): string | null {
   if (path.startsWith('docs/schermate/') && shots.has(path.slice('docs/schermate/'.length)))
@@ -111,6 +121,8 @@ function originOf(path: string, shots: Set<string>, examples: Set<string>): stri
     OFFICIAL_FORMS_NAMES.has(path.slice(OFFICIAL_FORMS.length))
   )
     return 'modulo ufficiale di un ente (apps/api/modelli/moduli/LEGGIMI.md)';
+  if (path.startsWith(OCR_MODEL) && OCR_MODEL_SUMS.has(path.slice(OCR_MODEL.length)))
+    return 'modello del riconoscimento del testo, Apache-2.0 (apps/web/ocr/LEGGIMI.md)';
   return null;
 }
 
@@ -243,6 +255,17 @@ describe('provenienza dei file (regola 2)', () => {
     ).not.toBeNull();
     expect(originOf('apps/api/modelli/moduli/altro-modulo.pdf', shots, examples)).toBeNull();
     expect(originOf('apps/api/modelli/Mod-500-Prest econ Medico.pdf', shots, examples)).toBeNull();
+    expect(originOf('apps/web/ocr/ita.traineddata', shots, examples)).not.toBeNull();
+    expect(originOf('apps/web/ocr/eng.traineddata', shots, examples)).toBeNull();
+    expect(originOf('apps/web/ita.traineddata', shots, examples)).toBeNull();
+  });
+
+  it('modello del riconoscimento del testo: i file hanno l’impronta di SHA256SUMS (D370)', () => {
+    expect([...OCR_MODEL_SUMS.keys()].sort()).toEqual(['LICENSE', 'ita.traineddata']);
+    for (const [file, hash] of OCR_MODEL_SUMS) {
+      const content = readFileSync(join(repoRoot, OCR_MODEL, file));
+      expect(createHash('sha256').update(content).digest('hex'), file).toBe(hash);
+    }
   });
 
   it('estratti AIFA della dimostrazione: il contenuto ha l’impronta di SHA256SUMS (D256)', () => {

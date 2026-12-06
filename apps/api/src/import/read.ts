@@ -42,8 +42,8 @@ export function readImportFile(
   if (media)
     throw new FileRejected(
       media === 'application/pdf'
-        ? 'È un documento PDF: i dati di un PDF non si importano. Un referto si allega alla cartella del paziente.'
-        : 'È un’immagine: le immagini non si importano come dati. Un referto si allega alla cartella del paziente.',
+        ? 'È un documento PDF: un referto di laboratorio in PDF si legge nel browser, dall’importazione o dagli esami del paziente, e il medico ne conferma i valori.'
+        : 'È un’immagine: un referto scansionato si legge nel browser, dall’importazione o dagli esami del paziente, e il medico ne conferma i valori.',
     );
   // JSON: il primo carattere visibile (dopo un eventuale BOM) apre un elenco o un oggetto.
   let k = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? 3 : 0;
