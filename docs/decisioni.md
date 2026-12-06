@@ -3883,7 +3883,7 @@ Provata con Chromium a 1280, 720 e 400 px: nessun errore, nessuno scorrimento or
 - **Cambiare il nome.** Si cambia il nome che si vede; il file resta com'è e il nome di prima resta nello storico.
 - **Chi.** Il medico allega, apre, cambia il nome e toglie. La segreteria prepara (regola 5): allega i documenti che riceve ai farmaci e alle prestazioni che vede, e li vede nell'elenco senza aprirli, come gli esami (D371). Ogni apertura di un allegato è un accesso alla cartella e si registra.
 - **Limite.** I documenti scansionati passano facilmente i 5 MB di D121: il limite passa a 20 MB per file, per tutti gli allegati, scelta nostra; i file restano nel database.
-- **Ordine.** Subito dopo la #109, prima degli strumenti con l'intelligenza artificiale (D374): gli allegati servono ogni giorno, e il telefono e lo scanner (D377, D378) li usano.
+- **Ordine.** Subito dopo la #109, prima degli strumenti con l'intelligenza artificiale (D374): gli allegati servono ogni giorno, e il telefono e lo scanner (D377, D378) li usano. Il 6/12/2026 passano prima le cartelle stampate (D379).
 - **Le altre voci delle stesse schermate** (domanda di Simone: «le altre voci che hai estratto dalle screenshot sono già previste vero?»). Ci sono già nella scheda della terapia: inizio e fine, confezioni per ricetta, nome, gruppo di equivalenza con il codice, AIC, classe, ATC, principio attivo, dose, unità e via, medico suggeritore, riservatezza, non rimborsabile, H e S; l'ultima ricetta è nei farmaci prescritti (D245). Mancano, e si aggiungono nello stesso pezzo: le note del medico sulla terapia (oggi ci sono solo le istruzioni per il paziente), il promemoria sulla terapia come sulle voci della cartella, e la data in cui finiscono le confezioni già prescritte, con il conto del contatore R11, mostrata senza suggerire niente. Non si sa che cosa fanno «Testo agg.», le schede «Dettagli» e «Info» e cinque icone (il fulmine, le frecce in cerchio, il nastro, la G, il foglio giallo con la matita): chieste a Simone a parole. Il promemoria è la campanella, se la campanella è quello.
 
 **D377 · Il telefono come scanner (6/12/2026).** Domanda di Simone: «riesci a trovare un modo per poter scansionare direttamente dal menu?». Le strade lette sono in D378. Alla domanda con il pulsante Simone ha scelto «PC e telefono (Consigliata)»: il programma sul PC e, senza installare niente, il telefono.
@@ -3940,17 +3940,16 @@ Provata con Chromium a 1280, 720 e 400 px: nessun errore, nessuno scorrimento or
 
 - **Che cosa non c'è nella stampa**: problemi e diagnosi, allergie, diario, parametri (pressione, peso), vaccinazioni, anamnesi patologica e familiare. Se il programma di oggi non le stampa, l'importazione porterebbe solo una parte della cartella. Lo guarda la Dr.ssa Rocca: se la stampa può avere anche quelle sezioni, o se c'è un'esportazione completa. Un esempio si legge come questo, con un paziente di prova o con il consenso.
 - **Che cosa si costruisce.**
-  1. Messaggi giusti fin dal primo passo: «è una pagina HTML», non un XML; per un PDF che non è un referto, «sembra una cartella stampata».
+  1. Messaggi giusti fin dal primo passo: «è una pagina HTML», non un XML; un PDF che non è un referto va al lettore delle cartelle stampate.
   2. Un lettore di documenti HTML a sezioni, generale, che non nomina il programma d'origine (D147, D173): un foglio per titolo e una riga per voce; le parti divise dal separatore e le colonne «Etichetta: valore»; le note rientrate attaccate alla voce sopra; i sottotitoli con una data come colonna delle righe sotto. Legge anche uno ZIP di documenti, uno per paziente. L'HTML si legge come testo, senza script, con i tetti di `limits.ts`.
   3. Le trasformazioni nuove: «valore (min-max) unità», il testo fra parentesi in fondo (il principio attivo), la data dentro un testo.
   4. Il paziente da cognome, nome e data di nascita quando manca il codice fiscale.
   5. La destinazione «Piani terapeutici».
   6. Il farmaco proposto dalla lista dell'AIFA, da confermare.
-
-  Il PDF non si legge: ha lo stesso contenuto con le righe spezzate, e si usa l'HTML.
+  7. Il PDF, come l'HTML (Simone, 6/12/2026: «devi prevedere di integrare i dati anche da una cartella clinica in pdf o html. Perchè altrimenti è una mancanza importante di Folder»). Il testo si legge con pdf.js, la libreria che legge già i referti (D370): le righe si ricompongono dalle posizioni sulla pagina, le righe spezzate si riuniscono, i titoli delle sezioni si riconoscono dal carattere e dalla posizione, le intestazioni e i piedi ripetuti a ogni pagina, se ci sono, si tolgono. Un PDF senza testo, scansionato, passa dal riconoscimento del testo (D370): le righe lette così sono da controllare prima dell'importazione. La prova: la cartella inventata, in HTML e in PDF, dà le stesse righe.
 
 - **Non provato**: la lettura vera, che non c'è ancora.
-- **Ordine**: dopo gli allegati (D376 con D380); poi il progetto Diabete (D381).
+- **Ordine** (Simone, 6/12/2026: «Prima le cartelle PDF/HTML»): è il primo lavoro della sessione nuova; poi gli allegati (D376 con D380) e il progetto Diabete (D381). I due file di Simone si rimandano in quella sessione.
 
 **D380 · Esportazione con o senza i file degli allegati (6/12/2026).** Dalla Dr.ssa Rocca, tramite Simone: il programma usato oggi non esporta gli allegati, «ed è una grave mancanza. Noi dobbiamo prevederlo (con l'opzione di volerli allegare o meno)».
 
@@ -3982,7 +3981,7 @@ Provata con Chromium a 1280, 720 e 400 px: nessun errore, nessuno scorrimento or
 - **Che cosa serve.**
   - Da Simone, per SCRIPT, la richiesta al CSI: le specifiche del servizio del portale per i programmi delle cartelle, per i dati della gestione integrata del diabete, le prestazioni aggiuntive e le vaccinazioni, con l'ambiente di prova e le credenziali.
   - Dalla Dr.ssa Rocca, una schermata della scheda di un paziente del progetto sul portale, anche vuota o con i dati coperti, per i campi di oggi; e se manda già dal portale le prestazioni aggiuntive.
-- **Ordine**: dopo le cartelle stampate (D379), prima del telefono come scanner (D377).
+- **Ordine**: dopo le cartelle stampate (D379) e gli allegati (D376 con D380), prima del telefono come scanner (D377).
 
 **D382 · I calcoli clinici dell'altro programma restano fuori (6/12/2026).** Domanda di Simone, con il manuale utente del modulo dei calcoli del programma usato oggi (revisione 1.0 del 3/2/2026): «noi tutto questo lo prevediamo, vero?». Il manuale è letto solo nella conversazione e non salvato (D89).
 
