@@ -47,7 +47,7 @@ import {
   resolveMapping,
   type ImportMapping,
 } from './mapping';
-import { readImportFile } from './read';
+import { readUpload } from './read';
 import { reportCsv } from './report';
 import { UploadStore } from './store';
 import { undoBatch } from './undo';
@@ -296,7 +296,7 @@ export function registerImportRoutes(app: FastifyInstance, deps: AdminDeps): voi
       const impronta = sha256(bytes);
       let file: ReadFile;
       try {
-        file = readImportFile(bytes, { separator: SEPARATORS[body.separatore ?? 'automatico'] });
+        file = await readUpload(bytes, { separator: SEPARATORS[body.separatore ?? 'automatico'] });
       } catch (e) {
         if (!(e instanceof FileRejected)) throw e;
         await log(actor, 'importazione', 'fallito', {

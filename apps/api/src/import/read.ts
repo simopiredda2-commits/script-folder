@@ -1,5 +1,16 @@
 import { sniffAttachmentType } from '@mmg/domain';
+import { decodeText } from '@mmg/reference';
 import { readCsvStrict } from './csv';
+import { looksLikeDocumentText } from './document';
+import {
+  hasDocuments,
+  isHtml,
+  isPdf,
+  legacyDocumentMessage,
+  officeKind,
+  readDocument,
+  readDocumentArchive,
+} from './document-formats';
 import { readJsonFile } from './json';
 import { MAX_FILE_BYTES } from './limits';
 import { isDocumentName, readPssArchive, readPssDocument } from './pss-cda';
@@ -42,7 +53,7 @@ export function readImportFile(
   if (media)
     throw new FileRejected(
       media === 'application/pdf'
-        ? 'È un documento PDF: un referto di laboratorio in PDF si legge nel browser, dall’importazione o dagli esami del paziente, e il medico ne conferma i valori.'
+        ? 'È un documento PDF: si legge con la lettura dei documenti (una cartella stampata) o nel browser (un referto di laboratorio).'
         : 'È un’immagine: un referto scansionato si legge nel browser, dall’importazione o dagli esami del paziente, e il medico ne conferma i valori.',
     );
   // JSON: il primo carattere visibile (dopo un eventuale BOM) apre un elenco o un oggetto.
@@ -63,4 +74,41 @@ export function readImportFile(
     separator: csv.separator,
     notes: csv.notes,
   };
+}
+
+/**
+ * Il file caricato, documenti compresi (D379, D386): una pagina HTML, un documento Word (DOCX) o
+ * OpenDocument (ODT), un PDF con il testo, un testo a sezioni, o uno ZIP di questi, si leggono come
+ * documenti a sezioni; il vecchio Word (DOC) e l'RTF hanno un messaggio che dice come salvarli. Il
+ * resto va a `readImportFile`. Un separatore scelto dal medico vuol dire che il testo è un CSV.
+ */
+export async function readUpload(
+  bytes: Uint8Array,
+  options: { separator?: string | null } = {},
+  deadline = new Deadline(),
+): Promise<ReadFile> {
+  if (bytes.length === 0 || bytes.length > MAX_FILE_BYTES)
+    return readImportFile(bytes, options, deadline);
+  const legacy = legacyDocumentMessage(bytes);
+  if (legacy) throw new FileRejected(legacy);
+  if (isPdf(bytes)) return readDocument('pdf', bytes, deadline);
+  if (isZip(bytes)) {
+    const entries = listZip(bytes);
+    const office = officeKind(entries);
+    if (office) return readDocument(office, bytes, deadline, entries);
+    const names = new Set(entries.map((e) => e.name));
+    const spreadsheet = ['xl/workbook.xml', '[Content_Types].xml', 'mimetype', 'content.xml'].some(
+      (n) => names.has(n),
+    );
+    if (!spreadsheet && hasDocuments(entries)) return readDocumentArchive(bytes, entries, deadline);
+    return readImportFile(bytes, options, deadline);
+  }
+  if (isHtml(bytes)) return readDocument('html', bytes, deadline);
+  if (options.separator === undefined && !sniffAttachmentType(bytes)) {
+    const text = decodeText(bytes.subarray(0, 256 * 1024)).text;
+    const first = text.trimStart()[0];
+    if (first !== '[' && first !== '{' && first !== '<' && looksLikeDocumentText(text))
+      return readDocument('testo', bytes, deadline);
+  }
+  return readImportFile(bytes, options, deadline);
 }

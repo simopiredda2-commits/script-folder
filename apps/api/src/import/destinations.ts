@@ -35,6 +35,7 @@ import {
   patient,
   patientChoice,
   ppipRecord,
+  therapeuticPlan,
   therapy,
 } from '../db/schema';
 import type { Tx } from '../db/tx';
@@ -57,6 +58,7 @@ import {
   type PpipBody,
 } from '../ppip/service';
 import type { AdditionalServiceItem, ReferenceData, ReferenceScope } from '../reference/lookup';
+import { insertPlan, planBody, planIssues, type PlanBody } from '../patients/plans';
 import type { FieldValue } from './transforms';
 
 /**
@@ -919,6 +921,7 @@ export function entryHandlers(
     vaccinazioni: entryHandler('vaccinazioni', influenza),
     esami_laboratorio: entryHandler('esami_laboratorio'),
     terapie: therapiesHandler,
+    piani_terapeutici: plansHandler,
     ricette_passate: historicalHandler,
     protesi: entryHandler('protesi'),
     interventi: entryHandler('interventi'),
@@ -927,7 +930,116 @@ export function entryHandlers(
   };
 }
 
+/* Piani terapeutici (D379) ---------------------------------------------------------------------- */
+
+const PLAN_KEYS = [
+  'farmaco',
+  'aic',
+  'principioAttivo',
+  'rilasciatoIl',
+  'scadeIl',
+  'centro',
+  'specialista',
+  'confezioniAutorizzate',
+  'posologia',
+  'cartaceo',
+  'riservato',
+  'note',
+] as const;
+
+/** Il piano come dalla scheda del piano: stesso corpo, stessi controlli. */
+export const plansHandler: EntryHandler<PlanBody> = {
+  table: 'therapeutic_plan',
+  prepare(v, today) {
+    const parsed = planBody.safeParse(pick(v, PLAN_KEYS));
+    if (!parsed.success)
+      return { ok: false, errors: zodMessages(parsed.error, fieldLabel('piani_terapeutici')) };
+    const issues = planIssues(parsed.data, today);
+    if (issues.length) return { ok: false, errors: issues };
+    return {
+      ok: true,
+      items: [{ body: parsed.data, naturalKey: [parsed.data.farmaco, parsed.data.rilasciatoIl] }],
+      warnings: [],
+    };
+  },
+  async existing(tx, patientId, b) {
+    const rows = await tx
+      .select({ drug: therapeuticPlan.drugName })
+      .from(therapeuticPlan)
+      .where(
+        and(
+          eq(therapeuticPlan.patientId, patientId),
+          eq(therapeuticPlan.grantedOn, b.rilasciatoIl),
+          isNull(therapeuticPlan.annulledAt),
+        ),
+      );
+    return rows.some((r) => comparable(r.drug) === comparable(b.farmaco));
+  },
+  write: (ctx, patientId, b) => insertPlan(ctx.tx, patientId, ctx.userId, b),
+};
+
 /* Pazienti ------------------------------------------------------------------------------------- */
+
+/** Il paziente da cercare in archivio senza codice fiscale (D379). */
+export interface PatientByName {
+  name: string;
+  birthDate: string;
+}
+
+/** Nome confrontabile: senza accenti, maiuscole, spazi, apostrofi e trattini («D'Amico» = «DAMICO»). */
+export function comparableName(s: string): string {
+  return s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z]/g, '');
+}
+
+/** I campi che completano un paziente trovato senza codice fiscale: recapiti, luogo di nascita. */
+export interface PatientCompletion {
+  admin: PatientAdminInput;
+  luogoNascita?: string | null;
+  luogoNascitaCodice?: string | null;
+}
+
+export function preparePatientCompletion(
+  v: Values,
+  today: string,
+): { ok: true; completion: PatientCompletion } | { ok: false; errors: string[] } {
+  const label = fieldLabel('pazienti');
+  const admin = patientAdminSchema.safeParse(pick(v, ADMIN_KEYS));
+  const place = patientIdentitySchema
+    .pick({ luogoNascita: true, luogoNascitaCodice: true })
+    .safeParse(pick(v, ['luogoNascita', 'luogoNascitaCodice']));
+  const errors = [
+    ...(admin.success ? [] : zodMessages(admin.error, label)),
+    ...(place.success ? [] : zodMessages(place.error, label)),
+  ];
+  if (!admin.success || !place.success) return { ok: false, errors };
+  errors.push(...patientAdminIssues(admin.data, today));
+  if (errors.length) return { ok: false, errors };
+  return { ok: true, completion: { admin: admin.data, ...place.data } };
+}
+
+/** Il paziente trovato con i campi del file: l'identità resta quella in cartella. */
+export function completionFor(
+  found: typeof patient.$inferSelect,
+  c: PatientCompletion,
+): PreparedPatient {
+  return {
+    identity: {
+      codiceFiscale: found.fiscalCode,
+      cognome: found.lastName,
+      nome: found.firstName,
+      sesso: found.sex,
+      nascita: found.birthDate,
+      ...(c.luogoNascita ? { luogoNascita: c.luogoNascita } : {}),
+      ...(c.luogoNascitaCodice ? { luogoNascitaCodice: c.luogoNascitaCodice } : {}),
+    },
+    admin: c.admin,
+    warnings: [],
+  };
+}
 
 const IDENTITY_KEYS = [
   'cognome',

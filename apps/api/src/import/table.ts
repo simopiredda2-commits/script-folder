@@ -25,8 +25,23 @@ export interface ImportTable {
   width: number;
 }
 
-/** I formati che si leggono; «cda-pss» è il Profilo Sanitario Sintetico in CDA2 (D322). */
-export type FileFormat = 'csv' | 'xlsx' | 'json' | 'mmg-esportazione' | 'cda-pss';
+/**
+ * I formati che si leggono; «cda-pss» è il Profilo Sanitario Sintetico in CDA2 (D322); i documenti
+ * a sezioni, come le cartelle stampate da un altro programma, in HTML, testo, Word, PDF o in uno ZIP
+ * di questi (D379, D386).
+ */
+export type FileFormat =
+  | 'csv'
+  | 'xlsx'
+  | 'json'
+  | 'mmg-esportazione'
+  | 'cda-pss'
+  | 'documento-html'
+  | 'documento-testo'
+  | 'documento-word'
+  | 'documento-odt'
+  | 'documento-pdf'
+  | 'documenti-zip';
 
 export interface ReadFile {
   format: FileFormat;
@@ -66,6 +81,10 @@ export class Deadline {
     private readonly now: () => number = () => Date.now(),
   ) {
     this.until = now() + ms;
+  }
+  /** Millisecondi che restano: per le letture che aspettano una libreria (il PDF). */
+  remaining(): number {
+    return Math.max(0, this.until - this.now());
   }
   /** Da chiamare nei cicli: controlla l'orologio una volta ogni migliaio di passi. */
   check(): void {
