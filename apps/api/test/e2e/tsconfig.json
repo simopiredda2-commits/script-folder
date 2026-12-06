@@ -3,6 +3,6 @@
   "compilerOptions": {
     "lib": ["ES2023", "DOM"]
   },
-  "include": ["**/*.ts"],
+  "include": ["**/*.ts", "../../src/pdfjs-worker.d.ts"],
   "exclude": []
 }

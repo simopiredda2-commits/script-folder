@@ -76,16 +76,16 @@ export function readImportFile(
   };
 }
 
+/** La nota di un testo riconosciuto nel browser da una scansione (D386). */
+export const RECOGNIZED_NOTE =
+  'Testo riconosciuto su questo computer da una scansione: il riconoscimento può sbagliare lettere e cifre. Controlla le righe prima di importarle.';
+
 /**
  * Il file caricato, documenti compresi (D379, D386): una pagina HTML, un documento Word (DOCX) o
  * OpenDocument (ODT), un PDF con il testo, un testo a sezioni, o uno ZIP di questi, si leggono come
  * documenti a sezioni; il vecchio Word (DOC) e l'RTF hanno un messaggio che dice come salvarli. Il
  * resto va a `readImportFile`. Un separatore scelto dal medico vuol dire che il testo è un CSV.
  */
-/** La nota di un testo riconosciuto nel browser da una scansione (D386). */
-export const RECOGNIZED_NOTE =
-  'Testo riconosciuto su questo computer da una scansione: il riconoscimento può sbagliare lettere e cifre. Controlla le righe prima di importarle.';
-
 export async function readUpload(
   bytes: Uint8Array,
   options: { separator?: string | null; recognized?: boolean } = {},

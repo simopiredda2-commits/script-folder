@@ -1,3 +1,4 @@
+import { checkFiscalCode, fiscalCodeCoherence } from '@mmg/domain';
 import type { DocBlock } from '@mmg/domain/document-lines';
 import { MAX_CELL_CHARS, MAX_CELLS, MAX_COLUMNS, MAX_ROWS } from './limits';
 import { type Deadline, FileRejected, type ImportTable, type TableRecord } from './table';
@@ -148,8 +149,27 @@ const NAME_PREFIX =
   /^(?:(?:del|della|il|la)\s+)?(?:paziente|assistit[oa]|sig\.?(?:ra)?|signor[a]?)\s+/i;
 const BIRTH_LINE = /\bnat[oa]\b|\bnato\/a\b|\bnascita\b/i;
 const BIRTH_PLACE = /\bnat[oa](?:\/a)?\s+a\s+(.+?)\s+il\s+\d/i;
-const FISCAL_CODE =
-  /\b[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]\b/;
+const FISCAL_CODES =
+  /\b[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]\b/g;
+
+/**
+ * Il codice fiscale del paziente fra quelli dell'intestazione, che può riportare anche quello del
+ * medico o dello studio (D386). Con la data di nascita vale solo il codice formalmente corretto che
+ * porta quella data; senza, solo un codice che sia l'unico. Altrimenti nessuno: il paziente si cerca
+ * da cognome, nome e data di nascita, e la riga non va mai a un altro.
+ */
+function patientFiscalCode(text: string, nascita: string): string {
+  const found = [...new Set(text.toUpperCase().match(FISCAL_CODES) ?? [])];
+  const d = TEXT_DATE.exec(nascita);
+  if (!d) return found.length === 1 ? found[0]! : '';
+  const iso = `${d[3]}-${d[2]!.padStart(2, '0')}-${d[1]!.padStart(2, '0')}`;
+  const fits = found.filter(
+    (c) =>
+      checkFiscalCode(c).valid &&
+      fiscalCodeCoherence({ codiceFiscale: c, nascita: iso }).length === 0,
+  );
+  return fits.length === 1 ? fits[0]! : '';
+}
 
 export function documentIdentity(rec: DocRecord): DocIdentity {
   const lines = [...rec.titles, ...rec.header];
@@ -173,7 +193,7 @@ export function documentIdentity(rec: DocRecord): DocIdentity {
   const birth = lines.find((l) => BIRTH_LINE.test(l) && TEXT_DATE.test(l)) ?? '';
   const nascita = TEXT_DATE.exec(birth)?.[0] ?? '';
   const luogo = clean(BIRTH_PLACE.exec(birth)?.[1] ?? '');
-  const codiceFiscale = FISCAL_CODE.exec(lines.join(' ').toUpperCase())?.[0] ?? '';
+  const codiceFiscale = patientFiscalCode(lines.join(' '), nascita);
   return { nominativo, nascita, luogo, codiceFiscale };
 }
 

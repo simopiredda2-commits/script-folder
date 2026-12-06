@@ -5,6 +5,7 @@ import { strToU8, zipSync } from 'fflate';
 import { PDFDocument, rgb } from 'pdf-lib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { clinicalEntry, labResultDetail, patient, therapeuticPlan } from '../src/db/schema';
+import { documentIdentity } from '../src/import/document';
 import { pdfItems } from '../src/import/document-formats';
 import { RECOGNIZED_NOTE, readUpload } from '../src/import/read';
 import { Deadline, FileRejected, type ReadFile } from '../src/import/table';
@@ -208,6 +209,31 @@ describe('cartelle stampate: lettura (D379, D386)', () => {
         '1 altro file saltato: non sono documenti.',
       ]),
     );
+  });
+
+  it('il codice fiscale del paziente, non quello del medico: con la nascita, quello che la porta', () => {
+    const medico = buildFiscalCode({
+      surname: 'Medico',
+      name: 'Prova',
+      birthDate: '1970-05-05',
+      sex: 'M',
+      placeCode: 'X101',
+    });
+    const id = (header: string[]) =>
+      documentIdentity({ titles: ['CARTELLA CLINICA DI INVENTATA PAOLA'], header, sections: [] });
+    const doctor = `Medico: Prova Medico - codice fiscale: ${medico}`;
+    const born = 'Nata a Comune di Prova il 01/02/1960';
+    const own = `Codice fiscale: ${PAOLA.codiceFiscale}`;
+    expect(id([doctor, born, own])).toMatchObject({
+      nominativo: 'INVENTATA PAOLA',
+      nascita: '01/02/1960',
+      codiceFiscale: PAOLA.codiceFiscale,
+    });
+    // Solo il codice del medico: nessun codice, il paziente si cerca dal nome e dalla nascita.
+    expect(id([doctor, born]).codiceFiscale).toBe('');
+    // Senza la data di nascita vale un codice solo, non uno fra due.
+    expect(id([own]).codiceFiscale).toBe(PAOLA.codiceFiscale);
+    expect(id([doctor, own]).codiceFiscale).toBe('');
   });
 
   it('i file che non si leggono dicono come salvarli', async () => {
