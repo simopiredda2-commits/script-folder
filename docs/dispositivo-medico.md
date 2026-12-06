@@ -1,6 +1,6 @@
 # Confine con il dispositivo medico
 
-**Stato: deciso il 26/11/2026, senza consulente esterno** (D293, D294). Il programma resta fuori dal dispositivo medico, con le scelte prudenti scritte qui sotto. La classe I fatta da noi non è fattibile per le funzioni che aiutano a decidere.
+**Stato: deciso il 26/11/2026, senza consulente esterno** (D293, D294). Il programma resta fuori dal dispositivo medico, con le scelte prudenti scritte qui sotto. La classe I fatta da noi non è fattibile per le funzioni che aiutano a decidere. Il 6/12/2026 Simone ha chiesto di studiare come farlo, come l'altro programma: lo studio è in «Si può fare in classe I?» (D383). Decisione: si integra tutto quello che sta fuori dal dispositivo; i calcoli automatici restano fuori. Le sentenze della Corte di giustizia confermano la linea; oggi il programma non è un dispositivo medico, e fin dove ci si spinge è in «Le sentenze e fin dove ci si spinge» (D384).
 
 - Domanda di Simone del 26/11/2026, dopo la proposta di un governo clinico come MilleGPG: «Valuta fin dove possiamo spingerci senza che debba essere classificato in classe II. Finché possiamo fare noi tutto il lavoro ok. Valuta cosa offre quel tool e capiamo se è classificato come dispositivo medico» (D293).
 - Poi: «valutiamo se possiamo arrivare in classe I […] facendo noi tutto il lavoro senza dover avvalerci di consulenti esterni e senza dover pagare somme inutili […] non voglio che questo resti da chiarire». Con il pulsante: «Valutiamo se fattibile in classe I, facendo noi tutto il lavoro come con Ponderis. Se non fattibile ok "Fuori dal DM, scelte prudenti"» (D294).
@@ -15,6 +15,9 @@ Le due linee guida sono state lette il 26/11/2026, scaricate dal sito della Comm
 - **Manuale sui casi di confine e sulla classificazione**, versione 5, aprile 2026.
 - **EUDAMED**, la banca dati europea dei dispositivi medici: ricerca per nome commerciale, il 26/11/2026.
 - **Regolamento (UE) 2017/745** su EUR-Lex, letto il 6/12/2026 con un servizio di lettura delle pagine, perché il sito risponde ai programmi con una verifica: il testo consolidato in italiano del 10/1/2025 per l'allegato VIII (regola 11) e l'articolo 52; l'ultimo testo consolidato, del 9/11/2026, con le modifiche fino al regolamento delegato (UE) 2026/1451, che si legge solo in inglese: l'allegato VIII non ha modifiche. Le citazioni del regolamento sono il testo ufficiale italiano; le traduzioni delle linee guida sono nostre.
+- **Pagine pubbliche del fabbricante dell'altro programma** (la pagina del modulo dei calcoli e la presentazione dell'azienda), lette il 6/12/2026 con un servizio di lettura delle pagine; degli altri documenti, solo gli estratti di un servizio di ricerca: i manuali pubblici dei moduli delle interazioni di un altro fornitore di cartelle, le domande e risposte della Commissione europea e due commenti sul regolamento (UE) 2023/607.
+- **Sentenze**, lette il 6/12/2026 in italiano su EUR-Lex con un servizio di lettura delle pagine: Corte di giustizia, 7/12/2017, Snitem e Philips France, C-329/16, e 2/7/2026, Diagramm Halbach, C-427/24. Della sentenza del TAR Lazio, Roma, 14/8/2026, n. 14263, solo l'estratto pubblicato da una rivista di giurisprudenza degli appalti.
+- **Proposta di revisione dei regolamenti**, COM(2025) 1023 del 16/12/2025, letta il 6/12/2026 in italiano su EUR-Lex con un servizio di lettura delle pagine; lo stato del negoziato da due riviste del settore dell'ottobre 2026, non dai siti del Parlamento e del Consiglio.
 
 ## Che cosa dicono
 
@@ -98,9 +101,9 @@ La zona di confine si chiude qui, con la lettura più prudente delle linee guida
 ### Dentro il dispositivo medico: almeno classe IIa, quindi fuori (regola 3)
 
 - Avvisi su interazioni, dosi e allergie quando si prescrive (R12, già fuori dai requisiti).
-- Punteggi e calcolatori clinici, come CHA₂DS₂-VASc e Cockcroft-Gault. Anche il BMI resta scritto a mano (D127).
+- Punteggi e calcolatori clinici, come CHA₂DS₂-VASc e Cockcroft-Gault. Anche il BMI resta scritto a mano (D127). Il modulo della scala, con il totale scritto dal medico, invece no (D383).
 - Raccomandazioni terapeutiche, terapie messe in ordine di preferenza, giudizi di appropriatezza dei farmaci sul singolo paziente.
-- Promemoria nella cartella che segnalano un paziente da controllare o da trattare.
+- Promemoria nella cartella, proposti dal programma, che segnalano un paziente da controllare o da trattare. Quelli che scrive il medico invece no (D383).
 - Rischio clinico del singolo paziente.
 - Obiettivi o limiti che il programma sceglie da solo per il singolo paziente dai suoi dati (per esempio l'obiettivo dell'LDL dalla classe di rischio), con il valore confrontato con quelli (D369).
 
@@ -150,13 +153,145 @@ Simone ha mandato la pagina iniziale di GPG, versione «7.0.0 CE» (26/11/2026).
 - **Funzioni dentro**: le carte del rischio (calcolatori), l'appropriatezza sul singolo paziente, il rischio clinico, le estrazioni di pazienti con l'intelligenza artificiale.
 - «CE» accanto alla versione può essere la marcatura di dispositivo medico, coerente con le carte del rischio; può anche voler dire altro. Non è verificato.
 
+## Si può fare in classe I? Studio del 6/12/2026 (D383)
+
+Domande di Simone del 6/12/2026, dopo D382: «ho detto e hai detto che arriviamo al dispositivo medico classe I, quindi tutto ciò che hai tenuto da parte che desse a Folder i connotati del dispositivo medico classe I, direi che possiamo attuarlo». Con il pulsante: «finchè siamo in classe I direi di integrare il tutto a Folder». Poi: «studia il modo per poterlo fare. Se Evolus si è autodichiarato in classe I ci saranno dei validi motivi. Studia come debbano essere inseriti/interpretati i dati affinchè non debba rientrare in classe IIa». Il 26/11/2026 la valutazione aveva concluso che la classe I non è fattibile per le funzioni che aiutano a decidere (D294, più sopra).
+
+### Che cosa dice l'altro fabbricante
+
+- **La pagina pubblica del modulo dei calcoli**: «Versione 1.0 – Certificata MDR Classe I», con l'identificativo UDI. La dichiarazione di conformità, il manuale e l'etichettatura si aprono solo nel browser: non sono letti.
+- **Le pagine dell'azienda**: il modulo è «deputato ai calcoli clinici e ai dosaggi farmacologici» ed è certificato «per garantire la massima tutela legale e clinica»; «Massima tutela legale per il medico».
+- **Il manuale d'uso** (revisione 1.0 del 3/2/2026, D382): nove calcoli, ognuno con un messaggio sul risultato; lo scopo dichiarato è dare risultati utili alla valutazione e alla diagnosi, perché il medico proponga le terapie.
+- Il motivo che il fabbricante scrive è la tutela legale del medico. La regola con cui arriva alla classe I non è nelle pagine pubbliche: sta nella sua documentazione tecnica, che non è pubblica.
+
+### I motivi possibili, confrontati con le fonti
+
+| Motivo                                                                                                                                                             | Che cosa dicono le fonti                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| «Decide il medico: il programma fa solo il conto»                                                                                                                  | La regola 11 guarda all'informazione che il software dà, non a chi decide. Nella tabella della linea guida anche l'informazione che soltanto «informa la gestione clinica», in una situazione non grave, è di classe IIa.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| «È un calcolo semplice, che il medico può rifare a mano»                                                                                                           | Il manuale sui casi di confine tratta proprio i calcolatori che facilitano i calcoli medici di routine: sono dispositivi, almeno di classe IIa. Le operazioni aritmetiche che non fanno un dispositivo sono quelle che cambiano soltanto la rappresentazione di risultati già disponibili: la media, la conversione delle unità, il grafico nel tempo, il confronto con limiti scelti dall'utilizzatore (punto f.1). Un indice o un punteggio è un'informazione nuova.                                                                                                                                                                                                                                                                                                                                                       |
+| «Stima un rischio: è prevenzione o prognosi, non diagnosi o terapia»                                                                                               | Il manuale mette almeno in classe IIa anche CHA₂DS₂-VASc, che stima un rischio: conta la decisione per cui si usa, qui la terapia anticoagulante. Lo scopo dichiarato dall'altro fabbricante parla di diagnosi e di terapie, e i dosaggi dei farmaci sono terapia.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| «Era di classe I con la direttiva di prima»                                                                                                                        | Vale per i moduli marcati con la direttiva 93/42/CEE, con cui il software era quasi sempre di classe I: per esempio i moduli delle interazioni di un altro fornitore di cartelle, «classificata come Dispositivo Medico di classe I a fronte della Direttiva 93/42». Con il regolamento (UE) 2023/607 restano sul mercato fino al 31/12/2028, e solo se il fabbricante ha chiesto per tempo, nel 2024, la certificazione a un organismo notificato. Non vale per un modulo nuovo dichiarato con il regolamento (UE) 2017/745, come quello dell'altro programma, né per un programma nuovo come il nostro.                                                                                                                                                                                                                    |
+| «L'impatto clinico è limitato: solo calcoli e punteggi standardizzati, nessuna raccomandazione» (argomento di un altro assistente, portato da Simone il 6/12/2026) | La regola 11 non ha una classe sotto la IIa per l'informazione usata per decidere diagnosi o terapia: la gravità della decisione fa solo salire la classe (IIb, III). L'impatto limitato è la categoria I del quadro internazionale IMDRF, e la linea guida la porta in classe IIa: «IMDRF risk category II and IMDRF risk category I products are classified as MDR class IIa as per Rule 11». Anche senza raccomandazioni, il punteggio calcolato è un'informazione nuova sul paziente (vedi «È un calcolo semplice»). Lo stesso argomento ammette che ogni riferimento a diagnosi o terapie lo indebolisce, e lo scopo dichiarato dall'altro fabbricante parla di dosaggi dei farmaci. Se il punteggio lo scrive il medico e il programma non lo calcola, non è nemmeno un dispositivo: sono i moduli delle scale (D383). |
+
+Nessuno dei cinque motivi regge con le fonti. La classe I è una valutazione del fabbricante, che ne risponde. Le linee guida non sono vincolanti, ma le scrivono le autorità degli Stati membri riunite nell'MDCG; l'autorità competente, in Italia il Ministero della Salute, nella sorveglianza del mercato (artt. 93–100) può chiedere di correggere la classe o di ritirare il modulo.
+
+### Come si inseriscono e si interpretano i dati
+
+Non c'è un modo di inserire o di interpretare i dati che porti un calcolatore in classe I. Se il programma ricava dai dati del paziente un indice, un punteggio, una fascia di rischio, un avviso o un consiglio, dà informazioni usate per decidere diagnosi o terapia: regola 11, almeno classe IIa. La classe I resta al software medico che non serve a decidere diagnosi o terapia e non monitora (11c): nella cartella del medico di famiglia non c'è una funzione utile di quel tipo (D294).
+
+C'è invece un modo per avere quasi tutto senza diventare un dispositivo medico, che è meglio della classe I: niente obblighi del fabbricante e niente costi. Tre regole:
+
+1. **Il numero clinico lo scrive chi lo produce**: il medico (il punteggio di una scala, il BMI) o il laboratorio (il filtrato, l'LDL calcolato), mai il programma dai dati del paziente.
+2. **L'interpretazione è del medico**: il programma mostra le scale, le formule e le tabelle delle fonti, uguali per ogni paziente, senza mettere il paziente in una fascia.
+3. **I conti del programma restano rappresentazione**: il grafico nel tempo, il confronto con i limiti stampati dal laboratorio o scelti dal medico (D369), i numeri aggregati sui pazienti (governo clinico, D360).
+
+| Funzione dell'altro modulo                                          | Da noi, fuori dal dispositivo                                                                                                                                                                | Che cosa il programma non fa                                                            |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| BMI                                                                 | Peso e altezza fra i parametri; il medico scrive il BMI (D127); accanto, la tabella delle classi del BMI della fonte, uguale per tutti                                                       | Il conto dal peso e dall'altezza                                                        |
+| Colesterolo LDL con Friedewald, filtrato glomerulare con EPI-KIDNEY | Il valore del referto, anche letto dal file (D370), con l'intervallo del laboratorio (D369) e il grafico nel tempo (D368)                                                                    | Il conto da colesterolo, trigliceridi, creatinina, età e sesso                          |
+| CHA₂DS₂-VASc, HAS-BLED                                              | Un modulo come quello di carta: le voci con i punti della fonte; il medico spunta le voci e scrive il totale; il programma conserva voci, totale, data e autore, e mostra i totali nel tempo | La somma; le voci spuntate dai dati della cartella; la fascia di rischio e il consiglio |
+| GDS, ADL, IADL, MMSE                                                | Lo stesso modulo; il questionario compilato si può anche allegare (D376). Per ogni scala si controlla la licenza: per l'MMSE un editore chiede una licenza, e la sua validità è discussa     | La somma e la fascia                                                                    |
+| Interazioni, controindicazioni, dosi                                | Alla prescrizione, le sezioni della scheda tecnica del farmaco accanto alla terapia e alle allergie registrate del paziente, che il medico legge (D290)                                      | L'incrocio fra i farmaci, le allergie e i dati del paziente                             |
+| Promemoria                                                          | Quelli che il medico scrive per il paziente, con la data; le ricerche con i criteri del medico, anche salvate                                                                                | I promemoria proposti dal programma dai dati clinici                                    |
+
+### Per avere i calcoli automatici
+
+- **Un modulo certificato di un fornitore**, integrato come dice il suo fabbricante, che ne risponde: per esempio quello della banca dati dei farmaci con licenza («Che cosa resta aperto», C.5), per le interazioni e le dosi. Costa la licenza. Da chiedere ai fornitori: quali moduli hanno, con quale classe e fino a quando (i moduli della direttiva di prima arrivano al 2028).
+- **Un modulo nostro in classe IIa**, separato dal resto del programma e indicato come dispositivo, come la linea guida ammette per i moduli. Si paga l'organismo notificato; il resto del lavoro si può fare da noi.
+- **Un modulo nostro dichiarato da noi in classe I, come l'altro fabbricante**: contro la lettura delle fonti, con il rischio scritto sopra. Gli obblighi del fabbricante valgono anche in classe I:
+  - SCRIPT costituita come fabbricante;
+  - la persona responsabile del rispetto della normativa (art. 15), con i titoli e l'esperienza che l'articolo chiede; nelle micro e piccole imprese può essere esterna, ma sempre a disposizione;
+  - il sistema di gestione della qualità, la documentazione tecnica con la valutazione clinica, la sorveglianza dopo l'immissione sul mercato e la vigilanza;
+  - l'UDI e la registrazione in EUDAMED;
+  - una copertura finanziaria per la responsabilità per danno (art. 10, paragrafo 16).
+
+  La regola 3 cambierebbe per quel modulo. Dentro il programma si può, come modulo identificato e separato dal resto: è così anche per l'altro programma.
+
+### La proposta
+
+Restare fuori dal dispositivo, con i moduli come quelli di carta: il medico ha nel programma le scale, i punteggi, i promemoria e le schede tecniche, conservati e mostrati nel tempo, senza obblighi e senza costi. Per i calcoli automatici, se servono, un modulo certificato di un fornitore. La classe I dichiarata da noi non la propongo: darebbe le stesse funzioni dell'altro programma, con gli obblighi del fabbricante e il rischio di doverla correggere.
+
+### La decisione (6/12/2026)
+
+Simone, con il pulsante: «Integra tutto ciò che puoi integrare restando in classe I. Nel caso di verifica se l'autorità non è d'accordo è sufficiente ritirarlo o bisogna pagare sanzioni?»
+
+- **Si integra** tutto quello che sta fuori dal dispositivo, nella tabella sopra: sta sotto la classe I, senza obblighi e senza costi. I calcoli automatici nostri no: sarebbero almeno di classe IIa.
+- **Non basta ritirarlo.** L'autorità competente chiede di correggere o di ritirare il modulo (artt. 93–100 del regolamento), e in più il D.Lgs. 137/2022, art. 27 (testo vigente letto su Normattiva il 6/12/2026), salvo che il fatto costituisca reato, punisce con una sanzione amministrativa da 26.000 a 120.000 euro il fabbricante che immette sul mercato dispositivi senza una delle procedure di valutazione della conformità dell'art. 52 del regolamento (comma 32) e da 24.200 a 145.000 euro chi appone la marcatura CE su dispositivi non conformi al regolamento (comma 21); le sanzioni sono ridotte di un terzo per le microimprese (comma 48).
+- **La classe I dichiarata da noi** per i calcoli resta fuori: per lo studio non è la classe I, che è la condizione di Simone, e porterebbe le sanzioni scritte sopra. La regola 3 resta. Se Simone volesse comunque quella strada, è una decisione nuova, per una fermata.
+
+## Le sentenze e fin dove ci si spinge (6/12/2026, D384)
+
+Domanda di Simone: «Ad ora risulta un dispositivo medico? Se sì (e va benissimo se classe I) che elementi contiene rispetto a un software non dispositivo medico? Valuta tu fin dove possiamo spingerci anche sulla base di eventuali sentenze esistenti o precedenti».
+
+### Che cosa dicono le sentenze
+
+Le linee guida non sono vincolanti; le sentenze della Corte di giustizia sì. Due riguardano il nostro confine.
+
+- **7/12/2017, Snitem e Philips France, C-329/16**, con la direttiva 93/42. Un software è un dispositivo medico quando lo scopo che gli dà il fabbricante è specificamente medico: l'uso in un contesto sanitario non basta (punto 24, che richiama la sentenza Brain Products, C-219/11, del 22/11/2012). È un dispositivo il software che incrocia i dati del paziente con i medicinali che il medico intende prescrivere e gli dà in automatico un'analisi delle controindicazioni, delle interazioni e delle dosi eccessive (punto 25 e dispositivo della sentenza), anche se non agisce sul corpo (punti 28–32). Non lo è il software che ha l'unico scopo di archiviare, memorizzare e trasmettere dati: quello che memorizza i dati sanitari del paziente, quello che indica al medico il nome del generico del medicinale che intende prescrivere, quello che segnala le controindicazioni scritte dal fabbricante del medicinale nelle istruzioni per l'uso (punto 26). In un programma con moduli medici e moduli che non lo sono, solo i primi vanno marcati CE (punto 36).
+- **2/7/2026, Diagramm Halbach, C-427/24**, con il regolamento 2017/745. I braccialetti per identificare i pazienti, consegnati senza scritte, non sono dispositivi medici. Contano due cose. La prima è la destinazione d'uso che il fabbricante scrive sull'etichetta, nelle istruzioni e nei materiali pubblicitari o di vendita, per la parte che riguarda davvero l'uso del prodotto: le informazioni di contesto della pubblicità non sono decisive (punti 24–29). La seconda è se il prodotto ha oggettivamente le funzioni mediche della definizione (punto 28). La Corte riprende la sentenza del 2017 con il regolamento: quel software era un dispositivo perché trattava i dati con cui era alimentato e dava al medico informazioni per aiutarlo nella sua attività (punto 42); il software che archivia, memorizza e trasmette dati non lo è, con gli stessi tre esempi (punto 45).
+- **TAR Lazio, Roma, 14/8/2026, n. 14263**, letta nell'estratto. In una gara, il software usato con un'apparecchiatura di diagnosi in vitro doveva avere una sua marcatura CE: se ha uno scopo medico è un dispositivo, da solo o insieme all'apparecchiatura. Nelle gare pubbliche la mancanza della marcatura si può contestare.
+
+### Oggi il programma è un dispositivo medico?
+
+No, per la nostra lettura: non ha funzioni che trattano i dati del paziente per dare al medico un'informazione che lo aiuta a decidere, e non le promette.
+
+| Che cosa fa                                                                                              | Perché resta fuori                                                                                                                                 |
+| -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cartella, ricetta, certificati, invii (Sistema TS, INPS, INAIL, Fascicolo), importazione ed esportazione | Archivia, memorizza e trasmette (C-329/16, punto 26; C-427/24, punto 45)                                                                           |
+| Regole della ricetta                                                                                     | Controlli formali e di rimborsabilità; il controllo di dosi, interazioni e allergie è fuori (R12, `packages/rules/src/rules.ts`)                   |
+| Allergie e reazioni avverse                                                                              | Registrate dal medico e mostrate; non si incrociano con i farmaci, che è il caso del punto 25                                                      |
+| Banche dati dell'AIFA sul medicinale (lista di trasparenza, carenze)                                     | Informazioni sul medicinale, uguali per ogni paziente, come il nome del generico (punto 26)                                                        |
+| Valori dei referti                                                                                       | Grafico nel tempo e colore con l'intervallo del laboratorio o con il limite scelto dal medico (nota f.1 della linea guida, D369)                   |
+| Schede delle linee guida accanto agli esami e alla pressione                                             | Uguali per ogni paziente, senza il valore del paziente sulla banda (D367)                                                                          |
+| Tabelle RAO                                                                                              | La condizione la sceglie il medico; il programma riporta la classe che l'atto della Regione lega a quella condizione (D285), per la nostra lettura |
+| Governo clinico                                                                                          | Numeri aggregati con i criteri della fonte; niente elenchi di pazienti da richiamare (D294)                                                        |
+
+Nessun elemento del programma lo rende un dispositivo; quelli che lo renderebbero tale sono nell'ultimo elenco qui sotto. La classe I non serve: fuori dal dispositivo non ci sono obblighi, e per quelle funzioni la classe I non c'è (D383).
+
+### Fin dove ci si spinge
+
+**Si fa**, fuori dal dispositivo, con le sentenze o con la linea guida:
+
+- tutto quello che archivia, memorizza e trasmette;
+- alla ricetta, le sezioni della scheda tecnica come le scrive il fabbricante, accanto alle allergie e alla terapia del paziente, senza incroci (C-329/16, punto 26; D383);
+- il generico e i medicinali equivalenti;
+- grafici, intervalli del laboratorio, limiti scelti dal medico;
+- contenuti uguali per ogni paziente: linee guida, tabelle, schede;
+- i moduli delle scale con il totale scritto dal medico, i promemoria e le ricerche del medico con i suoi criteri (D383): il programma conserva quello che il medico produce e non tratta i dati per dargli un'informazione (C-427/24, punto 42);
+- la rendicontazione, gli indicatori aggregati e gli elenchi di atti già fatti (D294).
+
+**Si fa con attenzione**, per la nostra lettura:
+
+- gli strumenti con l'intelligenza artificiale (D366): i valori letti dai referti, che il medico conferma; i codici proposti dal testo del medico; la ricerca nelle fonti senza i dati del paziente. Restano fuori finché sono trascrizione, codifica e ricerca, e non dicono nulla sul singolo paziente;
+- le tabelle RAO (D285);
+- le parole. Per la sentenza del 2026 anche la pubblicità fa la destinazione d'uso: nei testi del programma, nel sito e nei materiali di SCRIPT niente promesse cliniche, come «riduce gli errori di terapia», «individua i pazienti a rischio» o «aiuta la diagnosi». Togliere le parole però non basta, se il programma la funzione ce l'ha davvero (punto 28).
+
+**Non si fa**, perché sarebbe un dispositivo almeno di classe IIa (regola 3):
+
+- l'incrocio automatico dei dati del paziente con i farmaci: controindicazioni, interazioni, dosi, allergie (C-329/16, punto 25);
+- i calcoli e i punteggi fatti dal programma sul paziente, anche il BMI (D127, D382, D383);
+- promemoria, fasce di rischio, obiettivi o elenchi di pazienti da richiamare proposti dal programma (D294);
+- la lettura automatica di immagini e tracciati.
+
+Se una di queste funzioni servisse, la strada è quella di D383: un modulo certificato di un fornitore, marcato da solo (C-329/16, punto 36), con il resto del programma fuori dal dispositivo.
+
+### La revisione del regolamento proposta il 16/12/2025
+
+La Commissione europea ha proposto una revisione mirata dei regolamenti (COM(2025) 1023). La regola 11 diventerebbe: «Il software destinato a generare un risultato che conferisce un beneficio clinico ed è utilizzato per la diagnosi, il trattamento, la prevenzione, il monitoraggio, la previsione, la prognosi, la compensazione o l'attenuazione di una malattia o di una condizione rientra nella classe I, a meno che il risultato non sia destinato a una malattia o a una condizione: – in una situazione critica con un rischio di decesso o di deterioramento irreversibile delle condizioni di salute di una persona, nel qual caso rientra nella classe III; – in una situazione grave con un rischio di deterioramento grave delle condizioni di salute di una persona o di intervento chirurgico, o a guidare la gestione clinica in una situazione critica, nei quali casi rientra nella classe IIb; – in una situazione non grave, o a guidare la gestione clinica in una situazione grave o a informare la gestione clinica in una situazione critica o grave, nei quali casi rientra nella classe IIa.»
+
+- **Che cosa cambierebbe.** Per la nostra lettura, in classe I resterebbe solo il software che informa o guida la gestione clinica in una situazione non grave. Un punteggio come CHA₂DS₂-VASc, che informa la terapia contro il rischio di ictus, e le dosi secondo la funzione del rene resterebbero almeno in classe IIa; potrebbero scendere in classe I le scale più leggere, come quelle dell'autonomia. Un'associazione dell'industria (COCIR) e un commento giuridico notano che la difficoltà di interpretazione si sposta sul confine della classe I.
+- **A che punto è.** Non è legge. Secondo due riviste del settore, a luglio 2026 in Parlamento sono stati presentati circa 800 emendamenti, che sulla classificazione del software tengono in gran parte la proposta; il 14/10/2026 gli ambasciatori degli Stati nel Consiglio hanno sostenuto l'obiettivo di una posizione comune entro dicembre 2026. Poi vengono il negoziato fra Parlamento, Consiglio e Commissione e le date di applicazione.
+- **Per noi.** Anche in classe I il programma diventerebbe un dispositivo medico, con gli obblighi del fabbricante (sistema di qualità, documentazione tecnica, valutazione clinica, sorveglianza dopo la vendita, vigilanza, persona responsabile del rispetto della normativa, registrazione) e con la regola 3 da cambiare. Fino all'approvazione vale D383; quando il testo sarà approvato, fermata: decide Simone (D384).
+
 ## Che cosa si fa
 
 - **Governo clinico che non decide**, con la rendicontazione dell'AIR (D287), perché l'AIR chiede già gli indicatori di AFT e l'estrazione dei dati (artt. 16–18 e 22):
   - nel nucleo il meccanismo: indicatori come dato, con fonte e versione (chi conta, su quali pazienti, in quale periodo); conteggi sui pazienti del medico; cruscotto; confronto nell'AFT con soli numeri aggregati; la ricerca con i criteri del medico;
   - nel pacchetto del Piemonte gli indicatori dell'AIR e dell'ASL, con i valori «da completare» finché Regione e ASL non li danno.
-- **Niente** promemoria nella cartella, punteggi o calcolatori clinici, giudizi di appropriatezza sul singolo paziente.
+- **Niente** promemoria proposti dal programma, calcoli di punteggi o di indici, giudizi di appropriatezza sul singolo paziente. Sì ai moduli delle scale e dei punteggi che scrive il medico, ai promemoria che scrive il medico e alle schede tecniche accanto alla ricetta (D383).
 - **Niente elenchi di pazienti da richiamare** dietro gli indicatori; sì agli elenchi di atti già fatti, per rendicontare (D294).
+- **Le parole e le funzioni nuove** (D384): i testi del programma e di SCRIPT non promettono effetti clinici; ogni funzione nuova si mette, prima di costruirla, in uno dei tre elenchi di «Fin dove ci si spinge», nella pull request e qui.
 - **La pagina**: un cruscotto nuovo, con i colori e i caratteri del programma. Prima di costruirla, una bozza con dati inventati da guardare, quando si arriva all'AIR (risposta di Simone).
 
 ## Che cosa non è provato
@@ -165,3 +300,6 @@ Simone ha mandato la pagina iniziale di GPG, versione «7.0.0 CE» (26/11/2026).
 - La scheda EUDAMED di Millewin non è letta per intero; per MilleGPG non c'è documentazione di oggi.
 - L'ultimo testo consolidato del regolamento (9/11/2026) è letto in inglese: in italiano EUR-Lex non lo dà ancora. La regola 11 in italiano viene dal testo consolidato del 10/1/2025; l'allegato VIII non è cambiato.
 - La nota del punto f.1 parla dei sistemi informativi di laboratorio e dei «limiti di accettazione fissati dall'utilizzatore»: che valga per l'intervallo del referto confermato dal medico e per il limite scelto dal medico è la nostra lettura (D369).
+- Lo studio del 6/12/2026 (D383): i motivi dell'altro fabbricante non sono letti nella sua documentazione tecnica, che non è pubblica, e la dichiarazione, il manuale e l'etichettatura del suo sito non si aprono con il servizio di lettura delle pagine. Il modulo come quello di carta, senza somma, è la nostra lettura del passo 3: il programma conserva quello che scrive il medico. Le scadenze dei moduli della direttiva di prima sono lette negli estratti, non sul testo del regolamento (UE) 2023/607; la licenza delle scale non è controllata.
+- Le sentenze (D384) sono lette in italiano su EUR-Lex con un servizio di lettura delle pagine; la sentenza Brain Products solo come la richiama quella del 2017; del TAR Lazio solo l'estratto pubblicato. Che le sezioni della scheda tecnica diverse dalle controindicazioni seguano il punto 26, e che i moduli delle scale restino fuori per il punto 42, è la nostra lettura.
+- La revisione proposta (COM(2025) 1023): lo stato del negoziato è letto in riviste del settore, non nell'osservatorio legislativo del Parlamento; quali scale scenderebbero in classe I è la nostra lettura di un testo che può ancora cambiare.

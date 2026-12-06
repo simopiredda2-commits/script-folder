@@ -88,7 +88,7 @@ I livelli appropriati di performance (LAP) dell'accordo del 21/7/2008, allegato 
 - **Esami**: per codice LOINC del dizionario del Ministero, con l'unità per le soglie (emoglobina glicata in % o in mmol/mol IFCC fino a 58,4; LDL in mg/dL). Un referto scritto senza codice LOINC non conta.
 - **Punti**: tutti dal LAP in su. Il totale ha la fascia della tabella dell'accordo (300–599, 600–799, 800–1000), con gli importi individuali e di gruppo come stampati; il programma non calcola euro.
 - **Periodi**: dal 1/8/2024 al 31/7/2026 il gruppo è l'équipe, di cui il programma non conosce la composizione; dal 1/8/2026 è l'AFT, un anno dal 1° agosto, e il punteggio di gruppo è la media dei medici che condividono i conteggi, da tre in su.
-- **Dichiarazione** (allegato B): entro il 30 settembre, con i diabetici seguiti al 30 luglio, fra le scadenze. I dati per paziente (scheda A1) vanno al sistema informativo regionale della GID: un'integrazione da chiedere al CSI e all'ASL.
+- **Dichiarazione** (allegato B): entro il 30 settembre, con i diabetici seguiti al 30 luglio, fra le scadenze. I dati per paziente (scheda A1) vanno al sistema informativo regionale della GID, il portale che per il progetto Diabete i medici chiamano ECWMED: oggi si scrivono lì a mano. Il portale li riceve anche dai programmi delle cartelle; l'invio dal programma, con un simulatore finché il CSI non dà le specifiche, è in D381.
 
 ## Confronto con l'AFT (D361)
 
