@@ -9,6 +9,8 @@ const WEB = resolve(import.meta.dirname, '..', '..', '..', 'web');
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript',
+  // Il Worker di pdf.js, per la lettura dei referti (D370): un modulo vuole un tipo JavaScript.
+  '.mjs': 'text/javascript',
   '.css': 'text/css',
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2',
