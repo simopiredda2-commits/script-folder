@@ -198,8 +198,14 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 ### G30 · Valori fuori dall'intervallo del referto
 
 - **Chi**: Dr.ssa Rocca
-- **Dove**: cartella di un paziente della dimostrazione con esami di laboratorio: «Esami» e «Voci cliniche», filtro «Esame di laboratorio»
+- **Dove**: cartella di un paziente della dimostrazione con esami di laboratorio: «Risultati degli esami» e «Voci cliniche», filtro «Esame di laboratorio»
 - **Che cosa guardare**: il valore fuori da minimo e massimo stampati sul referto di quel giorno è in grassetto, con il simbolo e «Sopra» o «Sotto» nel colore degli avvisi; dentro l'intervallo, o con un intervallo scritto come testo («< 200», «negativo»), nessun segno; lo stesso segno nelle voci cliniche. Un numero con il punto che può essere delle migliaia («1.040») non si confronta. Il segno si legge bene e basta? (D369)
+
+### G31 · Referti letti dal file
+
+- **Chi**: Dr.ssa Rocca
+- **Dove**: utente `medico`: cartella di un paziente della dimostrazione, «Risultati degli esami», «Leggi il referto dal file»; poi «Strumenti › Importazione» con lo stesso file
+- **Che cosa guardare**: un referto inventato in PDF e la sua foto o scansione (JPEG o PNG); data, laboratorio e righe proposti, con «da controllare» dove la lettura non è sicura; il codice fiscale del referto confrontato con quello del paziente, e la casella da segnare quando manca o è diverso; il file del referto allegato quando si registra. Dall'importazione, il paziente trovato dal codice fiscale e la pagina dei suoi esami con i valori letti. I valori proposti sono quelli del referto? I passaggi sono chiari? (D370)
 
 ## Parte 2 · Contenuti da controllare
 
