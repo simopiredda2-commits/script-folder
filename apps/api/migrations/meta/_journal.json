@@ -610,6 +610,13 @@
       "when": 1796495454997,
       "tag": "0086_prestazioni_importate",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1796562771098,
+      "tag": "0087_letture_referti",
+      "breakpoints": true
     }
   ]
 }

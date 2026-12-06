@@ -6,7 +6,7 @@ import { Icon } from '../components/Icon';
 import { api, ApiError } from '../lib/api';
 import { AIFA_CHANGE_LABEL, type AifaChange } from '../components/Shortage';
 import { credentialAlerts, CREDENTIALS_PATH, type CredentialsStatus } from '../lib/credentials';
-import { ageText, APPOINTMENT_KIND, date, longDate, plural, time } from '../lib/format';
+import { ageText, APPOINTMENT_KIND, date, dateTime, longDate, plural, time } from '../lib/format';
 import { useSession } from '../lib/session';
 import { useApi } from '../lib/useApi';
 import {
@@ -16,6 +16,20 @@ import {
 } from './RegionalRegistrySection';
 import type { PendingWorkInjury } from './WorkInjuryFilesPage';
 import { Deadline } from './WorkInjuryPage';
+
+/** Una lettura di un referto preparata per il medico (D371). */
+interface ReadingToConfirm {
+  letturaId: string;
+  pazienteId: string;
+  nome: string;
+  cognome: string;
+  data: string;
+  laboratorio: string | null;
+  esami: number;
+  daControllare: number;
+  preparataDa: string;
+  preparataIl: string;
+}
 
 interface Today {
   data: string;
@@ -42,6 +56,8 @@ interface Today {
     nonInviate: number | null;
     /** Ricette rimaste «in invio» da più di 15 minuti (D233). */
     senzaRisposta: number | null;
+    /** Letture dei referti preparate per il medico, da confermare (D371); null a chi non le conferma. */
+    refertiDaConfermare?: ReadingToConfirm[] | null;
     /** Ricette rosse del medico da seguire: scartate, ferme o con l'annullamento non riuscito (D270). */
     ricetteRosse?: number | null;
     richiesteAperte: number | null;
@@ -264,6 +280,15 @@ export function TodayPage() {
                 </Link>
               </li>
             )}
+            {(code.refertiDaConfermare ?? []).length > 0 && (
+              <li>
+                <a href="#referti-da-confermare" className="coda" onClick={goToSection}>
+                  <Icon name="esami" />
+                  <span>Referti da confermare</span>
+                  <strong>{code.refertiDaConfermare!.length}</strong>
+                </a>
+              </li>
+            )}
             {(code.certificatiMalattiaDaInviare ?? []).length > 0 && (
               <li>
                 <a href="#certificati-malattia" className="coda coda-avviso" onClick={goToSection}>
@@ -303,6 +328,30 @@ export function TodayPage() {
               </li>
             )}
           </ul>
+          {(code.refertiDaConfermare ?? []).length > 0 && (
+            <>
+              <h3 id="referti-da-confermare" tabIndex={-1}>
+                Referti da confermare
+              </h3>
+              <p className="tenue">
+                Letture dei referti di laboratorio preparate per il medico: i valori entrano in
+                cartella solo quando li conferma, dopo averli controllati con il file.
+              </p>
+              <ul className="elenco-semplice">
+                {code.refertiDaConfermare!.map((r) => (
+                  <li key={r.letturaId}>
+                    <Link to={`/pazienti/${r.pazienteId}/esami?lettura=${r.letturaId}`}>
+                      {r.nome} {r.cognome}
+                    </Link>
+                    : referto del {date(r.data)}
+                    {r.laboratorio ? `, ${r.laboratorio}` : ''}, {plural(r.esami, 'esame', 'esami')}
+                    {r.daControllare > 0 ? ` (${r.daControllare} da controllare)` : ''}; preparata
+                    da {r.preparataDa} il {dateTime(r.preparataIl)}.
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           {(code.certificatiMalattiaDaInviare ?? []).length > 0 && (
             <>
               <h3 id="certificati-malattia" tabIndex={-1}>

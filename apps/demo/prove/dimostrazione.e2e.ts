@@ -1604,6 +1604,37 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await closeViewer();
   });
 
+  it('referti da confermare (D371): da Oggi la lettura preparata dalla segreteria, il file nel visore, la conferma', async () => {
+    await go('/');
+    await f.getByRole('link', { name: /^Referti da confermare\s*\d+$/ }).click();
+    await f.getByRole('heading', { level: 3, name: 'Referti da confermare' }).waitFor();
+    await f
+      .getByRole('listitem')
+      .filter({ hasText: 'Laboratorio dimostrativo' })
+      .first()
+      .getByRole('link')
+      .click();
+    await f
+      .getByRole('heading', { level: 2, name: 'Lettura del referto da confermare' })
+      .waitFor({ timeout: 30_000 });
+    await f.getByText(/Lettura preparata da .+, dal testo del PDF/).waitFor();
+    await f.getByText('Il codice fiscale del referto è quello del paziente.').waitFor();
+    // Il file preparato si vede nel visore, come gli altri referti (D232).
+    await f.getByRole('link', { name: 'Apri il file «referto-dimostrativo.pdf»' }).click();
+    await viewer().locator('canvas').first().waitFor({ timeout: 30_000 });
+    expect(
+      await viewer()
+        .getByText(/non si è aperto/)
+        .count(),
+    ).toBe(0);
+    await closeViewer();
+    await f.getByRole('button', { name: 'Conferma e registra' }).click();
+    await f
+      .getByText('Registrati 3 esami, con il file del referto allegato: la lettura è confermata.')
+      .waitFor();
+    await f.getByRole('cell', { name: /^104 mg\/dl/ }).waitFor();
+  });
+
   it('prestazioni aggiuntive: registrata in cartella, con il compenso del catalogo', async () => {
     const id = (await patients())[0]!.id;
     await go(`/pazienti/${id}/prestazioni-aggiuntive`);

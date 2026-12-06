@@ -218,7 +218,11 @@ export type AccessAction =
   | 'scheda_certificato_malattia_professionale'
   | 'protocollo_certificato_malattia_professionale'
   | 'scarto_certificato_malattia_professionale'
-  | 'denuncia_art139_malattia_professionale';
+  | 'denuncia_art139_malattia_professionale'
+  | 'lettura_referto_preparata'
+  | 'lettura_letture_referti'
+  | 'lettura_referto_confermata'
+  | 'lettura_referto_scartata';
 
 export interface AccessEntry {
   studioId?: string | null;

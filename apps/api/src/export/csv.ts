@@ -52,6 +52,10 @@ così come sono arrivati (PDF o immagini), con l'impronta SHA-256 di ciascuno.
 profilo-sanitario.csv elenca i PDF del Profilo Sanitario Sintetico (con il documento CDA2
 dentro, da firmare e firmati); i file sono nella cartella profilo-sanitario/.
 
+letture-referti.csv elenca i file delle letture dei referti preparate per il medico, in attesa
+o scartate (tabella lab_reading); i file sono nella cartella letture-referti/. Dopo la
+conferma il file è un allegato del referto, nella cartella allegati/.
+
 manifest.json elenca i file con il numero di righe e l'impronta SHA-256 di ciascuno.
 Il significato delle tabelle e delle colonne è in docs/modello-dati.md e docs/esportazione.md.
 `;
@@ -107,6 +111,22 @@ export function buildCsvZip(doc: ExportDocument): Uint8Array {
     file: 'profilo-sanitario.csv',
     righe: pssIndex.length,
     sha256: createHash('sha256').update(pssIndexBytes).digest('hex'),
+  });
+  // I file delle letture dei referti in attesa o scartate (D371); indice in un CSV.
+  const readingIndex: Row[] = [];
+  for (const r of doc.letture_referti) {
+    const bytes = Buffer.from(r.contenuto_base64, 'base64');
+    const file = `letture-referti/${r.id}-${r.nome.replace(/[^\p{L}\p{N}._-]+/gu, '_')}`;
+    files[file] = new Uint8Array(bytes);
+    readingIndex.push({ id: r.id, nome: r.nome, tipo: r.tipo, sha256: r.sha256, file });
+    manifest.push({ file, righe: 0, sha256: createHash('sha256').update(bytes).digest('hex') });
+  }
+  const readingIndexBytes = strToU8(toCsv(['id', 'nome', 'tipo', 'sha256', 'file'], readingIndex));
+  files['letture-referti.csv'] = readingIndexBytes;
+  manifest.push({
+    file: 'letture-referti.csv',
+    righe: readingIndex.length,
+    sha256: createHash('sha256').update(readingIndexBytes).digest('hex'),
   });
   files['LEGGIMI.txt'] = strToU8(README);
   files['manifest.json'] = strToU8(

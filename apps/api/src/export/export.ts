@@ -47,6 +47,8 @@ export const PATIENT_TABLES = [
   'work_injury_certificate',
   // Certificati di malattia professionale all'INAIL, anche scartati (D320).
   'occupational_disease_certificate',
+  // Le letture dei referti preparate per il medico, in attesa, confermate o scartate (D371).
+  'lab_reading',
 ] as const;
 
 export const ENTRY_TABLES = [
@@ -107,6 +109,8 @@ export const HANDLED_SEPARATELY: Record<string, string> = {
   access_log: 'esportato nella sezione registro_accessi',
   attachment_content:
     'i file degli allegati: sezione allegati del JSON, cartella allegati/ nello ZIP',
+  lab_reading_content:
+    'i file delle letture dei referti in attesa o scartate: sezione letture_referti del JSON, cartella letture-referti/ nello ZIP',
   pss_file:
     'i PDF del Profilo Sanitario Sintetico: sezione documenti_profilo del JSON, cartella profilo-sanitario/ nello ZIP',
   registry_new_patient:
@@ -352,6 +356,27 @@ export async function buildExport(db: Database, archiveId: string, generatedAt: 
       })
     : [];
 
+  // File delle letture dei referti in attesa o scartate (D371): dopo la conferma il file è
+  // l'allegato del referto, nella sezione allegati, e qui non c'è più.
+  const readingIds = tables.lab_reading!.map((r) => r.id as string);
+  const readingFiles = readingIds.length
+    ? (
+        await db.execute<{ id: string; content: Buffer }>(
+          sql`select reading_id as id, content from lab_reading_content
+              where reading_id = any(${pgArray(readingIds)}::uuid[]) order by reading_id`,
+        )
+      ).rows.map((f) => {
+        const meta = tables.lab_reading!.find((r) => r.id === f.id)!;
+        return {
+          id: f.id,
+          nome: meta.file_name as string,
+          tipo: meta.media_type as string,
+          sha256: meta.sha256 as string,
+          contenuto_base64: Buffer.from(f.content).toString('base64'),
+        };
+      })
+    : [];
+
   const exportedIds = Object.values(tables).flatMap((list) =>
     list.map((r) => String(r.id ?? r.entry_id)),
   );
@@ -417,12 +442,14 @@ export async function buildExport(db: Database, archiveId: string, generatedAt: 
     registro_accessi: accessLog,
     allegati: files,
     documenti_profilo: pssFiles,
+    letture_referti: readingFiles,
     conteggi: {
       ...counts,
       storico_modifiche: history.length,
       registro_accessi: accessLog.length,
       allegati: files.length,
       documenti_profilo: pssFiles.length,
+      letture_referti: readingFiles.length,
     },
     impronte: Object.fromEntries(
       (
@@ -432,6 +459,7 @@ export async function buildExport(db: Database, archiveId: string, generatedAt: 
           ['registro_accessi', accessLog],
           ['allegati', files],
           ['documenti_profilo', pssFiles],
+          ['letture_referti', readingFiles],
         ] as [string, unknown[]][]
       ).map(([k, v]) => [k, digest(v)]),
     ),

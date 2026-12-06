@@ -31,6 +31,11 @@ export const ACTIONS = [
   /** Diario clinico e voci cliniche complete. */
   'clinical.diary.read',
   'clinical.write',
+  /**
+   * Preparare la lettura di un referto di laboratorio per il medico (D366, punto 3; D371): valori e
+   * file in attesa, che entrano in cartella solo con la conferma del medico (clinical.write).
+   */
+  'lab_report.prepare',
   /** Terapie non riservate. */
   'therapy.read',
   /** Terapie e voci riservate (opzione «Riservata» della scheda della terapia). */
@@ -132,6 +137,7 @@ export const ACTION_LABELS: Record<Action, string> = {
   'clinical.summary.read': 'Leggere il riepilogo clinico (allergie, problemi, scadenze)',
   'clinical.diary.read': 'Leggere il diario clinico',
   'clinical.write': 'Scrivere voci cliniche',
+  'lab_report.prepare': 'Preparare la lettura di un referto di laboratorio, che conferma il medico',
   'therapy.read': 'Leggere le terapie non riservate',
   'reserved.read': 'Leggere terapie e voci riservate',
   'therapy.write': 'Modificare le terapie',
@@ -197,6 +203,7 @@ const DOCTOR_ON_OWN_ARCHIVE: Action[] = [
   'clinical.summary.read',
   'clinical.diary.read',
   'clinical.write',
+  'lab_report.prepare',
   'therapy.read',
   'reserved.read',
   'therapy.write',
@@ -257,6 +264,8 @@ const SECRETARY: Action[] = [
   'patient_request.manage',
   'therapy.read',
   'prescription.draft_repeat',
+  // La lettura dei referti di laboratorio: la prepara, il medico la conferma (D366, D371).
+  'lab_report.prepare',
   'reminder.print',
   // Riepiloghi per periodo, anche in CSV, sugli archivi che l'hanno confermata (D204).
   'reports.read',

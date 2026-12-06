@@ -275,7 +275,7 @@ const vaccination = z
   .strict();
 
 /** I campi di un risultato di laboratorio, uguali da soli e dentro un referto con più esami. */
-const labFields = {
+export const labFields = {
   esame: longText(200),
   /** Il valore come lo scrive il referto: un numero o un testo («negativo», «assente»). */
   valore: longText(100),

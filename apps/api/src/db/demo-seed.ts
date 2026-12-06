@@ -6,7 +6,7 @@
  * salvo che chi chiama le scelga: la dimostrazione le mostra a chi prova. Il secondo fattore si
  * attiva al primo accesso.
  */
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import {
   ASL_LIST,
   buildFiscalCode,
@@ -19,6 +19,7 @@ import {
 import { ageAt, generatePatients, Random } from '@mmg/fixtures';
 import { REGIONAL_PACKAGES, regionalPackageKey } from '@mmg/regions';
 import { and, eq, inArray } from 'drizzle-orm';
+import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { grantPeriod } from '../admin/archive-service';
 import { insertEntry } from '../clinical/entries';
 import { regionalCredentialsFor } from '../credentials/registry';
@@ -44,6 +45,8 @@ import {
   fseSetting,
   exemption,
   family,
+  labReading,
+  labReadingContent,
   labResultDetail,
   measurementDetail,
   patient,
@@ -993,7 +996,71 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
         posologyText: posologyText(r.drug),
       });
     }
+    // Una lettura di un referto preparata dalla segreteria, in attesa del medico (D371): il file è
+    // un PDF inventato, con il nome e il codice fiscale del paziente inventato.
+    const at = people.findIndex((p) => p.status === 'active');
+    const who = people[at]!;
+    const reportDate = studioDate(new Date(midnight - 2 * 86_400_000));
+    const rows = [
+      { esame: 'Glucosio', valore: '104', unita: 'mg/dl', minimo: '70', massimo: '99' },
+      { esame: 'Creatinina', valore: '0,9', unita: 'mg/dl', minimo: '0,5', massimo: '1,1' },
+      { esame: 'Colesterolo totale', valore: '186', unita: 'mg/dl', intervallo: '< 200' },
+    ];
+    const pdf = await demoLabReport(who, reportDate, rows);
+    const [reading] = await tx
+      .insert(labReading)
+      .values({
+        patientId: pids[at]!,
+        reportDate,
+        laboratory: 'Laboratorio dimostrativo',
+        fiscalCode: who.fiscalCode,
+        method: 'testo',
+        results: rows,
+        note: 'Referto arrivato per posta elettronica (esempio)',
+        fileName: 'referto-dimostrativo.pdf',
+        mediaType: 'application/pdf',
+        sizeBytes: pdf.length,
+        sha256: createHash('sha256').update(pdf).digest('hex'),
+        preparedBy: secretaryId,
+      })
+      .returning({ id: labReading.id });
+    await tx.insert(labReadingContent).values({ readingId: reading!.id, content: pdf });
   });
 
   return { passwords, appointmentsToday: APPOINTMENTS_TODAY, toSign: toSign.length };
+}
+
+/** Un referto di laboratorio inventato, in PDF con il testo come lo scrive un laboratorio (D371). */
+async function demoLabReport(
+  p: { firstName: string; lastName: string; fiscalCode: string },
+  day: string,
+  rows: {
+    esame: string;
+    valore: string;
+    unita: string;
+    minimo?: string;
+    massimo?: string;
+    intervallo?: string;
+  }[],
+): Promise<Buffer> {
+  const doc = await PDFDocument.create();
+  doc.setTitle('Referto di laboratorio inventato per la dimostrazione');
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const sheet = doc.addPage([595, 842]);
+  const put = (text: string, x: number, y: number) =>
+    sheet.drawText(text, { x, y, size: 11, font });
+  [
+    'Laboratorio dimostrativo - referto inventato',
+    `Paziente: ${p.lastName} ${p.firstName}`,
+    `Codice fiscale: ${p.fiscalCode}`,
+    `Data referto: ${day.split('-').reverse().join('/')}`,
+  ].forEach((l, i) => put(l, 50, 780 - i * 18));
+  const cols = [50, 230, 320, 400];
+  ['Esame', 'Risultato', 'Unità', 'Valori di riferimento'].forEach((h, i) => put(h, cols[i]!, 680));
+  rows.forEach((r, i) =>
+    [r.esame, r.valore, r.unita, r.intervallo ?? `${r.minimo} - ${r.massimo}`].forEach((x, k) =>
+      put(x, cols[k]!, 655 - i * 20),
+    ),
+  );
+  return Buffer.from(await doc.save());
 }

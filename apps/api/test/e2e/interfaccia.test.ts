@@ -26,6 +26,7 @@ import {
   type Response as PlaywrightResponse,
 } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { SCAN_DAY, SCAN_ROWS, SCAN_TITLES } from './immagini/referto-scansione';
 import {
   accountLock,
   appointment,
@@ -33,6 +34,7 @@ import {
   registryLink,
   clinicalEntry,
   doctorProfile,
+  labReading,
   labResultDetail,
   measurementDetail,
   occupationalDiseaseCertificate,
@@ -3659,18 +3661,15 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
         .from(patient)
         .where(eq(patient.id, pid));
       const day = studioDate(s.clock.now());
-      const rows = [
-        ['Emoglobina', '13,9', 'g/dl', '12,0', '16,0'],
-        ['Glucosio', '92', 'mg/dl', '70', '99'],
-        ['Colesterolo totale', '212', 'mg/dl', '0', '200'],
-      ] as const;
+      // Le righe del PDF con il testo sono quelle della «scansione» inventata.
+      const rows = SCAN_ROWS;
       const header = [
         'Laboratorio di prova Beta srl',
         `Paziente: ${who!.cognome} ${who!.nome}`,
         `Codice fiscale: ${who!.cf}`,
         `Data referto: ${day.split('-').reverse().join('/')}`,
       ];
-      const titles = ['Esame', 'Risultato', 'Unità', 'Valori di riferimento'];
+      const titles = SCAN_TITLES;
       // Il PDF con il testo, come lo scrive un laboratorio.
       const textPdf = await (async () => {
         const doc = await PDFDocument.create();
@@ -3686,27 +3685,10 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
         );
         return Buffer.from(await doc.save());
       })();
-      // La scansione: la stessa pagina disegnata dal browser e fotografata, poi messa in un PDF.
-      const shooter = await browser.newPage({
-        viewport: { width: 1000, height: 700 },
-        deviceScaleFactor: 2,
-      });
-      await shooter.setContent(
-        `<!doctype html><html lang="it"><head><meta charset="utf-8"><style>
-        body { font-family: sans-serif; font-size: 22px; margin: 60px; color: #000; background: #fff; }
-        table { border-collapse: collapse; margin-top: 30px; }
-        th, td { text-align: left; padding: 8px 40px 8px 0; }
-      </style></head><body>${header.map((l) => `<p>${l}</p>`).join('')}<table><tr>${titles
-        .map((h) => `<th>${h}</th>`)
-        .join('')}</tr>${rows
-        .map(
-          ([n, v, u, lo, hi]) =>
-            `<tr><td>${n}</td><td>${v}</td><td>${u}</td><td>${lo} - ${hi}</td></tr>`,
-        )
-        .join('')}</table></body></html>`,
-      );
-      const png = await shooter.screenshot({ type: 'png', fullPage: true });
-      await shooter.close();
+      // La scansione: un referto inventato disegnato da Chromium e fotografato una volta sola
+      // (immagini/genera.ts): la fotografia fatta a ogni giro cambiava da una macchina all'altra, e
+      // con lei il riconoscimento del testo (CI, giro 901). Poi la stessa immagine in un PDF.
+      const png = readFileSync(join(import.meta.dirname, 'immagini', 'referto-scansione.png'));
       const scanPdf = await (async () => {
         const doc = await PDFDocument.create();
         const image = await doc.embedPng(png);
@@ -3743,7 +3725,9 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
           await expect(value('Massimo')).resolves.toBe(hi);
         }
         await expect(page.getByRole('group', { name: /^Esame 4( |$)/ }).count()).resolves.toBe(0);
-        await expect(page.getByLabel('Data del referto').inputValue()).resolves.toBe(day);
+        await expect(page.getByLabel('Data del referto').inputValue()).resolves.toBe(
+          scan ? SCAN_DAY : day,
+        );
       };
       // Dalla scansione il codice fiscale può uscire con una lettera sbagliata: allora si conferma.
       const patientChecked = async () => {
@@ -3813,6 +3797,112 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       await page.getByRole('button', { name: 'Registra il referto' }).click();
       await page.getByText('Registrati 3 esami.').waitFor();
       await expect(reportWith(scanPdf)).resolves.toBeUndefined();
+    },
+  );
+
+  it(
+    'letture dei referti: la segreteria prepara dal file, il medico apre da «Oggi», corregge e conferma (D371)',
+    { timeout: 120_000 },
+    async () => {
+      // Il paziente inventato della prova del referto letto (D370).
+      const pid = s.patients.titolare.filter((x) => x !== s.richPatient).at(-1)!;
+      const [who] = await t.db
+        .select({ cf: patient.fiscalCode, nome: patient.firstName, cognome: patient.lastName })
+        .from(patient)
+        .where(eq(patient.id, pid));
+      const day = studioDate(s.clock.now());
+      const pdf = await (async () => {
+        const doc = await PDFDocument.create();
+        const font = await doc.embedFont(StandardFonts.Helvetica);
+        const sheet = doc.addPage([595, 842]);
+        const put = (text: string, x: number, y: number) =>
+          sheet.drawText(text, { x, y, size: 11, font });
+        [
+          'Laboratorio di prova Delta srl',
+          `Paziente: ${who!.cognome} ${who!.nome}`,
+          `Codice fiscale: ${who!.cf}`,
+          `Data referto: ${day.split('-').reverse().join('/')}`,
+        ].forEach((l, i) => put(l, 50, 780 - i * 18));
+        const cols = [50, 230, 320, 400];
+        ['Esame', 'Risultato', 'Unità', 'Valori di riferimento'].forEach((h, i) =>
+          put(h, cols[i]!, 680),
+        );
+        [
+          ['Glucosio', '104', 'mg/dl', '70 - 99'],
+          ['Creatinina', '0,9', 'mg/dl', '0,5 - 1,1'],
+        ].forEach((r, i) => r.forEach((x, k) => put(x, cols[k]!, 655 - i * 20)));
+        return Buffer.from(await doc.save());
+      })();
+
+      // 1. La segreteria legge il file e prepara la lettura: i risultati non li vede.
+      const ctx = await browser.newContext({
+        viewport: { width: 1024, height: 768 },
+        locale: 'it-IT',
+      });
+      await ctx.clock.setFixedTime(s.clock.now());
+      const sec = settling(await ctx.newPage());
+      try {
+        await loginInBrowser(sec, 'segreteria');
+        await sec.goto(`${base}/pazienti/${pid}/esami`);
+        await sec
+          .getByRole('heading', { level: 2, name: 'Lettura di un referto per il medico' })
+          .waitFor();
+        await expect(
+          sec.getByRole('heading', { level: 2, name: 'Risultati' }).count(),
+        ).resolves.toBe(0);
+        await sec.getByLabel('Leggi il referto dal file').setInputFiles({
+          name: 'referto-delta.pdf',
+          mimeType: 'application/pdf',
+          buffer: pdf,
+        });
+        await sec.getByText('Letto dal testo del PDF').waitFor({ timeout: 60_000 });
+        await sec.getByText('Il codice fiscale del referto è quello del paziente.').waitFor();
+        await check(sec, 'esami: lettura preparata dalla segreteria', true);
+        await sec.getByRole('button', { name: 'Prepara per il medico' }).click();
+        await sec
+          .getByText('Lettura preparata: 2 esami in attesa del medico, con il file del referto.')
+          .waitFor();
+        await sec.getByRole('button', { name: 'Ritira la lettura' }).waitFor();
+        await check(sec, 'esami: letture in attesa, vista della segreteria');
+      } finally {
+        await ctx.close();
+      }
+
+      // 2. Il medico la trova in «Oggi», la apre, corregge un valore e conferma.
+      await gotoNewPage(page, base);
+      await page.getByRole('link', { name: /^Referti da confermare \d+$/ }).click();
+      const heading = page.getByRole('heading', { level: 3, name: 'Referti da confermare' });
+      await expect.poll(() => heading.evaluate((el) => el === document.activeElement)).toBe(true);
+      await check(page, 'Oggi con i referti da confermare', true);
+      await page.getByRole('link', { name: `${who!.nome} ${who!.cognome}` }).click();
+      await page
+        .getByRole('heading', { level: 2, name: 'Lettura del referto da confermare' })
+        .waitFor();
+      await page.getByText(/Lettura preparata da Lucia Bassi, dal testo del PDF/).waitFor();
+      await expect(
+        page.getByRole('link', { name: 'Apri il file «referto-delta.pdf»' }).getAttribute('href'),
+      ).resolves.toMatch(/\/letture-referti\/[0-9a-f-]+\/file$/);
+      const second = page.getByRole('group', { name: /^Esame 2( |$)/ });
+      await expect(second.getByLabel('Esame', { exact: true }).inputValue()).resolves.toBe(
+        'Creatinina',
+      );
+      await second.getByLabel('Valore', { exact: true }).fill('0,8');
+      await check(page, 'esami: lettura da confermare', true);
+      await page.getByRole('button', { name: 'Conferma e registra' }).click();
+      await page
+        .getByText('Registrati 2 esami, con il file del referto allegato: la lettura è confermata.')
+        .waitFor();
+      const [r] = await t.db.select().from(labReading).where(eq(labReading.patientId, pid));
+      expect(r).toMatchObject({
+        status: 'confirmed',
+        preparedBy: s.users.segreteria.id,
+        decidedBy: s.users.titolare.id,
+      });
+      const [att] = await t.db
+        .select({ sha256: attachment.sha256 })
+        .from(attachment)
+        .where(eq(attachment.entryId, r!.reportEntryId!));
+      expect(att?.sha256).toBe(createHash('sha256').update(pdf).digest('hex'));
     },
   );
 
