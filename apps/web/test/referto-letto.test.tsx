@@ -46,8 +46,11 @@ const patient = {
   rappresentanti: [],
 };
 
-function service() {
+/** Il servizio finto; con `readingsFirst` le letture rispondono subito e i risultati dopo. */
+function service(readingsFirst = false) {
   const posts: { path: string; body: Record<string, unknown> }[] = [];
+  const later = (r: Response) =>
+    new Promise<Response>((resolve) => setTimeout(() => resolve(r), 60));
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string, init?: RequestInit) => {
@@ -58,8 +61,12 @@ function service() {
       }
       if (path === '/api/io') return Promise.resolve(json(200, me));
       if (path === '/api/pazienti/p1') return Promise.resolve(json(200, { paziente: patient }));
-      if (path === '/api/pazienti/p1/esami')
-        return Promise.resolve(json(200, { esami: [], puoScrivere: true }));
+      if (path === '/api/pazienti/p1/esami') {
+        const r = json(200, { esami: [], puoScrivere: true });
+        return readingsFirst ? later(r) : Promise.resolve(r);
+      }
+      if (readingsFirst && path === '/api/pazienti/p1/letture-referti')
+        return Promise.resolve(json(200, { letture: [] }));
       if (path === '/api/pazienti/p1/voci') return Promise.resolve(json(200, { voci: [] }));
       return Promise.resolve(json(404, { message: 'Non trovato (prova)' }));
     }),
@@ -126,5 +133,30 @@ describe('referto letto passato alla pagina degli esami (D370)', () => {
       },
     });
     expect(JSON.stringify(posts[0]!.body)).toContain('Glucosio');
+  });
+
+  it('il referto arriva al modulo del medico anche se le letture rispondono prima dei risultati', async () => {
+    // Giro 919 di «CI»: con le letture per prime si montava il modulo «prepara», che prendeva il
+    // referto passato e spariva; il medico vedeva il modulo vuoto.
+    service(true);
+    const file = new File([new Uint8Array([37, 80, 68, 70])], 'referto.pdf', {
+      type: 'application/pdf',
+    });
+    handOffReport('p1', { file, reading });
+    render(
+      <SessionProvider>
+        <OpenRecordsProvider>
+          <MemoryRouter initialEntries={['/pazienti/p1/esami']}>
+            <Routes>
+              <Route path="/pazienti/:id/esami" element={<ExamsPage />} />
+            </Routes>
+          </MemoryRouter>
+        </OpenRecordsProvider>
+      </SessionProvider>,
+    );
+    await screen.findByText(/Letto dal testo del PDF/);
+    const row = within(screen.getByRole('group', { name: /^Esame 1( |$)/ }));
+    expect(row.getByLabelText<HTMLInputElement>('Esame').value).toBe('Glucosio');
+    screen.getByRole('button', { name: 'Registra il referto' });
   });
 });

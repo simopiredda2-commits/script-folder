@@ -29,6 +29,8 @@ export interface CatalogDestination {
 export interface Catalog {
   destinazioni: CatalogDestination[];
   formatiData: { key: 'testo' | 'seriale'; label: string }[];
+  /** Le parti del testo di una colonna che si possono prendere (D386). */
+  estrazioni: { key: string; label: string }[];
   regolaNumeri: string;
   valoriSi: string[];
   valoriNo: string[];
@@ -79,6 +81,8 @@ export interface FieldDraft {
   costante: string;
   formatoData: 'testo' | 'seriale';
   corrispondenze: Record<string, string>;
+  /** Che parte del testo della colonna prendere (D386): «» tutto il testo. */
+  estrai: string;
   /** La colonna l'ha proposta il programma dal nome dell'intestazione. */
   suggerito: boolean;
 }
@@ -157,6 +161,7 @@ export interface MappingPayload {
         costante?: string | null;
         formatoData?: 'testo' | 'seriale';
         corrispondenze?: Record<string, string>;
+        estrai?: string;
       }
     >;
   }[];

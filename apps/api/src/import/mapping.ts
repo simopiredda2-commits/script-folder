@@ -1,6 +1,8 @@
 import {
   IMPORT_DESTINATION_KEYS,
+  IMPORT_EXTRACTIONS,
   importDestination,
+  type ImportExtraction,
   type ImportDestination,
   type ImportField,
 } from '@mmg/domain';
@@ -41,6 +43,10 @@ const fieldMapping = z
     costante: z.string().max(200).nullable().optional(),
     formatoData: z.enum(['testo', 'seriale']).optional(),
     corrispondenze: correspondences.optional(),
+    /** Una parte del testo della colonna (D379): la data, il valore, l'unità, le parentesi. */
+    estrai: z
+      .enum(IMPORT_EXTRACTIONS.map((e) => e.key) as [ImportExtraction, ...ImportExtraction[]])
+      .optional(),
   })
   .strict()
   .refine(
@@ -152,11 +158,28 @@ export function resolveMapping(tables: ImportTable[], mapping: ImportMapping): R
       const transform: FieldTransform = {
         ...(m?.formatoData ? { formatoData: m.formatoData } : {}),
         ...(m?.corrispondenze ? { corrispondenze: m.corrispondenze } : {}),
+        ...(m?.estrai && column !== null ? { estrai: m.estrai } : {}),
       };
       return [{ field, column, constant, transform }];
     });
+    // Senza il codice fiscale, il paziente si cerca da cognome, nome e data di nascita (D379): nei
+    // pazienti questi completano quello in archivio, e cognome, nome e sesso non servono.
+    const mapped = (key: string) => fields.some((x) => x.field.key === key);
+    const byName = mapped('pazienteNominativo') && !mapped('codiceFiscale');
+    const birthKey = destination.key === 'pazienti' ? 'nascita' : 'pazienteNascita';
+    if (mapped('pazienteNominativo') && !mapped(birthKey))
+      throw new HttpError(
+        400,
+        `Per «${destination.label}» con cognome e nome del paziente indica anche la data di nascita`,
+      );
+    const notNeeded = byName
+      ? new Set([
+          'codiceFiscale',
+          ...(destination.key === 'pazienti' ? ['cognome', 'nome', 'sesso'] : []),
+        ])
+      : new Set<string>();
     const missing = destination.fields.filter(
-      (f) => f.required && !fields.some((x) => x.field.key === f.key),
+      (f) => f.required && !mapped(f.key) && !notNeeded.has(f.key),
     );
     // I parametri hanno due modi: «parametro» con «valore», oppure una colonna per parametro.
     if (destination.key === 'parametri') {

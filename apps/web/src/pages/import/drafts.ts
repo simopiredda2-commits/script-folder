@@ -21,6 +21,7 @@ export function emptyField(): FieldDraft {
     costante: '',
     formatoData: 'testo',
     corrispondenze: {},
+    estrai: '',
     suggerito: false,
   };
 }
@@ -88,6 +89,7 @@ export function toMapping(
             : { costante: f.costante }),
           ...(field.kind === 'date' ? { formatoData: f.formatoData } : {}),
           ...(f.modo === 'colonna' && Object.keys(corr).length ? { corrispondenze: corr } : {}),
+          ...(f.modo === 'colonna' && f.estrai ? { estrai: f.estrai } : {}),
         };
       }
       const values = filterValues(p.filtroValori);
@@ -131,6 +133,7 @@ export function fromMapping(
                 colonna: letterOf(m2.colonna),
                 formatoData: m2.formatoData ?? 'testo',
                 corrispondenze: m2.corrispondenze ?? {},
+                estrai: m2.estrai ?? '',
               }
             : {
                 ...emptyField(),

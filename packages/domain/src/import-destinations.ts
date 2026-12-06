@@ -75,6 +75,8 @@ export const IMPORT_DESTINATION_KEYS = [
   'vaccinazioni',
   'esami_laboratorio',
   'terapie',
+  // I piani terapeutici di un'altra cartella, per esempio stampata (D379).
+  'piani_terapeutici',
   'ricette_passate',
   // Le voci delle sezioni del Profilo che mancavano al caso 476 (D309), dal Profilo in CDA2 (D322).
   'protesi',
@@ -122,6 +124,34 @@ const patientKey: ImportField = {
   required: true,
   synonyms: ['codicefiscale', 'cf', 'codfisc', 'codfiscale', 'codicefiscalepaziente', 'fiscalcode'],
   hint: 'Abbina la riga al paziente dell’archivio: il paziente dev’esserci già o arrivare nella stessa importazione.',
+};
+
+/**
+ * Senza codice fiscale (D379): cognome e nome, con la data di nascita, trovano il paziente già in
+ * archivio, se ne corrisponde uno solo. Un paziente nuovo non si crea così.
+ */
+const patientName: ImportField = {
+  key: 'pazienteNominativo',
+  label: 'Cognome e nome del paziente (se manca il codice fiscale)',
+  kind: 'text',
+  max: 200,
+  synonyms: [
+    'pazientenominativo',
+    'nominativo',
+    'cognomenome',
+    'cognomeenome',
+    'nomecognome',
+    'nomeecognome',
+  ],
+  hint: 'Solo se il file non ha il codice fiscale: con la data di nascita trova il paziente già in archivio, se ne corrisponde uno solo. Cognome e nome in qualsiasi ordine.',
+};
+
+const patientBirth: ImportField = {
+  key: 'pazienteNascita',
+  label: 'Data di nascita del paziente (se manca il codice fiscale)',
+  kind: 'date',
+  synonyms: ['pazientedatadinascita', 'datadinascitapaziente', 'datanascitapaziente'],
+  hint: 'Con cognome e nome, quando il file non ha il codice fiscale.',
 };
 
 /** Identificativo della riga nel programma d'origine, se il file lo ha: evita i doppioni. */
@@ -175,7 +205,7 @@ const SEX_CHOICES = [
   { key: 'F', label: 'Femminile', aliases: ['femmina', 'donna'] },
 ] as const;
 
-export const IMPORT_DESTINATIONS: readonly ImportDestination[] = [
+const DESTINATIONS: readonly ImportDestination[] = [
   {
     key: 'pazienti',
     label: 'Pazienti: anagrafica e dati amministrativi',
@@ -215,7 +245,15 @@ export const IMPORT_DESTINATIONS: readonly ImportDestination[] = [
         label: 'Data di nascita',
         kind: 'date',
         required: true,
-        synonyms: ['datanascita', 'datadinascita', 'nascita', 'natoil', 'birthdate', 'dob'],
+        synonyms: [
+          'datanascita',
+          'datadinascita',
+          'nascita',
+          'natoil',
+          'birthdate',
+          'dob',
+          'pazientedatadinascita',
+        ],
       },
       {
         key: 'luogoNascitaCodice',
@@ -228,7 +266,14 @@ export const IMPORT_DESTINATIONS: readonly ImportDestination[] = [
         label: 'Luogo di nascita',
         kind: 'text',
         max: 100,
-        synonyms: ['luogonascita', 'luogodinascita', 'comunenascita', 'comunedinascita', 'natoa'],
+        synonyms: [
+          'luogonascita',
+          'luogodinascita',
+          'comunenascita',
+          'comunedinascita',
+          'natoa',
+          'pazienteluogodinascita',
+        ],
       },
       {
         key: 'telefono',
@@ -385,13 +430,13 @@ export const IMPORT_DESTINATIONS: readonly ImportDestination[] = [
         label: 'Valida dal',
         kind: 'date',
         required: true,
-        synonyms: ['dal', 'datainizio', 'inizio', 'validadal', 'inizioval'],
+        synonyms: ['dal', 'datainizio', 'inizio', 'validadal', 'validodal', 'inizioval'],
       },
       {
         key: 'al',
         label: 'Valida fino al',
         kind: 'date',
-        synonyms: ['al', 'datafine', 'fine', 'scadenza', 'validafinoal'],
+        synonyms: ['al', 'datafine', 'fine', 'scadenza', 'validafinoal', 'finoal'],
       },
       {
         key: 'codiceRicetta',
@@ -1040,7 +1085,7 @@ export const IMPORT_DESTINATIONS: readonly ImportDestination[] = [
         label: 'Frequenza',
         kind: 'text',
         max: 100,
-        synonyms: ['frequenza', 'posologia'],
+        synonyms: ['frequenza', 'posologia', 'pos'],
       },
       {
         key: 'momento',
@@ -1098,6 +1143,85 @@ export const IMPORT_DESTINATIONS: readonly ImportDestination[] = [
     ],
   },
   {
+    key: 'piani_terapeutici',
+    label: 'Piani terapeutici',
+    menu: 'Terapia del paziente · Piani terapeutici',
+    order: 15.5,
+    naturalKey: ['farmaco', 'rilasciatoIl'],
+    notes:
+      'Il piano del farmaco con le date di rilascio e di scadenza, come la scheda del piano. L’AIC, se c’è, lega il piano alla confezione; il principio attivo si può prendere dal testo fra parentesi.',
+    fields: [
+      patientKey,
+      {
+        key: 'farmaco',
+        label: 'Farmaco',
+        kind: 'text',
+        required: true,
+        max: 300,
+        synonyms: ['farmaco', 'nomefarmaco', 'specialita', 'denominazione'],
+      },
+      {
+        key: 'aic',
+        label: 'Codice AIC',
+        kind: 'code',
+        digits: 9,
+        synonyms: ['aic', 'codiceaic', 'minsan'],
+      },
+      {
+        key: 'principioAttivo',
+        label: 'Principio attivo',
+        kind: 'text',
+        max: 300,
+        synonyms: ['principioattivo', 'principio', 'molecola'],
+      },
+      {
+        key: 'rilasciatoIl',
+        label: 'Rilasciato il',
+        kind: 'date',
+        required: true,
+        synonyms: ['rilasciatoil', 'rilascio', 'datarilascio', 'validodal', 'validadal', 'dal'],
+      },
+      {
+        key: 'scadeIl',
+        label: 'Scade il',
+        kind: 'date',
+        required: true,
+        synonyms: ['scadeil', 'scadenza', 'datascadenza', 'finoal', 'validoal', 'validaal', 'al'],
+      },
+      {
+        key: 'centro',
+        label: 'Centro che l’ha rilasciato',
+        kind: 'text',
+        max: 200,
+        synonyms: ['centro', 'centroprescrittore', 'struttura'],
+      },
+      {
+        key: 'specialista',
+        label: 'Specialista',
+        kind: 'text',
+        max: 200,
+        synonyms: ['specialista', 'medicospecialista'],
+      },
+      {
+        key: 'confezioniAutorizzate',
+        label: 'Confezioni autorizzate',
+        kind: 'integer',
+        synonyms: ['confezioniautorizzate', 'confezioni'],
+      },
+      {
+        key: 'posologia',
+        label: 'Posologia del piano',
+        kind: 'text',
+        max: 500,
+        synonyms: ['posologia', 'pos', 'dosaggio'],
+      },
+      yesNo('cartaceo', 'Piano su carta', ['cartaceo', 'sucarta', 'carta']),
+      yesNo('riservato', 'Riservato (visibile solo al medico)', ['riservato', 'riservata']),
+      { key: 'note', label: 'Note', kind: 'text', max: 1000, synonyms: ['note', 'annotazioni'] },
+      sourceId,
+    ],
+  },
+  {
     key: 'ricette_passate',
     label: 'Farmaci e prestazioni prescritti con altri programmi',
     menu: 'Farmaci prescritti · Visite ed esami prescritti (storico, sola lettura)',
@@ -1120,7 +1244,14 @@ export const IMPORT_DESTINATIONS: readonly ImportDestination[] = [
         label: 'Data della ricetta',
         kind: 'date',
         required: true,
-        synonyms: ['data', 'dataricetta', 'dataprescrizione', 'del'],
+        synonyms: [
+          'data',
+          'dataricetta',
+          'dataprescrizione',
+          'del',
+          'ultprescr',
+          'ultimaprescrizione',
+        ],
       },
       {
         key: 'tipo',
@@ -1166,7 +1297,7 @@ export const IMPORT_DESTINATIONS: readonly ImportDestination[] = [
         label: 'Posologia',
         kind: 'text',
         max: 500,
-        synonyms: ['posologia', 'dosaggio'],
+        synonyms: ['posologia', 'dosaggio', 'pos'],
       },
       {
         key: 'codicePrestazione',
@@ -1404,6 +1535,61 @@ export const IMPORT_DESTINATIONS: readonly ImportDestination[] = [
     ],
   },
 ];
+
+/**
+ * Le destinazioni con i campi del paziente senza codice fiscale (D379), subito dopo il codice
+ * fiscale: nelle voci cognome e nome con la data di nascita; nei pazienti cognome e nome, con la
+ * data di nascita del paziente, per completare quello già in archivio.
+ */
+export const IMPORT_DESTINATIONS: readonly ImportDestination[] = DESTINATIONS.map((d) => {
+  const at = d.fields.findIndex((f) => f.key === 'codiceFiscale') + 1;
+  const extra = d.key === 'pazienti' ? [patientName] : [patientName, patientBirth];
+  return { ...d, fields: [...d.fields.slice(0, at), ...extra, ...d.fields.slice(at)] };
+});
+
+/**
+ * Le parti di un testo che una colonna può dare a un campo (D379): da una voce di una cartella
+ * stampata la data, il valore con l'intervallo e l'unità, il testo fra parentesi in fondo (il
+ * principio attivo dopo il nome del farmaco). Un elenco chiuso, senza espressioni scritte da chi
+ * importa.
+ */
+export const IMPORT_EXTRACTIONS = [
+  { key: 'data', label: 'La data dentro il testo (la prima)' },
+  { key: 'valore', label: 'Il valore di «valore (minimo-massimo) unità»' },
+  { key: 'minimo', label: 'Il minimo di «(minimo-massimo)»' },
+  { key: 'massimo', label: 'Il massimo di «(minimo-massimo)»' },
+  { key: 'unita', label: 'L’unità di misura di «valore (minimo-massimo) unità»' },
+  { key: 'parentesi', label: 'Il testo fra parentesi in fondo' },
+  { key: 'senza_parentesi', label: 'Il testo senza le parentesi in fondo' },
+] as const;
+export type ImportExtraction = (typeof IMPORT_EXTRACTIONS)[number]['key'];
+
+const NUMBER = String.raw`[-+]?\d+(?:[.,]\d+)?`;
+const VALUE_HEAD = new RegExp(String.raw`^([<>≤≥=]?\s*${NUMBER})\s*(.*)$`);
+const RANGE = new RegExp(String.raw`^\s*(${NUMBER})\s*[-–÷]\s*(${NUMBER})\s*$`);
+
+/** La parte di un testo scelta nella mappatura; «» se il testo non ce l'ha. */
+export function extractText(text: string, how: ImportExtraction): string {
+  const t = text.trim();
+  if (how === 'data')
+    return (
+      /\b\d{1,2}[/.-]\d{1,2}[/.-]\d{4}\b/.exec(t)?.[0] ?? /\b\d{4}-\d{2}-\d{2}\b/.exec(t)?.[0] ?? ''
+    );
+  const last = /\(([^()]*)\)\s*$/.exec(t);
+  if (how === 'parentesi') return last ? last[1]!.trim() : '';
+  if (how === 'senza_parentesi') return last ? t.slice(0, last.index).trim() : t;
+  // «valore (minimo-massimo) unità», oppure «valore unità (minimo-massimo)», oppure il valore solo.
+  const paren = /^(.*?)\s*\(([^()]*)\)\s*(.*)$/.exec(t);
+  const head = paren ? paren[1]!.trim() : t;
+  const inner = paren ? paren[2]! : '';
+  const tail = paren ? paren[3]!.trim() : '';
+  const v = VALUE_HEAD.exec(head);
+  if (how === 'valore') return v ? v[1]!.replace(/\s+/g, '') : head;
+  if (how === 'unita') return tail || (v ? v[2]!.trim() : '');
+  const r = RANGE.exec(inner);
+  if (!r) return '';
+  return how === 'minimo' ? r[1]! : r[2]!;
+}
 
 /**
  * Il campo dell'importazione di un numero della storia ostetrica (D310, D322): «numero_» e il

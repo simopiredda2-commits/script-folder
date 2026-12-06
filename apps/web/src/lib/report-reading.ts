@@ -14,6 +14,7 @@ import {
   type OcrLine,
   type PlacedText,
 } from '@mmg/domain/lab-reading';
+import { blocksToText, pageLines, pageLinesToBlocks } from '@mmg/domain/document-lines';
 import type { OPS as PdfOps, PDFPageProxy } from 'pdfjs-dist';
 import type { Worker as TesseractWorker } from 'tesseract.js';
 
@@ -186,13 +187,45 @@ const toPoints = (items: PlacedText[], scale: number): PlacedText[] =>
   }));
 
 /**
- * Legge un referto in PDF (con il testo, scansionato o in parte e in parte) o in immagine (JPEG,
- * PNG). `onStep` riceve le fasi da mostrare; un file che non si legge dà un errore con il motivo.
+ * Un file letto con la posizione di ogni pezzo di testo: le pagine con il testo del PDF e quelle
+ * riconosciute da una scansione. Se ne ricavano il referto (D370) o la cartella stampata (D386).
  */
-export async function readReportFile(
+export interface PlacedFile {
+  tipo: ReportMedia;
+  metodo: ReadingMethod;
+  pagine: number;
+  items: PlacedText[];
+  /** Le pagine lette con il riconoscimento del testo. */
+  scansionate: number[];
+}
+
+/** Fin dove si legge: le pagine del PDF e, fra queste, quelle da riconoscere; i messaggi oltre. */
+export interface ReadLimits {
+  pages: number;
+  scanned: number;
+  tooManyPages: (pages: number) => string;
+  tooManyScanned: (scanned: number) => string;
+}
+
+const REPORT_LIMITS: ReadLimits = {
+  pages: READ_MAX_PAGES,
+  scanned: READ_MAX_PAGES,
+  tooManyPages: (n) =>
+    `Il PDF ha ${n} pagine: si leggono referti di ${READ_MAX_PAGES} pagine al più.`,
+  tooManyScanned: (n) =>
+    `Il PDF ha ${n} pagine scansionate: si leggono referti di ${READ_MAX_PAGES} pagine al più.`,
+};
+
+/**
+ * Legge un PDF (con il testo, scansionato o in parte e in parte) o un'immagine (JPEG, PNG): prima il
+ * testo di tutte le pagine, poi il riconoscimento delle pagine senza testo, se non sono troppe.
+ * `onStep` riceve le fasi da mostrare; un file che non si legge dà un errore con il motivo.
+ */
+export async function readPlacedFile(
   file: Blob,
   onStep: (message: string) => void = () => {},
-): Promise<ReportFileReading> {
+  limits: ReadLimits = REPORT_LIMITS,
+): Promise<PlacedFile> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const tipo = reportMediaOf(bytes);
   if (!tipo) throw new Error('Il file non è un PDF né un’immagine JPEG o PNG.');
@@ -200,7 +233,13 @@ export async function readReportFile(
   try {
     if (tipo !== 'application/pdf') {
       const lines = await ocr.recognize(file, 'dell’immagine');
-      return { ...readLabReport(placedFromOcr(1, lines)), tipo, metodo: 'scansione', pagine: 1 };
+      return {
+        tipo,
+        metodo: 'scansione',
+        pagine: 1,
+        items: placedFromOcr(1, lines),
+        scansionate: [1],
+      };
     }
     onStep('Lettura del testo del PDF…');
     const pdfjs = await import('pdfjs-dist');
@@ -216,23 +255,25 @@ export async function readReportFile(
       );
     });
     try {
-      if (doc.numPages > READ_MAX_PAGES)
-        throw new Error(
-          `Il PDF ha ${doc.numPages} pagine: si leggono referti di ${READ_MAX_PAGES} pagine al più.`,
-        );
-      const items: PlacedText[] = [];
-      let scanned = 0;
+      if (doc.numPages > limits.pages) throw new Error(limits.tooManyPages(doc.numPages));
+      const byPage: PlacedText[][] = [];
+      const scanned: number[] = [];
       for (let n = 1; n <= doc.numPages; n++) {
+        if (doc.numPages > READ_MAX_PAGES && n % 20 === 0)
+          onStep(`Lettura del testo del PDF: pagina ${n} di ${doc.numPages}…`);
         const page = await doc.getPage(n);
         const viewport = page.getViewport({ scale: 1 });
         const placed = placedFromPdf(n, viewport.height, (await page.getTextContent()).items);
         const chars = placed.reduce((k, p) => k + p.text.replace(/\s/g, '').length, 0);
-        if (chars >= SCANNED_PAGE_CHARS) {
-          items.push(...placed);
-          continue;
-        }
-        // Una pagina senza testo è una scansione: si disegna come un'immagine e si riconosce.
-        scanned++;
+        if (chars >= SCANNED_PAGE_CHARS) byPage[n] = placed;
+        else scanned.push(n);
+        page.cleanup();
+      }
+      if (scanned.length > limits.scanned) throw new Error(limits.tooManyScanned(scanned.length));
+      // Una pagina senza testo è una scansione: si disegna come un'immagine e si riconosce.
+      for (const n of scanned) {
+        const page = await doc.getPage(n);
+        const viewport = page.getViewport({ scale: 1 });
         const area = viewport.width * viewport.height;
         const paper = Math.max(viewport.width, viewport.height) <= PAPER_MAX_POINTS;
         const native = await scanScale(page, pdfjs.OPS, area);
@@ -249,18 +290,58 @@ export async function readReportFile(
         context.fillRect(0, 0, canvas.width, canvas.height);
         await page.render({ canvas, canvasContext: context, viewport: drawn }).promise;
         const lines = await ocr.recognize(canvas, `della pagina ${n} di ${doc.numPages}`);
-        items.push(...toPoints(placedFromOcr(n, lines), scale));
+        byPage[n] = toPoints(placedFromOcr(n, lines), scale);
         canvas.width = canvas.height = 0;
+        page.cleanup();
       }
       const metodo: ReadingMethod =
-        scanned === 0 ? 'testo' : scanned === doc.numPages ? 'scansione' : 'misto';
-      return { ...readLabReport(items), tipo, metodo, pagine: doc.numPages };
+        scanned.length === 0 ? 'testo' : scanned.length === doc.numPages ? 'scansione' : 'misto';
+      return {
+        tipo,
+        metodo,
+        pagine: doc.numPages,
+        items: byPage.flatMap((p) => p ?? []),
+        scansionate: scanned,
+      };
     } finally {
       await task.destroy();
     }
   } finally {
     await ocr.stop();
   }
+}
+
+/** Il referto di laboratorio letto da un file (D370). */
+export function reportOf(p: PlacedFile): ReportFileReading {
+  return { ...readLabReport(p.items), tipo: p.tipo, metodo: p.metodo, pagine: p.pagine };
+}
+
+/** Legge un referto in PDF (con il testo, scansionato o in parte e in parte) o in immagine. */
+export async function readReportFile(
+  file: Blob,
+  onStep: (message: string) => void = () => {},
+): Promise<ReportFileReading> {
+  return reportOf(await readPlacedFile(file, onStep));
+}
+
+/**
+ * Il testo di una cartella stampata letta in parte o tutta dalla scansione (D386), nella forma che
+ * il lettore dei documenti di testo del servizio riconosce: le righe ricomposte con le stesse regole
+ * del servizio; i titoli, senza la grandezza del carattere, si riconoscono poi dal testo.
+ */
+export function recordText(p: PlacedFile): string {
+  const scanned = new Set(p.scansionate);
+  const lines = [
+    ...pageLines(
+      p.items.filter((i) => !scanned.has(i.page)),
+      { spaces: 'gap', size: 'max' },
+    ),
+    ...pageLines(
+      p.items.filter((i) => scanned.has(i.page)),
+      { spaces: 'always', size: 'median' },
+    ),
+  ].sort((a, b) => a.page - b.page || a.y - b.y);
+  return blocksToText(pageLinesToBlocks(lines, { headings: false }));
 }
 
 /** Il file in base64, come lo vuole il servizio per gli allegati. */

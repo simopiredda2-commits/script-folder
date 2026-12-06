@@ -133,6 +133,25 @@ function FieldRow({
         </select>
       </td>
       <td>
+        {draft.modo === 'colonna' && (
+          <>
+            <label className="visivamente-nascosto" htmlFor={`${id}-estrai`}>
+              Che cosa prendere dalla colonna per «{field.label}»
+            </label>
+            <select
+              id={`${id}-estrai`}
+              value={draft.estrai}
+              onChange={(e) => onChange({ estrai: e.target.value })}
+            >
+              <option value="">Tutto il testo della colonna</option>
+              {catalog.estrazioni.map((x) => (
+                <option key={x.key} value={x.key}>
+                  {x.label}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
         {draft.modo === 'costante' &&
           (choices ? (
             <>

@@ -25,10 +25,11 @@ Sotto la procedura ci sono la **storia delle importazioni** (con l'annullamento)
 | JSON                                        | Un elenco di oggetti, o un oggetto con elenchi; oggetti annidati di un livello come «esterna.interna»; chiavi pericolose scartate.                                                                                                                                                                                                          |
 | La nostra esportazione completa (JSON)      | Impronte di ogni tabella verificate (un file cambiato non entra), mappatura già proposta: serve a trasferire un archivio fra studi che usano il programma.                                                                                                                                                                                  |
 | Profilo Sanitario Sintetico in CDA2         | Un file XML con un Profilo, o un archivio ZIP di Profili, uno o più per paziente (D322): un foglio per destinazione e la mappatura già proposta. Il tipo si riconosce dal contenuto; uno ZIP con le parti di un foglio di calcolo resta un foglio di calcolo. Sotto, «Profilo Sanitario Sintetico in CDA2».                                 |
-| ODS, XLS, ZIP senza Profili                 | Non letti: «salva come XLSX o CSV».                                                                                                                                                                                                                                                                                                         |
+| Cartelle stampate da un altro programma     | HTML, testo, Word (DOCX), OpenDocument (ODT) e PDF, anche più cartelle in un archivio ZIP (D379, D386): un foglio per sezione, una riga per voce. Sotto, «Cartelle stampate da un altro programma».                                                                                                                                         |
+| ODS, XLS, DOC, RTF, ZIP senza documenti     | Non letti: i fogli di calcolo vanno salvati come XLSX o CSV, i documenti come DOCX, PDF o HTML; il messaggio lo dice.                                                                                                                                                                                                                       |
 | Referti di laboratorio in PDF e in immagine | Non vanno al servizio: si leggono nel browser (pdf.js per il testo, Tesseract con il modello italiano per le scansioni, JPEG e PNG), il paziente si trova dal codice fiscale del referto o si cerca, e si apre la sua pagina degli esami con i valori letti, da controllare; il file si allega quando il medico registra il referto (D370). |
 
-Non letti, per ora: il CSV in ZIP della nostra esportazione; il Profilo dentro il PDF firmato del Fascicolo, con il CDA2 allegato (si importa il CDA2); HL7 FHIR (la specifica non si è potuta leggere da questa sessione). Le cartelle stampate da un altro programma, in HTML o in PDF, sono in programma (D379): oggi l'HTML è rifiutato con un messaggio sbagliato («non è un XML valido») e il PDF va al lettore dei referti, che non vi trova esami.
+Non letti, per ora: il CSV in ZIP della nostra esportazione; il Profilo dentro il PDF firmato del Fascicolo, con il CDA2 allegato (si importa il CDA2); HL7 FHIR (la specifica non si è potuta leggere da questa sessione).
 
 ## Profilo Sanitario Sintetico in CDA2 (D322)
 
@@ -61,9 +62,32 @@ Il Profilo si legge come il file di un altro programma: un foglio per destinazio
 - **Gravidanze e parto**: i numeri della storia ostetrica vanno con la nota a cui il documento li lega con il rimando; senza la nota, in una riga loro. Mai uniti per la sola data.
 - **Archivio ZIP**: i file che non sono Profili si contano e si saltano, senza i loro nomi; un archivio senza Profili si respinge.
 
+## Cartelle stampate da un altro programma (D379, D386)
+
+La stampa della cartella di un paziente fatta con un altro programma: un titolo, l'intestazione con il paziente, le sezioni con le voci. Il lettore è generale e non nomina il programma d'origine (D147, D173).
+
+- **Formati.** Da ogni formato si leggono gli stessi pezzi: titoli con il loro livello, righe, voci di elenco, rientri.
+  - HTML, con la codifica dichiarata o riconosciuta; script, stili e commenti si saltano; le celle di una tabella si uniscono con « - ».
+  - Testo: titoli con «#» o scritti tutti in maiuscolo, voci con «- ». Un testo senza titoli né voci, o con lo stesso numero di separatori su quasi tutte le righe, resta un CSV.
+  - Word (DOCX): i titoli dagli stili (anche tradotti, con il livello di struttura), gli elenchi, i rientri; il testo cancellato con le revisioni e le note a piè di pagina si saltano.
+  - OpenDocument (ODT): i titoli con il livello e gli elenchi.
+  - PDF con il testo, fino a 500 pagine, letto dal servizio con pdf.js: le righe si ricompongono dalle posizioni, i titoli dalla grandezza del carattere, le righe spezzate si riuniscono (sulla pagina dopo solo se la riga prima arriva al margine destro), le intestazioni e i piedi ripetuti a ogni pagina si tolgono.
+  - PDF scansionati e immagini: il testo si riconosce sul computer di chi importa, come per i referti (D370), fino a 60 pagine per volta. Al servizio va il testo riconosciuto, con la nota «da controllare»; il formato è «Cartella stampata scansionata, testo riconosciuto su questo computer».
+  - ZIP: più cartelle, di solito una per paziente; i PDF scansionati dentro uno ZIP si saltano, con il conteggio, perché il riconoscimento si fa un file per volta.
+- **Referto o cartella.** Un PDF di 20 pagine al più si legge prima come referto di laboratorio (D370); senza i valori di un referto va al lettore delle cartelle. Un pulsante passa dall'uno all'altro.
+- **Fogli.** «Intestazione» con le righe prima della prima sezione, poi un foglio per sezione, una riga per voce. Le colonne:
+  - il paziente su ogni foglio: nominativo, data e luogo di nascita, codice fiscale, se la stampa li ha («Paziente:», «Nato/a a … il …», il titolo «Cartella clinica di …»); se l'intestazione ha più codici fiscali (per esempio anche quello del medico), vale quello che porta la data di nascita del paziente, e se non si capisce nessuno;
+  - «Voce», con il testo intero, e «Testo», senza le parti «Etichetta: valore» diventate colonne;
+  - «Parte 1», «Parte 2»…: le parti divise da « - »;
+  - una colonna per ogni etichetta che torna in almeno due voci della sezione («Dal», «AIC», «Valido dal», «fino al», «Esito»…); la prima parte non è mai un'etichetta;
+  - «Note», dalle righe «Note: …» o rientrate sotto la voce; «Sottotitolo», dai titoli più piccoli o con una data («Prescritti il …»); «Documento», negli ZIP.
+- **Il paziente senza codice fiscale** si trova da nominativo e data di nascita: un solo paziente dello stesso archivio con quella data e quel cognome e nome, nei due ordini, senza badare a maiuscole e accenti. Nessuno o più di uno: la riga si scarta con il motivo. Un paziente senza codice fiscale non si crea. Con la destinazione «Pazienti» si completano solo i campi vuoti, come per il codice fiscale.
+- **Che cosa prendere dalla colonna.** Nella scelta dei campi, per ogni colonna: tutto il testo, oppure la data dentro il testo, il valore, il minimo, il massimo o l'unità di «valore (minimo-massimo) unità», il testo fra parentesi in fondo (per esempio il principio attivo), o il testo senza le parentesi.
+- **Dove va ogni sezione** lo sceglie il medico (D173); la tabella di D379 dice che cosa servirebbe per la stampa vista.
+
 ## Destinazioni
 
-Ogni riga passa dagli **stessi controlli dell'inserimento a mano**. Il paziente si trova dal codice fiscale, nell'archivio del titolare.
+Ogni riga passa dagli **stessi controlli dell'inserimento a mano**. Il paziente si trova dal codice fiscale, nell'archivio del titolare; senza codice fiscale, da nominativo e data di nascita (D386).
 
 | Destinazione                                         | Menu                                                                    | Campi obbligatori                                                                   |
 | ---------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -82,6 +106,7 @@ Ogni riga passa dagli **stessi controlli dell'inserimento a mano**. Il paziente 
 | Vaccinazioni                                         | Storia clinica › Vaccinazioni                                           | Codice fiscale, data di somministrazione, vaccino                                   |
 | Esami di laboratorio                                 | Cartella › Esami                                                        | Codice fiscale, data, analita, valore                                               |
 | Farmaci in terapia                                   | Farmaci › Terapie (in corso, concluse o sospese)                        | Codice fiscale, farmaco, tipo di terapia, inizio, confezioni per ricetta            |
+| Piani terapeutici (D386)                             | Terapia del paziente · Piani terapeutici                                | Codice fiscale, farmaco, rilasciato il, scade il                                    |
 | Farmaci e prestazioni prescritti con altri programmi | Farmaci prescritti · Visite ed esami prescritti (storico, sola lettura) | Codice fiscale, data della ricetta, farmaco o prestazione                           |
 | Protesi, impianti e ausili (D322)                    | Voci cliniche › Protesi e impianti                                      | Codice fiscale, data della voce, codice CND del dispositivo                         |
 | Interventi e procedure (D322)                        | Voci cliniche › Interventi e procedure                                  | Codice fiscale, inizio, descrizione                                                 |
@@ -97,7 +122,7 @@ Ogni riga passa dagli **stessi controlli dell'inserimento a mano**. Il paziente 
 - **Scelta del medico** (D174): è sempre del titolare che importa, perché il programma conosce solo i medici dello studio. Una scelta che vale in un periodo già coperto da un'altra scelta in cartella si scarta, con il motivo e senza date; la cessazione vuole il motivo, come nel pannello.
 - **Nucleo familiare** (D174): le righe con lo stesso valore nella colonna del nucleo vanno nello stesso nucleo, anche in importazioni diverse (maiuscole e minuscole non contano). L'etichetta è quella del file, se c'è, altrimenti il valore stesso; si cambia poi dal pannello. Un paziente che è già in un altro nucleo resta nel suo e la riga si scarta.
 - **Prestazioni aggiuntive** (D364): passano dagli stessi controlli della registrazione a mano (voce del catalogo in vigore quel giorno, autorizzazione per le voci che la chiedono, non nel futuro, non dopo il decesso) e vanno nell'archivio in cui si importa, se il paziente era lì quel giorno (D240). Voce e compenso vengono dal catalogo, non dal file. La colonna facoltativa «Già inviata all'ASL» dice se l'altro programma le aveva già rendicontate; se il file non lo dice, sono rendicontate quando la distinta del loro mese scadeva (il 15 del mese dopo) prima del giorno dell'importazione. Quelle rendicontate restano in cartella come storia: non entrano nelle distinte e non si annullano. Le altre entrano nella distinta del loro mese, con un avviso nel rapporto e la nota «Importata da un altro programma»; se il file dice che non è partita ma la distinta del mese è già scaduta, l'avviso lo dice. Una prestazione con lo stesso paziente, giorno e voce già in cartella risulta «già presente». La nostra esportazione le riporta: quelle partite, in partenza o rendicontate altrove arrivano come già inviate.
-- **Non ancora destinazioni** (scritte nel rapporto se servono): piani terapeutici, consensi, deleghe, genitori, tutori e familiari (D316), referti con allegati, presidi.
+- **Non ancora destinazioni** (scritte nel rapporto se servono): consensi, deleghe, genitori, tutori e familiari (D316), referti con allegati, presidi.
 
 ## Doppioni, provenienza, annullamento
 
@@ -114,7 +139,7 @@ Ogni riga passa dagli **stessi controlli dell'inserimento a mano**. Il paziente 
 
 ## Come provarlo
 
-`apps/api/test/importazione.test.ts`, `importazione-lettori.test.ts`, `importazione-esportazione.test.ts`, `importazione-pannello.test.ts`, `importazione-pss.test.ts` e `importazione-pss-servizio.test.ts` (D322), `importazione-ppip.test.ts` (D364), `packages/domain/test/import-destinations.test.ts`; le prove nel browser «importazione a passi» e «importazione del Profilo Sanitario Sintetico in CDA2», anche nella dimostrazione; in Strumenti › Importazione, come titolare, con un CSV di pazienti inventati o con il Profilo di un paziente inventato.
+`apps/api/test/importazione.test.ts`, `importazione-lettori.test.ts`, `importazione-esportazione.test.ts`, `importazione-pannello.test.ts`, `importazione-pss.test.ts` e `importazione-pss-servizio.test.ts` (D322), `importazione-ppip.test.ts` (D364), `importazione-cartelle-stampate.test.ts` (D386: la stessa cartella inventata in sei formati, il testo riconosciuto, lo ZIP, i messaggi, il paziente dal nome, i piani terapeutici e le estrazioni), `packages/domain/test/import-destinations.test.ts`, `apps/web/test/importazione-cartella-stampata.test.tsx` (D386: referto o cartella, testo riconosciuto); le prove nel browser «importazione a passi» e «importazione del Profilo Sanitario Sintetico in CDA2», anche nella dimostrazione; in Strumenti › Importazione, come titolare, con un CSV di pazienti inventati o con il Profilo di un paziente inventato.
 
 ## Domande della fermata dopo la tappa 15, con le risposte
 
@@ -130,6 +155,7 @@ Fatte alla fermata del 19/11/2026 (D181). Dove la risposta non dice altro, resta
 ## Che cosa non è stato provato
 
 - File veri di altri programmi (per regola, solo file inventati). Per il Profilo in CDA2: solo quelli del programma e i tre d'esempio del Ministero, letti in locale fuori dal repository con un codice fiscale inventato (D322).
+- Cartelle stampate (D386): il riconoscimento vero di una cartella scansionata (provato con un riconoscimento perfetto simulato); DOCX e ODT fatti da altri programmi (solo quelli costruiti dalle prove); PDF con il testo su più colonne. La cartella vera di D379 è stata letta solo in memoria, in HTML, in PDF e con il riconoscimento simulato: gli stessi 12 fogli.
 - Archivi grandi: la scrittura è riga per riga, in una richiesta sola, senza lavoro in background.
 - Più istanze del servizio: il file sta nella memoria dell'istanza che l'ha ricevuto.
 - La specifica ECMA-376: date e formati degli XLSX presi da openpyxl.

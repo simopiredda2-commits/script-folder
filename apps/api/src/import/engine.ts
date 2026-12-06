@@ -7,10 +7,15 @@ import type { Tx } from '../db/tx';
 import type { ReferenceData, ReferenceScope } from '../reference/lookup';
 import {
   comparable,
+  comparableName,
   completePatient,
+  completionFor,
   entryHandlers,
   insertPatient,
   preparePatient,
+  preparePatientCompletion,
+  type PatientByName,
+  type PatientCompletion,
   type Prepared,
   type PreparedPatient,
   type Values,
@@ -165,17 +170,30 @@ export function prepareRow(
   | {
       ok: true;
       fiscalCode: string;
+      /** Senza codice fiscale: il paziente da cercare in archivio (D379). */
+      byName?: PatientByName;
       patient?: PreparedPatient;
+      /** Pazienti senza codice fiscale: i campi che completano quello in archivio. */
+      completion?: PatientCompletion;
       prepared?: Prepared<unknown> & { ok: true };
       warnings: string[];
     }
   | { ok: false; errors: string[]; warnings: string[] } {
   const { values, warnings } = converted;
   const errors = [...converted.errors];
+  const cfValue = typeof values.codiceFiscale === 'string' ? values.codiceFiscale : '';
+  const nameValue = typeof values.pazienteNominativo === 'string' ? values.pazienteNominativo : '';
+  const isPatients = part.destination.key === 'pazienti';
+  // Senza codice fiscale ma con cognome e nome: il paziente si cerca da questi e dalla nascita.
+  const byNameRow = !cfValue && nameValue !== '';
+  const notRequired = byNameRow
+    ? new Set(['codiceFiscale', ...(isPatients ? ['cognome', 'nome', 'sesso'] : [])])
+    : new Set<string>();
   // Un campo obbligatorio vuoto: lo dice per nome, prima dei controlli del modulo.
   for (const f of part.fields)
     if (
       f.field.required &&
+      !notRequired.has(f.field.key) &&
       (values[f.field.key] ?? null) === null &&
       !errors.some((e) => e.startsWith(`«${f.field.label}»`))
     )
@@ -185,7 +203,20 @@ export function prepareRow(
           : `«${f.field.label}»: manca`,
       );
   if (errors.length) return { ok: false, errors, warnings };
-  const cf = typeof values.codiceFiscale === 'string' ? values.codiceFiscale : '';
+  const cf = cfValue;
+  let byName: PatientByName | undefined;
+  if (byNameRow) {
+    const birth = values[isPatients ? 'nascita' : 'pazienteNascita'];
+    if (typeof birth !== 'string' || !birth)
+      return {
+        ok: false,
+        errors: [
+          'Senza codice fiscale serve la data di nascita del paziente, con cognome e nome, per trovarlo in archivio',
+        ],
+        warnings,
+      };
+    byName = { name: nameValue, birthDate: birth };
+  }
   if (cf && !fiscalCodeAllowed(cf, onlyFictitious))
     return {
       ok: false,
@@ -194,6 +225,11 @@ export function prepareRow(
       ],
       warnings,
     };
+  if (isPatients && byName) {
+    const c = preparePatientCompletion(values, today);
+    if (!c.ok) return { ok: false, errors: c.errors, warnings };
+    return { ok: true, fiscalCode: '', byName, completion: c.completion, warnings };
+  }
   if (part.destination.key === 'pazienti') {
     const p = preparePatient(values, today);
     if (!p.ok) return { ok: false, errors: p.errors, warnings };
@@ -204,11 +240,18 @@ export function prepareRow(
       warnings: [...warnings, ...p.patient.warnings],
     };
   }
-  if (!cf) return { ok: false, errors: ['«Codice fiscale del paziente»: manca'], warnings };
+  if (!cf && !byName)
+    return { ok: false, errors: ['«Codice fiscale del paziente»: manca'], warnings };
   const handler = handlers[part.destination.key];
   const prepared = handler.prepare(values, today);
   if (!prepared.ok) return { ok: false, errors: prepared.errors, warnings };
-  return { ok: true, fiscalCode: cf, prepared, warnings: [...warnings, ...prepared.warnings] };
+  return {
+    ok: true,
+    fiscalCode: cf,
+    ...(byName ? { byName } : {}),
+    prepared,
+    warnings: [...warnings, ...prepared.warnings],
+  };
 }
 
 export interface RunContext extends WriteContext {
@@ -242,6 +285,39 @@ export async function runImport(ctx: RunContext, parts: ResolvedPart[]): Promise
   const seen = new Map<string, number>();
   const patients = new Map<string, typeof patient.$inferSelect | null>();
 
+  // Il paziente da cognome, nome e data di nascita, solo in questo archivio: uno solo, o nessuno.
+  const byNameCache = new Map<string, { row: typeof patient.$inferSelect } | { error: string }>();
+  const findByName = async (who: PatientByName) => {
+    const key = `${comparableName(who.name)}|${who.birthDate}`;
+    const cached = byNameCache.get(key);
+    if (cached) return cached;
+    const rows = await tx
+      .select()
+      .from(patient)
+      .where(
+        and(
+          eq(patient.studioId, ctx.studioId),
+          eq(patient.archiveId, ctx.archiveId),
+          eq(patient.birthDate, who.birthDate),
+        ),
+      );
+    const wanted = comparableName(who.name);
+    const hits = rows.filter(
+      (r) =>
+        comparableName(`${r.lastName} ${r.firstName}`) === wanted ||
+        comparableName(`${r.firstName} ${r.lastName}`) === wanted,
+    );
+    const out: { row: typeof patient.$inferSelect } | { error: string } =
+      hits.length === 1
+        ? { row: hits[0]! }
+        : {
+            error: hits.length
+              ? 'Più pazienti dell’archivio con questo cognome, nome e data di nascita: senza il codice fiscale non si sceglie'
+              : 'Nessun paziente dell’archivio con questo cognome, nome e data di nascita: senza il codice fiscale il paziente non si crea, va prima inserito (o importato con il codice fiscale)',
+          };
+    byNameCache.set(key, out);
+    return out;
+  };
   const findPatient = async (cf: string) => {
     if (patients.has(cf)) return patients.get(cf)!;
     const [row] = await tx
@@ -310,8 +386,27 @@ export async function runImport(ctx: RunContext, parts: ResolvedPart[]): Promise
         push({ ...base, esito: 'scartata', motivi: prep.errors, avvisi: prep.warnings });
         continue;
       }
-      const cf = prep.fiscalCode;
+      let cf = prep.fiscalCode;
       const originId = converted.values.idOrigine ?? null;
+      if (prep.byName) {
+        const hit = await findByName(prep.byName);
+        if ('error' in hit) {
+          push({ ...base, esito: 'scartata', motivi: [hit.error], avvisi: prep.warnings });
+          continue;
+        }
+        cf = hit.row.fiscalCode;
+        if (!fiscalCodeAllowed(cf, ctx.onlyFictitious)) {
+          push({
+            ...base,
+            esito: 'scartata',
+            motivi: [
+              'Fuori dalla produzione si importano solo pazienti inventati: il codice fiscale deve avere la X in dodicesima posizione',
+            ],
+            avvisi: prep.warnings,
+          });
+          continue;
+        }
+      }
       const found = await findPatient(cf);
       if (found && found.archiveId !== ctx.archiveId) {
         // Nessun dato dell'altro archivio nel rapporto: solo che qui non si importa. Il registro
@@ -325,6 +420,49 @@ export async function runImport(ctx: RunContext, parts: ResolvedPart[]): Promise
           ],
           avvisi: prep.warnings,
         });
+        continue;
+      }
+
+      if (prep.completion && found) {
+        // Senza codice fiscale: si completa il paziente trovato, mai si crea (D379).
+        if (!newPatients.has(found.id)) existingPatients.add(found.id);
+        const key = sourceKey(dest, cf, originId, [cf], 0);
+        const p = completionFor(found, prep.completion);
+        const r = await completePatient(ctx, found, p);
+        if (r.errors.length) {
+          push({
+            ...base,
+            esito: 'scartata',
+            motivi: r.errors,
+            avvisi: [...prep.warnings, ...r.warnings],
+          });
+          continue;
+        }
+        if (r.completed.length) {
+          await recordOrigin(
+            'patient',
+            found.id,
+            `${key}:completamento:${ctx.batchId}:${record.line}`,
+          );
+          patients.set(cf, (await tx.select().from(patient).where(eq(patient.id, found.id)))[0]!);
+          counts.pazientiCompletati++;
+          push({
+            ...base,
+            esito: 'completata',
+            motivi: [
+              `Paziente già in cartella, trovato da cognome, nome e data di nascita: completati ${r.completed.join(', ')}`,
+            ],
+            avvisi: [...prep.warnings, ...r.warnings],
+          });
+        } else
+          push({
+            ...base,
+            esito: 'gia_presente',
+            motivi: [
+              'Paziente già in cartella, trovato da cognome, nome e data di nascita: nessun campo vuoto da completare',
+            ],
+            avvisi: [...prep.warnings, ...r.warnings],
+          });
         continue;
       }
 

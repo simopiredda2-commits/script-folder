@@ -32,6 +32,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { DEMO_REGION } from '../../api/src/db/demo-seed';
 import { raoSources, raoTablesFor } from '../../api/src/rao/tables';
 import { sampleInput } from '../../../packages/integrations/test/helpers/pss-esempio';
+import { printedRecord, recordPdf } from '../../api/test/helpers/cartella-stampata';
 
 /**
  * Le parole dell'anagrafe regionale della regione dello studio dimostrativo, dal suo pacchetto
@@ -1994,6 +1995,41 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await f.getByRole('button', { name: 'Importa', exact: true }).click();
     await f.getByText('Importazione finita.').waitFor({ timeout: 30_000 });
     expect(await patientId(`${nuovo!.firstName} ${nuovo!.lastName}`)).not.toBeNull();
+  });
+
+  it('cartella stampata in PDF (D386): letta dal servizio nel browser, con le sezioni come fogli', async () => {
+    // Una cartella inventata stampata da un altro programma, in PDF con il testo (D12).
+    const pdf = await recordPdf(
+      printedRecord({
+        nominativo: 'INVENTATA PAOLA',
+        nascita: '01/02/1960',
+        luogo: 'Comune di Prova',
+        codiceFiscale: 'NVNPLA60B41X101Z',
+      }),
+    );
+    await go('/strumenti?sezione=importazione');
+    await f.getByRole('heading', { level: 2, name: 'Importazione da altri programmi' }).waitFor();
+    const again = f.getByRole('button', { name: 'Nuova importazione' });
+    if (await again.isVisible()) await again.click();
+    await f.getByLabel('File da importare').setInputFiles({
+      name: 'cartella-stampata.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from(pdf),
+    });
+    await f.getByRole('button', { name: 'Carica e leggi il file' }).click();
+    await f.getByRole('heading', { level: 4, name: 'File letto' }).waitFor({ timeout: 60_000 });
+    await f.getByRole('definition').filter({ hasText: 'Cartella stampata in PDF' }).waitFor();
+    await f
+      .getByRole('definition')
+      .filter({ hasText: 'PIANI TERAPEUTICI: 1 righe' })
+      .filter({ hasText: 'ESAMI DI LABORATORIO: 3 righe' })
+      .waitFor();
+    // Non è un referto: si può portare negli esami solo se il medico lo dice.
+    await f
+      .getByRole('button', {
+        name: 'È un referto di laboratorio: portalo negli esami del paziente',
+      })
+      .waitFor();
   });
 
   it('cambio di medico dentro lo studio: in Oggi «Sposta», e il paziente passa alla collega', async () => {

@@ -1,5 +1,7 @@
 import { studioDate } from '../prescriptions/rules-check';
 import {
+  extractText,
+  type ImportExtraction,
   NO_VALUES,
   normalizeHeaderName,
   YES_VALUES,
@@ -25,6 +27,8 @@ export interface FieldTransform {
   formatoData?: ImportDateFormat;
   /** Valore del file (senza maiuscole e spazi ai lati) → valore da usare; «» = nessun valore. */
   corrispondenze?: Record<string, string>;
+  /** Solo una parte del testo (D379), dopo le corrispondenze: la data, il valore, le parentesi. */
+  estrai?: ImportExtraction;
 }
 
 const valid = (value: FieldValue, warning?: string): Converted =>
@@ -102,6 +106,10 @@ export function convertValue(
       text = hit[1];
       kind = 't';
     }
+  }
+  if (transform.estrai) {
+    text = extractText(text, transform.estrai);
+    kind = 't';
   }
   text = text.trim();
   if (text === '') return valid(null);
