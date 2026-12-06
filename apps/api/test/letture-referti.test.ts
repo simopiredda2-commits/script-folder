@@ -147,7 +147,8 @@ describe('Letture dei referti preparate per il medico (D371)', () => {
     const again = await call(secretary, 'POST', base(), prepared(1));
     expect(again.statusCode).toBe(409);
     // Senza file non si prepara.
-    const { referto: _, ...noFile } = prepared(3);
+    const noFile: Record<string, unknown> = prepared(3);
+    delete noFile.referto;
     expect((await call(secretary, 'POST', base(), noFile)).statusCode).toBe(400);
     // I controlli degli esami valgono anche qui: niente data nel futuro.
     const future = await call(secretary, 'POST', base(), prepared(3, { data: '2099-01-01' }));

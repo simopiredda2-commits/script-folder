@@ -1,6 +1,6 @@
 import { labPosition } from '@mmg/domain/clinical';
-import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { LoincUcumSearch } from '../components/CodeSearch';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
 import { Icon } from '../components/Icon';
@@ -9,9 +9,9 @@ import { ProblemChoice } from '../components/ProblemChoice';
 import { ReportReader, type ReadReport } from '../components/ReportReader';
 import { api, ApiError } from '../lib/api';
 import { useCatalog, type EntryList } from '../lib/clinical';
-import { date, studioToday } from '../lib/format';
+import { date, dateTime, plural, studioToday } from '../lib/format';
 import { takeReport } from '../lib/report-handoff';
-import { fileBase64, READING_METHOD_LABELS } from '../lib/report-reading';
+import { fileBase64, READING_METHOD_LABELS, type ReadingMethod } from '../lib/report-reading';
 import { usePersistentState } from '../lib/storage';
 import { useApi } from '../lib/useApi';
 import { labRange } from './ClinicalEntriesPage';
@@ -59,6 +59,50 @@ interface ReportDraft {
   problemi?: string[];
   /** Il laboratorio, letto dal referto o scritto (D370); si registra con il file. */
   laboratorio?: string;
+  /** La lettura preparata che il medico sta confermando (D371): resta se la pagina si ricarica. */
+  lettura?: {
+    id: string;
+    codiceFiscale: string | null;
+    file: string;
+    metodo: ReadingMethod;
+    preparataDa: string;
+  };
+}
+
+/** Una lettura di un referto preparata per il medico (D371), come la elenca il servizio. */
+interface PendingReading {
+  id: string;
+  data: string;
+  laboratorio: string | null;
+  esami: number;
+  daControllare: number;
+  preparataDa: { id: string; nome: string };
+  preparataIl: string;
+  file: { nome: string; tipo: string; byte: number };
+}
+
+interface ReadingList {
+  letture: PendingReading[];
+  puoConfermare: boolean;
+  utente: string;
+}
+
+/** La lettura aperta dal medico: le righe come le ha lasciate chi l'ha preparata. */
+interface ReadingDetail extends PendingReading {
+  codiceFiscale: string | null;
+  metodo: ReadingMethod;
+  note: string | null;
+  risultati: {
+    esame: string;
+    valore: string;
+    unita?: string;
+    minimo?: string;
+    massimo?: string;
+    intervallo?: string;
+    codicePrestazione?: string;
+    codiceLoinc?: string;
+    daControllare?: boolean;
+  }[];
 }
 
 const newRow = (): ResultRow => ({
@@ -75,8 +119,8 @@ const newRow = (): ResultRow => ({
 
 const orUndefined = (v: string) => (v.trim() === '' ? undefined : v.trim());
 
-/** Il corpo per il servizio: le righe vuote non partono. */
-export function reportBody(d: ReportDraft) {
+/** Il corpo per il servizio: le righe vuote non partono. Con `flags`, anche «da controllare». */
+export function reportBody(d: ReportDraft, flags = false) {
   return {
     data: d.data,
     note: orUndefined(d.note),
@@ -93,68 +137,137 @@ export function reportBody(d: ReportDraft) {
         intervallo: orUndefined(r.intervallo),
         codicePrestazione: orUndefined(r.codicePrestazione),
         codiceLoinc: orUndefined(r.codiceLoinc ?? ''),
+        ...(flags && r.daControllare ? { daControllare: true } : {}),
       })),
   };
 }
+
+const registered = (n: number) => (n === 1 ? 'Registrato 1 esame' : `Registrati ${n} esami`);
 
 /**
  * Nuovo referto di laboratorio (tappa 15): la data e uno o più esami, ognuno con valore, unità e
  * l'intervallo stampato sul referto. Si registrano insieme: un esame sbagliato li ferma tutti, e
  * il servizio dice quale. Quello che si sta scrivendo è ricordato per paziente (D68, D129).
+ * Con «prepara», chi non scrive in cartella legge il file e prepara i valori per il medico; il
+ * medico apre la lettura preparata nello stesso modulo, la corregge e la conferma (D371).
  */
 function NewReportForm({
   patientId,
   fiscalCode,
+  mode,
+  openReading = null,
+  onOpened,
   onSaved,
 }: {
   patientId: string;
   fiscalCode: string;
+  mode: 'registra' | 'prepara';
+  /** La lettura da aprire, scelta dall'elenco o da «Oggi» (D371). */
+  openReading?: string | null;
+  onOpened?: () => void;
   onSaved: () => void;
 }) {
+  const prepares = mode === 'prepara';
   const today = studioToday();
   const catalog = useCatalog().data;
   const max = catalog?.limiti.risultatiReferto ?? FALLBACK_ROWS;
-  const [d, setD, resetD] = usePersistentState<ReportDraft>(`bozza-referto-${patientId}`, {
-    data: today,
-    note: '',
-    riservata: false,
-    righe: [newRow()],
-  });
+  const [d, setD, resetD] = usePersistentState<ReportDraft>(
+    `${prepares ? 'bozza-lettura' : 'bozza-referto'}-${patientId}`,
+    { data: today, note: '', riservata: false, righe: [newRow()] },
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
-  const [done, setDone] = useState<{ esami: number; referto: boolean } | null>(null);
+  const [done, setDone] = useState<string | null>(null);
   // Il referto letto nel browser (D370): il file si allega quando si registra.
   const [read, setRead] = useState<ReadReport | null>(null);
   const [cfChecked, setCfChecked] = useState(false);
   const [overflow, setOverflow] = useState(0);
-  const cfMatches = read !== null && read.reading.codiceFiscale === fiscalCode;
+  const heading = useRef<HTMLHeadingElement>(null);
+  // La lettura preparata che il medico sta confermando (D371).
+  const reading = prepares ? undefined : d.lettura;
+  // Il codice fiscale stampato sul referto: dal file appena letto o dalla lettura preparata.
+  const source = read !== null || reading !== undefined;
+  const readCf = reading ? reading.codiceFiscale : (read?.reading.codiceFiscale ?? null);
+  const cfMatches = source && readCf === fiscalCode;
   const attachable = read !== null && read.file.size <= ATTACH_MAX_BYTES;
 
-  /** Le righe lette si aggiungono a quelle già scritte; la data e il laboratorio si propongono. */
-  function apply(r: ReadReport) {
-    setRead(r);
+  /** Le righe lette si aggiungono a quelle già scritte, fino al massimo; `fresh` le sostituisce. */
+  function addRows(rows: ResultRow[], patch: Partial<ReportDraft>, fresh = false) {
+    const kept = fresh ? [] : d.righe.filter((row) => row.esame.trim() || row.valore.trim());
+    setOverflow(Math.max(0, kept.length + rows.length - max));
+    setD((x) => ({
+      ...x,
+      ...patch,
+      righe: rows.length ? [...kept, ...rows].slice(0, max) : x.righe,
+    }));
+  }
+
+  function restart() {
     setCfChecked(false);
     setDone(null);
     setError(null);
-    const kept = d.righe.filter((row) => row.esame.trim() || row.valore.trim());
-    const rows = r.reading.righe.map((x) => ({
-      ...newRow(),
-      esame: x.esame,
-      valore: x.valore,
-      unita: x.unita ?? '',
-      minimo: x.minimo ?? '',
-      massimo: x.massimo ?? '',
-      intervallo: x.intervallo ?? '',
-      daControllare: x.incerto || undefined,
-    }));
-    setOverflow(Math.max(0, kept.length + rows.length - max));
+  }
+
+  /** Le righe lette dal file; la data e il laboratorio si propongono. */
+  function apply(r: ReadReport) {
+    setRead(r);
+    restart();
     const when = r.reading.dataReferto;
-    setD((x) => ({
-      ...x,
-      data: when && when <= today ? when : x.data,
-      laboratorio: r.reading.laboratorio ?? '',
-      righe: rows.length ? [...kept, ...rows].slice(0, max) : x.righe,
-    }));
+    addRows(
+      r.reading.righe.map((x) => ({
+        ...newRow(),
+        esame: x.esame,
+        valore: x.valore,
+        unita: x.unita ?? '',
+        minimo: x.minimo ?? '',
+        massimo: x.massimo ?? '',
+        intervallo: x.intervallo ?? '',
+        daControllare: x.incerto || undefined,
+      })),
+      { data: when && when <= today ? when : d.data, laboratorio: r.reading.laboratorio ?? '' },
+    );
+  }
+
+  /** La lettura preparata per il medico, aperta nel modulo con i suoi dati (D371). */
+  function openPrepared(l: ReadingDetail) {
+    setRead(null);
+    restart();
+    addRows(
+      l.risultati.map((x) => ({
+        ...newRow(),
+        esame: x.esame,
+        valore: x.valore,
+        unita: x.unita ?? '',
+        minimo: x.minimo ?? '',
+        massimo: x.massimo ?? '',
+        intervallo: x.intervallo ?? '',
+        codicePrestazione: x.codicePrestazione ?? '',
+        codiceLoinc: x.codiceLoinc ?? '',
+        daControllare: x.daControllare || undefined,
+      })),
+      {
+        data: l.data,
+        laboratorio: l.laboratorio ?? '',
+        note: l.note ?? d.note,
+        lettura: {
+          id: l.id,
+          codiceFiscale: l.codiceFiscale,
+          file: l.file.nome,
+          metodo: l.metodo,
+          preparataDa: l.preparataDa.nome,
+        },
+      },
+      // Un'altra lettura aperta non si mescola con questa.
+      d.lettura !== undefined,
+    );
+    heading.current?.focus();
+  }
+
+  /** La lettura resta in attesa; il modulo torna vuoto. */
+  function closeReading() {
+    resetD();
+    setOverflow(0);
+    restart();
   }
 
   // Il referto letto dall'importazione, se arriva da lì per questo paziente.
@@ -162,10 +275,36 @@ function NewReportForm({
     const r = takeReport(patientId);
     if (r) apply(r);
   }, [patientId]);
-  // I problemi del paziente, per collegare il referto (D315); quelli tolti nel frattempo no.
+  // La lettura da confermare, scelta dall'elenco o da «Oggi»; se è già aperta, si torna lì.
+  useEffect(() => {
+    if (!openReading || prepares) return;
+    if (d.lettura?.id === openReading) {
+      heading.current?.focus();
+      onOpened?.();
+      return;
+    }
+    let alive = true;
+    api<{ lettura: ReadingDetail }>(`/api/pazienti/${patientId}/letture-referti/${openReading}`)
+      .then((r) => {
+        if (alive) openPrepared(r.lettura);
+      })
+      .catch((err: unknown) => {
+        if (alive)
+          setError(err instanceof ApiError ? err : new ApiError(0, 'Servizio non raggiungibile'));
+      })
+      .finally(() => {
+        if (alive) onOpened?.();
+      });
+    return () => {
+      alive = false;
+    };
+  }, [openReading]);
+  // I problemi del paziente, per collegare il referto (D315); quelli tolti nel frattempo no. Chi
+  // prepara la lettura non li sceglie: li sceglie il medico.
   const problemList =
-    useApi<EntryList>(`/api/pazienti/${patientId}/voci?tipo=problema&annullate=no`).data?.voci ??
-    [];
+    useApi<EntryList>(
+      prepares ? null : `/api/pazienti/${patientId}/voci?tipo=problema&annullate=no`,
+    ).data?.voci ?? [];
   const chosen = (d.problemi ?? []).filter((x) => problemList.some((p) => p.id === x));
   const setRow = (key: string, patch: Partial<ResultRow>) =>
     setD((x) => ({ ...x, righe: x.righe.map((r) => (r.key === key ? { ...r, ...patch } : r)) }));
@@ -179,7 +318,18 @@ function NewReportForm({
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (read && !cfMatches && !cfChecked) {
+    if (prepares && !attachable) {
+      setError(
+        new ApiError(
+          400,
+          read
+            ? 'Il file supera 5 MB: va ridotto prima di prepararlo per il medico.'
+            : 'Prima si legge il file del referto: la lettura per il medico porta sempre il file.',
+        ),
+      );
+      return;
+    }
+    if (source && !cfMatches && !cfChecked) {
       setError(
         new ApiError(400, 'Controlla che il referto sia di questo paziente e segna la casella.'),
       );
@@ -189,28 +339,51 @@ function NewReportForm({
     setError(null);
     setDone(null);
     try {
-      const body = {
-        ...reportBody({ ...d, problemi: chosen }),
-        ...(read && attachable
+      const b = reportBody({ ...d, problemi: chosen }, prepares);
+      const laboratorio = orUndefined(d.laboratorio ?? '');
+      const checked = cfMatches ? undefined : true;
+      const file =
+        read && attachable
           ? {
-              laboratorio: orUndefined(d.laboratorio ?? ''),
-              referto: {
-                nome: read.file.name.trim().slice(0, 200) || 'referto',
-                tipo: read.reading.tipo,
-                contenuto: await fileBase64(read.file),
-              },
+              nome: read.file.name.trim().slice(0, 200) || 'referto',
+              tipo: read.reading.tipo,
+              contenuto: await fileBase64(read.file),
             }
-          : {}),
-      };
-      const r = await api<{ ids: string[]; referto?: string | null }>(
-        `/api/pazienti/${patientId}/esami`,
-        { method: 'POST', body },
-      );
+          : undefined;
+      let message: string;
+      if (prepares && read && file) {
+        await api(`/api/pazienti/${patientId}/letture-referti`, {
+          method: 'POST',
+          body: {
+            data: b.data,
+            note: b.note,
+            risultati: b.risultati,
+            laboratorio,
+            codiceFiscale: read.reading.codiceFiscale ?? undefined,
+            pazienteControllato: checked,
+            metodo: read.reading.metodo,
+            referto: file,
+          },
+        });
+        message = `Lettura preparata: ${plural(b.risultati.length, 'esame', 'esami')} in attesa del medico, con il file del referto.`;
+      } else if (reading) {
+        const r = await api<{ ids: string[] }>(
+          `/api/pazienti/${patientId}/letture-referti/${reading.id}/conferma`,
+          { method: 'POST', body: { ...b, laboratorio, pazienteControllato: checked } },
+        );
+        message = `${registered(r.ids.length)}, con il file del referto allegato: la lettura è confermata.`;
+      } else {
+        const r = await api<{ ids: string[]; referto?: string | null }>(
+          `/api/pazienti/${patientId}/esami`,
+          { method: 'POST', body: { ...b, ...(file ? { laboratorio, referto: file } : {}) } },
+        );
+        message = `${registered(r.ids.length)}${r.referto ? ', con il file del referto allegato.' : '.'}`;
+      }
       resetD();
       setRead(null);
       setCfChecked(false);
       setOverflow(0);
-      setDone({ esami: r.ids.length, referto: Boolean(r.referto) });
+      setDone(message);
       onSaved();
     } catch (err) {
       setError(err instanceof ApiError ? err : new ApiError(0, 'Servizio non raggiungibile'));
@@ -244,21 +417,48 @@ function NewReportForm({
 
   return (
     <form className="riquadro" onSubmit={(e) => void submit(e)} aria-labelledby="titolo-referto">
-      <h2 id="titolo-referto">
-        <Icon name="aggiungi" /> Nuovo referto di laboratorio
+      <h2 id="titolo-referto" tabIndex={-1} ref={heading}>
+        <Icon name="aggiungi" />{' '}
+        {prepares
+          ? 'Lettura di un referto per il medico'
+          : reading
+            ? 'Lettura del referto da confermare'
+            : 'Nuovo referto di laboratorio'}
       </h2>
+      {prepares && (
+        <p className="aiuto">
+          Si legge il file del referto, PDF o foto o scansione, e si controllano i valori con il
+          referto. In cartella entrano solo quando il medico li conferma, con le sue correzioni.
+        </p>
+      )}
       <fieldset disabled={busy}>
         <legend className="visivamente-nascosto">Dati del referto</legend>
-        <ReportReader label="Leggi il referto dal file" onRead={apply} />
-        {read && (
+        {!reading && <ReportReader label="Leggi il referto dal file" onRead={apply} />}
+        {source && (
           <div className="lettura-referto" aria-live="polite">
-            <Notice kind="info">
-              Letto {READING_METHOD_LABELS[read.reading.metodo]}: «{read.file.name}»,{' '}
-              {read.reading.righe.length === 1 ? '1 esame' : `${read.reading.righe.length} esami`}.
-              {read.reading.metodo !== 'testo' &&
-                ' Dalla scansione qualche carattere può essere sbagliato: controlla ogni valore con il referto.'}
-            </Notice>
-            {read.reading.avvisi.length > 0 && (
+            {read && (
+              <Notice kind="info">
+                Letto {READING_METHOD_LABELS[read.reading.metodo]}: «{read.file.name}»,{' '}
+                {read.reading.righe.length === 1 ? '1 esame' : `${read.reading.righe.length} esami`}
+                .
+                {read.reading.metodo !== 'testo' &&
+                  ' Dalla scansione qualche carattere può essere sbagliato: controlla ogni valore con il referto.'}
+              </Notice>
+            )}
+            {reading && (
+              <Notice kind="info">
+                Lettura preparata da {reading.preparataDa}, {READING_METHOD_LABELS[reading.metodo]}:
+                controlla ogni valore con il file del referto, correggi se serve e conferma.{' '}
+                <a
+                  href={`/api/pazienti/${patientId}/letture-referti/${reading.id}/file`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Apri il file «{reading.file}»
+                </a>
+              </Notice>
+            )}
+            {read && read.reading.avvisi.length > 0 && (
               <Notice kind="avviso">
                 <ul>
                   {read.reading.avvisi.map((a) => (
@@ -277,11 +477,10 @@ function NewReportForm({
               <Notice kind="fatto">Il codice fiscale del referto è quello del paziente.</Notice>
             ) : (
               <>
-                {read.reading.codiceFiscale && (
+                {readCf && (
                   <Notice kind="avviso">
-                    Il codice fiscale letto sul referto è{' '}
-                    <span className="codice">{read.reading.codiceFiscale}</span>; quello del
-                    paziente è <span className="codice">{fiscalCode}</span>.
+                    Il codice fiscale letto sul referto è <span className="codice">{readCf}</span>;
+                    quello del paziente è <span className="codice">{fiscalCode}</span>.
                   </Notice>
                 )}
                 <div className="casella">
@@ -297,7 +496,13 @@ function NewReportForm({
                 </div>
               </>
             )}
-            {attachable ? (
+            {read && !attachable ? (
+              <Notice kind="avviso">
+                {prepares
+                  ? 'Il file supera 5 MB: va ridotto prima di prepararlo per il medico.'
+                  : 'Il file supera 5 MB: i valori si registrano, il file non si allega.'}
+              </Notice>
+            ) : (
               <div className="campi-in-riga">
                 <div className="campo">
                   <label htmlFor="referto-laboratorio">Laboratorio</label>
@@ -309,156 +514,184 @@ function NewReportForm({
                   />
                 </div>
               </div>
-            ) : (
-              <Notice kind="avviso">
-                Il file supera 5 MB: i valori si registrano, il file non si allega.
-              </Notice>
             )}
-            <button
-              type="button"
-              className="pulsante pulsante-piatto"
-              onClick={() => {
-                setRead(null);
-                setCfChecked(false);
-                setOverflow(0);
-              }}
-            >
-              <Icon name="annulla" /> <span>Non allegare il file</span>
-            </button>
-          </div>
-        )}
-        <div className="campi-in-riga">
-          <div className="campo campo-stretto">
-            <label htmlFor="referto-data">Data del referto</label>
-            <input
-              id="referto-data"
-              type="date"
-              required
-              max={today}
-              value={d.data}
-              onChange={(e) => setD((x) => ({ ...x, data: e.target.value }))}
-            />
-          </div>
-        </div>
-        <p className="aiuto" id="referto-intervallo-aiuto">
-          Per ogni esame il valore come sul referto (un numero o un testo, per esempio «negativo»).
-          Minimo e massimo sono numeri; un intervallo scritto in altro modo va nel testo. Un valore
-          fuori da minimo e massimo è segnato nei risultati.
-        </p>
-        {d.righe.map((row, i) => (
-          <fieldset key={row.key}>
-            <legend>
-              Esame {i + 1}
-              {row.daControllare && (
-                <>
-                  {' '}
-                  <span className="esame-segno">
-                    <Icon name="avviso" size={16} />
-                    da controllare
-                  </span>
-                </>
-              )}
-            </legend>
-            <div className="campi-in-riga">
-              {field(row, 'esame', 'Esame', { required: true, maxLength: 200 })}
-              {field(row, 'valore', 'Valore', { required: true, maxLength: 100, stretto: true })}
-              {field(row, 'unita', 'Unità di misura', { maxLength: 30, stretto: true })}
-            </div>
-            <div className="campi-in-riga">
-              {field(row, 'minimo', 'Minimo', {
-                inputMode: 'decimal',
-                maxLength: 20,
-                stretto: true,
-              })}
-              {field(row, 'massimo', 'Massimo', {
-                inputMode: 'decimal',
-                maxLength: 20,
-                stretto: true,
-              })}
-              {field(row, 'intervallo', 'Oppure come è scritto sul referto', { maxLength: 200 })}
-              {field(row, 'codicePrestazione', 'Codice della prestazione', {
-                className: 'codice',
-                maxLength: 40,
-                stretto: true,
-              })}
-              {field(row, 'codiceLoinc', 'Codice LOINC', {
-                className: 'codice',
-                maxLength: 12,
-                stretto: true,
-              })}
-            </div>
-            <LoincUcumSearch
-              onLoinc={(d) => setRow(row.key, { codiceLoinc: d.codice })}
-              onUnit={(u) => setRow(row.key, { unita: u.codice })}
-            />
-            {d.righe.length > 1 && (
+            {read ? (
               <button
                 type="button"
                 className="pulsante pulsante-piatto"
-                onClick={() =>
-                  setD((x) => ({ ...x, righe: x.righe.filter((r) => r.key !== row.key) }))
-                }
+                onClick={() => {
+                  setRead(null);
+                  setCfChecked(false);
+                  setOverflow(0);
+                }}
               >
-                <Icon name="annulla" /> <span>Togli l’esame {i + 1}</span>
+                <Icon name="annulla" />{' '}
+                <span>{prepares ? 'Togli il file' : 'Non allegare il file'}</span>
+              </button>
+            ) : (
+              <button type="button" className="pulsante pulsante-piatto" onClick={closeReading}>
+                <Icon name="annulla" /> <span>Chiudi la lettura: resta in attesa</span>
               </button>
             )}
-          </fieldset>
-        ))}
-        <div className="azioni">
-          <button
-            type="button"
-            className="pulsante"
-            disabled={d.righe.length >= max}
-            onClick={() => setD((x) => ({ ...x, righe: [...x.righe, newRow()] }))}
-          >
-            <Icon name="aggiungi" /> <span>Aggiungi un esame</span>
-          </button>
-          {d.righe.length >= max && (
-            <span className="tenue">
-              Al massimo {max} esami per volta: gli altri si registrano dopo.
-            </span>
-          )}
-        </div>
-        <div className="campi-in-riga">
-          <div className="campo">
-            <label htmlFor="referto-note">Note</label>
-            <input
-              id="referto-note"
-              maxLength={2000}
-              value={d.note}
-              onChange={(e) => setD((x) => ({ ...x, note: e.target.value }))}
-            />
           </div>
-        </div>
-        {problemList.length > 0 && (
-          <ProblemChoice
-            idPrefix="referto-problema"
-            problems={problemList}
-            catalog={catalog}
-            value={chosen}
-            onChange={(ids) => setD((x) => ({ ...x, problemi: ids }))}
-          />
         )}
-        <div className="casella">
-          <input
-            id="referto-riservata"
-            type="checkbox"
-            checked={d.riservata}
-            onChange={(e) => setD((x) => ({ ...x, riservata: e.target.checked }))}
-          />
-          <label htmlFor="referto-riservata">Riservati: li vede solo il medico</label>
-        </div>
-        <div className="azioni">
-          <button type="submit" className="pulsante pulsante-primario">
-            <Icon name="fatto" /> <span>Registra il referto</span>
-          </button>
-        </div>
+        {(!prepares || read) && (
+          <>
+            <div className="campi-in-riga">
+              <div className="campo campo-stretto">
+                <label htmlFor="referto-data">Data del referto</label>
+                <input
+                  id="referto-data"
+                  type="date"
+                  required
+                  max={today}
+                  value={d.data}
+                  onChange={(e) => setD((x) => ({ ...x, data: e.target.value }))}
+                />
+              </div>
+            </div>
+            <p className="aiuto" id="referto-intervallo-aiuto">
+              Per ogni esame il valore come sul referto (un numero o un testo, per esempio
+              «negativo»). Minimo e massimo sono numeri; un intervallo scritto in altro modo va nel
+              testo. Un valore fuori da minimo e massimo è segnato nei risultati.
+            </p>
+            {d.righe.map((row, i) => (
+              <fieldset key={row.key}>
+                <legend>
+                  Esame {i + 1}
+                  {row.daControllare && (
+                    <>
+                      {' '}
+                      <span className="esame-segno">
+                        <Icon name="avviso" size={16} />
+                        da controllare
+                      </span>
+                    </>
+                  )}
+                </legend>
+                <div className="campi-in-riga">
+                  {field(row, 'esame', 'Esame', { required: true, maxLength: 200 })}
+                  {field(row, 'valore', 'Valore', {
+                    required: true,
+                    maxLength: 100,
+                    stretto: true,
+                  })}
+                  {field(row, 'unita', 'Unità di misura', { maxLength: 30, stretto: true })}
+                </div>
+                <div className="campi-in-riga">
+                  {field(row, 'minimo', 'Minimo', {
+                    inputMode: 'decimal',
+                    maxLength: 20,
+                    stretto: true,
+                  })}
+                  {field(row, 'massimo', 'Massimo', {
+                    inputMode: 'decimal',
+                    maxLength: 20,
+                    stretto: true,
+                  })}
+                  {field(row, 'intervallo', 'Oppure come è scritto sul referto', {
+                    maxLength: 200,
+                  })}
+                  {field(row, 'codicePrestazione', 'Codice della prestazione', {
+                    className: 'codice',
+                    maxLength: 40,
+                    stretto: true,
+                  })}
+                  {field(row, 'codiceLoinc', 'Codice LOINC', {
+                    className: 'codice',
+                    maxLength: 12,
+                    stretto: true,
+                  })}
+                </div>
+                <LoincUcumSearch
+                  onLoinc={(d) => setRow(row.key, { codiceLoinc: d.codice })}
+                  onUnit={(u) => setRow(row.key, { unita: u.codice })}
+                />
+                {d.righe.length > 1 && (
+                  <button
+                    type="button"
+                    className="pulsante pulsante-piatto"
+                    onClick={() =>
+                      setD((x) => ({ ...x, righe: x.righe.filter((r) => r.key !== row.key) }))
+                    }
+                  >
+                    <Icon name="annulla" /> <span>Togli l’esame {i + 1}</span>
+                  </button>
+                )}
+              </fieldset>
+            ))}
+            <div className="azioni">
+              <button
+                type="button"
+                className="pulsante"
+                disabled={d.righe.length >= max}
+                onClick={() => setD((x) => ({ ...x, righe: [...x.righe, newRow()] }))}
+              >
+                <Icon name="aggiungi" /> <span>Aggiungi un esame</span>
+              </button>
+              {d.righe.length >= max && (
+                <span className="tenue">
+                  Al massimo {max} esami per volta: gli altri si registrano dopo.
+                </span>
+              )}
+            </div>
+            <div className="campi-in-riga">
+              <div className="campo">
+                <label htmlFor="referto-note">{prepares ? 'Note per il medico' : 'Note'}</label>
+                <input
+                  id="referto-note"
+                  maxLength={2000}
+                  value={d.note}
+                  onChange={(e) => setD((x) => ({ ...x, note: e.target.value }))}
+                />
+              </div>
+            </div>
+            {!prepares && problemList.length > 0 && (
+              <ProblemChoice
+                idPrefix="referto-problema"
+                problems={problemList}
+                catalog={catalog}
+                value={chosen}
+                onChange={(ids) => setD((x) => ({ ...x, problemi: ids }))}
+              />
+            )}
+            {!prepares && (
+              <div className="casella">
+                <input
+                  id="referto-riservata"
+                  type="checkbox"
+                  checked={d.riservata}
+                  onChange={(e) => setD((x) => ({ ...x, riservata: e.target.checked }))}
+                />
+                <label htmlFor="referto-riservata">Riservati: li vede solo il medico</label>
+              </div>
+            )}
+            <div className="azioni">
+              <button type="submit" className="pulsante pulsante-primario">
+                <Icon name="fatto" />{' '}
+                <span>
+                  {prepares
+                    ? 'Prepara per il medico'
+                    : reading
+                      ? 'Conferma e registra'
+                      : 'Registra il referto'}
+                </span>
+              </button>
+            </div>
+          </>
+        )}
       </fieldset>
       {error && (
         <div className="messaggio messaggio-errore" role="alert">
           <Icon name="avviso" />
           <div>
-            <p>{problems.length ? 'Il referto non si può registrare:' : error.message}</p>
+            <p>
+              {problems.length
+                ? prepares
+                  ? 'La lettura non si può preparare:'
+                  : 'Il referto non si può registrare:'
+                : error.message}
+            </p>
             {problems.length > 0 && (
               <ul>
                 {problems.map((m) => (
@@ -469,13 +702,139 @@ function NewReportForm({
           </div>
         </div>
       )}
-      {done !== null && (
-        <Notice kind="fatto">
-          {done.esami === 1 ? 'Registrato 1 esame' : `Registrati ${done.esami} esami`}
-          {done.referto ? ', con il file del referto allegato.' : '.'}
-        </Notice>
-      )}
+      {done !== null && <Notice kind="fatto">{done}</Notice>}
     </form>
+  );
+}
+
+/**
+ * Le letture dei referti in attesa del medico (D371): chi l'ha preparata e quando, quanti esami e
+ * quanti da controllare. Il medico apre una lettura nel modulo per confermarla, o la scarta con il
+ * motivo; chi l'ha preparata la può ritirare, con il motivo. Nulla si cancella.
+ */
+function PendingReadings({
+  patientId,
+  list,
+  onOpen,
+  onChanged,
+}: {
+  patientId: string;
+  list: ReadingList;
+  onOpen: (id: string) => void;
+  onChanged: () => void;
+}) {
+  const [discarding, setDiscarding] = useState<string | null>(null);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
+  const verb = list.puoConfermare ? 'Scarta' : 'Ritira';
+
+  async function discard(e: FormEvent, id: string) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await api(`/api/pazienti/${patientId}/letture-referti/${id}/scarta`, {
+        method: 'POST',
+        body: { motivo: reason.trim() },
+      });
+      setDiscarding(null);
+      setReason('');
+      onChanged();
+    } catch (err) {
+      setError(err instanceof ApiError ? err : new ApiError(0, 'Servizio non raggiungibile'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="riquadro" id="letture-in-attesa" aria-labelledby="titolo-letture">
+      <h2 id="titolo-letture">
+        <Icon name="storico" /> Letture in attesa del medico
+      </h2>
+      <p className="aiuto">
+        {list.puoConfermare
+          ? 'Ogni lettura si apre nel modulo qui sopra: si controllano i valori con il file, si correggono se serve e si conferma.'
+          : 'Il medico apre ogni lettura, la controlla con il file e la conferma; fino ad allora i valori non sono in cartella.'}
+      </p>
+      <ul className="elenco-blocchi">
+        {list.letture.map((l) => {
+          const mine = l.preparataDa.id === list.utente;
+          return (
+            <li key={l.id} className="riquadro-interno">
+              <p>
+                <strong>Referto del {date(l.data)}</strong>
+                {l.laboratorio ? `, ${l.laboratorio}` : ''}: {plural(l.esami, 'esame', 'esami')}
+                {l.daControllare > 0 && (
+                  <>
+                    {', '}
+                    <span className="esame-segno">
+                      <Icon name="avviso" size={16} />
+                      {l.daControllare} da controllare
+                    </span>
+                  </>
+                )}
+                .{' '}
+                <span className="tenue">
+                  Preparata da {l.preparataDa.nome} il {dateTime(l.preparataIl)}.
+                </span>
+              </p>
+              <div className="azioni">
+                {list.puoConfermare && (
+                  <button type="button" className="pulsante" onClick={() => onOpen(l.id)}>
+                    <Icon name="fatto" /> <span>Apri per confermare</span>
+                  </button>
+                )}
+                {(list.puoConfermare || mine) && discarding !== l.id && (
+                  <button
+                    type="button"
+                    className="pulsante pulsante-piatto"
+                    onClick={() => {
+                      setDiscarding(l.id);
+                      setReason('');
+                      setError(null);
+                    }}
+                  >
+                    <Icon name="annulla" /> <span>{verb} la lettura</span>
+                  </button>
+                )}
+              </div>
+              {discarding === l.id && (
+                <form onSubmit={(e) => void discard(e, l.id)}>
+                  <fieldset disabled={busy}>
+                    <legend className="visivamente-nascosto">{verb} la lettura</legend>
+                    <div className="campo">
+                      <label htmlFor={`scarto-${l.id}`}>Motivo</label>
+                      <input
+                        id={`scarto-${l.id}`}
+                        required
+                        maxLength={500}
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                      />
+                    </div>
+                    <div className="azioni">
+                      <button type="submit" className="pulsante pulsante-primario">
+                        <Icon name="fatto" /> <span>{verb}: la lettura resta nel registro</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="pulsante pulsante-piatto"
+                        onClick={() => setDiscarding(null)}
+                      >
+                        <span>Annulla</span>
+                      </button>
+                    </div>
+                  </fieldset>
+                </form>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <ErrorMessage error={error} />
+    </section>
   );
 }
 
@@ -483,15 +842,33 @@ function NewReportForm({
  * Risultati degli esami (D282): gli ultimi tre referti affiancati, con l'intervallo stampato sul referto.
  * Il valore fuori da minimo e massimo del suo referto è in grassetto, con il simbolo e la parola
  * nel colore degli avvisi (D369). Dalla tappa 15 il medico aggiunge qui i referti; un risultato
- * sbagliato si annulla dalle voci cliniche, come le altre voci.
+ * sbagliato si annulla dalle voci cliniche, come le altre voci. Chi non scrive in cartella ma può
+ * preparare le letture dei referti (la segreteria) trova qui il modulo per il medico (D371).
  */
 export function ExamsPage() {
   const { id } = useParams<{ id: string }>();
+  const [params, setParams] = useSearchParams();
   const record = useApi<{ paziente: Patient }>(`/api/pazienti/${id}`);
   const exams = useApi<{ esami: LabResult[]; puoScrivere?: boolean }>(`/api/pazienti/${id}/esami`);
+  // Le letture preparate per il medico (D371): chi non può prepararle non le vede.
+  const readings = useApi<ReadingList>(`/api/pazienti/${id}/letture-referti`);
+  // La lettura da aprire, da «Oggi» (?lettura=…) o dall'elenco.
+  const [opening, setOpening] = useState<string | null>(() => params.get('lettura'));
   if (record.loading && !record.data) return <Loading what="dati della cartella" />;
   if (!record.data) return <ErrorMessage error={record.error} />;
   const p = record.data.paziente;
+  const canWrite = exams.data?.puoScrivere === true;
+  const canPrepare = readings.data !== null;
+  // Chi prepara senza leggere i risultati: niente tabella, il modulo per il medico.
+  const resultsHidden = exams.error?.status === 403 && canPrepare;
+  const saved = () => {
+    exams.reload();
+    readings.reload();
+  };
+  const opened = () => {
+    setOpening(null);
+    if (params.has('lettura')) setParams({}, { replace: true });
+  };
   const rows = exams.data?.esami ?? [];
   const dates = [...new Set(rows.map((r) => r.data))].sort().reverse().slice(0, COLUMNS);
   const analytes = [...new Set(rows.map((r) => r.esame))].sort((a, b) => a.localeCompare(b, 'it'));
@@ -517,80 +894,103 @@ export function ExamsPage() {
       />
       <PatientBanner patient={p} />
       {/* Qui i risultati; la prescrizione degli esami sta in un'altra pagina (D279, D282). */}
-      <p className="tenue">
-        Qui si registrano e si leggono i risultati. Gli esami, anche quelli del sangue, si
-        prescrivono in{' '}
-        <Link to={`/pazienti/${id}/specialistica`}>Visite ed esami da prescrivere</Link>: si cercano
-        per nome nel catalogo regionale, o si sceglie un pacchetto dello studio.
-      </p>
-      {exams.data?.puoScrivere && (
-        <NewReportForm patientId={id!} fiscalCode={p.fiscalCode} onSaved={exams.reload} />
+      {!resultsHidden && (
+        <p className="tenue">
+          Qui si registrano e si leggono i risultati. Gli esami, anche quelli del sangue, si
+          prescrivono in{' '}
+          <Link to={`/pazienti/${id}/specialistica`}>Visite ed esami da prescrivere</Link>: si
+          cercano per nome nel catalogo regionale, o si sceglie un pacchetto dello studio.
+        </p>
       )}
-      <section className="riquadro" aria-labelledby="titolo-risultati">
-        <h2 id="titolo-risultati">Risultati</h2>
-        <ErrorMessage error={exams.error} />
-        {exams.loading && !exams.data && <Loading what="esami" />}
-        {exams.data && rows.length === 0 && <p className="tenue">Nessun risultato registrato.</p>}
-        {dates.length > 0 && (
-          <div className="tabella-scorrevole">
-            <table className="tabella">
-              <caption>
-                Ultimi {dates.length === 1 ? 'referto' : `${dates.length} referti`}; l’ultimo è del{' '}
-                {date(dates[0])}
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Esame</th>
-                  {dates.map((d) => (
-                    <th scope="col" key={d}>
-                      {date(d)}
-                    </th>
-                  ))}
-                  <th scope="col">Intervallo del laboratorio</th>
-                </tr>
-              </thead>
-              <tbody>
-                {analytes.map((a) => (
-                  <tr key={a}>
-                    <th scope="row">{a}</th>
-                    {dates.map((d) => {
-                      const c = cell(a, d);
-                      // Il confronto con l'intervallo del referto di quel giorno (D369).
-                      const position = c ? labPosition(c.valore, c) : null;
-                      return (
-                        <td key={d} className={position ? 'numero esame-fuori' : 'numero'}>
-                          {c ? `${c.valore}${c.unita ? ` ${c.unita}` : ''}` : '—'}
-                          {position && (
-                            <>
-                              {' '}
-                              <LabFlag position={position} />
-                            </>
-                          )}
-                        </td>
-                      );
-                    })}
-                    <td>{range(a)}</td>
+      {canWrite && (
+        <NewReportForm
+          patientId={id!}
+          fiscalCode={p.fiscalCode}
+          mode="registra"
+          openReading={opening}
+          onOpened={opened}
+          onSaved={saved}
+        />
+      )}
+      {!canWrite && canPrepare && (
+        <NewReportForm patientId={id!} fiscalCode={p.fiscalCode} mode="prepara" onSaved={saved} />
+      )}
+      {readings.data && readings.data.letture.length > 0 && (
+        <PendingReadings
+          patientId={id!}
+          list={readings.data}
+          onOpen={setOpening}
+          onChanged={saved}
+        />
+      )}
+      {!resultsHidden && (
+        <section className="riquadro" aria-labelledby="titolo-risultati">
+          <h2 id="titolo-risultati">Risultati</h2>
+          <ErrorMessage error={exams.error} />
+          {exams.loading && !exams.data && <Loading what="esami" />}
+          {exams.data && rows.length === 0 && <p className="tenue">Nessun risultato registrato.</p>}
+          {dates.length > 0 && (
+            <div className="tabella-scorrevole">
+              <table className="tabella">
+                <caption>
+                  Ultimi {dates.length === 1 ? 'referto' : `${dates.length} referti`}; l’ultimo è
+                  del {date(dates[0])}
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Esame</th>
+                    {dates.map((d) => (
+                      <th scope="col" key={d}>
+                        {date(d)}
+                      </th>
+                    ))}
+                    <th scope="col">Intervallo del laboratorio</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <Notice kind="info">
-          I valori si leggono accanto all’intervallo stampato sul referto. Un valore fuori da minimo
-          e massimo del referto di quel giorno è in grassetto, con «Sopra» o «Sotto»; un intervallo
-          scritto in altro modo («&lt; 200», «negativo») si legge sul referto, senza confronto.
-        </Notice>
-        {exams.data?.puoScrivere && (
-          <p className="aiuto">
-            Un risultato scritto male non si corregge: si annulla con il motivo da{' '}
-            <Link to={`/pazienti/${id}/voci?tipo=esame_laboratorio`}>
-              Voci cliniche, Esami di laboratorio
-            </Link>{' '}
-            e si registra di nuovo.
-          </p>
-        )}
-      </section>
+                </thead>
+                <tbody>
+                  {analytes.map((a) => (
+                    <tr key={a}>
+                      <th scope="row">{a}</th>
+                      {dates.map((d) => {
+                        const c = cell(a, d);
+                        // Il confronto con l'intervallo del referto di quel giorno (D369).
+                        const position = c ? labPosition(c.valore, c) : null;
+                        return (
+                          <td key={d} className={position ? 'numero esame-fuori' : 'numero'}>
+                            {c ? `${c.valore}${c.unita ? ` ${c.unita}` : ''}` : '—'}
+                            {position && (
+                              <>
+                                {' '}
+                                <LabFlag position={position} />
+                              </>
+                            )}
+                          </td>
+                        );
+                      })}
+                      <td>{range(a)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <Notice kind="info">
+            I valori si leggono accanto all’intervallo stampato sul referto. Un valore fuori da
+            minimo e massimo del referto di quel giorno è in grassetto, con «Sopra» o «Sotto»; un
+            intervallo scritto in altro modo («&lt; 200», «negativo») si legge sul referto, senza
+            confronto.
+          </Notice>
+          {canWrite && (
+            <p className="aiuto">
+              Un risultato scritto male non si corregge: si annulla con il motivo da{' '}
+              <Link to={`/pazienti/${id}/voci?tipo=esame_laboratorio`}>
+                Voci cliniche, Esami di laboratorio
+              </Link>{' '}
+              e si registra di nuovo.
+            </p>
+          )}
+        </section>
+      )}
     </>
   );
 }
