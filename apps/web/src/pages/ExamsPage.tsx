@@ -459,7 +459,7 @@ function NewReportForm({
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    <Icon name="archivio" /> <span>Apri il file «{reading.file}»</span>
+                    <Icon name="apri" /> <span>Apri il file «{reading.file}»</span>
                   </a>
                 </div>
               </>
