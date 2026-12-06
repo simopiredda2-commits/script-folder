@@ -28,7 +28,7 @@ Sotto la procedura ci sono la **storia delle importazioni** (con l'annullamento)
 | ODS, XLS, ZIP senza Profili                 | Non letti: «salva come XLSX o CSV».                                                                                                                                                                                                                                                                                                         |
 | Referti di laboratorio in PDF e in immagine | Non vanno al servizio: si leggono nel browser (pdf.js per il testo, Tesseract con il modello italiano per le scansioni, JPEG e PNG), il paziente si trova dal codice fiscale del referto o si cerca, e si apre la sua pagina degli esami con i valori letti, da controllare; il file si allega quando il medico registra il referto (D370). |
 
-Non letti, per ora: il CSV in ZIP della nostra esportazione; il Profilo dentro il PDF firmato del Fascicolo, con il CDA2 allegato (si importa il CDA2); HL7 FHIR (la specifica non si è potuta leggere da questa sessione).
+Non letti, per ora: il CSV in ZIP della nostra esportazione; il Profilo dentro il PDF firmato del Fascicolo, con il CDA2 allegato (si importa il CDA2); HL7 FHIR (la specifica non si è potuta leggere da questa sessione). Le cartelle stampate da un altro programma, in HTML o in PDF, sono in programma (D379): oggi l'HTML è rifiutato con un messaggio sbagliato («non è un XML valido») e il PDF va al lettore dei referti, che non vi trova esami.
 
 ## Profilo Sanitario Sintetico in CDA2 (D322)
 
