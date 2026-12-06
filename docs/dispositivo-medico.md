@@ -1,6 +1,6 @@
 # Confine con il dispositivo medico
 
-**Stato: deciso il 26/11/2026, senza consulente esterno** (D293, D294). Il programma resta fuori dal dispositivo medico, con le scelte prudenti scritte qui sotto. La classe I fatta da noi non è fattibile per le funzioni che aiutano a decidere. Il 6/12/2026 Simone ha chiesto di studiare come farlo, come l'altro programma: lo studio è in «Si può fare in classe I?» (D383).
+**Stato: deciso il 26/11/2026, senza consulente esterno** (D293, D294). Il programma resta fuori dal dispositivo medico, con le scelte prudenti scritte qui sotto. La classe I fatta da noi non è fattibile per le funzioni che aiutano a decidere. Il 6/12/2026 Simone ha chiesto di studiare come farlo, come l'altro programma: lo studio è in «Si può fare in classe I?» (D383). Decisione: si integra tutto quello che sta fuori dal dispositivo; i calcoli automatici restano fuori.
 
 - Domanda di Simone del 26/11/2026, dopo la proposta di un governo clinico come MilleGPG: «Valuta fin dove possiamo spingerci senza che debba essere classificato in classe II. Finché possiamo fare noi tutto il lavoro ok. Valuta cosa offre quel tool e capiamo se è classificato come dispositivo medico» (D293).
 - Poi: «valutiamo se possiamo arrivare in classe I […] facendo noi tutto il lavoro senza dover avvalerci di consulenti esterni e senza dover pagare somme inutili […] non voglio che questo resti da chiarire». Con il pulsante: «Valutiamo se fattibile in classe I, facendo noi tutto il lavoro come con Ponderis. Se non fattibile ok "Fuori dal DM, scelte prudenti"» (D294).
@@ -99,9 +99,9 @@ La zona di confine si chiude qui, con la lettura più prudente delle linee guida
 ### Dentro il dispositivo medico: almeno classe IIa, quindi fuori (regola 3)
 
 - Avvisi su interazioni, dosi e allergie quando si prescrive (R12, già fuori dai requisiti).
-- Punteggi e calcolatori clinici, come CHA₂DS₂-VASc e Cockcroft-Gault. Anche il BMI resta scritto a mano (D127).
+- Punteggi e calcolatori clinici, come CHA₂DS₂-VASc e Cockcroft-Gault. Anche il BMI resta scritto a mano (D127). Il modulo della scala, con il totale scritto dal medico, invece no (D383).
 - Raccomandazioni terapeutiche, terapie messe in ordine di preferenza, giudizi di appropriatezza dei farmaci sul singolo paziente.
-- Promemoria nella cartella che segnalano un paziente da controllare o da trattare.
+- Promemoria nella cartella, proposti dal programma, che segnalano un paziente da controllare o da trattare. Quelli che scrive il medico invece no (D383).
 - Rischio clinico del singolo paziente.
 - Obiettivi o limiti che il programma sceglie da solo per il singolo paziente dai suoi dati (per esempio l'obiettivo dell'LDL dalla classe di rischio), con il valore confrontato con quelli (D369).
 
@@ -209,12 +209,20 @@ C'è invece un modo per avere quasi tutto senza diventare un dispositivo medico,
 
 Restare fuori dal dispositivo, con i moduli come quelli di carta: il medico ha nel programma le scale, i punteggi, i promemoria e le schede tecniche, conservati e mostrati nel tempo, senza obblighi e senza costi. Per i calcoli automatici, se servono, un modulo certificato di un fornitore. La classe I dichiarata da noi non la propongo: darebbe le stesse funzioni dell'altro programma, con gli obblighi del fabbricante e il rischio di doverla correggere.
 
+### La decisione (6/12/2026)
+
+Simone, con il pulsante: «Integra tutto ciò che puoi integrare restando in classe I. Nel caso di verifica se l'autorità non è d'accordo è sufficiente ritirarlo o bisogna pagare sanzioni?»
+
+- **Si integra** tutto quello che sta fuori dal dispositivo, nella tabella sopra: sta sotto la classe I, senza obblighi e senza costi. I calcoli automatici nostri no: sarebbero almeno di classe IIa.
+- **Non basta ritirarlo.** L'autorità competente chiede di correggere o di ritirare il modulo (artt. 93–100 del regolamento), e in più il D.Lgs. 137/2022, art. 27 (testo vigente letto su Normattiva il 6/12/2026), salvo che il fatto costituisca reato, punisce con una sanzione amministrativa da 26.000 a 120.000 euro il fabbricante che immette sul mercato dispositivi senza una delle procedure di valutazione della conformità dell'art. 52 del regolamento (comma 32) e da 24.200 a 145.000 euro chi appone la marcatura CE su dispositivi non conformi al regolamento (comma 21); le sanzioni sono ridotte di un terzo per le microimprese (comma 48).
+- **La classe I dichiarata da noi** per i calcoli resta fuori: per lo studio non è la classe I, che è la condizione di Simone, e porterebbe le sanzioni scritte sopra. La regola 3 resta. Se Simone volesse comunque quella strada, è una decisione nuova, per una fermata.
+
 ## Che cosa si fa
 
 - **Governo clinico che non decide**, con la rendicontazione dell'AIR (D287), perché l'AIR chiede già gli indicatori di AFT e l'estrazione dei dati (artt. 16–18 e 22):
   - nel nucleo il meccanismo: indicatori come dato, con fonte e versione (chi conta, su quali pazienti, in quale periodo); conteggi sui pazienti del medico; cruscotto; confronto nell'AFT con soli numeri aggregati; la ricerca con i criteri del medico;
   - nel pacchetto del Piemonte gli indicatori dell'AIR e dell'ASL, con i valori «da completare» finché Regione e ASL non li danno.
-- **Niente** promemoria nella cartella, punteggi o calcolatori clinici, giudizi di appropriatezza sul singolo paziente.
+- **Niente** promemoria proposti dal programma, calcoli di punteggi o di indici, giudizi di appropriatezza sul singolo paziente. Sì ai moduli delle scale e dei punteggi che scrive il medico, ai promemoria che scrive il medico e alle schede tecniche accanto alla ricetta (D383).
 - **Niente elenchi di pazienti da richiamare** dietro gli indicatori; sì agli elenchi di atti già fatti, per rendicontare (D294).
 - **La pagina**: un cruscotto nuovo, con i colori e i caratteri del programma. Prima di costruirla, una bozza con dati inventati da guardare, quando si arriva all'AIR (risposta di Simone).
 
