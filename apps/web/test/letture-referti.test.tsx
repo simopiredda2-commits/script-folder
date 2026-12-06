@@ -207,4 +207,26 @@ describe('letture dei referti preparate per il medico (D371)', () => {
     expect(JSON.stringify(posts[0]!.body)).not.toContain('daControllare');
     expect(posts[0]!.body).not.toHaveProperty('referto');
   });
+
+  it('la lettura aperta non si mescola con i valori non registrati, che tornano alla chiusura', async () => {
+    service('medico');
+    page('/pazienti/p1/esami');
+    const u = userEvent.setup();
+    const first = within(await screen.findByRole('group', { name: /^Esame 1( |$)/ }));
+    await u.type(first.getByLabelText('Esame'), 'Sodio');
+    await u.type(first.getByLabelText('Valore'), '140');
+    const list = within(screen.getByRole('region', { name: /Letture in attesa del medico/ }));
+    await u.click(list.getByRole('button', { name: 'Apri per confermare' }));
+    await screen.findByRole('heading', { name: /Lettura del referto da confermare/ });
+    screen.getByText(/I valori che stavi scrivendo sono messi da parte/);
+    const opened = within(screen.getByRole('group', { name: /^Esame 1( |$)/ }));
+    expect(opened.getByLabelText<HTMLInputElement>('Esame').value).toBe('Glucosio');
+    expect(screen.queryByRole('group', { name: /^Esame 3( |$)/ })).toBeNull();
+
+    await u.click(screen.getByRole('button', { name: 'Chiudi la lettura: resta in attesa' }));
+    const back = within(await screen.findByRole('group', { name: /^Esame 1( |$)/ }));
+    expect(back.getByLabelText<HTMLInputElement>('Esame').value).toBe('Sodio');
+    expect(back.getByLabelText<HTMLInputElement>('Valore').value).toBe('140');
+    expect(screen.queryByRole('group', { name: /^Esame 2( |$)/ })).toBeNull();
+  });
 });

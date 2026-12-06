@@ -89,6 +89,19 @@ const INAIL_OFFICIAL_NAMES = namesIn(`${INAIL_OFFICIAL}SHA256SUMS`);
 const OFFICIAL_FORMS = 'apps/api/modelli/moduli/';
 const OFFICIAL_FORMS_NAMES = namesIn(`${OFFICIAL_FORMS}SHA256SUMS`);
 
+/**
+ * Le immagini inventate delle prove nel browser, disegnate da noi (`genera.ts`), con l'impronta:
+ * un'immagine cambiata, o un'altra messa al suo posto, non ha provenienza (D371).
+ */
+const TEST_IMAGES = 'apps/api/test/e2e/immagini/';
+const TEST_IMAGES_SUMS = new Map(
+  read(`${TEST_IMAGES}SHA256SUMS`)
+    .split('\n')
+    .map((line) => /^([0-9a-f]{64}) [ *](.+)$/.exec(line.trim()))
+    .filter((m): m is RegExpExecArray => m !== null)
+    .map((m) => [m[2]!, m[1]!] as const),
+);
+
 /** Il modello italiano del riconoscimento del testo, copiato senza modifiche (D370). */
 const OCR_MODEL = 'apps/web/ocr/';
 const OCR_MODEL_SUMS = new Map(
@@ -123,6 +136,14 @@ function originOf(path: string, shots: Set<string>, examples: Set<string>): stri
     return 'modulo ufficiale di un ente (apps/api/modelli/moduli/LEGGIMI.md)';
   if (path.startsWith(OCR_MODEL) && OCR_MODEL_SUMS.has(path.slice(OCR_MODEL.length)))
     return 'modello del riconoscimento del testo, Apache-2.0 (apps/web/ocr/LEGGIMI.md)';
+  if (
+    path.startsWith(TEST_IMAGES) &&
+    TEST_IMAGES_SUMS.get(path.slice(TEST_IMAGES.length)) ===
+      createHash('sha256')
+        .update(readFileSync(join(repoRoot, path)))
+        .digest('hex')
+  )
+    return 'immagine inventata per le prove (apps/api/test/e2e/immagini/LEGGIMI.md)';
   return null;
 }
 

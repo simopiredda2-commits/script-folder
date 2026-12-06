@@ -67,7 +67,18 @@ interface ReportDraft {
     metodo: ReadingMethod;
     preparataDa: string;
   };
+  /**
+   * Il modulo com'era prima di aprire la lettura (D371): i valori non registrati non si mescolano
+   * con quelli della lettura e tornano quando la lettura si chiude o si conferma.
+   */
+  daParte?: Omit<ReportDraft, 'lettura' | 'daParte'>;
 }
+
+/** Nel modulo c'è qualcosa di scritto e non registrato. */
+const unsaved = (d: ReportDraft) =>
+  d.righe.some((r) => r.esame.trim() || r.valore.trim()) ||
+  d.note.trim() !== '' ||
+  Boolean(d.laboratorio?.trim());
 
 /** Una lettura di un referto preparata per il medico (D371), come la elenca il servizio. */
 interface PendingReading {
@@ -248,7 +259,22 @@ function NewReportForm({
       {
         data: l.data,
         laboratorio: l.laboratorio ?? '',
-        note: l.note ?? d.note,
+        note: l.note ?? '',
+        riservata: false,
+        problemi: undefined,
+        // Quello che c'era nel modulo si mette da parte; da un'altra lettura no, resta in attesa.
+        daParte: d.lettura
+          ? d.daParte
+          : unsaved(d)
+            ? {
+                data: d.data,
+                note: d.note,
+                riservata: d.riservata,
+                righe: d.righe,
+                problemi: d.problemi,
+                laboratorio: d.laboratorio,
+              }
+            : undefined,
         lettura: {
           id: l.id,
           codiceFiscale: l.codiceFiscale,
@@ -257,15 +283,16 @@ function NewReportForm({
           preparataDa: l.preparataDa.nome,
         },
       },
-      // Un'altra lettura aperta non si mescola con questa.
-      d.lettura !== undefined,
+      // La lettura non si mescola con altre righe: né di un'altra lettura, né scritte prima.
+      true,
     );
     heading.current?.focus();
   }
 
-  /** La lettura resta in attesa; il modulo torna vuoto. */
+  /** La lettura resta in attesa; il modulo torna com'era prima di aprirla. */
   function closeReading() {
-    resetD();
+    if (d.daParte) setD({ ...d.daParte });
+    else resetD();
     setOverflow(0);
     restart();
   }
@@ -379,7 +406,9 @@ function NewReportForm({
         );
         message = `${registered(r.ids.length)}${r.referto ? ', con il file del referto allegato.' : '.'}`;
       }
-      resetD();
+      // Dopo la conferma tornano i valori messi da parte quando si è aperta la lettura.
+      if (reading && d.daParte) setD({ ...d.daParte });
+      else resetD();
       setRead(null);
       setCfChecked(false);
       setOverflow(0);
@@ -451,6 +480,8 @@ function NewReportForm({
                   Lettura preparata da {reading.preparataDa},{' '}
                   {READING_METHOD_LABELS[reading.metodo]}: controlla ogni valore con il file del
                   referto, correggi se serve e conferma.
+                  {d.daParte &&
+                    ' I valori che stavi scrivendo sono messi da parte: tornano quando chiudi o confermi la lettura.'}
                 </Notice>
                 <div className="azioni">
                   <a

@@ -26,6 +26,7 @@ import {
   type Response as PlaywrightResponse,
 } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { SCAN_DAY, SCAN_ROWS, SCAN_TITLES } from './immagini/referto-scansione';
 import {
   accountLock,
   appointment,
@@ -3660,18 +3661,15 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
         .from(patient)
         .where(eq(patient.id, pid));
       const day = studioDate(s.clock.now());
-      const rows = [
-        ['Emoglobina', '13,9', 'g/dl', '12,0', '16,0'],
-        ['Glucosio', '92', 'mg/dl', '70', '99'],
-        ['Colesterolo totale', '212', 'mg/dl', '0', '200'],
-      ] as const;
+      // Le righe del PDF con il testo sono quelle della «scansione» inventata.
+      const rows = SCAN_ROWS;
       const header = [
         'Laboratorio di prova Beta srl',
         `Paziente: ${who!.cognome} ${who!.nome}`,
         `Codice fiscale: ${who!.cf}`,
         `Data referto: ${day.split('-').reverse().join('/')}`,
       ];
-      const titles = ['Esame', 'Risultato', 'Unità', 'Valori di riferimento'];
+      const titles = SCAN_TITLES;
       // Il PDF con il testo, come lo scrive un laboratorio.
       const textPdf = await (async () => {
         const doc = await PDFDocument.create();
@@ -3687,27 +3685,10 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
         );
         return Buffer.from(await doc.save());
       })();
-      // La scansione: la stessa pagina disegnata dal browser e fotografata, poi messa in un PDF.
-      const shooter = await browser.newPage({
-        viewport: { width: 1000, height: 700 },
-        deviceScaleFactor: 2,
-      });
-      await shooter.setContent(
-        `<!doctype html><html lang="it"><head><meta charset="utf-8"><style>
-        body { font-family: sans-serif; font-size: 22px; margin: 60px; color: #000; background: #fff; }
-        table { border-collapse: collapse; margin-top: 30px; }
-        th, td { text-align: left; padding: 8px 40px 8px 0; }
-      </style></head><body>${header.map((l) => `<p>${l}</p>`).join('')}<table><tr>${titles
-        .map((h) => `<th>${h}</th>`)
-        .join('')}</tr>${rows
-        .map(
-          ([n, v, u, lo, hi]) =>
-            `<tr><td>${n}</td><td>${v}</td><td>${u}</td><td>${lo} - ${hi}</td></tr>`,
-        )
-        .join('')}</table></body></html>`,
-      );
-      const png = await shooter.screenshot({ type: 'png', fullPage: true });
-      await shooter.close();
+      // La scansione: un referto inventato disegnato da Chromium e fotografato una volta sola
+      // (immagini/genera.ts): la fotografia fatta a ogni giro cambiava da una macchina all'altra, e
+      // con lei il riconoscimento del testo (CI, giro 901). Poi la stessa immagine in un PDF.
+      const png = readFileSync(join(import.meta.dirname, 'immagini', 'referto-scansione.png'));
       const scanPdf = await (async () => {
         const doc = await PDFDocument.create();
         const image = await doc.embedPng(png);
@@ -3744,7 +3725,9 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
           await expect(value('Massimo')).resolves.toBe(hi);
         }
         await expect(page.getByRole('group', { name: /^Esame 4( |$)/ }).count()).resolves.toBe(0);
-        await expect(page.getByLabel('Data del referto').inputValue()).resolves.toBe(day);
+        await expect(page.getByLabel('Data del referto').inputValue()).resolves.toBe(
+          scan ? SCAN_DAY : day,
+        );
       };
       // Dalla scansione il codice fiscale può uscire con una lettera sbagliata: allora si conferma.
       const patientChecked = async () => {
