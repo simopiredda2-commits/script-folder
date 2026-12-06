@@ -29,7 +29,14 @@ import {
   NO_REGIONAL_PRESCRIPTION,
   systemFor,
 } from '@mmg/integrations';
-import { basePackLimit, painTherapyCodes, type ServiceNoteFacts } from '@mmg/rules';
+import {
+  basePackLimit,
+  painTherapyCodes,
+  splitSpecialistLines,
+  type LineContext,
+  type ServiceCatalogEntry,
+  type ServiceNoteFacts,
+} from '@mmg/rules';
 import { createHash } from 'node:crypto';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -65,7 +72,7 @@ import { raoCondition, raoTablesFor, type RaoConditionFacts, type RaoSource } fr
 import { lotEnvironment, type LotService, type NreLots } from './nre-lots';
 import type { RegionalChoice } from '../regions/integrations';
 import { archiveRegion } from '../regions/region';
-import { cancelSchema, draftSchema, repeatSchema } from './schemas';
+import { cancelSchema, draftSchema, renewalSchema, repeatSchema } from './schemas';
 import { prescriptionTypology } from './typology';
 import {
   applyTherapyChoices,
@@ -255,9 +262,7 @@ export interface PrescriptionDeps {
    */
   serviceCatalog?: (
     date: string,
-  ) => Promise<
-    ((code: string) => { nationalCode: string | null; description?: string } | null) | undefined
-  >;
+  ) => Promise<((code: string) => ServiceCatalogEntry | null) | undefined>;
   /**
    * Note del nomenclatore in vigore alla data (D276): danno il numero della nota alle righe che
    * non lo dicono. Per difetto nessuna nota.
@@ -632,6 +637,77 @@ export function createPrescriptionService(deps: PrescriptionDeps) {
     assertNotDeceased(p);
     const input = await resolveChoices(patientId, draftSchema.parse(body));
     return insertDraft(actor, patientId, p.archiveId, input, 'draft');
+  }
+
+  /**
+   * Visite ed esami già prescritti, di nuovo in ricetta (D375): le voci spuntate dal medico, dal
+   * catalogo in uso oggi, divise sulle ricette che servono con le regole in vigore (R25, R27, R28).
+   * Non si crea niente: le ricette le compone, controlla e firma il medico. Solo il medico, come
+   * «Rinnova» (D278): la segreteria prepara solo le ripetizioni delle terapie croniche (D259). Le
+   * voci già sulla ricetta in corso (inRicetta) non si ripetono, e quelle nuove la raggiungono solo
+   * se le regole lo permettono.
+   */
+  async function prepareServiceRenewal(actor: Actor, patientId: string, body: unknown) {
+    const { patient: p } = await guardPatient(
+      db,
+      actor,
+      patientId,
+      'prescription.draft',
+      'ricetta_rinnovo_prestazioni',
+    );
+    assertNotDeceased(p);
+    const input = renewalSchema.parse(body);
+    const date = studioDate(now());
+    const catalog = await deps.serviceCatalog?.(date);
+    const norm = (code: string) => code.toUpperCase();
+    const inPrescription = new Set(input.inRicetta.map(norm));
+    const seen = new Set<string>();
+    const wanted = input.codici.filter((c) => {
+      const key = norm(c);
+      if (seen.has(key) || inPrescription.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    const missing = catalog ? wanted.filter((c) => !catalog(c)) : [];
+    const asLine = (serviceCode: string, i: number): LineContext => ({
+      id: `riga-${i}`,
+      drugAic: null,
+      drugName: null,
+      activeIngredient: null,
+      serviceCode,
+      quantity: 1,
+      aifaNote: null,
+      notSubstitutable: false,
+      notSubstitutableReason: null,
+      therapy: null,
+    });
+    const groups = splitSpecialistLines({
+      date,
+      region: await archiveRegion(db, p.archiveId),
+      lines: wanted.filter((c) => !missing.includes(c)).map(asLine),
+      current: input.inRicetta.map((c, i) => asLine(c, -1 - i)),
+      ...(catalog ? { serviceCatalog: catalog } : {}),
+    });
+    return {
+      /** Con inCorso, la prima è la ricetta in corso: le righe da aggiungerle, anche nessuna. */
+      ricette: groups.map((g) =>
+        g.map((l) => {
+          const entry = catalog?.(l.serviceCode!);
+          return {
+            codice: l.serviceCode!,
+            codiceNazionale: entry?.nationalCode ?? null,
+            descrizione: entry?.description ?? null,
+          };
+        }),
+      ),
+      inCorso: input.inRicetta.length > 0,
+      /** Voci che il catalogo in uso oggi non ha: non vanno in ricetta. */
+      fuoriCatalogo: missing,
+      /** Voci già sulla ricetta in corso: non si ripetono. */
+      giaInRicetta: input.codici.filter((c) => inPrescription.has(norm(c))),
+      /** Senza catalogo le branche non si conoscono: niente divisione, e niente descrizioni. */
+      catalogo: !!catalog,
+    };
   }
 
   /**
@@ -1978,6 +2054,7 @@ export function createPrescriptionService(deps: PrescriptionDeps) {
   return {
     createDraft,
     prepareRepeat,
+    prepareServiceRenewal,
     submitForSigning,
     backToDraft,
     signAndSend,

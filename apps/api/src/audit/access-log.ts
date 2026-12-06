@@ -21,6 +21,7 @@ export type AccessAction =
   | 'impostazioni_archivio'
   | 'ricetta_bozza'
   | 'ricetta_ripetizione'
+  | 'ricetta_rinnovo_prestazioni'
   | 'ricetta_da_firmare'
   | 'ricetta_modifica'
   | 'ricetta_firma_invio'
