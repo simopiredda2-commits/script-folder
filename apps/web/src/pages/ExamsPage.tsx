@@ -446,17 +446,23 @@ function NewReportForm({
               </Notice>
             )}
             {reading && (
-              <Notice kind="info">
-                Lettura preparata da {reading.preparataDa}, {READING_METHOD_LABELS[reading.metodo]}:
-                controlla ogni valore con il file del referto, correggi se serve e conferma.{' '}
-                <a
-                  href={`/api/pazienti/${patientId}/letture-referti/${reading.id}/file`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Apri il file «{reading.file}»
-                </a>
-              </Notice>
+              <>
+                <Notice kind="info">
+                  Lettura preparata da {reading.preparataDa},{' '}
+                  {READING_METHOD_LABELS[reading.metodo]}: controlla ogni valore con il file del
+                  referto, correggi se serve e conferma.
+                </Notice>
+                <div className="azioni">
+                  <a
+                    className="pulsante"
+                    href={`/api/pazienti/${patientId}/letture-referti/${reading.id}/file`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Icon name="archivio" /> <span>Apri il file «{reading.file}»</span>
+                  </a>
+                </div>
+              </>
             )}
             {read && read.reading.avvisi.length > 0 && (
               <Notice kind="avviso">
