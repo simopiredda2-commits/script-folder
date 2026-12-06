@@ -106,4 +106,13 @@ export const draftSchema = z
 
 export const repeatSchema = z.object({ terapie: z.array(z.uuid()).min(1).max(20) }).strict();
 
+/** Le voci da prescrivere di nuovo, con il codice del catalogo, e quelle già in ricetta (D375). */
+const serviceCode = z.string().trim().min(1).max(40);
+export const renewalSchema = z
+  .object({
+    codici: z.array(serviceCode).min(1).max(100),
+    inRicetta: z.array(serviceCode).max(100).default([]),
+  })
+  .strict();
+
 export const cancelSchema = z.object({ motivo: z.string().trim().min(1).max(500) }).strict();

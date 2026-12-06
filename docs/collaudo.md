@@ -213,6 +213,12 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Dove**: utente `medico`: «Oggi», «Referti da confermare», poi la lettura preparata nella dimostrazione; utente `segreteria`: la cartella di un paziente, «Risultati degli esami»
 - **Che cosa guardare**: la segreteria legge un referto inventato in PDF o in immagine e lo manda al medico con «Prepara per il medico»; non vede gli esami del paziente e può ritirare la sua lettura, con il motivo. Il medico trova la lettura in «Oggi» con chi l'ha preparata, apre il file, corregge un valore se serve, sceglie riservatezza e problemi e conferma: gli esami entrano in cartella con il file allegato. Se stava scrivendo altri valori, si mettono da parte e tornano dopo. Una lettura sbagliata il medico la scarta, con il motivo. I passaggi tra segreteria e medico sono quelli dello studio? (D371)
 
+### G33 · Visite ed esami di nuovo in ricetta
+
+- **Chi**: Dr.ssa Rocca
+- **Dove**: utente `medico`, la cartella di un paziente: prima una ricetta specialistica con alcune visite o esami (anche il pacchetto «Esami del sangue (pacchetto di prova)»), firmata e inviata; poi «Visite ed esami prescritti» e la ricetta specialistica
+- **Che cosa guardare**: si spuntano alcune visite o esami già prescritti e si sceglie «Prescrivi di nuovo». Le voci vanno nella ricetta in corso dal catalogo di oggi, da rivedere: si tolgono o si aggiungono righe e si firma. Con più di otto esami della stessa branca, o con branche diverse, il programma prepara le ricette che servono: le altre sono in «Ricette che seguono», da preparare una alla volta dopo la firma. Le voci che il catalogo di oggi non ha si dicono. È il modo in cui lo studio rifà un gruppo di esami? (D375)
+
 ## Parte 2 · Contenuti da controllare
 
 Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).

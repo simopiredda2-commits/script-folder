@@ -38,6 +38,13 @@ export function registerPrescriptionRoutes(
     return prescribedServices(db, now, req.actor!, id);
   });
 
+  // Visite ed esami già prescritti, di nuovo in ricetta (D375): prepara le righe, non crea niente.
+  app.post('/api/pazienti/:id/prestazioni-prescritte/di-nuovo', scoped, async (req) => {
+    const { id } = idParams.parse(req.params);
+    // Il corpo si valida nel servizio, dopo la guardia.
+    return service.prepareServiceRenewal(req.actor!, id, req.body);
+  });
+
   app.get('/api/pazienti/:id/ricette', scoped, async (req) => {
     const { id } = idParams.parse(req.params);
     return { ricette: await service.listForPatient(req.actor!, id) };
