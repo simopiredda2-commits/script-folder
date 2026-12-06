@@ -1,6 +1,6 @@
 # Confine con il dispositivo medico
 
-**Stato: deciso il 26/11/2026, senza consulente esterno** (D293, D294). Il programma resta fuori dal dispositivo medico, con le scelte prudenti scritte qui sotto. La classe I fatta da noi non è fattibile per le funzioni che aiutano a decidere. Il 6/12/2026 Simone ha chiesto di studiare come farlo, come l'altro programma: lo studio è in «Si può fare in classe I?» (D383). Decisione: si integra tutto quello che sta fuori dal dispositivo; i calcoli automatici restano fuori.
+**Stato: deciso il 26/11/2026, senza consulente esterno** (D293, D294). Il programma resta fuori dal dispositivo medico, con le scelte prudenti scritte qui sotto. La classe I fatta da noi non è fattibile per le funzioni che aiutano a decidere. Il 6/12/2026 Simone ha chiesto di studiare come farlo, come l'altro programma: lo studio è in «Si può fare in classe I?» (D383). Decisione: si integra tutto quello che sta fuori dal dispositivo; i calcoli automatici restano fuori. Le sentenze della Corte di giustizia confermano la linea; oggi il programma non è un dispositivo medico, e fin dove ci si spinge è in «Le sentenze e fin dove ci si spinge» (D384).
 
 - Domanda di Simone del 26/11/2026, dopo la proposta di un governo clinico come MilleGPG: «Valuta fin dove possiamo spingerci senza che debba essere classificato in classe II. Finché possiamo fare noi tutto il lavoro ok. Valuta cosa offre quel tool e capiamo se è classificato come dispositivo medico» (D293).
 - Poi: «valutiamo se possiamo arrivare in classe I […] facendo noi tutto il lavoro senza dover avvalerci di consulenti esterni e senza dover pagare somme inutili […] non voglio che questo resti da chiarire». Con il pulsante: «Valutiamo se fattibile in classe I, facendo noi tutto il lavoro come con Ponderis. Se non fattibile ok "Fuori dal DM, scelte prudenti"» (D294).
@@ -16,6 +16,7 @@ Le due linee guida sono state lette il 26/11/2026, scaricate dal sito della Comm
 - **EUDAMED**, la banca dati europea dei dispositivi medici: ricerca per nome commerciale, il 26/11/2026.
 - **Regolamento (UE) 2017/745** su EUR-Lex, letto il 6/12/2026 con un servizio di lettura delle pagine, perché il sito risponde ai programmi con una verifica: il testo consolidato in italiano del 10/1/2025 per l'allegato VIII (regola 11) e l'articolo 52; l'ultimo testo consolidato, del 9/11/2026, con le modifiche fino al regolamento delegato (UE) 2026/1451, che si legge solo in inglese: l'allegato VIII non ha modifiche. Le citazioni del regolamento sono il testo ufficiale italiano; le traduzioni delle linee guida sono nostre.
 - **Pagine pubbliche del fabbricante dell'altro programma** (la pagina del modulo dei calcoli e la presentazione dell'azienda), lette il 6/12/2026 con un servizio di lettura delle pagine; degli altri documenti, solo gli estratti di un servizio di ricerca: i manuali pubblici dei moduli delle interazioni di un altro fornitore di cartelle, le domande e risposte della Commissione europea e due commenti sul regolamento (UE) 2023/607.
+- **Sentenze**, lette il 6/12/2026 in italiano su EUR-Lex con un servizio di lettura delle pagine: Corte di giustizia, 7/12/2017, Snitem e Philips France, C-329/16, e 2/7/2026, Diagramm Halbach, C-427/24. Della sentenza del TAR Lazio, Roma, 14/8/2026, n. 14263, solo l'estratto pubblicato da una rivista di giurisprudenza degli appalti.
 
 ## Che cosa dicono
 
@@ -217,6 +218,62 @@ Simone, con il pulsante: «Integra tutto ciò che puoi integrare restando in cla
 - **Non basta ritirarlo.** L'autorità competente chiede di correggere o di ritirare il modulo (artt. 93–100 del regolamento), e in più il D.Lgs. 137/2022, art. 27 (testo vigente letto su Normattiva il 6/12/2026), salvo che il fatto costituisca reato, punisce con una sanzione amministrativa da 26.000 a 120.000 euro il fabbricante che immette sul mercato dispositivi senza una delle procedure di valutazione della conformità dell'art. 52 del regolamento (comma 32) e da 24.200 a 145.000 euro chi appone la marcatura CE su dispositivi non conformi al regolamento (comma 21); le sanzioni sono ridotte di un terzo per le microimprese (comma 48).
 - **La classe I dichiarata da noi** per i calcoli resta fuori: per lo studio non è la classe I, che è la condizione di Simone, e porterebbe le sanzioni scritte sopra. La regola 3 resta. Se Simone volesse comunque quella strada, è una decisione nuova, per una fermata.
 
+## Le sentenze e fin dove ci si spinge (6/12/2026, D384)
+
+Domanda di Simone: «Ad ora risulta un dispositivo medico? Se sì (e va benissimo se classe I) che elementi contiene rispetto a un software non dispositivo medico? Valuta tu fin dove possiamo spingerci anche sulla base di eventuali sentenze esistenti o precedenti».
+
+### Che cosa dicono le sentenze
+
+Le linee guida non sono vincolanti; le sentenze della Corte di giustizia sì. Due riguardano il nostro confine.
+
+- **7/12/2017, Snitem e Philips France, C-329/16**, con la direttiva 93/42. Un software è un dispositivo medico quando lo scopo che gli dà il fabbricante è specificamente medico: l'uso in un contesto sanitario non basta (punto 24, che richiama la sentenza Brain Products, C-219/11, del 22/11/2012). È un dispositivo il software che incrocia i dati del paziente con i medicinali che il medico intende prescrivere e gli dà in automatico un'analisi delle controindicazioni, delle interazioni e delle dosi eccessive (punto 25 e dispositivo della sentenza), anche se non agisce sul corpo (punti 28–32). Non lo è il software che ha l'unico scopo di archiviare, memorizzare e trasmettere dati: quello che memorizza i dati sanitari del paziente, quello che indica al medico il nome del generico del medicinale che intende prescrivere, quello che segnala le controindicazioni scritte dal fabbricante del medicinale nelle istruzioni per l'uso (punto 26). In un programma con moduli medici e moduli che non lo sono, solo i primi vanno marcati CE (punto 36).
+- **2/7/2026, Diagramm Halbach, C-427/24**, con il regolamento 2017/745. I braccialetti per identificare i pazienti, consegnati senza scritte, non sono dispositivi medici. Contano due cose. La prima è la destinazione d'uso che il fabbricante scrive sull'etichetta, nelle istruzioni e nei materiali pubblicitari o di vendita, per la parte che riguarda davvero l'uso del prodotto: le informazioni di contesto della pubblicità non sono decisive (punti 24–29). La seconda è se il prodotto ha oggettivamente le funzioni mediche della definizione (punto 28). La Corte riprende la sentenza del 2017 con il regolamento: quel software era un dispositivo perché trattava i dati con cui era alimentato e dava al medico informazioni per aiutarlo nella sua attività (punto 42); il software che archivia, memorizza e trasmette dati non lo è, con gli stessi tre esempi (punto 45).
+- **TAR Lazio, Roma, 14/8/2026, n. 14263**, letta nell'estratto. In una gara, il software usato con un'apparecchiatura di diagnosi in vitro doveva avere una sua marcatura CE: se ha uno scopo medico è un dispositivo, da solo o insieme all'apparecchiatura. Nelle gare pubbliche la mancanza della marcatura si può contestare.
+
+### Oggi il programma è un dispositivo medico?
+
+No, per la nostra lettura: non ha funzioni che trattano i dati del paziente per dare al medico un'informazione che lo aiuta a decidere, e non le promette.
+
+| Che cosa fa                                                                                              | Perché resta fuori                                                                                                                                 |
+| -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cartella, ricetta, certificati, invii (Sistema TS, INPS, INAIL, Fascicolo), importazione ed esportazione | Archivia, memorizza e trasmette (C-329/16, punto 26; C-427/24, punto 45)                                                                           |
+| Regole della ricetta                                                                                     | Controlli formali e di rimborsabilità; il controllo di dosi, interazioni e allergie è fuori (R12, `packages/rules/src/rules.ts`)                   |
+| Allergie e reazioni avverse                                                                              | Registrate dal medico e mostrate; non si incrociano con i farmaci, che è il caso del punto 25                                                      |
+| Banche dati dell'AIFA sul medicinale (lista di trasparenza, carenze)                                     | Informazioni sul medicinale, uguali per ogni paziente, come il nome del generico (punto 26)                                                        |
+| Valori dei referti                                                                                       | Grafico nel tempo e colore con l'intervallo del laboratorio o con il limite scelto dal medico (nota f.1 della linea guida, D369)                   |
+| Schede delle linee guida accanto agli esami e alla pressione                                             | Uguali per ogni paziente, senza il valore del paziente sulla banda (D367)                                                                          |
+| Tabelle RAO                                                                                              | La condizione la sceglie il medico; il programma riporta la classe che l'atto della Regione lega a quella condizione (D285), per la nostra lettura |
+| Governo clinico                                                                                          | Numeri aggregati con i criteri della fonte; niente elenchi di pazienti da richiamare (D294)                                                        |
+
+Nessun elemento del programma lo rende un dispositivo; quelli che lo renderebbero tale sono nell'ultimo elenco qui sotto. La classe I non serve: fuori dal dispositivo non ci sono obblighi, e per quelle funzioni la classe I non c'è (D383).
+
+### Fin dove ci si spinge
+
+**Si fa**, fuori dal dispositivo, con le sentenze o con la linea guida:
+
+- tutto quello che archivia, memorizza e trasmette;
+- alla ricetta, le sezioni della scheda tecnica come le scrive il fabbricante, accanto alle allergie e alla terapia del paziente, senza incroci (C-329/16, punto 26; D383);
+- il generico e i medicinali equivalenti;
+- grafici, intervalli del laboratorio, limiti scelti dal medico;
+- contenuti uguali per ogni paziente: linee guida, tabelle, schede;
+- i moduli delle scale con il totale scritto dal medico, i promemoria e le ricerche del medico con i suoi criteri (D383): il programma conserva quello che il medico produce e non tratta i dati per dargli un'informazione (C-427/24, punto 42);
+- la rendicontazione, gli indicatori aggregati e gli elenchi di atti già fatti (D294).
+
+**Si fa con attenzione**, per la nostra lettura:
+
+- gli strumenti con l'intelligenza artificiale (D366): i valori letti dai referti, che il medico conferma; i codici proposti dal testo del medico; la ricerca nelle fonti senza i dati del paziente. Restano fuori finché sono trascrizione, codifica e ricerca, e non dicono nulla sul singolo paziente;
+- le tabelle RAO (D285);
+- le parole. Per la sentenza del 2026 anche la pubblicità fa la destinazione d'uso: nei testi del programma, nel sito e nei materiali di SCRIPT niente promesse cliniche, come «riduce gli errori di terapia», «individua i pazienti a rischio» o «aiuta la diagnosi». Togliere le parole però non basta, se il programma la funzione ce l'ha davvero (punto 28).
+
+**Non si fa**, perché sarebbe un dispositivo almeno di classe IIa (regola 3):
+
+- l'incrocio automatico dei dati del paziente con i farmaci: controindicazioni, interazioni, dosi, allergie (C-329/16, punto 25);
+- i calcoli e i punteggi fatti dal programma sul paziente, anche il BMI (D127, D382, D383);
+- promemoria, fasce di rischio, obiettivi o elenchi di pazienti da richiamare proposti dal programma (D294);
+- la lettura automatica di immagini e tracciati.
+
+Se una di queste funzioni servisse, la strada è quella di D383: un modulo certificato di un fornitore, marcato da solo (C-329/16, punto 36), con il resto del programma fuori dal dispositivo.
+
 ## Che cosa si fa
 
 - **Governo clinico che non decide**, con la rendicontazione dell'AIR (D287), perché l'AIR chiede già gli indicatori di AFT e l'estrazione dei dati (artt. 16–18 e 22):
@@ -224,6 +281,7 @@ Simone, con il pulsante: «Integra tutto ciò che puoi integrare restando in cla
   - nel pacchetto del Piemonte gli indicatori dell'AIR e dell'ASL, con i valori «da completare» finché Regione e ASL non li danno.
 - **Niente** promemoria proposti dal programma, calcoli di punteggi o di indici, giudizi di appropriatezza sul singolo paziente. Sì ai moduli delle scale e dei punteggi che scrive il medico, ai promemoria che scrive il medico e alle schede tecniche accanto alla ricetta (D383).
 - **Niente elenchi di pazienti da richiamare** dietro gli indicatori; sì agli elenchi di atti già fatti, per rendicontare (D294).
+- **Le parole e le funzioni nuove** (D384): i testi del programma e di SCRIPT non promettono effetti clinici; ogni funzione nuova si mette, prima di costruirla, in uno dei tre elenchi di «Fin dove ci si spinge», nella pull request e qui.
 - **La pagina**: un cruscotto nuovo, con i colori e i caratteri del programma. Prima di costruirla, una bozza con dati inventati da guardare, quando si arriva all'AIR (risposta di Simone).
 
 ## Che cosa non è provato
@@ -233,3 +291,4 @@ Simone, con il pulsante: «Integra tutto ciò che puoi integrare restando in cla
 - L'ultimo testo consolidato del regolamento (9/11/2026) è letto in inglese: in italiano EUR-Lex non lo dà ancora. La regola 11 in italiano viene dal testo consolidato del 10/1/2025; l'allegato VIII non è cambiato.
 - La nota del punto f.1 parla dei sistemi informativi di laboratorio e dei «limiti di accettazione fissati dall'utilizzatore»: che valga per l'intervallo del referto confermato dal medico e per il limite scelto dal medico è la nostra lettura (D369).
 - Lo studio del 6/12/2026 (D383): i motivi dell'altro fabbricante non sono letti nella sua documentazione tecnica, che non è pubblica, e la dichiarazione, il manuale e l'etichettatura del suo sito non si aprono con il servizio di lettura delle pagine. Il modulo come quello di carta, senza somma, è la nostra lettura del passo 3: il programma conserva quello che scrive il medico. Le scadenze dei moduli della direttiva di prima sono lette negli estratti, non sul testo del regolamento (UE) 2023/607; la licenza delle scale non è controllata.
+- Le sentenze (D384) sono lette in italiano su EUR-Lex con un servizio di lettura delle pagine; la sentenza Brain Products solo come la richiama quella del 2017; del TAR Lazio solo l'estratto pubblicato. Che le sezioni della scheda tecnica diverse dalle controindicazioni seguano il punto 26, e che i moduli delle scale restino fuori per il punto 42, è la nostra lettura.
