@@ -333,7 +333,7 @@ function ImportWizard({ catalog }: { catalog: Catalog }) {
       {step === 0 && (
         <section aria-labelledby={`${id}-passo-0`}>
           {heading(0)}
-          <FileStep catalog={catalog} upload={upload} onUploaded={onUploaded} />
+          <FileStep catalog={catalog} upload={upload} onUploaded={onUploaded} onCleared={reset} />
           {upload && (
             <div className="azioni">
               <button

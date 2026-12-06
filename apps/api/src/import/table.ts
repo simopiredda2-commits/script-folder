@@ -41,6 +41,7 @@ export type FileFormat =
   | 'documento-word'
   | 'documento-odt'
   | 'documento-pdf'
+  | 'documento-riconosciuto'
   | 'documenti-zip';
 
 export interface ReadFile {

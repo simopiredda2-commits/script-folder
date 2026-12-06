@@ -82,11 +82,19 @@ export function readImportFile(
  * documenti a sezioni; il vecchio Word (DOC) e l'RTF hanno un messaggio che dice come salvarli. Il
  * resto va a `readImportFile`. Un separatore scelto dal medico vuol dire che il testo è un CSV.
  */
+/** La nota di un testo riconosciuto nel browser da una scansione (D386). */
+export const RECOGNIZED_NOTE =
+  'Testo riconosciuto su questo computer da una scansione: il riconoscimento può sbagliare lettere e cifre. Controlla le righe prima di importarle.';
+
 export async function readUpload(
   bytes: Uint8Array,
-  options: { separator?: string | null } = {},
+  options: { separator?: string | null; recognized?: boolean } = {},
   deadline = new Deadline(),
 ): Promise<ReadFile> {
+  if (options.recognized && bytes.length > 0 && bytes.length <= MAX_FILE_BYTES) {
+    const read = await readDocument('testo', bytes, deadline, undefined, [RECOGNIZED_NOTE]);
+    return { ...read, format: 'documento-riconosciuto' };
+  }
   if (bytes.length === 0 || bytes.length > MAX_FILE_BYTES)
     return readImportFile(bytes, options, deadline);
   const legacy = legacyDocumentMessage(bytes);

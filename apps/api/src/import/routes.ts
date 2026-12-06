@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import {
   can,
   IMPORT_DATE_FORMATS,
+  IMPORT_EXTRACTIONS,
   IMPORT_DESTINATIONS,
   IMPORT_NUMBER_RULE,
   importDestination,
@@ -86,6 +87,8 @@ const uploadBody = z
       .max(Math.ceil((MAX_FILE_BYTES * 4) / 3) + 4)
       .regex(/^[A-Za-z0-9+/]*={0,2}$/, 'Il file non è in base64'),
     separatore: z.enum(['automatico', ';', ',', 'tab', '|']).optional(),
+    /** Testo riconosciuto nel browser da una scansione (D386): si legge come documento. */
+    lettura: z.enum(['riconoscimento']).optional(),
   })
   .strict();
 
@@ -276,6 +279,7 @@ export function registerImportRoutes(app: FastifyInstance, deps: AdminDeps): voi
     return {
       destinazioni: [...IMPORT_DESTINATIONS].sort((a, b) => a.order - b.order),
       formatiData: IMPORT_DATE_FORMATS,
+      estrazioni: IMPORT_EXTRACTIONS,
       regolaNumeri: IMPORT_NUMBER_RULE,
       valoriSi: YES_VALUES,
       valoriNo: NO_VALUES,
@@ -296,7 +300,10 @@ export function registerImportRoutes(app: FastifyInstance, deps: AdminDeps): voi
       const impronta = sha256(bytes);
       let file: ReadFile;
       try {
-        file = await readUpload(bytes, { separator: SEPARATORS[body.separatore ?? 'automatico'] });
+        file = await readUpload(bytes, {
+          separator: SEPARATORS[body.separatore ?? 'automatico'],
+          recognized: body.lettura === 'riconoscimento',
+        });
       } catch (e) {
         if (!(e instanceof FileRejected)) throw e;
         await log(actor, 'importazione', 'fallito', {

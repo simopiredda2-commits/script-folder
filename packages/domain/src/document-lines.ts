@@ -14,11 +14,15 @@ export type DocBlock =
   | { kind: 'heading'; level: number; text: string }
   | { kind: 'line'; text: string; indent: number; item: boolean };
 
-/** Una riga della pagina: `y` dall'alto in basso, `size` la grandezza del carattere. */
+/**
+ * Una riga della pagina: `y` dall'alto in basso, `x` e `end` dove comincia e dove finisce, `size` la
+ * grandezza del carattere.
+ */
 export interface PageLine {
   page: number;
   y: number;
   x: number;
+  end: number;
   size: number;
   text: string;
 }
@@ -76,6 +80,7 @@ export function pageLines(
         page: parts[0]!.page,
         y: median(parts.map((p) => p.y)),
         x: parts[0]!.x,
+        end: Math.max(...parts.map((p) => p.x + p.width)),
         size: round(options.size === 'max' ? Math.max(0, ...sizes) : median(sizes), 0.5),
         text: t,
       });
@@ -103,7 +108,8 @@ const STARTS_NOTE = /^note\s*:/i;
  * le righe con il carattere più grande del testo, ordinate per grandezza (le scansioni non li
  * usano: la grandezza riconosciuta non è precisa, e i titoli si riconoscono poi dal testo). Una
  * riga che segue la precedente più da vicino dello spazio fra due paragrafi è la stessa che
- * continua; a cavallo di una pagina, se non comincia una voce o una nota.
+ * continua; a cavallo di una pagina, se non comincia una voce o una nota e se la riga prima arriva
+ * al margine destro.
  */
 export function pageLinesToBlocks(
   input: readonly PageLine[],
@@ -136,6 +142,10 @@ export function pageLinesToBlocks(
       if (g >= body * 0.8 && g <= body * 3) gaps.push(g);
     }
   }
+  // Il margine destro di ogni pagina: una riga che ci arriva vicino può continuare sulla pagina dopo.
+  const right = new Map<number, number>();
+  for (const l of lines) if (!level(l)) right.set(l.page, Math.max(right.get(l.page) ?? 0, l.end));
+  const full = (l: PageLine) => l.end >= (right.get(l.page) ?? 0) - body * 6;
   const paragraph = mode(gaps);
   const repeated = gaps.filter((g) => gaps.indexOf(g) !== gaps.lastIndexOf(g));
   const wrap = Math.min(...(repeated.length ? repeated : gaps));
@@ -152,7 +162,8 @@ export function pageLinesToBlocks(
     const last = out[out.length - 1];
     // Sulla stessa pagina decide la distanza, anche se la riga comincia con « - » (una voce
     // spezzata proprio sul separatore delle parti); a cavallo di una pagina, solo se non comincia
-    // una voce. Una nota resta una nota.
+    // una voce e se la riga prima arriva al margine destro, cioè è stata spezzata. Una nota resta
+    // una nota.
     const continues =
       threshold > 0 &&
       prev !== null &&
@@ -160,7 +171,7 @@ export function pageLinesToBlocks(
       !STARTS_NOTE.test(l.text) &&
       (l.page === prev.page
         ? l.y - prev.y < threshold
-        : l.page === prev.page + 1 && !STARTS_ITEM.test(l.text));
+        : l.page === prev.page + 1 && !STARTS_ITEM.test(l.text) && full(prev));
     // Una riga spezzata dopo «/» continua senza spazio («mg/» e «dl»).
     if (continues && last?.kind === 'line')
       last.text += `${last.text.endsWith('/') ? '' : ' '}${l.text}`;

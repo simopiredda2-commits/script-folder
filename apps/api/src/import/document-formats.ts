@@ -751,8 +751,12 @@ async function withinDeadline<T>(p: Promise<T>, deadline: Deadline): Promise<T> 
 }
 
 /** I pezzi di testo di un PDF con la loro posizione (pdf.js, come per i referti, D370). */
-async function pdfItems(bytes: Uint8Array, deadline: Deadline): Promise<PlacedText[]> {
+export async function pdfItems(bytes: Uint8Array, deadline: Deadline): Promise<PlacedText[]> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  // Il lavoro di pdf.js nello stesso processo, senza aprire un worker: così anche nella
+  // dimostrazione, dove il servizio gira già dentro un worker del browser (D221, D386).
+  const g = globalThis as { pdfjsWorker?: unknown };
+  g.pdfjsWorker ??= await import('pdfjs-dist/legacy/build/pdf.worker.mjs');
   const task = pdfjs.getDocument({
     data: new Uint8Array(bytes),
     enableXfa: false,
