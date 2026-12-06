@@ -236,6 +236,36 @@ const QUALITATIVE =
   /^(negativ|positiv|assent|present|normal|nulla|tracce|rari|rare|scarsi|scarse|numeros|abbondant|non\s|debolmente|dubbi|reattiv|limpid|torbid|giall|paglierin)/i;
 const valueLike = (s: string) => VALUE_START.test(s) || QUALITATIVE.test(s);
 
+/*
+ * La lettera O che la scansione legge al posto dello zero: «O - 200», «1O,5», «< O,5». Si corregge
+ * solo nelle righe lette da una scansione, in un gruppo di cifre, O, punti e virgole; una O da sola
+ * solo se è tutto il numero. La riga corretta resta da controllare.
+ */
+
+/** Nell'intervallo: ogni gruppo staccato dalle lettere; si usa solo se poi l'intervallo si legge. */
+const O_NUMBER = /(?<![\p{L}\d.,])[\dOo][\dOo.,]*(?![\p{L}\d.,])/gu;
+function zeroForO(text: string): string {
+  return text.replace(O_NUMBER, (m) =>
+    /\d/.test(m) || m.length === 1 ? m.replace(/[Oo]/g, '0') : m,
+  );
+}
+
+/**
+ * Nell'esito: il numero all'inizio, anche attaccato all'unità («1O,5ng/ml»). Una O senza cifre solo
+ * se dopo non c'è altro che un'unità: «O Rh positivo», il gruppo sanguigno, resta com'è.
+ */
+function zeroLeading(text: string): string {
+  const m = /^((?:[<>≤≥]=?\s*)?)([\dOo][\dOo.,]*)(.*)$/su.exec(text);
+  if (!m || !/[Oo]/.test(m[2]!)) return text;
+  const rest = m[3]!.trim();
+  if (!/\d/.test(m[2]!) && (m[2]!.length > 1 || (rest && !UNIT_WORD.test(rest)))) return text;
+  return m[1]! + m[2]!.replace(/[Oo]/g, '0') + m[3]!;
+}
+
+/** Un esito, anche con la O al posto dello zero se viene da una scansione. */
+const scanValueLike = (s: string, scanned: boolean) =>
+  valueLike(s) || (scanned && VALUE_START.test(zeroLeading(s)));
+
 /** Un titolo di gruppo in maiuscolo («ESAME MICROSCOPICO SEDIMENTO»), non un dettaglio. */
 function upperHeading(s: string): boolean {
   if (/^\(/.test(s)) return false;
@@ -280,6 +310,15 @@ function splitValue(text: string): { valore: string; unita?: string } {
   return { valore: t };
 }
 
+/** Valore e unità; da una scansione, con lo zero al posto della O se senza non c'è un numero. */
+function valueOf(text: string, scanned: boolean): { valore: string; unita?: string; zero?: true } {
+  const v = splitValue(text);
+  if (!scanned || QUALITATIVE.test(v.valore)) return v;
+  const z = zeroLeading(text);
+  const fixed = z === text ? null : splitValue(z);
+  return fixed && VALUE_START.test(fixed.valore) ? { ...fixed, zero: true } : v;
+}
+
 const BOUND = new RegExp(String.raw`^${NUMBER}$`);
 const RANGE = new RegExp(String.raw`^(${NUMBER})\s*[-–—÷]\s*(${NUMBER})(?:\s*\([^)]*\))?$`);
 /** Due numeri e nient'altro: il trattino fra i due che la scansione non ha letto, se il primo è minore. */
@@ -287,26 +326,40 @@ const BARE_RANGE = new RegExp(String.raw`^(${NUMBER})\s+(${NUMBER})(?:\s*\([^)]*
 
 const ONE_SIDED = new RegExp(String.raw`^(<=|>=|<|>|≤|≥)\s*(${NUMBER})(?:\s*\([^)]*\))?$`);
 
+/** Minimo e massimo di un intervallo scritto in una delle forme che si confrontano. */
+function boundsOf(t: string): Pick<ReadLabRow, 'minimo' | 'massimo'> | null {
+  const r = RANGE.exec(t);
+  if (r && r[1]!.length <= MAX_BOUND && r[2]!.length <= MAX_BOUND)
+    return { minimo: r[1]!, massimo: r[2]! };
+  const b = BARE_RANGE.exec(t);
+  const [lo, hi] = b ? [labNumber(b[1]), labNumber(b[2])] : [null, null];
+  if (b && lo !== null && hi !== null && lo < hi && b[2]!.length <= MAX_BOUND)
+    return { minimo: b[1]!, massimo: b[2]! };
+  const o = ONE_SIDED.exec(t);
+  if (o && o[2]!.length <= MAX_BOUND && BOUND.test(o[2]!))
+    return o[1]!.startsWith('<') || o[1] === '≤' ? { massimo: o[2]! } : { minimo: o[2]! };
+  return null;
+}
+
 /**
  * L'intervallo stampato: «4,0 - 11,0» dà minimo e massimo; «< 45» o «≤ 64» il massimo, «> 60» il
  * minimo; una nota fra parentesi in fondo («(AMD-SID)») resta sul referto allegato. Ogni altra
  * forma, e un intervallo su più righe, resta un testo e non si confronta (D369).
  */
-function splitReference(lines: string[]): Pick<ReadLabRow, 'minimo' | 'massimo' | 'intervallo'> {
+function splitReference(
+  lines: string[],
+  scanned = false,
+): Pick<ReadLabRow, 'minimo' | 'massimo' | 'intervallo' | 'incerto'> {
   const parts = lines.map(clean).filter((s) => s && !PUNCTUATION_ONLY.test(s));
   if (parts.length === 0) return {};
   if (parts.length === 1) {
     const t = parts[0]!;
-    const r = RANGE.exec(t);
-    if (r && r[1]!.length <= MAX_BOUND && r[2]!.length <= MAX_BOUND)
-      return { minimo: r[1]!, massimo: r[2]! };
-    const b = BARE_RANGE.exec(t);
-    const [lo, hi] = b ? [labNumber(b[1]), labNumber(b[2])] : [null, null];
-    if (b && lo !== null && hi !== null && lo < hi && b[2]!.length <= MAX_BOUND)
-      return { minimo: b[1]!, massimo: b[2]! };
-    const o = ONE_SIDED.exec(t);
-    if (o && o[2]!.length <= MAX_BOUND && BOUND.test(o[2]!))
-      return o[1]!.startsWith('<') || o[1] === '≤' ? { massimo: o[2]! } : { minimo: o[2]! };
+    const found = boundsOf(t);
+    if (found) return found;
+    // Dalla scansione, la O al posto dello zero («O - 200»): la riga resta da controllare.
+    const z = scanned ? zeroForO(t) : t;
+    const fixed = z === t ? null : boundsOf(z);
+    if (fixed) return { ...fixed, incerto: true };
   }
   let text = parts[0]!;
   for (const p of parts.slice(1)) text += (/:$/.test(text) ? ' ' : '; ') + p;
@@ -454,7 +507,7 @@ export function readLabReport(items: readonly PlacedText[]): LabReportReading {
       for (const d of group) if (d.row.unita) d.row.esame = `${d.row.esame} (${d.row.unita})`;
 
   const righe = drafts.map((d) => {
-    const row = { ...d.row, ...splitReference(d.refLines) };
+    const row = { ...d.row, ...splitReference(d.refLines, d.scanned) };
     if (d.scanned && decimalsDiffer(row)) row.incerto = true;
     row.esame = truncate(row.esame, MAX_NAME);
     if (row.valore.length > MAX_VALUE) {
@@ -543,8 +596,9 @@ function readTable(region: Line[], cols: Columns, continued: boolean, drafts: Dr
       }
       last = null;
     }
+    const scanned = parts.result.some((c) => c.ocr);
     if (!started) {
-      if (!(name && result && valueLike(result))) continue;
+      if (!(name && result && scanValueLike(result, scanned))) continue;
       started = true;
     }
     if (result) {
@@ -554,7 +608,7 @@ function readTable(region: Line[], cols: Columns, continued: boolean, drafts: Dr
         pending = [];
       }
       const low = [...parts.result, ...parts.unit, ...parts.ref].some((c) => c.low);
-      const v = splitValue(result);
+      const v = valueOf(result, scanned);
       const unitCol = join(parts.unit);
       const esame =
         /:$/.test(name) && last
@@ -563,12 +617,8 @@ function readTable(region: Line[], cols: Columns, continued: boolean, drafts: Dr
       const unita = unitCol ? unitOf(unitCol) : v.unita;
       const row: ReadLabRow = { esame, valore: v.valore, pagina: line.page };
       if (unita) row.unita = truncate(unita, MAX_UNIT);
-      if (low) row.incerto = true;
-      last = {
-        row,
-        refLines: parts.ref.length ? [join(parts.ref)] : [],
-        scanned: parts.result.some((c) => c.ocr),
-      };
+      if (low || v.zero) row.incerto = true;
+      last = { row, refLines: parts.ref.length ? [join(parts.ref)] : [], scanned };
       drafts.push(last);
     } else if (parts.ref.length || parts.unit.length) {
       // L'intervallo che continua sulla riga sotto (anche accanto al metodo).
@@ -593,7 +643,7 @@ function readTable(region: Line[], cols: Columns, continued: boolean, drafts: Dr
 function readLoose(region: Line[], drafts: Draft[]) {
   for (const line of region) {
     const cells = line.cells.filter((c) => !PUNCTUATION_ONLY.test(c.text));
-    const v = cells.findIndex((c, i) => i > 0 && valueLike(c.text));
+    const v = cells.findIndex((c, i) => i > 0 && scanValueLike(c.text, c.ocr));
     if (v < 1) continue;
     const name = clean(
       cells
@@ -602,7 +652,7 @@ function readLoose(region: Line[], drafts: Draft[]) {
         .join(' '),
     );
     if (!/[a-zA-Zà-ú]{2}/.test(name)) continue;
-    const value = splitValue(cells[v]!.text);
+    const value = valueOf(cells[v]!.text, cells[v]!.ocr);
     let rest = cells.slice(v + 1);
     let unita = value.unita;
     if (!unita && rest[0] && UNIT_WORD.test(rest[0].text)) {
@@ -611,7 +661,7 @@ function readLoose(region: Line[], drafts: Draft[]) {
     }
     const row: ReadLabRow = { esame: name, valore: value.valore, pagina: line.page };
     if (unita) row.unita = truncate(unita, MAX_UNIT);
-    if (cells.slice(v).some((c) => c.low)) row.incerto = true;
+    if (value.zero || cells.slice(v).some((c) => c.low)) row.incerto = true;
     drafts.push({
       row,
       refLines: rest.length ? [clean(rest.map((c) => c.text).join(' '))] : [],

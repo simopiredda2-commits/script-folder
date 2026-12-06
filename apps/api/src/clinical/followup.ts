@@ -83,6 +83,42 @@ export async function storeAttachment(
   return row!.id;
 }
 
+/** Titolo della voce «referto» di un referto di laboratorio letto nel browser (D370). */
+export const LAB_REPORT_TITLE = 'Referto di laboratorio';
+
+/**
+ * Il referto di laboratorio letto nel browser, registrato con i suoi esami (D370): una voce
+ * «referto» con il laboratorio e il file allegato, con la data, la riservatezza e l'oscuramento
+ * degli esami, perché il file mostra gli stessi valori.
+ */
+export async function insertLabReport(
+  tx: Tx,
+  patientId: string,
+  userId: string,
+  r: { data: string; laboratorio?: string; riservata?: boolean; oscurata?: boolean },
+  f: z.infer<typeof fileBody>,
+  bytes: Buffer,
+): Promise<string> {
+  const [entry] = await tx
+    .insert(clinicalEntry)
+    .values({
+      patientId,
+      kind: 'report',
+      occurredOn: r.data,
+      authorUserId: userId,
+      reserved: r.riservata ?? false,
+      obscured: r.oscurata ?? false,
+    })
+    .returning({ id: clinicalEntry.id });
+  await tx.insert(reportDetail).values({
+    entryId: entry!.id,
+    title: LAB_REPORT_TITLE,
+    facility: r.laboratorio || null,
+  });
+  await storeAttachment(tx, entry!.id, f, bytes);
+  return entry!.id;
+}
+
 /** La riga di ricetta specialistica del paziente, inviata o su carta; altrimenti un errore chiaro. */
 export async function loadServiceLine(db: Database | Tx, patientId: string, lineId: string) {
   const [r] = await db

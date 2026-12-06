@@ -59,6 +59,7 @@ import {
   patchEntry,
   type NewEntry,
 } from '../clinical/entries';
+import { decodeFile, FILE_BODY_LIMIT, insertLabReport } from '../clinical/followup';
 import { measureLimitsOf } from '../clinical/measure-settings';
 import type { Database } from '../db/client';
 import { withActor } from '../db/tx';
@@ -323,23 +324,34 @@ export function registerClinicalRoutes(
 
   /**
    * Risultati dello stesso referto di laboratorio, scritti insieme (tappa 15): una voce per esame,
-   * in una transazione sola. Scrive il medico, come le altre voci.
+   * in una transazione sola. Scrive il medico, come le altre voci. Con il file del referto letto
+   * nel browser, anche la voce «referto» con l'allegato (D370).
    */
-  app.post('/api/pazienti/:id/esami', scoped, async (req, reply) => {
-    const actor = req.actor!;
-    const { id } = params.parse(req.params);
-    await guardPatient(db, actor, id, 'clinical.write', 'nuova_voce');
-    const entries = labResultEntries(newLabResultsBody.parse(req.body));
-    const today = studioDate(now());
-    // La data è una per tutto il referto: il suo messaggio si dice una volta sola.
-    assertNoIssues([...new Set(entries.flatMap((e) => entryIssues(e, today)))]);
-    const ids = await withActor(db, actor.userId, async (tx) => {
-      const out: string[] = [];
-      for (const e of entries) out.push(await insertEntry(tx, id, actor.userId, e));
-      return out;
-    });
-    return reply.status(201).send({ ids });
-  });
+  app.post(
+    '/api/pazienti/:id/esami',
+    { ...scoped, bodyLimit: FILE_BODY_LIMIT },
+    async (req, reply) => {
+      const actor = req.actor!;
+      const { id } = params.parse(req.params);
+      await guardPatient(db, actor, id, 'clinical.write', 'nuova_voce');
+      const body = newLabResultsBody.parse(req.body);
+      const entries = labResultEntries(body);
+      const file = body.referto ? decodeFile(body.referto) : null;
+      const today = studioDate(now());
+      // La data è una per tutto il referto: il suo messaggio si dice una volta sola.
+      assertNoIssues([...new Set(entries.flatMap((e) => entryIssues(e, today)))]);
+      const saved = await withActor(db, actor.userId, async (tx) => {
+        const out: string[] = [];
+        for (const e of entries) out.push(await insertEntry(tx, id, actor.userId, e));
+        const report =
+          body.referto && file
+            ? await insertLabReport(tx, id, actor.userId, body, body.referto, file)
+            : null;
+        return { ids: out, referto: report };
+      });
+      return reply.status(201).send(saved);
+    },
+  );
 
   app.get('/api/pazienti/:id/parametri', scoped, async (req) => {
     const actor = req.actor!;

@@ -23,6 +23,36 @@ export function ocrFiles(): Record<string, string> {
   };
 }
 
+/*
+ * Gli indirizzi predefiniti di Tesseract puntano a una CDN (jsdelivr). Noi passiamo sempre i
+ * percorsi dei nostri file, ma il codice servito non deve nominare CDN (regola 8, prova
+ * «nessuna-cdn»): nel Worker di Tesseract gli indirizzi diventano relativi, e il modulo dei valori
+ * predefiniti del lato pagina si sostituisce con uno senza indirizzi (e senza il package.json, che
+ * li nomina). Una versione nuova che li scrive in un altro modo ferma la costruzione.
+ */
+const CDN = 'https://cdn.jsdelivr.net/npm/';
+const CDN_IN_WORKER = 2;
+const BROWSER_DEFAULTS =
+  /[\\/]tesseract\.js[\\/]src[\\/]worker[\\/]browser[\\/]defaultOptions\.js$/;
+const BROWSER_DEFAULTS_SOURCE = `'use strict';
+const defaultOptions = require('../../constants/defaultOptions');
+// Il percorso del Worker si passa sempre (D370): nessun indirizzo predefinito.
+module.exports = { ...defaultOptions, workerPath: '' };
+`;
+
+/** Il contenuto servito di un file del riconoscimento. */
+export function ocrSource(name: string, file: string): Buffer {
+  const bytes = readFileSync(file);
+  if (name !== 'ocr-tesseract.min.js') return bytes;
+  const text = bytes.toString('utf8');
+  const found = text.split(CDN).length - 1;
+  if (found !== CDN_IN_WORKER)
+    throw new Error(
+      `${name}: attesi ${CDN_IN_WORKER} indirizzi della CDN da togliere, trovati ${found}; controllare la versione di tesseract.js`,
+    );
+  return Buffer.from(text.replaceAll(CDN, './'), 'utf8');
+}
+
 export function ocrAssets(): Plugin {
   const files = ocrFiles();
   let base = '/';
@@ -41,12 +71,17 @@ export function ocrAssets(): Plugin {
           'Content-Type',
           name.endsWith('.js') ? 'text/javascript' : 'application/octet-stream',
         );
-        createReadStream(file).pipe(res);
+        if (name === 'ocr-tesseract.min.js') res.end(ocrSource(name, file));
+        else createReadStream(file).pipe(res);
       });
+    },
+    load(id) {
+      if (BROWSER_DEFAULTS.test(id.split('?')[0]!)) return BROWSER_DEFAULTS_SOURCE;
+      return null;
     },
     generateBundle() {
       for (const [fileName, file] of Object.entries(files))
-        this.emitFile({ type: 'asset', fileName, source: readFileSync(file) });
+        this.emitFile({ type: 'asset', fileName, source: ocrSource(fileName, file) });
     },
   };
 }

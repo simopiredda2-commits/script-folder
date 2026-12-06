@@ -114,6 +114,17 @@ if (referenced.length < 2)
 for (const name of referenced)
   writeFileSync(join(OUT, name), escapeControls(readFileSync(join(DIST, name), 'utf8')));
 
+// Il riconoscimento del testo dei referti (D370): il Worker, Tesseract e il motore con le
+// istruzioni SIMD, che hanno i browser di oggi (l'altro motore resta fuori: la dimostrazione è
+// vicina ai 64 MB di una pubblicazione); il modello in base64 compresso, come i dati di PGlite.
+const OCR_FILES = ['ocr-worker.js', 'ocr-tesseract.min.js', 'ocr-core-simd-lstm.wasm.js'];
+for (const name of OCR_FILES)
+  writeFileSync(join(OUT, name), escapeControls(readFileSync(join(DIST, name), 'utf8')));
+writeFileSync(
+  join(OUT, 'ocr-ita.traineddata.txt'),
+  gzipSync(readFileSync(join(DIST, 'ocr-ita.traineddata')), { level: 9 }).toString('base64'),
+);
+
 const page = `<title>${title}</title>
 <style>
 ${css}
@@ -137,6 +148,8 @@ const TYPES: Record<string, string> = {
 };
 const files = [
   ...referenced,
+  ...OCR_FILES,
+  'ocr-ita.traineddata.txt',
   'pglite.wasm',
   'initdb.wasm',
   'pglite-dati.txt',

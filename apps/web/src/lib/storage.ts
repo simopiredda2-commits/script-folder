@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
  * Memoria della scheda del browser (sessionStorage): sopravvive al ricaricamento, sparisce quando
@@ -45,8 +45,15 @@ export function usePersistentState<T>(
   initial: T,
 ): [T, (v: T | ((prev: T) => T)) => void, () => void] {
   const [value, setValue] = useState<T>(() => readStored(key, initial));
-  // Cambiando chiave (un altro paziente) si legge il suo stato.
-  useEffect(() => setValue(readStored(key, initial)), [key]);
+  // Cambiando chiave (un altro paziente) si legge il suo stato. Solo allora: rileggere al montaggio
+  // cancellerebbe ciò che un altro effetto ha appena scritto, che la memoria non ha ancora (lo
+  // stato si scrive quando si aggiorna). Con StrictMode gli effetti girano due volte (D370).
+  const readKey = useRef(key);
+  useEffect(() => {
+    if (readKey.current === key) return;
+    readKey.current = key;
+    setValue(readStored(key, initial));
+  }, [key]);
   const set = useCallback(
     (v: T | ((prev: T) => T)) =>
       setValue((prev) => {

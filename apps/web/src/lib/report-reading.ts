@@ -99,6 +99,8 @@ class OcrSession {
           if (m.status === 'recognizing text')
             this.onStep(`Riconoscimento del testo ${this.label}: ${Math.round(m.progress * 100)}%`);
         },
+      }).catch(() => {
+        throw new Error('Il riconoscimento del testo non si avvia in questo browser.');
       });
     })();
     return this.worker;
@@ -206,7 +208,13 @@ export async function readReportFile(
     pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
     // pdf.js può prendersi i byte: gliene si dà una copia, perché il file si allega dopo.
     const task = pdfjs.getDocument({ data: bytes.slice() });
-    const doc = await task.promise;
+    const doc = await task.promise.catch((e: unknown) => {
+      throw new Error(
+        (e as { name?: string } | null)?.name === 'PasswordException'
+          ? 'Il PDF è protetto da password: va aperto e salvato senza, poi si legge.'
+          : 'Il PDF è danneggiato e non si legge.',
+      );
+    });
     try {
       if (doc.numPages > READ_MAX_PAGES)
         throw new Error(
@@ -253,4 +261,17 @@ export async function readReportFile(
   } finally {
     await ocr.stop();
   }
+}
+
+/** Il file in base64, come lo vuole il servizio per gli allegati. */
+export function fileBase64(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const url = typeof reader.result === 'string' ? reader.result : '';
+      resolve(url.slice(url.indexOf(',') + 1));
+    };
+    reader.onerror = () => reject(new Error('Il file non si legge.'));
+    reader.readAsDataURL(file);
+  });
 }

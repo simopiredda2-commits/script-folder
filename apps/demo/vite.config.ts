@@ -11,6 +11,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 // Import relativo: la configurazione di Vite gira in Node e deve includere il file nel suo bundle.
 import { COMPANY_BRAND, PRODUCT_NAME } from '../../packages/brand/brand';
+import { ocrAssets } from '../web/vite-ocr';
 
 const HERE = import.meta.dirname;
 const REPO = resolve(HERE, '..', '..');
@@ -198,7 +199,15 @@ function productTitle(): Plugin {
 export default defineConfig({
   root: HERE,
   base: './',
-  plugins: [repositoryPaths(), virtualModules(), demoNavigation(), react(), productTitle()],
+  plugins: [
+    repositoryPaths(),
+    virtualModules(),
+    demoNavigation(),
+    react(),
+    productTitle(),
+    // I file del riconoscimento del testo dei referti (D370); costruisci.ts sceglie quali pubblicare.
+    ocrAssets(),
+  ],
   resolve: { alias: aliases, dedupe: ['react', 'react-dom', 'react-router'] },
   worker: {
     format: 'es',

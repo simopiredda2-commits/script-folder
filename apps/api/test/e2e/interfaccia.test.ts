@@ -3,6 +3,7 @@
  * accesso con password e secondo fattore, le schermate della tappa 6, accessibilità (axe-core,
  * WCAG 2.2 AA), bersagli di almeno 44 px, impaginazione su tablet. Nessun sito esterno.
  */
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import type { Server } from 'node:http';
 import { createRequire } from 'node:module';
@@ -14,6 +15,7 @@ import { generatePatients } from '@mmg/fixtures';
 import { buildPssCda, EMPTY_DEMOGRAPHICS } from '@mmg/integrations';
 import { loadMappings } from '@mmg/reference';
 import { and, eq } from 'drizzle-orm';
+import { PDFDocument, StandardFonts } from 'pdf-lib';
 import {
   chromium,
   firefox,
@@ -27,6 +29,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   accountLock,
   appointment,
+  attachment,
   registryLink,
   clinicalEntry,
   doctorProfile,
@@ -40,6 +43,7 @@ import {
   problemDetail,
   refDrug,
   referenceDataset,
+  reportDetail,
   sickLeaveCertificate,
   therapy,
 } from '../../src/db/schema';
@@ -3643,6 +3647,174 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await page.locator('.voce').filter({ hasText: 'Vaccino di prova nel browser' }).waitFor();
     await check(page, 'voci cliniche: vaccinazioni', true);
   });
+
+  it(
+    'referto letto dal file: PDF con il testo dall’importazione, scansione PNG e PDF di sole immagini dagli esami (D370)',
+    { timeout: 300_000 },
+    async () => {
+      // Un paziente inventato del titolare che le altre prove non usano.
+      const pid = s.patients.titolare.filter((x) => x !== s.richPatient).at(-1)!;
+      const [who] = await t.db
+        .select({ cf: patient.fiscalCode, nome: patient.firstName, cognome: patient.lastName })
+        .from(patient)
+        .where(eq(patient.id, pid));
+      const day = studioDate(s.clock.now());
+      const rows = [
+        ['Emoglobina', '13,9', 'g/dl', '12,0', '16,0'],
+        ['Glucosio', '92', 'mg/dl', '70', '99'],
+        ['Colesterolo totale', '212', 'mg/dl', '0', '200'],
+      ] as const;
+      const header = [
+        'Laboratorio di prova Beta srl',
+        `Paziente: ${who!.cognome} ${who!.nome}`,
+        `Codice fiscale: ${who!.cf}`,
+        `Data referto: ${day.split('-').reverse().join('/')}`,
+      ];
+      const titles = ['Esame', 'Risultato', 'Unità', 'Valori di riferimento'];
+      // Il PDF con il testo, come lo scrive un laboratorio.
+      const textPdf = await (async () => {
+        const doc = await PDFDocument.create();
+        const font = await doc.embedFont(StandardFonts.Helvetica);
+        const sheet = doc.addPage([595, 842]);
+        const put = (text: string, x: number, y: number) =>
+          sheet.drawText(text, { x, y, size: 11, font });
+        header.forEach((l, i) => put(l, 50, 780 - i * 18));
+        const cols = [50, 230, 320, 400];
+        titles.forEach((h, i) => put(h, cols[i]!, 680));
+        rows.forEach(([n, v, u, lo, hi], i) =>
+          [n, v, u, `${lo} - ${hi}`].forEach((x, k) => put(x, cols[k]!, 655 - i * 20)),
+        );
+        return Buffer.from(await doc.save());
+      })();
+      // La scansione: la stessa pagina disegnata dal browser e fotografata, poi messa in un PDF.
+      const shooter = await browser.newPage({
+        viewport: { width: 1000, height: 700 },
+        deviceScaleFactor: 2,
+      });
+      await shooter.setContent(
+        `<!doctype html><html lang="it"><head><meta charset="utf-8"><style>
+        body { font-family: sans-serif; font-size: 22px; margin: 60px; color: #000; background: #fff; }
+        table { border-collapse: collapse; margin-top: 30px; }
+        th, td { text-align: left; padding: 8px 40px 8px 0; }
+      </style></head><body>${header.map((l) => `<p>${l}</p>`).join('')}<table><tr>${titles
+        .map((h) => `<th>${h}</th>`)
+        .join('')}</tr>${rows
+        .map(
+          ([n, v, u, lo, hi]) =>
+            `<tr><td>${n}</td><td>${v}</td><td>${u}</td><td>${lo} - ${hi}</td></tr>`,
+        )
+        .join('')}</table></body></html>`,
+      );
+      const png = await shooter.screenshot({ type: 'png', fullPage: true });
+      await shooter.close();
+      const scanPdf = await (async () => {
+        const doc = await PDFDocument.create();
+        const image = await doc.embedPng(png);
+        const height = (595 * image.height) / image.width;
+        doc.addPage([595, 842]).drawImage(image, { x: 0, y: 842 - height, width: 595, height });
+        return Buffer.from(await doc.save());
+      })();
+      const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
+      const reportWith = async (bytes: Buffer) =>
+        (
+          await t.db
+            .select({
+              patient: clinicalEntry.patientId,
+              kind: clinicalEntry.kind,
+              lab: reportDetail.facility,
+              type: attachment.mediaType,
+            })
+            .from(attachment)
+            .innerJoin(clinicalEntry, eq(clinicalEntry.id, attachment.entryId))
+            .innerJoin(reportDetail, eq(reportDetail.entryId, attachment.entryId))
+            .where(eq(attachment.sha256, sha(bytes)))
+        )[0];
+      // Le righe lette sono quelle del referto; dalla scansione il nome può avere una lettera
+      // sbagliata, i numeri no (verificato su un referto vero, D370).
+      const expectRows = async (scan: boolean) => {
+        for (const [i, [n, v, u, lo, hi]] of rows.entries()) {
+          const g = page.getByRole('group', { name: new RegExp(`^Esame ${i + 1}( |$)`) });
+          const value = (label: string) => g.getByLabel(label, { exact: true }).inputValue();
+          if (scan) await expect(value('Esame')).resolves.toMatch(new RegExp(n.slice(0, 5), 'i'));
+          else await expect(value('Esame')).resolves.toBe(n);
+          await expect(value('Valore')).resolves.toBe(v);
+          if (!scan) await expect(value('Unità di misura')).resolves.toBe(u);
+          await expect(value('Minimo')).resolves.toBe(lo);
+          await expect(value('Massimo')).resolves.toBe(hi);
+        }
+        await expect(page.getByRole('group', { name: /^Esame 4( |$)/ }).count()).resolves.toBe(0);
+        await expect(page.getByLabel('Data del referto').inputValue()).resolves.toBe(day);
+      };
+      // Dalla scansione il codice fiscale può uscire con una lettera sbagliata: allora si conferma.
+      const patientChecked = async () => {
+        if (
+          !(await page
+            .getByText('Il codice fiscale del referto è quello del paziente.')
+            .isVisible())
+        )
+          await page.getByLabel('Ho controllato sul referto: è di questo paziente').check();
+      };
+
+      // 1. Dall'importazione: il PDF non è rifiutato, si legge qui e si trova il paziente.
+      await page.goto(`${base}/strumenti?sezione=importazione`);
+      await page
+        .getByRole('heading', { level: 2, name: 'Importazione da altri programmi' })
+        .waitFor();
+      await page.getByLabel('File da importare').setInputFiles({
+        name: 'referto-inventato.pdf',
+        mimeType: 'application/pdf',
+        buffer: textPdf,
+      });
+      await page.getByRole('button', { name: 'Carica e leggi il file' }).click();
+      await page.getByRole('heading', { level: 4, name: 'Referto di laboratorio letto' }).waitFor();
+      await check(page, 'importazione: referto letto', true);
+      await page.getByRole('button', { name: 'Apri i suoi esami con i valori letti' }).click();
+      await page.getByRole('heading', { level: 1, name: 'Risultati degli esami' }).waitFor();
+      await page.getByText('Letto dal testo del PDF').waitFor();
+      await page.getByText('Il codice fiscale del referto è quello del paziente.').waitFor();
+      await expect(page.getByLabel('Laboratorio', { exact: true }).inputValue()).resolves.toBe(
+        'Laboratorio di prova Beta srl',
+      );
+      await expectRows(false);
+      await check(page, 'esami: referto letto dal PDF', true);
+      await page.getByRole('button', { name: 'Registra il referto' }).click();
+      await page.getByText('Registrati 3 esami, con il file del referto allegato.').waitFor();
+      await expect(reportWith(textPdf)).resolves.toEqual({
+        patient: pid,
+        kind: 'report',
+        lab: 'Laboratorio di prova Beta srl',
+        type: 'application/pdf',
+      });
+
+      // 2. Dagli esami, la scansione in PNG.
+      const reader = page.getByLabel('Leggi il referto dal file');
+      await reader.setInputFiles({
+        name: 'referto-scansionato.png',
+        mimeType: 'image/png',
+        buffer: png,
+      });
+      await page.getByText('Letto dalla scansione').waitFor({ timeout: 180_000 });
+      await expectRows(true);
+      await patientChecked();
+      await page.getByRole('button', { name: 'Registra il referto' }).click();
+      await page.getByText('Registrati 3 esami, con il file del referto allegato.').waitFor();
+      await expect(reportWith(png)).resolves.toMatchObject({ patient: pid, type: 'image/png' });
+
+      // 3. Il PDF di sole immagini: si legge come una scansione; il file si può non allegare.
+      await reader.setInputFiles({
+        name: 'referto-immagine.pdf',
+        mimeType: 'application/pdf',
+        buffer: scanPdf,
+      });
+      await page.getByText('Letto dalla scansione').waitFor({ timeout: 180_000 });
+      await expectRows(true);
+      await patientChecked();
+      await page.getByRole('button', { name: 'Non allegare il file' }).click();
+      await page.getByRole('button', { name: 'Registra il referto' }).click();
+      await page.getByText('Registrati 3 esami.').waitFor();
+      await expect(reportWith(scanPdf)).resolves.toBeUndefined();
+    },
+  );
 
   it('vaccinazione antinfluenzale: stagione, categoria scelta dal medico, elenco della stagione e CSV (D354)', async () => {
     await gotoNewPage(page, `${base}/pazienti/${s.richPatient}/voci`);

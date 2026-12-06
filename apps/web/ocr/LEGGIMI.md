@@ -6,9 +6,11 @@ I file con cui il browser legge le scansioni dei referti di laboratorio. Li serv
 | ----------------------------- | ------------------------------------------------------------------------------------- |
 | `ocr-ita.traineddata`         | `ita.traineddata` di questa cartella                                                  |
 | `ocr-worker.js`               | `ocr-worker.js` di questa cartella, nostro                                            |
-| `ocr-tesseract.min.js`        | `tesseract.js/dist/worker.min.js`, pacchetto npm `tesseract.js` 7.0.0 (Apache-2.0)    |
+| `ocr-tesseract.min.js`        | `tesseract.js/dist/worker.min.js`, pacchetto npm `tesseract.js` 7.0.0 (Apache-2.0), senza gli indirizzi della CDN |
 | `ocr-core-simd-lstm.wasm.js`  | pacchetto npm `tesseract.js-core` 7.0.0 (Apache-2.0), per i browser con SIMD           |
 | `ocr-core-lstm.wasm.js`       | pacchetto npm `tesseract.js-core` 7.0.0 (Apache-2.0), per gli altri                    |
+
+I valori predefiniti di Tesseract puntano a una CDN (jsdelivr): noi passiamo sempre i percorsi dei nostri file, quindi non si usano. Perché il codice servito non nomini CDN (regola 8), nella costruzione il plugin rende relativi i due indirizzi del Worker di Tesseract e sostituisce il modulo dei valori predefiniti del lato pagina (`src/worker/browser/defaultOptions.js`) con uno senza indirizzi; se una versione nuova li scrive in un altro modo, la costruzione si ferma. La prova `apps/web/test/nessuna-cdn.test.ts` controlla l'interfaccia costruita.
 
 ## Il modello italiano
 

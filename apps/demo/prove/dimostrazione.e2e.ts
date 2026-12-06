@@ -1868,6 +1868,51 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     expect(await patientId(`${nuovi[0]!.firstName} ${nuovi[0]!.lastName}`)).not.toBeNull();
   });
 
+  it(
+    'referto letto da una scansione: motore e modello arrivano come file della dimostrazione (D370)',
+    {
+      timeout: 300_000,
+    },
+    async () => {
+      // Una scansione inventata: la pagina disegnata dal browser e fotografata, senza codice fiscale.
+      const shooter = await page.context().newPage();
+      await shooter.setViewportSize({ width: 1000, height: 500 });
+      await shooter.setContent(
+        `<!doctype html><html lang="it"><head><meta charset="utf-8"><style>
+      body { font-family: sans-serif; font-size: 22px; margin: 60px; color: #000; background: #fff; }
+      th, td { text-align: left; padding: 8px 40px 8px 0; }
+    </style></head><body><p>Laboratorio di prova Delta srl</p><table>
+    <tr><th>Esame</th><th>Risultato</th><th>Unità</th><th>Valori di riferimento</th></tr>
+    <tr><td>Glucosio</td><td>92</td><td>mg/dl</td><td>70 - 99</td></tr></table></body></html>`,
+      );
+      const png = await shooter.screenshot({ type: 'png' });
+      await shooter.close();
+      const id = await f.evaluate(async () => {
+        const list = (await (await fetch('/api/pazienti')).json()) as {
+          pazienti: { id: string }[];
+        };
+        return list.pazienti[0]!.id;
+      });
+      await go(`/pazienti/${id}/esami`);
+      await f.getByRole('heading', { level: 1, name: 'Risultati degli esami' }).waitFor();
+      await f.getByLabel('Leggi il referto dal file').setInputFiles({
+        name: 'scansione-inventata.png',
+        mimeType: 'image/png',
+        buffer: png,
+      });
+      await f.getByText('Letto dalla scansione').waitFor({ timeout: 240_000 });
+      const row = f.getByRole('group', { name: /^Esame 1( |$)/ });
+      const value = (label: string) => row.getByLabel(label, { exact: true }).inputValue();
+      expect(await value('Valore')).toBe('92');
+      expect(await value('Minimo')).toBe('70');
+      expect(await value('Massimo')).toBe('99');
+      // Senza codice fiscale sul referto, il medico dice di aver controllato il paziente.
+      await f.getByLabel('Ho controllato sul referto: è di questo paziente').check();
+      await f.getByRole('button', { name: 'Registra il referto' }).click();
+      await f.getByText('Registrato 1 esame, con il file del referto allegato.').waitFor();
+    },
+  );
+
   it('importazione di un Profilo Sanitario Sintetico in CDA2 (D322)', async () => {
     // Il Profilo che scrive il programma, con un paziente inventato (D12).
     const [nuovo] = generatePatients({ seed: 'profilo-della-dimostrazione', count: 1 });

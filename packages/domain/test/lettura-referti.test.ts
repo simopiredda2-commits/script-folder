@@ -232,6 +232,22 @@ describe('lettura dei referti di laboratorio (D370)', () => {
       line(620, word('0,0', 1300, 626), word('-', 1345, 626), word('6,0', 1370, 626)),
       line(670, word('Basofili', 100, 670), word('0,5', 700, 675), word('%', 760, 675)),
       line(670, word('0,0', 1300, 676), word('-', 1345, 676), word('1,5', 1370, 676)),
+      // La O al posto dello zero, nel limite e nel valore: si legge lo zero, da controllare.
+      line(720, word('Colesterolo', 100, 720), word('212', 700, 725), word('mg/dl', 760, 734)),
+      line(720, word('O', 1300, 726), word('-', 1345, 726), word('200', 1370, 726)),
+      line(770, word('Ferritina', 100, 770), word('1O,5', 700, 775), word('ng/ml', 760, 784)),
+      line(770, word('0,0', 1300, 776), word('-', 1345, 776), word('20,0', 1370, 776)),
+      // La parola «o» resta una parola: l'intervallo resta un testo.
+      line(820, word('Proteine', 100, 820), word('Assenti', 700, 825)),
+      line(820, word('assenti', 1300, 826), word('o', 1420, 826), word('tracce', 1450, 826)),
+      // Il gruppo sanguigno: la O seguita da altre parole non è un numero.
+      line(
+        870,
+        word('Gruppo', 100, 870),
+        word('O', 700, 875),
+        word('Rh', 740, 875),
+        word('positivo', 800, 875),
+      ),
     ]);
     const r = readLabReport(items);
     expect(
@@ -251,14 +267,22 @@ describe('lettura dei referti di laboratorio (D370)', () => {
       ['Urea', '34', 'mg/dl', undefined, undefined, '49 13', false],
       ['Eosinofili', '17', '%', '0,0', '6,0', undefined, true],
       ['Basofili', '0,5', '%', '0,0', '1,5', undefined, false],
+      ['Colesterolo', '212', 'mg/dl', '0', '200', undefined, true],
+      ['Ferritina', '10,5', 'ng/ml', '0,0', '20,0', undefined, true],
+      ['Proteine', 'Assenti', undefined, undefined, undefined, 'assenti o tracce', false],
+      ['Gruppo', 'O Rh positivo', undefined, undefined, undefined, undefined, false],
     ]);
-    expect(r.avvisi).toContain('2 valori letti non sono sicuri: sono segnati da controllare.');
+    expect(r.avvisi).toContain('4 valori letti non sono sicuri: sono segnati da controllare.');
     // Nel testo di un PDF i caratteri sono quelli stampati: lo stesso valore non è segnato.
     const text = readLabReport([
       ...header(1),
       ...at(1, 192, [40, 'Eosinofili'], [250, '17 %'], R('0,0 - 6,0')),
+      ...at(1, 212, [40, 'Colesterolo'], [250, '212 mg/dl'], R('O - 200')),
     ]);
     expect(text.righe[0]?.incerto).toBeUndefined();
+    // Nel testo di un PDF la O è quella stampata: non si cambia.
+    expect(text.righe[1]).toMatchObject({ valore: '212', intervallo: 'O - 200' });
+    expect(text.righe[1]?.minimo).toBeUndefined();
   });
 
   it('il codice fiscale di chi firma non vale; uno sbagliato è segnalato', () => {
