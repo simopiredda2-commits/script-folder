@@ -896,6 +896,12 @@ export function ExamsPage() {
   const p = record.data.paziente;
   const canWrite = exams.data?.puoScrivere === true;
   const canPrepare = readings.data !== null;
+  // Il modulo si sceglie quando hanno risposto sia i risultati sia le letture: prima, se le
+  // letture arrivano per prime, si monterebbe per un attimo il modulo «prepara», che prende il
+  // referto passato dall'importazione (una volta sola) e poi sparisce (giro 919 di «CI»).
+  const answered =
+    (exams.data !== null || exams.error !== null) &&
+    (readings.data !== null || readings.error !== null);
   // Chi prepara senza leggere i risultati: niente tabella, il modulo per il medico.
   const resultsHidden = exams.error?.status === 403 && canPrepare;
   const saved = () => {
@@ -939,7 +945,7 @@ export function ExamsPage() {
           cercano per nome nel catalogo regionale, o si sceglie un pacchetto dello studio.
         </p>
       )}
-      {canWrite && (
+      {answered && canWrite && (
         <NewReportForm
           patientId={id!}
           fiscalCode={p.fiscalCode}
@@ -949,7 +955,7 @@ export function ExamsPage() {
           onSaved={saved}
         />
       )}
-      {!canWrite && canPrepare && (
+      {answered && !canWrite && canPrepare && (
         <NewReportForm patientId={id!} fiscalCode={p.fiscalCode} mode="prepara" onSaved={saved} />
       )}
       {readings.data && readings.data.letture.length > 0 && (
