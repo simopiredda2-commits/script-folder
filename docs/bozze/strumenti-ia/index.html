@@ -1150,6 +1150,8 @@
       }
       .band {
         display: flex;
+        gap: 2px;
+        background: var(--surface);
         margin: 10px 0 4px;
         border: 1px solid var(--divider);
         border-radius: 6px;
@@ -1167,6 +1169,9 @@
         white-space: nowrap;
       }
       .tg {
+        display: grid;
+        gap: 2px;
+        background: var(--surface);
         list-style: none;
         margin: 10px 0 4px;
         padding: 0;
@@ -1189,28 +1194,35 @@
         display: block;
         font-size: 13px;
       }
+      .tg li.sc {
+        background: var(--mark);
+        color: var(--on-mark);
+      }
+      .tg .sct {
+        font-weight: 600;
+      }
       .t1 {
-        background: #eef1ff;
+        background: #ecf1fe;
         color: var(--text);
       }
       .t2 {
-        background: #d6ddff;
+        background: #aebfee;
         color: var(--text);
       }
       .t3 {
-        background: #b3c0ff;
+        background: #7d93db;
         color: var(--text);
       }
       .t4 {
-        background: #8a9dff;
-        color: var(--text);
+        background: #536ccb;
+        color: #fff;
       }
       .t5 {
-        background: #3b4de0;
+        background: #3348b2;
         color: #fff;
       }
       .t6 {
-        background: #1b237a;
+        background: #1e2b77;
         color: #fff;
       }
       .bp {
@@ -1326,9 +1338,9 @@
       <p>
         <strong>Bozza degli strumenti con l'intelligenza artificiale</strong> Tre strumenti che non
         decidono (D290): leggono e propongono, il medico conferma. Aggiornata il 6/12/2026 con gli
-        esami nel tempo e gli intervalli delle linee guida (D367–D369). Dati inventati; il servizio
-        di intelligenza artificiale è un simulatore e nessun fornitore è scelto. I pulsanti sono
-        finti, tranne quelli degli esami nel tempo.
+        esami nel tempo e gli intervalli delle linee guida (D367–D369) e con i colori delle schede
+        (D373). Dati inventati; il servizio di intelligenza artificiale è un simulatore e nessun
+        fornitore è scelto. I pulsanti sono finti, tranne quelli degli esami nel tempo.
       </p>
       <nav aria-label="Parti della bozza">
         <a href="#referti">1 · Valori dei referti</a>
@@ -1385,7 +1397,7 @@
     </header>
 
     <main id="main">
-      <p class="crumb">Bozza · D290, D367–D369</p>
+      <p class="crumb">Bozza · D290, D367–D369, D373</p>
       <h1>Strumenti con l'intelligenza artificiale</h1>
       <p class="lead">
         Leggono e propongono; il medico conferma ogni proposta, e senza la sua conferma in cartella
@@ -1726,14 +1738,17 @@
           <li>
             La scheda della linea guida è uguale per ogni paziente: il programma non mette il valore
             della paziente sulla scheda e non sceglie la classe o l'obiettivo (D367). Il confronto
-            lo fa il medico.
+            lo fa il medico. Le fasce vanno dal blu chiaro al blu scuro nell'ordine della fonte, con
+            una linea bianca fra l'una e l'altra: niente verde, giallo e rosso, che sarebbero un
+            giudizio (D373).
           </li>
           <li>
             <strong>Proposta da approvare</strong> (D369, punto 2): il medico sceglie per la
             paziente un limite dalla scheda; il programma colora rispetto a quel limite, lo disegna
-            nel grafico e scrive chi l'ha scelto, quando e da quale fonte. Mai un limite scelto dai
-            dati della paziente. Nella bozza si prova con l'LDL, dove è scelto «rischio alto», e con
-            l'emoglobina glicata, senza limite.
+            nel grafico, segna in giallo la fascia scelta, come una selezione (D373), e scrive chi
+            l'ha scelto, quando e da quale fonte. Mai un limite scelto dai dati della paziente.
+            Nella bozza si prova con l'LDL, dove è scelto «rischio alto», e con l'emoglobina
+            glicata, senza limite.
           </li>
           <li>
             Schede solo dove una fonte dà livelli decisionali, letta sul file ufficiale il 6/12/2026
@@ -2053,6 +2068,7 @@
               't4',
             ],
           ],
+          lim: ['medio', 'moderato', 'alto', 'moltoalto'],
           nota: 'Colesterolo LDL in mg/dL. La classe di rischio la stabilisce il medico, con i criteri della Nota.',
           passo:
             '<blockquote><p>Classificazione dei pazienti — Target terapeutico (Colesterolo LDL in mg/dL)</p><p>Pazienti con rischio medio: score 2-3% — Colesterolo LDL &lt;130</p><p>Pazienti con rischio moderato: score 4-5% — Colesterolo LDL &lt;115</p><p>Pazienti con rischio alto: score &gt;5% &lt;10% — Colesterolo LDL &lt;100</p><p>Pazienti con rischio molto alto: score ≥10% — Colesterolo LDL &lt;70 (riduzione di almeno il 50% del colesterolo LDL)</p></blockquote><p class="src">Nota 13 dell’AIFA, pagina 2: le prime due colonne della tabella, come sono stampate · <span class="fake">Apri la fonte</span></p>',
@@ -2081,6 +2097,7 @@
               't4',
             ],
           ],
+          lim: ['r11', 'r121', 'r122'],
           nota: 'Emoglobina glicata in mmol/mol; in percentuale come nella fonte. Quale raccomandazione vale lo stabilisce il medico, dalla terapia.',
           licenza: 'la linea guida non dichiara una licenza',
         },
@@ -2192,11 +2209,12 @@
         </button>`;
       }
 
-      function scheda(k) {
+      function scheda(k, e) {
         const s = SCHEDE[k];
+        const sc = s.lim && scelti[e.id] ? s.lim.indexOf(scelti[e.id].k) : -1;
         const corpo = s.banda
           ? `<div class="band">${s.banda.map(([r, n, t]) => `<span class="${t}"><b>${r}</b>${n}</span>`).join('')}</div>`
-          : `<ul class="tg">${s.righe.map(([r, n, d, t]) => `<li class="${t}"><b>${r}</b><span>${n}<small>${d}</small></span></li>`).join('')}</ul>`;
+          : `<ul class="tg">${s.righe.map(([r, n, d, t], i) => `<li class="${t}${i === sc ? ' sc' : ''}"><b>${r}</b><span>${n}<small>${d}</small>${i === sc ? '<small class="sct">Limite scelto per questa paziente</small>' : ''}</span></li>`).join('')}</ul>`;
         const passo =
           s.passo ||
           `<p class="st info">${INFO}<span>Passo non riprodotto: ${s.licenza}. Si mostra quando SCRIPT ha le condizioni d’uso (voce M8 del collaudo); intanto il collegamento alla fonte.</span></p><p class="src"><span class="fake">Apri la fonte</span></p>`;
@@ -2227,7 +2245,7 @@
           .reverse()
           .join('');
         const schede = e.schede
-          ? e.schede.map(scheda).join('')
+          ? e.schede.map((k) => scheda(k, e)).join('')
           : `<p class="st info">${INFO}<span>Per questo esame vale l’intervallo del referto: nessuna fonte ufficiale dà livelli decisionali uguali per tutti (D369, punto 5).</span></p>`;
         return `<h3 id="aperta-t" tabindex="-1">${e.nome}<span class="mono lo">LOINC ${e.loinc}</span></h3>
           <div class="two rev">
