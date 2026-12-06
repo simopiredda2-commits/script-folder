@@ -46,6 +46,9 @@ export const executionBody = z
   })
   .strict();
 
+/** Nome e tipo di un file: quello che serve per salvarlo, oltre ai byte già controllati. */
+export type FileMeta = Pick<z.infer<typeof fileBody>, 'nome' | 'tipo'>;
+
 /** Corpo massimo delle richieste con un file: 5 MB in base64 e il resto. */
 export const FILE_BODY_LIMIT = Math.ceil((ATTACHMENT_MAX_BYTES * 4) / 3) + 64 * 1024;
 
@@ -65,7 +68,7 @@ export function decodeFile(f: z.infer<typeof fileBody>): Buffer {
 export async function storeAttachment(
   tx: Tx,
   entryId: string,
-  f: z.infer<typeof fileBody>,
+  f: FileMeta,
   bytes: Buffer,
 ) {
   const [row] = await tx
@@ -96,7 +99,7 @@ export async function insertLabReport(
   patientId: string,
   userId: string,
   r: { data: string; laboratorio?: string; riservata?: boolean; oscurata?: boolean },
-  f: z.infer<typeof fileBody>,
+  f: FileMeta,
   bytes: Buffer,
 ): Promise<string> {
   const [entry] = await tx

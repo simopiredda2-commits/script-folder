@@ -29,6 +29,7 @@ import {
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { FastifyInstance } from 'fastify';
+import { readingsToConfirm } from '../clinical/lab-readings';
 import type { Database } from '../db/client';
 import {
   appointment,
@@ -600,6 +601,22 @@ export function registerTodayRoutes(
         inBozza: await countMyDrafts(),
         nonInviate: await countStatus(signArchives.length ? signArchives : draftArchives, 'error'),
         senzaRisposta: await countInterrupted(signArchives),
+        // Le letture dei referti preparate per il medico (D371), dalla più vecchia. Null a chi non
+        // scrive in cartella: le conferma solo il medico.
+        refertiDaConfermare: writeArchives.length
+          ? (await readingsToConfirm(db, writeArchives)).map((r) => ({
+              letturaId: r.id,
+              pazienteId: r.pazienteId,
+              nome: r.nome,
+              cognome: r.cognome,
+              data: r.data,
+              laboratorio: r.laboratorio,
+              esami: r.esami,
+              daControllare: r.daControllare,
+              preparataDa: r.preparataDa.nome,
+              preparataIl: r.preparataIl,
+            }))
+          : null,
         // Le ricette rosse del medico che chiedono un'occhiata (D270): le sue, se firma.
         ricetteRosse: signArchives.length ? await countRedToFollow(db, actor.userId, now()) : null,
         richiesteAperte: openRequests,
