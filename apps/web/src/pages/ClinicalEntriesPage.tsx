@@ -1,3 +1,4 @@
+import { labPosition } from '@mmg/domain/clinical';
 import { plainText } from '@mmg/domain/emphasis';
 import { Fragment, useState, type FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
@@ -17,6 +18,7 @@ import {
 } from '../components/DiagnosisSearch';
 import { EmphasisArea, EmphasisText } from '../components/Emphasis';
 import { Icon } from '../components/Icon';
+import { LAB_POSITION_WORDS, LabFlag } from '../components/LabFlag';
 import { ProblemChoice } from '../components/ProblemChoice';
 import { api, ApiError, query } from '../lib/api';
 import {
@@ -114,8 +116,8 @@ const SMOKING_WORDS: Record<string, string> = {
 };
 
 /**
- * L'intervallo di riferimento come lo stampa il laboratorio: il testo, o minimo e massimo.
- * Nessun confronto con il valore (regola 3, D71).
+ * L'intervallo di riferimento come lo stampa il laboratorio: il testo, o minimo e massimo. Il
+ * valore fuori dall'intervallo si segna a parte (`examPosition`, D369).
  */
 export function labRange(d: {
   intervallo?: unknown;
@@ -131,8 +133,26 @@ export function labRange(d: {
   return '';
 }
 
-/** Che cosa dice una voce, in una riga, con le parole dei requisiti. */
-export function entrySummary(e: Entry, catalog: Catalog | null): string {
+/** Il valore di un esame rispetto all'intervallo del suo referto (D369). */
+export function examPosition(d: {
+  valore?: unknown;
+  minimo?: unknown;
+  massimo?: unknown;
+  intervallo?: unknown;
+}) {
+  return labPosition(text(d.valore), {
+    minimo: text(d.minimo),
+    massimo: text(d.massimo),
+    intervallo: text(d.intervallo),
+  });
+}
+
+/**
+ * Che cosa dice una voce, in una riga, con le parole dei requisiti. Il valore di un esame fuori
+ * dall'intervallo del referto è detto a parole; l'elenco delle voci lo mostra invece con il segno
+ * (`positionInWords` falso).
+ */
+export function entrySummary(e: Entry, catalog: Catalog | null, positionInWords = true): string {
   const d = e.dettaglio ?? {};
   switch (e.tipo) {
     case 'problema':
@@ -217,9 +237,11 @@ export function entrySummary(e: Entry, catalog: Catalog | null): string {
         .join(' · ');
     case 'esame_laboratorio': {
       const range = labRange(d);
+      const position = positionInWords ? examPosition(d) : null;
       return [
         `${text(d.esame)}: ${text(d.valore)}${d.unita ? ` ${text(d.unita)}` : ''}`,
         range ? `intervallo del laboratorio ${range}` : '',
+        position ? LAB_POSITION_WORDS[position] : '',
         d.codicePrestazione ? `codice ${text(d.codicePrestazione)}` : '',
         // L'esame nel dizionario LOINC del Ministero (D310).
         d.codiceLoinc ? `LOINC ${text(d.codiceLoinc)} ${text(d.descrizioneLoinc)}`.trim() : '',
@@ -1224,7 +1246,7 @@ function NewEntryForm({
             </fieldset>
             <p className="aiuto" id={fid('intervallo-aiuto')}>
               Minimo e massimo sono numeri; un intervallo scritto in altro modo («&lt; 200»,
-              «negativo») va nel testo. Il valore non si confronta con l’intervallo.
+              «negativo») va nel testo. Un valore fuori da minimo e massimo è segnato.
             </p>
             <div className="campi-in-riga">
               {input('codicePrestazione', 'Codice della prestazione (facoltativo)', {
@@ -1645,7 +1667,21 @@ export function EntryItem({
               )}
             </>
           ) : (
-            entrySummary(e, catalog)
+            <>
+              {entrySummary(e, catalog, false)}
+              {/* Il valore fuori dall'intervallo del referto, con simbolo e parola (D369). */}
+              {e.tipo === 'esame_laboratorio' &&
+                !annulled &&
+                (() => {
+                  const position = examPosition(e.dettaglio ?? {});
+                  return position ? (
+                    <>
+                      {' '}
+                      <LabFlag position={position} />
+                    </>
+                  ) : null;
+                })()}
+            </>
           )}
         </span>
       </p>

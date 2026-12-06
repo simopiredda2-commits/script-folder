@@ -340,11 +340,14 @@ try {
   await page.locator('.risultato').first().getByRole('button', { name: 'Aggiungi' }).click();
   await shot(page, '08-ricetta-specialistica');
 
+  // Un paziente con un valore fuori dall'intervallo del referto, e i risultati in vista (D369).
   const withLabs = await db.execute<{ patient_id: string }>(
-    sql`select patient_id from clinical_entry where kind = 'lab_result' limit 1`,
+    sql`select e.patient_id from clinical_entry e join lab_result_detail d on d.entry_id = e.id
+        where e.kind = 'lab_result' and d.analyte like 'Alanina aminotransferasi%' limit 1`,
   );
   await page.goto(`${base}/pazienti/${withLabs.rows[0]!.patient_id}/esami`);
-  await page.getByRole('table').waitFor();
+  await page.locator('.esame-segno').first().waitFor();
+  await page.getByRole('table').scrollIntoViewIfNeeded();
   await shot(page, '09-esami');
 
   await page.goto(`${base}/banche-dati`);

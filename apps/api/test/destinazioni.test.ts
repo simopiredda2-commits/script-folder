@@ -278,7 +278,7 @@ describe('destinazioni nuove: vaccinazioni, esami, ricette passate, terapie conc
         valore: 'negativo',
         intervallo: 'negativo',
       });
-      // Nessun giudizio sul valore (regola 3, D71).
+      // I dati restano senza giudizio: il segno del valore fuori intervallo lo mette la pagina (D369).
       expect(JSON.stringify(exams)).not.toMatch(/sopra|sotto|anomal|fuori intervallo/i);
       // E la cronologia li ha tra gli esami, non tra le visite.
       const ids = res.json().ids as string[];
