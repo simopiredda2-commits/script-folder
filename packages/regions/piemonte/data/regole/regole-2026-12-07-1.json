@@ -1,0 +1,73 @@
+{
+  "version": "2026-12-07.1",
+  "effectiveFrom": "2026-12-07",
+  "valuesSource": "Le parti della Regione Piemonte nelle regole di prescrizione, spostate dalla versione nazionale 2026-11-25.2 (D296): R1 per la ricetta specialistica, 60 giorni per il primo accesso e 180 per gli accessi successivi e l'accesso diretto, dalla D.D. 710/2026 (punto 4), per scelta del produttore del programma alla fermata dopo la #35 (24/11/2026, D260); R5 con l'elenco regionale dei farmaci PHT in DPC (requisiti); R9 con AURA; R17 con la D.D. 1167/2022 e, come chiedeva D196, l'allegato C della D.D. 1452/2023; R18 con il SAR; per R4 le regole del Piemonte da verificare (requisiti); per R23 le decodifiche del codice TDL, domanda per il CSI. Dalla 2026-12-02.1 le regole sono le stesse della versione precedente: i codici delle decisioni del progetto non stanno più nel titolo delle fonti, che il medico legge come «Fonte», ma accanto, come decisioni (D239, D323). Dalla 2026-12-03.1, nel ripasso delle fonti del catalogo e delle esenzioni (D328): R1 con la D.G.R. 2/11/2026, n. 40-3255 (punto 4), che conferma per la ricetta specialistica 60 giorni per il primo accesso e 180 per gli accessi successivi e l'accesso diretto, dentro il termine nazionale del decreto del Ministro della salute del 7/8/2026 (art. 5, comma 4), e con la D.G.R. 12/3/2024, n. 3-8294 (punto 5); R17 con la D.G.R. 3-8294/2024 (punto 6), che per le malattie croniche rimanda all'allegato 8 del DPCM LEA: la D.D. 1167/2022 e l'allegato C della D.D. 1452/2023, precedenti al nomenclatore in vigore, non sono più fonti della regola; le altre parti come nella 2026-12-02.1. Dalla 2026-12-07.1 la fonte di R1 che nominava chi ha fatto la scelta nomina il produttore del programma, con la stessa data e la stessa decisione (D394); le altre parti come nella 2026-12-03.1",
+  "rules": [
+    {
+      "id": "R1",
+      "text": "La ricetta SSN vale 30 giorni; la specialistica 60 giorni per il primo accesso e 180 per gli accessi successivi e l'accesso diretto, e se la prestazione si prenota entro il termine vale fino all'erogazione",
+      "sources": [
+        {
+          "title": "Regione Piemonte, D.G.R. 2 novembre 2026, n. 40-3255 (BU n. 44 del 5/11/2026, supplemento ordinario n. 2), punto 4: «di confermare, ai sensi della DGR n. 4-4878 del 14 aprile 2022, la validità di 60 giorni delle ricette di primo accesso e di 180 giorni delle ricette per accessi successivi e accesso diretto, precisando che, per le prestazioni soggette a prenotazione, tali termini riguardano la prenotazione e che la ricetta tempestivamente prenotata conserva validità fino all'effettiva erogazione, ai sensi dell'articolo 5, comma 4, del DM 7 agosto 2026»",
+          "url": "https://www.regione.piemonte.it/governo/bollettino/abbonati/2026/44/attach/dgr_03255_1050_02112026.pdf"
+        },
+        {
+          "title": "Regione Piemonte, D.G.R. 12 marzo 2024, n. 3-8294 (BU n. 12 del 21/3/2024), punto 5: 60 giorni di validità delle ricette di primo accesso e 180 giorni delle ricette di accessi successivi al primo e di accesso diretto, per le prestazioni diagnostico-specialistiche, ai sensi della D.G.R. n. 4-4878 del 14/4/2022",
+          "url": "https://www.regione.piemonte.it/governo/bollettino/abbonati/2024/12/attach/dgr_08294_1050_12032024.pdf"
+        },
+        {
+          "title": "Regione Piemonte, D.D. 30 ottobre 2026, n. 710/A1400B/2026 (BU n. 44 del 5/11/2026), punto 4, ai sensi della DGR 14 aprile 2022, n. 4-4878",
+          "url": "https://www.regione.piemonte.it/governo/bollettino/abbonati/2026/44/attach/ddxst00000710_11200.pdf"
+        },
+        {
+          "title": "Scelta del produttore del programma, del 24/11/2026: per la ricetta specialistica i termini della Regione al posto dei 30 giorni",
+          "decisions": ["D260"]
+        }
+      ],
+      "values": {
+        "specialistFirstAccessDays": 60,
+        "specialistOtherAccessDays": 180
+      }
+    },
+    {
+      "id": "R4",
+      "toComplete": ["Condizioni esatte da verificare anche sulle regole del Piemonte (requisiti)"]
+    },
+    {
+      "id": "R5",
+      "sources": [
+        {
+          "title": "Regione Piemonte, farmaci PHT in DPC (piani ancora cartacei, es. Nota 85)",
+          "url": "https://www.regione.piemonte.it/web/node/964"
+        }
+      ]
+    },
+    {
+      "id": "R9",
+      "sources": [
+        {
+          "title": "AURA, l'anagrafe degli assistiti della Regione Piemonte"
+        }
+      ]
+    },
+    {
+      "id": "R17",
+      "sources": [
+        {
+          "title": "Regione Piemonte, D.G.R. 12 marzo 2024, n. 3-8294 (BU n. 12 del 21/3/2024), punto 6: alle prestazioni del nomenclatore si applica «il diritto all'esenzione dalla partecipazione al costo delle prestazioni sanitarie nel rispetto delle modalità individuate in allegato 8 al DPCM LEA del 12 gennaio 2017 per le persone affette dalle malattie croniche e invalidanti, nonché le restanti tipologie di esenzione previste dai provvedimenti di giunta regionale o dalle normative nazionali»",
+          "url": "https://www.regione.piemonte.it/governo/bollettino/abbonati/2024/12/attach/dgr_08294_1050_12032024.pdf"
+        }
+      ]
+    },
+    {
+      "id": "R18",
+      "text": "Prestazione con un codice che non è nel catalogo regionale in uso (per esempio scritto a mano perché il catalogo del programma non è ancora aggiornato): si avvisa e serve un motivo; il controllo finale è del SAR, sul catalogo che la Regione ha trasmesso al Sistema TS"
+    },
+    {
+      "id": "R23",
+      "toComplete": [
+        "Le decodifiche regionali del codice TDL usate in Piemonte: domanda per il CSI"
+      ]
+    }
+  ]
+}

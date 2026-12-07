@@ -26,11 +26,12 @@ describe('aggiunte del Piemonte alle regole (D296)', () => {
   const rule = (id: string) => now.rules.find((r) => r.id === id);
   const old = (id: string) => before.rules.find((r) => r.id === id)!;
 
-  it('la prima versione vale dal 26/11/2026, sopra la versione nazionale 2026-11-26.1; la seconda dal 2/12/2026, la terza dal 3/12/2026', () => {
+  it('la prima versione vale dal 26/11/2026, sopra la versione nazionale 2026-11-26.1; la seconda dal 2/12/2026, la terza dal 3/12/2026, la quarta dal 7/12/2026', () => {
     expect(added.map((r) => [r.version, r.effectiveFrom])).toEqual([
       ['2026-11-26.1', '2026-11-26'],
       ['2026-12-02.1', '2026-12-02'],
       ['2026-12-03.1', '2026-12-03'],
+      ['2026-12-07.1', '2026-12-07'],
     ]);
     expect(now.version).toBe('2026-11-26.1+piemonte@2026-11-26.1');
     expect(rulesetAt('2026-11-26').version).toBe('2026-11-26.1');
@@ -96,6 +97,33 @@ describe('aggiunte del Piemonte alle regole (D296)', () => {
     // Per uno studio del Piemonte, dal 2/12/2026, la versione nazionale e le aggiunte nuove.
     expect(rulesetAt('2026-12-02', undefined, PIEMONTE).version).toBe(
       '2026-12-02.1+piemonte@2026-12-02.1',
+    );
+  });
+
+  it('dalla 2026-12-07.1 la fonte di R1 nomina il produttore del programma al posto della persona; il resto come nella 2026-12-03.1 (D394)', () => {
+    const third = added[2]!;
+    const fourth = added[3]!;
+    expect(fourth.rules).toEqual(
+      third.rules.map((r) => ({
+        ...r,
+        sources: r.sources?.map((s) => ({
+          ...s,
+          title: s.title.replace(
+            /^Scelta di Simone del /,
+            'Scelta del produttore del programma, del ',
+          ),
+        })),
+      })),
+    );
+    const r1 = fourth.rules.find((r) => r.id === 'R1')!.sources!.map((s) => s.title);
+    expect(
+      r1.filter((x) => x.startsWith('Scelta del produttore del programma, del 24/11/2026')),
+    ).toHaveLength(1);
+    expect(fourth.valuesSource).toMatch(
+      /Dalla 2026-12-07\.1 .*\(D394\); le altre parti come nella 2026-12-03\.1$/,
+    );
+    expect(rulesetAt('2026-12-07', undefined, PIEMONTE).version).toBe(
+      '2026-12-07.1+piemonte@2026-12-07.1',
     );
   });
 
