@@ -257,6 +257,12 @@ Stato del lavoro, tappa per tappa. Una sessione nuova riparte da qui e da `CLAUD
     2. `pnpm lint` e `pnpm test`: le prove complete lanciate sul commit `14fc5b3` non sono state lette;
     3. la dimostrazione (`pnpm --filter @mmg/demo build`, `pnpm --filter @mmg/demo test:browser`, pubblicazione) e la pagina del collaudo con G39, G40, G41 e K17, con gli stessi testi di `docs/collaudo.md`; nel sottotitolo «Le 80 verifiche» diventa «Le 84 verifiche»;
     4. la pull request (che cosa c'è, come provarlo, scelte, prove, che cosa non è provato, domande per la fermata), le prove su GitHub e l'unione; poi il progetto Diabete mandato al portale della Regione con un simulatore (D381), il telefono come scanner (D377), il programma per lo scanner sul PC (D378), i dati e i moduli nuovi fuori dal dispositivo medico (D385), poi gli strumenti con l'intelligenza artificiale (D366, D372–D374).
+- **7/12/2026, domanda di Simone sugli aggiornamenti del programma** («all'utente arriva alert? Oppure possiamo prevedere che l'aggiornamento possa essere automatico?»). Oggi l'aggiornamento è già automatico, perché il programma è in cloud: la versione nuova installata da SCRIPT sul server vale per tutti gli studi dal primo caricamento della pagina. Non c'è nessun avviso: il registro dei rilasci è solo in `docs/rilasci.md`. Una pagina aperta durante l'aggiornamento resta alla versione vecchia finché non si ricarica. Proposta, da decidere alla fermata:
+  - aggiornamenti fuori dall'orario degli studi, tranne le correzioni urgenti di sicurezza;
+  - nella pagina aperta di una versione vecchia, l'avviso «È disponibile una versione aggiornata»; si ricarica da sola solo quando non c'è niente di non salvato, altrimenti aspetta e lo dice;
+  - al primo accesso dopo l'aggiornamento, le «Novità» in parole semplici, dal registro dei rilasci; per i cambiamenti che toccano il lavoro (ricetta, certificati), un avviso qualche giorno prima;
+  - nessun rinvio da parte dello studio: una sola versione per tutti;
+  - i vincoli: in Lombardia ogni rilascio va comunicato ad ARIA (`docs/lombardia.md`); un rilascio che tocca i moduli del CDA2 e del Gateway non è equivalente per l'accreditamento del Fascicolo (D305, D306); il programma per lo scanner sul PC (D378), che si installa, avrà il suo aggiornamento automatico.
 
 **Che cosa resta aperto (20/11/2026).** Tutto quello che si poteva fare da qui è fatto o è una domanda della fermata. Resta, per chi lo sblocca:
 
