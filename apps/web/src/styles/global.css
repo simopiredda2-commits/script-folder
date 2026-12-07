@@ -2605,7 +2605,16 @@ textarea[aria-invalid='true'] {
   }
 }
 
+/* Solo in stampa: l'elenco dei trovati, che si stampa con il pulsante che lo registra (D394). */
+.solo-stampa {
+  display: none;
+}
+
 @media print {
+  .solo-stampa {
+    display: block;
+  }
+
   .app-header,
   .app-footer,
   .schede-aperte-contenitore,

@@ -58,10 +58,10 @@ export function query(params: Record<string, string | undefined | null>): string
 }
 
 /**
- * PDF dal servizio (anteprime, prove di stampa): lo stesso errore in chiaro di `api` se qualcosa
- * non va, altrimenti il file da aprire.
+ * File dal servizio (PDF delle anteprime e delle prove di stampa, CSV): lo stesso errore in chiaro
+ * di `api` se qualcosa non va, altrimenti il file da aprire o da salvare.
  */
-export async function apiPdf(path: string, body?: unknown): Promise<Blob> {
+export async function apiFile(path: string, body?: unknown): Promise<Blob> {
   const res = await fetch(path, {
     method: body === undefined ? 'GET' : 'POST',
     credentials: 'same-origin',
@@ -75,6 +75,21 @@ export async function apiPdf(path: string, body?: unknown): Promise<Blob> {
     throw new ApiError(res.status, err.errore ?? `Errore ${res.status}`, err.dettagli);
   }
   return res.blob();
+}
+
+/** I PDF dal servizio: come `apiFile`. */
+export const apiPdf = apiFile;
+
+/** Salva un file arrivato dal servizio con il nome dato, come un collegamento «Scarica». */
+export function saveFile(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 /** Apre un PDF in una scheda nuova del browser. */

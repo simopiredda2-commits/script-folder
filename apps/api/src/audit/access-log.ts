@@ -108,6 +108,10 @@ export type AccessAction =
   | 'elenco_promemoria'
   /** La ricerca dei pazienti con i criteri del medico (D392): una riga per paziente trovato. */
   | 'ricerca_pazienti'
+  /** La stampa dell'elenco dei trovati (D394, punto 13): una riga per paziente trovato. */
+  | 'stampa_ricerca_pazienti'
+  /** Il CSV dell'elenco dei trovati (D394, punto 13): una riga per paziente trovato. */
+  | 'esportazione_ricerca_pazienti'
   | 'lettura_presidi'
   | 'nuovo_presidio'
   | 'rinnovo_presidio'

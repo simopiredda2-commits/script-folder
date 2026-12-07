@@ -1,9 +1,9 @@
 import { MEASURES } from '@mmg/domain/clinical';
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
 import { Icon } from '../components/Icon';
-import { api, ApiError } from '../lib/api';
+import { api, ApiError, apiFile, saveFile } from '../lib/api';
 import { date, plural } from '../lib/format';
 import { useApi } from '../lib/useApi';
 
@@ -40,6 +40,13 @@ interface Hit {
   dataNascita: string;
   eta: number;
   sesso: 'M' | 'F';
+}
+
+/** Il corpo dell'esecuzione: lo stesso per l'elenco, la stampa e il CSV. */
+interface RunBody {
+  criteri: Criteria;
+  archivio?: string;
+  ricerca?: string;
 }
 
 interface Result {
@@ -167,6 +174,20 @@ export function PatientSearchPage() {
   const [current, setCurrent] = useState<Saved | null>(null);
   const [name, setName] = useState('');
 
+  // La richiesta dell'elenco sullo schermo: la stampa e il CSV la rifanno, non il modulo di adesso.
+  const [request, setRequest] = useState<RunBody | null>(null);
+  // L'elenco da stampare, rifatto e registrato dal servizio come stampa (D394, punto 13).
+  const [printed, setPrinted] = useState<Result | null>(null);
+
+  useEffect(() => {
+    if (!printed) return;
+    // Finita la stampa l'elenco si toglie: una seconda stampa ripassa dal pulsante e dal registro.
+    const done = () => setPrinted(null);
+    window.addEventListener('afterprint', done);
+    window.print();
+    return () => window.removeEventListener('afterprint', done);
+  }, [printed]);
+
   const set = (key: keyof Form) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
   const field = (key: keyof Form | 'nome') => `${id}-${key}`;
 
@@ -174,19 +195,49 @@ export function PatientSearchPage() {
     setBusy(true);
     setError(null);
     setNotice(null);
+    const body: RunBody = {
+      criteri,
+      ...(archivio ? { archivio } : {}),
+      ...(ricerca ? { ricerca } : {}),
+    };
     try {
-      setResult(
-        await api<Result>('/api/ricerche/esegui', {
-          method: 'POST',
-          body: {
-            criteri,
-            ...(archivio ? { archivio } : {}),
-            ...(ricerca ? { ricerca } : {}),
-          },
-        }),
-      );
+      setResult(await api<Result>('/api/ricerche/esegui', { method: 'POST', body }));
+      setRequest(body);
     } catch (err) {
       setResult(null);
+      setRequest(null);
+      setError(failure(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** La stampa dell'elenco: il servizio rifà la ricerca, la registra come stampa e la manda. */
+  async function printList() {
+    if (!request) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const out = await api<Result>('/api/ricerche/stampa', { method: 'POST', body: request });
+      setResult(out);
+      setPrinted(out);
+    } catch (err) {
+      setError(failure(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Il CSV dell'elenco: il servizio rifà la ricerca e la registra come esportazione. */
+  async function downloadCsv() {
+    if (!request || !result) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      saveFile(await apiFile('/api/ricerche/csv', request), `ricerca-pazienti-${result.data}.csv`);
+    } catch (err) {
       setError(failure(err));
     } finally {
       setBusy(false);
@@ -285,7 +336,7 @@ export function PatientSearchPage() {
       {notice && <Notice kind="fatto">{notice}</Notice>}
 
       {saved.length > 0 && (
-        <section className="riquadro" aria-labelledby={`${id}-salvate`}>
+        <section className="riquadro no-stampa" aria-labelledby={`${id}-salvate`}>
           <h2 id={`${id}-salvate`}>
             <Icon name="elenco" /> Ricerche salvate
           </h2>
@@ -323,7 +374,7 @@ export function PatientSearchPage() {
         </section>
       )}
 
-      <form className="riquadro modulo-ricerca" onSubmit={onSubmit}>
+      <form className="riquadro modulo-ricerca no-stampa" onSubmit={onSubmit}>
         <h2>Criteri{current ? ` di «${current.nome}»` : ''}</h2>
         {archives.length > 1 && (
           <div className="campo campo-stretto">
@@ -539,40 +590,89 @@ export function PatientSearchPage() {
       </form>
 
       {result && (
-        <section className="riquadro" aria-labelledby={`${id}-trovati`}>
+        // L'elenco sullo schermo non va in stampa: si stampa con il pulsante, che lo registra.
+        <section className="riquadro no-stampa" aria-labelledby={`${id}-trovati`}>
           <h2 id={`${id}-trovati`}>
             {`Trovati ${plural(result.pazienti.length, 'paziente', 'pazienti')} su ${result.inCarico} in carico il ${date(result.data)}`}
           </h2>
           {result.pazienti.length === 0 ? (
             <p>Nessun paziente con tutti i criteri.</p>
           ) : (
-            <div className="tabella-scorrevole">
-              <table className="tabella tabella-ricerca">
-                <thead>
-                  <tr>
-                    <th scope="col">Paziente</th>
-                    <th scope="col">Data di nascita</th>
-                    <th scope="col">Età</th>
-                    <th scope="col">Sesso</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {result.pazienti.map((p) => (
-                    <tr key={p.pazienteId}>
-                      <td>
-                        <Link to={`/pazienti/${p.pazienteId}`}>
-                          {p.cognome} {p.nome}
-                        </Link>
-                      </td>
-                      <td>{date(p.dataNascita)}</td>
-                      <td>{p.eta}</td>
-                      <td>{p.sesso}</td>
+            <>
+              <div className="azioni">
+                <button type="button" onClick={() => void printList()} disabled={busy || !request}>
+                  <Icon name="stampa" /> <span>Stampa l’elenco</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void downloadCsv()}
+                  disabled={busy || !request}
+                >
+                  <Icon name="archivio" /> <span>Scarica l’elenco in CSV</span>
+                </button>
+              </div>
+              <p className="tenue">
+                La stampa e il CSV rifanno la ricerca con gli stessi criteri e vanno nel registro
+                degli accessi, con i pazienti trovati.
+              </p>
+              <div className="tabella-scorrevole">
+                <table className="tabella tabella-ricerca">
+                  <thead>
+                    <tr>
+                      <th scope="col">Paziente</th>
+                      <th scope="col">Data di nascita</th>
+                      <th scope="col">Età</th>
+                      <th scope="col">Sesso</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {result.pazienti.map((p) => (
+                      <tr key={p.pazienteId}>
+                        <td>
+                          <Link to={`/pazienti/${p.pazienteId}`}>
+                            {p.cognome} {p.nome}
+                          </Link>
+                        </td>
+                        <td>{date(p.dataNascita)}</td>
+                        <td>{p.eta}</td>
+                        <td>{p.sesso}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
+        </section>
+      )}
+      {printed && (
+        <section className="solo-stampa" aria-label="Elenco da stampare">
+          <h2>
+            {`Pazienti trovati: ${printed.pazienti.length} su ${printed.inCarico} in carico il ${date(printed.data)}`}
+          </h2>
+          {current && request?.ricerca === current.id && <p>{`Ricerca: ${current.nome}`}</p>}
+          <table className="tabella">
+            <thead>
+              <tr>
+                <th scope="col">Paziente</th>
+                <th scope="col">Data di nascita</th>
+                <th scope="col">Età</th>
+                <th scope="col">Sesso</th>
+              </tr>
+            </thead>
+            <tbody>
+              {printed.pazienti.map((p) => (
+                <tr key={p.pazienteId}>
+                  <td>
+                    {p.cognome} {p.nome}
+                  </td>
+                  <td>{date(p.dataNascita)}</td>
+                  <td>{p.eta}</td>
+                  <td>{p.sesso}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </section>
       )}
     </>
