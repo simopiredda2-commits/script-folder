@@ -386,7 +386,7 @@ describe('cartella stampata: esportazione e reimportazione (D388)', () => {
    */
   async function seedEverything() {
     const [rich] = await t.db.select().from(patient).where(eq(patient.id, a.richPatient));
-    const cf = rich!.fiscalCode!;
+    const cf = rich!.fiscalCode;
     const reason = substitutionReasons('2026-12-01')[0]!.code;
     const encounter = fseDictionary(FSE_DICTIONARIES.encounterTypes)[0]!.code;
     const season = (await studioInfluenzaCatalog(t.db, a.studioId)).stagioni.find(

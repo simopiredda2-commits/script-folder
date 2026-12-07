@@ -157,13 +157,17 @@ export function pageLinesToBlocks(
   let threshold = gaps.length && paragraph - wrap >= body * 0.15 ? (wrap + paragraph) / 2 : 0;
   if (!threshold && gaps.length) {
     // In un testo lungo le righe andate a capo possono essere più dei paragrafi (D388): il passo più
-    // frequente è allora quello delle righe a capo, se la riga sopra arriva quasi sempre al margine
-    // destro, e i paragrafi hanno il passo più largo che si ripete. Righe brevi con lo stesso passo
-    // sono paragrafi, come prima.
-    const atWrap = fullBefore.filter((_, i) => gaps[i] === wrap);
+    // frequente è allora quello delle righe a capo, se la riga sopra arriva per lo più al margine
+    // destro, e i paragrafi hanno il passo più largo che si ripete, se la riga sopra per lo più non
+    // ci arriva (finisce un paragrafo). Righe brevi, anche a gruppi più distanziati, restano
+    // paragrafi, come prima.
     const wider = repeated.filter((g) => g - wrap >= body * 0.15);
-    if (wider.length && atWrap.filter(Boolean).length * 2 > atWrap.length)
-      threshold = (wrap + mode(wider)) / 2;
+    const step = mode(wider);
+    const fullAt = (g: number) => {
+      const at = fullBefore.filter((_, i) => gaps[i] === g);
+      return at.filter(Boolean).length / Math.max(1, at.length);
+    };
+    if (wider.length && fullAt(wrap) > 0.5 && fullAt(step) < 0.5) threshold = (wrap + step) / 2;
   }
   const out: DocBlock[] = [];
   let prev: PageLine | null = null;

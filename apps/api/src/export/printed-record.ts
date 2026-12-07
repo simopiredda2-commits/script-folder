@@ -656,7 +656,7 @@ async function patientRecord(
   for (const e of entries) {
     if (!e.dettaglio) continue;
     const s = ENTRY_SECTIONS[e.tipo] as EntrySection<EntryType>;
-    add(s.title, s.entry(e, e.dettaglio as never));
+    add(s.title, s.entry(e, e.dettaglio));
   }
 
   // Le ricette fatte con il programma (inviate o stampate) e quelle venute da altri programmi.
@@ -929,8 +929,12 @@ export function recordText(r: PrintedRecord): string {
 /* Word (DOCX) ------------------------------------------------------------------------------------ */
 
 const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
-const escapeXml = (s: string) =>
-  escapeHtml(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]/g, '');
+// I caratteri che l'XML non ammette (dei controlli restano la tabulazione e gli a capo).
+const XML_INVALID = new RegExp(
+  String.raw`[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]`,
+  'g',
+);
+const escapeXml = (s: string) => escapeHtml(s).replace(XML_INVALID, '');
 
 const DOCX_TYPES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/></Types>`;

@@ -84,6 +84,8 @@ La stampa della cartella di un paziente fatta con un altro programma: un titolo,
 - **Il paziente senza codice fiscale** si trova da nominativo e data di nascita: un solo paziente dello stesso archivio con quella data e quel cognome e nome, nei due ordini, senza badare a maiuscole e accenti. Nessuno o più di uno: la riga si scarta con il motivo. Un paziente senza codice fiscale non si crea. Con la destinazione «Pazienti» si completano solo i campi vuoti, come per il codice fiscale.
 - **Che cosa prendere dalla colonna.** Nella scelta dei campi, per ogni colonna: tutto il testo, oppure la data dentro il testo, il valore, il minimo, il massimo o l'unità di «valore (minimo-massimo) unità», il testo fra parentesi in fondo (per esempio il principio attivo), o il testo senza le parentesi.
 - **Dove va ogni sezione** lo sceglie il medico (D173); la tabella di D379 dice che cosa servirebbe per la stampa vista.
+- **Le proposte** (D388): il nome del foglio sceglie la destinazione, con due campi obbligatori riconosciuti («Ricette» ai farmaci e alle prestazioni prescritti con altri programmi, «Intestazione» ai pazienti); «Testo» va al campo principale della destinazione, se nessun sinonimo l'ha già preso; «Piani di cura», «Donazione di organi» e «Reti di patologia» non hanno una destinazione; una colonna con il nome del campo («Luogo di nascita») vale più della colonna del paziente ricavata dal lettore.
+- **Le cartelle stampate dal programma** (D388, `docs/esportazione.md`) si rileggono così: esportate e reimportate in un altro studio con le proposte, danno le stesse voci.
 
 ## Destinazioni
 
