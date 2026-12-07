@@ -340,6 +340,14 @@ export async function createScenario(
             residenceTown: p.residence.town,
             residenceProvince: p.residence.province,
             status: p.status,
+            // Un deceduto ha sempre la data del decesso, come vogliono la scheda e l'importazione:
+            // il generatore dà lo stato senza la data. Mai nel futuro e mai prima della nascita.
+            deceasedOn:
+              p.status === 'deceased'
+                ? p.birthDate > '2021-01-01'
+                  ? p.birthDate
+                  : '2021-01-01'
+                : null,
           })),
         )
         .returning({ id: patient.id }),
