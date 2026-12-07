@@ -54,6 +54,9 @@ export const PATIENT_TABLES = [
   // Gli allegati di tutte le voci (D376, D389): referti, terapie, farmaci, visite ed esami, anche i
   // tolti; prima, solo dei referti, fra le tabelle delle voci.
   'attachment',
+  // Le tracce dei documenti tolti perché di un altro paziente e le segnalazioni (D397).
+  'attachment_trace',
+  'attachment_flag',
 ] as const;
 
 export const ENTRY_TABLES = [

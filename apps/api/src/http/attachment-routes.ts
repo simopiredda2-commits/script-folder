@@ -2,10 +2,17 @@ import { can } from '@mmg/domain';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { decodeFile, FILE_BODY_LIMIT, storeAttachment } from '../clinical/followup';
+import { logAccess } from '../audit/access-log';
 import {
   addBody,
+  closeItemFlag,
+  flagBody,
+  flagItemAttachment,
   itemQuery,
   listItemAttachments,
+  listItemTraces,
+  moveBody,
+  moveItemAttachment,
   loadItemAttachment,
   removeBody,
   removeItemAttachments,
@@ -43,9 +50,13 @@ export function registerAttachmentRoutes(app: FastifyInstance, db: Database, now
     );
     return {
       allegati: await listItemAttachments(db, id, item),
+      // I documenti tolti perché di un altro paziente: solo la traccia (D397).
+      tracce: await listItemTraces(db, id, item),
       puoAllegare: can(actor, 'attachment.add', at).allowed,
-      // Aprire, cambiare il nome e togliere: il medico (D376).
+      // Aprire, cambiare il nome, togliere e spostare: il medico (D376, D397).
       puoAprire: can(actor, 'clinical.write', at).allowed,
+      // Segnalare che un allegato è di un altro paziente: chi allega, anche la segreteria (D397).
+      puoSegnalare: can(actor, 'attachment.add', at).allowed,
     };
   });
 
@@ -107,5 +118,88 @@ export function registerAttachmentRoutes(app: FastifyInstance, db: Database, now
       ),
     );
     return { allegati: allegati.length };
+  });
+
+  /**
+   * «Sposta in un'altra cartella» (D394, punto 5; D397): il medico, che scrive nelle due cartelle.
+   * Il registro degli accessi tiene le due cartelle; quella sbagliata ha solo la traccia.
+   */
+  app.post(`${base}/sposta`, scoped, async (req) => {
+    const actor = req.actor!;
+    const { id } = params.parse(req.params);
+    const { context } = await guardPatient(db, actor, id, 'clinical.write', 'allegato_spostato');
+    const body = moveBody.parse(req.body);
+    if (body.paziente)
+      await guardPatient(db, actor, body.paziente, 'clinical.write', 'allegato_spostato');
+    const reservedAllowed = can(actor, 'reserved.read', { ...context, now: now() }).allowed;
+    const by = { userId: actor.userId, at: now() };
+    const out = await withActor(db, actor.userId, (tx) =>
+      moveItemAttachment(
+        tx,
+        id,
+        body.allegato,
+        body.paziente ?? null,
+        body.motivo,
+        by,
+        reservedAllowed,
+      ),
+    );
+    const entry = {
+      studioId: actor.studioId,
+      userId: actor.userId,
+      action: 'allegato_spostato' as const,
+      outcome: 'consentito' as const,
+      workstation: actor.workstation,
+    };
+    await logAccess(db, {
+      ...entry,
+      patientId: id,
+      details: {
+        allegato: body.allegato,
+        traccia: out.traccia,
+        ...(body.paziente
+          ? { verso: body.paziente }
+          : { cancellato: 'non è fra gli assistiti dello studio' }),
+      },
+    });
+    if (body.paziente)
+      await logAccess(db, {
+        ...entry,
+        patientId: body.paziente,
+        details: { allegato: body.allegato, da: id, voce: out.voce },
+      });
+    return body.paziente ? { spostato: body.allegato } : { cancellato: body.allegato };
+  });
+
+  /** La segreteria segnala che l'allegato è di un altro paziente (D397, regola 5). */
+  app.post(`${base}/segnala`, scoped, async (req, reply) => {
+    const actor = req.actor!;
+    const { id } = params.parse(req.params);
+    const { context } = await guardPatient(db, actor, id, 'attachment.add', 'allegato_segnalato');
+    const { allegato } = flagBody.parse(req.body);
+    const reservedAllowed = can(actor, 'reserved.read', { ...context, now: now() }).allowed;
+    await withActor(db, actor.userId, (tx) =>
+      flagItemAttachment(tx, id, allegato, { userId: actor.userId, at: now() }, reservedAllowed),
+    );
+    return reply.status(201).send({ segnalato: allegato });
+  });
+
+  /** Il medico chiude la segnalazione: l'allegato è di questo paziente (D397). */
+  app.post(`${base}/segnala/chiudi`, scoped, async (req) => {
+    const actor = req.actor!;
+    const { id } = params.parse(req.params);
+    const { context } = await guardPatient(
+      db,
+      actor,
+      id,
+      'clinical.write',
+      'segnalazione_allegato_chiusa',
+    );
+    const { allegato } = flagBody.parse(req.body);
+    const reservedAllowed = can(actor, 'reserved.read', { ...context, now: now() }).allowed;
+    await withActor(db, actor.userId, (tx) =>
+      closeItemFlag(tx, id, allegato, { userId: actor.userId, at: now() }, reservedAllowed),
+    );
+    return { chiuso: allegato };
   });
 }

@@ -25,8 +25,29 @@ const ROWS = [
 
 type Call = { method: string; path: string; search: string; body: unknown };
 
-/** Il servizio finto degli allegati della voce; puoAprire dice se chi guarda è il medico. */
-function stub(puoAprire: boolean) {
+/** Due pazienti dello studio, per «Sposta in un'altra cartella» (D397): il secondo è questo. */
+const PATIENTS = [
+  {
+    id: 'p2',
+    nome: 'Maria',
+    cognome: 'Rossi',
+    dataNascita: '1960-02-01',
+    codiceFiscale: 'RSSMRA60B41X001K',
+  },
+  {
+    id: 'p1',
+    nome: 'Anna',
+    cognome: 'Rossetti',
+    dataNascita: '1970-03-04',
+    codiceFiscale: 'RSSNNA70C44X001Z',
+  },
+];
+
+/**
+ * Il servizio finto degli allegati della voce; puoAprire dice se chi guarda è il medico. Con
+ * `extra`, le tracce dei documenti tolti e l'allegato segnalato dalla segreteria (D397).
+ */
+function stub(puoAprire: boolean, extra: { tracce?: object[]; segnalato?: string } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     'fetch',
@@ -39,9 +60,25 @@ function stub(puoAprire: boolean) {
         search,
         body: init?.body ? JSON.parse(init.body as string) : null,
       });
+      const rows = ROWS.map((r) => ({
+        ...r,
+        arrivato: null,
+        segnalato:
+          r.id === extra.segnalato
+            ? { il: '2026-12-03T08:00:00.000Z', da: 'Segreteria inventata' }
+            : null,
+      }));
       const body =
         method === 'GET'
-          ? { allegati: ROWS, puoAllegare: true, puoAprire }
+          ? path === '/api/pazienti'
+            ? { pazienti: PATIENTS }
+            : {
+                allegati: rows,
+                tracce: extra.tracce ?? [],
+                puoAllegare: true,
+                puoAprire,
+                puoSegnalare: true,
+              }
           : path.endsWith('/nomi') || path.endsWith('/togli')
             ? { allegati: 1 }
             : { id: 'nuovo' };
@@ -168,6 +205,120 @@ describe('Allegati della voce (D376)', () => {
     expect(screen.queryByRole('link', { name: /Apri/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Togli' })).toBeNull();
     expect(screen.getByLabelText('Aggiungi un file')).toBeTruthy();
+  });
+
+  it('il medico sposta l’allegato scelto nella cartella del paziente giusto, con il motivo; qui resta la traccia (D397)', async () => {
+    const calls = stub(true, {
+      tracce: [
+        {
+          id: 't1',
+          il: '2026-12-04T10:00:00.000Z',
+          da: 'Medico inventato',
+          motivo: 'Lettera di un altro paziente',
+        },
+      ],
+    });
+    render(<Attachments patientId="p1" owner={{ terapia: 't1' }} />);
+    const traces = await screen.findByRole('list', {
+      name: 'Documenti tolti perché di un altro paziente',
+    });
+    expect(traces.textContent).toMatch(
+      /^Documento tolto: era di un altro paziente · .* · Medico inventato · motivo: Lettera di un altro paziente$/,
+    );
+    fireEvent.click(screen.getByLabelText('Referto di prova.pdf'));
+    fireEvent.click(screen.getByRole('button', { name: 'Sposta in un’altra cartella' }));
+    const move = screen.getByRole('button', { name: 'Sposta il documento' }) as HTMLButtonElement;
+    expect(move.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Paziente giusto: cognome, nome o codice fiscale'), {
+      target: { value: 'Ross' },
+    });
+    const choice = await screen.findByRole('radio', { name: /Rossi Maria · 01\/02\/1960/ });
+    // Il paziente di questa cartella non è fra le scelte.
+    expect(screen.queryByRole('radio', { name: /Rossetti/ })).toBeNull();
+    expect(calls.find((c) => c.path === '/api/pazienti')!.search).toBe('q=Ross');
+    fireEvent.click(choice);
+    fireEvent.change(screen.getByLabelText('Perché si sposta'), {
+      target: { value: 'Referto di un altro paziente' },
+    });
+    expect(move.disabled).toBe(false);
+    fireEvent.click(move);
+    await screen.findByText(
+      'Documento spostato nella cartella del paziente giusto: qui resta la traccia, con il motivo',
+    );
+    expect(calls.find((c) => c.path.endsWith('/sposta'))).toMatchObject({
+      method: 'POST',
+      path: '/api/pazienti/p1/allegati-voce/sposta',
+      body: { allegato: 'a1', motivo: 'Referto di un altro paziente', paziente: 'p2' },
+    });
+  });
+
+  it('il paziente giusto non è fra gli assistiti dello studio: il file si cancella (D397)', async () => {
+    const calls = stub(true);
+    render(<Attachments patientId="p1" owner={{ terapia: 't1' }} />);
+    fireEvent.click(await screen.findByLabelText('Foto del documento.jpg'));
+    fireEvent.click(screen.getByRole('button', { name: 'Sposta in un’altra cartella' }));
+    fireEvent.click(
+      screen.getByLabelText('Non è fra gli assistiti dello studio: il file si cancella'),
+    );
+    expect(
+      (screen.getByLabelText('Paziente giusto: cognome, nome o codice fiscale') as HTMLInputElement)
+        .disabled,
+    ).toBe(true);
+    fireEvent.change(screen.getByLabelText('Perché si sposta'), {
+      target: { value: 'Di chi non è assistito' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancella il file' }));
+    await screen.findByText('Il file è cancellato: qui resta la traccia, con il motivo');
+    expect(calls.find((c) => c.path.endsWith('/sposta'))!.body).toEqual({
+      allegato: 'a2',
+      motivo: 'Di chi non è assistito',
+      fuoriDalloStudio: true,
+    });
+  });
+
+  it('due allegati scelti: «Sposta» no, uno alla volta (D397)', async () => {
+    stub(true);
+    render(<Attachments patientId="p1" owner={{ terapia: 't1' }} />);
+    fireEvent.click(await screen.findByLabelText('Referto di prova.pdf'));
+    fireEvent.click(screen.getByLabelText('Foto del documento.jpg'));
+    expect(screen.queryByRole('button', { name: 'Sposta in un’altra cartella' })).toBeNull();
+  });
+
+  it('la segreteria segnala che è di un altro paziente; il medico vede la segnalazione e la chiude (D397)', async () => {
+    let calls = stub(false);
+    render(<Attachments patientId="p1" owner={{ terapia: 't1' }} />);
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Segnala che «Referto di prova.pdf» è di un altro paziente',
+      }),
+    );
+    await screen.findByText(
+      'Segnalato al medico: lo sposta lui nella cartella del paziente giusto',
+    );
+    expect(calls.find((c) => c.method === 'POST')).toMatchObject({
+      path: '/api/pazienti/p1/allegati-voce/segnala',
+      body: { allegato: 'a1' },
+    });
+    cleanup();
+    vi.unstubAllGlobals();
+    calls = stub(true, { segnalato: 'a2' });
+    render(<Attachments patientId="p1" owner={{ terapia: 't1' }} />);
+    const group = await screen.findByRole('group', { name: /Allegati/ });
+    const flagged = within(group).getAllByRole('listitem')[1]!;
+    expect(flagged.textContent).toContain(
+      'Segnalato: è di un altro paziente (03/12/2026 alle 09:00, Segreteria inventata)',
+    );
+    expect(screen.queryByRole('button', { name: /^Segnala che/ })).toBeNull();
+    fireEvent.click(
+      within(flagged).getByRole('button', {
+        name: '«Foto del documento.jpg» è di questo paziente',
+      }),
+    );
+    await screen.findByText('Segnalazione chiusa: il documento è di questo paziente e resta qui');
+    expect(calls.find((c) => c.method === 'POST')).toMatchObject({
+      path: '/api/pazienti/p1/allegati-voce/segnala/chiudi',
+      body: { allegato: 'a2' },
+    });
   });
 
   it('gli allegati della riga si leggono solo quando si aprono (ogni lettura è registrata)', async () => {

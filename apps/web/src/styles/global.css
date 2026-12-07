@@ -3638,6 +3638,39 @@ mark.evidenza {
   overflow-wrap: anywhere;
 }
 
+/* «Sposta in un'altra cartella» (D397): la segnalazione, le tracce, i pazienti fra cui scegliere. */
+.allegato-segnalato {
+  color: var(--color-warning);
+}
+
+.allegati-tracce {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+}
+
+.allegati-tracce li {
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.allegati-sposta {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.allegati-sposta legend {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.allegati-pazienti {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+}
+
 .allegati-passo {
   margin: 0.5rem 0;
   padding: 0.75rem;

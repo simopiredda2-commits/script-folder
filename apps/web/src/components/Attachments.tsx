@@ -7,7 +7,7 @@ import {
 } from '@mmg/domain/supplies';
 import { useEffect, useId, useState, type DragEvent, type FormEvent } from 'react';
 import { api, ApiError, query } from '../lib/api';
-import { dateTime } from '../lib/format';
+import { date, dateTime } from '../lib/format';
 import { useApi } from '../lib/useApi';
 import { ErrorMessage, Loading, Notice } from './common';
 import { Icon } from './Icon';
@@ -29,12 +29,35 @@ interface AttachmentRow {
   dimensione: number;
   aggiuntoIl: string;
   aggiuntoDa: string | null;
+  /** Arrivato da un'altra cartella (D397): quando e chi l'ha spostato. */
+  arrivato: { il: string; da: string | null } | null;
+  /** Segnalato dalla segreteria: è di un altro paziente (D397). */
+  segnalato: { il: string; da: string | null } | null;
+}
+
+/** La traccia di un documento tolto perché di un altro paziente (D397). */
+interface TraceRow {
+  id: string;
+  il: string;
+  da: string | null;
+  motivo: string;
 }
 
 interface AttachmentList {
   allegati: AttachmentRow[];
+  tracce: TraceRow[];
   puoAllegare: boolean;
   puoAprire: boolean;
+  puoSegnalare: boolean;
+}
+
+/** Un paziente dello studio fra cui scegliere quello giusto (D397). */
+interface PatientHit {
+  id: string;
+  nome: string;
+  cognome: string;
+  dataNascita: string;
+  codiceFiscale: string;
 }
 
 const TYPES: readonly string[] = ATTACHMENT_TYPES;
@@ -97,7 +120,17 @@ function useTouchScreen(): boolean {
   return touch;
 }
 
-type Step = { kind: 'nomi'; names: Record<string, string> } | { kind: 'togli'; reason: string };
+type Step =
+  | { kind: 'nomi'; names: Record<string, string> }
+  | { kind: 'togli'; reason: string }
+  | {
+      kind: 'sposta';
+      reason: string;
+      query: string;
+      patient: PatientHit | null;
+      /** Il paziente giusto non è fra gli assistiti dello studio: il file si cancella. */
+      outside: boolean;
+    };
 
 /**
  * «Allegati» della voce (D376): data e ora, nome e dimensione di ogni documento; «Aggiungi un
@@ -129,9 +162,34 @@ export function Attachments({
   const [error, setError] = useState<ApiError | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  // I pazienti dello studio che rispondono a quanto scritto, per «Sposta in un'altra cartella».
+  const [found, setFound] = useState<PatientHit[]>([]);
+  const searchText = step?.kind === 'sposta' && !step.outside ? step.query.trim() : '';
+  useEffect(() => {
+    if (searchText.length < 2) {
+      setFound([]);
+      return;
+    }
+    let live = true;
+    const timer = setTimeout(() => {
+      api<{ pazienti: PatientHit[] }>(`/api/pazienti${query({ q: searchText })}`)
+        .then((r) => {
+          if (live) setFound(r.pazienti.filter((p) => p.id !== patientId).slice(0, 10));
+        })
+        .catch(() => {
+          if (live) setFound([]);
+        });
+    }, 250);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [searchText, patientId]);
 
   const rows = list.data?.allegati ?? [];
   const canOpen = list.data?.puoAprire ?? false;
+  const canFlag = list.data?.puoSegnalare ?? false;
+  const traces = list.data?.tracce ?? [];
   const chosen = rows.filter((r) => selected.includes(r.id));
   const changed = (message: string) => {
     setDone(message);
@@ -169,6 +227,27 @@ export function Attachments({
     }
   }
 
+  /** La segnalazione della segreteria, o la sua chiusura del medico (D397). */
+  async function flag(id: string, close: boolean) {
+    setBusy(true);
+    setError(null);
+    try {
+      await api(`${base}/segnala${close ? '/chiudi' : ''}`, {
+        method: 'POST',
+        body: { allegato: id },
+      });
+      changed(
+        close
+          ? 'Segnalazione chiusa: il documento è di questo paziente e resta qui'
+          : 'Segnalato al medico: lo sposta lui nella cartella del paziente giusto',
+      );
+    } catch (err) {
+      setError(err instanceof ApiError ? err : new ApiError(0, 'Servizio non raggiungibile'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!step) return;
@@ -180,6 +259,20 @@ export function Attachments({
         await api(`${base}/nomi`, { method: 'POST', body: { nomi } });
         changed(
           `${nomi.length === 1 ? 'Nome cambiato' : 'Nomi cambiati'}: il nome di prima resta nello storico`,
+        );
+      } else if (step.kind === 'sposta') {
+        await api(`${base}/sposta`, {
+          method: 'POST',
+          body: {
+            allegato: chosen[0]!.id,
+            motivo: step.reason.trim(),
+            ...(step.outside ? { fuoriDalloStudio: true } : { paziente: step.patient!.id }),
+          },
+        });
+        changed(
+          step.outside
+            ? 'Il file è cancellato: qui resta la traccia, con il motivo'
+            : 'Documento spostato nella cartella del paziente giusto: qui resta la traccia, con il motivo',
         );
       } else {
         await api(`${base}/togli`, {
@@ -261,7 +354,38 @@ export function Attachments({
               <span className="tenue allegato-dati">
                 {dateTime(r.aggiuntoIl)} · {fileSize(r.dimensione)}
                 {r.aggiuntoDa && ` · ${r.aggiuntoDa}`}
+                {r.arrivato &&
+                  ` · arrivato da un’altra cartella il ${dateTime(r.arrivato.il)}${r.arrivato.da ? `, ${r.arrivato.da}` : ''}`}
               </span>
+              {r.segnalato && (
+                <span className="allegato-segnalato">
+                  <Icon name="avviso" /> <strong>Segnalato:</strong> è di un altro paziente (
+                  {dateTime(r.segnalato.il)}
+                  {r.segnalato.da && `, ${r.segnalato.da}`})
+                </span>
+              )}
+              {!canOpen && canFlag && !r.segnalato && (
+                <button
+                  type="button"
+                  className="pulsante pulsante-piatto pulsante-piccolo"
+                  disabled={busy}
+                  aria-label={`Segnala che «${r.nome}» è di un altro paziente`}
+                  onClick={() => void flag(r.id, false)}
+                >
+                  <Icon name="avviso" /> <span>È di un altro paziente</span>
+                </button>
+              )}
+              {canOpen && r.segnalato && step === null && (
+                <button
+                  type="button"
+                  className="pulsante pulsante-piatto pulsante-piccolo"
+                  disabled={busy}
+                  aria-label={`«${r.nome}» è di questo paziente`}
+                  onClick={() => void flag(r.id, true)}
+                >
+                  <Icon name="fatto" /> <span>È di questo paziente</span>
+                </button>
+              )}
               {canOpen && (
                 <a
                   className="pulsante pulsante-piatto pulsante-piccolo"
@@ -273,6 +397,20 @@ export function Attachments({
                   <Icon name="apri" /> <span>Apri</span>
                 </a>
               )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {traces.length > 0 && (
+        <ul className="allegati-tracce" aria-label="Documenti tolti perché di un altro paziente">
+          {traces.map((x) => (
+            <li key={x.id}>
+              <span>Documento tolto: era di un altro paziente</span>
+              <span className="tenue">
+                {' '}
+                · {dateTime(x.il)}
+                {x.da && ` · ${x.da}`} · motivo: {x.motivo}
+              </span>
             </li>
           ))}
         </ul>
@@ -305,6 +443,17 @@ export function Attachments({
           >
             <Icon name="annulla" /> <span>Togli</span>
           </button>
+          {chosen.length === 1 && (
+            <button
+              type="button"
+              className="pulsante"
+              onClick={() =>
+                setStep({ kind: 'sposta', reason: '', query: '', patient: null, outside: false })
+              }
+            >
+              <span>Sposta in un’altra cartella</span>
+            </button>
+          )}
         </div>
       )}
       {step && (
@@ -324,6 +473,72 @@ export function Attachments({
                 />
               </div>
             ))
+          ) : step.kind === 'sposta' ? (
+            <fieldset className="allegati-sposta">
+              <legend>Sposta «{chosen[0]?.nome}» nella cartella del paziente giusto</legend>
+              <div className="campo">
+                <label htmlFor={`${ids}-cerca`}>
+                  Paziente giusto: cognome, nome o codice fiscale
+                </label>
+                <input
+                  id={`${ids}-cerca`}
+                  type="search"
+                  autoComplete="off"
+                  disabled={step.outside}
+                  value={step.query}
+                  onChange={(e) => setStep({ ...step, query: e.target.value, patient: null })}
+                />
+              </div>
+              {!step.outside && found.length > 0 && (
+                <ul className="allegati-pazienti" aria-label="Pazienti dello studio">
+                  {found.map((p) => (
+                    <li key={p.id} className="casella">
+                      <input
+                        type="radio"
+                        id={`${ids}-p-${p.id}`}
+                        name={`${ids}-paziente`}
+                        checked={step.patient?.id === p.id}
+                        onChange={() => setStep({ ...step, patient: p })}
+                      />
+                      <label htmlFor={`${ids}-p-${p.id}`}>
+                        {p.cognome} {p.nome} · {date(p.dataNascita)} ·{' '}
+                        <span className="codice">{p.codiceFiscale}</span>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="casella">
+                <input
+                  type="checkbox"
+                  id={`${ids}-fuori`}
+                  checked={step.outside}
+                  onChange={(e) =>
+                    setStep({ ...step, outside: e.target.checked, patient: null, query: '' })
+                  }
+                />
+                <label htmlFor={`${ids}-fuori`}>
+                  Non è fra gli assistiti dello studio: il file si cancella
+                </label>
+              </div>
+              <div className="campo">
+                <label htmlFor={`${ids}-motivo`}>Perché si sposta</label>
+                <textarea
+                  id={`${ids}-motivo`}
+                  required
+                  rows={2}
+                  maxLength={ATTACHMENT_REASON_MAX}
+                  value={step.reason}
+                  onChange={(e) => setStep({ ...step, reason: e.target.value })}
+                />
+              </div>
+              <p className="tenue">
+                Il documento va nella cartella del paziente giusto con il suo nome e la sua storia,
+                sulla voce dello stesso farmaco o della stessa prestazione, e si trova nella sua
+                cronologia. Qui resta solo la traccia: «Documento tolto: era di un altro paziente»,
+                con chi, quando e il motivo. Il registro degli accessi tiene le due cartelle.
+              </p>
+            </fieldset>
           ) : (
             <div className="campo">
               <label htmlFor={`${ids}-motivo`}>
@@ -344,14 +559,22 @@ export function Attachments({
             </div>
           )}
           <div className="azioni">
-            <button type="submit" className="pulsante pulsante-primario" disabled={busy}>
+            <button
+              type="submit"
+              className="pulsante pulsante-primario"
+              disabled={busy || (step.kind === 'sposta' && !step.outside && !step.patient)}
+            >
               <Icon name="fatto" />{' '}
               <span>
                 {step.kind === 'nomi'
                   ? 'Salva i nomi'
-                  : chosen.length === 1
-                    ? 'Togli l’allegato'
-                    : `Togli ${chosen.length} allegati`}
+                  : step.kind === 'sposta'
+                    ? step.outside
+                      ? 'Cancella il file'
+                      : 'Sposta il documento'
+                    : chosen.length === 1
+                      ? 'Togli l’allegato'
+                      : `Togli ${chosen.length} allegati`}
               </span>
             </button>
             <button
