@@ -94,6 +94,7 @@ import { insertHomeVisit } from '../home-care/record';
 import { insertVaccination } from '../influenza/record';
 import { homeVisitView, type HomeVisitView } from '../home-care/visits';
 import { HttpError } from '../http/errors';
+import { checkedScaleForm } from './scales';
 
 const isoDate = z.iso.date();
 /** Il giorno di un istante nel fuso dello studio. */
@@ -234,16 +235,42 @@ const lifestyle = z
   })
   .strict();
 
+const SCALE_KEY = z
+  .string()
+  .regex(/^[a-z0-9]+(?:[-_][a-z0-9]+)*$/)
+  .max(60);
+
 const examination = z
   .object({
     tipo: z.literal('esame_obiettivo'),
     ...common,
-    testo: longText(5000),
+    /** Il testo; con una scala del catalogo lo scrive il servizio dalle risposte. */
+    testo: optionalText(5000),
     /** Nome della scheda o della scala di valutazione (es. le schede UVG). */
     scala: optionalText(100),
+    /** Il punteggio; con una scala del catalogo è il totale scritto dal medico. */
     punteggio: optionalText(50),
+    /**
+     * Una scala del catalogo compilata dal medico (D383, D390): le risposte voce per voce. Il
+     * totale è `punteggio`, scritto dal medico; le osservazioni vanno nelle note della voce.
+     */
+    modulo: z
+      .object({
+        chiave: SCALE_KEY,
+        versione: SCALE_KEY,
+        risposte: z
+          .record(SCALE_KEY, SCALE_KEY)
+          .refine((r) => Object.keys(r).length <= 100, 'Troppe risposte'),
+      })
+      .strict()
+      .optional(),
   })
-  .strict();
+  .strict()
+  .refine((e) => (e.modulo ? !e.testo && !e.scala : !!e.testo), {
+    message:
+      'Esame obiettivo: scrivi il testo; con una scala del catalogo il testo e il nome li scrive il programma',
+    path: ['testo'],
+  });
 
 /**
  * Vaccinazione (tappa 15): vaccino, lotto, numero della dose, campagna; la data è quella della
@@ -806,14 +833,19 @@ export async function insertEntry(
         smokingStatus: e.fumo ?? null,
       });
       break;
-    case 'esame_obiettivo':
+    case 'esame_obiettivo': {
+      const form = e.modulo ? await checkedScaleForm(tx, patientId, e.modulo, e.punteggio) : null;
       await tx.insert(examinationDetail).values({
         entryId,
-        text: e.testo,
-        scale: e.scala || null,
-        score: e.punteggio || null,
+        text: form?.text ?? e.testo!,
+        scale: form?.scale.nome ?? (e.scala || null),
+        score: form ? String(form.total) : e.punteggio || null,
+        scaleKey: form?.scale.chiave ?? null,
+        scaleVersion: form?.scale.versione ?? null,
+        answers: form ? e.modulo!.risposte : null,
       });
       break;
+    }
     case 'vaccinazione':
       await insertVaccination(tx, patientId, entryId, e);
       break;
@@ -962,7 +994,17 @@ export type EntryDetail =
       attiva: boolean;
     }
   | { fattore: string; valore: string; fumo: string | null }
-  | { testo: string; scala: string | null; punteggio: string | null }
+  | {
+      testo: string;
+      scala: string | null;
+      punteggio: string | null;
+      /** La scala del catalogo compilata (D390), o null per l'esame obiettivo scritto a mano. */
+      modulo: {
+        chiave: string;
+        versione: string | null;
+        risposte: Record<string, string> | null;
+      } | null;
+    }
   | { capacita: string | null; codice: string }
   | {
       vaccino: string;
@@ -1107,7 +1149,14 @@ async function loadDetails(db: Database | Tx, ids: string[]) {
     .select()
     .from(examinationDetail)
     .where(inArray(examinationDetail.entryId, ids)))
-    out.set(r.entryId, { testo: r.text, scala: r.scale, punteggio: r.score });
+    out.set(r.entryId, {
+      testo: r.text,
+      scala: r.scale,
+      punteggio: r.score,
+      modulo: r.scaleKey
+        ? { chiave: r.scaleKey, versione: r.scaleVersion, risposte: r.answers }
+        : null,
+    });
   for (const r of await db
     .select()
     .from(vaccinationDetail)

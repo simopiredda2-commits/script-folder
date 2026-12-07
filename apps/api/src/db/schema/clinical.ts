@@ -279,12 +279,31 @@ export const functionalStatusDetail = pgTable('functional_status_detail', {
 });
 
 /** Esame obiettivo e valutazioni, comprese le schede UVG. */
-export const examinationDetail = pgTable('examination_detail', {
-  entryId: entryRef(),
-  text: text().notNull(),
-  scale: text(),
-  score: text(),
-});
+export const examinationDetail = pgTable(
+  'examination_detail',
+  {
+    entryId: entryRef(),
+    text: text().notNull(),
+    scale: text(),
+    score: text(),
+    /**
+     * Una scala del catalogo compilata dal medico (D383, D390): la chiave e la versione della scala
+     * e le risposte scelte, voce per voce. Il totale è in `score`, scritto dal medico; il testo
+     * della voce riporta le risposte con i punti della fonte, per la stampa e l'esportazione.
+     */
+    scaleKey: text(),
+    scaleVersion: text(),
+    answers: jsonb().$type<Record<string, string>>(),
+  },
+  (t) => [
+    check(
+      'examination_detail_scale_form',
+      sql`num_nonnulls(${t.scaleKey}, ${t.scaleVersion}, ${t.answers}) in (0, 3)
+        and (${t.scaleKey} is null or (${t.scale} is not null and ${t.score} ~ '^[0-9]{1,3}$'))
+        and (${t.answers} is null or jsonb_typeof(${t.answers}) = 'object')`,
+    ),
+  ],
+);
 
 /** Vaccinazione con lotto. */
 export const vaccinationDetail = pgTable(

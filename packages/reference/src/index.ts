@@ -16,6 +16,7 @@ export * from './kinds';
 export * from './mapping';
 export * from './occupational-diseases';
 export * from './pack-units';
+export * from './scales';
 export * from './search';
 export * from './text';
 export * from './xlsx';

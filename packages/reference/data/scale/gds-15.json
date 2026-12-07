@@ -1,0 +1,299 @@
+{
+  "chiave": "gds-15",
+  "versione": "yesavage-stanford",
+  "nome": "GDS-15",
+  "titolo": "Geriatric Depression Scale, forma breve (15 domande)",
+  "istruzioni": "Faccia una crocetta sul SI o sul NO per ciascuna delle voci sottoelencate",
+  "fonti": [
+    {
+      "titolo": "Geriatric Depression Scale (GDS), pagina dell'autore",
+      "ente": "Jerome A. Yesavage, Stanford University (sito dell'autore)",
+      "url": "https://web.stanford.edu/~yesavage/GDS.html",
+      "letto_il": "2026-12-07",
+      "sha256": "9f33c8993ee6b71a5a4a1163d64e8a7f55e0c01db7764ef2af665470a1df515d"
+    },
+    {
+      "titolo": "Geriatric Depression Scale Short Form English Scoring",
+      "ente": "Jerome A. Yesavage, Stanford University (sito dell'autore)",
+      "url": "https://web.stanford.edu/~yesavage/GDS.english.short.score.html",
+      "letto_il": "2026-12-07",
+      "sha256": "367de9e94a83d28bbb2e85bc0afd06dedcfbc80466b7f320541156139c0e0157"
+    },
+    {
+      "titolo": "Geriatric Depression Scale, forma lunga in inglese",
+      "ente": "Jerome A. Yesavage, Stanford University (sito dell'autore)",
+      "url": "https://web.stanford.edu/~yesavage/GDS.english.long.html",
+      "letto_il": "2026-12-07",
+      "sha256": "e6501de811c9087794e95cd36c2b4871c1ba8b1d54173795c9f36f0743aec0f2"
+    },
+    {
+      "titolo": "Italian Version of the Geriatric Depression Scale, «Scala di autovalutazione emozionale» (CRM-SE), domande 1-15",
+      "ente": "Jerome A. Yesavage, Stanford University (sito dell'autore)",
+      "url": "https://web.stanford.edu/~yesavage/Italian1.gif",
+      "letto_il": "2026-12-07",
+      "sha256": "3c5afd004c6a4a0f2413f1fadb73f09d59776fa18fb593981d18b2e4e52e587f"
+    },
+    {
+      "titolo": "Italian Version of the Geriatric Depression Scale, domande 16-30",
+      "ente": "Jerome A. Yesavage, Stanford University (sito dell'autore)",
+      "url": "https://web.stanford.edu/~yesavage/Italian2.gif",
+      "letto_il": "2026-12-07",
+      "sha256": "17fbe68d9656e9b0de1add58ac4da27dafe72bfe54aa2d197a8755c0bab582eb"
+    }
+  ],
+  "licenza": "La scala originale è di pubblico dominio («The original scale is in the public domain due to it being partly the result of Federal support», pagina dell'autore). La traduzione italiana è pubblicata sulla pagina dell'autore con la dicitura «Copyright \"Memory Assessment Clinics, Inc.\" 1985»; le condizioni d'uso della traduzione non sono scritte: domanda per la fermata.",
+  "voci": [
+    {
+      "chiave": "d1",
+      "testo": "È fondamentalmente soddisfatto della Sua vita?",
+      "opzioni": [
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 0
+        },
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 1
+        }
+      ]
+    },
+    {
+      "chiave": "d2",
+      "testo": "Le è capitato spesso di abbandonare alcune delle sue attività e/o interessi?",
+      "opzioni": [
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 1
+        },
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 0
+        }
+      ]
+    },
+    {
+      "chiave": "d3",
+      "testo": "Pensa che la Sua vita sia vuota?",
+      "opzioni": [
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 1
+        },
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 0
+        }
+      ]
+    },
+    {
+      "chiave": "d4",
+      "testo": "È spesso annoiato?",
+      "opzioni": [
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 1
+        },
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 0
+        }
+      ]
+    },
+    {
+      "chiave": "d5",
+      "testo": "È spesso di buon umore?",
+      "opzioni": [
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 0
+        },
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 1
+        }
+      ]
+    },
+    {
+      "chiave": "d6",
+      "testo": "Ha paura che Le stia per capitare qualcosa di brutto?",
+      "opzioni": [
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 1
+        },
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 0
+        }
+      ]
+    },
+    {
+      "chiave": "d7",
+      "testo": "È felice di solito?",
+      "opzioni": [
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 0
+        },
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 1
+        }
+      ]
+    },
+    {
+      "chiave": "d8",
+      "testo": "Le capita spesso di sentirsi debole ed indifeso?",
+      "opzioni": [
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 1
+        },
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 0
+        }
+      ]
+    },
+    {
+      "chiave": "d9",
+      "testo": "Preferisce stare a casa piuttosto che uscire?",
+      "opzioni": [
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 1
+        },
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 0
+        }
+      ]
+    },
+    {
+      "chiave": "d10",
+      "testo": "Crede di avere più problemi degli altri con la memoria?",
+      "opzioni": [
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 1
+        },
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 0
+        }
+      ]
+    },
+    {
+      "chiave": "d11",
+      "testo": "Pensa che sia bello essere vivi?",
+      "opzioni": [
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 0
+        },
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 1
+        }
+      ]
+    },
+    {
+      "chiave": "d12",
+      "testo": "Le sembra di vivere senza scopo?",
+      "opzioni": [
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 1
+        },
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 0
+        }
+      ]
+    },
+    {
+      "chiave": "d13",
+      "testo": "Si sente pieno di energia?",
+      "opzioni": [
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 0
+        },
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 1
+        }
+      ]
+    },
+    {
+      "chiave": "d14",
+      "testo": "Si sente in una situazione senza speranza?",
+      "opzioni": [
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 1
+        },
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 0
+        }
+      ]
+    },
+    {
+      "chiave": "d15",
+      "testo": "Pensa che la maggior parte della gente stia meglio di Lei?",
+      "opzioni": [
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 1
+        },
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 0
+        }
+      ]
+    }
+  ],
+  "note_fonte": [
+    "Dalla pagina dell'autore, in inglese: «Answers in bold indicate depression. Although differing sensitivities and specificities have been obtained across studies, for clinical purposes a score > 5 points is suggestive of depression and should warrent a follow-up interview. Scores > 10 are almost always depression.»"
+  ],
+  "note_trascrizione": [
+    "Le 15 domande sono quelle della forma breve dell'autore; il testo italiano è quello delle domande corrispondenti della forma lunga italiana (1, 2, 3, 4, 7, 8, 9, 10, 12, 14, 15, 17, 21, 22, 23), trovate confrontando i testi inglesi delle due forme sulla pagina dell'autore.",
+    "Vale 1 punto la risposta in grassetto della pagina inglese della forma breve.",
+    "La domanda 12 (17 della forma lunga) in italiano dice «senza scopo»; l'inglese dice «worthless».",
+    "La traduzione italiana è in due immagini, lette a vista; la pagina inglese scrive «warrent»."
+  ],
+  "scritto_da": "SCRIPT, trascrizione dalla fonte",
+  "scritto_il": "2026-12-07",
+  "controllato_da": null
+}

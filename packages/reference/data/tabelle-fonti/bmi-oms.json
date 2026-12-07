@@ -1,0 +1,47 @@
+{
+  "chiave": "bmi-oms",
+  "versione": "who-trs-894-2000",
+  "nome": "Classi del BMI",
+  "titolo": "Classificazione degli adulti secondo il BMI (Table 2.1)",
+  "fonti": [
+    {
+      "titolo": "Obesity: preventing and managing the global epidemic. Report of a WHO consultation, Table 2.1 «Classification of adults according to BMI»",
+      "ente": "Organizzazione Mondiale della Sanità",
+      "atto": "WHO Technical Report Series 894, 2000 (ristampa 2004)",
+      "url": "https://iris.who.int/handle/10665/42330",
+      "pagine": "9 (pagina 21 del PDF)",
+      "data": "2000-01-01",
+      "letto_il": "2026-12-07",
+      "sha256": "265f1fe7a9607f71d13001d573fc418e58b3309485330b84ae0b397ace78c114"
+    },
+    {
+      "titolo": "Obesità (pagina con le classi di peso per gli adulti indicate dal Bmi)",
+      "ente": "Istituto Superiore di Sanità, EpiCentro",
+      "url": "https://www.epicentro.iss.it/obesita/",
+      "letto_il": "2026-12-07"
+    }
+  ],
+  "licenza": "Classificazione dell'OMS (© Organizzazione Mondiale della Sanità 2000): si riportano le soglie e le classi, con la citazione, in traduzione italiana.",
+  "tabella_fonte": {
+    "titolo": "Classificazione degli adulti secondo il BMI",
+    "colonne": ["Classe", "BMI (kg/m²)", "Rischio di comorbidità"],
+    "righe": [
+      ["Sottopeso", "<18,50", "Basso (ma aumenta il rischio di altri problemi clinici)"],
+      ["Normopeso", "18,50-24,99", "Nella media"],
+      ["Sovrappeso", "≥25,00", ""],
+      ["Preobesità", "25,00-29,99", "Aumentato"],
+      ["Obesità di classe I", "30,00-34,99", "Moderato"],
+      ["Obesità di classe II", "35,00-39,99", "Grave"],
+      ["Obesità di classe III", "≥40,00", "Molto grave"]
+    ],
+    "note": [
+      "I valori del BMI non dipendono dall'età e sono gli stessi per i due sessi (nota a della tabella)."
+    ]
+  },
+  "note_trascrizione": [
+    "Traduzione di SCRIPT; «Sottopeso», «Normopeso», «Sovrappeso» e «Obesità» come nella pagina dell'ISS EpiCentro. Le soglie dell'OMS, con la virgola al posto del punto; i segni «≥» e i numeri romani delle classi si leggono nell'immagine della pagina."
+  ],
+  "scritto_da": "SCRIPT, trascrizione dalla fonte",
+  "scritto_il": "2026-12-07",
+  "controllato_da": null
+}

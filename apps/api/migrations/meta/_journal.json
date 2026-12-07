@@ -624,6 +624,13 @@
       "when": 1796636021979,
       "tag": "0088_allegati_sulle_voci",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1796648728726,
+      "tag": "0089_scale_e_punteggi",
+      "breakpoints": true
     }
   ]
 }
