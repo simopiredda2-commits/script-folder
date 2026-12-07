@@ -299,6 +299,12 @@ describe('ricerca dei pazienti con i criteri del medico (D392)', () => {
       archivio: s.archives.collega,
     });
     expect(other.statusCode).toBe(403);
+    // Anche l'archivio non permesso va nel registro come negato, con l'archivio chiesto.
+    const denied = (
+      await t.db.select().from(accessLog).where(eq(accessLog.action, 'ricerca_pazienti'))
+    ).filter((r) => r.outcome === 'negato');
+    expect(denied).toHaveLength(4);
+    expect(denied.map((r) => r.details)).toContainEqual({ archivio: s.archives.collega });
   });
 
   it('ogni ricerca va nel registro: una riga per paziente trovato, con i criteri; nessuno, una riga', async () => {

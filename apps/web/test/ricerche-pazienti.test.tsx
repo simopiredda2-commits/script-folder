@@ -177,6 +177,39 @@ describe('ricerca dei pazienti con i criteri del medico (D392)', () => {
     expect(calls.some((c) => c.method === 'DELETE' && c.url === '/api/ricerche/r1')).toBe(true);
   });
 
+  it('«Cerca» nomina la ricerca salvata aperta solo se i criteri sono ancora i suoi', async () => {
+    window.history.pushState({}, '', '/archivio/ricerche');
+    // Come li restituisce il servizio: le chiavi in un ordine diverso da quello del modulo.
+    const calls = stub([
+      {
+        ...SAVED,
+        criteri: {
+          senza_misura: { mesi: 12, misura: 'pressione_sistolica' },
+          con_problema: ['250'],
+        },
+      },
+    ]);
+    render(<App />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: /^Modifica ?«Diabetici senza pressione»$/ }),
+    );
+    const search = async () => {
+      const before = calls.length;
+      fireEvent.click(screen.getByRole('button', { name: 'Cerca' }));
+      await waitFor(() =>
+        expect(calls.slice(before).some((c) => c.url === '/api/ricerche/esegui')).toBe(true),
+      );
+      return calls.slice(before).find((c) => c.url === '/api/ricerche/esegui')!.body;
+    };
+    expect(await search()).toEqual({ criteri: SAVED.criteri, ricerca: 'r1' });
+    // Un criterio cambiato: è un'altra ricerca, senza il nome di quella salvata.
+    fireEvent.change(screen.getByLabelText('Età da (anni compiuti)'), { target: { value: '65' } });
+    expect(await search()).toEqual({ criteri: { ...SAVED.criteri, eta_min: 65 } });
+    // Tornati ai suoi criteri, si nomina di nuovo.
+    fireEvent.change(screen.getByLabelText('Età da (anni compiuti)'), { target: { value: '' } });
+    expect(await search()).toEqual({ criteri: SAVED.criteri, ricerca: 'r1' });
+  });
+
   it('una ricerca nuova si salva con il nome scritto', async () => {
     window.history.pushState({}, '', '/archivio/ricerche');
     const calls = stub([]);

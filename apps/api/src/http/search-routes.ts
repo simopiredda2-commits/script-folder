@@ -143,8 +143,18 @@ export function registerSearchRoutes(
     const actor = req.actor!;
     const allowed = await archivesOf(actor, true);
     const body = runBody.parse(req.body);
-    if (body.archivio && !allowed.includes(body.archivio))
+    if (body.archivio && !allowed.includes(body.archivio)) {
+      // Una ricerca rifiutata si registra come negata (D392), con l'archivio chiesto.
+      await logAccess(db, {
+        studioId: actor.studioId,
+        userId: actor.userId,
+        action: 'ricerca_pazienti',
+        outcome: 'negato',
+        workstation: actor.workstation,
+        details: { archivio: body.archivio },
+      });
       throw new HttpError(403, 'In questo archivio la ricerca non si può fare');
+    }
     if (body.ricerca) await ownSearch(actor, body.ricerca);
     const archives = body.archivio ? [body.archivio] : allowed;
     const day = studioDate(now());

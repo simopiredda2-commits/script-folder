@@ -137,6 +137,15 @@ function formOf(c: Criteria, archivio: string): Form {
   };
 }
 
+/**
+ * I criteri sono ancora quelli della ricerca salvata (D392)? Solo allora «Cerca» la nomina nel
+ * registro. I criteri salvati passano dal modulo come quelli scritti, così le chiavi sono nello
+ * stesso ordine: il servizio li restituisce in un ordine suo.
+ */
+function isSaved(criteri: Criteria, saved: Saved): boolean {
+  return JSON.stringify(criteri) === JSON.stringify(criteriaOf(formOf(saved.criteri, '')));
+}
+
 const failure = (e: unknown) =>
   e instanceof ApiError ? e : new ApiError(0, 'Servizio non raggiungibile');
 
@@ -254,7 +263,8 @@ export function PatientSearchPage() {
   const saved = Array.isArray(searches.data.ricerche) ? searches.data.ricerche : [];
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    void run(criteriaOf(form), form.archivio, current?.id);
+    const criteri = criteriaOf(form);
+    void run(criteri, form.archivio, current && isSaved(criteri, current) ? current.id : undefined);
   };
   const measureOptions = MEASURES.map((m) => (
     <option key={m.key} value={m.key}>
