@@ -188,6 +188,8 @@ Che cosa resta, in quest'ordine (D268, D306):
 
 **Messa in produzione** (D393): tappa prima del primo studio vero. Server nell'Unione europea, in Italia (Aruba Cloud, D395: Virtual Data Center a Bergamo, con il disco dei dati che cresce di volta in volta, e salvataggi sull'Object Storage in un'altra regione italiana; l'Hosting Easy di Simone resta per il sito e la posta), salvataggi cifrati ogni giorno fuori dal server con la prova di ripristino, controllo da fuori con l'allarme, manutenzioni fuori orario. Da qui configurazione, comandi e procedura scritta, con le procedure di SCRIPT (C9); i contratti con gli studi si scrivono da qui (`docs/contratti/`, D395); il contratto con Aruba, il suo accordo sul trattamento dei dati e la messa in funzione li fa SCRIPT, dopo la partita IVA.
 
+**Ready!** (D78, D396): modulo di prenotazione collegato al programma e anche prodotto a sé; dopo la messa in produzione con il primo studio, poi l'Agenda.
+
 **Dimostrazione e collaudo**: la dimostrazione nel browser è l'artifact https://claude.ai/artifact/Md4KFYrVagjLdnNewSMzCQ (D221); la pagina del collaudo è https://claude.ai/artifact/X58AnakriJzqaApLjHa5kR (D262). Il collaudo si fa anche un po' alla volta, tranne le voci legate al SAR e ad AURA, che si fanno dopo l'integrazione; gli esiti si leggono quando Simone lo dice, poi le correzioni che ne vengono.
 
 Niente agenti né workflow: la revisione prima di ogni pull request la fa la sessione. Le verifiche di Simone e della Dr.ssa Rocca si fanno alla fine: sono in `docs/avanzamento.md`, «Che cosa resta aperto».

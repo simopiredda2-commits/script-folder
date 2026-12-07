@@ -85,7 +85,7 @@ Nel programma, intanto, la riga si mostra come stampata, con l'avviso che il val
 >
 > Cordiali saluti
 
-Senza il permesso restano i collegamenti (D391). L'alternativa è una banca dati dei farmaci con licenza (C5): domanda della fermata.
+Senza il permesso restano i collegamenti (D391). Se il permesso non arriva o non basta, l'iter è la licenza di una banca dati dei farmaci, dopo la partita IVA (D396).
 
 ## 5. Al Ministero della Salute e alla Regione Friuli Venezia Giulia: licenza dei file ICD-10-IM (D311)
 
