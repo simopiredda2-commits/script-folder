@@ -339,6 +339,25 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     }, path);
 
   /**
+   * La ricetta da capo nella pagina di un paziente (D68, D400): si passa dall'elenco dei pazienti,
+   * così la pagina della ricetta si monta di nuovo e legge la ricetta ricordata di quel paziente;
+   * con il titolo in vista si sa se c'è da ricominciare.
+   */
+  async function freshPrescription(id: string, page: 'ricetta' | 'specialistica') {
+    const title = f.getByRole('heading', {
+      level: 1,
+      name: page === 'ricetta' ? 'Nuova ricetta' : 'Ricetta specialistica',
+    });
+    await go('/pazienti');
+    await title.waitFor({ state: 'detached' });
+    await go(`/pazienti/${id}/${page}`);
+    await title.waitFor();
+    const restart = f.getByRole('button', { name: /Nuova ricetta da capo|Ricomincia/ });
+    if (await restart.count()) await restart.click();
+    await restart.waitFor({ state: 'detached' });
+  }
+
+  /**
    * Apre il riquadro della dimostrazione in uno stato noto (D241). Dopo un accesso il riquadro si
    * riduce da sé, entro un secondo: se è ancora aperto lo si riduce, poi lo si apre a mano, e
    * aperto a mano non si richiude da sé mentre lo si legge.
@@ -1348,9 +1367,7 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       (t) => t !== null && !JSON.stringify(t).toLowerCase().includes('amlodipina'),
     );
     expect(id).not.toBeNull();
-    await go(`/pazienti/${id}/ricetta`);
-    const restart = f.getByRole('button', { name: /Nuova ricetta da capo|Ricomincia/ });
-    if (await restart.count()) await restart.click();
+    await freshPrescription(id!, 'ricetta');
     await f.getByLabel('Farmaco, principio attivo, codice AIC o ATC').fill('amlodipina');
     const result = f
       .locator('.risultato')
@@ -1404,9 +1421,7 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
         ),
     );
     expect(id, 'nessun paziente con una ricetta già inviata').not.toBeNull();
-    await go(`/pazienti/${id}/ricetta`);
-    const restart = f.getByRole('button', { name: /Nuova ricetta da capo|Ricomincia/ });
-    if (await restart.count()) await restart.click();
+    await freshPrescription(id!, 'ricetta');
     // L'ultima ricetta, con la data, nella riga del farmaco prescritto (D245, D249).
     await f.locator('.farmaco-ultima-data').first().waitFor();
     // Un farmaco di classe A che le 13 confezioni d'esempio non avevano.
@@ -1434,9 +1449,7 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     );
     expect(hint).toMatch(/come l’ibuprofene da banco/);
     const id = (await patients())[0]!.id;
-    await go(`/pazienti/${id}/ricetta`);
-    const restart = f.getByRole('button', { name: /Nuova ricetta da capo|Ricomincia/ });
-    if (await restart.count()) await restart.click();
+    await freshPrescription(id, 'ricetta');
     const search = f.getByLabel('Farmaco, principio attivo, codice AIC o ATC');
     // Classe C con obbligo di ricetta: nelle liste A e H non c'è, e lo dice il regime dell'anagrafica.
     await search.fill('alprazolam');
@@ -1449,7 +1462,10 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       .getByText(/Medicinali soggetti a prescrizione medica/)
       .waitFor();
     await found.first().getByRole('button', { name: 'Aggiungi' }).click();
-    await f.locator('.riga-ricetta').first().waitFor();
+    // La riga cresce quando arrivano scheda tecnica e foglio illustrativo (D391), e «Firma e invia»
+    // scende con lei: si clicca a riga ferma, perché un clic fra pressione e rilascio si perde
+    // (D242). Nella CI 950 con Firefox il clic si è perso così (D400).
+    await f.locator('.riga-ricetta').first().getByText('Sul sito dell’AIFA:').waitFor();
     // Il passo unico si ferma: l'informazione della R8 chiede di guardare, non blocca (D59, D256).
     await f.getByRole('button', { name: 'Firma e invia' }).click();
     await f
@@ -1532,9 +1548,7 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     expect(hint).toMatch(/catalogo regionale delle prestazioni della regione dello studio/);
     expect(hint).toMatch(/prima\s+che una persona abbia controllato la trascrizione/);
     const id = (await patients())[1]!.id;
-    await go(`/pazienti/${id}/specialistica`);
-    const restart = f.getByRole('button', { name: /Nuova ricetta da capo|Ricomincia/ });
-    if (await restart.count()) await restart.click();
+    await freshPrescription(id, 'specialistica');
     // Il pacchetto di prova di esami del sangue, composto dal catalogo vero (D279).
     await f
       .locator('#pacchetto-studio option', {

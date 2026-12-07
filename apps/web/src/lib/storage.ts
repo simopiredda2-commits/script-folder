@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 /**
  * Memoria della scheda del browser (sessionStorage): sopravvive al ricaricamento, sparisce quando
@@ -44,30 +44,32 @@ export function usePersistentState<T>(
   key: string,
   initial: T,
 ): [T, (v: T | ((prev: T) => T)) => void, () => void] {
-  const [value, setValue] = useState<T>(() => readStored(key, initial));
-  // Cambiando chiave (un altro paziente) si legge il suo stato. Solo allora: rileggere al montaggio
-  // cancellerebbe ciò che un altro effetto ha appena scritto, che la memoria non ha ancora (lo
-  // stato si scrive quando si aggiorna). Con StrictMode gli effetti girano due volte (D370).
-  const readKey = useRef(key);
-  useEffect(() => {
-    if (readKey.current === key) return;
-    readKey.current = key;
-    setValue(readStored(key, initial));
-  }, [key]);
+  // Lo stato porta la sua chiave. Cambiando chiave (un altro paziente) si legge il suo stato già in
+  // questo disegno: nemmeno per un attimo si vede lo stato del paziente di prima (D400). Solo
+  // allora: rileggere al montaggio cancellerebbe ciò che un altro effetto ha appena scritto, che la
+  // memoria non ha ancora (lo stato si scrive quando si aggiorna). Con StrictMode gli effetti
+  // girano due volte (D370).
+  const [state, setState] = useState(() => ({ key, value: readStored(key, initial) }));
+  let current = state;
+  if (current.key !== key) {
+    current = { key, value: readStored(key, initial) };
+    setState(current);
+  }
   const set = useCallback(
     (v: T | ((prev: T) => T)) =>
-      setValue((prev) => {
-        const next = typeof v === 'function' ? (v as (p: T) => T)(prev) : v;
+      setState((prev) => {
+        const base = prev.key === key ? prev.value : readStored(key, initial);
+        const next = typeof v === 'function' ? (v as (p: T) => T)(base) : v;
         writeStored(key, next);
-        return next;
+        return { key, value: next };
       }),
     [key],
   );
   const reset = useCallback(() => {
     removeStored(key);
-    setValue(initial);
+    setState({ key, value: initial });
   }, [key]);
-  return [value, set, reset];
+  return [current.value, set, reset];
 }
 
 /**
