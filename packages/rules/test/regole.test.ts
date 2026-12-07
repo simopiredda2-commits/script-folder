@@ -3,6 +3,7 @@ import {
   checkPrescription,
   loadRegionalRulesets,
   loadRulesets,
+  packsCoverage,
   RULE_IDS,
   rulesetAt,
   specialistValidityDays,
@@ -2172,5 +2173,86 @@ describe('R25, R27, R28 e R29 · branche diverse, otto prestazioni e cicli, sull
     );
     // Prima della 2026-12-03.2 i cicli non si contavano.
     expect(of(spec(cycles(7), { date: '2026-12-02' }), 'R28')).toEqual([]);
+  });
+});
+
+describe('fin quando bastano le confezioni prescritte (D376, D389)', () => {
+  const therapy = {
+    id: 't1',
+    kind: 'chronic',
+    unitsPerDay: 1,
+    drugAic: 'AIC-PROVA-1',
+    activeIngredient: 'Principio di prova',
+  };
+  const ours = (sentOn: string, quantity: number | null): SentLineContext => ({
+    therapyId: 't1',
+    drugAic: 'AIC-PROVA-1',
+    activeIngredient: null,
+    quantity,
+    sentOn,
+  });
+  const r11 = (date: string) => rulesetAt(date).rules.find((r) => r.id === 'R11');
+  const coverage = (
+    over: Partial<Parameters<typeof packsCoverage>[0]> = {},
+  ): ReturnType<typeof packsCoverage> =>
+    packsCoverage({
+      date: '2027-11-11',
+      rule: r11('2027-11-11'),
+      therapy,
+      unitsPerPack: 28,
+      sentLines: [ours('2027-10-01', 2), ours('2027-09-01', 1)],
+      ...over,
+    });
+
+  it("l'ultima ricetta contata: confezioni × unità per confezione ÷ unità al giorno, giorno compreso", () => {
+    // 2 × 28 ÷ 1 = 56 giorni dal 1/10/2027: fino al 25/11/2027 compreso.
+    expect(coverage()).toEqual({
+      lastOn: '2027-10-01',
+      quantity: 2,
+      until: '2027-11-25',
+      otherProgram: false,
+    });
+    // Tre unità al giorno: 56 ÷ 3 = 18,7 giorni, arrotondati per eccesso a 19.
+    expect(coverage({ therapy: { ...therapy, unitsPerDay: 3 } })!.until).toBe('2027-10-19');
+  });
+
+  it('senza unità al giorno, unità per confezione, ricette contate o cronicità: nessuna data', () => {
+    expect(coverage({ therapy: { ...therapy, unitsPerDay: null } })).toBeNull();
+    expect(coverage({ unitsPerPack: undefined })).toBeNull();
+    expect(coverage({ sentLines: [] })).toBeNull();
+    expect(coverage({ therapy: { ...therapy, kind: 'as_needed' } })).toBeNull();
+    // Le ricette dopo il giorno del conto e quelle di altre terapie non contano.
+    expect(coverage({ sentLines: [ours('2027-12-01', 2)] })).toBeNull();
+    expect(coverage({ sentLines: [{ ...ours('2027-10-01', 2), therapyId: 't2' }] })).toBeNull();
+    // Una ricetta senza confezioni non conta: vale quella di prima.
+    expect(coverage({ sentLines: [ours('2027-10-01', null), ours('2027-09-01', 1)] })!.lastOn).toBe(
+      '2027-09-01',
+    );
+  });
+
+  it('le ricette di altri programmi contano solo con la regola che le conta, come nel contatore', () => {
+    const other: SentLineContext = {
+      therapyId: null,
+      drugAic: 'AIC-PROVA-1',
+      activeIngredient: null,
+      quantity: 1,
+      sentOn: '2027-10-21',
+      otherProgram: { name: 'Programma di prova' },
+    };
+    const sentLines = [ours('2027-09-01', 1), other];
+    expect(coverage({ sentLines })).toEqual({
+      lastOn: '2027-10-21',
+      quantity: 1,
+      until: '2027-11-17',
+      otherProgram: true,
+    });
+    // Con la versione .3 del 18/11/2026 le ricette di altri programmi non si contavano.
+    const v3 = loadRulesets().find((r) => r.version === '2026-11-18.3')!;
+    const old = v3.rules.find((r) => r.id === 'R11');
+    expect(coverage({ sentLines, rule: old })!.lastOn).toBe('2027-09-01');
+    // Senza la regola, nessuna ricetta di altri programmi: solo le nostre.
+    expect(coverage({ sentLines, rule: undefined })!.lastOn).toBe('2027-09-01');
+    // Un altro farmaco di un altro programma non conta.
+    expect(coverage({ sentLines: [{ ...other, drugAic: 'AIC-ALTRO' }] })).toBeNull();
   });
 });

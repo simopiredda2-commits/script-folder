@@ -35,14 +35,14 @@ export function registerAttachmentRoutes(app: FastifyInstance, db: Database, now
     const { id } = params.parse(req.params);
     const { context } = await guardPatient(db, actor, id, 'therapy.read', 'lettura_allegati_voce');
     const at = { ...context, now: now() };
-    const owner = await resolveOwner(
+    const item = await resolveOwner(
       db,
       id,
       itemQuery.parse(req.query),
       can(actor, 'reserved.read', at).allowed,
     );
     return {
-      allegati: await listItemAttachments(db, id, owner),
+      allegati: await listItemAttachments(db, id, item),
       puoAllegare: can(actor, 'attachment.add', at).allowed,
       // Aprire, cambiare il nome e togliere: il medico (D376).
       puoAprire: can(actor, 'clinical.write', at).allowed,
@@ -55,7 +55,7 @@ export function registerAttachmentRoutes(app: FastifyInstance, db: Database, now
     const { context } = await guardPatient(db, actor, id, 'attachment.add', 'nuovo_allegato');
     const body = addBody.parse(req.body);
     const reservedAllowed = can(actor, 'reserved.read', { ...context, now: now() }).allowed;
-    const owner = await resolveOwner(db, id, body, reservedAllowed, body.nomeVoce);
+    const { owner } = await resolveOwner(db, id, body, reservedAllowed, body.nomeVoce);
     const bytes = decodeFile(body.file);
     const newId = await withActor(db, actor.userId, (tx) =>
       storeAttachment(tx, id, owner, body.file, bytes, actor.userId),

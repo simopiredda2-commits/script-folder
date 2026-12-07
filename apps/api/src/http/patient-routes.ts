@@ -42,7 +42,7 @@ import {
   printedRecordsZip,
   renderPrintedRecord,
 } from '../export/printed-record';
-import { itemAttachmentCounts } from '../clinical/item-attachments';
+import { therapyAttachmentCounts } from '../clinical/item-attachments';
 import { packsCoverages } from '../prescriptions/coverage';
 import { guardPatient, loadArchiveContext, visibleArchives } from '../patients/access';
 import { patientNoteBody, readPatientNote, savePatientNote } from '../patients/note';
@@ -422,7 +422,7 @@ export function registerPatientRoutes(
       : new Map<string, AifaChange[]>();
     // Fin quando bastano le confezioni prescritte, con il conto del contatore R11 (D376).
     const coverage = await packsCoverages(db, reference, id, owner.archiveId, rows, now());
-    const attachments = await itemAttachmentCounts(db, id);
+    const attachments = await therapyAttachmentCounts(db, id, reservedAllowed);
     // Le note del medico sulla terapia: a chi legge il diario clinico (D376, D389).
     const notesAllowed = can(actor, 'clinical.diary.read', {
       ...context,
@@ -435,7 +435,7 @@ export function registerPatientRoutes(
         shortage: (r.status !== 'ended' && r.drugAic && shortages.get(r.drugAic)) || null,
         aifaChanges: changes.get(r.id) ?? [],
         confezioni: coverage.get(r.id) ?? null,
-        allegati: attachments.get(`terapia:${r.id}`) ?? 0,
+        allegati: attachments.get(r.id) ?? 0,
       })),
       puoLeggereNote: notesAllowed,
     };

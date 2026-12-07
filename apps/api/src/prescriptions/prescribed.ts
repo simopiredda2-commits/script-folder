@@ -1,7 +1,11 @@
 import { can, drugItemKey, serviceGroup, serviceItemKey } from '@mmg/domain';
 import { desc, eq } from 'drizzle-orm';
 import type { Actor } from '../auth/service';
-import { itemAttachmentCounts } from '../clinical/item-attachments';
+import {
+  itemAttachmentCounts,
+  therapyAttachmentCount,
+  therapyItemKeys,
+} from '../clinical/item-attachments';
 import type { Database } from '../db/client';
 import { prescription, prescriptionLine, therapy } from '../db/schema';
 import { guardPatient } from '../patients/access';
@@ -239,7 +243,16 @@ export async function prescribedDrugs(
         ultimaPrescrizione: lastPrescription(mine, minePast),
         /** Ricette dello stesso farmaco fatte con un altro programma (tappa 15). */
         altroProgramma: pastCounts(minePast),
-        allegati: attachments.get(`terapia:${t.id}`) ?? 0,
+        // Gli allegati della terapia e delle righe che prende, anche di prima della terapia (D389).
+        allegati: therapyAttachmentCount(
+          attachments,
+          t.id,
+          therapyItemKeys(
+            t,
+            mine.map((r) => r.line),
+            minePast.map(historicalLine),
+          ),
+        ),
       };
     });
 
