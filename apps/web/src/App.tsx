@@ -34,6 +34,7 @@ import { SuppliesPage } from './pages/SuppliesPage';
 import { PpipPage } from './pages/PpipPage';
 import { ClinicalGovernancePage } from './pages/ClinicalGovernancePage';
 import { RemindersPage } from './pages/RemindersPage';
+import { PatientSearchPage } from './pages/PatientSearchPage';
 import { FluVaccinationsReportPage } from './pages/FluVaccinationsReportPage';
 import { HomeVisitsReportPage } from './pages/HomeVisitsReportPage';
 import { PpipReportPage } from './pages/PpipReportPage';
@@ -111,6 +112,7 @@ function Screens() {
             element={<FluVaccinationsReportPage />}
           />
           <Route path="/archivio/governo-clinico" element={<ClinicalGovernancePage />} />
+          <Route path="/archivio/ricerche" element={<PatientSearchPage />} />
           <Route path="/archivio/contatti-siap" element={<SiapContactsPage />} />
           <Route path="/archivio/infortuni" element={<WorkInjuryFilesPage />} />
           <Route path="/profilo/credenziali" element={<ServiceCredentialsPage />} />

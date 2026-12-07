@@ -4095,6 +4095,33 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await check(page, 'cambio della password', true);
   });
 
+  it('promemoria del medico e ricerca dei pazienti (D391, D392): «Sposta» apre la data; la ricerca trova il paziente; accessibili', async () => {
+    // Un promemoria sulla terapia del paziente ricco, per oggi: «Fatto» e «Sposta».
+    const [current] = await t.db
+      .select({ id: therapy.id })
+      .from(therapy)
+      .where(and(eq(therapy.patientId, s.richPatient), eq(therapy.reserved, false)));
+    await t.db
+      .update(therapy)
+      .set({ reminderOn: studioDate(s.clock.now()), reminderDoneAt: null, reminderDoneBy: null })
+      .where(eq(therapy.id, current!.id));
+    await page.goto(`${base}/promemoria`);
+    await page.getByRole('heading', { level: 1, name: 'Promemoria' }).waitFor();
+    await page.getByRole('heading', { level: 2, name: /^Di oggi/ }).waitFor();
+    await page
+      .getByRole('button', { name: /^Sposta il promemoria di / })
+      .first()
+      .click();
+    await page.getByLabel('Promemoria il').first().waitFor();
+    await check(page, 'promemoria del medico', true);
+    await page.goto(`${base}/archivio/ricerche`);
+    await page.getByRole('heading', { level: 1, name: 'Ricerca dei pazienti' }).waitFor();
+    await page.getByLabel('Con uno di questi codici').fill('000');
+    await page.getByRole('button', { name: 'Cerca' }).click();
+    await page.getByRole('heading', { level: 2, name: /^Trovati / }).waitFor();
+    await check(page, 'ricerca dei pazienti', true);
+  });
+
   it('blocchi del conto: l’avviso nella cornice porta alla pagina, accessibile; visti, l’avviso sparisce (D188)', async () => {
     // Un blocco della segreteria, con indirizzi di documentazione (RFC 5737): lo vede il titolare.
     await t.db.insert(accountLock).values({

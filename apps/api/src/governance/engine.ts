@@ -183,7 +183,7 @@ const MEASURE_LABEL = new Map<string, string>(MEASURES.map((m) => [m.key, m.labe
 const MEASURE_KEY = new Map<string, string>(MEASURES.map((m) => [m.label, m.key]));
 
 /** L'ultima misura di un tipo: il giorno e il valore nell'unità principale del parametro. */
-interface LastMeasure {
+export interface LastMeasure {
   day: string;
   value: number;
 }
@@ -576,6 +576,44 @@ export async function countIndicators(
     out.set(archiveId, { assistiti: own.length, conteggi });
   }
   return out;
+}
+
+/**
+ * I dati per la ricerca dei pazienti con i criteri del medico (D392): i problemi aperti e le ultime
+ * misure degli assistiti in carico, letti come per i conteggi. La ricerca elenca i nomi: la fa solo
+ * il titolare dell'archivio, che legge anche le voci riservate, e così le riservate contano come le
+ * altre.
+ */
+export async function searchFacts(
+  db: Db,
+  archiveIds: readonly string[],
+  day: string,
+  needs: { problems: boolean; measureKeys: readonly string[] },
+): Promise<Pick<Facts, 'problems' | 'measures'>> {
+  const ids = inCareIds(db, archiveIds, day);
+  return {
+    problems: needs.problems ? await openProblemCodes(db, ids, day) : new Map<string, string[]>(),
+    measures: needs.measureKeys.length
+      ? await lastMeasurements(db, ids, day, needs.measureKeys)
+      : new Map<string, Map<string, LastMeasure>>(),
+  };
+}
+
+/** Nella popolazione: età compiuta, sesso e problemi aperti, come per gli indicatori (D392). */
+export function matchesPopulation(
+  row: InCareRow,
+  pop: GovernancePopulation,
+  day: string,
+  facts: Pick<Facts, 'problems'>,
+): boolean {
+  return inPopulation(row, pop, day, {
+    problems: facts.problems,
+    measures: new Map(),
+    smoking: new Set(),
+    flu: new Set(),
+    networks: new Map(),
+    labs: new Map(),
+  });
 }
 
 /** La quota in percentuale; nessun valore se non c'è nessuno da contare. */
