@@ -227,7 +227,7 @@ describe('Allegati della voce (D376)', () => {
     );
     fireEvent.click(screen.getByLabelText('Referto di prova.pdf'));
     fireEvent.click(screen.getByRole('button', { name: 'Sposta in un’altra cartella' }));
-    const move = screen.getByRole('button', { name: 'Sposta il documento' }) as HTMLButtonElement;
+    const move = screen.getByRole<HTMLButtonElement>('button', { name: 'Sposta il documento' });
     expect(move.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText('Paziente giusto: cognome, nome o codice fiscale'), {
       target: { value: 'Ross' },
@@ -261,7 +261,7 @@ describe('Allegati della voce (D376)', () => {
       screen.getByLabelText('Non è fra gli assistiti dello studio: il file si cancella'),
     );
     expect(
-      (screen.getByLabelText('Paziente giusto: cognome, nome o codice fiscale') as HTMLInputElement)
+      screen.getByLabelText<HTMLInputElement>('Paziente giusto: cognome, nome o codice fiscale')
         .disabled,
     ).toBe(true);
     fireEvent.change(screen.getByLabelText('Perché si sposta'), {
