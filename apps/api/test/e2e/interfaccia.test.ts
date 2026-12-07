@@ -4117,7 +4117,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await page.goto(`${base}/archivio/ricerche`);
     await page.getByRole('heading', { level: 1, name: 'Ricerca dei pazienti' }).waitFor();
     await page.getByLabel('Con uno di questi codici').fill('000');
-    await page.getByRole('button', { name: 'Cerca' }).click();
+    await page.getByRole('button', { name: 'Cerca', exact: true }).click();
     await page.getByRole('heading', { level: 2, name: /^Trovati / }).waitFor();
     await check(page, 'ricerca dei pazienti', true);
   });
