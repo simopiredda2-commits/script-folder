@@ -23,6 +23,7 @@ import {
 } from '../src/export/printed-record';
 import { studioInfluenzaCatalog } from '../src/influenza/catalog';
 import { readUpload } from '../src/import/read';
+import { withActor } from '../src/db/tx';
 import type { ReadFile } from '../src/import/table';
 import { and, eq, inArray } from 'drizzle-orm';
 import { buildXlsx, column, type TestCell } from './helpers/importazione-xlsx';
@@ -385,6 +386,20 @@ describe('cartella stampata: esportazione e reimportazione (D388)', () => {
    * del medico), e dalla cartella per le voci che non si importano. Valori inventati.
    */
   async function seedEverything() {
+    // Un paziente deceduto, con la data e la causa: lo stato, «Deceduto il» e «Causa decesso»
+    // fanno il giro ogni volta, non solo quando il generatore dei pazienti dà un deceduto.
+    const deadId = a.patients.titolare.find((x) => x !== a.richPatient)!;
+    const [dead] = await t.db.select().from(patient).where(eq(patient.id, deadId));
+    await withActor(t.db, a.users.titolare.id, (tx) =>
+      tx
+        .update(patient)
+        .set({
+          status: 'deceased',
+          deceasedOn: dead!.birthDate > '2025-05-10' ? dead!.birthDate : '2025-05-10',
+          deathCauseIcd: '410.9',
+        })
+        .where(eq(patient.id, deadId)),
+    );
     const [rich] = await t.db.select().from(patient).where(eq(patient.id, a.richPatient));
     const cf = rich!.fiscalCode;
     const reason = substitutionReasons('2026-12-01')[0]!.code;
