@@ -1,4 +1,4 @@
-import { sourceTableWarnings } from '@mmg/domain';
+import { sourceTableWarnings } from '@mmg/domain/source-table';
 import { Fragment, useId } from 'react';
 import { date } from '../lib/format';
 import type { Provenance, SourceTable, SourceTableFile } from '../lib/scales';
