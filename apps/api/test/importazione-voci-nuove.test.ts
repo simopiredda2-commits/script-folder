@@ -31,7 +31,13 @@ const GIULIA = buildFiscalCode({
 const csv = (rows: string[][]) => rows.map((r) => r.join(';')).join('\r\n') + '\r\n';
 
 interface RunResult {
-  rapporto: { riga: number; esito: string; motivi: string[]; destinazione: string }[];
+  rapporto: {
+    riga: number;
+    esito: string;
+    motivi: string[];
+    avvisi: string[];
+    destinazione: string;
+  }[];
 }
 
 describe('importazione con gli inserimenti a mano di vaccinazioni, esami e ricette passate', () => {
@@ -205,6 +211,8 @@ describe('importazione con gli inserimenti a mano di vaccinazioni, esami e ricet
     );
     expect(rapporto.map((r) => r.esito)).toEqual(['scritta', 'scartata', 'scartata', 'scartata']);
     expect(rapporto[1]!.motivi).toEqual(['«Fine»: La fine non può venire prima dell’inizio']);
+    // Una terapia conclusa è storia: non si propone il farmaco (D387).
+    expect(rapporto[0]!.avvisi.join(' ')).not.toMatch(/senza codice AIC/);
     expect(rapporto[2]!.motivi).toEqual(['Terapia conclusa: manca la data di fine']);
     expect(rapporto[3]!.motivi).toEqual([
       'Terapia conclusa: la data di fine è nel futuro (una fine prevista va nel campo «Al»)',
@@ -229,6 +237,10 @@ describe('importazione con gli inserimenti a mano di vaccinazioni, esami e ricet
       campi,
     );
     expect(first.map((r) => r.esito)).toEqual(['scritta']);
+    // Senza codice AIC il farmaco resta scritto com'è, e il rapporto dice dove si conferma (D387).
+    expect(first[0]!.avvisi.join(' ')).toMatch(
+      /farmaco senza codice AIC: resta scritto com’è; il medico lo conferma dalla scheda della terapia/,
+    );
     // Un altro file con lo stesso farmaco, scritto in un altro modo e con un altro inizio.
     const second = await flow(
       'terapie-in-corso-2.csv',

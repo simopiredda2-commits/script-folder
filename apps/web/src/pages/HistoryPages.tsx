@@ -27,6 +27,7 @@ import {
   type Summary,
   type TherapyFull,
 } from './RecordPage';
+import type { Drug } from './PrescriptionEditor';
 import { ConcludeTherapyPanel } from './TherapyForm';
 
 interface HistoryEntry {
@@ -393,6 +394,128 @@ function Option({ on, name, explanation }: { on: boolean; name: string; explanat
   );
 }
 
+interface DrugProposals {
+  scritto: string;
+  proposta: Drug | null;
+  altre: Drug[];
+}
+
+/** Nome e confezione come li scrive la lista dell'AIFA, con il codice AIC e il principio attivo. */
+function ProposedDrug({ drug }: { drug: Drug }) {
+  return (
+    <>
+      <strong>{[drug.name, drug.pack].filter(Boolean).join(' ')}</strong>
+      <span className="tenue">
+        {' · AIC '}
+        <span className="codice">{drug.aic}</span>
+        {drug.activeIngredient ? ` · principio attivo ${drug.activeIngredient}` : ''}
+        {drug.drugClass ? ` · classe ${drug.drugClass}` : ''}
+        {drug.adminState === 'Sospesa' ? ' · confezione sospesa dall’AIFA' : ''}
+      </span>
+    </>
+  );
+}
+
+/**
+ * Il farmaco scritto senza codice AIC, come arriva da una cartella stampata da un altro programma
+ * (D379, punto 6; D387): la proposta dalla lista dell'AIFA per nome e confezione, che il medico
+ * conferma. Senza conferma il farmaco resta scritto com'è; per prescriverlo si sceglie dal catalogo.
+ */
+function DrugProposalPanel({
+  patientId,
+  therapy,
+  onDone,
+}: {
+  patientId: string;
+  therapy: TherapyFull;
+  onDone: (message: string) => void;
+}) {
+  const proposals = useApi<DrugProposals>(
+    `/api/pazienti/${patientId}/terapie/${therapy.id}/proposte-farmaco`,
+  );
+  const [error, setError] = useState<ApiError | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function confirm(drug: Drug) {
+    setError(null);
+    setBusy(true);
+    try {
+      await api(`/api/pazienti/${patientId}/terapie/${therapy.id}/conferma-farmaco`, {
+        method: 'POST',
+        body: { aic: drug.aic },
+      });
+      onDone(
+        `Farmaco confermato dalla lista dell’AIFA: ${[drug.name, drug.pack].filter(Boolean).join(' ')} (AIC ${drug.aic}). Il nome scritto prima resta nello storico delle modifiche.`,
+      );
+    } catch (e) {
+      setError(asApiError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const data = proposals.data;
+  return (
+    <section className="riquadro" aria-labelledby="titolo-proposta-farmaco">
+      <h2 id="titolo-proposta-farmaco">Farmaco da confermare</h2>
+      <p>
+        Il farmaco è scritto com’è, senza il codice AIC: «{therapy.drugName}». Si propone dalla
+        lista dell’AIFA in vigore oggi, per nome e confezione; senza la tua conferma resta scritto
+        così e, per prescriverlo, si sceglie dal catalogo con «Modifica».
+      </p>
+      <ErrorMessage error={proposals.error ?? error} />
+      {proposals.loading && !data && <Loading what="farmaci della lista dell’AIFA" />}
+      {data && !data.proposta && data.altre.length === 0 && (
+        <Notice kind="info">
+          Nella lista dell’AIFA non c’è un farmaco con questo nome. Per prescriverlo, scegli il
+          farmaco dal catalogo con «Modifica».
+        </Notice>
+      )}
+      {data?.proposta && (
+        <div className="proposta-farmaco">
+          <p>
+            Proposta, con il nome e tutti i numeri della confezione scritta:{' '}
+            <ProposedDrug drug={data.proposta} />
+          </p>
+          <button
+            type="button"
+            className="pulsante pulsante-primario"
+            disabled={busy}
+            onClick={() => void confirm(data.proposta!)}
+          >
+            <Icon name="fatto" /> <span>Conferma questo farmaco</span>
+          </button>
+        </div>
+      )}
+      {data && data.altre.length > 0 && (
+        <>
+          <p>
+            {data.proposta
+              ? 'Altri farmaci con lo stesso nome:'
+              : 'Farmaci con lo stesso nome; nessuno ha tutti i numeri della confezione scritta, o più di uno li ha. Scegli quello giusto, se c’è:'}
+          </p>
+          <ul className="elenco-semplice">
+            {data.altre.map((d) => (
+              <li key={d.aic}>
+                <ProposedDrug drug={d} />{' '}
+                <button
+                  type="button"
+                  className="pulsante"
+                  disabled={busy}
+                  onClick={() => void confirm(d)}
+                  aria-label={`Conferma ${[d.name, d.pack].filter(Boolean).join(' ')}, AIC ${d.aic}`}
+                >
+                  <Icon name="fatto" /> <span>Conferma</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
 /** Sospensione con motivo; per una reazione avversa la reazione entra tra le allergie (D81). */
 function SuspendPanel({
   patientId,
@@ -701,6 +824,17 @@ export function TherapyPage() {
             setOfferReport(adverse);
             therapies.reload();
             record.reload();
+          }}
+        />
+      )}
+      {isDoctor && !t.drugAic && !ended && (
+        <DrugProposalPanel
+          key={t.id}
+          patientId={id!}
+          therapy={t}
+          onDone={(message) => {
+            setDone(message);
+            therapies.reload();
           }}
         />
       )}

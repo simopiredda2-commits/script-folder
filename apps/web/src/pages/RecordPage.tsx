@@ -401,6 +401,8 @@ export function RecordPage() {
                         <OriginTag origin={originOf(t)} />
                         {t.aifaNote && <span className="etichetta">Nota {t.aifaNote}</span>}
                         {t.reserved && <span className="etichetta">Riservata</span>}
+                        {/* Farmaco scritto senza codice AIC: si conferma dalla scheda (D387). */}
+                        {!t.drugAic && <span className="etichetta">Senza AIC</span>}
                       </span>
                       {t.shortage && <ShortageNote shortage={t.shortage} />}
                       {(t.aifaChanges ?? []).map((c) => (

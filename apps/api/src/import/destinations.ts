@@ -630,6 +630,12 @@ const therapiesHandler: EntryHandler<TherapyImport> = {
       errors.push('Terapia sospesa: serve il motivo della sospensione, come nella cartella');
     if (state === 'in_corso' && body.endOn && body.endOn < today)
       warnings.push('terapia «in corso» con la data di fine già passata: controlla lo stato');
+    // Il farmaco senza codice AIC resta scritto com'è; il medico lo conferma dalla scheda, con la
+    // proposta dalla lista dell'AIFA (D379, punto 6; D387).
+    if (state !== 'conclusa' && !body.drugAic)
+      warnings.push(
+        'farmaco senza codice AIC: resta scritto com’è; il medico lo conferma dalla scheda della terapia, con la proposta dalla lista dell’AIFA',
+      );
     if (errors.length) return { ok: false, errors };
     return {
       ok: true,

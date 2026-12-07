@@ -40,6 +40,9 @@ export function concludedTherapyIssues(
 
 const concludeBody = z.object({ fine: isoDate }).strict();
 
+/** Il farmaco confermato dal medico per una terapia scritta senza AIC (D387). */
+const confirmDrugBody = z.object({ aic: z.string().regex(/^\d{9}$/) }).strict();
+
 /**
  * Scheda della terapia: il farmaco, come si prende, come va in ricetta, le opzioni (requisiti,
  * «Scheda della terapia»). Il corpo è la scheda intera: si salva com'è sullo schermo.
@@ -259,6 +262,67 @@ export function registerTherapyRoutes(
         .where(eq(therapy.id, therapyId)),
     );
     return { id: therapyId, ...patch };
+  });
+
+  /**
+   * Il farmaco scritto senza codice AIC, come arriva da una cartella stampata da un altro programma
+   * (D379, punto 6; D387): la proposta dalla lista dell'AIFA in vigore oggi, per nome e confezione,
+   * e i farmaci vicini. Le legge chi può confermarle: il medico.
+   */
+  app.get('/api/pazienti/:id/terapie/:therapyId/proposte-farmaco', scoped, async (req) => {
+    const actor = req.actor!;
+    const { id } = params.parse(req.params);
+    const { context } = await guardPatient(db, actor, id, 'therapy.write', 'lettura_terapie');
+    const { therapyId } = therapyParams.parse(req.params);
+    const reservedAllowed = can(actor, 'reserved.read', { ...context, now: now() }).allowed;
+    const t = await loadTherapy(id, therapyId, reservedAllowed);
+    if (t.drugAic || t.status === 'ended' || !reference)
+      return { scritto: t.drugName, proposta: null, altre: [] };
+    return {
+      scritto: t.drugName,
+      ...(await reference.proposeDrugs(t.drugName, studioDate(now()))),
+    };
+  });
+
+  /**
+   * Il medico conferma il farmaco di una terapia scritta senza codice AIC (D387): la scheda prende
+   * dalla banca dati in vigore oggi gli stessi campi di quando si sceglie il farmaco dal catalogo;
+   * come si prende e come va in ricetta restano. Il nome scritto resta nello storico delle modifiche.
+   */
+  app.post('/api/pazienti/:id/terapie/:therapyId/conferma-farmaco', scoped, async (req) => {
+    const actor = req.actor!;
+    const { id } = params.parse(req.params);
+    const { context } = await guardPatient(db, actor, id, 'therapy.write', 'modifica_terapia');
+    const { therapyId } = therapyParams.parse(req.params);
+    const { aic } = confirmDrugBody.parse(req.body);
+    const reservedAllowed = can(actor, 'reserved.read', { ...context, now: now() }).allowed;
+    const t = await loadTherapy(id, therapyId, reservedAllowed);
+    if (t.status === 'ended') throw new HttpError(409, 'La terapia è conclusa');
+    if (t.drugAic)
+      throw new HttpError(
+        409,
+        'La terapia ha già il codice AIC: il farmaco si cambia dalla scheda',
+      );
+    const drug = reference ? (await reference.drugs([aic], studioDate(now()))).get(aic) : undefined;
+    if (!drug) throw new HttpError(404, 'Il farmaco non è nelle banche dati in vigore oggi');
+    const patch = {
+      drugAic: drug.aic,
+      drugName: [drug.name, drug.pack].filter(Boolean).join(' ') || t.drugName,
+      activeIngredient: drug.activeIngredient,
+      atc: drug.atc,
+      drugClass: drug.drugClass,
+      equivalenceGroup: drug.equivalenceGroup,
+      dpc: drug.dpc,
+      // La nota viene dalla banca dati e si conferma a ogni ricetta (R7), come dalla scheda.
+      aifaNote: drug.aifaNote,
+    };
+    await withActor(db, actor.userId, (tx) =>
+      tx
+        .update(therapy)
+        .set({ ...patch, updatedAt: now() })
+        .where(eq(therapy.id, therapyId)),
+    );
+    return { id: therapyId, scritto: t.drugName, ...patch };
   });
 
   /**
