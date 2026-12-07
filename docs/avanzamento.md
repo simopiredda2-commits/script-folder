@@ -204,7 +204,7 @@ Stato del lavoro, tappa per tappa. Una sessione nuova riparte da qui e da `CLAUD
   - **Prossimo passo**, con la richiesta di Simone del 6/12/2026: «Ricorda di portare a termine le lavorazioni in pending che c'erano fino a quando ho introdotto l'importazione delle cartelle». Nell'ordine:
     1. annotare l'unione della pull request di questo blocco (#111); **fatto il 7/12/2026**;
     2. la coda delle cartelle stampate: il punto 6 di D379 (il farmaco proposto dalla lista dell'AIFA e confermato dal medico) e l'esportazione nei formati di D386 (la cartella del paziente in HTML, testo, Word e PDF, e lo ZIP di tutte, rileggibili dall'importazione); **fatta il 7/12/2026** (D387, D388);
-    3. gli allegati sulla singola voce (D376), con l'esportazione con o senza i file (D380), che va insieme a quella di D386;
+    3. gli allegati sulla singola voce (D376), con l'esportazione con o senza i file (D380), che va insieme a quella di D386; **fatti il 7/12/2026**, con le note, il promemoria e le confezioni della terapia (D389);
     4. le scale e i punteggi come moduli che compila il medico, con le schede tecniche alla ricetta e i promemoria del medico (D383);
     5. il progetto Diabete mandato al portale della Regione, con un simulatore finché il CSI non dà le specifiche (D381);
     6. il telefono come scanner (D377);
