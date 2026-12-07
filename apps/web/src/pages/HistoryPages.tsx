@@ -4,6 +4,7 @@ import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import { Attachments } from '../components/Attachments';
 import { ErrorMessage, Loading, Notice, PageHeader, type RuleIssue } from '../components/common';
 import { Icon } from '../components/Icon';
+import { AifaDocuments } from '../components/AifaDocuments';
 import { AifaChangeNote, ShortageNote } from '../components/Shortage';
 import { PastPrescriptionsList } from '../components/PastPrescriptions';
 import type { PastPrescription } from '../components/Prescribed';
@@ -781,6 +782,7 @@ export function TherapyPage() {
           <ShortageNote shortage={t.shortage} details />
         </div>
       )}
+      {!ended && <AifaDocuments documents={t.documenti} drug={t.drugName} />}
       {(t.aifaChanges ?? []).length > 0 && (
         <div className="riquadro variazioni-aifa">
           {t.aifaChanges!.map((c) => (

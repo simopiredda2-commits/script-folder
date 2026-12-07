@@ -1,5 +1,4 @@
 import {
-  entryTypeOf,
   INTERRUPTED_SEND_AFTER_MINUTES,
   WORK_INJURY_STATUS_LABELS,
   workInjuryDeadline,
@@ -29,11 +28,13 @@ import {
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { logAccessForPatients } from '../audit/access-log';
+import { doctorReminders } from '../clinical/doctor-reminders';
 import { readingsToConfirm } from '../clinical/lab-readings';
 import type { Database } from '../db/client';
 import {
   appointment,
-  clinicalEntry,
   exemption,
   patient,
   patientRequest,
@@ -47,10 +48,10 @@ import {
   sickLeaveCertificate,
 } from '../db/schema';
 import { visibleArchives } from '../patients/access';
-import { entryKindLabel, entryTexts } from '../patients/timeline';
 import { countRedToFollow } from '../prescriptions/dpcm';
 import { studioDate } from '../prescriptions/rules-check';
 import type { AifaChange, DrugShortage, ReferenceData } from '../reference/lookup';
+import { HttpError } from './errors';
 
 /** Un farmaco carente in terapia, con i pazienti che lo prendono (A7, D202). */
 interface ShortDrug {
@@ -71,16 +72,6 @@ const MS_PER_DAY = 86_400_000;
 const plusDays = (date: string, days: number) =>
   new Date(Date.parse(`${date}T12:00:00Z`) + days * MS_PER_DAY).toISOString().slice(0, 10);
 
-/** Un testo lungo accorciato a una riga di Oggi, sull'ultima parola intera (D314). */
-export function shortText(text: string | null, max = 140): string | null {
-  const t = text?.replace(/\s+/g, ' ').trim();
-  if (!t) return null;
-  if (t.length <= max) return t;
-  const cut = t.slice(0, max);
-  const space = cut.lastIndexOf(' ');
-  return `${(space > max / 2 ? cut.slice(0, space) : cut).replace(/[\s,;:.]+$/, '')}…`;
-}
-
 /** Mezzanotte del giorno AAAA-MM-GG nel fuso dello studio, come istante. */
 export function startOfStudioDay(date: string): Date {
   // Alle 00:00 UTC del giorno l'ora di Roma ha ancora lo scarto della sua mezzanotte: i cambi
@@ -100,12 +91,46 @@ export function startOfStudioDay(date: string): Date {
  * «Oggi»: appuntamenti del giorno e code di lavoro. Le code non sono tabelle ma viste calcolate,
  * come dicono i requisiti; l'anagrafica dei pazienti in agenda non apre la cartella.
  */
+/** Al più tanti promemoria per tipo nell'elenco di tutti i promemoria (D391). */
+export const REMINDER_LIST_LIMIT = 1000;
+
 export function registerTodayRoutes(
   app: FastifyInstance,
   db: Database,
   now: () => Date,
   reference?: ReferenceData,
 ) {
+  /**
+   * Tutti i promemoria del medico non ancora fatti, anche futuri (D314, D391): la stessa lettura
+   * dello scadenzario di Oggi, senza il limite del giorno; «fino» la ferma a un giorno. Al più
+   * REMINDER_LIST_LIMIT per tipo: oltre, l'elenco arriva al giorno prima del primo escluso e lo dice
+   * (`completoFinoA`). L'elenco ha i nomi e i testi delle voci: una riga del registro per paziente.
+   */
+  app.get('/api/promemoria', async (req) => {
+    const actor = req.actor!;
+    const { fino } = z
+      .object({ fino: z.iso.date().optional() })
+      .strict()
+      .parse(req.query ?? {});
+    const found = await doctorReminders(db, actor, { upTo: fino, limit: REMINDER_LIST_LIMIT });
+    if (!found) throw new HttpError(403, 'I promemoria del medico li vede chi legge le voci');
+    await logAccessForPatients(db, [...new Set(found.rows.map((r) => r.pazienteId))], {
+      studioId: actor.studioId,
+      userId: actor.userId,
+      action: 'elenco_promemoria',
+      outcome: 'consentito',
+      workstation: actor.workstation,
+      details: fino ? { fino } : {},
+    });
+    return {
+      oggi: studioDate(now()),
+      fino: fino ?? null,
+      promemoria: found.rows,
+      // Il giorno da cui l'elenco non è più completo, o null se lo è.
+      completoFinoA: found.cutFrom,
+    };
+  });
+
   app.get('/api/oggi', async (req) => {
     const actor = req.actor!;
     const date = studioDate(now());
@@ -333,78 +358,10 @@ export function registerTodayRoutes(
     }
 
     // Lo scadenzario del medico (F6.4.5, D306, D314): le date «Promemoria il» scritte dal medico
-    // sulle voci, dal loro giorno finché il medico non le segna come fatte. Il programma non
-    // propone controlli da sé (D294). A chi legge le voci dell'archivio; le riservate a chi le legge.
-    const entryArchives = await visibleArchives(db, actor, 'clinical.diary.read');
+    // sulle voci e sulle terapie, dal loro giorno finché il medico non le segna come fatte (D391:
+    // la stessa lettura dell'elenco di tutti i promemoria). Null a chi non legge le voci.
+    const reminders = await doctorReminders(db, actor, { upTo: date });
     const writeArchives = await visibleArchives(db, actor, 'clinical.write');
-    const reminders = entryArchives.length
-      ? await db
-          .select({
-            id: clinicalEntry.id,
-            kind: clinicalEntry.kind,
-            note: clinicalEntry.notes,
-            data: clinicalEntry.reminderOn,
-            pazienteId: patient.id,
-            nome: patient.firstName,
-            cognome: patient.lastName,
-            archivio: patient.archiveId,
-          })
-          .from(clinicalEntry)
-          .innerJoin(patient, eq(patient.id, clinicalEntry.patientId))
-          .where(
-            and(
-              inArray(patient.archiveId, entryArchives),
-              eq(clinicalEntry.status, 'active'),
-              isNotNull(clinicalEntry.reminderOn),
-              lte(clinicalEntry.reminderOn, date),
-              isNull(clinicalEntry.reminderDoneAt),
-              reservedArchives.length
-                ? or(
-                    eq(clinicalEntry.reserved, false),
-                    inArray(patient.archiveId, reservedArchives),
-                  )
-                : eq(clinicalEntry.reserved, false),
-            ),
-          )
-          // Dal più vecchio: prima quelli rimasti indietro, poi quelli di oggi.
-          .orderBy(
-            asc(clinicalEntry.reminderOn),
-            asc(patient.lastName),
-            asc(patient.firstName),
-            asc(clinicalEntry.id),
-          )
-      : [];
-    const reminderTexts = await entryTexts(
-      db,
-      reminders.map((r) => r.id),
-    );
-    // I promemoria sulle terapie, come sulle voci (D376): agli stessi, con le stesse riservate.
-    const therapyReminders = entryArchives.length
-      ? await db
-          .select({
-            id: therapy.id,
-            farmaco: therapy.drugName,
-            note: therapy.doctorNotes,
-            data: therapy.reminderOn,
-            pazienteId: patient.id,
-            nome: patient.firstName,
-            cognome: patient.lastName,
-            archivio: patient.archiveId,
-          })
-          .from(therapy)
-          .innerJoin(patient, eq(patient.id, therapy.patientId))
-          .where(
-            and(
-              inArray(patient.archiveId, entryArchives),
-              isNotNull(therapy.reminderOn),
-              lte(therapy.reminderOn, date),
-              isNull(therapy.reminderDoneAt),
-              reservedArchives.length
-                ? or(eq(therapy.reserved, false), inArray(patient.archiveId, reservedArchives))
-                : eq(therapy.reserved, false),
-            ),
-          )
-      : [];
 
     // I giorni di preavviso scelti dallo studio (D314): vuoti, valori da completare.
     const [warning] = await db
@@ -604,48 +561,7 @@ export function registerTodayRoutes(
         .filter((a) => !a.pazienteId || registry.includes(a.archivio!))
         .map(({ archivio: _a, ...rest }) => rest),
       // Null a chi non legge le voci: niente scadenzario, non uno vuoto.
-      scadenzario:
-        entryArchives.length === 0
-          ? null
-          : [
-              ...reminders.map((r) => {
-                const text = reminderTexts.get(r.id);
-                return {
-                  voceId: r.id,
-                  terapiaId: null as string | null,
-                  pazienteId: r.pazienteId,
-                  nome: r.nome,
-                  cognome: r.cognome,
-                  data: r.data!,
-                  tipo: entryTypeOf(r.kind) ?? null,
-                  etichetta: entryKindLabel(r.kind),
-                  titolo: shortText(text?.titolo ?? entryKindLabel(r.kind))!,
-                  testo: shortText(text?.testo ?? null),
-                  note: shortText(r.note),
-                  puoSegnare: writeArchives.includes(r.archivio),
-                };
-              }),
-              ...therapyReminders.map((r) => ({
-                voceId: null as string | null,
-                terapiaId: r.id,
-                pazienteId: r.pazienteId,
-                nome: r.nome,
-                cognome: r.cognome,
-                data: r.data!,
-                tipo: null,
-                etichetta: 'Terapia',
-                titolo: shortText(r.farmaco)!,
-                testo: shortText(r.note),
-                note: null,
-                puoSegnare: writeArchives.includes(r.archivio),
-              })),
-              // Dal più vecchio, come le voci; a parità, per paziente.
-            ].sort(
-              (a, b) =>
-                a.data.localeCompare(b.data) ||
-                a.cognome.localeCompare(b.cognome, 'it') ||
-                a.nome.localeCompare(b.nome, 'it'),
-            ),
+      scadenzario: reminders?.rows ?? null,
       code: {
         daFirmare: await countStatus(signArchives, 'to_sign'),
         inBozza: await countMyDrafts(),

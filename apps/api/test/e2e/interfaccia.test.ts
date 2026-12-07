@@ -1098,7 +1098,19 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await page.getByLabel('Farmaco, principio attivo, codice AIC o ATC').fill('amlodipina');
     const item = page.locator('.risultato').filter({ hasText: 'TEVA ITALIA' });
     await item.waitFor();
+    // Scheda tecnica e foglio illustrativo sul sito dell'AIFA, nel risultato e nella riga (D391).
+    const bdf = 'https://api.aifa.gov.it/aifa-bdf-eif-be/1.0.0/organizzazione/813/farmaci/38548';
+    const rcpLink = item.getByRole('link', {
+      name: /^scheda tecnica \(RCP\) di AMLODIPINA TEVA ITALIA .*, si apre in una finestra nuova$/,
+    });
+    expect(await rcpLink.getAttribute('href')).toBe(`${bdf}/stampati?ts=RCP`);
+    expect(await rcpLink.getAttribute('target')).toBe('_blank');
+    expect(await rcpLink.getAttribute('rel')).toBe('noopener noreferrer');
     await item.getByRole('button', { name: 'Aggiungi' }).click();
+    const fiLink = page
+      .locator('.riga-ricetta')
+      .getByRole('link', { name: /^foglio illustrativo di AMLODIPINA TEVA ITALIA/ });
+    expect(await fiLink.getAttribute('href')).toBe(`${bdf}/stampati?ts=FI`);
     await page.getByLabel('Bianca (a carico del paziente)').check();
     await expect(page.getByLabel(/Oscura nome e indirizzo/).count()).resolves.toBe(0);
     await page
@@ -4081,6 +4093,33 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await page.goto(`${base}/profilo/password`);
     await page.getByRole('heading', { level: 1, name: 'Cambia la password' }).waitFor();
     await check(page, 'cambio della password', true);
+  });
+
+  it('promemoria del medico e ricerca dei pazienti (D391, D392): «Sposta» apre la data; la ricerca trova il paziente; accessibili', async () => {
+    // Un promemoria sulla terapia del paziente ricco, per oggi: «Fatto» e «Sposta».
+    const [current] = await t.db
+      .select({ id: therapy.id })
+      .from(therapy)
+      .where(and(eq(therapy.patientId, s.richPatient), eq(therapy.reserved, false)));
+    await t.db
+      .update(therapy)
+      .set({ reminderOn: studioDate(s.clock.now()), reminderDoneAt: null, reminderDoneBy: null })
+      .where(eq(therapy.id, current!.id));
+    await page.goto(`${base}/promemoria`);
+    await page.getByRole('heading', { level: 1, name: 'Promemoria' }).waitFor();
+    await page.getByRole('heading', { level: 2, name: /^Di oggi/ }).waitFor();
+    await page
+      .getByRole('button', { name: /^Sposta il promemoria di / })
+      .first()
+      .click();
+    await page.getByLabel('Promemoria il').first().waitFor();
+    await check(page, 'promemoria del medico', true);
+    await page.goto(`${base}/archivio/ricerche`);
+    await page.getByRole('heading', { level: 1, name: 'Ricerca dei pazienti' }).waitFor();
+    await page.getByLabel('Con uno di questi codici').fill('000');
+    await page.getByRole('button', { name: 'Cerca', exact: true }).click();
+    await page.getByRole('heading', { level: 2, name: /^Trovati / }).waitFor();
+    await check(page, 'ricerca dei pazienti', true);
   });
 
   it('blocchi del conto: l’avviso nella cornice porta alla pagina, accessibile; visti, l’avviso sparisce (D188)', async () => {

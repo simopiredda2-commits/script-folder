@@ -631,6 +631,20 @@
       "when": 1796648728726,
       "tag": "0089_scale_e_punteggi",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1796652657509,
+      "tag": "0090_collegamenti_aifa",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1796654153292,
+      "tag": "0091_ricerche_pazienti",
+      "breakpoints": true
     }
   ]
 }

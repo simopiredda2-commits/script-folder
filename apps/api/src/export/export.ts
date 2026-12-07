@@ -324,6 +324,11 @@ export async function buildExport(
       sql`select * from ${sql.identifier(t)} where contact_id = any(${pgArray(contactIds)}::uuid[]) order by 1, 2, 3`,
     );
   }
+  // Le ricerche dei pazienti salvate dal titolare, con i criteri che ha scritto lui (D392).
+  tables.saved_patient_search = await rows(
+    db,
+    sql`select * from saved_patient_search where user_id = ${a.archive.ownerUserId} order by name, id`,
+  );
   // Spostamenti fra gli archivi: dei pazienti dell'archivio, e quelli dall'archivio o verso (D240).
   tables.patient_archive_move = await rows(
     db,

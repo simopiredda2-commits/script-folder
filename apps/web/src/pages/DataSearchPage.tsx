@@ -10,6 +10,7 @@ import { Icon } from '../components/Icon';
 import { LEA_ANNEX_TITLES, LeaAnnex, type LeaAnnexId } from '../components/LeaAnnex';
 import { ServiceResultText } from '../components/ServiceResult';
 import { RegistryDetails } from '../components/Registries';
+import { AifaDocuments } from '../components/AifaDocuments';
 import { isSuspended, ShortageNote, SuspendedNote } from '../components/Shortage';
 import { query } from '../lib/api';
 import { money } from '../lib/format';
@@ -206,6 +207,10 @@ export function DataSearchPage() {
                         {isSuspended(d.adminState) && <SuspendedNote />}
                         {d.shortage && <ShortageNote shortage={d.shortage} details />}
                         <RegistryDetails registries={d.registries ?? []} />
+                        <AifaDocuments
+                          documents={d.documents}
+                          drug={[d.name, d.pack].filter(Boolean).join(' ') || d.aic}
+                        />
                       </div>
                       <button
                         type="button"

@@ -29,6 +29,7 @@ import {
   ReferenceData,
   safeAifaUrl,
   shortageAt,
+  aifaDocumentLink,
 } from '../src/reference/lookup';
 import { createScenario, login, type Scenario } from './helpers/scenario';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
@@ -1086,6 +1087,28 @@ describe('banche dati via HTTP e nelle regole', () => {
     expect(one.farmaco.name).toBe('AMLODIPINA DOC GENERICI');
     expect(one.farmaco.adminState).toBe('Autorizzata');
     expect(one.equivalenti).toHaveLength(3);
+    // Scheda tecnica e foglio illustrativo sul sito dell'AIFA, dall'anagrafica (D391).
+    const bdf = 'https://api.aifa.gov.it/aifa-bdf-eif-be/1.0.0/organizzazione';
+    expect(one.farmaco.documents).toEqual({
+      rcp: `${bdf}/898/farmaci/38092/stampati?ts=RCP`,
+      fi: `${bdf}/898/farmaci/38092/stampati?ts=FI`,
+    });
+    const docs = (await get('/api/farmaci-documenti?aic=038092019,038548032,999999999')).json();
+    expect(Object.keys(docs.documenti).sort()).toEqual(['038092019', '038548032']);
+    expect(docs.documenti['038548032'].rcp).toBe(`${bdf}/813/farmaci/38548/stampati?ts=RCP`);
+    for (const bad of [
+      '',
+      '38092019',
+      '038092019;038548032',
+      Array(51).fill('038092019').join(','),
+    ])
+      expect((await get(`/api/farmaci-documenti?aic=${bad}`)).statusCode).toBe(400);
+    // Il collegamento vale solo per il farmaco del suo AIC: le prime sei cifre.
+    expect(
+      aifaDocumentLink(`${bdf}/898/farmaci/38092/stampati?ts=RCP`, '038092019'),
+    ).not.toBeNull();
+    expect(aifaDocumentLink(`${bdf}/898/farmaci/38092/stampati?ts=RCP`, '038548032')).toBeNull();
+    expect(aifaDocumentLink(null, '038092019')).toBeNull();
     // Lo stato amministrativo dall'anagrafica (D205): la confezione sospesa del sito d'esempio.
     const suspended = (await get('/api/farmaci?q=ranitidina')).json().farmaci;
     expect(

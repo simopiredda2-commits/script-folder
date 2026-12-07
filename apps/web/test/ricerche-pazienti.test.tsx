@@ -1,0 +1,232 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../src/App';
+import { criteriaOf } from '../src/pages/PatientSearchPage';
+
+const SAVED = {
+  id: 'r1',
+  nome: 'Diabetici senza pressione',
+  criteri: {
+    con_problema: ['250'],
+    senza_misura: { misura: 'pressione_sistolica', mesi: 12 },
+  },
+};
+
+const RESULT = {
+  data: '2026-12-05',
+  inCarico: 120,
+  pazienti: [
+    {
+      pazienteId: 'p1',
+      nome: 'Lina',
+      cognome: 'Rota',
+      dataNascita: '1950-03-01',
+      eta: 76,
+      sesso: 'F',
+    },
+  ],
+};
+
+/** Il servizio finto: un medico titolare, le ricerche salvate, l'esecuzione (D392). */
+function stub(saved: object[] = [SAVED]) {
+  const calls: { method: string; url: string; body: unknown }[] = [];
+  let current = saved;
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string, init?: RequestInit) => {
+      const method = init?.method ?? 'GET';
+      const body = init?.body ? JSON.parse(init.body as string) : null;
+      calls.push({ method, url, body });
+      const reply =
+        url === '/api/io'
+          ? {
+              id: 'u1',
+              nome: 'Medico inventato',
+              ruoli: [{ codice: 'owner_doctor', nome: 'Medico titolare' }],
+              postazione: null,
+              archivio: { id: 'a1', nome: 'Archivio di prova' },
+            }
+          : url === '/api/ricerche' && method === 'GET'
+            ? { archivi: [{ id: 'a1', nome: 'Archivio di prova' }], ricerche: current }
+            : url === '/api/ricerche/esegui'
+              ? RESULT
+              : url === '/api/ricerche' && method === 'POST'
+                ? { id: 'r2' }
+                : { id: 'r1' };
+      if (method === 'DELETE') current = [];
+      return Promise.resolve(
+        new Response(JSON.stringify(reply), {
+          status: method === 'POST' && url === '/api/ricerche' ? 201 : 200,
+        }),
+      );
+    }),
+  );
+  return calls;
+}
+
+describe('ricerca dei pazienti con i criteri del medico (D392)', () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    sessionStorage.clear();
+    window.history.pushState({}, '', '/');
+  });
+
+  it('dal modulo ai criteri: solo i campi scritti, codici in elenco, numeri con la virgola', () => {
+    const empty = criteriaOf({
+      archivio: '',
+      etaMin: '',
+      etaMax: '',
+      sesso: '',
+      conProblema: '',
+      ancheProblema: '',
+      senzaProblema: '',
+      terapiaAtc: '',
+      principioAttivo: '',
+      esenzione: '',
+      misura: '',
+      misuraMesi: '12',
+      misuraDa: '',
+      misuraA: '',
+      senzaMisura: '',
+      senzaMisuraMesi: '12',
+    });
+    expect(empty).toEqual({});
+    expect(
+      criteriaOf({
+        archivio: '',
+        etaMin: '65',
+        etaMax: '',
+        sesso: 'F',
+        conProblema: '250, 401.9;  V45',
+        ancheProblema: '',
+        senzaProblema: '',
+        terapiaAtc: 'a10',
+        principioAttivo: ' metformina ',
+        esenzione: '013 048',
+        misura: 'peso',
+        misuraMesi: '6',
+        misuraDa: '80,5',
+        misuraA: '',
+        senzaMisura: 'pressione_sistolica',
+        senzaMisuraMesi: '12',
+      }),
+    ).toEqual({
+      eta_min: 65,
+      sesso: 'F',
+      con_problema: ['250', '401.9', 'V45'],
+      terapia_atc: ['a10'],
+      principio_attivo: 'metformina',
+      esenzione: ['013', '048'],
+      misura: { misura: 'peso', mesi: 6, da: 80.5 },
+      senza_misura: { misura: 'pressione_sistolica', mesi: 12 },
+    });
+  });
+
+  it('«Cerca» manda i criteri scritti e mostra i pazienti trovati, con la cartella', async () => {
+    window.history.pushState({}, '', '/archivio/ricerche');
+    const calls = stub([]);
+    render(<App />);
+    fireEvent.change(await screen.findByLabelText('Con uno di questi codici'), {
+      target: { value: '250, 401' },
+    });
+    fireEvent.change(screen.getByLabelText('Sesso'), { target: { value: 'F' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cerca' }));
+    const heading = await screen.findByRole('heading', {
+      name: 'Trovati 1 paziente su 120 in carico il 05/12/2026',
+    });
+    expect(calls.find((c) => c.url === '/api/ricerche/esegui')!.body).toEqual({
+      criteri: { sesso: 'F', con_problema: ['250', '401'] },
+    });
+    const table = heading.closest('section')!;
+    expect(within(table).getByRole('link', { name: 'Rota Lina' }).getAttribute('href')).toBe(
+      '/pazienti/p1',
+    );
+  });
+
+  it('una ricerca salvata si esegue con il suo nome nel registro, si modifica e si elimina', async () => {
+    window.history.pushState({}, '', '/archivio/ricerche');
+    const calls = stub();
+    render(<App />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: /^Esegui ?«Diabetici senza pressione»$/ }),
+    );
+    await screen.findByRole('heading', { name: /^Trovati 1 paziente/ });
+    expect(calls.find((c) => c.url === '/api/ricerche/esegui')!.body).toEqual({
+      criteri: SAVED.criteri,
+      ricerca: 'r1',
+    });
+    expect(screen.getByLabelText<HTMLInputElement>('Con uno di questi codici').value).toBe('250');
+    expect(screen.getByLabelText<HTMLSelectElement>('Nessuna misura di').value).toBe(
+      'pressione_sistolica',
+    );
+    // Modificata e salvata con lo stesso nome: si aggiorna quella aperta.
+    fireEvent.change(screen.getByLabelText('Età da (anni compiuti)'), { target: { value: '65' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salva le modifiche' }));
+    await screen.findByText('Ricerca «Diabetici senza pressione» salvata.');
+    expect(calls.find((c) => c.method === 'PUT')).toEqual({
+      method: 'PUT',
+      url: '/api/ricerche/r1',
+      body: { nome: 'Diabetici senza pressione', criteri: { ...SAVED.criteri, eta_min: 65 } },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^Elimina ?«Diabetici senza pressione»$/ }));
+    await screen.findByText('Ricerca «Diabetici senza pressione» eliminata.');
+    await waitFor(() =>
+      expect(screen.queryByRole('heading', { name: 'Ricerche salvate' })).toBeNull(),
+    );
+    expect(calls.some((c) => c.method === 'DELETE' && c.url === '/api/ricerche/r1')).toBe(true);
+  });
+
+  it('«Cerca» nomina la ricerca salvata aperta solo se i criteri sono ancora i suoi', async () => {
+    window.history.pushState({}, '', '/archivio/ricerche');
+    // Come li restituisce il servizio: le chiavi in un ordine diverso da quello del modulo.
+    const calls = stub([
+      {
+        ...SAVED,
+        criteri: {
+          senza_misura: { mesi: 12, misura: 'pressione_sistolica' },
+          con_problema: ['250'],
+        },
+      },
+    ]);
+    render(<App />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: /^Modifica ?«Diabetici senza pressione»$/ }),
+    );
+    const search = async () => {
+      const before = calls.length;
+      fireEvent.click(screen.getByRole('button', { name: 'Cerca' }));
+      await waitFor(() =>
+        expect(calls.slice(before).some((c) => c.url === '/api/ricerche/esegui')).toBe(true),
+      );
+      return calls.slice(before).find((c) => c.url === '/api/ricerche/esegui')!.body;
+    };
+    expect(await search()).toEqual({ criteri: SAVED.criteri, ricerca: 'r1' });
+    // Un criterio cambiato: è un'altra ricerca, senza il nome di quella salvata.
+    fireEvent.change(screen.getByLabelText('Età da (anni compiuti)'), { target: { value: '65' } });
+    expect(await search()).toEqual({ criteri: { ...SAVED.criteri, eta_min: 65 } });
+    // Tornati ai suoi criteri, si nomina di nuovo.
+    fireEvent.change(screen.getByLabelText('Età da (anni compiuti)'), { target: { value: '' } });
+    expect(await search()).toEqual({ criteri: SAVED.criteri, ricerca: 'r1' });
+  });
+
+  it('una ricerca nuova si salva con il nome scritto', async () => {
+    window.history.pushState({}, '', '/archivio/ricerche');
+    const calls = stub([]);
+    render(<App />);
+    fireEvent.change(await screen.findByLabelText('Codici di esenzione, separati da virgole'), {
+      target: { value: '013' },
+    });
+    const save = screen.getByRole('button', { name: 'Salva la ricerca' });
+    expect(save.hasAttribute('disabled')).toBe(true);
+    fireEvent.change(screen.getByLabelText('Nome della ricerca'), {
+      target: { value: 'Esenti 013' },
+    });
+    fireEvent.click(save);
+    await screen.findByText('Ricerca «Esenti 013» salvata.');
+    expect(calls.find((c) => c.method === 'POST' && c.url === '/api/ricerche')!.body).toEqual({
+      nome: 'Esenti 013',
+      criteri: { esenzione: ['013'] },
+    });
+  });
+});

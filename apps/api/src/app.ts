@@ -27,6 +27,7 @@ import { registerRegistryRoutes } from './http/regional-registry-routes';
 import { registerReportRoutes } from './http/report-routes';
 import { registerHomeCareRoutes } from './http/home-care-routes';
 import { registerGovernanceRoutes } from './http/governance-routes';
+import { registerSearchRoutes } from './http/search-routes';
 import { registerScaleRoutes } from './http/scale-routes';
 import { registerInfluenzaRoutes } from './http/influenza-routes';
 import { registerPpipRoutes } from './http/ppip-routes';
@@ -633,6 +634,7 @@ export function buildApp({
   registerHomeCareRoutes(app, { db, now: now ?? (() => new Date()) });
   registerInfluenzaRoutes(app, { db, now: now ?? (() => new Date()) });
   registerGovernanceRoutes(app, { db, now: now ?? (() => new Date()) });
+  registerSearchRoutes(app, { db, now: now ?? (() => new Date()) });
   registerStudioListRoutes(app, adminDeps);
   // Pannello amministrativo del paziente e importazione da altri programmi (tappa 15).
   registerPatientAdminRoutes(app, adminDeps);

@@ -102,6 +102,7 @@ const SECTIONS = [
   { key: 'domicili', label: 'Accessi a domicilio' },
   { key: 'antinfluenzale', label: 'Vaccinazioni antinfluenzali' },
   { key: 'governo', label: 'Governo clinico' },
+  { key: 'ricerche', label: 'Ricerca dei pazienti' },
   { key: 'siap', label: 'Contatti per il SIAP' },
   { key: 'infortuni', label: 'Certificati di infortunio' },
   { key: 'autorizzazioni', label: 'Autorizzazioni' },
@@ -350,6 +351,21 @@ export function ArchivePage() {
           </p>
           <Link className="pulsante" to="/archivio/governo-clinico">
             <Icon name="elenco" /> <span>Apri il governo clinico</span>
+          </Link>
+        </section>
+      )}
+      {open.key === 'ricerche' && (
+        <section className="riquadro" aria-labelledby="titolo-ricerche-archivio">
+          <h2 id="titolo-ricerche-archivio">
+            <Icon name="cerca" /> Ricerca dei pazienti
+          </h2>
+          <p>
+            I pazienti in carico che hanno i criteri scritti da te: età, sesso, problemi aperti,
+            terapie, esenzioni e misure. Le ricerche si possono salvare; il programma non propone
+            criteri già pronti. Ogni ricerca va nel registro degli accessi.
+          </p>
+          <Link className="pulsante" to="/archivio/ricerche">
+            <Icon name="cerca" /> <span>Apri la ricerca dei pazienti</span>
           </Link>
         </section>
       )}

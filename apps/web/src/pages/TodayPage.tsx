@@ -1,9 +1,8 @@
-import { useState, type MouseEvent } from 'react';
+import type { MouseEvent } from 'react';
 import { Link } from 'react-router';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
-import { EmphasisText } from '../components/Emphasis';
+import { DoctorReminderRows, type DoctorReminder } from '../components/DoctorReminders';
 import { Icon } from '../components/Icon';
-import { api, ApiError } from '../lib/api';
 import { AIFA_CHANGE_LABEL, type AifaChange } from '../components/Shortage';
 import { credentialAlerts, CREDENTIALS_PATH, type CredentialsStatus } from '../lib/credentials';
 import { ageText, APPOINTMENT_KIND, date, dateTime, longDate, plural, time } from '../lib/format';
@@ -48,7 +47,7 @@ interface Today {
    * Le date «Promemoria il» del medico, dal loro giorno finché non sono fatte (D314); null a chi
    * non legge le voci della cartella.
    */
-  scadenzario?: Reminder[] | null;
+  scadenzario?: DoctorReminder[] | null;
   code: {
     daFirmare: number | null;
     /** Le bozze di chi guarda, non ancora mandate (audit, D259). */
@@ -164,24 +163,6 @@ function goToSection(event: MouseEvent<HTMLAnchorElement>) {
   event.preventDefault();
   target.scrollIntoView?.({ block: 'start' });
   target.focus({ preventScroll: true });
-}
-
-/** Un promemoria dello scadenzario (D314). */
-interface Reminder {
-  /** La voce della cartella, o la terapia (D376): uno dei due. */
-  voceId: string | null;
-  terapiaId: string | null;
-  pazienteId: string;
-  nome: string;
-  cognome: string;
-  data: string;
-  /** Il tipo della voce nella pagina delle voci; null per i referti. */
-  tipo: string | null;
-  etichetta: string;
-  titolo: string;
-  testo: string | null;
-  note: string | null;
-  puoSegnare: boolean;
 }
 
 export function TodayPage() {
@@ -579,37 +560,9 @@ function Deadlines({
   onChanged,
 }: {
   today: string;
-  reminders: Reminder[];
+  reminders: DoctorReminder[];
   onChanged: () => void;
 }) {
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<ApiError | null>(null);
-
-  // Per il nome del pulsante: di chi e di quale giorno è il promemoria.
-  const who = (r: Reminder) => `${r.nome} ${r.cognome} del ${date(r.data)}`;
-
-  async function done(r: Reminder) {
-    setBusy(r.voceId ?? r.terapiaId);
-    setError(null);
-    try {
-      if (r.terapiaId)
-        await api(`/api/pazienti/${r.pazienteId}/terapie/${r.terapiaId}/promemoria-fatto`, {
-          method: 'POST',
-          body: {},
-        });
-      else
-        await api(`/api/pazienti/${r.pazienteId}/voci/${r.voceId}`, {
-          method: 'PATCH',
-          body: { promemoriaFatto: true },
-        });
-      onChanged();
-    } catch (err) {
-      setError(err instanceof ApiError ? err : new ApiError(0, 'Servizio non raggiungibile'));
-    } finally {
-      setBusy(null);
-    }
-  }
-
   return (
     <section aria-labelledby="titolo-scadenzario" className="riquadro scadenzario">
       <h2 id="titolo-scadenzario">
@@ -619,56 +572,14 @@ function Deadlines({
         Le date «Promemoria il» scritte sulle voci della cartella e sulle terapie, dal loro giorno
         finché non sono segnate come fatte.
       </p>
-      <ErrorMessage error={error} />
       {reminders.length === 0 ? (
         <p>Nessun promemoria per oggi.</p>
       ) : (
-        <ol className="agenda">
-          {reminders.map((r) => (
-            <li key={r.voceId ?? `terapia-${r.terapiaId}`} className="agenda-voce">
-              <span className="agenda-ora">{r.data === today ? 'Oggi' : date(r.data)}</span>
-              <span className="agenda-chi">
-                <Link
-                  to={
-                    r.terapiaId
-                      ? `/pazienti/${r.pazienteId}/terapie/${r.terapiaId}`
-                      : r.tipo
-                        ? `/pazienti/${r.pazienteId}/voci?tipo=${r.tipo}`
-                        : `/pazienti/${r.pazienteId}`
-                  }
-                >
-                  {r.nome} {r.cognome}
-                </Link>
-                <span className="agenda-nota">
-                  <span className="etichetta">{r.etichetta}</span> {r.titolo}
-                  {r.testo && (
-                    <>
-                      {' · '}
-                      <EmphasisText text={r.testo} inline />
-                    </>
-                  )}
-                </span>
-                {r.note && (
-                  <span className="agenda-nota">
-                    Note: <EmphasisText text={r.note} inline />
-                  </span>
-                )}
-              </span>
-              {r.puoSegnare && (
-                <button
-                  type="button"
-                  className="pulsante pulsante-piatto"
-                  disabled={busy !== null}
-                  onClick={() => void done(r)}
-                >
-                  <Icon name="fatto" /> <span>Fatto</span>
-                  <span className="visivamente-nascosto">{` il promemoria di ${who(r)}`}</span>
-                </button>
-              )}
-            </li>
-          ))}
-        </ol>
+        <DoctorReminderRows today={today} reminders={reminders} onChanged={onChanged} />
       )}
+      <p className="collegamento-solo">
+        <Link to="/promemoria">Tutti i promemoria, anche dei prossimi giorni</Link>
+      </p>
     </section>
   );
 }

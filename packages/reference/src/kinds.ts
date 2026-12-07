@@ -21,6 +21,20 @@ export interface FieldSpec {
 
 // Forme ricavate dai file e dai documenti letti: le fonti sono in docs/banche-dati.md.
 const AIC: FieldSpec = { type: 'text', pattern: /^\d{9}$/, patternLabel: '9 cifre' };
+/**
+ * Il collegamento a un documento della Banca Dati Farmaci dell'AIFA (D391), come lo scrive
+ * l'anagrafica delle confezioni: il servizio dell'AIFA con il codice della ditta titolare, il codice
+ * del farmaco (le prime sei cifre dell'AIC, senza gli zeri davanti) e il tipo del documento,
+ * «RCP» per la scheda tecnica e «FI» per il foglio illustrativo. Forma letta il 7/12/2026 su tutte
+ * le 160.075 righe del file di quel giorno.
+ */
+const aifaDocument = (kind: 'RCP' | 'FI'): FieldSpec => ({
+  type: 'text',
+  pattern: new RegExp(
+    `^https://api\\.aifa\\.gov\\.it/aifa-bdf-eif-be/1\\.0\\.0/organizzazione/[0-9]+/farmaci/[0-9]+/stampati\\?ts=${kind}$`,
+  ),
+  patternLabel: `collegamento della Banca Dati Farmaci dell'AIFA, «…/stampati?ts=${kind}»`,
+});
 const ATC: FieldSpec = {
   type: 'text',
   pattern: /^[A-Z](?:\d{2}(?:[A-Z](?:[A-Z](?:\d{2})?)?)?)?$/,
@@ -78,6 +92,12 @@ export const KINDS = {
        * «Sospesa». Le confezioni revocate nel file non ci sono.
        */
       adminState: { type: 'text' },
+      /**
+       * I documenti del farmaco nella Banca Dati Farmaci dell'AIFA (D391): scheda tecnica (RCP) e
+       * foglio illustrativo (FI). Il programma non li scarica: il medico li apre sul sito dell'AIFA.
+       */
+      rcpLink: aifaDocument('RCP'),
+      fiLink: aifaDocument('FI'),
     },
   },
   /**
