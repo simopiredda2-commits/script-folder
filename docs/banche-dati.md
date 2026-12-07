@@ -35,7 +35,7 @@ sync/banche_dati.py  →  dati-pubblici/correnti/…, stato.json  →  importazi
 
 Non importati per ora: l'elenco dei registri AIFA chiusi. Si aggiungono con un tipo e una mappatura nuovi. Le diagnosi ICD-9-CM: `docs/icd9cm.md`. ICD-10-IM: `docs/icd10im.md`; i dati veri non sono nel programma, per la licenza (D311).
 
-L'anagrafica porta anche lo **stato amministrativo** della confezione («Autorizzata» o «Sospesa»), per le variazioni AIFA sui farmaci in terapia (D205).
+L'anagrafica porta anche lo **stato amministrativo** della confezione («Autorizzata» o «Sospesa»), per le variazioni AIFA sui farmaci in terapia (D205), e i **collegamenti alla scheda tecnica e al foglio illustrativo** del farmaco nella Banca Dati Farmaci dell'AIFA (LINK_RCP, LINK_FI): l'importazione accetta solo la forma del servizio, e la consultazione li mostra solo in https su aifa.gov.it e per il farmaco del loro AIC. Il programma non scarica i documenti: il medico li apre sul sito dell'AIFA (D391).
 
 ## Lettura dei file
 

@@ -155,6 +155,28 @@ describe('ricerca dei pazienti con i criteri del medico (D392)', () => {
           status: 'ended',
           createdBy: s.users.titolare.id,
         },
+        // Conclusa il giorno della ricerca: non conta, anche se la data di fine è quel giorno.
+        {
+          patientId: c,
+          drugName: 'Metformina di prova 500 mg',
+          activeIngredient: 'metformina cloridrato',
+          atc: 'A10BA02',
+          kind: 'chronic',
+          startOn: '2025-01-01',
+          endOn: '2026-12-05',
+          status: 'ended',
+          createdBy: s.users.titolare.id,
+        },
+        // Comincia dopo il giorno della ricerca: non conta.
+        {
+          patientId: c,
+          drugName: 'Metformina di prova 1000 mg',
+          activeIngredient: 'metformina cloridrato',
+          atc: 'A10BA02',
+          kind: 'chronic',
+          startOn: '2027-01-01',
+          createdBy: s.users.titolare.id,
+        },
       ]);
       await tx.insert(exemption).values([
         { patientId: a, code: '013', validFrom: '2024-01-01', source: 'manual' },
@@ -165,6 +187,16 @@ describe('ricerca dei pazienti con i criteri del medico (D392)', () => {
           validFrom: '2020-01-01',
           validTo: '2025-01-01',
           source: 'manual',
+        },
+        // Annullata: non conta.
+        {
+          patientId: c,
+          code: '013',
+          validFrom: '2024-01-01',
+          source: 'manual',
+          annulledAt: new Date('2026-01-10T10:00:00Z'),
+          annulledBy: s.users.titolare.id,
+          annulReason: 'Registrata per errore',
         },
       ]);
     });
@@ -285,6 +317,12 @@ describe('ricerca dei pazienti con i criteri del medico (D392)', () => {
         trovati: 1,
       },
     });
+    // Due trovati, due righe.
+    await search({ con_problema: ['401'] });
+    rows = (await logged()).filter((r) => !seen.has(r.id));
+    rows.forEach((r) => seen.add(r.id));
+    expect(rows.map((r) => r.patientId).sort()).toEqual([ids.A, ids.C].sort());
+    expect(rows.every((r) => (r.details as { trovati: number }).trovati === 2)).toBe(true);
     await search({ con_problema: ['999'] });
     rows = (await logged()).filter((r) => !seen.has(r.id));
     expect(rows).toHaveLength(1);

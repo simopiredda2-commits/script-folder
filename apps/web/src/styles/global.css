@@ -593,7 +593,10 @@ legend {
 .briciole a {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: var(--size-min-target);
+  /* Anche le parole corte, come «Oggi», sono bersagli di 44 px (D391). */
+  min-width: var(--size-min-target);
 }
 
 .sottotitolo {

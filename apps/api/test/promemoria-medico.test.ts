@@ -183,13 +183,29 @@ describe('promemoria del medico: elenco e spostamento della data (D391)', () => 
   });
 
   it('una riga del registro per ogni paziente dell’elenco', async () => {
+    // Un promemoria anche di un secondo paziente: una riga per ognuno, non una sola.
+    const second = s.patients.titolare.find((p) => p !== s.richPatient)!;
+    const created = await req('POST', `/api/pazienti/${second}/voci`, doctor, {
+      tipo: 'misura',
+      data: day(-1),
+      parametro: 'peso',
+      valore: '75',
+      promemoria: day(5),
+    });
+    expect(created.statusCode, created.body).toBe(201);
     const logged = async () =>
       t.db.select().from(accessLog).where(eq(accessLog.action, 'elenco_promemoria'));
     const seen = new Set((await logged()).map((r) => r.id));
     await list(doctor, `?fino=${day(30)}`);
     const rows = (await logged()).filter((r) => !seen.has(r.id));
-    expect(rows.map((r) => r.patientId)).toEqual([s.richPatient]);
+    expect(rows.map((r) => r.patientId).sort()).toEqual([s.richPatient, second].sort());
     expect(rows[0]).toMatchObject({ outcome: 'consentito', details: { fino: day(30) } });
+    // Fatto, perché non cambi gli elenchi delle prove che seguono.
+    const id = created.json<{ id: string }>().id;
+    const doneRes = await req('PATCH', `/api/pazienti/${second}/voci/${id}`, doctor, {
+      promemoriaFatto: true,
+    });
+    expect(doneRes.statusCode, doneRes.body).toBe(200);
   });
 
   it('la data della terapia si sposta senza aprire la scheda; una data nuova riapre il promemoria', async () => {
