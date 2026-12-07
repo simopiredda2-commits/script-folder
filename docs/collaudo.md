@@ -229,7 +229,7 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 
 - **Chi**: Dr.ssa Rocca
 - **Dove**: utente `medico`: una terapia importata da una cartella stampata con il nome del farmaco e senza il codice AIC (etichetta «Senza AIC» nella cartella), poi la sua scheda
-- **Che cosa guardare**: la proposta dalla lista dell'AIFA, se un farmaco ha il nome e tutti i numeri della confezione scritti; altrimenti fino a cinque farmaci vicini, o il catalogo. Con «Conferma» la terapia prende AIC, principio attivo, classe e nota dalla banca dati in vigore; il nome scritto prima resta nello storico. Le terapie concluse non chiedono la conferma; la segreteria non vede la proposta. La proposta è quella giusta per le abbreviazioni dello studio? (D387)
+- **Che cosa guardare**: nel riquadro «Farmaco da confermare» la proposta dalla lista dell'AIFA, se un farmaco ha il nome e tutti i numeri della confezione scritti; altrimenti fino a cinque farmaci vicini, ognuno con «Conferma», o il catalogo con «Modifica». Con «Conferma questo farmaco» la terapia prende AIC, principio attivo, classe e nota dalla banca dati in vigore; il nome scritto prima resta nello storico. Le terapie concluse non chiedono la conferma; la segreteria non vede la proposta. La proposta è quella giusta per le abbreviazioni dello studio? (D387)
 
 ### G36 · La cartella stampata
 
