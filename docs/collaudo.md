@@ -251,9 +251,9 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 
 ### G39 · Scheda tecnica alla ricetta
 
-- **Chi**: Dr.ssa Rocca, come titolare
-- **Dove**: utente `medico`: la cartella di un paziente della dimostrazione, «Nuova ricetta», un farmaco cercato; poi la scheda di una terapia e la ricerca nelle banche dati
-- **Che cosa guardare**: sotto ogni confezione «Scheda tecnica (RCP): sul sito dell'AIFA»; il collegamento apre in una nuova finestra la scheda in vigore nella Banca dati farmaci dell'AIFA, quella giusta per la confezione; allergie, problemi ed esenzioni restano nella fascia in alto; il programma non confronta la scheda con la cartella e non avvisa. Se la cornice di claude.ai blocca la finestra nuova, si prova dal programma installato nello studio.
+- **Chi**: Dr.ssa Rocca
+- **Dove**: utente `medico`: cartella › «Nuova ricetta», un farmaco cercato; poi la scheda di una terapia e «Farmaci e prestazioni»
+- **Che cosa guardare**: sotto ogni confezione «Scheda tecnica (RCP): sul sito dell'AIFA»; il collegamento apre in una nuova finestra la scheda in vigore nella Banca dati farmaci dell'AIFA, quella giusta per la confezione; allergie, problemi ed esenzioni restano nella fascia in alto; il programma non confronta la scheda con la cartella e non avvisa. Se la cornice di claude.ai blocca la finestra nuova, si prova dal programma installato nello studio (D391).
 
 ## Parte 2 · Contenuti da controllare
 
