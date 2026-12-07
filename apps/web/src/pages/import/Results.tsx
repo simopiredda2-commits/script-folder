@@ -1,7 +1,9 @@
 import { useId, useState } from 'react';
+import { Notice } from '../../components/common';
 import { Icon } from '../../components/Icon';
 import { date } from '../../lib/format';
-import type { Catalog, Counts, PreviewResult, ReportRow } from './types';
+import type { PiecesProgress } from './export-pieces';
+import type { AttachmentsOutcome, Catalog, Counts, PreviewResult, ReportRow } from './types';
 import { OUTCOME_KIND, OUTCOME_LABELS } from './types';
 
 const ICON = { fatto: 'fatto', info: 'info', avviso: 'avviso', errore: 'blocco' } as const;
@@ -217,5 +219,58 @@ export function ReportView({
         </p>
       )}
     </>
+  );
+}
+
+/** Gli allegati delle voci della nostra esportazione (D398): scritti, caricati dopo, non importati. */
+export function AttachmentsView({
+  outcome,
+  pieces,
+}: {
+  outcome: AttachmentsOutcome;
+  pieces: PiecesProgress | null;
+}) {
+  const id = useId();
+  return (
+    <section aria-labelledby={`${id}-allegati`}>
+      <h4 id={`${id}-allegati`}>Allegati delle voci</h4>
+      {(outcome.scritti > 0 || outcome.giaImportati > 0) && (
+        <ul>
+          {outcome.scritti > 0 && <li>{outcome.scritti} scritti con i dati</li>}
+          {outcome.giaImportati > 0 && <li>{outcome.giaImportati} già importati prima</li>}
+        </ul>
+      )}
+      {pieces && (
+        <p role="status">
+          File degli allegati, dopo i dati: {pieces.fatti} di {pieces.totale} caricati
+          {pieces.inCorso ? '…' : '.'}
+        </p>
+      )}
+      {pieces && !pieces.inCorso && pieces.errori.length > 0 && (
+        <Notice kind="avviso">
+          Non caricati: {pieces.errori.length}. Per riprovare, importa di nuovo la stessa
+          esportazione: dati e file già scritti non si ripetono.
+          <ul>
+            {pieces.errori.map((e, i) => (
+              <li key={i}>
+                {e.nome}: {e.errore}
+              </li>
+            ))}
+          </ul>
+        </Notice>
+      )}
+      {outcome.scartati.length > 0 && (
+        <Notice kind="avviso">
+          Non importati: {outcome.scartati.length}.
+          <ul>
+            {outcome.scartati.map((e, i) => (
+              <li key={i}>
+                {e.nome}: {e.motivo}
+              </li>
+            ))}
+          </ul>
+        </Notice>
+      )}
+    </section>
   );
 }

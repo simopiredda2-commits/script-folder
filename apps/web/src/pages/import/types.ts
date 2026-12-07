@@ -125,12 +125,22 @@ export interface Counts {
   escluse: number;
 }
 
+/** Gli allegati delle voci della nostra esportazione, dopo i dati (D398). */
+export interface AttachmentsOutcome {
+  scritti: number;
+  giaImportati: number;
+  /** I file che arrivano dopo, uno per uno, dalla pagina. */
+  daCaricare: { allegato: string; nome: string; dimensione: number }[];
+  scartati: { nome: string; motivo: string }[];
+}
+
 export interface RunResult {
   id: string;
   stato: 'prova' | 'importato';
   conteggi: Counts;
   rapporto: ReportRow[];
   rapportoTroncato: boolean;
+  allegati?: AttachmentsOutcome | null;
 }
 
 export interface PreviewResult {
