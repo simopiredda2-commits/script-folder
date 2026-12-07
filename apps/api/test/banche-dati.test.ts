@@ -28,8 +28,8 @@ import {
   drugRank,
   ReferenceData,
   safeAifaUrl,
-  aifaRcpLink,
   shortageAt,
+  aifaDocumentLink,
 } from '../src/reference/lookup';
 import { createScenario, login, type Scenario } from './helpers/scenario';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
@@ -65,27 +65,6 @@ describe('scheda di un registro AIFA (D206): solo https su aifa.gov.it', () => {
       null,
     ]) {
       expect(safeAifaUrl(bad), String(bad)).toBeNull();
-    }
-  });
-});
-
-describe('scheda tecnica (D391): solo i collegamenti della Banca dati farmaci dell’AIFA', () => {
-  it('il collegamento dell’anagrafica resta com’è; altrimenti nessun collegamento', () => {
-    const ok =
-      'https://api.aifa.gov.it/aifa-bdf-eif-be/1.0.0/organizzazione/898/farmaci/38092/stampati?ts=RCP';
-    expect(aifaRcpLink(ok)).toBe(ok);
-    for (const bad of [
-      'https://api.aifa.gov.it/aifa-bdf-eif-be/1.0.0/organizzazione/898/farmaci/38092/stampati?ts=FI',
-      'http://api.aifa.gov.it/aifa-bdf-eif-be/1.0.0/organizzazione/898/farmaci/38092/stampati?ts=RCP',
-      'https://api.aifa.gov.it.esempio.com/aifa-bdf-eif-be/1.0.0/organizzazione/898/farmaci/38092/stampati?ts=RCP',
-      `${ok}&x=1`,
-      `${ok}\n`,
-      'javascript:alert(1)',
-      '',
-      null,
-      undefined,
-    ]) {
-      expect(aifaRcpLink(bad), String(bad)).toBeNull();
     }
   });
 });
@@ -519,12 +498,6 @@ describe('banche dati pubbliche: dall’output di sync al database', () => {
     expect(await aics('dulaglutide')).toEqual(['043783075']);
     // Solo nelle liste di classe (nessuna riga in anagrafica): si trova lo stesso.
     expect(await aics('ossigeno')).toEqual(['038901524']);
-    // La scheda tecnica (D391): dall'anagrafica; senza una riga in anagrafica, nessuna.
-    const found = async (q: string) => (await ref.searchDrugs(q, today))[0]!.rcpLink;
-    expect(await found('038092019')).toBe(
-      'https://api.aifa.gov.it/aifa-bdf-eif-be/1.0.0/organizzazione/898/farmaci/38092/stampati?ts=RCP',
-    );
-    expect(await found('ossigeno')).toBeNull();
     expect(await aics('02742')).toEqual(['027428010']);
     expect(await aics('100%')).toEqual([]);
     const eq = await ref.equivalents('038092019', today);
@@ -1114,6 +1087,28 @@ describe('banche dati via HTTP e nelle regole', () => {
     expect(one.farmaco.name).toBe('AMLODIPINA DOC GENERICI');
     expect(one.farmaco.adminState).toBe('Autorizzata');
     expect(one.equivalenti).toHaveLength(3);
+    // Scheda tecnica e foglio illustrativo sul sito dell'AIFA, dall'anagrafica (D391).
+    const bdf = 'https://api.aifa.gov.it/aifa-bdf-eif-be/1.0.0/organizzazione';
+    expect(one.farmaco.documents).toEqual({
+      rcp: `${bdf}/898/farmaci/38092/stampati?ts=RCP`,
+      fi: `${bdf}/898/farmaci/38092/stampati?ts=FI`,
+    });
+    const docs = (await get('/api/farmaci-documenti?aic=038092019,038548032,999999999')).json();
+    expect(Object.keys(docs.documenti).sort()).toEqual(['038092019', '038548032']);
+    expect(docs.documenti['038548032'].rcp).toBe(`${bdf}/813/farmaci/38548/stampati?ts=RCP`);
+    for (const bad of [
+      '',
+      '38092019',
+      '038092019;038548032',
+      Array(51).fill('038092019').join(','),
+    ])
+      expect((await get(`/api/farmaci-documenti?aic=${bad}`)).statusCode).toBe(400);
+    // Il collegamento vale solo per il farmaco del suo AIC: le prime sei cifre.
+    expect(
+      aifaDocumentLink(`${bdf}/898/farmaci/38092/stampati?ts=RCP`, '038092019'),
+    ).not.toBeNull();
+    expect(aifaDocumentLink(`${bdf}/898/farmaci/38092/stampati?ts=RCP`, '038548032')).toBeNull();
+    expect(aifaDocumentLink(null, '038092019')).toBeNull();
     // Lo stato amministrativo dall'anagrafica (D205): la confezione sospesa del sito d'esempio.
     const suspended = (await get('/api/farmaci?q=ranitidina')).json().farmaci;
     expect(

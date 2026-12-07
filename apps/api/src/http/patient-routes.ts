@@ -49,7 +49,12 @@ import { patientNoteBody, readPatientNote, savePatientNote } from '../patients/n
 import { representativesOf } from '../patients/relatives';
 import { labResults, latestMeasurements, timeline } from '../patients/timeline';
 import { studioDate } from '../prescriptions/rules-check';
-import { ReferenceData, type AifaChange, type DrugShortage } from '../reference/lookup';
+import {
+  ReferenceData,
+  type AifaChange,
+  type DrugInfo,
+  type DrugShortage,
+} from '../reference/lookup';
 import { HttpError } from './errors';
 
 const idParams = z.object({ id: z.uuid() });
@@ -403,6 +408,13 @@ export function registerPatientRoutes(
           studioDate(now()),
         )
       : new Map<string, DrugShortage>();
+    // Scheda tecnica e foglio illustrativo sul sito dell'AIFA (D391), per le stesse terapie.
+    const documents = deps.reference
+      ? await deps.reference.documents(
+          rows.filter((r) => r.status !== 'ended' && r.drugAic).map((r) => r.drugAic!),
+          studioDate(now()),
+        )
+      : new Map<string, DrugInfo['documents']>();
     // Le altre variazioni AIFA (A7, D205), per le stesse terapie.
     const changes = deps.reference
       ? await deps.reference.aifaChanges(
@@ -433,6 +445,7 @@ export function registerPatientRoutes(
         ...r,
         doctorNotes: notesAllowed ? doctorNotes : null,
         shortage: (r.status !== 'ended' && r.drugAic && shortages.get(r.drugAic)) || null,
+        documenti: (r.status !== 'ended' && r.drugAic && documents.get(r.drugAic)) || null,
         aifaChanges: changes.get(r.id) ?? [],
         confezioni: coverage.get(r.id) ?? null,
         allegati: attachments.get(r.id) ?? 0,

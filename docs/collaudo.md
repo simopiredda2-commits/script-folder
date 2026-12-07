@@ -249,11 +249,23 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Dove**: utente `medico`: la cartella di un paziente della dimostrazione, «Scale e punteggi»; poi «Parametri», il riquadro sotto il modulo; «Voci cliniche», «Esame obiettivo»
 - **Che cosa guardare**: la scelta della scala; il modulo come quello di carta, con i punti di ogni risposta; il totale lo scrive il medico, e il programma non lo riempie, non lo corregge e non dà fasce né consigli; accanto la tabella e le note della fonte, uguali per ogni paziente, senza righe evidenziate, con la fonte, la licenza e «Non ancora controllato sulla fonte da una persona». Dopo «Registra», i totali nel tempo con il grafico e la tabella, e la scala fra le voci cliniche come esame obiettivo, con le risposte e i punti nel testo: si annulla e si allega come le altre voci. Nei parametri, la tabella delle classi del BMI dell'OMS, senza il BMI del paziente in una classe. I nomi e i testi sono chiari? Manca una scala che serve ogni giorno? (D383, D390)
 
-### G39 · Scheda tecnica alla ricetta
+### G39 · Scheda tecnica e foglio illustrativo alla ricetta
 
-- **Chi**: Dr.ssa Rocca
-- **Dove**: utente `medico`: cartella › «Nuova ricetta», un farmaco cercato; poi la scheda di una terapia e «Farmaci e prestazioni»
-- **Che cosa guardare**: sotto ogni confezione «Scheda tecnica (RCP): sul sito dell'AIFA»; il collegamento apre in una nuova finestra la scheda in vigore nella Banca dati farmaci dell'AIFA, quella giusta per la confezione; allergie, problemi ed esenzioni restano nella fascia in alto; il programma non confronta la scheda con la cartella e non avvisa. Se la cornice di claude.ai blocca la finestra nuova, si prova dal programma installato nello studio (D391).
+- **Chi**: Dr.ssa Rocca, come titolare
+- **Dove**: utente `medico`: una ricetta nuova, la ricerca di un farmaco e la riga della ricetta; la cartella di un paziente, «Terapia»; la consultazione delle banche dati, un farmaco
+- **Che cosa guardare**: sotto il farmaco, «Sul sito dell’AIFA: scheda tecnica (RCP) e foglio illustrativo»; ogni collegamento apre il documento di quel farmaco sul sito dell’AIFA, in una finestra nuova; il programma non mostra il testo dei documenti e non lo confronta con la cartella. Servono dove sono, o mancano in un punto in cui li cercate? (D383, D391)
+
+### G40 · Tutti i promemoria del medico
+
+- **Chi**: Dr.ssa Rocca, come titolare; poi la segreteria
+- **Dove**: utente `medico`: «Oggi», lo scadenzario, «Tutti i promemoria, anche dei prossimi giorni»; poi utente `segreteria`
+- **Che cosa guardare**: i tre gruppi «Da giorni passati», «Di oggi», «Prossimi»; «Fino al» e «Tutti»; «Fatto» e «Sposta» su ogni riga, anche nello scadenzario di Oggi: «Sposta» cambia la data senza aprire la cartella, e su una terapia con il promemoria fatto lo riapre. La segreteria vede i promemoria solo se legge il diario, senza le voci riservate. L’ordine e i nomi sono chiari? (D314, D391)
+
+### G41 · Ricerca dei pazienti con i criteri del medico
+
+- **Chi**: Dr.ssa Rocca, come titolare
+- **Dove**: utente `medico`: «Archivio», «Ricerca dei pazienti»
+- **Che cosa guardare**: i criteri li scrive il medico (età, sesso, codici dei problemi aperti con e senza, terapie per ATC o principio attivo, esenzioni, ultima misura fra due valori, nessuna misura negli ultimi mesi), e il programma non ne propone; il risultato con il numero dei trovati su quelli in carico, con la cartella di ognuno; una ricerca salvata con il nome, eseguita, modificata ed eliminata. Mancano criteri che usate ogni giorno? Serve un CSV o una stampa dell’elenco? (D294, D392)
 
 ## Parte 2 · Contenuti da controllare
 
@@ -368,6 +380,12 @@ Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma 
 - **Chi**: Dr.ssa Rocca, o chi lei indica
 - **Dove**: `docs/provenienze.md`, «Fonti delle scale e dei punteggi»; i file in `packages/reference/data/scale/` e `packages/reference/data/tabelle-fonti/bmi-oms.json`; la pagina «Scale e punteggi» accanto al documento della fonte
 - **Che cosa guardare**: per ogni scala (CHA₂DS₂-VASc, CHA₂DS₂-VA, HAS-BLED, GDS a 15 domande, ADL, IADL) le voci, le risposte e i punti, le istruzioni, la tabella e le note della fonte, confrontate con il documento; la risposta con 0 punti delle voci a più righe, scritta da noi («Meno di 65 anni»); nella tabella 2 della Nota 97 il punteggio 5, stampato «12.56 (14.35-16.24)»; il testo italiano della GDS, letto da due immagini; le classi del BMI dell'OMS con i nomi italiani di EpiCentro. Chi controlla scrive il suo nome in «controllato da» (D390).
+
+### K17 · Collegamenti alla scheda tecnica e al foglio illustrativo
+
+- **Chi**: Dr.ssa Rocca, o chi lei indica
+- **Dove**: la ricetta o la terapia con alcuni farmaci di uso comune, generici e di marca; `docs/decisioni.md`, D391
+- **Che cosa guardare**: a campione, che ogni collegamento apra la scheda tecnica e il foglio illustrativo del farmaco giusto, in vigore; per alcuni omeopatici l’AIFA risponde «Stampato RCP/FI non disponibile» (D391).
 
 ## Parte 3 · Decisioni e materiali di Simone
 

@@ -593,7 +593,10 @@ legend {
 .briciole a {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: var(--size-min-target);
+  /* Anche le parole corte, come «Oggi», sono bersagli di 44 px (D391). */
+  min-width: var(--size-min-target);
 }
 
 .sottotitolo {
@@ -977,6 +980,11 @@ legend {
 }
 
 /* Farmaco carente secondo l'elenco AIFA (D202): simbolo, parola e testo dell'elenco. */
+/* Scheda tecnica e foglio illustrativo sul sito dell'AIFA (D391): una frase sotto il farmaco. */
+.documenti-aifa {
+  margin: 0.25rem 0 0;
+}
+
 .carenza {
   display: flex;
   align-items: flex-start;
@@ -1072,6 +1080,22 @@ legend {
 /* Nello scadenzario la data intera al posto dell'ora: una colonna più larga. */
 .scadenzario .agenda-voce {
   grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+}
+
+/* «Fatto» e «Sposta» sul promemoria del medico; sotto, la data nuova (D391). */
+.agenda-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+.sposta-promemoria {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
 }
 
 .code-lavoro {
@@ -1590,7 +1614,8 @@ a.coda:hover {
 .tabella-prescritte a,
 .tabella-distinta a,
 .tabella-infortuni a,
-.tabella-rendicontazione a {
+.tabella-rendicontazione a,
+.tabella-ricerca a {
   display: inline-flex;
   align-items: center;
   min-height: var(--size-min-target);
@@ -3675,4 +3700,44 @@ mark.evidenza {
   .griglia-scala {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* La ricerca dei pazienti con i criteri scritti dal medico (D392). */
+.campi-riga {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 1rem;
+}
+
+.campi-riga .campo {
+  margin: 0;
+}
+
+.modulo-ricerca fieldset {
+  margin: 0 0 1rem;
+}
+
+.salva-ricerca {
+  margin-top: 1rem;
+}
+
+.elenco-ricerche {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.elenco-ricerche li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.ricerca-nome {
+  flex: 1 1 12rem;
+  font-weight: 600;
 }

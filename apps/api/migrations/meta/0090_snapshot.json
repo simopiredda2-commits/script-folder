@@ -1,5 +1,5 @@
 {
-  "id": "975989a9-af26-4344-b45d-6c4f2cb8cc1a",
+  "id": "5d43a59b-a9c0-4343-a2a8-dc4c5ebfc2d5",
   "prevId": "5cd488ef-a968-4624-855d-8ec3b0ffb061",
   "version": "7",
   "dialect": "postgresql",
@@ -7439,6 +7439,12 @@
         },
         "rcp_link": {
           "name": "rcp_link",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fi_link": {
+          "name": "fi_link",
           "type": "text",
           "primaryKey": false,
           "notNull": false

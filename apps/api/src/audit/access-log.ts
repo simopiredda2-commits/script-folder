@@ -104,6 +104,10 @@ export type AccessAction =
   | 'nome_allegato'
   | 'allegato_tolto'
   | 'promemoria_terapia'
+  /** L'elenco di tutti i promemoria del medico, anche futuri (D391): una riga per paziente. */
+  | 'elenco_promemoria'
+  /** La ricerca dei pazienti con i criteri del medico (D392): una riga per paziente trovato. */
+  | 'ricerca_pazienti'
   | 'lettura_presidi'
   | 'nuovo_presidio'
   | 'rinnovo_presidio'

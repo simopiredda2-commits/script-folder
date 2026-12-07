@@ -65,6 +65,17 @@ export function registerReferenceRoutes(
     };
   });
 
+  // Scheda tecnica e foglio illustrativo sul sito dell'AIFA per i farmaci di una ricetta (D391):
+  // solo i collegamenti dell'anagrafica, fino a 50 AIC per volta.
+  app.get('/api/farmaci-documenti', async (req) => {
+    const q = dateQuery
+      .extend({ aic: z.string().regex(/^\d{9}(?:,\d{9}){0,49}$/) })
+      .parse(req.query);
+    const date = dateOf(q);
+    const found = await reference.documents(q.aic.split(','), date);
+    return { data: date, documenti: Object.fromEntries(found) };
+  });
+
   app.get('/api/prestazioni', async (req) => {
     const q = searchQuery.parse(req.query);
     const date = dateOf(q);

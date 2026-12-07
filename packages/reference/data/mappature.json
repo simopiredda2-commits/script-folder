@@ -1,5 +1,5 @@
 {
-  "versione": "2026-12-07.1",
+  "versione": "2026-12-03.1",
   "mappature": [
     {
       "id": "istat-comuni",
@@ -35,10 +35,11 @@
         "supplyRegime": "FORNITURA",
         "holder": "RAGIONE_SOCIALE",
         "adminState": "STATO_AMMINISTRATIVO",
-        "rcpLink": "LINK_RCP"
+        "rcpLink": "LINK_RCP",
+        "fiLink": "LINK_FI"
       },
       "vecchiaDopoGiorni": null,
-      "nota": "Intestazioni lette il 18/11/2026 dal file AIFA confezioni_fornitura.csv (drive.aifa.gov.it/farmaci/, collegato dalla pagina «Liste dei farmaci»): 160.101 righe, tutti gli AIC di 9 cifre e tutti gli ATC nella forma attesa. Nessuna soglia di vecchiaia (D156): AIFA pubblica ogni giorno, ma il contenuto può restare uguale e una soglia d'età darebbe avvisi falsi; vale il controllo di ogni notte. Stato amministrativo (D205) letto il 20/11/2026 dal file scaricato quel giorno: 160.067 confezioni «Autorizzata» e 33 «Sospesa»; le confezioni revocate non ci sono. Ricontrollata il 3/12/2026 sul file scaricato quel giorno (D326): stesse intestazioni; 160.071 confezioni, tutti gli AIC di 9 cifre e tutti gli ATC nella forma attesa; 160.038 «Autorizzata» e 33 «Sospesa». Colonna LINK_RCP (D391) letta il 7/12/2026 sul file scaricato quel giorno: 160.075 confezioni, tutte con il collegamento, 12.629 schede tecniche distinte, tutte nella forma https://api.aifa.gov.it/aifa-bdf-eif-be/1.0.0/organizzazione/<ditta>/farmaci/<codice>/stampati?ts=RCP."
+      "nota": "Intestazioni lette il 18/11/2026 dal file AIFA confezioni_fornitura.csv (drive.aifa.gov.it/farmaci/, collegato dalla pagina «Liste dei farmaci»): 160.101 righe, tutti gli AIC di 9 cifre e tutti gli ATC nella forma attesa. Nessuna soglia di vecchiaia (D156): AIFA pubblica ogni giorno, ma il contenuto può restare uguale e una soglia d'età darebbe avvisi falsi; vale il controllo di ogni notte. Stato amministrativo (D205) letto il 20/11/2026 dal file scaricato quel giorno: 160.067 confezioni «Autorizzata» e 33 «Sospesa»; le confezioni revocate non ci sono. Ricontrollata il 3/12/2026 sul file scaricato quel giorno (D326): stesse intestazioni; 160.071 confezioni, tutti gli AIC di 9 cifre e tutti gli ATC nella forma attesa; 160.038 «Autorizzata» e 33 «Sospesa». Collegamenti alla scheda tecnica e al foglio illustrativo (LINK_RCP, LINK_FI; D391) letti il 7/12/2026 sul file di quel giorno (82.538.325 byte, aggiornato dall'AIFA alle 00:02 UTC): 160.075 confezioni di 12.629 farmaci, tutte con i due collegamenti, tutti nella forma del servizio della Banca Dati Farmaci con il codice della ditta (CODICE_DITTA) e quello del farmaco (COD_FARMACO); un farmaco ha sempre gli stessi due collegamenti."
     },
     {
       "id": "aifa-classe-a",

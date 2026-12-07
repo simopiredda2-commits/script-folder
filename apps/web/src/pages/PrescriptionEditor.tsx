@@ -30,13 +30,13 @@ import {
   type ServiceResultData,
 } from '../components/ServiceResult';
 import { RegistryNote, type DrugRegistry } from '../components/Registries';
+import { AifaDocuments, type AifaDocumentLinks } from '../components/AifaDocuments';
 import {
   isSuspended,
   ShortageNote,
   SuspendedNote,
   type DrugShortage,
 } from '../components/Shortage';
-import { TechnicalSheetLink } from '../components/TechnicalSheet';
 import {
   afterRaoChoice,
   RaoConditionField,
@@ -101,8 +101,6 @@ export interface Drug {
   shortage?: DrugShortage | null;
   /** Stato amministrativo della confezione nell'anagrafica AIFA in vigore (D205). */
   adminState?: string | null;
-  /** Scheda tecnica (RCP) nella Banca dati farmaci dell'AIFA (D391), se l'anagrafica la dà. */
-  rcpLink?: string | null;
   /**
    * Regime di fornitura con le parole dell'anagrafica AIFA (colonna FORNITURA): dice anche se il
    * farmaco è senza obbligo di prescrizione (D261).
@@ -110,6 +108,8 @@ export interface Drug {
   supplyRegime?: string | null;
   /** Registri e piani terapeutici AIFA attivi per lo stesso ATC (D206). */
   registries?: DrugRegistry[];
+  /** Scheda tecnica e foglio illustrativo sul sito dell'AIFA (D391). */
+  documents?: AifaDocumentLinks | null;
 }
 
 export type Service = ServiceResultData;
@@ -728,6 +728,17 @@ export function PrescriptionEditor({ mode }: { mode: 'farmaci' | 'specialistica'
     mode === 'farmaci' ? 'pharma_ssn' : 'specialist_ssn',
   );
   const [lines, setLines, resetLines] = usePersistentState<Line[]>(k('righe'), []);
+  // Scheda tecnica e foglio illustrativo dei farmaci della ricetta, sul sito dell'AIFA (D391).
+  const lineAics = [
+    ...new Set(lines.map((l) => l.drugAic).filter((a): a is string => !!a && /^\d{9}$/.test(a))),
+  ]
+    .sort()
+    .slice(0, 50);
+  const documents = useApi<{ documenti: Record<string, AifaDocumentLinks> }>(
+    mode === 'farmaci' && lineAics.length
+      ? `/api/farmaci-documenti${query({ aic: lineAics.join(',') })}`
+      : null,
+  );
   const [exemption, setExemption, resetExemption] = usePersistentState(k('esenzione'), '');
   const [channel, setChannel, resetChannel] = usePersistentState(k('canale'), '');
   const [accessType, setAccessType, resetAccess] = usePersistentState(k('accesso'), 'first');
@@ -1157,9 +1168,9 @@ export function PrescriptionEditor({ mode }: { mode: 'farmaci' | 'specialistica'
                     </div>
                     <div className="codice tenue">AIC {d.aic}</div>
                     {isSuspended(d.adminState) && <SuspendedNote />}
-                    <TechnicalSheetLink link={d.rcpLink} name={line.drugName} />
                     {d.shortage && <ShortageNote shortage={d.shortage} />}
                     <RegistryNote registries={d.registries ?? []} />
+                    <AifaDocuments documents={d.documents} drug={line.drugName} />
                   </div>
                   {!repeatOnly &&
                     drugAction(
@@ -1372,6 +1383,12 @@ export function PrescriptionEditor({ mode }: { mode: 'farmaci' | 'specialistica'
                       <span className="etichetta">Nota {l.serviceNote}</span>
                     )}
                   </div>
+                  {mode === 'farmaci' && l.drugAic && (
+                    <AifaDocuments
+                      documents={documents.data?.documenti?.[l.drugAic]}
+                      drug={name ?? ''}
+                    />
+                  )}
                   {mode === 'specialistica' && (l.serviceCode || l.serviceDescription) && (
                     <AlreadyPrescribed
                       patientId={id!}
