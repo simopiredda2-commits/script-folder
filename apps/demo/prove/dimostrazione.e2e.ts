@@ -1356,6 +1356,18 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       .locator('.risultato')
       .filter({ hasText: /AMLODIPINA/i })
       .first();
+    // Scheda tecnica e foglio illustrativo dell'AIFA (D391), dall'anagrafica intera, senza «Referer».
+    for (const [name, ts] of [
+      [/^scheda tecnica \(RCP\) di /, 'RCP'],
+      [/^foglio illustrativo di /, 'FI'],
+    ] as const) {
+      const link = result.getByRole('link', { name });
+      expect(await link.getAttribute('href')).toMatch(
+        new RegExp(`^https://api\\.aifa\\.gov\\.it/.+/farmaci/\\d+/stampati\\?ts=${ts}$`),
+      );
+      expect(await link.getAttribute('rel')).toContain('noreferrer');
+      expect(await link.getAttribute('referrerpolicy')).toBe('no-referrer');
+    }
     await result.getByRole('button', { name: 'Aggiungi' }).click();
     // La riga è chiusa: nome e sintesi; i campi si aprono col clic (D242). La pagina sta in una
     // schermata: non scorre.
