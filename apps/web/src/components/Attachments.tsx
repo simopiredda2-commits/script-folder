@@ -1,0 +1,447 @@
+import {
+  ATTACHMENT_MAX_BYTES,
+  ATTACHMENT_MAX_MB,
+  ATTACHMENT_NAME_MAX,
+  ATTACHMENT_REASON_MAX,
+  ATTACHMENT_TYPES,
+} from '@mmg/domain/supplies';
+import { useEffect, useId, useState, type DragEvent, type FormEvent } from 'react';
+import { api, ApiError, query } from '../lib/api';
+import { dateTime } from '../lib/format';
+import { useApi } from '../lib/useApi';
+import { ErrorMessage, Loading, Notice } from './common';
+import { Icon } from './Icon';
+
+/**
+ * La voce di cui si mostrano gli allegati (D376, D389): la terapia, la riga di una ricetta (anche
+ * preparata e non firmata: il servizio trova la sua voce), oppure il tipo e la chiave della voce
+ * degli elenchi dei prescritti, con il nome che si vede.
+ */
+export type AttachmentOwner =
+  | { terapia: string }
+  | { riga: string }
+  | { tipo: 'farmaco' | 'prestazione'; chiave: string; nomeVoce: string };
+
+interface AttachmentRow {
+  id: string;
+  nome: string;
+  tipo: string;
+  dimensione: number;
+  aggiuntoIl: string;
+  aggiuntoDa: string | null;
+}
+
+interface AttachmentList {
+  allegati: AttachmentRow[];
+  puoAllegare: boolean;
+  puoAprire: boolean;
+}
+
+const TYPES: readonly string[] = ATTACHMENT_TYPES;
+
+/** Il file scelto, in base64 per il servizio, che ricontrolla tipo e dimensione. */
+export function readAttachment(
+  file: File,
+): Promise<{ nome: string; tipo: string; contenuto: string }> {
+  return new Promise((resolve, reject) => {
+    if (!TYPES.includes(file.type)) {
+      reject(new ApiError(400, `«${file.name}»: si allegano solo PDF, JPEG e PNG`));
+      return;
+    }
+    if (file.size > ATTACHMENT_MAX_BYTES) {
+      reject(
+        new ApiError(
+          400,
+          `«${file.name}» supera ${ATTACHMENT_MAX_MB} MB: va ridotto prima di allegarlo`,
+        ),
+      );
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const url = typeof reader.result === 'string' ? reader.result : '';
+      resolve({
+        nome: file.name.slice(0, ATTACHMENT_NAME_MAX),
+        tipo: file.type,
+        contenuto: url.slice(url.indexOf(',') + 1),
+      });
+    };
+    reader.onerror = () => reject(new ApiError(0, `«${file.name}» non si legge`));
+    reader.readAsDataURL(file);
+  });
+}
+
+export const fileSize = (n: number) =>
+  n < 1024 * 1024
+    ? `${Math.max(1, Math.round(n / 1024))} kB`
+    : `${(n / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
+
+const ownerQuery = (o: AttachmentOwner) =>
+  'terapia' in o
+    ? { terapia: o.terapia }
+    : 'riga' in o
+      ? { riga: o.riga }
+      : { tipo: o.tipo, chiave: o.chiave };
+
+/** Sui dispositivi con lo schermo da toccare (tablet e telefono) si offre la fotocamera. */
+function useTouchScreen(): boolean {
+  const [touch, setTouch] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia?.('(pointer: coarse)');
+    if (!m) return;
+    setTouch(m.matches);
+    const on = () => setTouch(m.matches);
+    m.addEventListener?.('change', on);
+    return () => m.removeEventListener?.('change', on);
+  }, []);
+  return touch;
+}
+
+type Step = { kind: 'nomi'; names: Record<string, string> } | { kind: 'togli'; reason: string };
+
+/**
+ * «Allegati» della voce (D376): data e ora, nome e dimensione di ogni documento; «Aggiungi un
+ * file», scelto o trascinato, e la fotocamera su tablet e telefono; «Apri», «Cambia il nome» e
+ * «Togli», anche su più allegati scelti. Allega chi può (il medico, la segreteria per i documenti
+ * che riceve); apre, cambia il nome e toglie il medico. Togliere chiede il motivo: l'allegato
+ * resta nello storico e nella cronologia.
+ */
+export function Attachments({
+  patientId,
+  owner,
+  title = 'Allegati',
+  onChange,
+}: {
+  patientId: string;
+  owner: AttachmentOwner;
+  /** Il titolo del gruppo; null dentro un riquadro che ha già il suo titolo «Allegati». */
+  title?: string | null;
+  /** Dopo un cambiamento, con quanti allegati ha ora la voce: per i conti degli elenchi. */
+  onChange?: (count: number) => void;
+}) {
+  const base = `/api/pazienti/${patientId}/allegati-voce`;
+  const list = useApi<AttachmentList>(`${base}${query(ownerQuery(owner))}`);
+  const touch = useTouchScreen();
+  const ids = useId();
+  const [selected, setSelected] = useState<string[]>([]);
+  const [step, setStep] = useState<Step | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+
+  const rows = list.data?.allegati ?? [];
+  const canOpen = list.data?.puoAprire ?? false;
+  const chosen = rows.filter((r) => selected.includes(r.id));
+  const changed = (message: string) => {
+    setDone(message);
+    setSelected([]);
+    setStep(null);
+    list.reload();
+  };
+  // Il conto della voce, ogni volta che l'elenco si rilegge.
+  const count = list.data?.allegati.length;
+  useEffect(() => {
+    if (count !== undefined) onChange?.(count);
+    // onChange cambia a ogni disegno del genitore: conta solo il numero.
+  }, [count]);
+
+  async function upload(files: readonly File[]) {
+    if (files.length === 0) return;
+    setBusy(true);
+    setError(null);
+    setDone(null);
+    const added: string[] = [];
+    try {
+      for (const f of files) {
+        const file = await readAttachment(f);
+        await api(base, { method: 'POST', body: { ...owner, file } });
+        added.push(file.nome);
+      }
+    } catch (e) {
+      setError(e instanceof ApiError ? e : new ApiError(0, 'Servizio non raggiungibile'));
+    } finally {
+      setBusy(false);
+      if (added.length)
+        changed(
+          `${added.length === 1 ? 'Allegato aggiunto' : `${added.length} allegati aggiunti`}: ${added.join(', ')}`,
+        );
+    }
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!step) return;
+    setBusy(true);
+    setError(null);
+    try {
+      if (step.kind === 'nomi') {
+        const nomi = chosen.map((r) => ({ id: r.id, nome: (step.names[r.id] ?? r.nome).trim() }));
+        await api(`${base}/nomi`, { method: 'POST', body: { nomi } });
+        changed(
+          `${nomi.length === 1 ? 'Nome cambiato' : 'Nomi cambiati'}: il nome di prima resta nello storico`,
+        );
+      } else {
+        await api(`${base}/togli`, {
+          method: 'POST',
+          body: { allegati: chosen.map((r) => r.id), motivo: step.reason.trim() },
+        });
+        changed(
+          chosen.length === 1
+            ? 'Allegato tolto: resta nello storico, con il motivo'
+            : `${chosen.length} allegati tolti: restano nello storico, con il motivo`,
+        );
+      }
+    } catch (err) {
+      setError(err instanceof ApiError ? err : new ApiError(0, 'Servizio non raggiungibile'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** «Apri» sugli scelti: una scheda per file; se il browser ne blocca qualcuna, lo si dice. */
+  function openChosen() {
+    let blocked = 0;
+    for (const r of chosen) if (!window.open(`${base}/${r.id}`, '_blank', 'noopener')) blocked++;
+    // Con «noopener» alcuni browser restituiscono null anche quando aprono: si avvisa solo se
+    // nessuna scheda risulta aperta e i file erano più di uno.
+    setDone(
+      blocked > 0 && blocked === chosen.length && chosen.length > 1
+        ? 'Se il browser ha aperto un file solo, apri gli altri con «Apri» sulla riga.'
+        : null,
+    );
+  }
+
+  const onDrop = (e: DragEvent) => {
+    e.preventDefault();
+    setDragging(false);
+    if (!busy) void upload(Array.from(e.dataTransfer.files));
+  };
+
+  if (list.loading && !list.data) return <Loading what="allegati" />;
+  if (!list.data) return <ErrorMessage error={list.error} />;
+  return (
+    <div
+      className="allegati"
+      role="group"
+      {...(title ? { 'aria-labelledby': `${ids}-titolo` } : { 'aria-label': 'Allegati' })}
+    >
+      {title ? (
+        <p className="allegati-titolo" id={`${ids}-titolo`}>
+          <strong>{title}</strong>
+          <span className="tenue"> · {rows.length === 0 ? 'nessuno' : rows.length}</span>
+        </p>
+      ) : (
+        rows.length === 0 && <p className="tenue">Nessun allegato.</p>
+      )}
+      {rows.length > 0 && (
+        <ul className="allegati-elenco">
+          {rows.map((r) => (
+            <li key={r.id}>
+              {canOpen ? (
+                <span className="casella">
+                  <input
+                    type="checkbox"
+                    id={`${ids}-${r.id}`}
+                    checked={selected.includes(r.id)}
+                    disabled={busy || step !== null}
+                    onChange={(e) =>
+                      setSelected((s) =>
+                        e.target.checked ? [...s, r.id] : s.filter((x) => x !== r.id),
+                      )
+                    }
+                  />
+                  <label htmlFor={`${ids}-${r.id}`} className="allegato-nome">
+                    {r.nome}
+                  </label>
+                </span>
+              ) : (
+                <span className="allegato-nome">{r.nome}</span>
+              )}
+              <span className="tenue allegato-dati">
+                {dateTime(r.aggiuntoIl)} · {fileSize(r.dimensione)}
+                {r.aggiuntoDa && ` · ${r.aggiuntoDa}`}
+              </span>
+              {canOpen && (
+                <a
+                  className="pulsante pulsante-piatto pulsante-piccolo"
+                  href={`${base}/${r.id}`}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label={`Apri ${r.nome}`}
+                >
+                  <Icon name="apri" /> <span>Apri</span>
+                </a>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {!canOpen && rows.length > 0 && <p className="tenue">Gli allegati li apre il medico.</p>}
+      {canOpen && chosen.length > 0 && step === null && (
+        <div className="azioni" role="group" aria-label="Allegati scelti">
+          <span className="tenue">
+            {chosen.length === 1 ? '1 scelto' : `${chosen.length} scelti`}
+          </span>
+          <button type="button" className="pulsante" onClick={openChosen}>
+            <Icon name="apri" /> <span>Apri</span>
+          </button>
+          <button
+            type="button"
+            className="pulsante"
+            onClick={() =>
+              setStep({
+                kind: 'nomi',
+                names: Object.fromEntries(chosen.map((r) => [r.id, r.nome])),
+              })
+            }
+          >
+            <span>Cambia il nome</span>
+          </button>
+          <button
+            type="button"
+            className="pulsante"
+            onClick={() => setStep({ kind: 'togli', reason: '' })}
+          >
+            <Icon name="annulla" /> <span>Togli</span>
+          </button>
+        </div>
+      )}
+      {step && (
+        <form className="allegati-passo" onSubmit={(e) => void submit(e)}>
+          {step.kind === 'nomi' ? (
+            chosen.map((r) => (
+              <div className="campo" key={r.id}>
+                <label htmlFor={`${ids}-nome-${r.id}`}>Nome di «{r.nome}»</label>
+                <input
+                  id={`${ids}-nome-${r.id}`}
+                  required
+                  maxLength={ATTACHMENT_NAME_MAX}
+                  value={step.names[r.id] ?? ''}
+                  onChange={(e) =>
+                    setStep({ kind: 'nomi', names: { ...step.names, [r.id]: e.target.value } })
+                  }
+                />
+              </div>
+            ))
+          ) : (
+            <div className="campo">
+              <label htmlFor={`${ids}-motivo`}>
+                Perché si {chosen.length === 1 ? 'toglie' : 'tolgono'}:{' '}
+                {chosen.map((r) => `«${r.nome}»`).join(', ')}
+              </label>
+              <textarea
+                id={`${ids}-motivo`}
+                required
+                rows={2}
+                maxLength={ATTACHMENT_REASON_MAX}
+                value={step.reason}
+                onChange={(e) => setStep({ kind: 'togli', reason: e.target.value })}
+              />
+              <p className="tenue">
+                L’allegato esce dall’elenco e resta nello storico della cartella, con il motivo.
+              </p>
+            </div>
+          )}
+          <div className="azioni">
+            <button type="submit" className="pulsante pulsante-primario" disabled={busy}>
+              <Icon name="fatto" />{' '}
+              <span>
+                {step.kind === 'nomi'
+                  ? 'Salva i nomi'
+                  : chosen.length === 1
+                    ? 'Togli l’allegato'
+                    : `Togli ${chosen.length} allegati`}
+              </span>
+            </button>
+            <button
+              type="button"
+              className="pulsante"
+              disabled={busy}
+              onClick={() => setStep(null)}
+            >
+              <Icon name="annulla" /> <span>Torna indietro</span>
+            </button>
+          </div>
+        </form>
+      )}
+      {list.data.puoAllegare && step === null && (
+        <div
+          className={`zona-file${dragging ? ' zona-file-sopra' : ''}`}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={onDrop}
+        >
+          <div className="campo">
+            <label htmlFor={`${ids}-file`}>Aggiungi un file</label>
+            <input
+              id={`${ids}-file`}
+              type="file"
+              multiple
+              accept={ATTACHMENT_TYPES.join(',')}
+              disabled={busy}
+              aria-describedby={`${ids}-aiuto`}
+              onChange={(e) => {
+                const files = Array.from(e.target.files ?? []);
+                e.target.value = '';
+                void upload(files);
+              }}
+            />
+          </div>
+          {touch && (
+            <div className="campo">
+              <label htmlFor={`${ids}-foto`}>Fotografa il documento</label>
+              <input
+                id={`${ids}-foto`}
+                type="file"
+                accept="image/jpeg"
+                capture="environment"
+                disabled={busy}
+                aria-describedby={`${ids}-aiuto`}
+                onChange={(e) => {
+                  const files = Array.from(e.target.files ?? []);
+                  e.target.value = '';
+                  void upload(files);
+                }}
+              />
+            </div>
+          )}
+          <p className="aiuto" id={`${ids}-aiuto`}>
+            {touch ? '' : 'Il file si può anche trascinare qui. '}PDF, JPEG o PNG, al più{' '}
+            {ATTACHMENT_MAX_MB} MB.
+          </p>
+        </div>
+      )}
+      {busy && <Loading what="allegati" />}
+      <ErrorMessage error={error} />
+      {done && <Notice kind="fatto">{done}</Notice>}
+    </div>
+  );
+}
+
+/**
+ * Gli allegati della riga di una ricetta preparata e non ancora firmata (D376): si aprono e si
+ * caricano a richiesta, perché ogni lettura entra nel registro degli accessi alla cartella.
+ */
+export function LineAttachments({
+  patientId,
+  lineId,
+  name,
+}: {
+  patientId: string;
+  lineId: string;
+  name: string;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details className="allegati-riga" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>
+        Allegati<span className="visivamente-nascosto"> di {name}</span>
+      </summary>
+      {open && <Attachments patientId={patientId} owner={{ riga: lineId }} title={null} />}
+    </details>
+  );
+}

@@ -28,6 +28,7 @@ Calcolata dal codice (`packages/domain/src/permissions-matrix.ts`) chiamando le 
 | Leggere il diario clinico | Sì | Se il titolare lo consente | Sì | Sì | No | No |
 | Scrivere voci cliniche | Sì | No | Sì | Sì | No | No |
 | Preparare la lettura di un referto di laboratorio, che conferma il medico | Sì | Sì | Sì | Sì | No | No |
+| Allegare documenti a farmaci, visite ed esami | Sì | Sì | Sì | Sì | No | No |
 | Leggere le terapie non riservate | Sì | Solo non riservate | Sì | Sì | No | No |
 | Leggere terapie e voci riservate | Sì | No | Sì | Sì | No | No |
 | Modificare le terapie | Sì | No | Sì | Sì | No | No |

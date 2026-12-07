@@ -10,7 +10,8 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { attachment, clinicalEntry, entryStatus } from './clinical';
+import { attachment } from './attachments';
+import { clinicalEntry, entryStatus } from './clinical';
 import { patient } from './patients';
 import { prescription, prescriptionLine } from './prescriptions';
 import { appUser } from './users';

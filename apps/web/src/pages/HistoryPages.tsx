@@ -1,5 +1,7 @@
+import { drugItemKey, serviceItemKey } from '@mmg/domain/prescribed';
 import { useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
+import { Attachments } from '../components/Attachments';
 import { ErrorMessage, Loading, Notice, PageHeader, type RuleIssue } from '../components/common';
 import { Icon } from '../components/Icon';
 import { AifaChangeNote, ShortageNote } from '../components/Shortage';
@@ -664,7 +666,9 @@ export function TherapyPage() {
   const location = useLocation();
   const { isDoctor } = useSession();
   const record = useApi<{ paziente: Patient; riepilogo: Summary | null }>(`/api/pazienti/${id}`);
-  const therapies = useApi<{ terapie: TherapyFull[] }>(`/api/pazienti/${id}/terapie`);
+  const therapies = useApi<{ terapie: TherapyFull[]; puoLeggereNote?: boolean }>(
+    `/api/pazienti/${id}/terapie`,
+  );
   const history = useApi<History>(
     `/api/pazienti/${id}/storico-prescrizioni${query({ terapia: therapyId })}`,
   );
@@ -882,6 +886,18 @@ export function TherapyPage() {
             </dd>
             <dt>Istruzioni per il paziente</dt>
             <dd>{t.patientInstructions ?? '—'}</dd>
+            {therapies.data?.puoLeggereNote && (
+              <>
+                <dt>Note del medico</dt>
+                <dd>{t.doctorNotes ?? '—'}</dd>
+              </>
+            )}
+            <dt>Promemoria il</dt>
+            <dd>
+              {t.reminderOn
+                ? `${date(t.reminderOn)}${t.reminderDoneAt ? ' · segnato come fatto' : ''}`
+                : '—'}
+            </dd>
           </dl>
         </section>
         <section className="riquadro" aria-labelledby="titolo-in-ricetta">
@@ -889,6 +905,23 @@ export function TherapyPage() {
           <dl className="dati">
             <dt>Confezioni per ricetta</dt>
             <dd>{t.packsPerPrescription}</dd>
+            {t.kind === 'chronic' && t.status !== 'ended' && (
+              <>
+                {/* Il conto del contatore (R11), senza suggerire niente (D376, D389). */}
+                <dt>Confezioni prescritte</dt>
+                <dd>
+                  {t.confezioni
+                    ? `Bastano fino al ${date(t.confezioni.finoAl)} compreso: ${
+                        t.confezioni.confezioni === 1
+                          ? '1 confezione'
+                          : `${t.confezioni.confezioni} confezioni`
+                      } con la ricetta del ${date(t.confezioni.ultimaIl)}${
+                        t.confezioni.altroProgramma ? ', fatta con un altro programma' : ''
+                      }`
+                    : 'Non si sa: servono le unità al giorno, le unità per confezione del farmaco e una ricetta contata'}
+                </dd>
+              </>
+            )}
             <dt>Esenzione abituale</dt>
             <dd>{t.habitualExemptionCode ?? 'Nessuna'}</dd>
             <dt>Nota AIFA</dt>
@@ -945,6 +978,10 @@ export function TherapyPage() {
           </ul>
         </section>
       </div>
+      <section className="riquadro" aria-labelledby="titolo-allegati-terapia">
+        <h2 id="titolo-allegati-terapia">Allegati</h2>
+        <Attachments patientId={id!} owner={{ terapia: therapyId! }} title={null} />
+      </section>
       <section className="riquadro" aria-labelledby="titolo-storico">
         <h2 id="titolo-storico">
           <Icon name="storico" /> Storico delle prescrizioni
@@ -1031,6 +1068,18 @@ export function ServiceHistoryPage() {
           </>
         )}
       </section>
+      <section className="riquadro" aria-labelledby="titolo-allegati-prestazione">
+        <h2 id="titolo-allegati-prestazione">Allegati</h2>
+        <Attachments
+          patientId={id!}
+          owner={{
+            tipo: 'prestazione',
+            chiave: serviceItemKey({ serviceCode: code, serviceDescription: description }),
+            nomeVoce: title,
+          }}
+          title={null}
+        />
+      </section>
     </>
   );
 }
@@ -1103,6 +1152,18 @@ export function DrugHistoryPage() {
             <PastInHistory history={history.data} patientId={id!} />
           </>
         )}
+      </section>
+      <section className="riquadro" aria-labelledby="titolo-allegati-farmaco">
+        <h2 id="titolo-allegati-farmaco">Allegati</h2>
+        <Attachments
+          patientId={id!}
+          owner={{
+            tipo: 'farmaco',
+            chiave: drugItemKey({ drugAic: aic, activeIngredient: ingredient, drugName: name }),
+            nomeVoce: title,
+          }}
+          title={null}
+        />
       </section>
     </>
   );

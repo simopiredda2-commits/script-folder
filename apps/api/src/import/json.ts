@@ -99,8 +99,9 @@ export function readJsonFile(bytes: Uint8Array, deadline: Deadline): ReadFile {
   const doc = parse(bytes);
   if (isPlainObject(doc) && doc.formato === 'mmg-esportazione') {
     // La 2 (D302) cambia solo i nomi dell'anagrafe regionale (tabelle, colonne e provenienza delle
-    // righe), che l'importazione non legge: le due si leggono allo stesso modo.
-    if (doc.versione !== 1 && doc.versione !== 2)
+    // righe), che l'importazione non legge; la 3 (D389) gli allegati, che non si importano da qui:
+    // le tre si leggono allo stesso modo.
+    if (doc.versione !== 1 && doc.versione !== 2 && doc.versione !== 3)
       throw new FileRejected(
         'Esportazione di una versione del programma che questa installazione non conosce.',
       );

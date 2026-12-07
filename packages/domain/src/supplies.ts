@@ -183,7 +183,15 @@ export function supplyState(
 
 /** Referti e documenti allegati: tipi ammessi e dimensione massima. */
 export const ATTACHMENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png'] as const;
-export const ATTACHMENT_MAX_BYTES = 5 * 1024 * 1024;
+/**
+ * 20 MB per file, per tutti gli allegati (D376): un documento scansionato passa facilmente i 5 MB
+ * di prima (D121). I file restano nel database.
+ */
+export const ATTACHMENT_MAX_MB = 20;
+export const ATTACHMENT_MAX_BYTES = ATTACHMENT_MAX_MB * 1024 * 1024;
+/** Nome di un allegato e motivo per toglierlo: lunghezze massime (D376). */
+export const ATTACHMENT_NAME_MAX = 200;
+export const ATTACHMENT_REASON_MAX = 500;
 
 /** Il tipo dichiarato è quello vero? Si guarda la firma dei primi byte del file. */
 export function sniffAttachmentType(bytes: Uint8Array): (typeof ATTACHMENT_TYPES)[number] | null {

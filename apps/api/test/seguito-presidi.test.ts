@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { supplyEndOn } from '@mmg/domain';
+import { ATTACHMENT_MAX_BYTES, supplyEndOn } from '@mmg/domain';
 import { REGIONAL_PACKAGES, regionalPackageKey } from '@mmg/regions';
 import { sql } from 'drizzle-orm';
 import { unzipSync } from 'fflate';
@@ -156,9 +156,9 @@ describe('seguito delle prestazioni prescritte (tappa 10)', () => {
       },
       /base64/,
     );
-    const big = Buffer.alloc(5 * 1024 * 1024 + 1, 0x20);
+    const big = Buffer.alloc(ATTACHMENT_MAX_BYTES + 1, 0x20);
     PDF.copy(big);
-    await bad({ rigaId: visitLine, data: day(0), referto: pdf(big) }, /supera 5 MB/);
+    await bad({ rigaId: visitLine, data: day(0), referto: pdf(big) }, /supera 20 MB/);
     // Una riga di un altro paziente non si trova; una riga di farmaci non ha seguito.
     const other = s.patients.titolare.find((x) => x !== s.richPatient)!;
     const foreign = await req('POST', `/api/pazienti/${other}/seguito`, doctor, {

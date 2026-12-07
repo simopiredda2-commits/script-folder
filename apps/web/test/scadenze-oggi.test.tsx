@@ -8,6 +8,7 @@ import { EntryItem } from '../src/pages/ClinicalEntriesPage';
 const REMINDERS = [
   {
     voceId: 'v-vecchia',
+    terapiaId: null,
     pazienteId: 'p2',
     nome: 'Ugo',
     cognome: 'Sala',
@@ -21,6 +22,7 @@ const REMINDERS = [
   },
   {
     voceId: 'v-oggi',
+    terapiaId: null,
     pazienteId: 'p1',
     nome: 'Lina',
     cognome: 'Rota',
@@ -115,6 +117,39 @@ describe('Oggi: scadenzario del medico, presidi ed esenzioni in scadenza (D314)'
       path: '/api/pazienti/p1/voci/v-oggi',
       body: { promemoriaFatto: true },
     });
+  });
+
+  it('il promemoria di una terapia porta alla scheda della terapia; «Fatto» lo segna sulla terapia (D389)', async () => {
+    const therapy = {
+      voceId: null,
+      terapiaId: 't9',
+      pazienteId: 'p3',
+      nome: 'Rita',
+      cognome: 'Neri',
+      data: '2026-11-30',
+      tipo: null,
+      etichetta: 'Terapia',
+      titolo: 'Farmaco di prova 10 mg',
+      testo: 'Rivedere la dose',
+      note: null,
+      puoSegnare: true,
+    };
+    const calls = stub((n) => ({ ...base, scadenzario: n === 0 ? [therapy] : [] }));
+    render(<App />);
+    const section = (await screen.findByRole('heading', { level: 2, name: 'Scadenzario' })).closest(
+      'section',
+    )!;
+    const row = within(section).getByRole('listitem');
+    expect(row.textContent).toMatch(/Rita Neri.*Terapia Farmaco di prova 10 mg.*Rivedere la dose/);
+    expect(within(row).getByRole('link').getAttribute('href')).toBe('/pazienti/p3/terapie/t9');
+    fireEvent.click(within(row).getByRole('button', { name: /^Fatto/ }));
+    await waitFor(() => expect(screen.getByText('Nessun promemoria per oggi.')).toBeTruthy());
+    expect(calls.find((c) => c.method === 'POST')).toEqual({
+      method: 'POST',
+      path: '/api/pazienti/p3/terapie/t9/promemoria-fatto',
+      body: {},
+    });
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
   });
 
   it('senza promemoria la riga lo dice; a chi non scrive le voci niente «Fatto»; a chi non le legge niente scadenzario', async () => {

@@ -71,6 +71,10 @@ export interface TherapyDraft {
   habitualExemptionCode: string;
   aifaNote: string;
   patientInstructions: string;
+  /** Note del medico sulla terapia (D376): restano in cartella, non vanno al paziente. */
+  doctorNotes?: string;
+  /** «Promemoria il»: dal giorno nello scadenzario di Oggi (D376). */
+  reminderOn?: string;
   suggestedByName: string;
   suggestedByFacility: string;
   suggestedOn: string;
@@ -136,6 +140,8 @@ export function emptyDraft(today: string): TherapyDraft {
     habitualExemptionCode: '',
     aifaNote: '',
     patientInstructions: '',
+    doctorNotes: '',
+    reminderOn: '',
     suggestedByName: '',
     suggestedByFacility: '',
     suggestedOn: '',
@@ -177,6 +183,8 @@ export function draftFromTherapy(t: TherapyFull): TherapyDraft {
     habitualExemptionCode: t.habitualExemptionCode ?? '',
     aifaNote: t.aifaNote ?? '',
     patientInstructions: t.patientInstructions ?? '',
+    doctorNotes: t.doctorNotes ?? '',
+    reminderOn: t.reminderOn ?? '',
     suggestedByName: t.suggestedByName ?? '',
     suggestedByFacility: t.suggestedByFacility ?? '',
     suggestedOn: t.suggestedOn ?? '',
@@ -254,6 +262,8 @@ export function draftBody(d: TherapyDraft) {
     habitualExemptionCode: orNull(d.habitualExemptionCode),
     aifaNote: orNull(d.aifaNote),
     patientInstructions: orNull(d.patientInstructions),
+    doctorNotes: orNull(d.doctorNotes ?? ''),
+    reminderOn: orNull(d.reminderOn ?? ''),
     suggestedByName: orNull(d.suggestedByName),
     suggestedByFacility: orNull(d.suggestedByFacility),
     suggestedOn: orNull(d.suggestedOn),
@@ -566,9 +576,11 @@ export function TherapyForm() {
   }>(`/api/pazienti/${id}`);
   // Le vie con il codice del dizionario ufficiale vengono dal dominio (tappa 11).
   const routes = useCatalog().data?.vieSomministrazione ?? ROUTES;
-  const therapies = useApi<{ terapie: TherapyFull[] }>(
+  const therapies = useApi<{ terapie: TherapyFull[]; puoLeggereNote?: boolean }>(
     therapyId ? `/api/pazienti/${id}/terapie` : null,
   );
+  // Le note del medico le legge, e quindi le riscrive, chi legge il diario (D376, D389).
+  const notesAllowed = therapies.data?.puoLeggereNote ?? true;
   // Elenchi dello studio (tappa 14): posologie e medici suggeritori, scelte che riempiono i campi.
   const posologies = useStudioList('posologia');
   const suggestors = useStudioList('suggeritore');
@@ -656,7 +668,9 @@ export function TherapyForm() {
     }
     setSaving(true);
     try {
-      const body = draftBody(d);
+      const { doctorNotes, ...rest } = draftBody(d);
+      // Chi non legge le note non le manda: resterebbero vuote al posto di quelle scritte.
+      const body = notesAllowed ? { ...rest, doctorNotes } : rest;
       // «Già conclusa» vale solo per una scheda nuova: una terapia in corso si conclude con
       // «Concludi», dalla sua scheda.
       const r = therapyId
@@ -1011,6 +1025,34 @@ export function TherapyForm() {
                   rows={2}
                   value={d.patientInstructions}
                   onChange={(e) => update({ patientInstructions: e.target.value })}
+                />
+              </Field>
+              {notesAllowed && (
+                <Field
+                  id="doctorNotes"
+                  label="Note del medico"
+                  help="Restano in cartella: non vanno al paziente, sul promemoria o in ricetta."
+                >
+                  <textarea
+                    {...described('doctorNotes', undefined, true)}
+                    rows={2}
+                    maxLength={2000}
+                    value={d.doctorNotes ?? ''}
+                    onChange={(e) => update({ doctorNotes: e.target.value })}
+                  />
+                </Field>
+              )}
+              <Field
+                id="reminderOn"
+                label="Promemoria il"
+                help="Dal giorno indicato la terapia è nello scadenzario di Oggi, finché il promemoria non è segnato come fatto."
+                narrow
+              >
+                <input
+                  type="date"
+                  {...described('reminderOn', undefined, true)}
+                  value={d.reminderOn ?? ''}
+                  onChange={(e) => update({ reminderOn: e.target.value })}
                 />
               </Field>
             </section>

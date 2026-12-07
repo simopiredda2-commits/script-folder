@@ -31,6 +31,7 @@ import {
 } from '../db/schema';
 import { linkedOf, problemsById, type LinkedProblem } from '../clinical/entries';
 import { historicalSummary, visibleHistorical } from '../prescriptions/historical';
+import { itemAttachmentsForChronology } from '../clinical/item-attachments';
 import { guardPatient } from './access';
 
 /**
@@ -74,6 +75,8 @@ export interface TimelineItem {
    * stesso; per una ricetta, le indicazioni delle terapie delle sue righe.
    */
   problemi: LinkedProblem[];
+  /** L'allegato di una voce (D376): l'indirizzo per aprirlo, a chi lo apre. */
+  apri?: string | null;
 }
 
 /**
@@ -106,6 +109,7 @@ const OTHER_LABELS = {
   prescription: 'Ricetta',
   historical_prescription: 'Ricetta di un altro programma',
   aft_activity: 'AFT',
+  attachment: 'Allegato',
 } as const;
 
 /** Il tipo di una voce clinica in una parola (D314). */
@@ -235,6 +239,8 @@ export interface ChronologyScope {
   reservedAllowed: boolean;
   /** Le ricette: solo per chi legge le terapie. */
   therapyAllowed: boolean;
+  /** Gli allegati delle voci si aprono dalla cronologia: il medico (D376). */
+  attachmentsOpenable?: boolean;
   /**
    * La scheda per un collega dell'AFT (D187): niente voci oscurate dal paziente né voci
    * annullate, niente ricette con i dati oscurati, e solo dal giorno del consenso se il paziente
@@ -363,6 +369,25 @@ export async function chronology(
         annullata: !!h.annulledAt,
         autore: null,
         problemi: [],
+      });
+    }
+  }
+  // Gli allegati dei farmaci, delle visite e degli esami (D376): con le ricette, anche quelli tolti,
+  // come le voci annullate. Non nella scheda condivisa nell'AFT: i documenti restano nella cartella.
+  if ((tipo === 'tutto' || tipo === 'ricette') && therapyAllowed && !shared) {
+    for (const { a, voce } of await itemAttachmentsForChronology(db, patientId, reservedAllowed)) {
+      const day = isoDay(a.createdAt);
+      items.push({
+        id: a.id,
+        data: day,
+        tipo: 'attachment',
+        etichetta: OTHER_LABELS.attachment,
+        titolo: a.filename,
+        testo: a.removeReason ? `${voce}; tolto: ${a.removeReason}` : voce,
+        annullata: !!a.removedAt,
+        autore: null,
+        problemi: [],
+        apri: scope.attachmentsOpenable ? `/api/pazienti/${patientId}/allegati-voce/${a.id}` : null,
       });
     }
   }
@@ -500,6 +525,7 @@ export async function timeline(db: Database, actor: Actor, patientId: string, ra
       filters,
       reservedAllowed,
       therapyAllowed: can(actor, 'therapy.read', at).allowed,
+      attachmentsOpenable: can(actor, 'clinical.write', at).allowed,
     }),
     filtri: await chronologyFilters(db, patientId, { reservedAllowed }),
   };

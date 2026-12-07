@@ -219,6 +219,37 @@ describe('Cronologia: filtri e ordine (D315)', () => {
     expect(screen.getByText(/Riguarda: Asma \(493\.90\)/)).toBeTruthy();
   });
 
+  it('l’allegato di una voce: «Apri» per chi lo apre; tolto, con il motivo e senza «Apri» (D376)', async () => {
+    const attached = item({
+      id: 'al1',
+      tipo: 'attachment',
+      etichetta: 'Allegato',
+      titolo: 'Referto di prova.pdf',
+      testo: 'Terapia: Farmaco di prova',
+      autore: null,
+      apri: '/api/pazienti/p1/allegati-voce/al1',
+    });
+    const removed = item({
+      ...attached,
+      id: 'al2',
+      titolo: 'Vecchio referto.pdf',
+      testo: 'Terapia: Farmaco di prova; tolto: altro paziente',
+      annullata: true,
+      apri: '/api/pazienti/p1/allegati-voce/al2',
+    });
+    stub(() => ({
+      body: { cronologia: [attached, removed], filtri: { problemi: [], diagnosi: [] } },
+    }));
+    render(<ChronologySection patientId="p1" />);
+    const open = await screen.findByRole('link', { name: 'Apri Referto di prova.pdf' });
+    expect(open.getAttribute('href')).toBe('/api/pazienti/p1/allegati-voce/al1');
+    expect(open.getAttribute('target')).toBe('_blank');
+    expect(screen.queryByRole('link', { name: /Vecchio referto/ })).toBeNull();
+    const row = screen.getByText('Vecchio referto.pdf').closest('li')!;
+    expect(row.textContent).toMatch(/tolto: altro paziente.*\(tolto\)/);
+    expect(row.textContent).not.toContain('annullata');
+  });
+
   it('il problema dall’indirizzo apre la cronologia già filtrata', async () => {
     const calls = stub((_m, _p, search) => timeline(search));
     render(<ChronologySection patientId="p1" initialProblem="pb2" />);

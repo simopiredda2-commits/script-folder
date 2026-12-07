@@ -56,10 +56,77 @@ const otherProgramLabel = (s: SentLineContext) =>
     : 'fatta con un altro programma';
 
 /** La ricetta fatta con un altro programma è dello stesso farmaco della riga: AIC o principio attivo. */
-const sameDrugAs = (line: LineContext, s: SentLineContext) =>
+const sameDrugAs = (line: Pick<LineContext, 'drugAic' | 'activeIngredient'>, s: SentLineContext) =>
   (line.drugAic !== null && s.drugAic === line.drugAic) ||
   (ingredientKey(line.activeIngredient) !== null &&
     ingredientKey(s.activeIngredient) === ingredientKey(line.activeIngredient));
+
+/**
+ * Le ricette che il contatore (R11) conta per una terapia fino a quel giorno: le sue e, dalle
+ * versioni delle regole che lo dicono, quelle fatte con un altro programma per lo stesso farmaco.
+ * `last` è la più recente che dice quante confezioni.
+ */
+export function counterLines(
+  rule: Rule | undefined,
+  drug: Pick<LineContext, 'drugAic' | 'activeIngredient'>,
+  therapyId: string,
+  sentLines: readonly SentLineContext[],
+  date: string,
+): { before: SentLineContext[]; last: SentLineContext | undefined } {
+  const before = sentLines.filter(
+    (s) =>
+      s.sentOn <= date &&
+      (s.otherProgram
+        ? !!rule && countsOtherPrograms(rule) && sameDrugAs(drug, s)
+        : s.therapyId === therapyId),
+  );
+  const last = before
+    .filter((s) => s.quantity !== null)
+    .sort((a, b) => b.sentOn.localeCompare(a.sentOn))[0];
+  return { before, last };
+}
+
+/** Quanti giorni copre una ricetta e fino a quale giorno compreso (R11). */
+export function coverageOf(
+  last: Pick<SentLineContext, 'sentOn' | 'quantity'>,
+  unitsPerPack: number,
+  unitsPerDay: number,
+): { coverageDays: number; until: string } {
+  const coverageDays = (unitsPerPack * (last.quantity ?? 0)) / unitsPerDay;
+  return { coverageDays, until: addDays(last.sentOn, Math.ceil(coverageDays) - 1) };
+}
+
+/**
+ * Fin quando bastano le confezioni già prescritte di una terapia cronica (D376, D389): il conto del
+ * contatore (R11), fuori dalla ricetta. Solo il conto, senza suggerire niente; null quando il
+ * contatore non lo sa dire (unità al giorno o per confezione mancanti, nessuna ricetta contata).
+ */
+export function packsCoverage(input: {
+  date: string;
+  /** La regola R11 in vigore, per sapere se contano le ricette fatte con altri programmi. */
+  rule: Rule | undefined;
+  therapy: {
+    id: string;
+    kind: string;
+    unitsPerDay: number | null;
+    drugAic: string | null;
+    activeIngredient: string | null;
+  };
+  unitsPerPack: number | undefined;
+  sentLines: readonly SentLineContext[];
+}): { lastOn: string; quantity: number; until: string; otherProgram: boolean } | null {
+  const t = input.therapy;
+  if (t.kind !== 'chronic' || !t.unitsPerDay || !input.unitsPerPack) return null;
+  const { last } = counterLines(input.rule, t, t.id, input.sentLines, input.date);
+  if (!last) return null;
+  const { until } = coverageOf(last, input.unitsPerPack, t.unitsPerDay);
+  return {
+    lastOn: last.sentOn,
+    quantity: last.quantity!,
+    until,
+    otherProgram: !!last.otherProgram,
+  };
+}
 
 function validExemption(ctx: RuleContext, code: string | null) {
   if (!code) return undefined;
@@ -582,18 +649,7 @@ const evaluators: Record<RuleId, Evaluator> = {
       const t = line.therapy;
       const unitsPerPack = ctx.drugFacts(line.drugAic)?.unitsPerPack;
       if (!t || t.kind !== 'chronic' || !t.unitsPerDay || !unitsPerPack) continue;
-      // Le ricette di questo programma per la terapia; dalle versioni che lo dicono anche quelle
-      // fatte con altri programmi per lo stesso farmaco, che non sono collegate alla terapia.
-      const before = ctx.sentLines.filter(
-        (s) =>
-          s.sentOn <= ctx.date &&
-          (s.otherProgram
-            ? countsOtherPrograms(rule) && sameDrugAs(line, s)
-            : s.therapyId === t.id),
-      );
-      const last = before
-        .filter((s) => s.quantity !== null)
-        .sort((a, b) => b.sentOn.localeCompare(a.sentOn))[0];
+      const { before, last } = counterLines(rule, line, t.id, ctx.sentLines, ctx.date);
       // Una ricetta fatta con un altro programma più recente, senza il numero di confezioni: non
       // si sa che cosa copre, e lo si dice.
       for (const s of before.filter(
@@ -607,10 +663,9 @@ const evaluators: Record<RuleId, Evaluator> = {
         });
       }
       if (!last) continue;
-      const coverageDays = (unitsPerPack * last.quantity!) / t.unitsPerDay;
+      const { coverageDays, until } = coverageOf(last, unitsPerPack, t.unitsPerDay);
       const elapsed = daysBetween(last.sentOn, ctx.date);
       if (elapsed >= coverageDays * threshold) continue;
-      const until = addDays(last.sentOn, Math.ceil(coverageDays) - 1);
       const reason = ctx.reasons.R11?.trim();
       // «Avvisa»: serve un motivo per procedere. «Informa» (scelta della seconda fermata): solo
       // l'informazione; un motivo scritto resta comunque registrato.

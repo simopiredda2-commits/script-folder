@@ -1,4 +1,5 @@
 import { labPosition } from '@mmg/domain/clinical';
+import { ATTACHMENT_MAX_BYTES, ATTACHMENT_MAX_MB } from '@mmg/domain/supplies';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { LoincUcumSearch } from '../components/CodeSearch';
@@ -31,8 +32,6 @@ interface LabResult {
 const COLUMNS = 3;
 /** Limite di righe se il catalogo non è ancora arrivato; il servizio ripete il controllo. */
 const FALLBACK_ROWS = 100;
-/** Un allegato arriva al più a 5 MB, come gli altri referti (il servizio ripete il controllo). */
-const ATTACH_MAX_BYTES = 5 * 1024 * 1024;
 
 /** Un risultato del referto come lo si scrive: testi come sullo schermo. */
 interface ResultRow {
@@ -200,7 +199,7 @@ function NewReportForm({
   const source = read !== null || reading !== undefined;
   const readCf = reading ? reading.codiceFiscale : (read?.reading.codiceFiscale ?? null);
   const cfMatches = source && readCf === fiscalCode;
-  const attachable = read !== null && read.file.size <= ATTACH_MAX_BYTES;
+  const attachable = read !== null && read.file.size <= ATTACHMENT_MAX_BYTES;
 
   /** Le righe lette si aggiungono a quelle già scritte, fino al massimo; `fresh` le sostituisce. */
   function addRows(rows: ResultRow[], patch: Partial<ReportDraft>, fresh = false) {
@@ -350,7 +349,7 @@ function NewReportForm({
         new ApiError(
           400,
           read
-            ? 'Il file supera 5 MB: va ridotto prima di prepararlo per il medico.'
+            ? `Il file supera ${ATTACHMENT_MAX_MB} MB: va ridotto prima di prepararlo per il medico.`
             : 'Prima si legge il file del referto: la lettura per il medico porta sempre il file.',
         ),
       );
@@ -536,8 +535,8 @@ function NewReportForm({
             {read && !attachable ? (
               <Notice kind="avviso">
                 {prepares
-                  ? 'Il file supera 5 MB: va ridotto prima di prepararlo per il medico.'
-                  : 'Il file supera 5 MB: i valori si registrano, il file non si allega.'}
+                  ? `Il file supera ${ATTACHMENT_MAX_MB} MB: va ridotto prima di prepararlo per il medico.`
+                  : `Il file supera ${ATTACHMENT_MAX_MB} MB: i valori si registrano, il file non si allega.`}
               </Notice>
             ) : (
               <div className="campi-in-riga">

@@ -237,6 +237,12 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Dove**: utente `medico`: in fondo al riepilogo di un paziente della dimostrazione, il riquadro «Cartella stampata»; poi «Archivio › Esportazione completa › Cartelle stampate»
 - **Che cosa guardare**: la cartella in PDF, Word, HTML e testo: titolo, intestazione con i dati del paziente, il medico e la data, una sezione per menu, una voce per riga con le sue etichette, le note sotto la voce. Le cartelle di tutto l'archivio in uno ZIP, un file per paziente. La segreteria non vede il riquadro. Nella dimostrazione PDF, HTML e testo si aprono nel visore; Word e lo ZIP si guardano nel programma vero, con Word, LibreOffice e il lettore di PDF dello studio. Si leggono bene? (D388)
 
+### G37 · Allegati sulle voci, note e promemoria della terapia
+
+- **Chi**: Dr.ssa Rocca, come titolare; la segreteria per la sua parte
+- **Dove**: utente `medico`: la scheda di una terapia di un paziente della dimostrazione (riquadri «Allegati» e «Come va in ricetta»); «Farmaci prescritti» e «Visite ed esami prescritti», aprendo una voce; una ricetta preparata, «Allegati» sotto le righe; «Oggi», «Scadenzario»; la cronologia; «Archivio › Esportazione completa». Poi utente `segreteria`
+- **Che cosa guardare**: «Aggiungi un file» con un PDF o un'immagine, anche trascinati, e sul tablet «Fotografa il documento»; l'elenco con data, ora, nome, dimensione e chi l'ha allegato; «Apri», «Cambia il nome» e «Togli» su uno e su più allegati scelti, con il motivo; l'allegato nella cronologia con «Apri», e «(tolto)» con il motivo. Nella terapia le note del medico, il promemoria nello scadenzario di Oggi con «Fatto», e «Bastano fino al … compreso» dalle confezioni dell'ultima ricetta: è un conto, non un consiglio. Nell'Archivio «Senza i file: solo l'elenco». La segreteria allega e vede l'elenco, ma non apre, non cambia il nome e non toglie; non vede le note del medico. I nomi e i testi sono chiari? Manca qualcosa che serve ogni giorno? (D376, D380, D389)
+
 ## Parte 2 · Contenuti da controllare
 
 Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).

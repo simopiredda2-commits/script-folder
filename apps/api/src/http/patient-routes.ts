@@ -42,6 +42,8 @@ import {
   printedRecordsZip,
   renderPrintedRecord,
 } from '../export/printed-record';
+import { therapyAttachmentCounts } from '../clinical/item-attachments';
+import { packsCoverages } from '../prescriptions/coverage';
 import { guardPatient, loadArchiveContext, visibleArchives } from '../patients/access';
 import { patientNoteBody, readPatientNote, savePatientNote } from '../patients/note';
 import { representativesOf } from '../patients/relatives';
@@ -378,7 +380,13 @@ export function registerPatientRoutes(
   app.get('/api/pazienti/:id/terapie', { config: { patientScoped: true } }, async (req) => {
     const actor = req.actor!;
     const { id } = idParams.parse(req.params);
-    const { context } = await guardPatient(db, actor, id, 'therapy.read', 'lettura_terapie');
+    const { patient: owner, context } = await guardPatient(
+      db,
+      actor,
+      id,
+      'therapy.read',
+      'lettura_terapie',
+    );
     const reservedAllowed = can(actor, 'reserved.read', { ...context, now: new Date() }).allowed;
     const rows = await db
       .select()
@@ -412,12 +420,24 @@ export function registerPatientRoutes(
           studioDate(now()),
         )
       : new Map<string, AifaChange[]>();
+    // Fin quando bastano le confezioni prescritte, con il conto del contatore R11 (D376).
+    const coverage = await packsCoverages(db, reference, id, owner.archiveId, rows, now());
+    const attachments = await therapyAttachmentCounts(db, id, reservedAllowed);
+    // Le note del medico sulla terapia: a chi legge il diario clinico (D376, D389).
+    const notesAllowed = can(actor, 'clinical.diary.read', {
+      ...context,
+      now: new Date(),
+    }).allowed;
     return {
-      terapie: rows.map((r) => ({
+      terapie: rows.map(({ doctorNotes, ...r }) => ({
         ...r,
+        doctorNotes: notesAllowed ? doctorNotes : null,
         shortage: (r.status !== 'ended' && r.drugAic && shortages.get(r.drugAic)) || null,
         aifaChanges: changes.get(r.id) ?? [],
+        confezioni: coverage.get(r.id) ?? null,
+        allegati: attachments.get(r.id) ?? 0,
       })),
+      puoLeggereNote: notesAllowed,
     };
   });
 
@@ -655,8 +675,12 @@ export function registerPatientRoutes(
   /** Esportazione completa dell'archivio del medico titolare. */
   app.get('/api/esportazione', async (req, reply) => {
     const actor = req.actor!;
-    const { formato: format } = z
-      .object({ formato: z.enum(['json', 'csv']).default('json') })
+    // Con i file degli allegati, per difetto, o solo l'elenco con le impronte (D380).
+    const { formato: format, allegati: files } = z
+      .object({
+        formato: z.enum(['json', 'csv']).default('json'),
+        allegati: z.enum(['con-file', 'senza-file']).default('con-file'),
+      })
       .parse(req.query);
     const own = await db
       .select({ id: archive.id })
@@ -672,17 +696,26 @@ export function registerPatientRoutes(
       action: 'esportazione',
       outcome: decision.allowed ? 'consentito' : 'negato',
       workstation: actor.workstation,
-      details: { archivio: target?.id ?? null, formato: format, motivo: decision.reason },
+      details: {
+        archivio: target?.id ?? null,
+        formato: format,
+        allegati: files,
+        motivo: decision.reason,
+      },
     });
     if (!target || !decision.allowed) throw new HttpError(403, decision.reason);
-    const doc = await buildExport(db, target.id, new Date());
+    const doc = await buildExport(db, target.id, new Date(), {
+      attachmentFiles: files === 'con-file',
+    });
     const day = doc.generato_il.slice(0, 10);
     if (format === 'csv') {
       reply.header('content-type', 'application/zip');
-      reply.header('content-disposition', `attachment; filename="esportazione-${day}-csv.zip"`);
+      const name = `esportazione-${day}${files === 'senza-file' ? '-senza-file' : ''}-csv.zip`;
+      reply.header('content-disposition', `attachment; filename="${name}"`);
       return reply.send(Buffer.from(buildCsvZip(doc)));
     }
-    reply.header('content-disposition', `attachment; filename="esportazione-${day}.json"`);
+    const name = `esportazione-${day}${files === 'senza-file' ? '-senza-file' : ''}.json`;
+    reply.header('content-disposition', `attachment; filename="${name}"`);
     return doc;
   });
 

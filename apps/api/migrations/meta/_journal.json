@@ -617,6 +617,13 @@
       "when": 1796562771098,
       "tag": "0087_letture_referti",
       "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1796636021979,
+      "tag": "0088_allegati_sulle_voci",
+      "breakpoints": true
     }
   ]
 }

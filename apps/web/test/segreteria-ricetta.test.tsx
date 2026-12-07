@@ -72,6 +72,7 @@ const prescribed = (t: TherapyRow): PrescribedDrug => ({
   ultimi12Mesi: 1,
   ultimaPrescrizione: { il: '2026-11-10', quantita: 1, altroProgramma: false },
   chiave: `terapia:${t.id}`,
+  allegati: 0,
   storico: { terapia: t.id },
   farmaco: t.drugName,
   principioAttivo: 'Provalina',

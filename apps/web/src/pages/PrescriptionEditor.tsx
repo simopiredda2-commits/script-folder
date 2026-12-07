@@ -9,6 +9,7 @@ import {
   PageHeader,
   type DatasetVersion,
 } from '../components/common';
+import { LineAttachments } from '../components/Attachments';
 import { Icon } from '../components/Icon';
 import type { PrescribedDrug } from '../components/Prescribed';
 import { ColourLegend } from '../components/DrugColours';
@@ -1791,6 +1792,15 @@ export function PrescriptionEditor({ mode }: { mode: 'farmaci' | 'specialistica'
                   setDraft({ ...draft, status, ...(nre ? { nre } : {}), ...(red ? { red } : {}) })
                 }
               />
+              {/* Gli allegati delle righe della ricetta preparata (D376): della loro voce. */}
+              <ul className="elenco-semplice" aria-label="Allegati delle righe della ricetta">
+                {Object.entries(draft.lineIds).map(([lineId, name]) => (
+                  <li key={lineId}>
+                    {name}
+                    <LineAttachments patientId={id!} lineId={lineId} name={name} />
+                  </li>
+                ))}
+              </ul>
             </>
           )}
           {draft && (

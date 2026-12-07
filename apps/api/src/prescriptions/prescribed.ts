@@ -1,6 +1,11 @@
-import { can, serviceGroup } from '@mmg/domain';
+import { can, drugItemKey, serviceGroup, serviceItemKey } from '@mmg/domain';
 import { desc, eq } from 'drizzle-orm';
 import type { Actor } from '../auth/service';
+import {
+  itemAttachmentCounts,
+  therapyAttachmentCount,
+  therapyItemKeys,
+} from '../clinical/item-attachments';
 import type { Database } from '../db/client';
 import { prescription, prescriptionLine, therapy } from '../db/schema';
 import { guardPatient } from '../patients/access';
@@ -42,7 +47,6 @@ const PRESCRIBED = new Set(['sent', 'paper']);
 const IN_PROGRESS = new Set(['draft', 'to_sign', 'sending', 'error']);
 const MONTHS_FOR_TOTAL = 12;
 
-const lower = (s: string | null | undefined) => (s ?? '').trim().toLowerCase();
 const when = (p: Row['p']) => p.sentAt ?? p.paperPrintedAt ?? p.preparedAt;
 
 /** Le chiavi per aprire lo storico: le stesse della rotta dello storico. */
@@ -134,21 +138,20 @@ const latest = (rows: Row[]) =>
 
 /** La voce di un farmaco senza terapia: per AIC, per principio attivo o per nome (D152). */
 function drugGroup(l: LineFields): [string, { storico: HistoryQuery; target: HistoryTarget }] {
+  // La chiave è quella del dominio: la usano anche gli allegati della voce (D376).
+  const key = drugItemKey(l);
   if (l.drugAic)
-    return [
-      `aic:${l.drugAic}`,
-      { storico: { aic: l.drugAic }, target: { ...emptyTarget(), aic: l.drugAic } },
-    ];
+    return [key, { storico: { aic: l.drugAic }, target: { ...emptyTarget(), aic: l.drugAic } }];
   if (l.activeIngredient)
     return [
-      `principio:${lower(l.activeIngredient)}`,
+      key,
       {
         storico: { principio: l.activeIngredient },
         target: { ...emptyTarget(), ingredient: l.activeIngredient },
       },
     ];
   return [
-    `farmaco:${lower(l.drugName)}`,
+    key,
     {
       storico: { farmaco: l.drugName ?? '' },
       target: { ...emptyTarget(), name: l.drugName },
@@ -160,16 +163,17 @@ function drugGroup(l: LineFields): [string, { storico: HistoryQuery; target: His
 function serviceGroupKey(
   l: LineFields,
 ): [string, { storico: HistoryQuery; target: HistoryTarget }] {
+  const key = serviceItemKey(l);
   return l.serviceCode
     ? [
-        l.serviceCode,
+        key,
         {
           storico: { prestazione: l.serviceCode },
           target: { ...emptyTarget(), serviceCode: l.serviceCode },
         },
       ]
     : [
-        `descrizione:${lower(l.serviceDescription)}`,
+        key,
         {
           storico: { descrizione: l.serviceDescription ?? '' },
           target: { ...emptyTarget(), serviceDescription: l.serviceDescription },
@@ -206,6 +210,8 @@ export async function prescribedDrugs(
   const pastOf = (target: HistoryTarget) =>
     past.filter((h) => matchesTarget(target, historicalLine(h)));
   const since = sinceFor(now);
+  // Gli allegati di ogni voce (D376): della terapia, o della voce senza terapia.
+  const attachments = await itemAttachmentCounts(db, patientId);
 
   const assigned = new Set<string>();
   const assignedPast = new Set<string>();
@@ -237,6 +243,16 @@ export async function prescribedDrugs(
         ultimaPrescrizione: lastPrescription(mine, minePast),
         /** Ricette dello stesso farmaco fatte con un altro programma (tappa 15). */
         altroProgramma: pastCounts(minePast),
+        // Gli allegati della terapia e delle righe che prende, anche di prima della terapia (D389).
+        allegati: therapyAttachmentCount(
+          attachments,
+          t.id,
+          therapyItemKeys(
+            t,
+            mine.map((r) => r.line),
+            minePast.map(historicalLine),
+          ),
+        ),
       };
     });
 
@@ -274,6 +290,7 @@ export async function prescribedDrugs(
       ...counts(mine, since),
       ultimaPrescrizione: lastPrescription(mine, minePast),
       altroProgramma: pastCounts(minePast),
+      allegati: attachments.get(`farmaco|${key}`) ?? 0,
     };
   });
 
@@ -318,6 +335,7 @@ export async function prescribedServices(
   );
   const past = activeHistorical(pastAll);
   const since = sinceFor(now);
+  const attachments = await itemAttachmentCounts(db, patientId);
 
   const groups = new Map<string, { storico: HistoryQuery; target: HistoryTarget }>();
   const addGroup = (l: LineFields) => {
@@ -342,6 +360,7 @@ export async function prescribedServices(
       ...counts(mine, since),
       /** Ricette della stessa prestazione fatte con un altro programma (tappa 15). */
       altroProgramma: pastCounts(minePast),
+      allegati: attachments.get(`prestazione|${key}`) ?? 0,
     };
   });
   prestazioni.sort((a, b) => a.descrizione.localeCompare(b.descrizione, 'it'));

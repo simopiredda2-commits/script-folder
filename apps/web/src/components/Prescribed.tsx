@@ -64,6 +64,8 @@ export interface PrescribedDrug extends Counts {
    */
   ultimaPrescrizione: { il: string; quantita: number | null; altroProgramma: boolean } | null;
   chiave: string;
+  /** Gli allegati della voce (D376, D389). */
+  allegati: number;
   storico: HistoryKey;
   farmaco: string;
   principioAttivo: string | null;
@@ -84,6 +86,8 @@ export interface PrescribedDrug extends Counts {
 /** Una prestazione prescritta, come la restituisce il servizio (D152). */
 export interface PrescribedService extends Counts {
   chiave: string;
+  /** Gli allegati della voce (D376, D389). */
+  allegati: number;
   storico: HistoryKey;
   codice: string | null;
   descrizione: string;
@@ -170,6 +174,12 @@ export function ServicesSection({
                   <Link to={historyHref(patientId, x.storico)}>{x.descrizione}</Link>
                   {x.codice && <span className="codice tenue"> {x.codice}</span>}
                   <span className="tenue"> · {countsText(x)}</span>
+                  {x.allegati > 0 && (
+                    <span className="tenue">
+                      {' '}
+                      · {x.allegati === 1 ? '1 allegato' : `${x.allegati} allegati`}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>

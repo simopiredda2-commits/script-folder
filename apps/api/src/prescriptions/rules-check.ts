@@ -52,7 +52,7 @@ export function studioDate(at: Date): string {
 }
 
 /** Unità al giorno scritte nella terapia («1», «0,5», «2»): altrimenti non note. */
-function parseUnits(text: string | null): number | null {
+export function parseUnits(text: string | null): number | null {
   if (!text) return null;
   const n = Number(text.trim().replace(',', '.'));
   return Number.isFinite(n) && n > 0 ? n : null;

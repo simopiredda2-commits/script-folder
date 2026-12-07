@@ -123,6 +123,9 @@ export function ArchivePage() {
   const [error, setError] = useState<ApiError | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Con i file degli allegati o solo l'elenco, con le impronte (D380).
+  const [files, setFiles] = useState<'con-file' | 'senza-file'>('con-file');
+  const filesQuery = files === 'senza-file' ? '&allegati=senza-file' : '';
   // La casella cambia subito; se il servizio rifiuta, torna com'era (D84).
   const [local, setLocal] = useState<Settings | null>(null);
   const current = local ?? settings.data;
@@ -224,14 +227,40 @@ export function ArchivePage() {
             Tutti i dati dell&apos;archivio in formato aperto: pazienti, cartelle, terapie, ricette
             con i controlli, invii agli enti e registro degli accessi.
           </p>
+          <fieldset className="scelta-allegati">
+            <legend>Allegati</legend>
+            <label>
+              <input
+                type="radio"
+                name="allegati-esportazione"
+                checked={files === 'con-file'}
+                onChange={() => setFiles('con-file')}
+              />{' '}
+              Con i file degli allegati
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="allegati-esportazione"
+                checked={files === 'senza-file'}
+                onChange={() => setFiles('senza-file')}
+              />{' '}
+              Senza i file: solo l’elenco
+            </label>
+            <p className="aiuto">
+              Senza i file l’esportazione è più leggera: restano l’elenco degli allegati e le loro
+              impronte, e il file dice che i documenti non ci sono. Non ci sono nemmeno i file letti
+              dai referti; restano i PDF del Profilo Sanitario Sintetico.
+            </p>
+          </fieldset>
           <ul className="elenco-azioni">
             <li>
-              <a className="pulsante" href="/api/esportazione?formato=json" download>
+              <a className="pulsante" href={`/api/esportazione?formato=json${filesQuery}`} download>
                 <Icon name="archivio" /> <span>Scarica in JSON (un file)</span>
               </a>
             </li>
             <li>
-              <a className="pulsante" href="/api/esportazione?formato=csv" download>
+              <a className="pulsante" href={`/api/esportazione?formato=csv${filesQuery}`} download>
                 <Icon name="archivio" /> <span>Scarica in CSV (un file per tabella, in ZIP)</span>
               </a>
             </li>
