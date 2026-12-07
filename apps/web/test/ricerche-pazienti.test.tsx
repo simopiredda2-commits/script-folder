@@ -152,8 +152,8 @@ describe('ricerca dei pazienti con i criteri del medico (D392)', () => {
     vi.stubGlobal(
       'URL',
       class extends URL {
-        static createObjectURL = vi.fn(() => 'blob:elenco');
-        static revokeObjectURL = vi.fn();
+        static override createObjectURL = vi.fn(() => 'blob:elenco');
+        static override revokeObjectURL = vi.fn();
       },
     );
     const downloads: string[] = [];
