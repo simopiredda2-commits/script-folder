@@ -233,6 +233,8 @@ describe('scheda della terapia: aggiornare dalla banca dati (D208)', () => {
           };
         else if (path === '/api/oggi')
           body = { data: '2026-11-20', appuntamenti: [], code: { daFirmare: 0 } };
+        else if (path === '/api/pazienti/p1/allegati-voce')
+          body = { allegati: [], puoAllegare: true, puoAprire: true };
         else if (path === '/api/pazienti/p1/storico-prescrizioni')
           body = { ultimi12Mesi: 0, annullateUltimi12Mesi: 0, voci: [] };
         else if (path === '/api/pazienti/p1/terapie/t1/aggiorna-dati-farmaco') {

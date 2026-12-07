@@ -20,6 +20,8 @@ export interface ChronologyItem {
   autore: string | null;
   /** I problemi a cui la voce si riferisce (D315). */
   problemi: LinkedProblem[];
+  /** L'allegato di una voce (D376): l'indirizzo per aprirlo, solo a chi lo apre. */
+  apri?: string | null;
 }
 
 interface ChronologyFilters {
@@ -139,7 +141,15 @@ export function ChronologySection({
             <EmphasisText text={v.testo} inline />
           </span>
         )}
-        {v.annullata && <span> (annullata)</span>}
+        {v.annullata && <span> {v.tipo === 'attachment' ? '(tolto)' : '(annullata)'}</span>}
+        {v.apri && !v.annullata && (
+          <>
+            {' · '}
+            <a href={v.apri} target="_blank" rel="noopener" aria-label={`Apri ${v.titolo}`}>
+              Apri
+            </a>
+          </>
+        )}
         {v.autore && <span className="tenue"> · {v.autore}</span>}
         {v.problemi.length > 0 && v.tipo !== 'problem' && (
           <span className="tenue"> · Riguarda: {v.problemi.map(problemName).join('; ')}</span>

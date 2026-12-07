@@ -168,7 +168,9 @@ function goToSection(event: MouseEvent<HTMLAnchorElement>) {
 
 /** Un promemoria dello scadenzario (D314). */
 interface Reminder {
-  voceId: string;
+  /** La voce della cartella, o la terapia (D376): uno dei due. */
+  voceId: string | null;
+  terapiaId: string | null;
   pazienteId: string;
   nome: string;
   cognome: string;
@@ -587,13 +589,19 @@ function Deadlines({
   const who = (r: Reminder) => `${r.nome} ${r.cognome} del ${date(r.data)}`;
 
   async function done(r: Reminder) {
-    setBusy(r.voceId);
+    setBusy(r.voceId ?? r.terapiaId);
     setError(null);
     try {
-      await api(`/api/pazienti/${r.pazienteId}/voci/${r.voceId}`, {
-        method: 'PATCH',
-        body: { promemoriaFatto: true },
-      });
+      if (r.terapiaId)
+        await api(`/api/pazienti/${r.pazienteId}/terapie/${r.terapiaId}/promemoria-fatto`, {
+          method: 'POST',
+          body: {},
+        });
+      else
+        await api(`/api/pazienti/${r.pazienteId}/voci/${r.voceId}`, {
+          method: 'PATCH',
+          body: { promemoriaFatto: true },
+        });
       onChanged();
     } catch (err) {
       setError(err instanceof ApiError ? err : new ApiError(0, 'Servizio non raggiungibile'));
@@ -608,8 +616,8 @@ function Deadlines({
         <Icon name="storico" /> Scadenzario
       </h2>
       <p className="tenue">
-        Le date «Promemoria il» scritte sulle voci della cartella, dal loro giorno finché non sono
-        segnate come fatte.
+        Le date «Promemoria il» scritte sulle voci della cartella e sulle terapie, dal loro giorno
+        finché non sono segnate come fatte.
       </p>
       <ErrorMessage error={error} />
       {reminders.length === 0 ? (
@@ -617,14 +625,16 @@ function Deadlines({
       ) : (
         <ol className="agenda">
           {reminders.map((r) => (
-            <li key={r.voceId} className="agenda-voce">
+            <li key={r.voceId ?? `terapia-${r.terapiaId}`} className="agenda-voce">
               <span className="agenda-ora">{r.data === today ? 'Oggi' : date(r.data)}</span>
               <span className="agenda-chi">
                 <Link
                   to={
-                    r.tipo
-                      ? `/pazienti/${r.pazienteId}/voci?tipo=${r.tipo}`
-                      : `/pazienti/${r.pazienteId}`
+                    r.terapiaId
+                      ? `/pazienti/${r.pazienteId}/terapie/${r.terapiaId}`
+                      : r.tipo
+                        ? `/pazienti/${r.pazienteId}/voci?tipo=${r.tipo}`
+                        : `/pazienti/${r.pazienteId}`
                   }
                 >
                   {r.nome} {r.cognome}

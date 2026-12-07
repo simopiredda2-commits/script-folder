@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { ConfirmQuestion, ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
 import { DayPrescriptions } from '../components/DayPrescriptions';
+import { LineAttachments } from '../components/Attachments';
 import { Icon } from '../components/Icon';
 import { InterruptedSendPanel } from '../components/InterruptedSendPanel';
 import { RedPrintedNotice, type RedPrinted } from '../components/RedFormPrint';
@@ -69,11 +70,16 @@ function useLines(patientId: string, prescriptionId: string) {
  * sa che la pagina non è ancora ferma, e lo sa anche la prova della dimostrazione (D295).
  */
 function Lines({
+  patientId,
   lines,
   loading = false,
+  attachments = false,
 }: {
+  patientId: string;
   lines: PatientPrescriptions['ricette'][number]['righe'];
   loading?: boolean;
+  /** Gli allegati di ogni riga, per le ricette preparate e non firmate (D376). */
+  attachments?: boolean;
 }) {
   if (loading) return <Loading what="dati della ricetta" />;
   return (
@@ -81,6 +87,13 @@ function Lines({
       {lines.map((l) => (
         <li key={l.id}>
           {l.drugName ?? l.serviceDescription} × {l.quantity}
+          {attachments && (
+            <LineAttachments
+              patientId={patientId}
+              lineId={l.id}
+              name={l.drugName ?? l.serviceDescription ?? ''}
+            />
+          )}
         </li>
       ))}
     </ul>
@@ -125,7 +138,7 @@ function QueueItem({
           · preparata da {prescription.preparataDa}, {dateTime(prescription.preparataIl)}
         </span>
       </p>
-      <Lines lines={lines} loading={list.loading && !list.data} />
+      <Lines patientId={patientId} lines={lines} loading={list.loading && !list.data} attachments />
       {prescription.errore && (
         <Notice kind="avviso">Ultimo invio non riuscito: {prescription.errore}</Notice>
       )}
@@ -293,7 +306,7 @@ function InterruptedItem({
           · preparata da {r.preparataDa}, {dateTime(r.preparataIl)}
         </span>
       </p>
-      <Lines lines={lines} loading={list.loading && !list.data} />
+      <Lines patientId={patient.id} lines={lines} loading={list.loading && !list.data} />
       {!signable && (
         <p className="tenue">
           Invio partito il {dateTime(r.firmataIl ?? r.preparataIl)}

@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { query } from '../lib/api';
 import { date, PRESCRIPTION_STATUS, THERAPY_KIND } from '../lib/format';
 import { useApi } from '../lib/useApi';
+import { Attachments } from './Attachments';
 import { ErrorMessage, Loading } from './common';
 import { dayHref } from './DayPrescriptions';
 import { drugRowClass, type TherapyOrigin } from './DrugColours';
@@ -167,6 +168,8 @@ export function PrescribedDrugItem({
 }) {
   const [open, setOpen] = useState(false);
   const details = useId();
+  // Il conto degli allegati si aggiorna quando li si cambia dalla voce aperta (D376).
+  const [attached, setAttached] = useState(d.allegati ?? 0);
   const t = d.terapia;
   const last = d.ultimaPrescrizione;
   const origin = t?.tipologia ? ORIGIN_SHORT[t.tipologia] : null;
@@ -200,6 +203,11 @@ export function PrescribedDrugItem({
           <span className="etichetta">{THERAPY_STATUS[t.stato]}</span>
         )}
         {t?.riservata && <span className="etichetta">Riservata</span>}
+        {attached > 0 && (
+          <span className="etichetta">
+            {attached === 1 ? '1 allegato' : `${attached} allegati`}
+          </span>
+        )}
       </span>
       {action && <span className="farmaco-azione">{action}</span>}
       <p className="farmaco-ultima">
@@ -241,6 +249,13 @@ export function PrescribedDrugItem({
               {t?.motivoSospensione && <span>Sospesa: {t.motivoSospensione}</span>}
             </p>
             <InlineHistory patientId={patientId} d={d} />
+            <Attachments
+              patientId={patientId}
+              owner={
+                t ? { terapia: t.id } : { tipo: 'farmaco', chiave: d.chiave, nomeVoce: d.farmaco }
+              }
+              onChange={setAttached}
+            />
             <Link to={historyHref(patientId, d.storico)} className="pulsante pulsante-piatto">
               <Icon name="storico" />{' '}
               <span>{t ? 'Scheda e storico completo' : 'Storico completo'}</span>

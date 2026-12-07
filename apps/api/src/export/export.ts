@@ -112,7 +112,7 @@ export const HANDLED_SEPARATELY: Record<string, string> = {
   patient: 'esportata per prima, filtrata per archivio',
   access_log: 'esportato nella sezione registro_accessi',
   attachment_content:
-    'i file degli allegati: sezione allegati del JSON, cartella allegati/ nello ZIP; senza, se si sceglie «Senza i file» (D380)',
+    'i file degli allegati: sezione allegati del JSON, cartella allegati/ nello ZIP; senza, se si sceglie «Senza i file»',
   lab_reading_content:
     'i file delle letture dei referti in attesa o scartate: sezione letture_referti del JSON, cartella letture-referti/ nello ZIP',
   pss_file:

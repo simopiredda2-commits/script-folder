@@ -62,6 +62,7 @@ const CHRONIC: PrescribedDrug = {
   ...COUNTS,
   ultimaPrescrizione: { il: '2026-11-10', quantita: 2, altroProgramma: false },
   chiave: 'terapia:t1',
+  allegati: 0,
   storico: { terapia: 't1' },
   farmaco: 'Farmaco di prova 5 mg',
   principioAttivo: 'Provalina',
@@ -86,6 +87,7 @@ const OCCASIONAL: PrescribedDrug = {
   ultimi12Mesi: 1,
   ultimaPrescrizione: { il: '2026-10-02', quantita: 1, altroProgramma: true },
   chiave: 'aic:900000029',
+  allegati: 0,
   storico: { aic: '900000029' },
   farmaco: 'Altro farmaco di prova 10 mg',
   principioAttivo: 'Inventalina',
@@ -116,9 +118,16 @@ const HISTORY = {
 function stubFetch() {
   const fetch = vi.fn((url: string) =>
     Promise.resolve(
-      new Response(JSON.stringify(url.includes('storico-prescrizioni') ? HISTORY : {}), {
-        status: 200,
-      }),
+      new Response(
+        JSON.stringify(
+          url.includes('storico-prescrizioni')
+            ? HISTORY
+            : url.includes('allegati-voce')
+              ? { allegati: [], puoAllegare: true, puoAprire: true }
+              : {},
+        ),
+        { status: 200 },
+      ),
     ),
   );
   vi.stubGlobal('fetch', fetch);
@@ -211,8 +220,11 @@ describe('farmaci prescritti in una riga, con i dettagli che si aprono (D246)', 
     const lines = await within(details).findByRole('list', {
       name: 'Ultime ricette di Farmaco di prova 5 mg',
     });
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect(fetch.mock.calls[0]![0]).toBe('/api/pazienti/p1/storico-prescrizioni?terapia=t1');
+    // Aperta la voce, lo storico e gli allegati della terapia (D376).
+    expect(fetch.mock.calls.map((c) => c[0])).toEqual([
+      '/api/pazienti/p1/storico-prescrizioni?terapia=t1',
+      '/api/pazienti/p1/allegati-voce?terapia=t1',
+    ]);
     expect(
       within(lines)
         .getAllByRole('listitem')
@@ -282,8 +294,11 @@ describe('farmaci prescritti in una riga, con i dettagli che si aprono (D246)', 
     const fetch = stubFetch();
     renderList([CHRONIC, OCCASIONAL]);
     fireEvent.click(screen.getByRole('button', { name: 'Altro farmaco di prova 10 mg' }));
-    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
     expect(fetch.mock.calls[0]![0]).toBe('/api/pazienti/p1/storico-prescrizioni?aic=900000029');
+    expect(fetch.mock.calls[1]![0]).toMatch(
+      /^\/api\/pazienti\/p1\/allegati-voce\?tipo=farmaco&chiave=/,
+    );
   });
 });
 

@@ -611,7 +611,7 @@ export function registerTodayRoutes(
               ...reminders.map((r) => {
                 const text = reminderTexts.get(r.id);
                 return {
-                  voceId: r.id as string | null,
+                  voceId: r.id,
                   terapiaId: null as string | null,
                   pazienteId: r.pazienteId,
                   nome: r.nome,
@@ -627,7 +627,7 @@ export function registerTodayRoutes(
               }),
               ...therapyReminders.map((r) => ({
                 voceId: null as string | null,
-                terapiaId: r.id as string | null,
+                terapiaId: r.id,
                 pazienteId: r.pazienteId,
                 nome: r.nome,
                 cognome: r.cognome,

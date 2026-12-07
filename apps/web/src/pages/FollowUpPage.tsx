@@ -1,5 +1,7 @@
+import { ATTACHMENT_MAX_MB } from '@mmg/domain/supplies';
 import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
+import { readAttachment } from '../components/Attachments';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
 import { Icon } from '../components/Icon';
 import { api, ApiError } from '../lib/api';
@@ -35,30 +37,6 @@ interface Service {
 
 const failure = (e: unknown) =>
   e instanceof ApiError ? e : new ApiError(0, 'Servizio non raggiungibile');
-
-const MAX_BYTES = 5 * 1024 * 1024;
-const TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
-
-/** Il file scelto, in base64 per il servizio; il servizio ricontrolla tipo e dimensione. */
-function readFile(file: File): Promise<{ nome: string; tipo: string; contenuto: string }> {
-  return new Promise((resolve, reject) => {
-    if (!TYPES.includes(file.type)) {
-      reject(new ApiError(400, 'Si allegano solo PDF, JPEG e PNG'));
-      return;
-    }
-    if (file.size > MAX_BYTES) {
-      reject(new ApiError(400, 'Il file supera 5 MB: va ridotto prima di allegarlo'));
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const url = typeof reader.result === 'string' ? reader.result : '';
-      resolve({ nome: file.name, tipo: file.type, contenuto: url.slice(url.indexOf(',') + 1) });
-    };
-    reader.onerror = () => reject(new ApiError(0, 'Il file non si legge'));
-    reader.readAsDataURL(file);
-  });
-}
 
 const kb = (n: number) =>
   n < 1024 * 1024
@@ -160,7 +138,7 @@ function ServiceCard({
     setError(null);
     setDone(false);
     try {
-      const referto = file ? await readFile(file) : undefined;
+      const referto = file ? await readAttachment(file) : undefined;
       await api(`/api/pazienti/${patientId}/seguito`, {
         method: 'POST',
         body: {
@@ -272,7 +250,9 @@ function ServiceCard({
               />
             </div>
             <div className="campo">
-              <label htmlFor={fid('referto')}>Referto (PDF o immagine, al più 5 MB)</label>
+              <label htmlFor={fid('referto')}>
+                Referto (PDF o immagine, al più {ATTACHMENT_MAX_MB} MB)
+              </label>
               <input
                 id={fid('referto')}
                 type="file"

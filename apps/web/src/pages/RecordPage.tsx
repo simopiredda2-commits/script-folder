@@ -138,6 +138,20 @@ export interface TherapyFull extends TherapyRow {
   suggestedS: boolean;
   hospitalH: boolean;
   suspendedReason: string | null;
+  /** Note del medico (D376): null a chi non legge il diario. */
+  doctorNotes?: string | null;
+  /** «Promemoria il» e quando è stato segnato come fatto (D376). */
+  reminderOn?: string | null;
+  reminderDoneAt?: string | null;
+  /** Fin quando bastano le confezioni prescritte, dal contatore R11 (D376); null se non si sa. */
+  confezioni?: {
+    ultimaIl: string;
+    confezioni: number;
+    finoAl: string;
+    altroProgramma: boolean;
+  } | null;
+  /** Gli allegati della voce della terapia (D376, D389). */
+  allegati?: number;
 }
 
 export const posology = (t: TherapyRow) =>

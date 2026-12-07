@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 
@@ -104,6 +104,16 @@ describe('cartella stampata (D388)', () => {
       ['Scarica in Word (DOCX), in ZIP', '/api/esportazione/cartelle?formato=word'],
       ['Scarica in HTML, in ZIP', '/api/esportazione/cartelle?formato=html'],
       ['Scarica in Testo, in ZIP', '/api/esportazione/cartelle?formato=testo'],
+    ]);
+    // Con i file degli allegati per difetto; senza i file, solo l'elenco con le impronte (D380).
+    expect(screen.getByLabelText<HTMLInputElement>('Con i file degli allegati').checked).toBe(true);
+    fireEvent.click(screen.getByLabelText('Senza i file: solo l’elenco'));
+    expect(links('/api/esportazione?').slice(0, 2)).toEqual([
+      ['Scarica in JSON (un file)', '/api/esportazione?formato=json&allegati=senza-file'],
+      [
+        'Scarica in CSV (un file per tabella, in ZIP)',
+        '/api/esportazione?formato=csv&allegati=senza-file',
+      ],
     ]);
   });
 });

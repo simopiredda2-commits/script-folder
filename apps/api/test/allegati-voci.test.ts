@@ -600,8 +600,8 @@ describe('allegati sulle voci (D376, D389)', () => {
   it('fin quando bastano le confezioni prescritte: il conto del contatore, senza suggerire', async () => {
     const rows = await t.db.select().from(therapy).where(eq(therapy.patientId, s.richPatient));
     const reference = {
-      drugs: async (aics: readonly string[]) =>
-        new Map(aics.map((a) => [a, { facts: { unitsPerPack: 28 } }])),
+      drugs: (aics: readonly string[]) =>
+        Promise.resolve(new Map(aics.map((a) => [a, { facts: { unitsPerPack: 28 } }]))),
     } as unknown as ReferenceData;
     const coverage = await packsCoverages(
       t.db,
