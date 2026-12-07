@@ -378,6 +378,33 @@ export function registerTodayRoutes(
       db,
       reminders.map((r) => r.id),
     );
+    // I promemoria sulle terapie, come sulle voci (D376): agli stessi, con le stesse riservate.
+    const therapyReminders = entryArchives.length
+      ? await db
+          .select({
+            id: therapy.id,
+            farmaco: therapy.drugName,
+            note: therapy.doctorNotes,
+            data: therapy.reminderOn,
+            pazienteId: patient.id,
+            nome: patient.firstName,
+            cognome: patient.lastName,
+            archivio: patient.archiveId,
+          })
+          .from(therapy)
+          .innerJoin(patient, eq(patient.id, therapy.patientId))
+          .where(
+            and(
+              inArray(patient.archiveId, entryArchives),
+              isNotNull(therapy.reminderOn),
+              lte(therapy.reminderOn, date),
+              isNull(therapy.reminderDoneAt),
+              reservedArchives.length
+                ? or(eq(therapy.reserved, false), inArray(patient.archiveId, reservedArchives))
+                : eq(therapy.reserved, false),
+            ),
+          )
+      : [];
 
     // I giorni di preavviso scelti dallo studio (D314): vuoti, valori da completare.
     const [warning] = await db
@@ -580,22 +607,45 @@ export function registerTodayRoutes(
       scadenzario:
         entryArchives.length === 0
           ? null
-          : reminders.map((r) => {
-              const text = reminderTexts.get(r.id);
-              return {
-                voceId: r.id,
+          : [
+              ...reminders.map((r) => {
+                const text = reminderTexts.get(r.id);
+                return {
+                  voceId: r.id as string | null,
+                  terapiaId: null as string | null,
+                  pazienteId: r.pazienteId,
+                  nome: r.nome,
+                  cognome: r.cognome,
+                  data: r.data!,
+                  tipo: entryTypeOf(r.kind) ?? null,
+                  etichetta: entryKindLabel(r.kind),
+                  titolo: shortText(text?.titolo ?? entryKindLabel(r.kind))!,
+                  testo: shortText(text?.testo ?? null),
+                  note: shortText(r.note),
+                  puoSegnare: writeArchives.includes(r.archivio),
+                };
+              }),
+              ...therapyReminders.map((r) => ({
+                voceId: null as string | null,
+                terapiaId: r.id as string | null,
                 pazienteId: r.pazienteId,
                 nome: r.nome,
                 cognome: r.cognome,
                 data: r.data!,
-                tipo: entryTypeOf(r.kind) ?? null,
-                etichetta: entryKindLabel(r.kind),
-                titolo: shortText(text?.titolo ?? entryKindLabel(r.kind))!,
-                testo: shortText(text?.testo ?? null),
-                note: shortText(r.note),
+                tipo: null,
+                etichetta: 'Terapia',
+                titolo: shortText(r.farmaco)!,
+                testo: shortText(r.note),
+                note: null,
                 puoSegnare: writeArchives.includes(r.archivio),
-              };
-            }),
+              })),
+              // Dal più vecchio, come le voci; a parità, per paziente.
+            ].sort(
+              (a, b) =>
+                a.data.localeCompare(b.data) ||
+                a.cognome.localeCompare(b.cognome, 'it') ||
+                a.nome.localeCompare(b.nome, 'it'),
+            ),
       code: {
         daFirmare: await countStatus(signArchives, 'to_sign'),
         inBozza: await countMyDrafts(),

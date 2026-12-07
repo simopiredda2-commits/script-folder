@@ -84,6 +84,12 @@ export const therapy = pgTable('therapy', {
   suggestedByFacility: text(),
   suggestedOn: date(),
   patientInstructions: text(),
+  /** Note del medico sulla terapia (D376): non vanno al paziente né in ricetta. */
+  doctorNotes: text(),
+  /** Promemoria sulla terapia, come sulle voci della cartella (D314, D376). */
+  reminderOn: date(),
+  reminderDoneAt: timestamp({ withTimezone: true }),
+  reminderDoneBy: uuid().references(() => appUser.id),
   // Opzioni (Scheda della terapia)
   important: boolean().notNull().default(false),
   reserved: boolean().notNull().default(false),

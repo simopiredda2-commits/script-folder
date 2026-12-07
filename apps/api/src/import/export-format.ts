@@ -205,6 +205,20 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     notes.push(
       `${reports} referti con allegati: non si importano da qui (gli allegati restano nell’esportazione)`,
     );
+  // Gli allegati di terapie, farmaci, visite ed esami (D376): un file da importare arriva al più a
+  // 16 MiB, meno di un allegato (20 MB). Restano nell'esportazione e si allegano a mano alla voce.
+  const attached = rows('attachment').filter((a) => !a.entry_id && !a.removed_at).length;
+  if (attached)
+    notes.push(
+      `${attached} allegati di terapie, farmaci, visite ed esami: non si importano da qui (restano nell’esportazione; si allegano alla voce con «Aggiungi un file»)`,
+    );
+  // Un'esportazione «Senza i file» (D380): gli allegati sono solo nell'elenco, senza il file.
+  if (doc.allegati_con_i_file === false) {
+    const listed = Array.isArray(doc.allegati) ? doc.allegati.length : 0;
+    notes.push(
+      `Esportazione senza i file degli allegati: ${listed} allegati solo nell’elenco, con l’impronta; non si importano`,
+    );
+  }
   // I problemi collegati alle voci (D315): le voci si importano, i collegamenti no.
   const linked = active.filter(
     (e) => Array.isArray(e.linked_problem_ids) && e.linked_problem_ids.length > 0,

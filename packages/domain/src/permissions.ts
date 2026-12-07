@@ -36,6 +36,11 @@ export const ACTIONS = [
    * file in attesa, che entrano in cartella solo con la conferma del medico (clinical.write).
    */
   'lab_report.prepare',
+  /**
+   * Allegare un documento a un farmaco, a una visita o a un esame (D376): il medico, e la
+   * segreteria per i documenti che riceve. Aprirlo, cambiarne il nome e toglierlo è del medico.
+   */
+  'attachment.add',
   /** Terapie non riservate. */
   'therapy.read',
   /** Terapie e voci riservate (opzione «Riservata» della scheda della terapia). */
@@ -138,6 +143,7 @@ export const ACTION_LABELS: Record<Action, string> = {
   'clinical.diary.read': 'Leggere il diario clinico',
   'clinical.write': 'Scrivere voci cliniche',
   'lab_report.prepare': 'Preparare la lettura di un referto di laboratorio, che conferma il medico',
+  'attachment.add': 'Allegare documenti a farmaci, visite ed esami',
   'therapy.read': 'Leggere le terapie non riservate',
   'reserved.read': 'Leggere terapie e voci riservate',
   'therapy.write': 'Modificare le terapie',
@@ -204,6 +210,7 @@ const DOCTOR_ON_OWN_ARCHIVE: Action[] = [
   'clinical.diary.read',
   'clinical.write',
   'lab_report.prepare',
+  'attachment.add',
   'therapy.read',
   'reserved.read',
   'therapy.write',
@@ -266,6 +273,8 @@ const SECRETARY: Action[] = [
   'prescription.draft_repeat',
   // La lettura dei referti di laboratorio: la prepara, il medico la conferma (D366, D371).
   'lab_report.prepare',
+  // I documenti che riceve, sui farmaci e sulle prestazioni che vede; li apre il medico (D376).
+  'attachment.add',
   'reminder.print',
   // Riepiloghi per periodo, anche in CSV, sugli archivi che l'hanno confermata (D204).
   'reports.read',

@@ -1,5 +1,11 @@
 import { createHash } from 'node:crypto';
-import { ATTACHMENT_MAX_BYTES, ATTACHMENT_TYPES, sniffAttachmentType } from '@mmg/domain';
+import {
+  ATTACHMENT_MAX_BYTES,
+  ATTACHMENT_MAX_MB,
+  ATTACHMENT_NAME_MAX,
+  ATTACHMENT_TYPES,
+  sniffAttachmentType,
+} from '@mmg/domain';
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Database } from '../db/client';
@@ -20,10 +26,10 @@ import { studioDate } from '../prescriptions/rules-check';
 const isoDate = z.iso.date();
 const optionalText = (max: number) => z.string().trim().max(max).optional();
 
-/** Un file in base64, come arriva dal browser: PDF o immagine, al più 5 MB. */
+/** Un file in base64, come arriva dal browser: PDF o immagine, al più 20 MB (D376). */
 export const fileBody = z
   .object({
-    nome: z.string().trim().min(1).max(200),
+    nome: z.string().trim().min(1).max(ATTACHMENT_NAME_MAX),
     tipo: z.enum(ATTACHMENT_TYPES),
     contenuto: z
       .string()
@@ -49,7 +55,7 @@ export const executionBody = z
 /** Nome e tipo di un file: quello che serve per salvarlo, oltre ai byte già controllati. */
 export type FileMeta = Pick<z.infer<typeof fileBody>, 'nome' | 'tipo'>;
 
-/** Corpo massimo delle richieste con un file: 5 MB in base64 e il resto. */
+/** Corpo massimo delle richieste con un file: 20 MB in base64 e il resto. */
 export const FILE_BODY_LIMIT = Math.ceil((ATTACHMENT_MAX_BYTES * 4) / 3) + 64 * 1024;
 
 /** Il file decodificato e controllato: dimensione e firma dei primi byte. */
@@ -58,18 +64,39 @@ export function decodeFile(f: z.infer<typeof fileBody>): Buffer {
   const bytes = Buffer.from(f.contenuto, 'base64');
   if (bytes.length === 0) throw new HttpError(400, 'Il file è vuoto');
   if (bytes.length > ATTACHMENT_MAX_BYTES)
-    throw new HttpError(400, 'Il file supera 5 MB: va ridotto prima di allegarlo');
+    throw new HttpError(
+      400,
+      `Il file supera ${ATTACHMENT_MAX_MB} MB: va ridotto prima di allegarlo`,
+    );
   if (sniffAttachmentType(bytes) !== f.tipo)
     throw new HttpError(400, 'Il file non è del tipo dichiarato: si accettano PDF, JPEG e PNG');
   return bytes;
 }
 
-/** Salva un allegato su una voce: metadati, impronta e contenuto nel database. */
-export async function storeAttachment(tx: Tx, entryId: string, f: FileMeta, bytes: Buffer) {
+/**
+ * A chi appartiene un allegato (D376, D389): una voce clinica, una terapia, oppure la voce di un
+ * farmaco senza terapia o di una prestazione, con la sua chiave e il nome di quel momento.
+ */
+export type AttachmentOwner =
+  | { entryId: string }
+  | { therapyId: string }
+  | { itemKind: 'farmaco' | 'prestazione'; itemKey: string; itemLabel: string };
+
+/** Salva un allegato: metadati, impronta e contenuto nel database. */
+export async function storeAttachment(
+  tx: Tx,
+  patientId: string,
+  owner: AttachmentOwner,
+  f: FileMeta,
+  bytes: Buffer,
+  createdBy: string | null,
+) {
   const [row] = await tx
     .insert(attachment)
     .values({
-      entryId,
+      patientId,
+      ...owner,
+      createdBy,
       filename: f.nome,
       mediaType: f.tipo,
       sizeBytes: bytes.length,
@@ -113,7 +140,7 @@ export async function insertLabReport(
     title: LAB_REPORT_TITLE,
     facility: r.laboratorio || null,
   });
-  await storeAttachment(tx, entry!.id, f, bytes);
+  await storeAttachment(tx, patientId, { entryId: entry!.id }, f, bytes, userId);
   return entry!.id;
 }
 
@@ -193,7 +220,7 @@ export async function insertExecution(
       title: r.line.serviceDescription ?? r.line.serviceCode ?? 'Referto',
       facility: e.struttura || null,
     });
-    await storeAttachment(tx, reportEntryId, e.referto, file);
+    await storeAttachment(tx, patientId, { entryId: reportEntryId }, e.referto, file, userId);
   }
   const [row] = await tx
     .insert(serviceExecution)

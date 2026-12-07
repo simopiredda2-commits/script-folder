@@ -46,8 +46,13 @@ Un testo che comincia con = + - @ ha un apostrofo davanti, perché il foglio di 
 prenda per una formula; nell'esportazione in JSON il testo è com'è.
 Date come AAAA-MM-GG; istanti come li scrive il database, in UTC.
 
-allegati.csv elenca i referti e i documenti allegati; i file sono nella cartella allegati/,
-così come sono arrivati (PDF o immagini), con l'impronta SHA-256 di ciascuno.
+allegati.csv elenca i documenti allegati alle voci (referti, terapie, farmaci, visite ed
+esami), anche quelli tolti (tabella attachment); i file sono nella cartella allegati/, così
+come sono arrivati (PDF o immagini), con la dimensione e l'impronta SHA-256 di ciascuno.
+
+Se l'esportazione è stata fatta «Senza i file: solo l'elenco» (manifest.json,
+allegati_con_i_file: false), le cartelle allegati/ e letture-referti/ non ci sono: gli indici
+restano, con la colonna file vuota, e l'impronta dice quale file manca.
 
 profilo-sanitario.csv elenca i PDF del Profilo Sanitario Sintetico (con il documento CDA2
 dentro, da firmare e firmati); i file sono nella cartella profilo-sanitario/.
@@ -59,6 +64,33 @@ conferma il file è un allegato del referto, nella cartella allegati/.
 manifest.json elenca i file con il numero di righe e l'impronta SHA-256 di ciascuno.
 Il significato delle tabelle e delle colonne è in docs/modello-dati.md e docs/esportazione.md.
 `;
+
+const INDEX_COLUMNS = ['id', 'nome', 'tipo', 'dimensione', 'sha256', 'file'];
+
+/** I file di una sezione nella sua cartella, e il suo indice; senza il contenuto, solo l'indice. */
+function fileIndex(
+  list: ExportDocument['allegati'],
+  dir: string,
+  files: Record<string, Uint8Array>,
+  manifest: { file: string; righe: number; sha256: string }[],
+): Row[] {
+  return list.map((a) => {
+    if (a.contenuto_base64 === null)
+      return { id: a.id, nome: a.nome, tipo: a.tipo, dimensione: a.dimensione, sha256: a.sha256 };
+    const bytes = Buffer.from(a.contenuto_base64, 'base64');
+    const file = `${dir}/${a.id}-${a.nome.replace(/[^\p{L}\p{N}._-]+/gu, '_')}`;
+    files[file] = new Uint8Array(bytes);
+    manifest.push({ file, righe: 0, sha256: createHash('sha256').update(bytes).digest('hex') });
+    return {
+      id: a.id,
+      nome: a.nome,
+      tipo: a.tipo,
+      dimensione: a.dimensione,
+      sha256: a.sha256,
+      file,
+    };
+  });
+}
 
 /** Archivio ZIP con i CSV di tutte le sezioni dell'esportazione. */
 export function buildCsvZip(doc: ExportDocument): Uint8Array {
@@ -80,16 +112,10 @@ export function buildCsvZip(doc: ExportDocument): Uint8Array {
       sha256: createHash('sha256').update(bytes).digest('hex'),
     });
   }
-  // I file degli allegati, così come sono arrivati; un indice in allegati.csv.
-  const index: Row[] = [];
-  for (const a of doc.allegati) {
-    const bytes = Buffer.from(a.contenuto_base64, 'base64');
-    const file = `allegati/${a.id}-${a.nome.replace(/[^\p{L}\p{N}._-]+/gu, '_')}`;
-    files[file] = new Uint8Array(bytes);
-    index.push({ id: a.id, nome: a.nome, tipo: a.tipo, sha256: a.sha256, file });
-    manifest.push({ file, righe: 0, sha256: createHash('sha256').update(bytes).digest('hex') });
-  }
-  const indexBytes = strToU8(toCsv(['id', 'nome', 'tipo', 'sha256', 'file'], index));
+  // I file degli allegati, così come sono arrivati; un indice in allegati.csv. Senza i file (D380)
+  // l'indice resta, con la colonna «file» vuota.
+  const index = fileIndex(doc.allegati, 'allegati', files, manifest);
+  const indexBytes = strToU8(toCsv(INDEX_COLUMNS, index));
   files['allegati.csv'] = indexBytes;
   manifest.push({
     file: 'allegati.csv',
@@ -113,15 +139,8 @@ export function buildCsvZip(doc: ExportDocument): Uint8Array {
     sha256: createHash('sha256').update(pssIndexBytes).digest('hex'),
   });
   // I file delle letture dei referti in attesa o scartate (D371); indice in un CSV.
-  const readingIndex: Row[] = [];
-  for (const r of doc.letture_referti) {
-    const bytes = Buffer.from(r.contenuto_base64, 'base64');
-    const file = `letture-referti/${r.id}-${r.nome.replace(/[^\p{L}\p{N}._-]+/gu, '_')}`;
-    files[file] = new Uint8Array(bytes);
-    readingIndex.push({ id: r.id, nome: r.nome, tipo: r.tipo, sha256: r.sha256, file });
-    manifest.push({ file, righe: 0, sha256: createHash('sha256').update(bytes).digest('hex') });
-  }
-  const readingIndexBytes = strToU8(toCsv(['id', 'nome', 'tipo', 'sha256', 'file'], readingIndex));
+  const readingIndex = fileIndex(doc.letture_referti, 'letture-referti', files, manifest);
+  const readingIndexBytes = strToU8(toCsv(INDEX_COLUMNS, readingIndex));
   files['letture-referti.csv'] = readingIndexBytes;
   manifest.push({
     file: 'letture-referti.csv',
@@ -138,6 +157,8 @@ export function buildCsvZip(doc: ExportDocument): Uint8Array {
         studio: doc.studio,
         archivio: doc.archivio,
         medico: doc.medico,
+        // Con i file degli allegati e delle letture dei referti, o solo l'elenco (D380).
+        allegati_con_i_file: doc.allegati_con_i_file,
         separatore: CSV_SEPARATOR,
         file: manifest,
       },

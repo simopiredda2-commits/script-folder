@@ -454,17 +454,3 @@ export const reportDetail = pgTable('report_detail', {
   title: text().notNull(),
   facility: text(),
 });
-
-/** Allegato di una voce: referti e documenti in PDF o immagine. */
-export const attachment = pgTable('attachment', {
-  id: uuid().primaryKey().defaultRandom(),
-  entryId: uuid()
-    .notNull()
-    .references(() => clinicalEntry.id),
-  filename: text().notNull(),
-  mediaType: text().notNull(),
-  sizeBytes: integer().notNull(),
-  sha256: text().notNull(),
-  storageKey: text().notNull(),
-  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-});

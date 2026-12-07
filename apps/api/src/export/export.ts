@@ -12,10 +12,12 @@ export const EXPORT_FORMAT = 'mmg-esportazione';
 /**
  * Versione del formato: la 2 dal D302, con i nomi nazionali delle tabelle dell'anagrafe regionale
  * (`registry_*`; prima avevano il nome dell'anagrafe di una regione), della provenienza
- * «registry» e delle colonne dell'anagrafica (`demographics`). Il resto è come nella 1
- * (docs/esportazione.md).
+ * «registry» e delle colonne dell'anagrafica (`demographics`). La 3 dal D389: gli allegati di
+ * tutte le voci (la tabella attachment fra quelle dei pazienti), la dimensione di ogni file e la
+ * scelta «Senza i file» (D380), con `allegati_con_i_file` e il contenuto vuoto. Il resto è come
+ * nella 1 (docs/esportazione.md).
  */
-export const EXPORT_VERSION = 2;
+export const EXPORT_VERSION = 3;
 
 /** Tabelle esportate e come si collegano ai pazienti dell'archivio. */
 export const PATIENT_TABLES = [
@@ -49,6 +51,9 @@ export const PATIENT_TABLES = [
   'occupational_disease_certificate',
   // Le letture dei referti preparate per il medico, in attesa, confermate o scartate (D371).
   'lab_reading',
+  // Gli allegati di tutte le voci (D376, D389): referti, terapie, farmaci, visite ed esami, anche i
+  // tolti; prima, solo dei referti, fra le tabelle delle voci.
+  'attachment',
 ] as const;
 
 export const ENTRY_TABLES = [
@@ -62,7 +67,6 @@ export const ENTRY_TABLES = [
   'vaccination_detail',
   'lab_result_detail',
   'report_detail',
-  'attachment',
   'functional_status_detail',
   // Le voci delle sezioni del Profilo che mancavano al caso 476 (D309).
   'device_detail',
@@ -108,7 +112,7 @@ export const HANDLED_SEPARATELY: Record<string, string> = {
   patient: 'esportata per prima, filtrata per archivio',
   access_log: 'esportato nella sezione registro_accessi',
   attachment_content:
-    'i file degli allegati: sezione allegati del JSON, cartella allegati/ nello ZIP',
+    'i file degli allegati: sezione allegati del JSON, cartella allegati/ nello ZIP; senza, se si sceglie «Senza i file» (D380)',
   lab_reading_content:
     'i file delle letture dei referti in attesa o scartate: sezione letture_referti del JSON, cartella letture-referti/ nello ZIP',
   pss_file:
@@ -142,7 +146,71 @@ async function rows(db: Database, query: ReturnType<typeof sql>): Promise<Row[]>
   return (await db.execute<Row>(query)).rows;
 }
 
-export async function buildExport(db: Database, archiveId: string, generatedAt: Date) {
+/** Un file dell'esportazione: con il contenuto in base64, o senza (D380). */
+export interface ExportedFile {
+  id: string;
+  nome: string;
+  tipo: string;
+  dimensione: number;
+  sha256: string;
+  contenuto_base64: string | null;
+}
+
+/**
+ * La sezione dei file di una tabella (allegati, letture dei referti), nell'ordine della tabella:
+ * l'elenco con nome, tipo, dimensione e impronta; il contenuto solo con i file.
+ */
+async function fileSection(
+  db: Database,
+  meta: Row[],
+  withFiles: boolean,
+  contentTable: string,
+  keyColumn: string,
+  name: (r: Row) => { nome: string },
+): Promise<ExportedFile[]> {
+  if (meta.length === 0) return [];
+  // I file che ci sono: di una lettura confermata il file è passato all'allegato del referto (D371).
+  const content = new Map<string, Buffer | null>();
+  for (const f of (
+    await db.execute<{ id: string; content: Buffer | null }>(
+      sql`select ${sql.identifier(keyColumn)} as id, ${withFiles ? sql`content` : sql`null`} as content
+          from ${sql.identifier(contentTable)}
+          where ${sql.identifier(keyColumn)} = any(${pgArray(meta.map((r) => r.id as string))}::uuid[])`,
+    )
+  ).rows)
+    content.set(f.id, f.content ? Buffer.from(f.content) : null);
+  // Le righe sono già nell'ordine dell'identificativo, come prima l'ordine dei file (D121).
+  return meta
+    .filter((r) => content.has(r.id as string))
+    .map((r) => {
+      const c = content.get(r.id as string);
+      return {
+        id: r.id as string,
+        ...name(r),
+        tipo: r.media_type as string,
+        dimensione: Number(r.size_bytes),
+        sha256: r.sha256 as string,
+        contenuto_base64: c ? c.toString('base64') : null,
+      };
+    });
+}
+
+/**
+ * Che cosa entra dei file (D380): con i file degli allegati (per difetto) o solo l'elenco, con le
+ * impronte. Senza i file mancano anche quelli delle letture dei referti; i PDF del Profilo, fatti
+ * dal programma, restano.
+ */
+export interface ExportOptions {
+  attachmentFiles?: boolean;
+}
+
+export async function buildExport(
+  db: Database,
+  archiveId: string,
+  generatedAt: Date,
+  options: ExportOptions = {},
+) {
+  const withFiles = options.attachmentFiles ?? true;
   const [a] = await db
     .select({ archive, studio, owner: appUser, profile: doctorProfile })
     .from(archive)
@@ -174,8 +242,7 @@ export async function buildExport(db: Database, archiveId: string, generatedAt: 
   }
   const entryIds = tables.clinical_entry!.map((e) => e.id as string);
   for (const t of ENTRY_TABLES) {
-    const order =
-      t === 'attachment' ? sql`id` : t === 'anamnesis_count' ? sql`entry_id, code` : sql`entry_id`;
+    const order = t === 'anamnesis_count' ? sql`entry_id, code` : sql`entry_id`;
     tables[t] = await rows(
       db,
       sql`select * from ${sql.identifier(t)} where entry_id = any(${pgArray(entryIds)}::uuid[]) order by ${order}`,
@@ -336,46 +403,27 @@ export async function buildExport(db: Database, archiveId: string, generatedAt: 
       }))
     : [];
 
-  // File degli allegati (referti): nel JSON in base64, nello ZIP come file (D121).
-  const attachmentIds = tables.attachment!.map((r) => r.id as string);
-  const files = attachmentIds.length
-    ? (
-        await db.execute<{ id: string; content: Buffer }>(
-          sql`select attachment_id as id, content from attachment_content
-              where attachment_id = any(${pgArray(attachmentIds)}::uuid[]) order by attachment_id`,
-        )
-      ).rows.map((f) => {
-        const meta = tables.attachment!.find((a) => a.id === f.id)!;
-        return {
-          id: f.id,
-          nome: meta.filename as string,
-          tipo: meta.media_type as string,
-          sha256: meta.sha256 as string,
-          contenuto_base64: Buffer.from(f.content).toString('base64'),
-        };
-      })
-    : [];
+  // File degli allegati di tutte le voci: nel JSON in base64, nello ZIP come file (D121, D376).
+  // Senza i file (D380) l'elenco resta, con l'impronta di ciascuno: si sa che cosa manca.
+  const files = await fileSection(
+    db,
+    tables.attachment!,
+    withFiles,
+    'attachment_content',
+    'attachment_id',
+    (a) => ({ nome: a.filename as string }),
+  );
 
   // File delle letture dei referti in attesa o scartate (D371): dopo la conferma il file è
   // l'allegato del referto, nella sezione allegati, e qui non c'è più.
-  const readingIds = tables.lab_reading!.map((r) => r.id as string);
-  const readingFiles = readingIds.length
-    ? (
-        await db.execute<{ id: string; content: Buffer }>(
-          sql`select reading_id as id, content from lab_reading_content
-              where reading_id = any(${pgArray(readingIds)}::uuid[]) order by reading_id`,
-        )
-      ).rows.map((f) => {
-        const meta = tables.lab_reading!.find((r) => r.id === f.id)!;
-        return {
-          id: f.id,
-          nome: meta.file_name as string,
-          tipo: meta.media_type as string,
-          sha256: meta.sha256 as string,
-          contenuto_base64: Buffer.from(f.content).toString('base64'),
-        };
-      })
-    : [];
+  const readingFiles = await fileSection(
+    db,
+    tables.lab_reading!,
+    withFiles,
+    'lab_reading_content',
+    'reading_id',
+    (r) => ({ nome: r.file_name as string }),
+  );
 
   const exportedIds = Object.values(tables).flatMap((list) =>
     list.map((r) => String(r.id ?? r.entry_id)),
@@ -440,6 +488,11 @@ export async function buildExport(db: Database, archiveId: string, generatedAt: 
     colonne,
     storico_modifiche: history,
     registro_accessi: accessLog,
+    /**
+     * Con i file degli allegati e delle letture dei referti (D380). Se è falso, le sezioni allegati
+     * e letture_referti hanno l'elenco con le impronte e il contenuto vuoto.
+     */
+    allegati_con_i_file: withFiles,
     allegati: files,
     documenti_profilo: pssFiles,
     letture_referti: readingFiles,

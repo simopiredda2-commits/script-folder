@@ -85,6 +85,10 @@ export const therapyBody = z
     suggestedByFacility: text(200),
     suggestedOn: isoDate.nullable().optional(),
     patientInstructions: text(1000),
+    /** Note del medico sulla terapia (D376): non vanno al paziente né in ricetta. */
+    doctorNotes: text(2000),
+    /** Promemoria sulla terapia, come sulle voci della cartella (D314, D376). */
+    reminderOn: isoDate.nullable().optional(),
     // Opzioni
     important: z.boolean().optional(),
     reserved: z.boolean().optional(),
@@ -221,13 +225,37 @@ export function registerTherapyRoutes(
       if (issues.length) throw new HttpError(400, issues.join('. '), { problemi: issues });
     }
     await checkIndication(id, body.indicationEntryId);
+    // Una data nuova, o nessuna, riapre il promemoria: il «fatto» valeva per la data di prima (D314).
+    const reopened =
+      body.reminderOn !== undefined && (body.reminderOn ?? null) !== current.reminderOn
+        ? { reminderDoneAt: null, reminderDoneBy: null }
+        : {};
     await withActor(db, actor.userId, (tx) =>
       tx
         .update(therapy)
-        .set({ ...body, updatedAt: now() })
+        .set({ ...body, ...reopened, updatedAt: now() })
         .where(eq(therapy.id, therapyId)),
     );
     return { id: therapyId };
+  });
+
+  /** Il promemoria della terapia segnato come fatto dal medico, dallo scadenzario di Oggi (D376). */
+  app.post('/api/pazienti/:id/terapie/:therapyId/promemoria-fatto', scoped, async (req) => {
+    const actor = req.actor!;
+    const { id } = params.parse(req.params);
+    const { context } = await guardPatient(db, actor, id, 'therapy.write', 'promemoria_terapia');
+    const { therapyId } = therapyParams.parse(req.params);
+    const reservedAllowed = can(actor, 'reserved.read', { ...context, now: now() }).allowed;
+    const t = await loadTherapy(id, therapyId, reservedAllowed);
+    if (!t.reminderOn) throw new HttpError(409, 'La terapia non ha un promemoria');
+    if (t.reminderDoneAt) throw new HttpError(409, 'Il promemoria è già segnato come fatto');
+    await withActor(db, actor.userId, (tx) =>
+      tx
+        .update(therapy)
+        .set({ reminderDoneAt: now(), reminderDoneBy: actor.userId })
+        .where(eq(therapy.id, therapyId)),
+    );
+    return { id: therapyId, promemoriaFatto: true };
   });
 
   /**

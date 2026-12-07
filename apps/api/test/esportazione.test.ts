@@ -100,7 +100,7 @@ describe('esportazione completa dei dati del medico', () => {
   it('è JSON con formato e versione dichiarati', () => {
     expect(doc.formato).toBe('mmg-esportazione');
     // La 2 dal D302: i nomi nazionali delle tabelle dell'anagrafe regionale.
-    expect(doc.versione).toBe(2);
+    expect(doc.versione).toBe(3);
   });
 
   it('contiene le impostazioni dell’archivio scelte dal titolare (D30, D238)', () => {

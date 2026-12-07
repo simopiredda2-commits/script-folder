@@ -98,6 +98,12 @@ export type AccessAction =
   | 'nuova_esecuzione'
   | 'annullamento_esecuzione'
   | 'lettura_allegato'
+  // Allegati sulla singola voce (D376, D389).
+  | 'lettura_allegati_voce'
+  | 'nuovo_allegato'
+  | 'nome_allegato'
+  | 'allegato_tolto'
+  | 'promemoria_terapia'
   | 'lettura_presidi'
   | 'nuovo_presidio'
   | 'rinnovo_presidio'

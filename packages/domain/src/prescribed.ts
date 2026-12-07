@@ -41,3 +41,41 @@ const VISIT =
 export function serviceGroup(description: string | null | undefined): ServiceGroup {
   return VISIT.test(description ?? '') ? 'visita' : 'altro';
 }
+
+/**
+ * La voce di un farmaco o di una prestazione prescritti, come la raggruppano i farmaci e le
+ * prestazioni prescritti (D152) e come la riconoscono gli allegati della voce (D376, D389).
+ */
+export type PrescribedItemKind = 'farmaco' | 'prestazione';
+
+const lowerKey = (s: string | null | undefined) => (s ?? '').trim().toLowerCase();
+
+/** La voce di un farmaco senza terapia: per AIC, per principio attivo o per nome. */
+export function drugItemKey(l: {
+  drugAic: string | null;
+  activeIngredient: string | null;
+  drugName: string | null;
+}): string {
+  if (l.drugAic) return `aic:${l.drugAic}`;
+  if (l.activeIngredient) return `principio:${lowerKey(l.activeIngredient)}`;
+  return `farmaco:${lowerKey(l.drugName)}`;
+}
+
+/** La voce di una prestazione: per codice regionale, o per descrizione se il codice manca. */
+export function serviceItemKey(l: {
+  serviceCode: string | null;
+  serviceDescription: string | null;
+}): string {
+  return l.serviceCode ? l.serviceCode : `descrizione:${lowerKey(l.serviceDescription)}`;
+}
+
+/** Lunghezza massima della chiave di una voce: nome o descrizione con il prefisso. */
+export const ITEM_KEY_MAX = 600;
+
+/** Una chiave ben fatta per il tipo di voce: quella che i due elenchi danno. */
+export function isItemKey(kind: PrescribedItemKind, key: string): boolean {
+  if (key.length === 0 || key.length > ITEM_KEY_MAX || key !== key.trim()) return false;
+  const drug = /^(aic|principio|farmaco):/.test(key);
+  if (kind === 'farmaco') return drug && key.length > key.indexOf(':') + 1;
+  return !drug && (!key.startsWith('descrizione:') || key.length > 'descrizione:'.length);
+}
