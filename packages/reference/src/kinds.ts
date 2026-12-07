@@ -78,6 +78,11 @@ export const KINDS = {
        * «Sospesa». Le confezioni revocate nel file non ci sono.
        */
       adminState: { type: 'text' },
+      /**
+       * Collegamento alla scheda tecnica (RCP) della confezione nella Banca dati farmaci dell'AIFA
+       * (colonna LINK_RCP; D391). Il programma lo mostra solo se è un indirizzo della Banca dati.
+       */
+      rcpLink: { type: 'text' },
     },
   },
   /**

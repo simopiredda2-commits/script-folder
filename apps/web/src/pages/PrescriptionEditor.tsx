@@ -36,6 +36,7 @@ import {
   SuspendedNote,
   type DrugShortage,
 } from '../components/Shortage';
+import { TechnicalSheetLink } from '../components/TechnicalSheet';
 import {
   afterRaoChoice,
   RaoConditionField,
@@ -100,6 +101,8 @@ export interface Drug {
   shortage?: DrugShortage | null;
   /** Stato amministrativo della confezione nell'anagrafica AIFA in vigore (D205). */
   adminState?: string | null;
+  /** Scheda tecnica (RCP) nella Banca dati farmaci dell'AIFA (D391), se l'anagrafica la dà. */
+  rcpLink?: string | null;
   /**
    * Regime di fornitura con le parole dell'anagrafica AIFA (colonna FORNITURA): dice anche se il
    * farmaco è senza obbligo di prescrizione (D261).
@@ -1154,6 +1157,7 @@ export function PrescriptionEditor({ mode }: { mode: 'farmaci' | 'specialistica'
                     </div>
                     <div className="codice tenue">AIC {d.aic}</div>
                     {isSuspended(d.adminState) && <SuspendedNote />}
+                    <TechnicalSheetLink link={d.rcpLink} name={line.drugName} />
                     {d.shortage && <ShortageNote shortage={d.shortage} />}
                     <RegistryNote registries={d.registries ?? []} />
                   </div>

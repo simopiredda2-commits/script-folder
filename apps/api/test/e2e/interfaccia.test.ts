@@ -911,6 +911,16 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await page.getByLabel('Farmaco, principio attivo, codice AIC o ATC').fill('amlodipina');
     await page.locator('.risultato').filter({ hasText: 'TEVA ITALIA' }).waitFor();
     await page.getByText('Banche dati dei farmaci in uso').waitFor();
+    // La scheda tecnica dell'AIFA accanto al farmaco (D391): in una nuova finestra, senza referrer.
+    const sheet = page
+      .locator('.risultato')
+      .filter({ hasText: 'AMLODIPINA DOC GENERICI' })
+      .getByRole('link', { name: /sul sito dell’AIFA/ });
+    expect(await sheet.getAttribute('href')).toBe(
+      'https://api.aifa.gov.it/aifa-bdf-eif-be/1.0.0/organizzazione/898/farmaci/38092/stampati?ts=RCP',
+    );
+    expect(await sheet.getAttribute('target')).toBe('_blank');
+    expect(await sheet.getAttribute('rel')).toContain('noreferrer');
     await check(page, 'nuova ricetta con risultati', true);
     // Il campo di ricerca fermo in alto copre i risultati che gli scorrono sotto, anche con WebKit
     // (D274): in cima al riquadro che scorre c'è il campo, non una riga dei risultati.

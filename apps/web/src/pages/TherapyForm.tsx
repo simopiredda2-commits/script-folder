@@ -11,6 +11,7 @@ import {
 import { Icon } from '../components/Icon';
 import { RegistryNote } from '../components/Registries';
 import { isSuspended, ShortageNote, SuspendedNote } from '../components/Shortage';
+import { TechnicalSheetLink } from '../components/TechnicalSheet';
 import { api, ApiError, query } from '../lib/api';
 import { date, studioToday, THERAPY_KIND } from '../lib/format';
 import { usePersistentState } from '../lib/storage';
@@ -407,6 +408,10 @@ function DrugChooser({
               </div>
               <div className="codice tenue">AIC {d.aic}</div>
               {isSuspended(d.adminState) && <SuspendedNote />}
+              <TechnicalSheetLink
+                link={d.rcpLink}
+                name={[d.name, d.pack].filter(Boolean).join(' ')}
+              />
               {d.shortage && <ShortageNote shortage={d.shortage} />}
               <RegistryNote registries={d.registries ?? []} />
             </div>

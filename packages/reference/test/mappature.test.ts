@@ -114,6 +114,9 @@ describe('estrazione dei record', () => {
       supplyRegime: 'Medicinali soggetti a prescrizione medica',
       holder: 'DOC GENERICI SRL',
       adminState: 'Autorizzata',
+      // La scheda tecnica (D391): il collegamento della riga vera, com'è.
+      rcpLink:
+        'https://api.aifa.gov.it/aifa-bdf-eif-be/1.0.0/organizzazione/898/farmaci/38092/stampati?ts=RCP',
     });
     // Lo stato amministrativo (D205): la riga vera di una confezione sospesa.
     expect(out.records.find((r) => r.aic === '034471021')).toMatchObject({

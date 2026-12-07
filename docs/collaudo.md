@@ -249,6 +249,12 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Dove**: utente `medico`: la cartella di un paziente della dimostrazione, «Scale e punteggi»; poi «Parametri», il riquadro sotto il modulo; «Voci cliniche», «Esame obiettivo»
 - **Che cosa guardare**: la scelta della scala; il modulo come quello di carta, con i punti di ogni risposta; il totale lo scrive il medico, e il programma non lo riempie, non lo corregge e non dà fasce né consigli; accanto la tabella e le note della fonte, uguali per ogni paziente, senza righe evidenziate, con la fonte, la licenza e «Non ancora controllato sulla fonte da una persona». Dopo «Registra», i totali nel tempo con il grafico e la tabella, e la scala fra le voci cliniche come esame obiettivo, con le risposte e i punti nel testo: si annulla e si allega come le altre voci. Nei parametri, la tabella delle classi del BMI dell'OMS, senza il BMI del paziente in una classe. I nomi e i testi sono chiari? Manca una scala che serve ogni giorno? (D383, D390)
 
+### G39 · Scheda tecnica alla ricetta
+
+- **Chi**: Dr.ssa Rocca, come titolare
+- **Dove**: utente `medico`: la cartella di un paziente della dimostrazione, «Nuova ricetta», un farmaco cercato; poi la scheda di una terapia e la ricerca nelle banche dati
+- **Che cosa guardare**: sotto ogni confezione «Scheda tecnica (RCP): sul sito dell'AIFA»; il collegamento apre in una nuova finestra la scheda in vigore nella Banca dati farmaci dell'AIFA, quella giusta per la confezione; allergie, problemi ed esenzioni restano nella fascia in alto; il programma non confronta la scheda con la cartella e non avvisa. Se la cornice di claude.ai blocca la finestra nuova, si prova dal programma installato nello studio.
+
 ## Parte 2 · Contenuti da controllare
 
 Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).

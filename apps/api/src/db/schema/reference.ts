@@ -97,6 +97,11 @@ export const refDrug = pgTable(
     holder: text(),
     /** Stato amministrativo della confezione, come lo scrive AIFA («Autorizzata», «Sospesa»; D205). */
     adminState: text(),
+    /**
+     * Collegamento alla scheda tecnica (RCP) nella Banca dati farmaci dell'AIFA, come lo scrive
+     * l'anagrafica delle confezioni (colonna LINK_RCP; D391).
+     */
+    rcpLink: text(),
   },
   (t) => [index().on(t.datasetId, t.aic)],
 );

@@ -60,6 +60,7 @@ In `apps/demo/dati/aifa/`, compressi con gzip, senza cambiare un byte: dalla D32
 | AIFA, `Classe-A_per_principio-attivo_31-07-2026.csv` | `https://www.aifa.gov.it/documents/20142/3815901/…`          | 1.523.904  | `943f2357d077c79be1b638efd4b28b7a9c8f8f5dff5b66ac6a12088f973496b1` |
 | AIFA, `Classe-H_per_principio-attivo_31-07-2026.csv` | `https://www.aifa.gov.it/documents/20142/3815901/…`          | 399.241    | `a54a787045ab9792fda1f45964fd4261d31446368c9acfa234afa60c6e165713` |
 | AIFA, `confezioni_fornitura.csv` (3/12/2026)         | `https://drive.aifa.gov.it/farmaci/confezioni_fornitura.csv` | 82.535.637 | `074a30ad146f4e0c0b0f6c6d359a2de43a2141c4d40b988ec5695b478d975432` |
+| AIFA, `confezioni_fornitura.csv` (7/12/2026, D391)   | `https://drive.aifa.gov.it/farmaci/confezioni_fornitura.csv` | 82.538.325 | `35f6d39d7bfb220b3288dfb628f5a94c25a789595953c52b0867a30b86b9a974` |
 
 ### Visite, esami e ricerca delle prestazioni (D152, D153)
 

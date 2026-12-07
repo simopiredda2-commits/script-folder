@@ -141,6 +141,11 @@ export interface DrugInfo {
    */
   adminState: string | null;
   /**
+   * Scheda tecnica (RCP) della confezione nella Banca dati farmaci dell'AIFA (D391), dalla colonna
+   * LINK_RCP dell'anagrafica in vigore; null se manca o non è un indirizzo della Banca dati.
+   */
+  rcpLink: string | null;
+  /**
    * Registri di monitoraggio e piani terapeutici AIFA attivi per lo stesso ATC (D206): il file non
    * ha l'AIC. Vuoto se l'elenco non è importato o non ne ha.
    */
@@ -222,6 +227,16 @@ export interface AifaChange {
 type ShortageRow = typeof refDrugShortage.$inferSelect;
 
 /** La riga dell'elenco come carenza, con il testo alla data. */
+/**
+ * Il collegamento alla scheda tecnica si mostra solo se è un indirizzo della Banca dati farmaci
+ * dell'AIFA nella forma dell'anagrafica (D391): un file cambiato non porta il medico altrove.
+ */
+const AIFA_RCP =
+  /^https:\/\/api\.aifa\.gov\.it\/aifa-bdf-eif-be\/1\.0\.0\/organizzazione\/\d+\/farmaci\/\d+\/stampati\?ts=RCP$/;
+export function aifaRcpLink(link: string | null | undefined): string | null {
+  return link && AIFA_RCP.test(link) ? link : null;
+}
+
 function toShortage(row: ShortageRow, date: string): DrugShortage {
   const facts = {
     since: row.startOn,
@@ -722,6 +737,7 @@ export class ReferenceData {
         transparencyRemark: pick(t.map((x) => x.remark)),
         shortage: shortage ? toShortage(shortage, date) : null,
         adminState: pick(d.map((x) => x.adminState)),
+        rcpLink: pick(d.map((x) => aifaRcpLink(x.rcpLink))),
         registries: [],
         facts,
       });

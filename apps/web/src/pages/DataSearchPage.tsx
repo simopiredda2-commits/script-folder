@@ -11,6 +11,7 @@ import { LEA_ANNEX_TITLES, LeaAnnex, type LeaAnnexId } from '../components/LeaAn
 import { ServiceResultText } from '../components/ServiceResult';
 import { RegistryDetails } from '../components/Registries';
 import { isSuspended, ShortageNote, SuspendedNote } from '../components/Shortage';
+import { TechnicalSheetLink } from '../components/TechnicalSheet';
 import { query } from '../lib/api';
 import { money } from '../lib/format';
 import { useApi } from '../lib/useApi';
@@ -204,6 +205,10 @@ export function DataSearchPage() {
                           {d.atc ? ` · ATC ${d.atc}` : ''}
                         </div>
                         {isSuspended(d.adminState) && <SuspendedNote />}
+                        <TechnicalSheetLink
+                          link={d.rcpLink}
+                          name={[d.name, d.pack].filter(Boolean).join(' ')}
+                        />
                         {d.shortage && <ShortageNote shortage={d.shortage} details />}
                         <RegistryDetails registries={d.registries ?? []} />
                       </div>

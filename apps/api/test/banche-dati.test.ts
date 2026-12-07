@@ -28,6 +28,7 @@ import {
   drugRank,
   ReferenceData,
   safeAifaUrl,
+  aifaRcpLink,
   shortageAt,
 } from '../src/reference/lookup';
 import { createScenario, login, type Scenario } from './helpers/scenario';
@@ -64,6 +65,27 @@ describe('scheda di un registro AIFA (D206): solo https su aifa.gov.it', () => {
       null,
     ]) {
       expect(safeAifaUrl(bad), String(bad)).toBeNull();
+    }
+  });
+});
+
+describe('scheda tecnica (D391): solo i collegamenti della Banca dati farmaci dell’AIFA', () => {
+  it('il collegamento dell’anagrafica resta com’è; altrimenti nessun collegamento', () => {
+    const ok =
+      'https://api.aifa.gov.it/aifa-bdf-eif-be/1.0.0/organizzazione/898/farmaci/38092/stampati?ts=RCP';
+    expect(aifaRcpLink(ok)).toBe(ok);
+    for (const bad of [
+      'https://api.aifa.gov.it/aifa-bdf-eif-be/1.0.0/organizzazione/898/farmaci/38092/stampati?ts=FI',
+      'http://api.aifa.gov.it/aifa-bdf-eif-be/1.0.0/organizzazione/898/farmaci/38092/stampati?ts=RCP',
+      'https://api.aifa.gov.it.esempio.com/aifa-bdf-eif-be/1.0.0/organizzazione/898/farmaci/38092/stampati?ts=RCP',
+      `${ok}&x=1`,
+      `${ok}\n`,
+      'javascript:alert(1)',
+      '',
+      null,
+      undefined,
+    ]) {
+      expect(aifaRcpLink(bad), String(bad)).toBeNull();
     }
   });
 });
@@ -497,6 +519,12 @@ describe('banche dati pubbliche: dall’output di sync al database', () => {
     expect(await aics('dulaglutide')).toEqual(['043783075']);
     // Solo nelle liste di classe (nessuna riga in anagrafica): si trova lo stesso.
     expect(await aics('ossigeno')).toEqual(['038901524']);
+    // La scheda tecnica (D391): dall'anagrafica; senza una riga in anagrafica, nessuna.
+    const found = async (q: string) => (await ref.searchDrugs(q, today))[0]!.rcpLink;
+    expect(await found('038092019')).toBe(
+      'https://api.aifa.gov.it/aifa-bdf-eif-be/1.0.0/organizzazione/898/farmaci/38092/stampati?ts=RCP',
+    );
+    expect(await found('ossigeno')).toBeNull();
     expect(await aics('02742')).toEqual(['027428010']);
     expect(await aics('100%')).toEqual([]);
     const eq = await ref.equivalents('038092019', today);

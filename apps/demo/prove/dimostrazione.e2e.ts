@@ -1356,6 +1356,12 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       .locator('.risultato')
       .filter({ hasText: /AMLODIPINA/i })
       .first();
+    // La scheda tecnica dell'AIFA (D391): il collegamento dell'anagrafica intera, senza referrer.
+    const sheet = result.getByRole('link', { name: /sul sito dell’AIFA/ });
+    expect(await sheet.getAttribute('href')).toMatch(
+      /^https:\/\/api\.aifa\.gov\.it\/aifa-bdf-eif-be\/1\.0\.0\/organizzazione\/\d+\/farmaci\/\d+\/stampati\?ts=RCP$/,
+    );
+    expect(await sheet.getAttribute('rel')).toContain('noreferrer');
     await result.getByRole('button', { name: 'Aggiungi' }).click();
     // La riga è chiusa: nome e sintesi; i campi si aprono col clic (D242). La pagina sta in una
     // schermata: non scorre.
