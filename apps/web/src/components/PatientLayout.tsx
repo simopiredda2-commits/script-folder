@@ -72,6 +72,7 @@ export const RECORD_SECTIONS: readonly Section[] = [
   { to: 'visite-ed-esami', label: 'Visite ed esami prescritti', icon: 'specialistica' },
   { to: 'voci', label: 'Voci cliniche', icon: 'storico' },
   { to: 'parametri', label: 'Parametri', icon: 'esami' },
+  { to: 'scale', label: 'Scale e punteggi', icon: 'esami' },
   { to: 'esami', label: 'Risultati degli esami', icon: 'esami' },
   { to: 'piani', label: 'Piani terapeutici', icon: 'terapia' },
   { to: 'presidi', label: 'Presidi', icon: 'terapia' },

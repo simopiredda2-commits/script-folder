@@ -44,14 +44,6 @@ describe('importazione della nostra esportazione in un altro studio', () => {
     const author = source.users.titolare.id;
     // Altre voci del paziente ricco: parametro, vaccinazione, esame, ricetta inviata e passata.
     await withActor(t.db, author, async (tx) => {
-      // I pazienti inventati deceduti non hanno la data del decesso, che i controlli dei dati
-      // amministrativi chiedono (a mano come dall'importazione): qui gliela si dà.
-      await tx
-        .update(patient)
-        .set({ deceasedOn: '2026-01-01' })
-        .where(
-          and(eq(patient.archiveId, source.archives.titolare), eq(patient.status, 'deceased')),
-        );
       const entry = async (kind: typeof clinicalEntry.$inferInsert.kind) =>
         (
           await tx

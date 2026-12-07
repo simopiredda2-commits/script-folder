@@ -43,7 +43,7 @@ export function registerScaleRoutes(app: FastifyInstance, deps: { db: Database }
     return { scala: scale };
   });
 
-  app.get('/api/tabelle-fonti/:chiave', async (req) => {
+  app.get('/api/tabelle-fonti/:chiave', (req) => {
     const { chiave } = z.object({ chiave: KEY }).parse(req.params);
     const table = sourceTables().find((t) => t.chiave === chiave);
     if (!table) throw new HttpError(404, 'Tabella non trovata');

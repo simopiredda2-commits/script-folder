@@ -312,12 +312,14 @@ export async function createScenario(
     grantedBy: users.titolare.id,
   });
 
-  // Il paziente con la cartella piena (il primo) è sempre in carico: le prove delle ricette non
-  // dipendono dal caso, perché da R19 e R20 (D199) lo stato conta alla ricetta. Gli altri hanno lo
-  // stato che dà il generatore.
-  const people = generatePatients({ seed: `scenario-${suffix}`, count: 8 }).map((p, i) =>
-    i === 0 ? { ...p, status: 'active' as const } : p,
-  );
+  // I pazienti dello scenario sono tutti in carico: lo stato non dipende dal caso. Da R19 e R20
+  // (D199) lo stato conta alla ricetta, e un deceduto ha la data del decesso, che i controlli delle
+  // date usano (giri 933 e 938 di «CI»). La prova che vuole un paziente revocato, deceduto o
+  // temporaneo lo mette da sé, con la data del decesso come fa il programma.
+  const people = generatePatients({ seed: `scenario-${suffix}`, count: 8 }).map((p) => ({
+    ...p,
+    status: 'active' as const,
+  }));
   const insertPatients = async (list: typeof people, archiveId: string) => {
     const rows = await withActor(db, users.titolare.id, (tx) =>
       tx
@@ -340,14 +342,6 @@ export async function createScenario(
             residenceTown: p.residence.town,
             residenceProvince: p.residence.province,
             status: p.status,
-            // Un deceduto ha sempre la data del decesso, come vogliono la scheda e l'importazione:
-            // il generatore dà lo stato senza la data. Mai nel futuro e mai prima della nascita.
-            deceasedOn:
-              p.status === 'deceased'
-                ? p.birthDate > '2021-01-01'
-                  ? p.birthDate
-                  : '2021-01-01'
-                : null,
           })),
         )
         .returning({ id: patient.id }),

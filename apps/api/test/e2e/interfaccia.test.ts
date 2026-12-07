@@ -2174,6 +2174,35 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await check(page, 'certificato rilasciato su carta', true);
   });
 
+  it('scale e punteggi: il modulo della fonte, il totale del medico, i totali nel tempo (D390)', async () => {
+    await page.goto(`${base}/pazienti/${s.richPatient}`);
+    await page
+      .getByRole('navigation', { name: 'Sezioni della cartella' })
+      .getByRole('link', { name: 'Scale e punteggi' })
+      .click();
+    await page.getByRole('heading', { level: 1, name: 'Scale e punteggi' }).waitFor();
+    await settle(page);
+    await page.getByLabel('Scala da compilare').selectOption('cha2ds2-vasc/aifa-nota-97-2026');
+    const form = page.getByRole('form', { name: 'CHA₂DS₂-VASc' });
+    await form.waitFor();
+    // Accanto al modulo la tabella della fonte: una riga per ogni totale, da 0 a 9.
+    const source = page.getByRole('table', { name: /^Tab\. 2 Rischio cardioembolico/ });
+    await expect(source.locator('tbody tr').count()).resolves.toBe(10);
+    // Il modulo aperto, con la fonte: accessibilità, bersagli di 44 px e tablet.
+    await check(page, 'scala CHA₂DS₂-VASc', true);
+    // Una risposta per voce, la prima; il totale lo scrive il medico: il programma non lo riempie.
+    const items = form.locator('fieldset.voce-scala');
+    await expect(items.count()).resolves.toBe(7);
+    for (let i = 0; i < 7; i++) await items.nth(i).getByRole('radio').first().check();
+    await expect(form.getByLabel(/^Totale/).inputValue()).resolves.toBe('');
+    await form.getByLabel(/^Totale/).fill('0');
+    await form.getByRole('button', { name: 'Registra', exact: true }).click();
+    await page.getByText('Scala registrata tra le voci cliniche.').waitFor();
+    const history = page.getByRole('table', { name: 'Totali scritti dal medico' });
+    await history.getByRole('cell', { name: 'aifa-nota-97-2026', exact: true }).first().waitFor();
+    await check(page, 'totali della scala', true);
+  });
+
   it('voci cliniche, parametri con l’andamento, privacy e piani dalla cartella (tappa 9)', async () => {
     await page.goto(`${base}/pazienti/${s.richPatient}`);
     await page

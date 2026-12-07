@@ -102,7 +102,8 @@ describe('scale e punteggi (D383, D390)', () => {
       expect(res.statusCode, JSON.stringify(body)).toBe(400);
       expect(JSON.stringify(res.json())).toMatch(pattern);
     };
-    const { eta: _eta, ...missing } = answers;
+    const missing: Record<string, string> = { ...answers };
+    delete missing.eta;
     await bad(form({ modulo: { ...VASC, risposte: missing } }), /Manca la risposta a «Età»/);
     await bad(
       form({ modulo: { ...VASC, risposte: { ...answers, eta: '90' } } }),

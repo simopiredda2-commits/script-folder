@@ -88,7 +88,8 @@ describe('risposte del medico', () => {
   });
 
   it('chiede ogni risposta, tra quelle della voce, e un totale intero tra minimo e massimo', () => {
-    const { eta: _eta, ...missing } = all;
+    const missing: Record<string, string> = { ...all };
+    delete missing.eta;
     expect(checkScaleAnswers(s, missing, 1)).toEqual(['Manca la risposta a «Età».']);
     expect(checkScaleAnswers(s, { ...all, eta: '90' }, 1)[0]).toMatch(/non è tra quelle/);
     expect(checkScaleAnswers(s, { ...all, altro: 'si' }, 1)[0]).toMatch(/non è della scala/);

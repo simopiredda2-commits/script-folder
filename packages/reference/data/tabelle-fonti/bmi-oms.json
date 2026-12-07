@@ -18,7 +18,8 @@
       "titolo": "Obesità (pagina con le classi di peso per gli adulti indicate dal Bmi)",
       "ente": "Istituto Superiore di Sanità, EpiCentro",
       "url": "https://www.epicentro.iss.it/obesita/",
-      "letto_il": "2026-12-07"
+      "letto_il": "2026-12-07",
+      "sha256": "0003be56d51e3b917e6deeaf3af73362fd052f91e4b11d80deddc602d9c4bfbe"
     }
   ],
   "licenza": "Classificazione dell'OMS (© Organizzazione Mondiale della Sanità 2000): si riportano le soglie e le classi, con la citazione, in traduzione italiana.",

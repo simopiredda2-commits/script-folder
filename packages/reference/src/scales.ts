@@ -128,7 +128,10 @@ function readJsonFiles(dir: string | null): { file: string; data: unknown }[] {
   return readdirSync(dir)
     .filter((f) => f.endsWith('.json'))
     .sort()
-    .map((f) => ({ file: join(dir, f), data: JSON.parse(readFileSync(join(dir, f), 'utf8')) }));
+    .map((f) => ({
+      file: join(dir, f),
+      data: JSON.parse(readFileSync(join(dir, f), 'utf8')) as unknown,
+    }));
 }
 
 function parseOrThrow<T>(schema: z.ZodType<T>, file: string, data: unknown): T {

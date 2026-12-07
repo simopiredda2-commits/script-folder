@@ -2264,6 +2264,29 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     expect(live).not.toMatch(/Cambia fra/);
   });
 
+  it('scale e punteggi (D390): il catalogo letto nel browser, il modulo con la fonte, il BMI', async () => {
+    const [p] = await patients();
+    await go(`/pazienti/${p!.id}/scale`);
+    await f.getByLabel('Scala da compilare').selectOption('has-bled/veneto-dgr-1374-2016');
+    const form = f.getByRole('form', { name: 'HAS-BLED' });
+    await form.waitFor();
+    await f.getByRole('heading', { name: 'Dalla fonte' }).waitFor();
+    const items = form.locator('fieldset.voce-scala');
+    await expect(items.count()).resolves.toBe(7);
+    for (let i = 0; i < 7; i++) await items.nth(i).getByRole('radio').first().check();
+    await form.getByLabel(/^Totale/).fill('0');
+    await form.getByRole('button', { name: 'Registra', exact: true }).click();
+    await f.getByText('Scala registrata tra le voci cliniche.').waitFor();
+    await f
+      .getByRole('table', { name: 'Totali scritti dal medico' })
+      .getByRole('cell', { name: 'veneto-dgr-1374-2016', exact: true })
+      .first()
+      .waitFor();
+    // Nei parametri, accanto al BMI scritto dal medico, le classi del BMI della fonte.
+    await go(`/pazienti/${p!.id}/parametri`);
+    await f.getByText('Classificazione degli adulti secondo il BMI (Table 2.1)').waitFor();
+  });
+
   it('un documento del servizio che non arriva: il visore lo dice, senza errori non gestiti (D232)', async () => {
     const before = problems.length;
     // Il servizio nel browser che non risponde, solo per questo indirizzo; poi si rimette com'era.
