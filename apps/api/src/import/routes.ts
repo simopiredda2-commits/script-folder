@@ -135,7 +135,7 @@ function suggestedRefs(destinationKey: string, header: string[]) {
 /** Che cosa c'è in un foglio, per scegliere intestazione, destinazione e colonne. */
 function describeTable(t: ImportTable, headerLine: number) {
   const { header, rows } = headerAt(t, headerLine);
-  const guess = suggestDestination(header);
+  const guess = suggestDestination(header, t.name);
   return {
     nome: t.name,
     righe: rows.length,

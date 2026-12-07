@@ -18,6 +18,7 @@ import {
 import { api, asApiError, type ApiError } from '../lib/api';
 import { date, THERAPY_KIND } from '../lib/format';
 import { useSession } from '../lib/session';
+import { PrintedRecordLinks } from '../components/PrintedRecordLinks';
 import { useApi } from '../lib/useApi';
 import { renewIntoCurrentPrescription, type PastPrescription } from './PrescriptionEditor';
 import { RegistrySection, type Registry } from './RegistrySection';
@@ -185,9 +186,11 @@ export function RecordPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { isDoctor } = useSession();
-  const record = useApi<{ paziente: Patient & Partial<Registry>; riepilogo: Summary | null }>(
-    `/api/pazienti/${id}`,
-  );
+  const record = useApi<{
+    paziente: Patient & Partial<Registry>;
+    riepilogo: Summary | null;
+    puoEsportare?: boolean;
+  }>(`/api/pazienti/${id}`);
   const therapies = useApi<{ terapie: TherapyFull[] }>(`/api/pazienti/${id}/terapie`);
   const services = useApi<{ prestazioni: PrescribedService[] }>(
     `/api/pazienti/${id}/prestazioni-prescritte`,
@@ -508,6 +511,22 @@ export function RecordPage() {
           )
         }
       />
+
+      {/* La cartella stampata del paziente (D388): solo il titolare, come l'esportazione. */}
+      {record.data.puoEsportare && (
+        <section className="riquadro" aria-labelledby="titolo-cartella-stampata">
+          <h2 id="titolo-cartella-stampata">
+            <Icon name="stampa" /> Cartella stampata
+          </h2>
+          <p>
+            Tutta la cartella del paziente in un documento, da leggere o da portare in un altro
+            programma. L’importazione delle cartelle stampate la rilegge.
+          </p>
+          <PrintedRecordLinks
+            href={(formato) => `/api/pazienti/${id}/cartella-stampata?formato=${formato}`}
+          />
+        </section>
+      )}
     </>
   );
 }

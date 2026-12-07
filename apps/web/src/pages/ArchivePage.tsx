@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
 import { Icon } from '../components/Icon';
+import { PrintedRecordLinks } from '../components/PrintedRecordLinks';
 import { api, ApiError, asApiError } from '../lib/api';
 import { date, dateTime, studioToday, time } from '../lib/format';
 import { useSession } from '../lib/session';
@@ -239,6 +240,17 @@ export function ArchivePage() {
             Ogni esportazione è registrata nel registro degli accessi. Ogni sezione del file ha la
             sua impronta SHA-256, per controllare che sia integro.
           </p>
+          <h3>Cartelle stampate</h3>
+          <p>
+            La cartella di ogni paziente come documento, da leggere o da portare in un altro
+            programma: un file per paziente, in uno ZIP. L’importazione delle cartelle stampate la
+            rilegge. Non ha il registro degli accessi, i controlli delle ricette, gli invii agli
+            enti e gli allegati: tutti i dati sono nell’esportazione completa.
+          </p>
+          <PrintedRecordLinks
+            href={(formato) => `/api/esportazione/cartelle?formato=${formato}`}
+            zip
+          />
         </section>
       )}
 

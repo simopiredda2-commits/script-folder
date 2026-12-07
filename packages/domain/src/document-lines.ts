@@ -133,23 +133,38 @@ export function pageLinesToBlocks(
     : [];
   const level = (l: PageLine) => headingSizes.indexOf(l.size) + 1;
   const margin = mode(lines.filter((l) => !level(l)).map((l) => round(l.x, 1)));
+  // Il margine destro di ogni pagina: una riga che ci arriva vicino può continuare sulla pagina dopo.
+  const right = new Map<number, number>();
+  for (const l of lines) if (!level(l)) right.set(l.page, Math.max(right.get(l.page) ?? 0, l.end));
+  const full = (l: PageLine) => l.end >= (right.get(l.page) ?? 0) - body * 6;
   const gaps: number[] = [];
+  // Per ogni passo, se la riga sopra arriva al margine destro.
+  const fullBefore: boolean[] = [];
   for (let i = 1; i < lines.length; i++) {
     const a = lines[i - 1]!;
     const b = lines[i]!;
     if (a.page === b.page && !level(a) && !level(b)) {
       const g = round(b.y - a.y, 0.5);
-      if (g >= body * 0.8 && g <= body * 3) gaps.push(g);
+      if (g >= body * 0.8 && g <= body * 3) {
+        gaps.push(g);
+        fullBefore.push(full(a));
+      }
     }
   }
-  // Il margine destro di ogni pagina: una riga che ci arriva vicino può continuare sulla pagina dopo.
-  const right = new Map<number, number>();
-  for (const l of lines) if (!level(l)) right.set(l.page, Math.max(right.get(l.page) ?? 0, l.end));
-  const full = (l: PageLine) => l.end >= (right.get(l.page) ?? 0) - body * 6;
   const paragraph = mode(gaps);
   const repeated = gaps.filter((g) => gaps.indexOf(g) !== gaps.lastIndexOf(g));
   const wrap = Math.min(...(repeated.length ? repeated : gaps));
-  const threshold = gaps.length && paragraph - wrap >= body * 0.15 ? (wrap + paragraph) / 2 : 0;
+  let threshold = gaps.length && paragraph - wrap >= body * 0.15 ? (wrap + paragraph) / 2 : 0;
+  if (!threshold && gaps.length) {
+    // In un testo lungo le righe andate a capo possono essere più dei paragrafi (D388): il passo più
+    // frequente è allora quello delle righe a capo, se la riga sopra arriva quasi sempre al margine
+    // destro, e i paragrafi hanno il passo più largo che si ripete. Righe brevi con lo stesso passo
+    // sono paragrafi, come prima.
+    const atWrap = fullBefore.filter((_, i) => gaps[i] === wrap);
+    const wider = repeated.filter((g) => g - wrap >= body * 0.15);
+    if (wider.length && atWrap.filter(Boolean).length * 2 > atWrap.length)
+      threshold = (wrap + mode(wider)) / 2;
+  }
   const out: DocBlock[] = [];
   let prev: PageLine | null = null;
   for (const l of lines) {

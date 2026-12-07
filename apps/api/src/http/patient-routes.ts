@@ -34,6 +34,14 @@ import { withActor, type Tx } from '../db/tx';
 import { advancedCodesOf } from '../clinical/supplies';
 import { buildCsvZip } from '../export/csv';
 import { buildExport } from '../export/export';
+import {
+  PRINTED_EXTENSIONS,
+  PRINTED_FORMATS,
+  PRINTED_MEDIA_TYPES,
+  buildPrintedRecords,
+  printedRecordsZip,
+  renderPrintedRecord,
+} from '../export/printed-record';
 import { guardPatient, loadArchiveContext, visibleArchives } from '../patients/access';
 import { patientNoteBody, readPatientNote, savePatientNote } from '../patients/note';
 import { representativesOf } from '../patients/relatives';
@@ -294,6 +302,8 @@ export function registerPatientRoutes(
         ...summary,
         esenzioniInCorso: await currentExemptions(summary.esenzioni),
       },
+      // La cartella stampata del paziente si scarica come l'esportazione: solo il titolare (D388).
+      puoEsportare: can(actor, 'data.export', { ...context, now: new Date() }).allowed,
       // Codici della terapia del dolore della regola R23 in vigore oggi: la ricetta farmaceutica
       // del SSN li offre accanto alle esenzioni del paziente (D272).
       codiciTerapiaDolore: painTherapyCodes(studioDate(now())),
@@ -674,5 +684,64 @@ export function registerPatientRoutes(
     }
     reply.header('content-disposition', `attachment; filename="esportazione-${day}.json"`);
     return doc;
+  });
+
+  /**
+   * La cartella del paziente stampata, in HTML, testo, Word o PDF (D388): solo il titolare, come
+   * l'esportazione, e l'apertura resta nel registro. La rilegge l'importazione delle cartelle
+   * stampate (D379, D386).
+   */
+  app.get(
+    '/api/pazienti/:id/cartella-stampata',
+    { config: { patientScoped: true } },
+    async (req, reply) => {
+      const actor = req.actor!;
+      const { id } = idParams.parse(req.params);
+      // Prima il controllo, che scrive il registro anche per una richiesta sbagliata.
+      const { patient: p } = await guardPatient(db, actor, id, 'data.export', 'esportazione');
+      const { formato: format } = z.object({ formato: z.enum(PRINTED_FORMATS) }).parse(req.query);
+      const [record] = await buildPrintedRecords(db, p.archiveId, new Date(), [p.id]);
+      reply.header('content-type', PRINTED_MEDIA_TYPES[format]);
+      reply.header(
+        'content-disposition',
+        `attachment; filename="${record!.fileName}.${PRINTED_EXTENSIONS[format]}"`,
+      );
+      return reply.send(Buffer.from(await renderPrintedRecord(record!, format)));
+    },
+  );
+
+  /** Le cartelle stampate di tutto l'archivio del titolare, una per paziente, in uno ZIP (D388). */
+  app.get('/api/esportazione/cartelle', async (req, reply) => {
+    const actor = req.actor!;
+    const { formato: format } = z.object({ formato: z.enum(PRINTED_FORMATS) }).parse(req.query);
+    const own = await db
+      .select({ id: archive.id })
+      .from(archive)
+      .where(and(eq(archive.studioId, actor.studioId), eq(archive.ownerUserId, actor.userId)));
+    const target = own[0];
+    const decision = target
+      ? can(actor, 'data.export', { ...(await loadArchiveContext(db, target.id)), now: new Date() })
+      : { allowed: false, reason: 'Nessun archivio di cui sei titolare' };
+    await logAccess(db, {
+      studioId: actor.studioId,
+      userId: actor.userId,
+      action: 'esportazione',
+      outcome: decision.allowed ? 'consentito' : 'negato',
+      workstation: actor.workstation,
+      details: {
+        archivio: target?.id ?? null,
+        formato: `cartelle-${format}`,
+        motivo: decision.reason,
+      },
+    });
+    if (!target || !decision.allowed) throw new HttpError(403, decision.reason);
+    const now = new Date();
+    const records = await buildPrintedRecords(db, target.id, now);
+    reply.header('content-type', 'application/zip');
+    reply.header(
+      'content-disposition',
+      `attachment; filename="cartelle-${studioDate(now)}-${format}.zip"`,
+    );
+    return reply.send(Buffer.from(await printedRecordsZip(records, format)));
   });
 }
