@@ -32,7 +32,8 @@ ALTER TABLE "attachment" ADD CONSTRAINT "attachment_removed" CHECK (("attachment
         and ("attachment"."removed_at" is null) = ("attachment"."remove_reason" is null));--> statement-breakpoint
 
 -- Allegati sulle voci (D376, D389): l'allegato non cambia paziente, voce né file; si cambiano solo il
--- nome che si vede e lo stato «tolto», una volta sola. Lo storico (attachment_history) tiene il resto.
+-- nome che si vede e lo stato «tolto», una volta sola. Lo storico delle modifiche (change_history)
+-- tiene il nome di prima; la cancellazione la vieta il registro (0002), come per le altre tabelle.
 CREATE FUNCTION mmg_attachment_guard() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE
