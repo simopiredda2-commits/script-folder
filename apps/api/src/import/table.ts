@@ -57,6 +57,30 @@ export interface ReadFile {
   proposed?: ImportMapping;
   /** Note della lettura, senza valori del file: righe iniziali saltate, sistema delle date. */
   notes: string[];
+  /** Allegati delle voci della nostra esportazione (D398): si scrivono dopo i dati. */
+  attachments?: ExportAttachment[];
+}
+
+/**
+ * Un allegato di una voce (farmaco o prestazione) della nostra esportazione (D376, D398). Il file
+ * c'è se l'esportazione caricata lo contiene; altrimenti arriva dopo i dati, da solo, e si
+ * confronta con dimensione e impronta dell'elenco.
+ */
+export interface ExportAttachment {
+  /** Identificativo nell'esportazione: la chiave d'origine, contro i doppioni. */
+  id: string;
+  /** Codice fiscale del paziente: lo stesso con cui si importa il paziente. */
+  fiscalCode: string;
+  itemKind: 'farmaco' | 'prestazione';
+  itemKey: string;
+  itemLabel: string;
+  name: string;
+  mediaType: string;
+  size: number;
+  sha256: string;
+  /** Quando fu allegato nello studio d'origine. */
+  createdAt: string | null;
+  content: Uint8Array | null;
 }
 
 /**

@@ -6,6 +6,7 @@ import {
   ALLERGY_KIND_DB,
   ANAMNESIS_KIND,
   CONTACT_KIND,
+  drugItemKey,
   importDestination,
   keyOf,
   MEASURES,
@@ -19,7 +20,7 @@ import {
   type ImportDestinationKey,
 } from '@mmg/domain';
 import type { ImportMapping } from './mapping';
-import { columnLetter, FileRejected, type ImportTable } from './table';
+import { columnLetter, type ExportAttachment, FileRejected, type ImportTable } from './table';
 
 /**
  * La nostra esportazione completa (`mmg-esportazione`, versioni 1 e 2, docs/esportazione.md) come
@@ -92,6 +93,60 @@ export interface ExportRead {
   tables: ImportTable[];
   mapping: ImportMapping;
   notes: string[];
+  attachments: ExportAttachment[];
+}
+
+/**
+ * Gli allegati attivi delle voci (D376, D398), con il codice fiscale del paziente e la voce: quello
+ * di una terapia va nella voce del suo farmaco, come nello spostamento (D397), perché la terapia
+ * importata ha un altro identificativo. Il file c'è se la sezione «allegati» ha il contenuto.
+ */
+function exportAttachments(
+  rows: (name: string) => Row[],
+  cfOf: Map<string, string>,
+  listed: unknown,
+): ExportAttachment[] {
+  const therapies = new Map(rows('therapy').map((t) => [text(t.id), t]));
+  const files = new Map(
+    (Array.isArray(listed) ? listed.filter(isObject) : []).map((f) => [text(f.id), f]),
+  );
+  const out: ExportAttachment[] = [];
+  for (const a of rows('attachment')) {
+    if (a.entry_id || a.removed_at) continue;
+    const t = a.therapy_id ? therapies.get(text(a.therapy_id)) : undefined;
+    const kind = a.item_kind;
+    const owner: Pick<ExportAttachment, 'itemKind' | 'itemKey' | 'itemLabel'> | null = t
+      ? {
+          itemKind: 'farmaco',
+          itemKey: drugItemKey({
+            drugAic: text(t.drug_aic) || null,
+            activeIngredient: text(t.active_ingredient) || null,
+            drugName: text(t.drug_name) || null,
+          }),
+          itemLabel: text(t.drug_name),
+        }
+      : kind === 'farmaco' || kind === 'prestazione'
+        ? {
+            itemKind: kind === 'farmaco' ? 'farmaco' : 'prestazione',
+            itemKey: text(a.item_key),
+            itemLabel: text(a.item_label),
+          }
+        : null;
+    if (!owner?.itemKey || !owner.itemLabel) continue;
+    const b64 = files.get(text(a.id))?.contenuto_base64;
+    out.push({
+      id: text(a.id),
+      fiscalCode: cfOf.get(text(a.patient_id)) ?? '',
+      ...owner,
+      name: text(a.filename),
+      mediaType: text(a.media_type),
+      size: Number(a.size_bytes),
+      sha256: text(a.sha256),
+      createdAt: text(a.created_at) || null,
+      content: typeof b64 === 'string' ? new Uint8Array(Buffer.from(b64, 'base64')) : null,
+    });
+  }
+  return out;
 }
 
 export function exportTables(doc: Record<string, unknown>): ExportRead {
@@ -205,15 +260,31 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     notes.push(
       `${reports} referti con allegati: non si importano da qui (gli allegati restano nell’esportazione)`,
     );
-  // Gli allegati di terapie, farmaci, visite ed esami (D376): un file da importare arriva al più a
-  // 16 MiB, meno di un allegato (20 MB). Restano nell'esportazione e si allegano a mano alla voce.
-  const attached = rows('attachment').filter((a) => !a.entry_id && !a.removed_at).length;
-  if (attached)
+  // Gli allegati di terapie, farmaci, visite ed esami (D376, D398): si scrivono dopo i dati, nella
+  // voce dello stesso paziente. Il file è nell'esportazione caricata o arriva dopo, da solo: la
+  // pagina dell'importazione toglie i file da un'esportazione che supera il tetto e li manda uno
+  // per uno, e il servizio li confronta con dimensione e impronta dell'elenco.
+  const withFiles = doc.allegati_con_i_file !== false;
+  const attachments = withFiles ? exportAttachments(rows, cfOf, doc.allegati) : [];
+  if (attachments.length) {
+    const later = attachments.filter((a) => a.content === null).length;
     notes.push(
-      `${attached} allegati di terapie, farmaci, visite ed esami: non si importano da qui (restano nell’esportazione; si allegano alla voce con «Aggiungi un file»)`,
+      `${attachments.length} allegati di terapie, farmaci, visite ed esami: si scrivono dopo i dati, nella voce dello stesso paziente, ognuno con la sua impronta${later ? `; ${later} file arrivano dopo i dati, uno per uno` : ''}`,
+    );
+  }
+  // Tracce e segnalazioni dei documenti del paziente sbagliato (D397) restano nell'esportazione.
+  const traces = rows('attachment_trace').length;
+  if (traces)
+    notes.push(
+      `${traces} tracce di documenti tolti perché di un altro paziente: restano nell’esportazione, non si importano`,
+    );
+  const flagged = rows('attachment_flag').filter((f) => !f.closed_at).length;
+  if (flagged && attachments.length)
+    notes.push(
+      `${flagged} allegati segnalati come di un altro paziente: si importano senza la segnalazione, da controllare`,
     );
   // Un'esportazione «Senza i file» (D380): gli allegati sono solo nell'elenco, senza il file.
-  if (doc.allegati_con_i_file === false) {
+  if (!withFiles) {
     const listed = Array.isArray(doc.allegati) ? doc.allegati.length : 0;
     notes.push(
       `Esportazione senza i file degli allegati: ${listed} allegati solo nell’elenco, con l’impronta; non si importano`,
@@ -516,5 +587,6 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     tables: built.map((b) => b.table),
     mapping: { parti: built.map((b) => b.part) },
     notes,
+    attachments,
   };
 }

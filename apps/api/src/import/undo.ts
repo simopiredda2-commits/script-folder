@@ -36,6 +36,9 @@ const TABLE_LABELS: Record<string, string> = {
   patient_choice: 'scelte del medico',
   family: 'nuclei familiari',
   therapy: 'terapie',
+  // Gli allegati delle voci della nostra esportazione (D398): un allegato si toglie a mano, con il
+  // suo motivo, nella voce del paziente.
+  attachment: 'allegati',
 };
 
 export async function undoBatch(

@@ -82,7 +82,10 @@ export type AttachmentOwner =
   | { therapyId: string }
   | { itemKind: 'farmaco' | 'prestazione'; itemKey: string; itemLabel: string };
 
-/** Salva un allegato: metadati, impronta e contenuto nel database. */
+/**
+ * Salva un allegato: metadati, impronta e contenuto nel database. La data è quella di adesso, o
+ * quella dello studio d'origine per un allegato importato con la nostra esportazione (D398).
+ */
 export async function storeAttachment(
   tx: Tx,
   patientId: string,
@@ -90,6 +93,7 @@ export async function storeAttachment(
   f: FileMeta,
   bytes: Buffer,
   createdBy: string | null,
+  createdAt?: Date,
 ) {
   const [row] = await tx
     .insert(attachment)
@@ -97,6 +101,7 @@ export async function storeAttachment(
       patientId,
       ...owner,
       createdBy,
+      ...(createdAt ? { createdAt } : {}),
       filename: f.nome,
       mediaType: f.tipo,
       sizeBytes: bytes.length,

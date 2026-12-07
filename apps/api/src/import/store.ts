@@ -1,5 +1,5 @@
 import { MAX_UPLOAD_BYTES_IN_MEMORY, MAX_UPLOADS_PER_USER, UPLOAD_TTL_MS } from './limits';
-import type { ReadFile } from './table';
+import type { ExportAttachment, ReadFile } from './table';
 
 /**
  * File caricati, tenuti in memoria tra il caricamento e l'importazione (tappa 15). Il file si
@@ -58,5 +58,64 @@ export class UploadStore {
 
   delete(batchId: string): void {
     this.items.delete(batchId);
+  }
+}
+
+/** Un allegato dell'esportazione che aspetta il suo file (D398), con il paziente dell'archivio. */
+export interface PendingAttachment extends Omit<ExportAttachment, 'content'> {
+  patientId: string;
+}
+
+interface PendingList {
+  userId: string;
+  archiveId: string;
+  items: Map<string, PendingAttachment>;
+  expiresAt: number;
+}
+
+/**
+ * Gli allegati scritti dopo i dati che aspettano il loro file (D398): solo l'elenco, senza i
+ * file, fino a un'ora dall'ultimo file arrivato. Un riavvio lo dimentica: si importa di nuovo la
+ * stessa esportazione, e dati e file già scritti non si ripetono (provenienza delle righe).
+ */
+export class PendingAttachments {
+  private readonly lists = new Map<string, PendingList>();
+  constructor(private readonly now: () => Date) {}
+
+  private sweep() {
+    const t = this.now().getTime();
+    for (const [k, v] of this.lists) if (v.expiresAt <= t) this.lists.delete(k);
+  }
+
+  put(batchId: string, userId: string, archiveId: string, items: PendingAttachment[]): void {
+    this.sweep();
+    if (!items.length) {
+      this.lists.delete(batchId);
+      return;
+    }
+    this.lists.set(batchId, {
+      userId,
+      archiveId,
+      items: new Map(items.map((i) => [i.id, i])),
+      expiresAt: this.now().getTime() + UPLOAD_TTL_MS,
+    });
+  }
+
+  /** L'elenco di un'importazione, solo per chi l'ha fatta; ogni lettura sposta la scadenza. */
+  get(batchId: string, userId: string): Map<string, PendingAttachment> | undefined {
+    this.sweep();
+    const l = this.lists.get(batchId);
+    if (!l || l.userId !== userId) return undefined;
+    l.expiresAt = this.now().getTime() + UPLOAD_TTL_MS;
+    return l.items;
+  }
+
+  /** Il file è arrivato: esce dall'elenco, e l'elenco vuoto si dimentica. */
+  done(batchId: string, id: string): number {
+    const l = this.lists.get(batchId);
+    if (!l) return 0;
+    l.items.delete(id);
+    if (!l.items.size) this.lists.delete(batchId);
+    return l.items.size;
   }
 }

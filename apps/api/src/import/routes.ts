@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import {
+  ATTACHMENT_MAX_BYTES,
+  ATTACHMENT_NAME_MAX,
   can,
   IMPORT_DATE_FORMATS,
   IMPORT_EXTRACTIONS,
@@ -9,17 +11,19 @@ import {
   NO_VALUES,
   suggestColumns,
   suggestDestination,
+  sniffAttachmentType,
   YES_VALUES,
   type Decision,
 } from '@mmg/domain';
-import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z, ZodError } from 'zod';
 import type { AdminDeps } from '../admin/deps';
 import { logAccess, logAccessForPatients, type AccessAction } from '../audit/access-log';
 import type { Actor } from '../auth/service';
+import { FILE_BODY_LIMIT, storeAttachment, type FileMeta } from '../clinical/followup';
 import { measureLimitsOf } from '../clinical/measure-settings';
-import { appUser, archive, importBatch, importProfile } from '../db/schema';
+import { appUser, archive, importBatch, importOrigin, importProfile, patient } from '../db/schema';
 import { withActor } from '../db/tx';
 import { HttpError } from '../http/errors';
 import { studioInfluenzaCatalog } from '../influenza/catalog';
@@ -29,7 +33,14 @@ import { archiveScope } from '../ppip/service';
 import { studioDate } from '../prescriptions/rules-check';
 import { ReferenceData } from '../reference/lookup';
 import { entryHandlers } from './destinations';
-import { convertRow, prepareRow, rowMatches, runImport, type EngineResult } from './engine';
+import {
+  convertRow,
+  prepareRow,
+  rowMatches,
+  runImport,
+  sourceKey,
+  type EngineResult,
+} from './engine';
 import { importError, sqlState } from './errors';
 import {
   LOCK_TIMEOUT,
@@ -50,9 +61,15 @@ import {
 } from './mapping';
 import { readUpload } from './read';
 import { reportCsv } from './report';
-import { UploadStore } from './store';
+import { PendingAttachments, type PendingAttachment, UploadStore } from './store';
 import { undoBatch } from './undo';
-import { columnLetter, FileRejected, type ImportTable, type ReadFile } from './table';
+import {
+  columnLetter,
+  type ExportAttachment,
+  FileRejected,
+  type ImportTable,
+  type ReadFile,
+} from './table';
 
 /**
  * Importazione da altri programmi (tappa 15): file CSV, XLSX, JSON e la nostra esportazione,
@@ -169,6 +186,8 @@ type Batch = typeof importBatch.$inferSelect;
 export function registerImportRoutes(app: FastifyInstance, deps: AdminDeps): void {
   const { db } = deps;
   const store = new UploadStore(deps.now);
+  // Gli allegati della nostra esportazione che aspettano il loro file dopo i dati (D398).
+  const pending = new PendingAttachments(deps.now);
   // Regola 1: fuori dalla produzione solo pazienti inventati (D12, D170).
   const onlyFictitious = deps.environment !== 'produzione';
   // Le esenzioni si controllano sul catalogo in vigore, se è importato (altrimenti nessun avviso).
@@ -599,15 +618,214 @@ export function registerImportRoutes(app: FastifyInstance, deps: AdminDeps): voi
         importazione: batch.id,
         conteggi: result.counts,
       });
-    } else store.delete(batch.id);
+    }
+    let allegati: AttachmentsOutcome | null = null;
+    if (mode === 'scrittura') {
+      store.delete(batch.id);
+      allegati = await importAttachments(actor, archiveId, batch.id, u.file.attachments ?? []);
+    }
     return {
       id: batch.id,
       stato: mode === 'prova' ? BATCH_STATUS.prova : BATCH_STATUS.importato,
       conteggi: result.counts,
       rapporto: result.report,
       rapportoTroncato: result.truncated,
+      allegati,
     };
   }
+
+  /** Che cosa è successo agli allegati delle voci della nostra esportazione (D398). */
+  interface AttachmentsOutcome {
+    scritti: number;
+    giaImportati: number;
+    /** File che non erano nell'esportazione caricata: arrivano dopo, uno per uno. */
+    daCaricare: { allegato: string; nome: string; dimensione: number }[];
+    scartati: { nome: string; motivo: string }[];
+  }
+
+  /**
+   * Gli allegati dopo i dati (D398), ognuno nella voce dello stesso paziente, se il paziente è
+   * nell'archivio: quelli con il file si scrivono subito, gli altri aspettano il loro file.
+   */
+  async function importAttachments(
+    actor: Actor,
+    archiveId: string,
+    batchId: string,
+    list: ExportAttachment[],
+  ): Promise<AttachmentsOutcome | null> {
+    if (!list.length) return null;
+    const out: AttachmentsOutcome = { scritti: 0, giaImportati: 0, daCaricare: [], scartati: [] };
+    const cfs = [...new Set(list.map((a) => a.fiscalCode).filter((cf) => cf !== ''))];
+    const found = cfs.length
+      ? await db
+          .select({ id: patient.id, cf: patient.fiscalCode, archiveId: patient.archiveId })
+          .from(patient)
+          .where(and(eq(patient.studioId, actor.studioId), inArray(patient.fiscalCode, cfs)))
+      : [];
+    const byCf = new Map(found.map((p) => [p.cf, p]));
+    const waiting: PendingAttachment[] = [];
+    for (const { content, ...a } of list) {
+      const p = byCf.get(a.fiscalCode);
+      if (!p || p.archiveId !== archiveId) {
+        out.scartati.push({
+          nome: a.name,
+          motivo: p ? FOREIGN : 'il paziente non è nell’archivio',
+        });
+        continue;
+      }
+      const item = { ...a, patientId: p.id };
+      if (content === null) {
+        if (await alreadyImported(archiveId, item)) out.giaImportati++;
+        else {
+          waiting.push(item);
+          out.daCaricare.push({ allegato: a.id, nome: a.name, dimensione: a.size });
+        }
+        continue;
+      }
+      const r = await writeAttachment(actor, archiveId, batchId, item, content);
+      if ('motivo' in r) out.scartati.push({ nome: a.name, motivo: r.motivo });
+      else if (r.id === null) out.giaImportati++;
+      else out.scritti++;
+    }
+    pending.put(batchId, actor.userId, archiveId, waiting);
+    return out;
+  }
+
+  const attachmentKey = (a: PendingAttachment) => sourceKey('allegati', a.fiscalCode, a.id, [], 0);
+
+  async function alreadyImported(
+    archiveId: string,
+    a: PendingAttachment,
+    q: Pick<typeof db, 'select'> = db,
+  ) {
+    const seen = await q
+      .select({ id: importOrigin.id })
+      .from(importOrigin)
+      .where(
+        and(
+          eq(importOrigin.archiveId, archiveId),
+          eq(importOrigin.tableName, 'attachment'),
+          eq(importOrigin.sourceKey, attachmentKey(a)),
+        ),
+      )
+      .limit(1);
+    return seen.length > 0;
+  }
+
+  /**
+   * Un allegato con il suo file (D398): il file dev'essere quello dell'elenco (dimensione e
+   * impronta) e un PDF, un JPEG o un PNG entro il tetto, come quelli allegati a mano (D376). Si
+   * scrive con la provenienza, contro i doppioni, e con una riga nel registro per il paziente.
+   * `id` nullo: era già stato importato.
+   */
+  async function writeAttachment(
+    actor: Actor,
+    archiveId: string,
+    batchId: string,
+    a: PendingAttachment,
+    bytes: Uint8Array,
+  ): Promise<{ id: string | null } | { motivo: string }> {
+    if (bytes.length !== a.size || sha256(bytes) !== a.sha256)
+      return { motivo: 'il file non corrisponde all’impronta dell’esportazione' };
+    if (
+      bytes.length > ATTACHMENT_MAX_BYTES ||
+      sniffAttachmentType(bytes) !== a.mediaType ||
+      !a.name.trim() ||
+      a.name.length > ATTACHMENT_NAME_MAX
+    )
+      return {
+        motivo: 'non è un PDF, un JPEG o un PNG con un nome, entro il tetto degli allegati',
+      };
+    const at = a.createdAt ? new Date(a.createdAt) : null;
+    return withActor(db, actor.userId, async (tx) => {
+      if (await alreadyImported(archiveId, a, tx)) return { id: null };
+      // La cartella può essere passata a un altro medico dello studio dopo i dati (D200).
+      const [p] = await tx
+        .select({ archiveId: patient.archiveId })
+        .from(patient)
+        .where(eq(patient.id, a.patientId));
+      if (p?.archiveId !== archiveId) return { motivo: FOREIGN };
+      const id = await storeAttachment(
+        tx,
+        a.patientId,
+        { itemKind: a.itemKind, itemKey: a.itemKey, itemLabel: a.itemLabel },
+        { nome: a.name, tipo: a.mediaType as FileMeta['tipo'] },
+        Buffer.from(bytes),
+        actor.userId,
+        at && !Number.isNaN(at.getTime()) && at <= deps.now() ? at : undefined,
+      );
+      await tx
+        .insert(importOrigin)
+        .values({
+          batchId,
+          archiveId,
+          tableName: 'attachment',
+          rowId: id,
+          sourceKey: attachmentKey(a),
+        });
+      await logAccess(tx, {
+        studioId: actor.studioId,
+        userId: actor.userId,
+        patientId: a.patientId,
+        action: 'importazione',
+        outcome: 'consentito',
+        workstation: actor.workstation,
+        details: { permesso: 'data.import', importazione: batchId, allegato: id },
+      });
+      return { id };
+    });
+  }
+
+  const pieceBody = z
+    .object({
+      allegato: z.string().trim().min(1).max(100),
+      contenuto: z
+        .string()
+        .max(Math.ceil((ATTACHMENT_MAX_BYTES * 4) / 3) + 4)
+        .regex(/^[A-Za-z0-9+/]*={0,2}$/, 'Il file non è in base64'),
+    })
+    .strict();
+
+  /**
+   * Un file degli allegati dopo i dati (D398): uno per richiesta, così un'esportazione con i file
+   * oltre il tetto di un file da importare arriva in più parti. Solo i file dell'elenco di questa
+   * importazione, con la loro impronta; un file sbagliato non entra e resta da caricare.
+   */
+  app.post('/api/importazioni/:id/allegati', { bodyLimit: FILE_BODY_LIMIT }, async (req) => {
+    const actor = req.actor!;
+    const { id } = idParams.parse(req.params);
+    const archiveId = await guard(actor, 'importazione', { fase: 'allegati', importazione: id });
+    const batch = await loadBatch(archiveId, id);
+    if (batch.status !== BATCH_STATUS.importato)
+      throw new HttpError(409, 'I file degli allegati arrivano dopo i dati: prima l’importazione.');
+    const body = pieceBody.parse(req.body);
+    const items = pending.get(batch.id, actor.userId);
+    if (!items)
+      throw new HttpError(
+        409,
+        'L’elenco dei file da caricare non c’è più (è passata più di un’ora, o il servizio è ripartito): importa di nuovo la stessa esportazione; dati e file già scritti non si ripetono.',
+      );
+    const item = items.get(body.allegato);
+    if (!item)
+      throw new HttpError(404, 'Questo file non è fra quelli che aspettano questa importazione.');
+    if (body.contenuto.length % 4 !== 0) throw new HttpError(400, 'Il file non è in base64');
+    const r = await writeAttachment(
+      actor,
+      archiveId,
+      batch.id,
+      item,
+      new Uint8Array(Buffer.from(body.contenuto, 'base64')),
+    );
+    if ('motivo' in r) {
+      await log(actor, 'importazione', 'fallito', {
+        fase: 'allegati',
+        importazione: batch.id,
+        motivo: r.motivo,
+      });
+      throw new HttpError(400, `Il file «${item.name}» non entra: ${r.motivo}.`);
+    }
+    return { allegato: item.id, restano: pending.done(batch.id, item.id) };
+  });
 
   app.post('/api/importazioni/:id/prova', async (req) => {
     const actor = req.actor!;
