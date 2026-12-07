@@ -349,7 +349,7 @@ describe('tabella della fonte con un valore fuori dal suo intervallo (D394, punt
     );
     const rows = screen.getAllByRole('row');
     // Intestazione, tre righe della fonte e l'avviso sotto la seconda.
-    expect(rows.map((r) => r.textContent!.trim())).toEqual([
+    expect(rows.map((r) => r.textContent.trim())).toEqual([
       'PunteggioEventi (IC)',
       '49.27 (8.71-9.86)',
       '512.56 (14.35-16.24)',

@@ -16,7 +16,8 @@ I requisiti chiedono la revisione di un avvocato prima del lancio. Qui le domand
 ## 3. Documento finito nella cartella del paziente sbagliato (D376, D394)
 
 - **Scelta di oggi.** Il documento non si cancella e non resta: si sposta nella cartella del paziente giusto. Nella cartella sbagliata resta solo la traccia, senza il file e senza i dati dell'altro paziente; il registro degli accessi tiene chi, quando e il motivo. Se il paziente giusto non è fra gli assistiti dello studio, il file si cancella, con la stessa traccia.
-- **Domanda.** La scelta rispetta insieme l'esattezza dei dati (art. 5, par. 1, lett. d GDPR), la riservatezza del paziente a cui il documento appartiene e la tracciabilità della cartella?
+- **Come è fatto** (D397). Il documento si sposta con la sua storia; nella cartella sbagliata la traccia ha la voce, la data, chi e il motivo, senza il nome del file. Quando il paziente giusto non è dello studio, il file e la sua riga si cancellano; nello storico delle modifiche, che il database non lascia cambiare a nessuno, restano il nome del file e i dati della riga cancellata, non il file. Lo storico non si mostra nella cartella e non si esporta per quella riga.
+- **Domanda.** La scelta rispetta insieme l'esattezza dei dati (art. 5, par. 1, lett. d GDPR), la riservatezza del paziente a cui il documento appartiene e la tracciabilità della cartella? Il nome del file che resta nello storico interno basta tenerlo così, o va tolto con una procedura sorvegliata?
 
 ## 4. File ICD-10-IM del Ministero (D311, `docs/icd10im.md`)
 

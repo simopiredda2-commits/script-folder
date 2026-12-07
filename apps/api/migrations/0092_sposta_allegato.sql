@@ -138,12 +138,12 @@ BEGIN
      AND NOT EXISTS (SELECT 1 FROM attachment_content c WHERE c.attachment_id = OLD.id) THEN
     RETURN OLD;
   END IF;
-  PERFORM mmg_forbid('I dati dei pazienti non si cancellano: si annullano con un motivo');
+  PERFORM mmg_forbid(TG_ARGV[0]);
   RETURN NULL;
 END $$;
 --> statement-breakpoint
 DROP TRIGGER attachment_no_delete ON attachment;--> statement-breakpoint
-CREATE TRIGGER attachment_no_delete BEFORE DELETE ON attachment FOR EACH ROW EXECUTE FUNCTION mmg_attachment_delete_guard();--> statement-breakpoint
+CREATE TRIGGER attachment_no_delete BEFORE DELETE ON attachment FOR EACH ROW EXECUTE FUNCTION mmg_attachment_delete_guard('I dati dei pazienti non si cancellano: si annullano con un motivo');--> statement-breakpoint
 CREATE FUNCTION mmg_attachment_content_guard() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
@@ -154,9 +154,9 @@ BEGIN
   ) THEN
     RETURN OLD;
   END IF;
-  PERFORM mmg_forbid('Gli allegati non si modificano e non si cancellano');
+  PERFORM mmg_forbid(TG_ARGV[0]);
   RETURN NULL;
 END $$;
 --> statement-breakpoint
 DROP TRIGGER attachment_content_immutable ON attachment_content;--> statement-breakpoint
-CREATE TRIGGER attachment_content_immutable BEFORE UPDATE OR DELETE ON attachment_content FOR EACH ROW EXECUTE FUNCTION mmg_attachment_content_guard();
+CREATE TRIGGER attachment_content_immutable BEFORE UPDATE OR DELETE ON attachment_content FOR EACH ROW EXECUTE FUNCTION mmg_attachment_content_guard('Gli allegati non si modificano e non si cancellano');
