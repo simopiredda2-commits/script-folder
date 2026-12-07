@@ -2,6 +2,7 @@ import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { logAccess, logAccessForPatients } from '../audit/access-log';
+import { toCsv } from '../export/csv';
 import type { Actor } from '../auth/service';
 import type { Database } from '../db/client';
 import { archive, savedPatientSearch } from '../db/schema';
@@ -25,10 +26,25 @@ const runBody = z
   })
   .strict();
 
+/** Le tre uscite della ricerca, ognuna con la sua azione nel registro (D392, D394 punto 13). */
+type SearchAction =
+  'ricerca_pazienti' | 'stampa_ricerca_pazienti' | 'esportazione_ricerca_pazienti';
+
+/** Le colonne del CSV dei trovati: quelle della tabella sullo schermo, con l'archivio. */
+export const PATIENT_SEARCH_CSV_COLUMNS = [
+  'cognome',
+  'nome',
+  'data_nascita',
+  'eta',
+  'sesso',
+  'archivio',
+];
+
 /**
  * La ricerca dei pazienti con i criteri scritti dal medico, anche salvata (D294, D383, D392). Solo
  * il titolare, sui suoi archivi: l'elenco ha i nomi. Il programma non propone criteri già pronti.
- * Ogni ricerca eseguita entra nel registro, una riga per paziente trovato.
+ * Ogni ricerca eseguita entra nel registro, una riga per paziente trovato; così ogni stampa e ogni
+ * CSV dell'elenco, che il servizio rifà con gli stessi criteri (D394, punto 13).
  */
 export function registerSearchRoutes(
   app: FastifyInstance,
@@ -37,14 +53,14 @@ export function registerSearchRoutes(
   const { db, now } = deps;
 
   /** Gli archivi in cui l'utente può cercare; nessuno: 403, e con `log` una riga nel registro. */
-  async function archivesOf(actor: Actor, log: boolean): Promise<string[]> {
+  async function archivesOf(actor: Actor, log: SearchAction | null): Promise<string[]> {
     const ids = await visibleArchives(db, actor, PERMISSION);
     if (ids.length) return ids;
     if (log)
       await logAccess(db, {
         studioId: actor.studioId,
         userId: actor.userId,
-        action: 'ricerca_pazienti',
+        action: log,
         outcome: 'negato',
         workstation: actor.workstation,
         details: { permesso: PERMISSION },
@@ -78,7 +94,7 @@ export function registerSearchRoutes(
 
   app.get('/api/ricerche', async (req) => {
     const actor = req.actor!;
-    const ids = await archivesOf(actor, false);
+    const ids = await archivesOf(actor, null);
     const archives = await db
       .select({ id: archive.id, nome: archive.name })
       .from(archive)
@@ -104,7 +120,7 @@ export function registerSearchRoutes(
 
   app.post('/api/ricerche', async (req, reply) => {
     const actor = req.actor!;
-    await archivesOf(actor, false);
+    await archivesOf(actor, null);
     const body = savedBody.parse(req.body);
     await sameName(actor, body.nome);
     const [row] = await db
@@ -121,7 +137,7 @@ export function registerSearchRoutes(
 
   app.put('/api/ricerche/:id', async (req) => {
     const actor = req.actor!;
-    await archivesOf(actor, false);
+    await archivesOf(actor, null);
     const id = await ownSearch(actor, idParams.parse(req.params).id);
     const body = savedBody.parse(req.body);
     await sameName(actor, body.nome, id);
@@ -139,16 +155,20 @@ export function registerSearchRoutes(
     return { id };
   });
 
-  app.post('/api/ricerche/esegui', async (req) => {
-    const actor = req.actor!;
-    const allowed = await archivesOf(actor, true);
-    const body = runBody.parse(req.body);
+  /**
+   * Esegue la ricerca e la registra con l'azione dell'uscita: l'elenco sullo schermo, la stampa o
+   * il CSV. Una riga del registro per paziente trovato, con i criteri; nessuno trovato, una riga
+   * sola senza paziente, perché resti chi ha cercato che cosa.
+   */
+  async function execute(actor: Actor, raw: unknown, action: SearchAction) {
+    const allowed = await archivesOf(actor, action);
+    const body = runBody.parse(raw);
     if (body.archivio && !allowed.includes(body.archivio)) {
       // Una ricerca rifiutata si registra come negata (D392), con l'archivio chiesto.
       await logAccess(db, {
         studioId: actor.studioId,
         userId: actor.userId,
-        action: 'ricerca_pazienti',
+        action,
         outcome: 'negato',
         workstation: actor.workstation,
         details: { archivio: body.archivio },
@@ -159,12 +179,10 @@ export function registerSearchRoutes(
     const archives = body.archivio ? [body.archivio] : allowed;
     const day = studioDate(now());
     const result = await runPatientSearch(db, archives, day, body.criteri);
-    // L'elenco ha i nomi: una riga del registro per paziente trovato, con i criteri; nessuno
-    // trovato, una riga sola senza paziente, perché resti chi ha cercato che cosa.
     const entry = {
       studioId: actor.studioId,
       userId: actor.userId,
-      action: 'ricerca_pazienti' as const,
+      action,
       outcome: 'consentito' as const,
       workstation: actor.workstation,
       details: {
@@ -182,5 +200,44 @@ export function registerSearchRoutes(
       );
     else await logAccess(db, entry);
     return { data: day, archivi: archives, ...result };
+  }
+
+  app.post('/api/ricerche/esegui', async (req) =>
+    execute(req.actor!, req.body, 'ricerca_pazienti'),
+  );
+
+  /** L'elenco da stampare, rifatto dal servizio e registrato come stampa (D394, punto 13). */
+  app.post('/api/ricerche/stampa', async (req) =>
+    execute(req.actor!, req.body, 'stampa_ricerca_pazienti'),
+  );
+
+  /** Il CSV dei trovati, rifatto dal servizio e registrato come esportazione (D394, punto 13). */
+  app.post('/api/ricerche/csv', async (req, reply) => {
+    const actor = req.actor!;
+    const out = await execute(actor, req.body, 'esportazione_ricerca_pazienti');
+    const names = new Map(
+      (
+        await db
+          .select({ id: archive.id, name: archive.name })
+          .from(archive)
+          .where(inArray(archive.id, out.archivi))
+      ).map((a) => [a.id, a.name]),
+    );
+    void reply.header('content-type', 'text/csv; charset=utf-8');
+    void reply.header(
+      'content-disposition',
+      `attachment; filename="ricerca-pazienti-${out.data}.csv"`,
+    );
+    return toCsv(
+      PATIENT_SEARCH_CSV_COLUMNS,
+      out.pazienti.map((p) => ({
+        cognome: p.cognome,
+        nome: p.nome,
+        data_nascita: p.dataNascita,
+        eta: p.eta,
+        sesso: p.sesso,
+        archivio: names.get(p.archivioId) ?? p.archivioId,
+      })),
+    );
   });
 }

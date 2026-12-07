@@ -48,7 +48,7 @@ function stub(saved: object[] = [SAVED]) {
             }
           : url === '/api/ricerche' && method === 'GET'
             ? { archivi: [{ id: 'a1', nome: 'Archivio di prova' }], ricerche: current }
-            : url === '/api/ricerche/esegui'
+            : url === '/api/ricerche/esegui' || url === '/api/ricerche/stampa'
               ? RESULT
               : url === '/api/ricerche' && method === 'POST'
                 ? { id: 'r2' }
@@ -142,6 +142,60 @@ describe('ricerca dei pazienti con i criteri del medico (D392)', () => {
     expect(within(table).getByRole('link', { name: 'Rota Lina' }).getAttribute('href')).toBe(
       '/pazienti/p1',
     );
+  });
+
+  it('«Stampa l’elenco» e il CSV rifanno sul servizio la ricerca sullo schermo, che le registra; l’elenco sullo schermo non va in stampa (D394, punto 13)', async () => {
+    window.history.pushState({}, '', '/archivio/ricerche');
+    const calls = stub([]);
+    const print = vi.fn();
+    vi.stubGlobal('print', print);
+    vi.stubGlobal(
+      'URL',
+      class extends URL {
+        static override createObjectURL = vi.fn(() => 'blob:elenco');
+        static override revokeObjectURL = vi.fn();
+      },
+    );
+    const downloads: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      downloads.push(this.download);
+    });
+    render(<App />);
+    fireEvent.change(await screen.findByLabelText('Sesso'), { target: { value: 'F' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cerca' }));
+    const heading = await screen.findByRole('heading', {
+      name: 'Trovati 1 paziente su 120 in carico il 05/12/2026',
+    });
+    expect(heading.closest('section')!.className).toContain('no-stampa');
+    expect(screen.queryByRole('region', { name: 'Elenco da stampare' })).toBeNull();
+    // Il modulo cambiato dopo la ricerca non cambia che cosa si stampa e che cosa si scarica.
+    fireEvent.change(screen.getByLabelText('Sesso'), { target: { value: 'M' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Stampa l’elenco' }));
+    await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
+    expect(calls.find((c) => c.url === '/api/ricerche/stampa')!.body).toEqual({
+      criteri: { sesso: 'F' },
+    });
+    const sheet = screen.getByRole('region', { name: 'Elenco da stampare' });
+    expect(sheet.className).toBe('solo-stampa');
+    expect(within(sheet).getByRole('heading').textContent).toBe(
+      'Pazienti trovati: 1 su 120 in carico il 05/12/2026',
+    );
+    expect(within(sheet).getByRole('cell', { name: 'Rota Lina' })).toBeTruthy();
+    // Finita la stampa l'elenco si toglie: la stampa successiva ripassa dal servizio.
+    window.dispatchEvent(new Event('afterprint'));
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Elenco da stampare' })).toBeNull(),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Scarica l’elenco in CSV' }));
+    await waitFor(() => expect(downloads).toEqual(['ricerca-pazienti-2026-12-05.csv']));
+    expect(calls.find((c) => c.url === '/api/ricerche/csv')!.body).toEqual({
+      criteri: { sesso: 'F' },
+    });
+    click.mockRestore();
   });
 
   it('una ricerca salvata si esegue con il suo nome nel registro, si modifica e si elimina', async () => {

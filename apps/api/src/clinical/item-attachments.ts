@@ -6,13 +6,15 @@ import {
   serviceItemKey,
   type PrescribedItemKind,
 } from '@mmg/domain';
-import { and, asc, desc, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Database } from '../db/client';
 import {
   appUser,
   attachment,
   attachmentContent,
+  attachmentFlag,
+  attachmentTrace,
   historicalPrescription,
   prescription,
   prescriptionLine,
@@ -87,6 +89,25 @@ export const removeBody = z
     motivo: z.string().trim().min(1).max(ATTACHMENT_REASON_MAX),
   })
   .strict();
+
+/**
+ * «Sposta in un'altra cartella» (D394, punto 5; D397): il paziente giusto fra gli assistiti dello
+ * studio, oppure «non è fra gli assistiti dello studio», e il motivo.
+ */
+export const moveBody = z
+  .object({
+    allegato: z.uuid(),
+    motivo: z.string().trim().min(1).max(ATTACHMENT_REASON_MAX),
+    paziente: z.uuid().optional(),
+    fuoriDalloStudio: z.literal(true).optional(),
+  })
+  .strict()
+  .refine((b) => !!b.paziente !== !!b.fuoriDalloStudio, {
+    message: 'Il paziente giusto, oppure «non è fra gli assistiti dello studio»',
+  });
+
+/** La segnalazione della segreteria, e la sua chiusura del medico (D397). */
+export const flagBody = z.object({ allegato: z.uuid() }).strict();
 
 export type ItemOwner = z.infer<typeof itemQuery>;
 type Row = typeof attachment.$inferSelect;
@@ -268,6 +289,29 @@ export interface AttachmentView {
   dimensione: number;
   aggiuntoIl: string;
   aggiuntoDa: string | null;
+  /** Arrivato da un'altra cartella (D397): quando e chi l'ha spostato; la cartella non si dice. */
+  arrivato: { il: string; da: string | null } | null;
+  /** La segnalazione aperta della segreteria: è di un altro paziente (D397). */
+  segnalato: { il: string; da: string | null } | null;
+}
+
+/** La traccia di un documento tolto perché di un altro paziente (D397): chi, quando, perché. */
+export interface TraceView {
+  id: string;
+  il: string;
+  da: string | null;
+  motivo: string;
+}
+
+/** I nomi degli utenti, per le righe che li citano. */
+async function userNames(db: Database, ids: (string | null)[]): Promise<Map<string, string>> {
+  const wanted = [...new Set(ids.filter((x): x is string => !!x))];
+  if (!wanted.length) return new Map();
+  const rows = await db
+    .select({ id: appUser.id, name: appUser.displayName })
+    .from(appUser)
+    .where(inArray(appUser.id, wanted));
+  return new Map(rows.map((r) => [r.id, r.name]));
 }
 
 export async function listItemAttachments(
@@ -281,18 +325,86 @@ export async function listItemAttachments(
     .leftJoin(appUser, eq(appUser.id, attachment.createdBy))
     .where(and(itemWhere(patientId, item), isNull(attachment.removedAt)))
     .orderBy(desc(attachment.createdAt), desc(attachment.id));
-  return rows.map(({ a, by }) => ({
-    id: a.id,
-    nome: a.filename,
-    tipo: a.mediaType,
-    dimensione: a.sizeBytes,
-    aggiuntoIl: a.createdAt.toISOString(),
-    aggiuntoDa: by,
+  const ids = rows.map(({ a }) => a.id);
+  const flags = ids.length
+    ? await db
+        .select()
+        .from(attachmentFlag)
+        .where(
+          and(
+            eq(attachmentFlag.patientId, patientId),
+            inArray(attachmentFlag.attachmentId, ids),
+            isNull(attachmentFlag.closedAt),
+          ),
+        )
+    : [];
+  const flagOf = new Map(flags.map((f) => [f.attachmentId, f]));
+  const names = await userNames(db, [
+    ...rows.map(({ a }) => a.movedBy),
+    ...flags.map((f) => f.flaggedBy),
+  ]);
+  return rows.map(({ a, by }) => {
+    const f = flagOf.get(a.id);
+    return {
+      id: a.id,
+      nome: a.filename,
+      tipo: a.mediaType,
+      dimensione: a.sizeBytes,
+      aggiuntoIl: a.createdAt.toISOString(),
+      aggiuntoDa: by,
+      arrivato: a.movedAt
+        ? { il: a.movedAt.toISOString(), da: names.get(a.movedBy!) ?? null }
+        : null,
+      segnalato: f ? { il: f.flaggedAt.toISOString(), da: names.get(f.flaggedBy) ?? null } : null,
+    };
+  });
+}
+
+/** Le tracce della voce: come gli allegati, ma per le colonne della traccia (D397). */
+const traceWhere = (patientId: string, item: ResolvedItem) => {
+  const o = item.owner;
+  return and(
+    eq(attachmentTrace.patientId, patientId),
+    'therapyId' in o
+      ? or(
+          eq(attachmentTrace.therapyId, o.therapyId),
+          item.keys.length
+            ? and(
+                eq(attachmentTrace.itemKind, 'farmaco'),
+                inArray(attachmentTrace.itemKey, item.keys),
+              )
+            : undefined,
+        )
+      : 'itemKey' in o
+        ? and(eq(attachmentTrace.itemKind, o.itemKind), eq(attachmentTrace.itemKey, o.itemKey))
+        : sql`false`,
+  );
+};
+
+export async function listItemTraces(
+  db: Database,
+  patientId: string,
+  item: ResolvedItem,
+): Promise<TraceView[]> {
+  const rows = await db
+    .select({ t: attachmentTrace, by: appUser.displayName })
+    .from(attachmentTrace)
+    .leftJoin(appUser, eq(appUser.id, attachmentTrace.removedBy))
+    .where(traceWhere(patientId, item))
+    .orderBy(desc(attachmentTrace.removedAt), desc(attachmentTrace.id));
+  return rows.map(({ t, by }) => ({
+    id: t.id,
+    il: t.removedAt.toISOString(),
+    da: by,
+    motivo: t.removeReason,
   }));
 }
 
 /** Un allegato di una voce si vede se si vede la voce: le riservate solo a chi le legge. */
-const visibleTo = (items: PatientItems | null, a: Row) =>
+const visibleTo = (
+  items: PatientItems | null,
+  a: Pick<Row, 'therapyId' | 'itemKind' | 'itemKey'>,
+) =>
   !items ||
   (a.therapyId
     ? items.therapies.some((t) => t.id === a.therapyId)
@@ -375,6 +487,141 @@ export async function removeItemAttachments(
       .set({ removedAt: by.at, removedBy: by.userId, removeReason: reason })
       .where(eq(attachment.id, a.id));
   }
+}
+
+/** La voce dell'allegato con la sua chiave: per una terapia, il suo farmaco (D152, D397). */
+async function keyOwner(tx: Tx, a: Row) {
+  if (!a.therapyId) return { itemKind: a.itemKind!, itemKey: a.itemKey!, itemLabel: a.itemLabel! };
+  const [t] = await tx.select().from(therapy).where(eq(therapy.id, a.therapyId));
+  return { itemKind: 'farmaco' as const, itemKey: drugItemKey(t!), itemLabel: t!.drugName };
+}
+
+/**
+ * «Sposta in un'altra cartella» (D394, punto 5; D397). Prima la traccia nella cartella sbagliata,
+ * con chi, quando e il motivo, e la chiusura delle sue segnalazioni; poi, dalla porta del database,
+ * l'allegato va nella cartella del paziente giusto, con la sua storia, sulla stessa voce indicata
+ * con la sua chiave (il farmaco della terapia, il farmaco o la prestazione). Se il paziente giusto
+ * non è fra gli assistiti dello studio, il file si cancella, con la stessa traccia.
+ */
+export async function moveItemAttachment(
+  tx: Tx,
+  from: string,
+  id: string,
+  to: string | null,
+  reason: string,
+  by: { userId: string; at: Date },
+  reservedAllowed: boolean,
+): Promise<{ traccia: string; voce: string }> {
+  const a = await loadItemRow(tx, from, id, reservedAllowed);
+  if (a.removedAt) throw new HttpError(409, `«${a.filename}» è stato tolto: non si sposta`);
+  if (to === from)
+    throw new HttpError(400, 'Il paziente giusto è un altro: questa è già la sua cartella');
+  const owner = await keyOwner(tx, a);
+  const [trace] = await tx
+    .insert(attachmentTrace)
+    .values({
+      patientId: from,
+      attachmentId: a.id,
+      therapyId: a.therapyId,
+      itemKind: a.itemKind,
+      itemKey: a.itemKey,
+      itemLabel: a.itemLabel,
+      removedAt: by.at,
+      removedBy: by.userId,
+      removeReason: reason,
+    })
+    .returning({ id: attachmentTrace.id });
+  await tx
+    .update(attachmentFlag)
+    .set({ closedAt: by.at, closedBy: by.userId })
+    .where(
+      and(
+        eq(attachmentFlag.patientId, from),
+        eq(attachmentFlag.attachmentId, a.id),
+        isNull(attachmentFlag.closedAt),
+      ),
+    );
+  await tx.execute(sql`select set_config('app.attachment_move', ${a.id}, true)`);
+  if (to)
+    await tx
+      .update(attachment)
+      .set({ patientId: to, therapyId: null, ...owner, movedAt: by.at, movedBy: by.userId })
+      .where(eq(attachment.id, a.id));
+  else {
+    await tx.delete(attachmentContent).where(eq(attachmentContent.attachmentId, a.id));
+    await tx.delete(attachment).where(eq(attachment.id, a.id));
+  }
+  await tx.execute(sql`select set_config('app.attachment_move', '', true)`);
+  return { traccia: trace!.id, voce: owner.itemLabel };
+}
+
+/** La segreteria segnala che l'allegato è di un altro paziente: lo sposta il medico (D397). */
+export async function flagItemAttachment(
+  tx: Tx,
+  patientId: string,
+  id: string,
+  by: { userId: string; at: Date },
+  reservedAllowed: boolean,
+): Promise<void> {
+  const a = await loadItemRow(tx, patientId, id, reservedAllowed);
+  if (a.removedAt) throw new HttpError(409, `«${a.filename}» è stato tolto`);
+  const [open] = await tx
+    .select({ id: attachmentFlag.id })
+    .from(attachmentFlag)
+    .where(
+      and(
+        eq(attachmentFlag.patientId, patientId),
+        eq(attachmentFlag.attachmentId, a.id),
+        isNull(attachmentFlag.closedAt),
+      ),
+    );
+  if (open) throw new HttpError(409, `«${a.filename}» è già segnalato`);
+  await tx
+    .insert(attachmentFlag)
+    .values({ patientId, attachmentId: a.id, flaggedAt: by.at, flaggedBy: by.userId });
+}
+
+/** Il medico chiude la segnalazione: l'allegato è di questo paziente (D397). */
+export async function closeItemFlag(
+  tx: Tx,
+  patientId: string,
+  id: string,
+  by: { userId: string; at: Date },
+  reservedAllowed: boolean,
+): Promise<void> {
+  const a = await loadItemRow(tx, patientId, id, reservedAllowed);
+  const closed = await tx
+    .update(attachmentFlag)
+    .set({ closedAt: by.at, closedBy: by.userId })
+    .where(
+      and(
+        eq(attachmentFlag.patientId, patientId),
+        eq(attachmentFlag.attachmentId, a.id),
+        isNull(attachmentFlag.closedAt),
+      ),
+    )
+    .returning({ id: attachmentFlag.id });
+  if (!closed.length) throw new HttpError(409, `«${a.filename}» non è segnalato`);
+}
+
+/** Le tracce dei documenti tolti perché di un altro paziente, per la cronologia (D397). */
+export async function itemTracesForChronology(
+  db: Database,
+  patientId: string,
+  reservedAllowed: boolean,
+) {
+  const rows = await db
+    .select({ t: attachmentTrace, drug: therapy.drugName })
+    .from(attachmentTrace)
+    .leftJoin(therapy, eq(therapy.id, attachmentTrace.therapyId))
+    .where(eq(attachmentTrace.patientId, patientId));
+  const items = reservedAllowed ? null : await patientItems(db, patientId, false);
+  return rows
+    .filter(({ t }) => visibleTo(items, t))
+    .map(({ t, drug }) => ({
+      t,
+      voce: t.therapyId ? `Terapia: ${drug ?? ''}` : (t.itemLabel ?? t.itemKey ?? ''),
+    }));
 }
 
 /**

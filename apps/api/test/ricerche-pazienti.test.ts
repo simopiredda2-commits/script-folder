@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   accessLog,
+  archive,
   clinicalEntry,
   exemption,
   patient,
@@ -19,6 +20,7 @@ interface Hit {
   pazienteId: string;
   nome: string;
   cognome: string;
+  dataNascita: string;
   eta: number;
   sesso: string;
 }
@@ -333,6 +335,82 @@ describe('ricerca dei pazienti con i criteri del medico (D392)', () => {
     rows = (await logged()).filter((r) => !seen.has(r.id));
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ patientId: null, details: { trovati: 0 } });
+  });
+
+  it('stampa e CSV dei trovati: il servizio rifà la ricerca e la registra come stampa o come esportazione, una riga per paziente (D394, punto 13)', async () => {
+    const logged = (action: string) =>
+      t.db.select().from(accessLog).where(eq(accessLog.action, action));
+    const criteri = { con_problema: ['401'] };
+    const printed = await post('/api/ricerche/stampa', { criteri });
+    expect(printed.statusCode, printed.body).toBe(200);
+    const list = printed.json<Result>();
+    const all = list.pazienti.map((p) => p.pazienteId).sort();
+    expect(all.filter((id) => Object.values(ids).includes(id))).toEqual([ids.A, ids.C].sort());
+    const printRows = await logged('stampa_ricerca_pazienti');
+    expect(printRows.map((r) => r.patientId).sort()).toEqual(all);
+    expect(printRows[0]).toMatchObject({
+      outcome: 'consentito',
+      details: { criteri, archivi: [s.archives.titolare], trovati: all.length },
+    });
+
+    const csv = await post('/api/ricerche/csv', { criteri });
+    expect(csv.statusCode, csv.body).toBe(200);
+    expect(csv.headers['content-type']).toBe('text/csv; charset=utf-8');
+    expect(csv.headers['content-disposition']).toBe(
+      `attachment; filename="ricerca-pazienti-${list.data}.csv"`,
+    );
+    const [{ name }] = (await t.db
+      .select({ name: archive.name })
+      .from(archive)
+      .where(eq(archive.id, s.archives.titolare))) as [{ name: string }];
+    const lines = csv.body
+      .replace(/^\uFEFF/, '')
+      .trimEnd()
+      .split('\r\n');
+    expect(lines[0]).toBe('cognome;nome;data_nascita;eta;sesso;archivio');
+    expect(lines.slice(1).sort()).toEqual(
+      list.pazienti
+        .map((p) => [p.cognome, p.nome, p.dataNascita, p.eta, p.sesso, name].join(';'))
+        .sort(),
+    );
+    const csvRows = await logged('esportazione_ricerca_pazienti');
+    expect(csvRows.map((r) => r.patientId).sort()).toEqual(all);
+    expect(csvRows[0]).toMatchObject({
+      outcome: 'consentito',
+      details: { criteri, trovati: all.length },
+    });
+
+    // Nessun trovato: il CSV ha solo l'intestazione, e nel registro c'è una riga senza paziente.
+    const none = await post('/api/ricerche/csv', { criteri: { con_problema: ['999'] } });
+    expect(none.body.replace(/^\uFEFF/, '')).toBe(
+      'cognome;nome;data_nascita;eta;sesso;archivio\r\n',
+    );
+    expect(
+      (await logged('esportazione_ricerca_pazienti')).filter((r) => !r.patientId),
+    ).toHaveLength(1);
+
+    // Chi non può cercare non stampa e non scarica, e nemmeno il titolare in un archivio non suo:
+    // ogni rifiuto va nel registro come negato, con l'azione dell'uscita.
+    for (const [url, action] of [
+      ['/api/ricerche/stampa', 'stampa_ricerca_pazienti'],
+      ['/api/ricerche/csv', 'esportazione_ricerca_pazienti'],
+    ] as const) {
+      expect((await post(url, { criteri }, cookies.segreteria)).statusCode, url).toBe(403);
+      expect((await post(url, { criteri, archivio: s.archives.collega })).statusCode, url).toBe(
+        403,
+      );
+      const denied = (await logged(action)).filter((r) => r.outcome === 'negato');
+      expect(
+        denied.map((r) => r.details),
+        url,
+      ).toEqual(
+        expect.arrayContaining([
+          { permesso: 'patient_search.run' },
+          { archivio: s.archives.collega },
+        ]),
+      );
+      expect(denied, url).toHaveLength(2);
+    }
   });
 
   it('le ricerche salvate sono del medico: nome, criteri, modifica, nome doppio, eliminazione', async () => {

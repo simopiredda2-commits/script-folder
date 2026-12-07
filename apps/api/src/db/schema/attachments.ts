@@ -1,5 +1,14 @@
 import { sql } from 'drizzle-orm';
-import { check, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  check,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { clinicalEntry } from './clinical';
 import { patient } from './patients';
 import { therapy } from './therapy';
@@ -39,6 +48,12 @@ export const attachment = pgTable(
     removedAt: timestamp({ withTimezone: true }),
     removedBy: uuid().references(() => appUser.id),
     removeReason: text(),
+    /**
+     * «Sposta in un'altra cartella» (D394, punto 5; D397): quando e chi l'ha portato in questa
+     * cartella da quella di un altro paziente. La cartella di prima non si dice.
+     */
+    movedAt: timestamp({ withTimezone: true }),
+    movedBy: uuid().references(() => appUser.id),
   },
   (t) => [
     index().on(t.patientId),
@@ -57,5 +72,76 @@ export const attachment = pgTable(
       sql`(${t.removedAt} is null) = (${t.removedBy} is null)
         and (${t.removedAt} is null) = (${t.removeReason} is null)`,
     ),
+    check('attachment_moved', sql`(${t.movedAt} is null) = (${t.movedBy} is null)`),
+  ],
+);
+
+/**
+ * La traccia di un documento tolto dalla cartella del paziente sbagliato (D394, punto 5; D397):
+ * «Documento tolto: era di un altro paziente», chi, quando e il motivo, sulla voce dove stava.
+ * Senza il file e senza i dati dell'altro paziente: il documento è andato nella cartella giusta,
+ * oppure si è cancellato perché il paziente giusto non è fra gli assistiti dello studio, e le due
+ * cartelle le tiene il registro degli accessi. Non cambia e non si cancella.
+ */
+export const attachmentTrace = pgTable(
+  'attachment_trace',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    patientId: uuid()
+      .notNull()
+      .references(() => patient.id),
+    /** L'allegato tolto: serve alla porta del database e non si mostra mai. */
+    attachmentId: uuid().notNull(),
+    /** La voce dove stava, come per l'allegato: la terapia, oppure il tipo e la chiave. */
+    therapyId: uuid().references(() => therapy.id),
+    itemKind: text(),
+    itemKey: text(),
+    itemLabel: text(),
+    removedAt: timestamp({ withTimezone: true }).notNull(),
+    removedBy: uuid()
+      .notNull()
+      .references(() => appUser.id),
+    removeReason: text().notNull(),
+  },
+  (t) => [
+    index().on(t.patientId),
+    index().on(t.attachmentId),
+    check(
+      'attachment_trace_one_owner',
+      sql`num_nonnulls(${t.therapyId}, ${t.itemKey}) = 1
+        and (${t.itemKey} is null) = (${t.itemKind} is null)
+        and (${t.itemKey} is null) = (${t.itemLabel} is null)
+        and (${t.itemKind} is null or ${t.itemKind} in ('farmaco', 'prestazione'))`,
+    ),
+  ],
+);
+
+/**
+ * La segnalazione della segreteria (D394, punto 5; D397): l'allegato è di un altro paziente. Lo
+ * sposta il medico (regola 5), oppure chiude la segnalazione: «È di questo paziente». Una aperta
+ * per allegato; si chiude una volta sola, e non si cancella.
+ */
+export const attachmentFlag = pgTable(
+  'attachment_flag',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    patientId: uuid()
+      .notNull()
+      .references(() => patient.id),
+    /** Senza vincolo: l'allegato cancellato perché di chi non è assistito lascia la segnalazione. */
+    attachmentId: uuid().notNull(),
+    flaggedAt: timestamp({ withTimezone: true }).notNull(),
+    flaggedBy: uuid()
+      .notNull()
+      .references(() => appUser.id),
+    closedAt: timestamp({ withTimezone: true }),
+    closedBy: uuid().references(() => appUser.id),
+  },
+  (t) => [
+    index().on(t.patientId, t.attachmentId),
+    uniqueIndex('attachment_flag_open')
+      .on(t.patientId, t.attachmentId)
+      .where(sql`${t.closedAt} is null`),
+    check('attachment_flag_closed', sql`(${t.closedAt} is null) = (${t.closedBy} is null)`),
   ],
 );

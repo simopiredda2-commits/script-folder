@@ -267,6 +267,18 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Dove**: utente `medico`: «Archivio», «Ricerca dei pazienti»
 - **Che cosa guardare**: i criteri li scrive il medico (età, sesso, codici dei problemi aperti con e senza, terapie per ATC o principio attivo, esenzioni, ultima misura fra due valori, nessuna misura negli ultimi mesi), e il programma non ne propone; il risultato con il numero dei trovati su quelli in carico, con la cartella di ognuno; una ricerca salvata con il nome, eseguita, modificata ed eliminata. Mancano criteri che usate ogni giorno? Serve un CSV o una stampa dell’elenco? (D294, D392)
 
+### G42 · Stampa e CSV dei pazienti trovati
+
+- **Chi**: Dr.ssa Rocca, come titolare
+- **Dove**: utente `medico`: «Archivio», «Ricerca dei pazienti», dopo una ricerca con dei trovati
+- **Che cosa guardare**: «Stampa l’elenco» e «Scarica l’elenco in CSV»: l’elenco stampato e il file hanno i pazienti trovati, con l’archivio; nel CSV non c’è il codice fiscale. L’elenco da stampare non si vede sullo schermo e se ne va dopo la stampa. Ogni paziente stampato o scaricato entra nel registro degli accessi. Le colonne servono, o ne manca qualcuna? (D394, punto 13; D399)
+
+### G43 · Documento nella cartella del paziente sbagliato
+
+- **Chi**: la segreteria, poi la Dr.ssa Rocca, come titolare
+- **Dove**: utente `segreteria`: la cartella di un paziente della dimostrazione, l’allegato di una terapia o di una voce prescritta, «È di un altro paziente»; poi utente `medico`: lo stesso allegato, «Sposta in un'altra cartella»
+- **Che cosa guardare**: la segnalazione della segreteria, senza testo libero, e il medico che la vede accanto all’allegato; nello spostamento la scelta del paziente giusto (non c’è quello della cartella aperta) e «Perché si sposta»; l’allegato nella voce dello stesso farmaco o della stessa prestazione del paziente giusto; nella cartella di partenza la traccia, con chi, quando e il motivo, senza il nome del file. Con «Non è fra gli assistiti dello studio: il file si cancella» resta la stessa traccia. Le parole sono chiare? (D394, D397)
+
 ## Parte 2 · Contenuti da controllare
 
 Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).
@@ -386,6 +398,12 @@ Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma 
 - **Chi**: Dr.ssa Rocca, o chi lei indica
 - **Dove**: la ricetta o la terapia con alcuni farmaci di uso comune, generici e di marca; `docs/decisioni.md`, D391
 - **Che cosa guardare**: a campione, che ogni collegamento apra la scheda tecnica e il foglio illustrativo del farmaco giusto, in vigore; per alcuni omeopatici l’AIFA risponde «Stampato RCP/FI non disponibile» (D391).
+
+### K18 · Avviso sotto la riga con il valore fuori dal suo intervallo
+
+- **Chi**: Dr.ssa Rocca, o chi lei indica
+- **Dove**: utente `medico`: «Scale e punteggi», la CHA₂DS₂-VASc della Nota 97, la tabella accanto al modulo; il testo della Nota 97 sul sito dell’AIFA
+- **Che cosa guardare**: che la riga con l’avviso sia scritta come nella Nota 97 (12,56, con intervallo 14,35–16,24): il programma non corregge il valore e dice solo che è fuori dall’intervallo che la fonte stessa gli dà. Se nella Nota 97 il valore è diverso, è da correggere nei dati della scala (D394).
 
 ## Parte 3 · Decisioni e materiali di Simone
 
@@ -558,3 +576,9 @@ Le fa Claude quando c'è il materiale, o insieme allo studio.
 - **Chi**: Claude, quando c'è dove ospitarlo (M6)
 - **Dove**: il server
 - **Che cosa guardare**: un riavvio vero di Postgres con il servizio acceso (D207); salvataggi e ripristino.
+
+### T5 · Esportazione grande, reimportata a pezzi
+
+- **Chi**: Claude, con un archivio di prova grande, prima della messa in produzione (D393)
+- **Dove**: un browser vero, «Strumenti», «Importazione da altri programmi», con un’esportazione completa oltre il tetto di un file da importare
+- **Che cosa guardare**: i dati prima, poi i file degli allegati uno per volta, con l’avanzamento; una seconda importazione che riprende senza ripetere; il tempo e la memoria del browser. L’esportazione in JSON non si costruisce oltre circa 512 MB di testo (circa 380 MB di file), e quella CSV in ZIP non si reimporta: da fare prima che un archivio vero ci arrivi (D398).

@@ -31,7 +31,10 @@ import {
 } from '../db/schema';
 import { linkedOf, problemsById, type LinkedProblem } from '../clinical/entries';
 import { historicalSummary, visibleHistorical } from '../prescriptions/historical';
-import { itemAttachmentsForChronology } from '../clinical/item-attachments';
+import {
+  itemAttachmentsForChronology,
+  itemTracesForChronology,
+} from '../clinical/item-attachments';
 import { guardPatient } from './access';
 
 /**
@@ -388,6 +391,21 @@ export async function chronology(
         autore: null,
         problemi: [],
         apri: scope.attachmentsOpenable ? `/api/pazienti/${patientId}/allegati-voce/${a.id}` : null,
+      });
+    }
+    // I documenti tolti perché di un altro paziente (D397): solo la traccia, senza il file.
+    for (const { t, voce } of await itemTracesForChronology(db, patientId, reservedAllowed)) {
+      items.push({
+        id: t.id,
+        data: isoDay(t.removedAt),
+        tipo: 'attachment',
+        etichetta: OTHER_LABELS.attachment,
+        titolo: 'Documento tolto: era di un altro paziente',
+        testo: `${voce}; motivo: ${t.removeReason}`,
+        annullata: true,
+        autore: null,
+        problemi: [],
+        apri: null,
       });
     }
   }

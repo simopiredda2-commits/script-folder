@@ -108,6 +108,16 @@ export type AccessAction =
   | 'elenco_promemoria'
   /** La ricerca dei pazienti con i criteri del medico (D392): una riga per paziente trovato. */
   | 'ricerca_pazienti'
+  /** La stampa dell'elenco dei trovati (D394, punto 13): una riga per paziente trovato. */
+  | 'stampa_ricerca_pazienti'
+  /** «Sposta in un'altra cartella» (D397): una riga per cartella, con l'allegato e la traccia. */
+  | 'allegato_spostato'
+  /** La segreteria segnala che un allegato è di un altro paziente (D397). */
+  | 'allegato_segnalato'
+  /** Il medico chiude la segnalazione: l'allegato è di questo paziente (D397). */
+  | 'segnalazione_allegato_chiusa'
+  /** Il CSV dell'elenco dei trovati (D394, punto 13): una riga per paziente trovato. */
+  | 'esportazione_ricerca_pazienti'
   | 'lettura_presidi'
   | 'nuovo_presidio'
   | 'rinnovo_presidio'

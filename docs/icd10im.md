@@ -90,5 +90,5 @@ Le intestazioni con la versione o la spiegazione nel nome si riconoscono con l'a
 ## Domande per la fermata
 
 1. **Licenza.** I file sono CC BY-NC-ND 4.0, cioè senza uso commerciale e senza opere derivate. Per usarli nel programma serve un permesso del Ministero e della Regione Friuli Venezia Giulia, oppure il parere di un avvocato sull'uso per gli obblighi del DM. Fino ad allora i dati veri restano fuori.
-2. **Dal 1/1/2027** il programma propone ICD-10-IM per i problemi nuovi: va bene alla Dr.ssa Rocca?
+2. **Dal 1/1/2027** il programma propone ICD-10-IM per i problemi nuovi: va bene alla Dr.ssa Rocca? Sì, risposta del 7/12/2026 (D396).
 3. **Profilo e certificato di malattia**: da quando accettano ICD-10-IM (domanda già nei requisiti). Per il SIAP, la domanda va al CSI con il modulo d'invio.

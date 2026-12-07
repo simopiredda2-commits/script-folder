@@ -14,7 +14,8 @@ import {
 import { FieldsStep } from '../import/FieldsStep';
 import { FileStep } from '../import/FileStep';
 import { ImportHistory, ImportProfiles } from '../import/History';
-import { CountsView, PreviewView, ReportView } from '../import/Results';
+import { sendPieces, type PiecesProgress } from '../import/export-pieces';
+import { AttachmentsView, CountsView, PreviewView, ReportView } from '../import/Results';
 import { SheetsStep } from '../import/SheetsStep';
 import '../import/import.css';
 import type {
@@ -72,6 +73,9 @@ function ImportWizard({ catalog }: { catalog: Catalog }) {
   const [profileSaved, setProfileSaved] = useState<string | null>(null);
   const headings = useRef<(HTMLHeadingElement | null)[]>([]);
   const firstRender = useRef(true);
+  // I file degli allegati tolti da un'esportazione oltre il tetto, fino all'importazione (D398).
+  const files = useRef<Map<string, string> | null>(null);
+  const [pieces, setPieces] = useState<PiecesProgress | null>(null);
 
   // A ogni passo il fuoco va sul suo titolo: chi usa un lettore di schermo sa dove si trova.
   useEffect(() => {
@@ -88,6 +92,8 @@ function ImportWizard({ catalog }: { catalog: Catalog }) {
   const trialCurrent = trial?.key === mappingKey ? trial.result : null;
 
   function reset() {
+    files.current = null;
+    setPieces(null);
     setUpload(null);
     setTables({});
     setParts([]);
@@ -100,7 +106,9 @@ function ImportWizard({ catalog }: { catalog: Catalog }) {
     setStep(0);
   }
 
-  function onUploaded(u: Upload) {
+  function onUploaded(u: Upload, attached?: Map<string, string>) {
+    files.current = attached ?? null;
+    setPieces(null);
     setUpload(u);
     setTables(Object.fromEntries(u.tabelle.map((t) => [tableKey(t.nome, t.intestazione), t])));
     setParts(
@@ -254,7 +262,12 @@ function ImportWizard({ catalog }: { catalog: Catalog }) {
       setResult(r);
       setRefresh((n) => n + 1);
       setStep(6);
+      if (r.allegati?.daCaricare.length) {
+        await sendPieces(r.id, r.allegati.daCaricare, files.current, setPieces);
+        files.current = null;
+      }
     });
+
   const saveProfile = () =>
     run(async () => {
       const p = await api<Profile>('/api/importazioni/profili', {
@@ -552,6 +565,7 @@ function ImportWizard({ catalog }: { catalog: Catalog }) {
           {heading(6)}
           <Notice kind="fatto">Importazione finita.</Notice>
           <CountsView counts={result.conteggi} dryRun={false} />
+          {result.allegati && <AttachmentsView outcome={result.allegati} pieces={pieces} />}
           <ReportView
             catalog={catalog}
             rows={result.rapporto}

@@ -2197,9 +2197,11 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await page.getByLabel('Scala da compilare').selectOption('cha2ds2-vasc/aifa-nota-97-2026');
     const form = page.getByRole('form', { name: 'CHA₂DS₂-VASc' });
     await form.waitFor();
-    // Accanto al modulo la tabella della fonte: una riga per ogni totale, da 0 a 9.
+    // Accanto al modulo la tabella della fonte: una riga per ogni totale, da 0 a 9, e l'avviso
+    // sotto la riga con il valore fuori dal suo intervallo (D394).
     const source = page.getByRole('table', { name: /^Tab\. 2 Rischio cardioembolico/ });
-    await expect(source.locator('tbody tr').count()).resolves.toBe(10);
+    await expect(source.locator('tbody tr:not(.riga-avviso)').count()).resolves.toBe(10);
+    await expect(source.locator('tbody tr.riga-avviso').count()).resolves.toBe(1);
     // Il modulo aperto, con la fonte: accessibilità, bersagli di 44 px e tablet.
     await check(page, 'scala CHA₂DS₂-VASc', true);
     // Una risposta per voce, la prima; il totale lo scrive il medico: il programma non lo riempie.

@@ -13,7 +13,8 @@
     "./work-injury": "./src/work-injury.ts",
     "./occupational-disease": "./src/occupational-disease.ts",
     "./prescribed": "./src/prescribed.ts",
-    "./supplies": "./src/supplies.ts"
+    "./supplies": "./src/supplies.ts",
+    "./source-table": "./src/source-table.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p .",

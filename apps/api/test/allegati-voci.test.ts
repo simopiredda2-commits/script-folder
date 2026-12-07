@@ -515,14 +515,8 @@ describe('allegati sulle voci (D376, D389)', () => {
     });
     expect(up.statusCode, up.body).toBe(201);
     const notes = up.json<{ note: string[] }>().note;
-    const active = full.tabelle.attachment.filter(
-      (a) =>
-        !(a as { entry_id?: string | null }).entry_id &&
-        !(a as { removed_at?: string | null }).removed_at,
-    ).length;
-    expect(notes).toContain(
-      `${active} allegati di terapie, farmaci, visite ed esami: non si importano da qui (restano nell’esportazione; si allegano alla voce con «Aggiungi un file»)`,
-    );
+    // Senza i file gli allegati delle voci non si scrivono (D398): restano nell'elenco.
+    expect(notes.some((n) => n.includes('allegati di terapie'))).toBe(false);
     expect(notes).toContain(
       `Esportazione senza i file degli allegati: ${light.allegati.length} allegati solo nell’elenco, con l’impronta; non si importano`,
     );

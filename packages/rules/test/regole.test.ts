@@ -22,7 +22,7 @@ import { blocks, CF, ctx, line, of, run } from './helpers/contesto';
 describe('dati delle regole', () => {
   const [ruleset] = loadRulesets();
 
-  it("ogni versione è valida e contiene R1–R17 una volta ciascuna; R18 dalla .3, R19 e R20 dalla 2026-11-19.2, R21 dalla 2026-11-19.3, R22 dalla 2026-11-20.1, R23 dalla 2026-11-25.1, R24 e R25 dalla 2026-11-25.2; la 2026-11-26.1 senza le parti della regione; la 2026-12-02.1 con le decisioni fuori dai titoli delle fonti; R26 dalla 2026-12-03.1; R27, R28 e R29 dalla 2026-12-03.2; R1 con il termine nazionale della specialistica e R17 con le basi di legge dalla 2026-12-03.3; R10 e R18 con le specifiche della prescrizione dell'8/7/2026 dalla 2026-12-03.4; R17 con le voci dell'allegato 8 dalla 2026-12-03.5; R1 senza i giorni dei farmaci per i presidi dalla 2026-12-04.1", () => {
+  it("ogni versione è valida e contiene R1–R17 una volta ciascuna; R18 dalla .3, R19 e R20 dalla 2026-11-19.2, R21 dalla 2026-11-19.3, R22 dalla 2026-11-20.1, R23 dalla 2026-11-25.1, R24 e R25 dalla 2026-11-25.2; la 2026-11-26.1 senza le parti della regione; la 2026-12-02.1 con le decisioni fuori dai titoli delle fonti; R26 dalla 2026-12-03.1; R27, R28 e R29 dalla 2026-12-03.2; R1 con il termine nazionale della specialistica e R17 con le basi di legge dalla 2026-12-03.3; R10 e R18 con le specifiche della prescrizione dell'8/7/2026 dalla 2026-12-03.4; R17 con le voci dell'allegato 8 dalla 2026-12-03.5; R1 senza i giorni dei farmaci per i presidi dalla 2026-12-04.1; le fonti con il produttore del programma dalla 2026-12-07.1", () => {
     const all = loadRulesets();
     expect(all.map((r) => r.version)).toEqual([
       '2026-11-18.1',
@@ -43,6 +43,7 @@ describe('dati delle regole', () => {
       '2026-12-03.4',
       '2026-12-03.5',
       '2026-12-04.1',
+      '2026-12-07.1',
     ]);
     const later = [
       'R18',
@@ -465,6 +466,47 @@ describe('dati delle regole', () => {
     expect(now.valuesSource).toMatch(
       /dalla 2026-12-04\.1 .*\(D345\); le altre regole come nella 2026-12-03\.5$/,
     );
+  });
+
+  it('dalla 2026-12-07.1 le fonti nominano il produttore del programma al posto della persona che ha fatto la scelta: stesse regole, stessi valori, stesse decisioni della 2026-12-04.1 (D394)', () => {
+    const all = loadRulesets();
+    const before = all.find((r) => r.version === '2026-12-04.1')!;
+    const now = all.find((r) => r.version === '2026-12-07.1')!;
+    expect(now.effectiveFrom).toBe('2026-12-07');
+    const named = (title: string) =>
+      title
+        .replace(/^Scelta di Simone del /, 'Scelta del produttore del programma, del ')
+        .replace(/^Richiesta di Simone del /, 'Richiesta del produttore del programma, del ');
+    expect(now.rules).toEqual(
+      before.rules.map((r) => ({
+        ...r,
+        sources: r.sources.map((s) => ({ ...s, title: named(s.title) })),
+      })),
+    );
+    const titles = now.rules.flatMap((r) => r.sources.map((s) => s.title));
+    expect(
+      titles.filter((x) => x.startsWith('Scelta del produttore del programma, del ')),
+    ).toHaveLength(10);
+    expect(
+      titles.filter((x) => x.startsWith('Richiesta del produttore del programma, del ')),
+    ).toHaveLength(1);
+    expect(now.valuesSource).toMatch(
+      /dalla 2026-12-07\.1 .*\(D394\); le altre regole come nella 2026-12-04\.1$/,
+    );
+    expect(run(ctx({ date: '2026-12-07' })).rulesVersion).toBe('2026-12-07.1');
+  });
+
+  it('dalla 2026-12-07.1 nessuna fonte e nessuna provenienza nomina la persona che ha fatto la scelta, nelle versioni nazionali e nelle aggiunte delle regioni (D394)', () => {
+    const later = [...loadRulesets(), ...loadRegionalRulesets()].filter(
+      (r) => r.effectiveFrom >= '2026-12-07',
+    );
+    expect(later.length).toBeGreaterThanOrEqual(2);
+    for (const r of later) {
+      expect(r.valuesSource, r.version).not.toMatch(/Simone/);
+      for (const x of r.rules)
+        for (const s of x.sources ?? [])
+          expect(s.title, `${r.version} ${x.id}`).not.toMatch(/Simone/);
+    }
   });
 
   it('i giorni della ricetta specialistica di ogni regione non superano il termine nazionale, in ogni data in cui valgono insieme (D328)', () => {

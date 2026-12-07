@@ -28,3 +28,4 @@ export * from './siap';
 export * from './siap-contact';
 export * from './release';
 export * from './emphasis';
+export * from './source-table';

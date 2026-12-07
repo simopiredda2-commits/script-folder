@@ -645,6 +645,13 @@
       "when": 1796654153292,
       "tag": "0091_ricerche_pazienti",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1796681192574,
+      "tag": "0092_sposta_allegato",
+      "breakpoints": true
     }
   ]
 }

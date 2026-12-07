@@ -713,6 +713,12 @@ legend {
   color: var(--color-warning);
 }
 
+/* Avviso sotto una riga della tabella di una fonte, che resta come stampata (D394). */
+.riga-avviso td {
+  background: var(--color-warning-surface);
+  color: var(--color-warning);
+}
+
 .messaggio-fatto {
   background: var(--color-success-surface);
   color: var(--color-success);
@@ -2599,7 +2605,16 @@ textarea[aria-invalid='true'] {
   }
 }
 
+/* Solo in stampa: l'elenco dei trovati, che si stampa con il pulsante che lo registra (D394). */
+.solo-stampa {
+  display: none;
+}
+
 @media print {
+  .solo-stampa {
+    display: block;
+  }
+
   .app-header,
   .app-footer,
   .schede-aperte-contenitore,
@@ -3621,6 +3636,39 @@ mark.evidenza {
 .allegato-nome {
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+/* «Sposta in un'altra cartella» (D397): la segnalazione, le tracce, i pazienti fra cui scegliere. */
+.allegato-segnalato {
+  color: var(--color-warning);
+}
+
+.allegati-tracce {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+}
+
+.allegati-tracce li {
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.allegati-sposta {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.allegati-sposta legend {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.allegati-pazienti {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
 }
 
 .allegati-passo {
