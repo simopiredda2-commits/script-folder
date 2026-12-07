@@ -273,6 +273,15 @@ Stato del lavoro, tappa per tappa. Una sessione nuova riparte da qui e da `CLAUD
   - **Collaudo**: pagina alla versione `1796674088-03da`. La G39 del doppione è sostituita dalle G39, G40 e G41 del blocco; aggiunta la K17. Il sottotitolo diceva «Le 77 verifiche», fermo da qualche blocco: ora «Le 84 verifiche», quante sono le voci del documento. Pagina e documento hanno gli stessi titoli, chi, dove e «Che cosa guardare».
   - **Prossimo passo**: le prove su GitHub della #116 e l'unione; poi la fermata con tutte le domande aperte, una per una con il pulsante; poi gli aggiornamenti del programma con l'avviso e le «Novità» e il resto del punto 4 del «Prossimo passo» del blocco.
 
+- **7/12/2026, notte: fermata, primo giro di risposte; chiuso da qui ciò che si poteva chiudere** (D393, D394)
+  - **Unione della #116**: `ff32a66` su `main`; prove su `main` verdi (CI 946 e 947, Vulnerabilità 210 e 211). Il branch riparte da `main`.
+  - **Risposte di Simone**: la messa in produzione entra nel piano come tappa (D393; `CLAUDE.md`, «Che cosa resta»); il fornitore può essere Aruba; le procedure di SCRIPT si completano con quella tappa («Quando lo ritieni»); per l'avvocato e il resto: «Chiudi tu tutto ciò che puoi chiudere, poi mi farai le domande».
+  - **Aruba** (D393, pagine ufficiali lette il 7/12/2026): l'Hosting Easy non regge il servizio (niente Node.js, PostgreSQL, SSH) e resta per il sito e la posta di SCRIPT. Serve Aruba Cloud: un server in un data center italiano, Postgres sul server (il database gestito PostgreSQL è «coming soon»), salvataggi cifrati sull'Object Storage, SMS con API (con la partita IVA).
+  - **Chiuse da qui** (D394): niente CDA2 per ogni assistito; fonti delle regole senza il nome di Simone; note per la Regione, la Commissione LEA e l'AIFA; il documento nella cartella sbagliata si sposta, con la traccia; importazione a pezzi; allegati fuori dalla scheda dell'AFT; la CHA₂DS₂-VA resta; scale geriatriche della Regione nel pacchetto del Piemonte; la GDS fino al parere dell'avvocato; la riga della Nota 97 come stampata, con l'avviso; esami come criterio con i valori dei referti; stampa e CSV dei trovati.
+  - **Documenti nuovi**: `docs/lettere.md` (cinque lettere, con chi firma), `docs/avvocato.md` (nove domande, con la scelta di oggi); domande dalla 15 alla 19 per il CSI («Domande nuove per il CSI»).
+  - **Restano per Simone**, al secondo giro della fermata: fornitore; costituzione di SCRIPT; lettere; avvocato; ICD-10-IM per difetto dal 1/1/2027 (Dr.ssa Rocca); banca dati con licenza o permesso dell'AIFA; Ready! «Full» (D78); esportazione completa dal programma di oggi.
+  - **Prossimo passo**, dopo le risposte: le risposte nel piano; poi un blocco con le chiusure che toccano il programma (fonti delle regole, «Sposta in un'altra cartella», stampa e CSV dei trovati, importazione a pezzi, avviso sulla riga della Nota 97); poi gli aggiornamenti del programma (proposta approvata) e, con il fornitore confermato, la preparazione della messa in produzione; poi il resto del punto 4 (D381, D377, D378, D385, strumenti con l'intelligenza artificiale con gli esami come criterio).
+
 **Che cosa resta aperto (20/11/2026).** Tutto quello che si poteva fare da qui è fatto o è una domanda della fermata. Resta, per chi lo sblocca:
 
 _A. Aspetta la Regione Piemonte, CSI Piemonte o un altro ente_
@@ -353,8 +362,8 @@ _C. Decisioni o materiali di Simone_
 3. **Ready!** e la versione «Full» (D78), poi l'Agenda.
 4. **Un file d'esempio dell'esportazione del programma di oggi**, senza dati veri, per l'importazione. Il 6/12/2026 è arrivata la stampa di una cartella, con il consenso della paziente, letta solo in memoria (D379): resta da sapere se la stampa può avere anche problemi, allergie, diario, parametri e vaccinazioni, o se c'è un'esportazione completa.
 5. **Banca dati farmaci con licenza** (per esempio Farmadati): note AIFA per AIC e i fatti oggi non noti (R3, R4, R8, R11).
-6. **Fornitore vero di email e SMS**; dove ospitare il servizio, con i salvataggi cifrati (D166).
-7. Revisione di un avvocato prima del lancio. Fra le domande (D352): dopo il GDPR la condivisione della scheda fra i medici dell'AFT, che sono più titolari, vuole ancora il consenso del par. 4 delle linee guida del Garante del 2015, o bastano informativa e diritto di opposizione? Serve un accordo di contitolarità fra i medici dell'AFT? Oggi il consenso resta; se cambia, cambiano il programma e il testo del sito di SCRIPT.
+6. **Fornitore vero di email e SMS**; dove ospitare il servizio, con i salvataggi cifrati (D166). Il 7/12/2026: Aruba, proposta di Simone; l'Hosting Easy solo per il sito e la posta, il servizio su Aruba Cloud (D393); conferma al secondo giro della fermata. Fa parte della tappa «Messa in produzione».
+7. Revisione di un avvocato prima del lancio. Fra le domande (D352): dopo il GDPR la condivisione della scheda fra i medici dell'AFT, che sono più titolari, vuole ancora il consenso del par. 4 delle linee guida del Garante del 2015, o bastano informativa e diritto di opposizione? Serve un accordo di contitolarità fra i medici dell'AFT? Oggi il consenso resta; se cambia, cambiano il programma e il testo del sito di SCRIPT. Il 7/12/2026 le domande sono in `docs/avvocato.md` (D394); quando mandarlo è una domanda della fermata.
 8. **Lacune del nucleo trovate con il confronto con la Lombardia** (`docs/lombardia.md`, paragrafi 6 e 9): approvate tutte alla fermata dell'1/12/2026 (D306). Si fanno dopo le sezioni del Profilo, con ICD-10-IM per prima. Servono in ogni regione, non solo in Lombardia.
    - Dalla domanda 7 del confronto:
      - pulsazione e respirazione fra i parametri. **Fatto l'1/12/2026** (D312), con l'unità per parametro e i limiti dello studio, risposte della Lombardia (sezione «Parametri»);
@@ -373,9 +382,9 @@ _C. Decisioni o materiali di Simone_
      - l'avviso dei presidi in scadenza in Oggi. **Fatto l'1/12/2026** (D314), con lo scadenzario del medico, risposta della Lombardia, e le esenzioni in scadenza dei requisiti (sezione «Oggi»).
    - Visto rifacendo le schermate dell'1/12/2026: i testi del riquadro «Pacchetto regionale» in Strumenti › Dati dello studio senza i codici delle decisioni e i percorsi del codice, come vuole D239 (sezione «ICD-10-IM»). **Fatto il 2/12/2026** (D323), con i testi di stampa e dell'importazione e le fonti delle regole.
    - Le procedure scritte di SCRIPT (NF4.4, NF4.10–NF4.14): Code può preparare le bozze tecniche di ripristino, inventario dei componenti e vulnerabilità. **Fatte in bozza il 3/12/2026** (D324), con quello che le procedure chiedono al programma; le parti di SCRIPT sono in C9 (sezione «Procedure di SCRIPT»).
-9. **Procedure scritte di SCRIPT** (D324, `docs/procedure/`): sono bozze. SCRIPT le completa, le approva e le data: persone e recapiti, tempi, chi ospita il servizio, custodia delle chiavi, prove sui salvataggi veri, conservazione del registro tecnico. Nel programma restano da fare, in un blocco loro: utenti del database separati per le migrazioni e per il servizio, cambio della chiave dei segreti, modulo cartaceo della ricetta bianca e dei presidi, numeri già usati dopo un ripristino (con gli enti).
+9. **Procedure scritte di SCRIPT** (D324, `docs/procedure/`): sono bozze. SCRIPT le completa, le approva e le data: persone e recapiti, tempi, chi ospita il servizio, custodia delle chiavi, prove sui salvataggi veri, conservazione del registro tecnico. Nel programma restano da fare, in un blocco loro: utenti del database separati per le migrazioni e per il servizio, cambio della chiave dei segreti, modulo cartaceo della ricetta bianca e dei presidi, numeri già usati dopo un ripristino (con gli enti). Il 7/12/2026: si completano con la tappa «Messa in produzione» (D393).
 10. **Firma del programma per lo scanner** (D378): un certificato di firma del codice per Windows intestato a SCRIPT e l'iscrizione al programma per sviluppatori di Apple, per la firma e la notarizzazione su Mac. Dopo la costituzione di SCRIPT; fino ad allora il programma si prova con gli avvisi di Windows e di macOS.
-11. **Richiesta al CSI per il portale dei medici** (D381): le specifiche del servizio con cui i programmi delle cartelle mandano al portale (ECWMED) i dati della gestione integrata del diabete, le prestazioni aggiuntive e le vaccinazioni, con l'ambiente di prova e le credenziali. È un atto di SCRIPT, come le altre richieste al CSI.
+11. **Richiesta al CSI per il portale dei medici** (D381): le specifiche del servizio con cui i programmi delle cartelle mandano al portale (ECWMED) i dati della gestione integrata del diabete, le prestazioni aggiuntive e le vaccinazioni, con l'ambiente di prova e le credenziali. È un atto di SCRIPT, come le altre richieste al CSI. Il 7/12/2026 è la domanda 15 per il CSI (D394).
 12. **Scheda del progetto Diabete sul portale** (D381): dalla Dr.ssa Rocca, una schermata della scheda di un paziente, anche vuota o con i dati coperti, per i campi che il portale chiede oggi; e se manda già dal portale le prestazioni aggiuntive.
 
 _D. Da fare dopo il ripasso delle fonti_
@@ -1803,6 +1812,8 @@ Durante la tappa 11 (terzo giro):
 - **Net Medica Italia** (domanda della Dr.ssa Rocca): far comunicare medici con programmi diversi senza comprare quel servizio. Raccolte le informazioni pubbliche, fatta una proposta (D104). È una domanda della terza fermata; non è costruito nulla.
 
 ## Domande per la prossima fermata
+
+**Fermata del 7/12/2026** (D393, D394). Chiuse da qui, con la proposta consigliata o la scelta più prudente: la licenza di ICD-10-IM (lettera e avvocato), il CDA2 per ogni assistito, la «Scelta di Simone», le tariffe del catalogo, la 009 e la 024; quelle dei blocchi D389–D392 sono in D394. La messa in produzione è una tappa del piano (D393). Restano, al secondo giro: fornitore, costituzione di SCRIPT, lettere, avvocato, ICD-10-IM per difetto dal 1/1/2027, banca dati con licenza o permesso dell'AIFA, Ready! «Full», esportazione completa dal programma di oggi.
 
 Dal confronto con la qualificazione della cartella in Lombardia (`docs/lombardia.md`, paragrafo 6), richiesta di Simone del 26/11/2026. Toccano D113, D127, D294 e D78: niente cambia prima della risposta.
 
@@ -3321,7 +3332,7 @@ Richiesta di Simone del 25/11/2026: confrontare il programma con le specifiche r
    - Il sistema dei nomenclatori del CSI (SGN) è a uso interno.
    - Per le esenzioni l'ultimo elenco pubblicato resta l'allegato C della D.D. 1452/2023 (D196). Atti più recenti non se ne trovano.
 
-**Domande nuove per il CSI**, in un elenco a parte: non sono nella mail del 25/11/2026, e Simone le manda con il prossimo messaggio (sua richiesta del 25/11/2026). Le domande nuove si aggiungono qui. Ultimo aggiornamento: notte del 26/11/2026, con la 11 e la 12.
+**Domande nuove per il CSI**, in un elenco a parte: non sono nella mail del 25/11/2026, e Simone le manda con il prossimo messaggio (sua richiesta del 25/11/2026). Le domande nuove si aggiungono qui. Ultimo aggiornamento: notte del 26/11/2026, con la 11 e la 12; 7/12/2026, con le domande dalla 15 alla 19 (D394).
 
 Nessuna blocca il lavoro di adesso (risposta a Simone, sera del 25/11/2026; la 14, delle RAO, nemmeno):
 
@@ -3329,6 +3340,7 @@ Nessuna blocca il lavoro di adesso (risposta a Simone, sera del 25/11/2026; la 1
 - la 2, la 3, la 4, la 5, la 6, i primi due punti della 7 e la 9 servono solo per il collaudo, perché il programma va avanti con i simulatori e le scelte di `docs/decisioni.md`;
 - la 8 e la 10 migliorano controlli che ci sono già;
 - la 11 serve all'adesione come fornitore e la 12 al SIAP, che è una domanda della fermata.
+- la 15, la 17 e la 18 servono agli invii dei dati del diabete, delle prestazioni aggiuntive, degli accessi a domicilio e delle vaccinazioni; la 16 alla rete fra i programmi dell'AFT; la 19 alla fase 1 vera dell'accreditamento.
 
 Consiglio dato a Simone: mandarle dopo la risposta alla mail del 25/11/2026, togliendo quelle a cui il CSI avrà già risposto, e cominciare dalla 1 e dalla 7.
 
@@ -3403,6 +3415,17 @@ _Fascicolo con i servizi della Regione_ (D280, 26/11/2026)
 _RAO_ (D285, 26/11/2026)
 
 14. **Condizione RAO nella ricetta dematerializzata.** Il piano nazionale delle liste d'attesa 2026-2028 (allegato A, punto 5) chiede alla cartella di tenere traccia dell'indicazione clinica scelta «nel flusso della ricetta dematerializzata». Le specifiche del SAR (V06) non hanno un campo per la condizione RAO. Il SAR ne avrà uno, o per ora basta il quesito diagnostico? E il SAR controlla la classe di priorità contro le tabelle RAO del Piemonte?
+
+_Portale dei medici, AFT e rendicontazione_ (D352–D354, D365, D381; 7/12/2026)
+
+15. **Portale dei medici per i programmi delle cartelle** (D365, D381). Il portale della Regione per i medici, che per il progetto Diabete i medici chiamano ECWMED, riceve i dati anche dai programmi delle cartelle. Chiediamo le specifiche del servizio, l'ambiente di prova e le credenziali, per:
+    - i dati della gestione integrata del diabete (scheda A1 dell'accordo del 2008, D.G.R. 36-11958/2009);
+    - le prestazioni aggiuntive (AIR 2024: il portale per i medici ad attività oraria, art. 30, e lo strumento su supporto digitale dell'ASL, art. 36, comma 6);
+    - le vaccinazioni.
+16. **Scheda condivisa fra i programmi dei medici dell'AFT** (D352). L'accordo integrativo (art. 22) e la D.D. 302/2025 (artt. 5 e 6) parlano di un software di interoperabilità di cui la Regione si fa garante e di una «piattaforma di interfaccia tra i gestionali». Esistono? Con quali specifiche?
+17. **Accessi a domicilio** (D353). La rendicontazione dell'ADP-PID sul portale della Regione (AIR 2024, norma finale 12): in quale formato? Il portale ha un servizio per i programmi?
+18. **Elenco dei vaccinati antinfluenzali** (D354). Il portale indicato dalla Regione (AIR 2024, art. 37, punto 7): il nome, il formato e i codici delle categorie. Ha un servizio per i programmi?
+19. **Reti di patologia del Piemonte per il Profilo Sanitario Sintetico** (caso 476 dell'accreditamento; D307, D309): il catalogo, con l'OID e i codici. Se è già nella risposta alla 13, si toglie.
 
 **Controllo del confronto sui documenti** (punto 2). Paragrafi e pagine del confronto tornano con i documenti. Dove il confronto sbaglia o non dice, vale il documento:
 
