@@ -737,43 +737,54 @@ export function registerImportRoutes(app: FastifyInstance, deps: AdminDeps): voi
         motivo: 'non è un PDF, un JPEG o un PNG con un nome, entro il tetto degli allegati',
       };
     const at = a.createdAt ? new Date(a.createdAt) : null;
-    return withActor(db, actor.userId, async (tx) => {
-      if (await alreadyImported(archiveId, a, tx)) return { id: null };
-      // La cartella può essere passata a un altro medico dello studio dopo i dati (D200).
-      const [p] = await tx
-        .select({ archiveId: patient.archiveId })
-        .from(patient)
-        .where(eq(patient.id, a.patientId));
-      if (p?.archiveId !== archiveId) return { motivo: FOREIGN };
-      const id = await storeAttachment(
-        tx,
-        a.patientId,
-        { itemKind: a.itemKind, itemKey: a.itemKey, itemLabel: a.itemLabel },
-        { nome: a.name, tipo: a.mediaType as FileMeta['tipo'] },
-        Buffer.from(bytes),
+    const write = () =>
+      withActor(
+        db,
         actor.userId,
-        at && !Number.isNaN(at.getTime()) && at <= deps.now() ? at : undefined,
+        async (tx): Promise<{ id: string | null } | { motivo: string }> => {
+          if (await alreadyImported(archiveId, a, tx)) return { id: null };
+          // La cartella può essere passata a un altro medico dello studio dopo i dati (D200).
+          const [p] = await tx
+            .select({ archiveId: patient.archiveId })
+            .from(patient)
+            .where(eq(patient.id, a.patientId));
+          if (p?.archiveId !== archiveId) return { motivo: FOREIGN };
+          const id = await storeAttachment(
+            tx,
+            a.patientId,
+            { itemKind: a.itemKind, itemKey: a.itemKey, itemLabel: a.itemLabel },
+            { nome: a.name, tipo: a.mediaType as FileMeta['tipo'] },
+            Buffer.from(bytes),
+            actor.userId,
+            at && !Number.isNaN(at.getTime()) && at <= deps.now() ? at : undefined,
+          );
+          await tx.insert(importOrigin).values({
+            batchId,
+            archiveId,
+            tableName: 'attachment',
+            rowId: id,
+            sourceKey: attachmentKey(a),
+          });
+          await logAccess(tx, {
+            studioId: actor.studioId,
+            userId: actor.userId,
+            patientId: a.patientId,
+            action: 'importazione',
+            outcome: 'consentito',
+            workstation: actor.workstation,
+            details: { permesso: 'data.import', importazione: batchId, allegato: id },
+          });
+          return { id };
+        },
       );
-      await tx
-        .insert(importOrigin)
-        .values({
-          batchId,
-          archiveId,
-          tableName: 'attachment',
-          rowId: id,
-          sourceKey: attachmentKey(a),
-        });
-      await logAccess(tx, {
-        studioId: actor.studioId,
-        userId: actor.userId,
-        patientId: a.patientId,
-        action: 'importazione',
-        outcome: 'consentito',
-        workstation: actor.workstation,
-        details: { permesso: 'data.import', importazione: batchId, allegato: id },
-      });
-      return { id };
-    });
+    try {
+      return await write();
+    } catch (e) {
+      // Due importazioni della stessa esportazione insieme: la provenienza è unica, e il secondo
+      // allegato non si scrive (indice import_origin_source_key).
+      if (sqlState(e) === '23505') return { id: null };
+      throw e;
+    }
   }
 
   const pieceBody = z
