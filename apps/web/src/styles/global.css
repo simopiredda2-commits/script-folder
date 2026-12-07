@@ -3593,11 +3593,6 @@ mark.evidenza {
   border-bottom: 1px solid var(--color-divider);
 }
 
-.allegati-elenco input[type='checkbox'] {
-  width: 1.25rem;
-  height: 1.25rem;
-}
-
 .allegato-nome {
   font-weight: 600;
   overflow-wrap: anywhere;
@@ -3612,13 +3607,13 @@ mark.evidenza {
 }
 
 .zona-file {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
   padding: 0.75rem;
   border: 2px dashed var(--color-border);
   border-radius: var(--radius);
+}
+
+.zona-file .aiuto {
+  margin-bottom: 0;
 }
 
 .zona-file-sopra {

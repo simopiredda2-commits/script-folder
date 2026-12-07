@@ -238,22 +238,26 @@ export function Attachments({
         <ul className="allegati-elenco">
           {rows.map((r) => (
             <li key={r.id}>
-              {canOpen && (
-                <input
-                  type="checkbox"
-                  id={`${ids}-${r.id}`}
-                  checked={selected.includes(r.id)}
-                  disabled={busy || step !== null}
-                  onChange={(e) =>
-                    setSelected((s) =>
-                      e.target.checked ? [...s, r.id] : s.filter((x) => x !== r.id),
-                    )
-                  }
-                />
+              {canOpen ? (
+                <span className="casella">
+                  <input
+                    type="checkbox"
+                    id={`${ids}-${r.id}`}
+                    checked={selected.includes(r.id)}
+                    disabled={busy || step !== null}
+                    onChange={(e) =>
+                      setSelected((s) =>
+                        e.target.checked ? [...s, r.id] : s.filter((x) => x !== r.id),
+                      )
+                    }
+                  />
+                  <label htmlFor={`${ids}-${r.id}`} className="allegato-nome">
+                    {r.nome}
+                  </label>
+                </span>
+              ) : (
+                <span className="allegato-nome">{r.nome}</span>
               )}
-              <label htmlFor={canOpen ? `${ids}-${r.id}` : undefined} className="allegato-nome">
-                {r.nome}
-              </label>
               <span className="tenue allegato-dati">
                 {dateTime(r.aggiuntoIl)} · {fileSize(r.dimensione)}
                 {r.aggiuntoDa && ` · ${r.aggiuntoDa}`}
@@ -371,45 +375,44 @@ export function Attachments({
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
         >
-          <label className="pulsante" htmlFor={`${ids}-file`}>
-            <Icon name="aggiungi" /> <span>Aggiungi un file</span>
-          </label>
-          <input
-            id={`${ids}-file`}
-            className="visivamente-nascosto"
-            type="file"
-            multiple
-            accept={ATTACHMENT_TYPES.join(',')}
-            disabled={busy}
-            onChange={(e) => {
-              const files = Array.from(e.target.files ?? []);
-              e.target.value = '';
-              void upload(files);
-            }}
-          />
+          <div className="campo">
+            <label htmlFor={`${ids}-file`}>Aggiungi un file</label>
+            <input
+              id={`${ids}-file`}
+              type="file"
+              multiple
+              accept={ATTACHMENT_TYPES.join(',')}
+              disabled={busy}
+              aria-describedby={`${ids}-aiuto`}
+              onChange={(e) => {
+                const files = Array.from(e.target.files ?? []);
+                e.target.value = '';
+                void upload(files);
+              }}
+            />
+          </div>
           {touch && (
-            <>
-              <label className="pulsante" htmlFor={`${ids}-foto`}>
-                <Icon name="aggiungi" /> <span>Fotografa il documento</span>
-              </label>
+            <div className="campo">
+              <label htmlFor={`${ids}-foto`}>Fotografa il documento</label>
               <input
                 id={`${ids}-foto`}
-                className="visivamente-nascosto"
                 type="file"
                 accept="image/jpeg"
                 capture="environment"
                 disabled={busy}
+                aria-describedby={`${ids}-aiuto`}
                 onChange={(e) => {
                   const files = Array.from(e.target.files ?? []);
                   e.target.value = '';
                   void upload(files);
                 }}
               />
-            </>
+            </div>
           )}
-          <span className="tenue">
-            {touch ? '' : 'oppure trascinalo qui. '}PDF, JPEG o PNG, al più {ATTACHMENT_MAX_MB} MB
-          </span>
+          <p className="aiuto" id={`${ids}-aiuto`}>
+            {touch ? '' : 'Il file si può anche trascinare qui. '}PDF, JPEG o PNG, al più{' '}
+            {ATTACHMENT_MAX_MB} MB.
+          </p>
         </div>
       )}
       {busy && <Loading what="allegati" />}

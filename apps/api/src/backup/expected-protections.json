@@ -288,7 +288,7 @@
     "mmg_access_log_hash(prev text, r access_log) 2beb0d33fb7c3415",
     "mmg_access_log_verify() 7934d67c39aae3d6",
     "mmg_annulled_row_guard() e26e0758d73d64b0",
-    "mmg_attachment_guard() 8aaa1328b436f476",
+    "mmg_attachment_guard() c576aa4dacc62c28",
     "mmg_forbid(reason text) 4804013508b45e92",
     "mmg_forbid_change() fc3420926f8e912f",
     "mmg_lab_reading_content_guard() 08aafcfec83623fa",

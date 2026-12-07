@@ -142,19 +142,23 @@ export function ChronologySection({
           </span>
         )}
         {v.annullata && <span> {v.tipo === 'attachment' ? '(tolto)' : '(annullata)'}</span>}
-        {v.apri && !v.annullata && (
-          <>
-            {' · '}
-            <a href={v.apri} target="_blank" rel="noopener" aria-label={`Apri ${v.titolo}`}>
-              Apri
-            </a>
-          </>
-        )}
+
         {v.autore && <span className="tenue"> · {v.autore}</span>}
         {v.problemi.length > 0 && v.tipo !== 'problem' && (
           <span className="tenue"> · Riguarda: {v.problemi.map(problemName).join('; ')}</span>
         )}
       </span>
+      {v.apri && !v.annullata && (
+        <a
+          className="pulsante pulsante-piatto pulsante-piccolo"
+          href={v.apri}
+          target="_blank"
+          rel="noopener"
+          aria-label={`Apri ${v.titolo}`}
+        >
+          <Icon name="apri" /> <span>Apri</span>
+        </a>
+      )}
       {action?.(v)}
     </li>
   );

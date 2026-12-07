@@ -40,25 +40,25 @@ DECLARE
 BEGIN
   IF TG_OP = 'INSERT' THEN
     IF NEW.removed_at IS NOT NULL THEN
-      PERFORM mmg_forbid('Un allegato nuovo non nasce tolto');
+      RAISE EXCEPTION 'Un allegato nuovo non nasce tolto' USING ERRCODE = 'insufficient_privilege';
     END IF;
     IF NEW.entry_id IS NOT NULL AND NOT EXISTS (
       SELECT 1 FROM clinical_entry WHERE id = NEW.entry_id AND patient_id = NEW.patient_id
     ) THEN
-      PERFORM mmg_forbid('L''allegato e la voce sono di pazienti diversi');
+      RAISE EXCEPTION 'L''allegato e la voce sono di pazienti diversi' USING ERRCODE = 'insufficient_privilege';
     END IF;
     IF NEW.therapy_id IS NOT NULL AND NOT EXISTS (
       SELECT 1 FROM therapy WHERE id = NEW.therapy_id AND patient_id = NEW.patient_id
     ) THEN
-      PERFORM mmg_forbid('L''allegato e la terapia sono di pazienti diversi');
+      RAISE EXCEPTION 'L''allegato e la terapia sono di pazienti diversi' USING ERRCODE = 'insufficient_privilege';
     END IF;
     RETURN NEW;
   END IF;
   IF (to_jsonb(NEW) - changeable) IS DISTINCT FROM (to_jsonb(OLD) - changeable) THEN
-    PERFORM mmg_forbid('Di un allegato si cambiano solo il nome e lo stato «tolto»');
+    RAISE EXCEPTION 'Di un allegato si cambiano solo il nome e lo stato «tolto»' USING ERRCODE = 'insufficient_privilege';
   END IF;
   IF OLD.removed_at IS NOT NULL AND to_jsonb(NEW) IS DISTINCT FROM to_jsonb(OLD) THEN
-    PERFORM mmg_forbid('Un allegato tolto non si cambia più');
+    RAISE EXCEPTION 'Un allegato tolto non si cambia più' USING ERRCODE = 'insufficient_privilege';
   END IF;
   RETURN NEW;
 END $$;
