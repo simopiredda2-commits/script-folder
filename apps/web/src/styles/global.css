@@ -3642,3 +3642,37 @@ mark.evidenza {
   gap: 0.5rem;
   min-height: var(--size-min-target);
 }
+
+/* Scale e punteggi (D390): il modulo accanto alla fonte; su schermi stretti, una colonna. */
+.griglia-scala {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+}
+
+.voce-scala {
+  border-top: 1px solid var(--color-border);
+  padding-top: 0.5rem;
+}
+
+.fonte-scala {
+  margin-top: 1rem;
+  font-size: 0.9rem;
+}
+
+/* I titoli dei riquadri apribili delle fonti: bersagli di almeno 44 px, come gli altri. */
+.fonte-scala summary,
+.riquadro-fonte > summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-min-target);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .griglia-scala {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -243,6 +243,12 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Dove**: utente `medico`: la scheda di una terapia di un paziente della dimostrazione (riquadri «Allegati» e «Come va in ricetta»); «Farmaci prescritti» e «Visite ed esami prescritti», aprendo una voce; una ricetta preparata, «Allegati» sotto le righe; «Oggi», «Scadenzario»; la cronologia; «Archivio › Esportazione completa». Poi utente `segreteria`
 - **Che cosa guardare**: «Aggiungi un file» con un PDF o un'immagine, anche trascinati, e sul tablet «Fotografa il documento»; l'elenco con data, ora, nome, dimensione e chi l'ha allegato; «Apri», «Cambia il nome» e «Togli» su uno e su più allegati scelti, con il motivo; l'allegato nella cronologia con «Apri», e «(tolto)» con il motivo. Nella terapia le note del medico, il promemoria nello scadenzario di Oggi con «Fatto», e «Bastano fino al … compreso» dalle confezioni dell'ultima ricetta: è un conto, non un consiglio. Nell'Archivio «Senza i file: solo l'elenco». La segreteria allega e vede l'elenco, ma non apre, non cambia il nome e non toglie; non vede le note del medico. I nomi e i testi sono chiari? Manca qualcosa che serve ogni giorno? (D376, D380, D389)
 
+### G38 · Scale e punteggi
+
+- **Chi**: Dr.ssa Rocca, come titolare
+- **Dove**: utente `medico`: la cartella di un paziente della dimostrazione, «Scale e punteggi»; poi «Parametri», il riquadro sotto il modulo; «Voci cliniche», «Esame obiettivo»
+- **Che cosa guardare**: la scelta della scala; il modulo come quello di carta, con i punti di ogni risposta; il totale lo scrive il medico, e il programma non lo riempie, non lo corregge e non dà fasce né consigli; accanto la tabella e le note della fonte, uguali per ogni paziente, senza righe evidenziate, con la fonte, la licenza e «Non ancora controllato sulla fonte da una persona». Dopo «Registra», i totali nel tempo con il grafico e la tabella, e la scala fra le voci cliniche come esame obiettivo, con le risposte e i punti nel testo: si annulla e si allega come le altre voci. Nei parametri, la tabella delle classi del BMI dell'OMS, senza il BMI del paziente in una classe. I nomi e i testi sono chiari? Manca una scala che serve ogni giorno? (D383, D390)
+
 ## Parte 2 · Contenuti da controllare
 
 Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).
@@ -350,6 +356,12 @@ Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma 
 - **Chi**: Dr.ssa Rocca, o chi lei indica
 - **Dove**: `docs/governo-clinico.md`, «Gestione integrata del diabete»; il file `packages/regions/piemonte/data/governo-clinico/gestione-integrata-diabete.json`
 - **Che cosa guardare**: la trascrizione dell'allegato D dell'accordo del 2008 (Bollettino n. 45 del 6/11/2008, pagine 39–49): le undici soglie LAP, gli standard nazionali, i punti, le fasce e gli importi; i codici ICD-9-CM e LOINC scelti per chi si conta e per gli esami; il periodo e il giorno dei dati della dichiarazione. Chi controlla scrive il suo nome in «controllato da» (D365).
+
+### K16 · Scale e punteggi e classi del BMI
+
+- **Chi**: Dr.ssa Rocca, o chi lei indica
+- **Dove**: `docs/provenienze.md`, «Fonti delle scale e dei punteggi»; i file in `packages/reference/data/scale/` e `packages/reference/data/tabelle-fonti/bmi-oms.json`; la pagina «Scale e punteggi» accanto al documento della fonte
+- **Che cosa guardare**: per ogni scala (CHA₂DS₂-VASc, CHA₂DS₂-VA, HAS-BLED, GDS a 15 domande, ADL, IADL) le voci, le risposte e i punti, le istruzioni, la tabella e le note della fonte, confrontate con il documento; la risposta con 0 punti delle voci a più righe, scritta da noi («Meno di 65 anni»); nella tabella 2 della Nota 97 il punteggio 5, stampato «12.56 (14.35-16.24)»; il testo italiano della GDS, letto da due immagini; le classi del BMI dell'OMS con i nomi italiani di EpiCentro. Chi controlla scrive il suo nome in «controllato da» (D390).
 
 ## Parte 3 · Decisioni e materiali di Simone
 

@@ -21,7 +21,7 @@ const require = createRequire(import.meta.url);
  * I dati dei pacchetti regionali che il servizio legge mentre lavora (D295): le tabelle RAO, le
  * corrispondenze per il SIAP, le aggiunte alle regole di prescrizione (D296), il catalogo delle
  * reti di patologia (D309), le cure domiciliari (D353), la vaccinazione antinfluenzale (D354) e gli
- * indicatori del governo clinico (D361) di ogni pacchetto, `packages/regions/<chiave>/data/…`. Le trascrizioni no: entrano nel database di
+ * indicatori del governo clinico (D361) e le scale (D390) di ogni pacchetto, `packages/regions/<chiave>/data/…`. Le trascrizioni no: entrano nel database di
  * partenza (scripts/prepara-database.ts).
  */
 const REGIONAL_RUNTIME_DATA = [
@@ -32,6 +32,7 @@ const REGIONAL_RUNTIME_DATA = [
   'domiciliari',
   'antinfluenzale',
   'governo-clinico',
+  'scale',
 ];
 const regionalRuntimeFiles = () =>
   readdirSync(join(REPO, 'packages', 'regions'), { withFileTypes: true })
@@ -56,7 +57,9 @@ const RUNTIME_FILES = [
   'packages/reference/data/mappature.json',
   'packages/reference/data/rao',
   'packages/reference/data/ricerca-prestazioni.json',
+  'packages/reference/data/scale',
   'packages/reference/data/siap',
+  'packages/reference/data/tabelle-fonti',
   'packages/rules/data',
   ...regionalRuntimeFiles(),
 ];

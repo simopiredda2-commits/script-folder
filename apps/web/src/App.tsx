@@ -19,6 +19,7 @@ import { LocksPage } from './pages/LocksPage';
 import { RecoveryPage } from './pages/RecoveryPage';
 import { LockScreen, LoginPage } from './pages/LoginPage';
 import { MeasurementsPage } from './pages/MeasurementsPage';
+import { ScalesPage } from './pages/ScalesPage';
 import { PasswordPage } from './pages/PasswordPage';
 import { PatientsPage } from './pages/PatientsPage';
 import { PlansPage } from './pages/PlansPage';
@@ -76,6 +77,7 @@ function Screens() {
             <Route path="certificati" element={<CertificatesPage />} />
             <Route path="voci" element={<ClinicalEntriesPage />} />
             <Route path="parametri" element={<MeasurementsPage />} />
+            <Route path="scale" element={<ScalesPage />} />
             <Route path="privacy" element={<PrivacyPage />} />
             <Route path="piani" element={<PlansPage />} />
             <Route path="seguito" element={<FollowUpPage />} />

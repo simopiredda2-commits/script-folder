@@ -1,0 +1,189 @@
+{
+  "chiave": "cha2ds2-vasc",
+  "versione": "aifa-nota-97-2026",
+  "nome": "CHA₂DS₂-VASc",
+  "titolo": "Punteggio CHA₂DS₂-VASc del rischio tromboembolico",
+  "fonti": [
+    {
+      "titolo": "Nota AIFA 97, «Tab. 1 Calcolo del punteggio CHA2DS2-VASc» e «Tab. 2 Rischio cardioembolico per punteggio CHA2DS2-VASc totale»",
+      "ente": "Agenzia Italiana del Farmaco",
+      "atto": "Allegato alla determina del Presidente n. 821/2026 del 17/06/2026, che sostituisce il testo della Nota 97",
+      "url": "https://www.aifa.gov.it/documents/20142/1728116/nota-97.pdf",
+      "pagine": "1",
+      "data": "2026-06-26",
+      "letto_il": "2026-12-07",
+      "sha256": "7afb94b77297d8fbe6d6a111b84e2768a9a92b9be721f92dfbc01943d2e7226b"
+    },
+    {
+      "titolo": "Determina del Presidente n. 821/2026 del 17/06/2026 (aggiornamento della Nota AIFA 97)",
+      "ente": "Agenzia Italiana del Farmaco",
+      "url": "https://www.aifa.gov.it/documents/20142/1728116/Determina_Pres_17-06-2026_nota97.pdf",
+      "data": "2026-06-17",
+      "letto_il": "2026-12-07",
+      "sha256": "2ded6e6030fa782a043e40830b7f1be5a4b494bfa2b9e3de4828871ee710f4b5"
+    }
+  ],
+  "licenza": "Atto ufficiale di una pubblica amministrazione: il testo è escluso dalla protezione del diritto d'autore (legge 633/1941, art. 5).",
+  "voci": [
+    {
+      "chiave": "scompenso",
+      "sigla": "C",
+      "testo": "Scompenso cardiaco congestizio",
+      "dettaglio": "Segni/sintomi di scompenso cardiaco o riscontro di ridotta frazione di eiezione",
+      "opzioni": [
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 0
+        },
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 1
+        }
+      ]
+    },
+    {
+      "chiave": "ipertensione",
+      "sigla": "H",
+      "testo": "Ipertensione arteriosa",
+      "dettaglio": "PA sist. >140 e/o PA diast. >90 mmHg a riposo in 2 misure successive o terapia antipertensiva in corso",
+      "opzioni": [
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 0
+        },
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 1
+        }
+      ]
+    },
+    {
+      "chiave": "eta",
+      "sigla": "A",
+      "testo": "Età",
+      "opzioni": [
+        {
+          "chiave": "meno-di-65",
+          "testo": "Meno di 65 anni",
+          "punti": 0
+        },
+        {
+          "chiave": "65-74",
+          "testo": "Età 65-74 anni",
+          "punti": 1
+        },
+        {
+          "chiave": "75-e-oltre",
+          "testo": "Età ≥75 anni",
+          "punti": 2
+        }
+      ]
+    },
+    {
+      "chiave": "diabete",
+      "sigla": "D",
+      "testo": "Diabete mellito",
+      "dettaglio": "Glicemia a digiuno >126 mg/dl o trattamento con antidiabetici",
+      "opzioni": [
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 0
+        },
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 1
+        }
+      ]
+    },
+    {
+      "chiave": "ictus",
+      "sigla": "S2",
+      "testo": "Pregresso ICTUS o TIA o tromboembolismo arterioso",
+      "opzioni": [
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 0
+        },
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 2
+        }
+      ]
+    },
+    {
+      "chiave": "vasculopatia",
+      "sigla": "V",
+      "testo": "Vasculopatia",
+      "dettaglio": "Cardiopatia ischemica, Arteriopatia periferica",
+      "opzioni": [
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 0
+        },
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 1
+        }
+      ]
+    },
+    {
+      "chiave": "sesso-femminile",
+      "sigla": "Sc",
+      "testo": "Sesso Femminile",
+      "opzioni": [
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 0
+        },
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 1
+        }
+      ]
+    }
+  ],
+  "tabella_fonte": {
+    "titolo": "Tab. 2 Rischio cardioembolico per punteggio CHA2DS2-VASc totale",
+    "colonne": ["Punteggio CHA2DS2VASc totale", "Eventi cardioembolici per 100 pz./anno (IC)"],
+    "righe": [
+      ["0", "0.78 (0.58-1.04)"],
+      ["1", "2.01 (1.70-2.36)"],
+      ["2", "3.71 (3.36-4.09)"],
+      ["3", "5.92 (5.53-6.34)"],
+      ["4", "9.27 (8.71-9.86)"],
+      ["5", "12.56 (14.35-16.24)"],
+      ["6", "19.74 (18.21-21.41)"],
+      ["7", "21.50 (18.75-24.64)"],
+      ["8", "22.38 (16.29-30.76)"],
+      ["9", "23.64 (10.62-52.61)"]
+    ],
+    "note": [
+      "Punteggio CHA2DS2VASc ≤4: basso/moderato rischio tromboembolico (TE)",
+      ">4: alto rischio TE."
+    ]
+  },
+  "note_fonte": [
+    "Nessuno dei precedenti: 0 punti (Tab. 1).",
+    "I valori della Tab. 2 vengono dal riferimento 4 della Nota: Olesen JB, Lip GY et al., BMJ 2011;342:d124."
+  ],
+  "note_trascrizione": [
+    "Le due righe dell'età della Tab. 1 («Età ≥75 anni +2», «Età 65-74 anni +1») sono una voce sola con tre risposte: «Meno di 65 anni» vale 0, come «Nessuno dei precedenti».",
+    "Per il punteggio 5 la Tab. 2 stampa 12.56 con l'intervallo 14.35-16.24, che non contiene il valore: si trascrive come stampato. L'articolo citato non è stato letto.",
+    "Nel titolo della Tab. 2 la Nota scrive «cardioemblico»; qui «cardioembolico». Le parole con «ti» e «tt» si leggono nell'immagine della pagina: l'estrazione del testo le perde."
+  ],
+  "scritto_da": "SCRIPT, trascrizione dalla fonte",
+  "scritto_il": "2026-12-07",
+  "controllato_da": null
+}

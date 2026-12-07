@@ -1,0 +1,145 @@
+{
+  "chiave": "cha2ds2-va",
+  "versione": "toscana-otgc-6-2025",
+  "nome": "CHA₂DS₂-VA",
+  "titolo": "Punteggio CHA₂DS₂-VA del rischio tromboembolico, senza il sesso (linee guida europee del 2024)",
+  "fonti": [
+    {
+      "titolo": "La fibrillazione atriale, «Tabella 1: Lo score CHA2DS2-VA» e «Tabella 2: Lo score HAS-BLED»",
+      "ente": "Regione Toscana, Organismo Toscano per il Governo Clinico",
+      "atto": "Allegato A alla decisione del Comitato Tecnico Scientifico n. 06 del 13/03/2025",
+      "url": "https://www.regione.toscana.it/documents/10180/15539781/All+A+-+Decisione+Otgc+6-2025.pdf/54e184aa-c57c-882f-24ef-ec7e7fc45dea?t=1742993664724",
+      "pagine": "41-43",
+      "data": "2025-03-13",
+      "letto_il": "2026-12-07",
+      "sha256": "1b40ef5873b9ebd8d2a5d3ada5e57934f02dd957adb15c4faa4eb6fa0d3aac58"
+    }
+  ],
+  "licenza": "Atto ufficiale di una pubblica amministrazione: il testo è escluso dalla protezione del diritto d'autore (legge 633/1941, art. 5).",
+  "voci": [
+    {
+      "chiave": "scompenso",
+      "sigla": "C",
+      "testo": "Scompenso cardiaco cronico",
+      "dettaglio": "Sintomi e segni di scompenso cardiaco (indipendentemente dalla frazione di eiezione ventricolare sinistra - LVEF), includendo quindi HFpEF, HFmrEF e HFrEF, o presenza di LVEF asintomatica ≤40%.",
+      "opzioni": [
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 0
+        },
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 1
+        }
+      ]
+    },
+    {
+      "chiave": "ipertensione",
+      "sigla": "H",
+      "testo": "Ipertensione",
+      "dettaglio": "Pressione sanguigna a riposo >140/90 mmHg in almeno due occasioni, o trattamento antiipertensivo in corso.",
+      "opzioni": [
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 0
+        },
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 1
+        }
+      ]
+    },
+    {
+      "chiave": "eta",
+      "sigla": "A2 / A",
+      "testo": "Età",
+      "dettaglio": "L'età è un determinante indipendente del rischio di ictus ischemico. Il rischio aumenta con l'età, ma per ragioni pratiche, vengono assegnati due punti per età ≥75 anni. 1 punto è assegnato per età compresa tra 65 e 74 anni.",
+      "opzioni": [
+        {
+          "chiave": "meno-di-65",
+          "testo": "Meno di 65 anni",
+          "punti": 0
+        },
+        {
+          "chiave": "65-74",
+          "testo": "Età 65-74 anni",
+          "punti": 1
+        },
+        {
+          "chiave": "75-e-oltre",
+          "testo": "Età ≥ 75 anni",
+          "punti": 2
+        }
+      ]
+    },
+    {
+      "chiave": "diabete",
+      "sigla": "D",
+      "testo": "Diabete mellito",
+      "dettaglio": "Diabete mellito (tipo 1 o tipo 2), secondo i criteri attualmente accettati, o trattamento con terapia ipoglicemizzante.",
+      "opzioni": [
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 0
+        },
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 1
+        }
+      ]
+    },
+    {
+      "chiave": "ictus",
+      "sigla": "S2",
+      "testo": "Ictus, TIA o tromboembolismo arterioso pregressi",
+      "dettaglio": "Un precedente tromboembolismo è associato a un rischio molto elevato di recidiva e pertanto vengono assegnati 2 punti.",
+      "opzioni": [
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 0
+        },
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 2
+        }
+      ]
+    },
+    {
+      "chiave": "malattia-vascolare",
+      "sigla": "V",
+      "testo": "Malattia vascolare",
+      "dettaglio": "Malattia coronarica, incluso infarto del miocardio precedente, angina, storia di rivascolarizzazione coronarica (chirurgica o percutanea), e CAD significativa all'angiografia o imaging cardiaco. Oppure Malattia vascolare periferica, inclusi: claudicatio intermittente, rivascolarizzazione precedente per malattia vascolare periferica (PVD), intervento percutaneo o chirurgico sull'aorta addominale, e placca aortica complessa all'imaging (definita da caratteristiche di mobilità, ulcerazione, peduncolazione, o spessore ≥4 mm).",
+      "opzioni": [
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 0
+        },
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 1
+        }
+      ]
+    }
+  ],
+  "note_fonte": [
+    "Sulla base del punteggio CHA2DS2-VA i pazienti possono essere definiti a basso rischio (score 0), a rischio intermedio (score 1) e a rischio alto (score ≥2) (p. 42)."
+  ],
+  "note_trascrizione": [
+    "Le righe «Età ≥ 75 anni» (A2, 2 punti) e «Età 65-74 anni» (A, 1 punto) della Tabella 1 sono una voce sola con tre risposte: «Meno di 65 anni» vale 0.",
+    "Della voce H si riporta la definizione; la frase sul valore di pressione da raggiungere, che è un'indicazione di cura, non si riporta.",
+    "La scala è stata aggiunta da SCRIPT accanto al CHA₂DS₂-VASc della Nota 97: domanda per la fermata, se tenerla."
+  ],
+  "scritto_da": "SCRIPT, trascrizione dalla fonte",
+  "scritto_il": "2026-12-07",
+  "controllato_da": null
+}

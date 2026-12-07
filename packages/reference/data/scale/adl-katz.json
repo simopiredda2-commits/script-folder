@@ -1,0 +1,169 @@
+{
+  "chiave": "adl-katz",
+  "versione": "umbria-dal-342-2023",
+  "nome": "ADL (indice di Katz)",
+  "titolo": "Indice di Katz delle attività della vita quotidiana (ADL)",
+  "fonti": [
+    {
+      "titolo": "Piano Regionale Integrato per la Non Autosufficienza (PRINA) 2022-2024, tabella «Indice di Katz (ADL) vs ICF» e «IADL vs ICF»",
+      "ente": "Regione Umbria, Assemblea legislativa",
+      "atto": "Deliberazione dell'Assemblea legislativa n. 342 del 26/09/2023, Bollettino Ufficiale, Serie Generale n. 50, Supplemento ordinario n. 2 del 18/10/2023 (copia del Bollettino pubblicata da welforum.it)",
+      "url": "https://www.welforum.it/wp-content/uploads/2023/11/umbria-dal-342-2023.pdf",
+      "pagine": "22-25",
+      "data": "2023-10-18",
+      "letto_il": "2026-12-07",
+      "sha256": "b45a266e1cb69578e562f75bb1e0633d00ae96ab6d3def58c4a6f5d557e758b1"
+    },
+    {
+      "titolo": "Piano regionale integrato per la non autosufficienza (PRINA) 2022-2024, atto depositato all'Assemblea legislativa (deliberazione della Giunta n. 409 del 19/04/2023)",
+      "ente": "Regione Umbria, Assemblea legislativa",
+      "url": "https://consiglio.regione.umbria.it/sites/default/files/2023-04/PRINA_triennio_22_24%20%281%29.pdf",
+      "pagine": "17-20",
+      "data": "2023-04-19",
+      "letto_il": "2026-12-07",
+      "sha256": "6baac77b79bd5da399282b23ec66768fa2f4c1ca763de0b71e3f78d92c8e241a"
+    }
+  ],
+  "licenza": "Atto ufficiale di una pubblica amministrazione: il testo è escluso dalla protezione del diritto d'autore (legge 633/1941, art. 5).",
+  "voci": [
+    {
+      "chiave": "bagno",
+      "sigla": "ADL_1",
+      "testo": "Fare il bagno (vasca, doccia, spugnature)",
+      "opzioni": [
+        {
+          "chiave": "1",
+          "testo": "[1] Fa il bagno da solo (entra ed esce dalla vasca da solo)",
+          "punti": 1
+        },
+        {
+          "chiave": "2",
+          "testo": "[2] Ha bisogno di assistenza soltanto nella pulizia di una parte del corpo (es. schiena)",
+          "punti": 1
+        },
+        {
+          "chiave": "3",
+          "testo": "[3] Ha bisogno di assistenza per più di una parte del corpo",
+          "punti": 0
+        }
+      ]
+    },
+    {
+      "chiave": "vestirsi",
+      "sigla": "ADL_2",
+      "testo": "Vestirsi (prendere i vestiti dall'armadio e/o cassetti), inclusa biancheria intima, vestiti, uso delle allacciature o delle bretelle, se utilizzate)",
+      "opzioni": [
+        {
+          "chiave": "1",
+          "testo": "[1] Prende i vestiti e si veste completamente da solo senza bisogno di assistenza",
+          "punti": 1
+        },
+        {
+          "chiave": "2",
+          "testo": "[2] Prende i vestiti e si veste senza bisogno di assistenza eccetto che per allacciare le scarpe",
+          "punti": 1
+        },
+        {
+          "chiave": "3",
+          "testo": "[3] Ha bisogno di assistenza per prendere i vestiti o nel vestirsi oppure rimane parzialmente o completamente svestito",
+          "punti": 0
+        }
+      ]
+    },
+    {
+      "chiave": "toilette",
+      "sigla": "ADL_3",
+      "testo": "Toilette (andare nella stanza da bagno per la minzione e l'evacuazione, pulirsi, rivestirsi)",
+      "opzioni": [
+        {
+          "chiave": "1",
+          "testo": "[1] Va in bagno, si pulisce e si riveste senza bisogno di assistenza (può utilizzare mezzi di supporto, come bastone, deambulatore o seggiola a rotelle, può usare vaso da notte o comoda svuotandoli al mattino)",
+          "punti": 1
+        },
+        {
+          "chiave": "2",
+          "testo": "[2] Ha bisogno di assistenza nell'andare in bagno o nel pulirsi o nel rivestirsi o nell'uso del vaso da notte o della comoda.",
+          "punti": 0
+        },
+        {
+          "chiave": "3",
+          "testo": "[3] Non si reca in bagno per l'evacuazione",
+          "punti": 0
+        }
+      ]
+    },
+    {
+      "chiave": "spostarsi",
+      "sigla": "ADL_4",
+      "testo": "Spostarsi",
+      "opzioni": [
+        {
+          "chiave": "1",
+          "testo": "[1] Si sposta dentro e fuori dal letto ed in poltrona senza assistenza (eventualmente con canadesi o deambulatore)",
+          "punti": 1
+        },
+        {
+          "chiave": "2",
+          "testo": "[2] Compie questi trasferimenti se aiutato",
+          "punti": 0
+        },
+        {
+          "chiave": "3",
+          "testo": "[3] Allettato, non esce dal letto",
+          "punti": 0
+        }
+      ]
+    },
+    {
+      "chiave": "continenza",
+      "sigla": "ADL_5",
+      "testo": "Continenza di feci e urine",
+      "opzioni": [
+        {
+          "chiave": "1",
+          "testo": "[1] Controlla completamente feci e urine",
+          "punti": 1
+        },
+        {
+          "chiave": "2",
+          "testo": "[2] “Incidenti” occasionali",
+          "punti": 0
+        },
+        {
+          "chiave": "3",
+          "testo": "[3] Necessita di supervisione per il controllo di feci e urine, usa il catetere, è incontinente",
+          "punti": 0
+        }
+      ]
+    },
+    {
+      "chiave": "alimentazione",
+      "sigla": "ADL_6",
+      "testo": "Alimentazione",
+      "opzioni": [
+        {
+          "chiave": "1",
+          "testo": "[1] Senza assistenza",
+          "punti": 1
+        },
+        {
+          "chiave": "2",
+          "testo": "[2] Assistenza solo per tagliare la carne o imburrare il pane",
+          "punti": 0
+        },
+        {
+          "chiave": "3",
+          "testo": "[3] Richiede assistenza per portare il cibo alla bocca o viene nutrito parzialmente o completamente per via parenterale",
+          "punti": 0
+        }
+      ]
+    }
+  ],
+  "note_trascrizione": [
+    "Domande, risposte e punteggio della tabella «Indice di Katz (ADL) vs ICF» del PRINA; le colonne dell'ICF non si riportano. Il testo è uguale nel documento depositato ad aprile 2023.",
+    "Nella fonte la risposta [1] di ADL_1 comincia con «1]», la [3] scrive «più̀» e la [3] di ADL_5 ripete «controllo di feci e urine, usa il catetere, è incontinente»: qui il testo una volta sola. Nella domanda di ADL_2 una parentesi chiusa in più, come nella fonte."
+  ],
+  "scritto_da": "SCRIPT, trascrizione dalla fonte",
+  "scritto_il": "2026-12-07",
+  "controllato_da": null
+}

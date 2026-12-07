@@ -1,0 +1,173 @@
+{
+  "chiave": "has-bled",
+  "versione": "veneto-dgr-1374-2016",
+  "nome": "HAS-BLED",
+  "titolo": "Punteggio HAS-BLED del rischio emorragico",
+  "fonti": [
+    {
+      "titolo": "PDTA regionale per la gestione della terapia anticoagulante orale (TAO) in pazienti adulti con fibrillazione atriale non-valvolare (FANV), «Tabella 5 - HAS-BLED score»",
+      "ente": "Regione del Veneto",
+      "atto": "Allegato A alla deliberazione della Giunta regionale n. 1374 del 09/09/2016",
+      "url": "https://bur.regione.veneto.it/BurvServices/pubblica/Download.aspx?name=1374_AllegatoA_329663.pdf&type=9&storico=False",
+      "pagine": "11",
+      "data": "2016-09-09",
+      "letto_il": "2026-12-07",
+      "sha256": "acc044a8c0edba229f292d30c85678d6812a09116d593100da2e2eb74820f99a"
+    },
+    {
+      "titolo": "La fibrillazione atriale, «Tabella 1: Lo score CHA2DS2-VA» e «Tabella 2: Lo score HAS-BLED»",
+      "ente": "Regione Toscana, Organismo Toscano per il Governo Clinico",
+      "atto": "Allegato A alla decisione del Comitato Tecnico Scientifico n. 06 del 13/03/2025",
+      "url": "https://www.regione.toscana.it/documents/10180/15539781/All+A+-+Decisione+Otgc+6-2025.pdf/54e184aa-c57c-882f-24ef-ec7e7fc45dea?t=1742993664724",
+      "pagine": "41-43",
+      "data": "2025-03-13",
+      "letto_il": "2026-12-07",
+      "sha256": "1b40ef5873b9ebd8d2a5d3ada5e57934f02dd957adb15c4faa4eb6fa0d3aac58"
+    }
+  ],
+  "licenza": "Atto ufficiale di una pubblica amministrazione: il testo è escluso dalla protezione del diritto d'autore (legge 633/1941, art. 5).",
+  "voci": [
+    {
+      "chiave": "ipertensione",
+      "sigla": "H",
+      "testo": "Ipertensione sistolica ≥ 160 mmHg",
+      "opzioni": [
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 0
+        },
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 1
+        }
+      ]
+    },
+    {
+      "chiave": "funzione-renale-epatica",
+      "sigla": "A",
+      "testo": "Funzione epatica e renale anormali",
+      "dettaglio": "Quali qualsiasi malattia epatica cronica (es. cirrosi), squilibri biochimici epatici (es. bilirubina >2 volte rispetto ai valori normali associata ad AST, ALT e ALP > 3 volte rispetto ai limiti normali), dialisi cronica, trapianto renale, creatinina sierica ≥ 200 μmol/L",
+      "opzioni": [
+        {
+          "chiave": "nessuno",
+          "testo": "Nessuno dei due",
+          "punti": 0
+        },
+        {
+          "chiave": "uno",
+          "testo": "Presente un fattore di rischio",
+          "punti": 1
+        },
+        {
+          "chiave": "entrambi",
+          "testo": "Presenti entrambi",
+          "punti": 2
+        }
+      ]
+    },
+    {
+      "chiave": "ictus",
+      "sigla": "S",
+      "testo": "Precedente ictus",
+      "opzioni": [
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 0
+        },
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 1
+        }
+      ]
+    },
+    {
+      "chiave": "sanguinamento",
+      "sigla": "B",
+      "testo": "Sanguinamento che richiede ospedalizzazione o una trasfusione o che causa una diminuzione di Hb >2 g/dL",
+      "opzioni": [
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 0
+        },
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 1
+        }
+      ]
+    },
+    {
+      "chiave": "inr-labile",
+      "sigla": "L",
+      "testo": "INR labile con tempo medio trascorso nel range terapeutico < 60%",
+      "opzioni": [
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 0
+        },
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 1
+        }
+      ]
+    },
+    {
+      "chiave": "eta",
+      "sigla": "E",
+      "testo": "Età > 65 anni",
+      "opzioni": [
+        {
+          "chiave": "no",
+          "testo": "No",
+          "punti": 0
+        },
+        {
+          "chiave": "si",
+          "testo": "Sì",
+          "punti": 1
+        }
+      ]
+    },
+    {
+      "chiave": "farmaci-alcool",
+      "sigla": "D",
+      "testo": "Farmaci e alcool",
+      "dettaglio": "Ovvero assunzione di antipiastrinici o FANS e/o abuso di alcool",
+      "opzioni": [
+        {
+          "chiave": "nessuno",
+          "testo": "Nessuno dei due",
+          "punti": 0
+        },
+        {
+          "chiave": "uno",
+          "testo": "Presente un fattore di rischio",
+          "punti": 1
+        },
+        {
+          "chiave": "entrambi",
+          "testo": "Presenti entrambi",
+          "punti": 2
+        }
+      ]
+    }
+  ],
+  "note_fonte": [
+    "*1 punto se presente un fattore di rischio, 2 punti se presenti entrambi (voci A e D).",
+    "Fonte della tabella: ESC - European Society of Cardiology, 2010."
+  ],
+  "note_trascrizione": [
+    "Testo della Tabella 5 della deliberazione della Giunta regionale del Veneto; voci e punti uguali alla Tabella 2 del documento della Toscana del 2025 (p. 43), che scrive le voci in breve.",
+    "Le voci A e D («1 o 2*») hanno tre risposte, con le parole della nota della tabella; «Nessuno dei due» vale 0."
+  ],
+  "scritto_da": "SCRIPT, trascrizione dalla fonte",
+  "scritto_il": "2026-12-07",
+  "controllato_da": null
+}
