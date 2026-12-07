@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SourceTableBox } from '../src/components/SourceTable';
+import { SourceTableBox, SourceTableView } from '../src/components/SourceTable';
 import { OpenRecordsProvider } from '../src/lib/openRecords';
 import { SessionProvider } from '../src/lib/session';
 import { studioToday } from '../src/lib/format';
@@ -328,5 +328,41 @@ describe('scale e punteggi (D383, D390)', () => {
     );
     expect(await screen.findByText('Classi del BMI della fonte')).toBeTruthy();
     expect(screen.getByRole('table', { name: 'Classi del BMI' })).toBeTruthy();
+  });
+});
+
+describe('tabella della fonte con un valore fuori dal suo intervallo (D394, punto 11)', () => {
+  it('la riga resta come stampata e l’avviso sta sotto, con il simbolo e la parola; le altre righe no', () => {
+    render(
+      <SourceTableView
+        table={{
+          titolo: 'Tabella di prova con intervalli',
+          colonne: ['Punteggio', 'Eventi (IC)'],
+          righe: [
+            ['4', '9.27 (8.71-9.86)'],
+            ['5', '12.56 (14.35-16.24)'],
+            ['6', '19.74 (18.21-21.41)'],
+          ],
+          note: [],
+        }}
+      />,
+    );
+    const rows = screen.getAllByRole('row');
+    // Intestazione, tre righe della fonte e l'avviso sotto la seconda.
+    expect(rows.map((r) => r.textContent!.trim())).toEqual([
+      'PunteggioEventi (IC)',
+      '49.27 (8.71-9.86)',
+      '512.56 (14.35-16.24)',
+      'Attenzione: Il valore 12.56 è fuori dal suo intervallo (14.35-16.24): è scritto così nella fonte.',
+      '619.74 (18.21-21.41)',
+    ]);
+    expect(rows[3]!.className).toBe('riga-avviso');
+    const warning = within(rows[3]!).getByRole('cell');
+    expect(warning.getAttribute('colspan')).toBe('2');
+    // L'intestazione della riga rimanda all'avviso, per chi usa il lettore di schermo.
+    expect(within(rows[2]!).getByRole('rowheader').getAttribute('aria-describedby')).toBe(
+      warning.id,
+    );
+    expect(within(rows[1]!).getByRole('rowheader').getAttribute('aria-describedby')).toBeNull();
   });
 });

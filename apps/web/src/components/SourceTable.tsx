@@ -1,13 +1,19 @@
+import { sourceTableWarnings } from '@mmg/domain';
+import { Fragment, useId } from 'react';
 import { date } from '../lib/format';
 import type { Provenance, SourceTable, SourceTableFile } from '../lib/scales';
 import { useApi } from '../lib/useApi';
 import { ErrorMessage } from './common';
+import { Icon } from './Icon';
 
 /**
  * La tabella di una fonte, come stampata (D383): uguale per ogni paziente, senza righe evidenziate
- * e senza il valore del paziente sopra. La prima colonna fa da intestazione della riga.
+ * e senza il valore del paziente sopra. La prima colonna fa da intestazione della riga. Una riga
+ * con un valore fuori dal suo intervallo resta come stampata, con l'avviso sotto (D394, punto 11).
  */
 export function SourceTableView({ table }: { table: SourceTable }) {
+  const warnings = sourceTableWarnings(table.righe);
+  const id = useId();
   return (
     <>
       <div className="tabella-scorrevole">
@@ -24,17 +30,30 @@ export function SourceTableView({ table }: { table: SourceTable }) {
           </thead>
           <tbody>
             {table.righe.map((r, i) => (
-              <tr key={i}>
-                {r.map((cell, j) =>
-                  j === 0 ? (
-                    <th key={j} scope="row">
-                      {cell}
-                    </th>
-                  ) : (
-                    <td key={j}>{cell}</td>
-                  ),
+              <Fragment key={i}>
+                <tr>
+                  {r.map((cell, j) =>
+                    j === 0 ? (
+                      <th
+                        key={j}
+                        scope="row"
+                        aria-describedby={warnings[i] ? `${id}-avviso-${i}` : undefined}
+                      >
+                        {cell}
+                      </th>
+                    ) : (
+                      <td key={j}>{cell}</td>
+                    ),
+                  )}
+                </tr>
+                {warnings[i] && (
+                  <tr className="riga-avviso">
+                    <td colSpan={table.colonne.length} id={`${id}-avviso-${i}`}>
+                      <Icon name="avviso" /> <strong>Attenzione:</strong> {warnings[i]}
+                    </td>
+                  </tr>
                 )}
-              </tr>
+              </Fragment>
             ))}
           </tbody>
         </table>
