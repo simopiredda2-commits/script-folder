@@ -1,15 +1,15 @@
 # Lettere da mandare
 
-Bozze preparate alla fermata del 7/12/2026 (D394), perché Simone ha chiesto di chiudere da qui tutto ciò che si può chiudere. Chi le manda e quando è una domanda della fermata. I dati vengono dagli atti citati, letti e confrontati come scritto in `docs/provenienze.md`; il testo va riletto da chi firma.
+Bozze preparate alla fermata del 7/12/2026 (D394), perché Simone ha chiesto di chiudere da qui tutto ciò che si può chiudere. Chi le manda e quando (D395, «Segnalazioni ora»): le lettere 1, 2 e 3 le mandano subito Simone o la Dr.ssa Rocca, da una casella PEC; la 4 e la 5 le manda SCRIPT dopo la partita IVA. I dati vengono dagli atti citati, letti e confrontati come scritto in `docs/provenienze.md`; il testo va riletto da chi firma.
 
-Indirizzi: nome dell'ufficio e PEC si prendono al momento dell'invio dall'intestazione dell'atto e dall'Indice dei domicili digitali delle pubbliche amministrazioni (IPA). Qui non sono scritti, per non metterne di sbagliati.
+Indirizzi: letti il 7/12/2026 sulle pagine ufficiali degli enti, indicate accanto a ogni lettera. Per la lettera 5 si leggono al momento dell'invio.
 
 Le domande per il CSI Piemonte non sono qui: sono in `docs/avanzamento.md`, «Domande nuove per il CSI», dalla 1 alla 19, e partono come richieste da fornitore.
 
 ## 1. Alla Regione Piemonte: tariffe di quattro prime visite e una prestazione che manca (D328)
 
-- **A**: Regione Piemonte, Direzione Sanità, il settore che ha adottato la D.D. n. 590/2026.
-- **Firma**: la Dr.ssa Rocca, come medico che prescrive, o SCRIPT.
+- **A**: Regione Piemonte, Direzione Sanità (A1400B, la sigla della D.D. n. 590/A1400B/2026), PEC sanita@cert.regione.piemonte.it (contatti della Direzione sul sito della Regione).
+- **Firma**: la Dr.ssa Rocca, come medico che prescrive, o Simone. Si manda subito (D395).
 - **Oggetto**: Catalogo regionale delle prestazioni (D.D. n. 590/2026): tariffe di quattro prime visite e prestazione 88.91.U.
 
 > Gentili,
@@ -37,8 +37,8 @@ Nel programma, intanto, la tariffa del catalogo resta indicativa e il ticket non
 
 ## 2. Al Ministero della Salute: tre voci dell'allegato 8, terza parte (D338)
 
-- **A**: Ministero della Salute, Commissione nazionale per l'aggiornamento dei LEA e la promozione dell'appropriatezza nel Servizio sanitario nazionale.
-- **Firma**: la Dr.ssa Rocca o SCRIPT.
+- **A**: Ministero della Salute, Commissione nazionale per l'aggiornamento dei LEA e la promozione dell'appropriatezza nel Servizio sanitario nazionale. La sua segreteria tecnico-scientifica opera presso la Direzione generale della programmazione e dell'edilizia sanitaria: PEC dgprog@postacert.sanita.it (pagine «Commissione nazionale aggiornamento LEA» e «Richiesta di aggiornamento dei LEA» del Ministero). Le richieste di modifica dei LEA si fanno con i moduli in rete 2.1–2.3; questa lettera non chiede una modifica, segnala tre punti del testo, e va per PEC.
+- **Firma**: la Dr.ssa Rocca o Simone. Si manda subito (D395).
 - **Oggetto**: DPCM 12/1/2017, allegato 8, terza parte, nel testo del DPCM 7/8/2026: codice 92.12.3 nell'esenzione 009 e due voci dell'esenzione 024.
 
 > Gentili,
@@ -55,8 +55,8 @@ Nel programma, intanto: 99.12.3 nella 009, con 92.12.3 annotato come stampato; l
 
 ## 3. All'AIFA: Nota 97, tabella 2, punteggio 5 (D390)
 
-- **A**: Agenzia Italiana del Farmaco, l'ufficio che cura le Note AIFA.
-- **Firma**: la Dr.ssa Rocca o SCRIPT.
+- **A**: Agenzia Italiana del Farmaco, PEC protocollo@pec.aifa.gov.it (pagina «Contatti PEC» del sito dell'AIFA), all'attenzione dell'ufficio che cura le Note AIFA.
+- **Firma**: la Dr.ssa Rocca o Simone. Si manda subito (D395).
 - **Oggetto**: Nota AIFA 97 (allegato alla determina del Presidente n. 821/2026), tabella 2: valore del punteggio 5.
 
 > Gentili,
@@ -69,7 +69,7 @@ Nel programma, intanto, la riga si mostra come stampata, con l'avviso che il val
 
 ## 4. All'AIFA: permesso scritto per le sezioni della scheda tecnica (D391)
 
-- **A**: Agenzia Italiana del Farmaco.
+- **A**: Agenzia Italiana del Farmaco, PEC protocollo@pec.aifa.gov.it.
 - **Firma**: SCRIPT, che sviluppa il programma; dopo la partita IVA, perché l'uso è commerciale.
 - **Oggetto**: richiesta di autorizzazione all'uso di parti del Riassunto delle caratteristiche del prodotto nella cartella clinica per la medicina generale.
 

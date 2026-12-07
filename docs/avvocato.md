@@ -1,6 +1,6 @@
 # Domande per l'avvocato
 
-I requisiti chiedono la revisione di un avvocato prima del lancio. Qui le domande aperte, raccolte alla fermata del 7/12/2026 (D394), ognuna con la scelta di oggi nel programma. Se il parere cambia una scelta, cambiano il programma e, dove serve, il sito di SCRIPT. Quando mandarlo è una domanda della fermata.
+I requisiti chiedono la revisione di un avvocato prima del lancio. Qui le domande aperte, raccolte alla fermata del 7/12/2026 (D394), ognuna con la scelta di oggi nel programma. Se il parere cambia una scelta, cambiano il programma e, dove serve, il sito di SCRIPT. Quando: più avanti (D395). Prima si scrivono da qui i contratti di SCRIPT (`docs/contratti/`, per il punto 8), che l'avvocato rilegge con queste domande.
 
 ## 1. Condivisione della scheda fra i medici dell'AFT (D161, D352, `docs/aft.md`)
 
