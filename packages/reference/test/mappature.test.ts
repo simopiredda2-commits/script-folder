@@ -114,6 +114,10 @@ describe('estrazione dei record', () => {
       supplyRegime: 'Medicinali soggetti a prescrizione medica',
       holder: 'DOC GENERICI SRL',
       adminState: 'Autorizzata',
+      rcpLink:
+        'https://api.aifa.gov.it/aifa-bdf-eif-be/1.0.0/organizzazione/898/farmaci/38092/stampati?ts=RCP',
+      fiLink:
+        'https://api.aifa.gov.it/aifa-bdf-eif-be/1.0.0/organizzazione/898/farmaci/38092/stampati?ts=FI',
     });
     // Lo stato amministrativo (D205): la riga vera di una confezione sospesa.
     expect(out.records.find((r) => r.aic === '034471021')).toMatchObject({
@@ -121,6 +125,25 @@ describe('estrazione dei record', () => {
       name: 'RANITIDINA DOC GENERICI',
       adminState: 'Sospesa',
     });
+  });
+
+  it('anagrafica AIFA: un collegamento ai documenti in un’altra forma è un problema (D391)', () => {
+    const m = mappingForSyncFile(repo, 'aifa_liste', 'confezioni_fornitura.csv')!;
+    const path = join(SAMPLES, 'sito', 'aifa', 'farmaci', 'confezioni_fornitura.csv');
+    const csv = readFileSync(path, 'utf8')
+      // Il foglio illustrativo al posto della scheda tecnica, e un indirizzo che non è dell'AIFA.
+      .replace('38092/stampati?ts=RCP', '38092/stampati?ts=FI')
+      .replace(
+        'https://api.aifa.gov.it/aifa-bdf-eif-be/1.0.0/organizzazione/898/farmaci/38092/stampati?ts=FI";"',
+        'https://esempio.invalid/organizzazione/898/farmaci/38092/stampati?ts=FI";"',
+      );
+    const out = extractRecords(m, readTable(new TextEncoder().encode(csv), path));
+    // La riga 2 del file, dopo l'intestazione.
+    expect(out.problems.map((p) => [p.line, p.field])).toEqual([
+      [2, 'rcpLink'],
+      [2, 'fiLink'],
+    ]);
+    expect(out.problems[0]!.problem).toContain("Banca Dati Farmaci dell'AIFA, «…/stampati?ts=RCP»");
   });
 
   it('classe A: costante, prezzo all’italiana, intestazione in cp1252 con il simbolo dell’euro', () => {

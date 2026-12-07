@@ -1,3 +1,4 @@
+import type { AifaDocumentLinks } from '../components/AifaDocuments';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useOpenRecords } from '../lib/openRecords';
@@ -93,6 +94,8 @@ export interface TherapyRow {
   important: boolean;
   /** Carenza del farmaco secondo l'elenco AIFA, per le terapie non concluse (D202). */
   shortage?: DrugShortage | null;
+  /** Scheda tecnica e foglio illustrativo sul sito dell'AIFA, per le terapie non concluse (D391). */
+  documenti?: AifaDocumentLinks | null;
   /** Le altre variazioni AIFA, per le terapie non concluse (A7, D205). */
   aifaChanges?: AifaChange[];
   /** «Confezioni per ricetta» della scheda: le confezioni con cui la terapia entra in ricetta (D250). */

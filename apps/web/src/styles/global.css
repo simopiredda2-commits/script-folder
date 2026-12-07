@@ -977,6 +977,11 @@ legend {
 }
 
 /* Farmaco carente secondo l'elenco AIFA (D202): simbolo, parola e testo dell'elenco. */
+/* Scheda tecnica e foglio illustrativo sul sito dell'AIFA (D391): una frase sotto il farmaco. */
+.documenti-aifa {
+  margin: 0.25rem 0 0;
+}
+
 .carenza {
   display: flex;
   align-items: flex-start;
@@ -1072,6 +1077,22 @@ legend {
 /* Nello scadenzario la data intera al posto dell'ora: una colonna più larga. */
 .scadenzario .agenda-voce {
   grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+}
+
+/* «Fatto» e «Sposta» sul promemoria del medico; sotto, la data nuova (D391). */
+.agenda-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+.sposta-promemoria {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
 }
 
 .code-lavoro {

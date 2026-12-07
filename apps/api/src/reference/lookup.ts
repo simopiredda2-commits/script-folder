@@ -109,6 +109,18 @@ export interface Freshness {
 const dayIt = (d: Date | string) =>
   new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome' }).format(new Date(d));
 
+/**
+ * Il collegamento dell'anagrafica a un documento della Banca Dati Farmaci dell'AIFA (D391), solo se
+ * è del farmaco di quell'AIC: nel collegamento il codice del farmaco sono le prime sei cifre
+ * dell'AIC, senza gli zeri davanti. La forma intera la controlla l'importazione.
+ */
+export function aifaDocumentLink(link: string | null, aic: string): string | null {
+  // Solo in https su aifa.gov.it, come le schede dei registri (D206).
+  if (!link || safeAifaUrl(link) !== link) return null;
+  const m = /\/farmaci\/([0-9]+)\/stampati\?ts=(?:RCP|FI)$/.exec(link);
+  return m && /^[0-9]{9}$/.test(aic) && Number(m[1]) === Number(aic.slice(0, 6)) ? link : null;
+}
+
 export interface DrugInfo {
   aic: string;
   name: string | null;
@@ -140,6 +152,12 @@ export interface DrugInfo {
    * «Sospesa»; D205); null se l'anagrafica non lo dice.
    */
   adminState: string | null;
+  /**
+   * Scheda tecnica (RCP) e foglio illustrativo (FI) nella Banca Dati Farmaci dell'AIFA (D391): i
+   * collegamenti dell'anagrafica in vigore, che il medico apre sul sito dell'AIFA. Il programma non
+   * scarica i documenti e non legge il loro testo. Null se l'anagrafica non ha il collegamento.
+   */
+  documents: { rcp: string | null; fi: string | null };
   /**
    * Registri di monitoraggio e piani terapeutici AIFA attivi per lo stesso ATC (D206): il file non
    * ha l'AIC. Vuoto se l'elenco non è importato o non ne ha.
@@ -722,6 +740,10 @@ export class ReferenceData {
         transparencyRemark: pick(t.map((x) => x.remark)),
         shortage: shortage ? toShortage(shortage, date) : null,
         adminState: pick(d.map((x) => x.adminState)),
+        documents: {
+          rcp: aifaDocumentLink(pick(d.map((x) => x.rcpLink)), aic),
+          fi: aifaDocumentLink(pick(d.map((x) => x.fiLink)), aic),
+        },
         registries: [],
         facts,
       });
@@ -791,6 +813,32 @@ export class ReferenceData {
         date,
       );
       if (row) out.set(aic, toShortage(row, date));
+    }
+    return out;
+  }
+
+  /**
+   * Scheda tecnica e foglio illustrativo nella Banca Dati Farmaci dell'AIFA (D391) per gli AIC, dalle
+   * anagrafiche delle confezioni in vigore alla data: solo gli AIC con almeno un collegamento.
+   */
+  async documents(
+    aics: readonly string[],
+    date: string,
+  ): Promise<Map<string, DrugInfo['documents']>> {
+    const wanted = [...new Set(aics)];
+    const out = new Map<string, DrugInfo['documents']>();
+    if (!wanted.length) return out;
+    const ids = await this.ids('farmaci', date);
+    if (!ids.length) return out;
+    const rows = await this.db
+      .select({ aic: refDrug.aic, rcpLink: refDrug.rcpLink, fiLink: refDrug.fiLink })
+      .from(refDrug)
+      .where(and(inArray(refDrug.datasetId, ids), inArray(refDrug.aic, wanted)));
+    for (const aic of wanted) {
+      const mine = rows.filter((r) => r.aic === aic);
+      const rcp = aifaDocumentLink(mine.find((r) => r.rcpLink)?.rcpLink ?? null, aic);
+      const fi = aifaDocumentLink(mine.find((r) => r.fiLink)?.fiLink ?? null, aic);
+      if (rcp || fi) out.set(aic, { rcp, fi });
     }
     return out;
   }

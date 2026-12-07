@@ -1098,7 +1098,19 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await page.getByLabel('Farmaco, principio attivo, codice AIC o ATC').fill('amlodipina');
     const item = page.locator('.risultato').filter({ hasText: 'TEVA ITALIA' });
     await item.waitFor();
+    // Scheda tecnica e foglio illustrativo sul sito dell'AIFA, nel risultato e nella riga (D391).
+    const bdf = 'https://api.aifa.gov.it/aifa-bdf-eif-be/1.0.0/organizzazione/813/farmaci/38548';
+    const rcpLink = item.getByRole('link', {
+      name: /^scheda tecnica \(RCP\) di AMLODIPINA TEVA ITALIA .*, si apre in una finestra nuova$/,
+    });
+    expect(await rcpLink.getAttribute('href')).toBe(`${bdf}/stampati?ts=RCP`);
+    expect(await rcpLink.getAttribute('target')).toBe('_blank');
+    expect(await rcpLink.getAttribute('rel')).toBe('noopener noreferrer');
     await item.getByRole('button', { name: 'Aggiungi' }).click();
+    const fiLink = page
+      .locator('.riga-ricetta')
+      .getByRole('link', { name: /^foglio illustrativo di AMLODIPINA TEVA ITALIA/ });
+    expect(await fiLink.getAttribute('href')).toBe(`${bdf}/stampati?ts=FI`);
     await page.getByLabel('Bianca (a carico del paziente)').check();
     await expect(page.getByLabel(/Oscura nome e indirizzo/).count()).resolves.toBe(0);
     await page

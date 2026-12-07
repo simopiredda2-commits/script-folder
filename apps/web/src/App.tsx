@@ -33,6 +33,7 @@ import { SignQueuePage } from './pages/SignQueuePage';
 import { SuppliesPage } from './pages/SuppliesPage';
 import { PpipPage } from './pages/PpipPage';
 import { ClinicalGovernancePage } from './pages/ClinicalGovernancePage';
+import { RemindersPage } from './pages/RemindersPage';
 import { FluVaccinationsReportPage } from './pages/FluVaccinationsReportPage';
 import { HomeVisitsReportPage } from './pages/HomeVisitsReportPage';
 import { PpipReportPage } from './pages/PpipReportPage';
@@ -99,6 +100,7 @@ function Screens() {
             <Route path="visite-ed-esami" element={<PrescribedServicesPage />} />
           </Route>
           <Route path="/ricette" element={<SignQueuePage />} />
+          <Route path="/promemoria" element={<RemindersPage />} />
           <Route path="/banche-dati" element={<DataSearchPage />} />
           <Route path="/archivio" element={<ArchivePage />} />
           <Route path="/archivio/riepiloghi" element={<ReportsPage />} />

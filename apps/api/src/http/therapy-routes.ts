@@ -259,6 +259,30 @@ export function registerTherapyRoutes(
   });
 
   /**
+   * La data del promemoria della terapia spostata dall'elenco dei promemoria, senza aprire la scheda
+   * (D391). Come nella scheda, una data nuova riapre il promemoria (D314); il promemoria non nasce
+   * qui: la prima data la scrive il medico nella scheda della terapia.
+   */
+  app.post('/api/pazienti/:id/terapie/:therapyId/promemoria', scoped, async (req) => {
+    const actor = req.actor!;
+    const { id } = params.parse(req.params);
+    const { context } = await guardPatient(db, actor, id, 'therapy.write', 'promemoria_terapia');
+    const { therapyId } = therapyParams.parse(req.params);
+    const { data } = z.object({ data: z.iso.date() }).strict().parse(req.body);
+    const reservedAllowed = can(actor, 'reserved.read', { ...context, now: now() }).allowed;
+    const t = await loadTherapy(id, therapyId, reservedAllowed);
+    if (!t.reminderOn) throw new HttpError(409, 'La terapia non ha un promemoria');
+    if (data !== t.reminderOn || t.reminderDoneAt)
+      await withActor(db, actor.userId, (tx) =>
+        tx
+          .update(therapy)
+          .set({ reminderOn: data, reminderDoneAt: null, reminderDoneBy: null, updatedAt: now() })
+          .where(eq(therapy.id, therapyId)),
+      );
+    return { id: therapyId, promemoria: data };
+  });
+
+  /**
    * Classe, nota AIFA, DPC e gruppo di equivalenza dalle banche dati in vigore oggi, come quando si
    * sceglie di nuovo il farmaco nella scheda (D208): chiude le variazioni AIFA di classe e di nota
    * (D205). Il resto della scheda non cambia; lo storico delle modifiche conserva i valori di prima.

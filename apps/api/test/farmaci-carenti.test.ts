@@ -124,6 +124,8 @@ describe('farmaci carenti in terapia (requisiti, «Banche dati» e A7; D202)', (
     expect(await shortToday('titolare')).toEqual([]);
     const { terapie } = await get('titolare', `/api/pazienti/${s.richPatient}/terapie`);
     expect(terapie.every((x: { shortage: unknown }) => x.shortage === null)).toBe(true);
+    // Senza l'anagrafica, nemmeno i collegamenti ai documenti dell'AIFA (D391).
+    expect(terapie.every((x: { documenti: unknown }) => x.documenti === null)).toBe(true);
   });
 
   it('con l’elenco: la terapia in corso ha la carenza con le parole dell’elenco; la conclusa no', async () => {
@@ -148,6 +150,17 @@ describe('farmaci carenti in terapia (requisiti, «Banche dati» e A7; D202)', (
     });
     expect(by('AMLODIPINA TEVA ITALIA (conclusa)').shortage).toBeNull();
     expect(by('AMLODIPINA DOC').shortage).toBeNull();
+    // Scheda tecnica e foglio illustrativo dall'anagrafica (D391): alle terapie non concluse.
+    const bdf = 'https://api.aifa.gov.it/aifa-bdf-eif-be/1.0.0/organizzazione';
+    expect(by('AMLODIPINA DOC').documenti).toEqual({
+      rcp: `${bdf}/898/farmaci/38092/stampati?ts=RCP`,
+      fi: `${bdf}/898/farmaci/38092/stampati?ts=FI`,
+    });
+    expect(by('AMLODIPINA TEVA ITALIA').documenti).toEqual({
+      rcp: `${bdf}/813/farmaci/38548/stampati?ts=RCP`,
+      fi: `${bdf}/813/farmaci/38548/stampati?ts=FI`,
+    });
+    expect(by('AMLODIPINA TEVA ITALIA (conclusa)').documenti).toBeNull();
     expect(by('Farmaco di prova 5 mg').shortage).toBeNull();
     // La sospesa la mostra: si può riprendere.
     const other = await get('titolare', `/api/pazienti/${s.patients.titolare[2]}/terapie`);
