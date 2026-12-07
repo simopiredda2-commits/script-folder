@@ -168,6 +168,33 @@ describe('cartelle stampate: lettura (D379, D386)', () => {
     expect(texts).toContain('- voce corta');
   });
 
+  it('le righe andate a capo possono essere più dei paragrafi (D388)', () => {
+    const line = (y: number, end: number, text: string) => ({
+      page: 1,
+      y,
+      x: 40,
+      end,
+      size: 10,
+      text,
+    });
+    // Tre paragrafi di cinque righe: a capo ogni 12 punti, fra due paragrafi 16.
+    const long = [0, 1, 2].flatMap((p) =>
+      [0, 1, 2, 3, 4].map((i) =>
+        line(100 + p * 64 + i * 12, i < 4 ? 500 - i : 200, `paragrafo ${p} riga ${i}`),
+      ),
+    );
+    expect(pageLinesToBlocks(long, { headings: false }).map((b) => b.text)).toEqual(
+      [0, 1, 2].map((p) => [0, 1, 2, 3, 4].map((i) => `paragrafo ${p} riga ${i}`).join(' ')),
+    );
+    // Righe brevi a gruppi, con lo stesso passo e uno più largo fra i gruppi: restano righe.
+    const short = [0, 1, 2].flatMap((p) =>
+      [0, 1, 2, 3].map((i) => line(100 + p * 52 + i * 12, 150 + (i % 2) * 5, `voce ${p}.${i}`)),
+    );
+    expect(pageLinesToBlocks(short, { headings: false }).map((b) => b.text)).toEqual(
+      short.map((l) => l.text),
+    );
+  });
+
   it('un CSV resta un CSV; un testo con le voci è un documento', async () => {
     const csv = await readUpload(
       enc('Cognome;Nome;Nota\r\nRossi;Ada;- prima\r\nVerdi;Ugo;- seconda\r\n'),

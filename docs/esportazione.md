@@ -6,6 +6,14 @@
 
 Il medico titolare, dopo l'accesso, chiede `GET /api/esportazione` (nell'interfaccia: pagina **Archivio**, D84) e riceve un file `esportazione-AAAA-MM-GG.json` con **tutti** i dati del suo archivio. Con `GET /api/esportazione?formato=csv` riceve gli stessi dati in CSV, dentro un archivio ZIP (vedi sotto). L'esportazione entra nel registro degli accessi. Sostituti, colleghi, segreteria e amministratore non esportano: i dati sono del titolare.
 
+## Cartelle stampate (D388)
+
+Oltre all'esportazione completa, la cartella di un paziente si scarica anche come documento da leggere o da portare in un altro programma, in HTML, testo, Word (DOCX) o PDF: nel riepilogo del paziente, riquadro «Cartella stampata» (`GET /api/pazienti/:id/cartella-stampata?formato=html|testo|word|pdf`). Le cartelle di tutto l'archivio, una per paziente, in uno ZIP: pagina **Archivio**, «Esportazione completa», «Cartelle stampate» (`GET /api/esportazione/cartelle?formato=…`). Solo il titolare; ogni richiesta va nel registro degli accessi.
+
+Il titolo «Cartella clinica di COGNOME NOME», l'intestazione con i dati del paziente, una sezione per menu della cartella, una voce per riga con le parti «Etichetta: valore» divise da « - », la nota sotto la voce. L'importazione delle cartelle stampate la rilegge e propone per ogni sezione la destinazione e i campi; esportata e reimportata in un altro studio, dà le stesse voci, tranne i piani di cura, la donazione degli organi e le reti di patologia, che non hanno una destinazione. Le scelte sono in D388.
+
+La cartella stampata non sostituisce l'esportazione completa: non ha il registro degli accessi, i controlli delle ricette, gli invii agli enti e gli allegati.
+
 ## Il formato
 
 JSON (RFC 8259), un solo documento:

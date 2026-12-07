@@ -8,6 +8,7 @@ import {
   MOTOR_CAPACITY_KEYS,
   normalizeHeaderName,
   PATIENT_STATUS_KEYS,
+  PRINTED_SECTIONS_WITHOUT_DESTINATION,
   PROBLEM_CATEGORIES,
   RELATIVE_KEYS,
   REMINDER_CHANNEL_KEYS,
@@ -83,5 +84,102 @@ describe('destinazioni dell’importazione', () => {
       'diario',
     );
     expect(suggestDestination(['Colonna senza nome', 'Altro'])).toBeNull();
+  });
+
+  // Un foglio di una cartella stampata (D379, D388): le colonne del paziente, «Voce», «Testo»,
+  // le parti e le etichette.
+  const sheet = (...labels: string[]) => [
+    'Paziente: nominativo',
+    'Paziente: data di nascita',
+    'Paziente: codice fiscale',
+    'Voce',
+    'Testo',
+    'Parte 1',
+    ...labels,
+  ];
+
+  it('cartella stampata: il nome del foglio sceglie la destinazione, con due campi obbligatori', () => {
+    // Senza il nome, «Tipo» e «Quantità» portano ai farmaci in terapia; con «Ricette», allo storico.
+    const ricette = sheet('Tipo', 'Farmaco', 'Quantità', 'Inizio');
+    expect(suggestDestination(ricette)?.key).toBe('terapie');
+    expect(suggestDestination(ricette, 'Ricette')?.key).toBe('ricette_passate');
+    expect(suggestDestination(sheet('Data', 'Codice'), 'Problemi e diagnosi')?.key).toBe(
+      'problemi',
+    );
+    expect(suggestDestination(sheet('Data'), 'Capacità motoria')?.key).toBe('capacita_motoria');
+    expect(
+      suggestDestination(sheet('Codice fiscale', 'Cognome', 'Nome'), 'Intestazione')?.key,
+    ).toBe('pazienti');
+    // Il nome non basta: servono comunque due campi obbligatori riconosciuti dai nomi.
+    expect(suggestDestination(['Paziente: codice fiscale', 'Lotto'], 'Vaccinazioni')).toBeNull();
+    // Il campo principale non conta per scegliere: «Testo» è il vaccino solo dopo la scelta.
+    expect(suggestDestination(['Paziente: codice fiscale', 'Testo'], 'Vaccinazioni')?.key).toBe(
+      'diario',
+    );
+    // Le sezioni della cartella stampata senza un menu non propongono niente.
+    for (const t of PRINTED_SECTIONS_WITHOUT_DESTINATION)
+      expect(suggestDestination(sheet('Registrata il'), t)).toBeNull();
+    expect(suggestDestination(sheet('Registrata il'), 'Sezione sconosciuta')?.key).toBe('diario');
+  });
+
+  it('cartella stampata: «Testo» al campo principale, se nessun sinonimo l’ha preso (D388)', () => {
+    const h = sheet('Data', 'Stato', 'Cronico');
+    expect(suggestColumns(importDestination('problemi')!, h)).toMatchObject({
+      codiceFiscale: 2,
+      data: 6,
+      descrizione: 4,
+      stato: 7,
+      cronico: 8,
+    });
+    expect(suggestColumns(importDestination('ricette_passate')!, sheet('Tipo'))).toMatchObject({
+      data: 4,
+      tipo: 6,
+    });
+    // Un sinonimo vale di più: «Testo» resta libero se il campo principale ha già la sua colonna.
+    expect(suggestColumns(importDestination('problemi')!, sheet('Descrizione')).descrizione).toBe(
+      6,
+    );
+    // Senza campo principale, «Testo» non va da nessuna parte.
+    expect(Object.values(suggestColumns(importDestination('scelte')!, sheet()))).not.toContain(4);
+    // Le etichette dell'esportazione che prima non avevano un sinonimo esatto.
+    expect(
+      suggestColumns(importDestination('problemi')!, ['Codice per il Profilo']).codiceIcd9,
+    ).toBe(0);
+    expect(
+      suggestColumns(importDestination('anamnesi')!, ['Nati ancora in vita', 'Gravidanze']),
+    ).toMatchObject({ numero_11638_4: 0, numero_11996_6: 1 });
+  });
+
+  it('cartella stampata: la colonna con il nome del campo vale più di quella del paziente (D388)', () => {
+    const patients = importDestination('pazienti')!;
+    const identity = [
+      'Paziente: nominativo',
+      'Paziente: data di nascita',
+      'Paziente: luogo di nascita',
+      'Paziente: codice fiscale',
+    ];
+    const labelled = [
+      'Cognome',
+      'Nome',
+      'Sesso',
+      'Data di nascita',
+      'Luogo di nascita',
+      'Codice fiscale',
+    ];
+    expect(suggestColumns(patients, [...identity, 'Titolo 1', ...labelled])).toMatchObject({
+      pazienteNominativo: 0,
+      cognome: 5,
+      nome: 6,
+      sesso: 7,
+      nascita: 8,
+      luogoNascita: 9,
+      codiceFiscale: 10,
+    });
+    // Senza le colonne con il nome del campo, quelle del paziente ricavate dal lettore.
+    expect(suggestColumns(patients, [...identity, 'Titolo 1'])).toMatchObject({
+      nascita: 1,
+      luogoNascita: 2,
+      codiceFiscale: 3,
+    });
   });
 });

@@ -219,6 +219,24 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Dove**: utente `medico`, la cartella di un paziente: prima una ricetta specialistica con alcune visite o esami (anche il pacchetto «Esami del sangue (pacchetto di prova)»), firmata e inviata; poi «Visite ed esami prescritti» e la ricetta specialistica
 - **Che cosa guardare**: si spuntano alcune visite o esami già prescritti e si sceglie «Prescrivi di nuovo». Le voci vanno nella ricetta in corso dal catalogo di oggi, da rivedere: si tolgono o si aggiungono righe e si firma. Con più di otto esami della stessa branca, o con branche diverse, il programma prepara le ricette che servono: le altre sono in «Ricette che seguono», da preparare una alla volta dopo la firma. Le voci che il catalogo di oggi non ha si dicono. È il modo in cui lo studio rifà un gruppo di esami? (D375)
 
+### G34 · Cartelle stampate da un altro programma
+
+- **Chi**: Dr.ssa Rocca, con Simone
+- **Dove**: utente `medico`: «Strumenti › Importazione», con la cartella di un paziente inventato stampata da un altro programma, in PDF, Word, HTML o testo, o con uno ZIP di più cartelle; anche una cartella stampata e scansionata
+- **Che cosa guardare**: un foglio «Intestazione» e un foglio per ogni sezione della stampa, una riga per voce, con le colonne «Voce», «Testo», «Parte 1», «Parte 2»… e una colonna per ogni etichetta che torna; il paziente su ogni riga dal codice fiscale, o da nominativo e data di nascita; le righe andate a capo riunite. La destinazione proposta dal nome del foglio, e quella che il medico sceglie per le altre sezioni. Le voci arrivano nella cartella giusta e nel menu giusto? Che cosa va scelto a mano? (D379, D386, D388)
+
+### G35 · Il farmaco scritto senza AIC
+
+- **Chi**: Dr.ssa Rocca
+- **Dove**: utente `medico`: una terapia importata da una cartella stampata con il nome del farmaco e senza il codice AIC (etichetta «Senza AIC» nella cartella), poi la sua scheda
+- **Che cosa guardare**: nel riquadro «Farmaco da confermare» la proposta dalla lista dell'AIFA, se un farmaco ha il nome e tutti i numeri della confezione scritti; altrimenti fino a cinque farmaci vicini, ognuno con «Conferma», o il catalogo con «Modifica». Con «Conferma questo farmaco» la terapia prende AIC, principio attivo, classe e nota dalla banca dati in vigore; il nome scritto prima resta nello storico. Le terapie concluse non chiedono la conferma; la segreteria non vede la proposta. La proposta è quella giusta per le abbreviazioni dello studio? (D387)
+
+### G36 · La cartella stampata
+
+- **Chi**: Dr.ssa Rocca, come titolare
+- **Dove**: utente `medico`: in fondo al riepilogo di un paziente della dimostrazione, il riquadro «Cartella stampata»; poi «Archivio › Esportazione completa › Cartelle stampate»
+- **Che cosa guardare**: la cartella in PDF, Word, HTML e testo: titolo, intestazione con i dati del paziente, il medico e la data, una sezione per menu, una voce per riga con le sue etichette, le note sotto la voce. Le cartelle di tutto l'archivio in uno ZIP, un file per paziente. La segreteria non vede il riquadro. Nella dimostrazione PDF, HTML e testo si aprono nel visore; Word e lo ZIP si guardano nel programma vero, con Word, LibreOffice e il lettore di PDF dello studio. Si leggono bene? (D388)
+
 ## Parte 2 · Contenuti da controllare
 
 Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).

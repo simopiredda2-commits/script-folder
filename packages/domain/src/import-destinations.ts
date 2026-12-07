@@ -94,6 +94,17 @@ export interface ImportDestination {
   menu: string;
   /** Ordine di scrittura: prima i pazienti, poi i problemi (indicazioni), poi il resto. */
   order: number;
+  /**
+   * Il campo che in una cartella stampata è il testo della voce, cioè la sua prima parte (D388): la
+   * colonna «Testo» del lettore dei documenti si propone per questo campo, se nessun'altra colonna
+   * l'ha preso. Non conta per scegliere la destinazione, che resta dai nomi delle colonne.
+   */
+  mainField?: string;
+  /**
+   * Altri nomi di foglio, normalizzati, che indicano questa destinazione oltre al suo nome (D388):
+   * il titolo di una sezione di una cartella stampata diventa il nome del foglio.
+   */
+  sheetNames?: readonly string[];
   fields: readonly ImportField[];
   /**
    * Campi che riconoscono la stessa voce in due importazioni, quando il file non ha un
@@ -211,6 +222,7 @@ const DESTINATIONS: readonly ImportDestination[] = [
     label: 'Pazienti: anagrafica e dati amministrativi',
     menu: 'Pannello amministrativo del paziente (anagrafica, dati SSN, recapiti, lavoro, stato, promemoria)',
     order: 1,
+    sheetNames: ['intestazione', 'anagrafica'],
     naturalKey: ['codiceFiscale'],
     notes:
       'Un paziente nuovo entra nell’archivio del titolare. Se c’è già (stesso codice fiscale), si completano solo i campi vuoti: nulla di quanto c’è in cartella viene sovrascritto.',
@@ -413,6 +425,7 @@ const DESTINATIONS: readonly ImportDestination[] = [
     label: 'Esenzioni',
     menu: 'Pannello amministrativo del paziente › Esenzioni',
     order: 2,
+    mainField: 'codice',
     naturalKey: ['codice', 'dal'],
     notes:
       'Un’esenzione importata vale subito nei controlli delle ricette (R9, R17): controlla codici e date.',
@@ -527,6 +540,7 @@ const DESTINATIONS: readonly ImportDestination[] = [
     label: 'Problemi e diagnosi',
     menu: 'Patologie › Problemi e diagnosi',
     order: 5,
+    mainField: 'descrizione',
     naturalKey: ['data', 'descrizione', 'codice'],
     notes:
       'Il codice si controlla nel formato ICD-9-CM (es. 401.9, 250.00, V17.3): codici senza punto o di altre classificazioni non passano. Con la classificazione ICD-10-IM il codice è in quel formato (es. I10, E11.9), con il codice ICD-9-CM per il Profilo e i certificati.',
@@ -560,7 +574,7 @@ const DESTINATIONS: readonly ImportDestination[] = [
         key: 'codiceIcd9',
         label: 'Codice ICD-9-CM per il Profilo e i certificati',
         kind: 'code',
-        synonyms: ['codiceicd9uscite', 'codiceicd9perilprofilo'],
+        synonyms: ['codiceicd9uscite', 'codiceicd9perilprofilo', 'codiceperilprofilo'],
         hint: 'Solo con la classificazione ICD-10-IM.',
       },
       {
@@ -605,6 +619,7 @@ const DESTINATIONS: readonly ImportDestination[] = [
     label: 'Allergie e reazioni avverse',
     menu: 'Cartella › Allergie e reazioni avverse (anche in testata)',
     order: 6,
+    mainField: 'sostanza',
     naturalKey: ['sostanza', 'codiceAgente'],
     notes:
       'Le allergie compaiono subito nella testata della cartella. Un’allergia non più attiva si importa come tale.',
@@ -671,6 +686,7 @@ const DESTINATIONS: readonly ImportDestination[] = [
     label: 'Diario clinico',
     menu: 'Storia clinica › Diario clinico',
     order: 7,
+    mainField: 'testo',
     naturalKey: ['data', 'contatto', 'testo'],
     notes:
       'Ogni nota ha il suo tipo di contatto: se il file non lo dice, scegline uno valido per tutte le righe.',
@@ -702,6 +718,7 @@ const DESTINATIONS: readonly ImportDestination[] = [
     label: 'Anamnesi',
     menu: 'Storia clinica › Anamnesi',
     order: 8,
+    mainField: 'testo',
     naturalKey: ['data', 'sezione', 'testo'],
     notes: 'Parente, codice ed età all’esordio valgono solo per l’anamnesi familiare.',
     fields: [
@@ -747,7 +764,7 @@ const DESTINATIONS: readonly ImportDestination[] = [
         key: pregnancyCountField(c.code),
         label: `Storia ostetrica: ${c.label}`,
         kind: 'integer',
-        synonyms: [`numero${normalizeHeaderName(c.label)}`],
+        synonyms: [`numero${normalizeHeaderName(c.label)}`, normalizeHeaderName(c.label)],
         hint: 'Solo per la sezione «Gravidanze»: un numero intero da 0 a 99.',
       })),
       ...entryCommon,
@@ -759,6 +776,7 @@ const DESTINATIONS: readonly ImportDestination[] = [
     label: 'Stili di vita e fattori di rischio',
     menu: 'Storia clinica › Stili di vita',
     order: 9,
+    mainField: 'fattore',
     naturalKey: ['data', 'fattore', 'valore'],
     notes: 'Il Profilo sanitario riconosce fumo, alcol e attività fisica.',
     fields: [
@@ -789,6 +807,7 @@ const DESTINATIONS: readonly ImportDestination[] = [
     label: 'Esame obiettivo e valutazioni',
     menu: 'Storia clinica › Esame obiettivo',
     order: 10,
+    mainField: 'testo',
     naturalKey: ['data', 'testo'],
     notes: 'Una scheda di valutazione entra come testo, con il nome della scala e il punteggio.',
     fields: [
@@ -825,6 +844,7 @@ const DESTINATIONS: readonly ImportDestination[] = [
     label: 'Capacità motoria',
     menu: 'Storia clinica › Capacità motoria',
     order: 11,
+    mainField: 'capacita',
     naturalKey: ['data', 'capacita'],
     notes: 'Valori del dizionario ufficiale del Profilo sanitario.',
     fields: [
@@ -847,6 +867,7 @@ const DESTINATIONS: readonly ImportDestination[] = [
     label: 'Parametri e misure',
     menu: 'Cartella › Parametri',
     order: 12,
+    mainField: 'parametro',
     naturalKey: ['data', 'parametro', 'valore'],
     notes:
       'Due modi: una colonna «parametro» e una «valore», con l’unità se il file la dà, oppure una colonna per ogni parametro (una voce per cella piena), nell’unità principale. Le unità sono quelle della cartella; valgono i limiti dei parametri dello studio.',
@@ -887,6 +908,7 @@ const DESTINATIONS: readonly ImportDestination[] = [
     label: 'Vaccinazioni',
     menu: 'Storia clinica › Vaccinazioni',
     order: 13,
+    mainField: 'vaccino',
     naturalKey: ['data', 'vaccino', 'lotto'],
     notes:
       'Data di somministrazione, vaccino, lotto e dose; per l’antinfluenzale stagione e categoria.',
@@ -939,6 +961,7 @@ const DESTINATIONS: readonly ImportDestination[] = [
     label: 'Esami di laboratorio',
     menu: 'Cartella › Esami',
     order: 14,
+    mainField: 'analita',
     naturalKey: ['data', 'analita', 'valore'],
     notes: 'Un risultato per riga: analita, valore e unità come nel referto.',
     fields: [
@@ -1005,6 +1028,7 @@ const DESTINATIONS: readonly ImportDestination[] = [
     label: 'Farmaci in terapia',
     menu: 'Farmaci › Terapie (in corso, concluse o sospese)',
     order: 15,
+    mainField: 'farmaco',
     naturalKey: ['farmaco', 'aic', 'inizio'],
     notes:
       'La scheda della terapia con gli stessi controlli dell’inserimento a mano. Le terapie concluse entrano come concluse, con la data di fine.',
@@ -1147,6 +1171,7 @@ const DESTINATIONS: readonly ImportDestination[] = [
     label: 'Piani terapeutici',
     menu: 'Terapia del paziente · Piani terapeutici',
     order: 15.5,
+    mainField: 'farmaco',
     naturalKey: ['farmaco', 'rilasciatoIl'],
     notes:
       'Il piano del farmaco con le date di rilascio e di scadenza, come la scheda del piano. L’AIC, se c’è, lega il piano alla confezione; il principio attivo si può prendere dal testo fra parentesi.',
@@ -1226,6 +1251,8 @@ const DESTINATIONS: readonly ImportDestination[] = [
     label: 'Farmaci e prestazioni prescritti con altri programmi',
     menu: 'Farmaci prescritti · Visite ed esami prescritti (storico, sola lettura)',
     order: 16,
+    mainField: 'data',
+    sheetNames: ['ricette', 'prescrizioni'],
     naturalKey: [
       'data',
       'tipo',
@@ -1366,6 +1393,7 @@ const DESTINATIONS: readonly ImportDestination[] = [
     label: 'Interventi e procedure',
     menu: 'Voci cliniche › Interventi e procedure',
     order: 18,
+    mainField: 'descrizione',
     naturalKey: ['data', 'descrizione', 'codice'],
     notes:
       'Il codice della procedura si controlla fra le procedure ICD-9-CM, come nel modulo. Un intervento in corso non ha la data di fine.',
@@ -1626,11 +1654,20 @@ export type ImportDateFormat = (typeof IMPORT_DATE_FORMATS)[number]['key'];
 export const IMPORT_NUMBER_RULE =
   'Decimali con la virgola o con il punto (12,5 o 12.5), senza separatore delle migliaia.';
 
+/** Le colonne che i sinonimi dei campi riconoscono: un nome uguale vale più di uno che lo contiene. */
 /**
- * Suggerimento di un campo per ogni colonna, dai nomi delle intestazioni: un nome uguale a un
- * sinonimo vale più di un nome che lo contiene. Ogni colonna va al più a un campo.
+ * Le colonne del paziente che il lettore delle cartelle stampate mette in ogni foglio (D379), con il
+ * nome normalizzato: valgono meno di una colonna con il nome del campo, perché quella è il dato
+ * scritto nella cartella («Luogo di nascita: …»), questa ciò che il lettore ne ricava (D388).
  */
-export function suggestColumns(
+const DOCUMENT_IDENTITY_COLUMNS = new Set([
+  'pazientenominativo',
+  'pazientedatadinascita',
+  'pazienteluogodinascita',
+  'pazientecodicefiscale',
+]);
+
+function synonymColumns(
   destination: ImportDestination,
   headers: readonly string[],
 ): Record<string, number> {
@@ -1641,7 +1678,7 @@ export function suggestColumns(
       if (!h) return;
       let score = 0;
       for (const s of f.synonyms) {
-        if (h === s) score = Math.max(score, 3);
+        if (h === s) score = Math.max(score, DOCUMENT_IDENTITY_COLUMNS.has(s) ? 2 : 3);
         else if (s.length >= 4 && h.includes(s)) score = Math.max(score, 1);
       }
       if (score > 0) scores.push({ field: f.key, column, score });
@@ -1658,16 +1695,58 @@ export function suggestColumns(
   return out;
 }
 
-/** Destinazione più probabile per un foglio: quella con più campi obbligatori riconosciuti. */
+/** La colonna che il lettore dei documenti dà al testo della voce (D379, D388). */
+const DOCUMENT_TEXT_COLUMN = 'testo';
+
+/**
+ * Suggerimento di un campo per ogni colonna, dai nomi delle intestazioni: un nome uguale a un
+ * sinonimo vale più di un nome che lo contiene. Ogni colonna va al più a un campo. La colonna
+ * «Testo» di una cartella stampata, se nessun sinonimo l'ha presa, va al campo principale della
+ * destinazione, se è ancora libero (D388).
+ */
+export function suggestColumns(
+  destination: ImportDestination,
+  headers: readonly string[],
+): Record<string, number> {
+  const out = synonymColumns(destination, headers);
+  const main = destination.mainField;
+  const text = headers.findIndex((h) => normalizeHeaderName(h) === DOCUMENT_TEXT_COLUMN);
+  if (main && !(main in out) && text >= 0 && !Object.values(out).includes(text)) out[main] = text;
+  return out;
+}
+
+/**
+ * Le sezioni della cartella stampata dal programma (D388) che non hanno un menu in cui entrare: il
+ * foglio si legge, ma non si propone nessuna destinazione. I titoli sono quelli dell'esportazione.
+ */
+export const PRINTED_SECTIONS_WITHOUT_DESTINATION = [
+  'Piani di cura',
+  'Donazione di organi',
+  'Reti di patologia',
+] as const;
+
+/**
+ * Destinazione più probabile per un foglio: quella con più campi obbligatori riconosciuti dai nomi
+ * delle colonne, almeno due. Il nome del foglio, se è il nome di una destinazione o uno dei suoi
+ * nomi di foglio, la sceglie, sempre con almeno due campi obbligatori riconosciuti; il titolo di
+ * una sezione della cartella stampata che non ha una destinazione non ne propone nessuna (D388).
+ */
 export function suggestDestination(
   headers: readonly string[],
+  sheetName?: string,
 ): { key: ImportDestinationKey; matched: number } | null {
+  const name = sheetName ? normalizeHeaderName(sheetName) : '';
+  if (name && PRINTED_SECTIONS_WITHOUT_DESTINATION.some((t) => normalizeHeaderName(t) === name))
+    return null;
   let best: { key: ImportDestinationKey; matched: number; required: number } | null = null;
   for (const d of IMPORT_DESTINATIONS) {
-    const found = suggestColumns(d, headers);
+    const found = synonymColumns(d, headers);
     const required = d.fields.filter((f) => f.required && f.key in found).length;
     const matched = Object.keys(found).length;
     if (required === 0) continue;
+    const named =
+      name !== '' && (normalizeHeaderName(d.label) === name || !!d.sheetNames?.includes(name));
+    if (named && required >= 2) return { key: d.key, matched };
     if (!best || required > best.required || (required === best.required && matched > best.matched))
       best = { key: d.key, matched, required };
   }

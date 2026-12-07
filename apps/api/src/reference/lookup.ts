@@ -68,6 +68,7 @@ import {
   referenceDataset,
   referenceUpdateRun,
 } from '../db/schema';
+import { type DrugProposals, rankProposals, writtenDrug } from './drug-proposal';
 import type { SeriesStatus } from './update';
 
 /** Versione di una banca dati, come la vedono le schermate (A6). */
@@ -238,6 +239,8 @@ function toShortage(row: ShortageRow, date: string): DrugShortage {
 
 /** Quanti farmaci mostra al più una ricerca: oltre, si precisa la ricerca (audit, D259). */
 export const SEARCH_LIMIT = 30;
+/** Quanti farmaci con lo stesso nome si confrontano per la proposta di un farmaco scritto (D387). */
+const PROPOSAL_POOL = 80;
 
 /**
  * Quanto un farmaco risponde alla ricerca (audit, D259): prima AIC e ATC; poi le confezioni con il
@@ -1132,6 +1135,16 @@ export class ReferenceData {
         lower(a.name).localeCompare(lower(b.name)) ||
         a.aic.localeCompare(b.aic),
     );
+  }
+
+  /**
+   * Il farmaco della lista dell'AIFA in vigore per un farmaco scritto senza codice AIC, per nome e
+   * confezione (D379, punto 6; D387): la proposta e i farmaci vicini, che il medico conferma.
+   */
+  async proposeDrugs(written: string, date: string): Promise<DrugProposals> {
+    const w = writtenDrug(written);
+    if (!w.name) return { proposta: null, altre: [] };
+    return rankProposals(w, await this.searchDrugs(w.name, date, PROPOSAL_POOL));
   }
 
   /**

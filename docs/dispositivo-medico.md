@@ -256,6 +256,7 @@ Nessun elemento del programma lo rende un dispositivo; quelli che lo renderebber
 - tutto quello che archivia, memorizza e trasmette;
 - alla ricetta, le sezioni della scheda tecnica come le scrive il fabbricante, accanto alle allergie e alla terapia del paziente, senza incroci (C-329/16, punto 26; D383);
 - il generico e i medicinali equivalenti;
+- il farmaco scritto senza codice AIC, come arriva da una cartella importata, collegato alla lista dell'AIFA per nome e confezione e confermato dal medico (D387): è codifica del testo, come la scelta dal catalogo, e non guarda il paziente;
 - grafici, intervalli del laboratorio, limiti scelti dal medico;
 - contenuti uguali per ogni paziente: linee guida, tabelle, schede;
 - i moduli delle scale con il totale scritto dal medico, i promemoria e le ricerche del medico con i suoi criteri (D383): il programma conserva quello che il medico produce e non tratta i dati per dargli un'informazione (C-427/24, punto 42);
