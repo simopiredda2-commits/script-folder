@@ -5,13 +5,18 @@
 #
 #   scripts/scanner-pubblicato.sh CARTELLA [PORTA]
 #
-# CARTELLA è quella di «dotnet publish App -c Release -r RID -o CARTELLA», lanciato in scanner/.
+# CARTELLA è quella di «dotnet publish App -c Release -r RID -o CARTELLA», lanciato in scanner/,
+# oppure la cartella Contents/MacOS dell'applicazione per il Mac, che ha le licenze in Contents/Resources.
 set -euo pipefail
 
 dir=${1:?Uso: scripts/scanner-pubblicato.sh CARTELLA [PORTA]}
+# Su Windows (Git Bash) la cartella arriva con le barre rovesciate, che nei caratteri jolly sono
+# caratteri di escape: si passa alla forma con le barre normali.
+if command -v cygpath >/dev/null 2>&1; then dir=$(cygpath -u "$dir"); fi
 port=${2:-53799}
 base="http://127.0.0.1:$port"
 lic="$dir/LICENZE"
+[[ -d $lic || ! -d $dir/../Resources/LICENZE ]] || lic="$dir/../Resources/LICENZE"
 work=$(mktemp -d)
 pid=
 

@@ -22,6 +22,9 @@ app="$out/$product – programma per lo scanner.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp -R "$src/." "$app/Contents/MacOS/"
+# Le licenze non sono codice: vanno fra le risorse. In Contents/MacOS la firma prenderebbe le loro
+# cartelle con il punto nel nome (nome-versione) per pacchetti di codice, e si fermerebbe.
+mv "$app/Contents/MacOS/LICENZE" "$app/Contents/Resources/LICENZE"
 cat >"$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
