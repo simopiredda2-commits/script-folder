@@ -8,7 +8,7 @@ Da verificare con la Dr.ssa Rocca alla prima fermata. Fonte: «Bozza dello schem
 - **Una voce clinica** con i campi comuni (paziente, data, autore, note, promemoria, stato) e **un dettaglio per ogni tipo** in una tabella sua (problema, nota di diario, misura, anamnesi, allergia, fattore di rischio, esame obiettivo, vaccinazione, esame di laboratorio, referto), più gli allegati.
 - **Niente si cancella**: pazienti e dati clinici si annullano con un motivo. Il database rifiuta le cancellazioni.
 - **Storico delle modifiche**: ogni inserimento e modifica dei dati dei pazienti entra in `change_history` con prima, dopo e utente. Lo scrive il database, non si modifica.
-- **Registro degli accessi**: `access_log`, non modificabile, con una catena di impronte che rivela righe alterate o tolte.
+- **Registro degli accessi**: `access_log`, non modificabile, con una catena di impronte che rivela righe alterate o tolte. Unica eccezione la cancellazione dei dati di uno studio alla fine del contratto, dal server: le sue righe restano svuotate, con `erased_by`, il numero dell'evento che le dichiara, e la catena resta verificabile (D408).
 
 ## Entità
 
