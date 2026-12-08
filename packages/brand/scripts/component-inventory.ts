@@ -152,14 +152,14 @@ export function npmPurl(name: string, version: string): string {
 }
 
 /** La licenza come identificativo SPDX, espressione SPDX o, se non è né l'uno né l'altra, nome. */
-function license(text: string): Models.License {
+export function license(text: string): Models.License {
   if (SPDX.isSupportedSpdxId(text)) return new Models.SpdxLicense(text);
   if (/\s(AND|OR|WITH)\s/.test(text)) return new Models.LicenseExpression(text);
   return new Models.NamedLicense(text);
 }
 
 /** Un indirizzo web da tenere come sito del componente: solo http e https. */
-function website(url: string | null): Models.ExternalReference[] {
+export function website(url: string | null): Models.ExternalReference[] {
   if (!url || !/^https?:\/\/\S+$/.test(url)) return [];
   return [new Models.ExternalReference(url, Enums.ExternalReferenceType.Website)];
 }

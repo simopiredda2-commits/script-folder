@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit -p .",
     "tokens:css": "tsx scripts/genera-tokens-css.ts",
     "logo:proposte": "tsx scripts/genera-proposte-logo.ts",
-    "inventario:componenti": "tsx scripts/inventario-componenti.ts"
+    "inventario:componenti": "tsx scripts/inventario-componenti.ts",
+    "scanner:marchio": "tsx scripts/scanner-marchio.ts"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.0",
