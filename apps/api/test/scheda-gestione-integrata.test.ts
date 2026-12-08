@@ -10,6 +10,7 @@ import {
   accessLog,
   clinicalEntry,
   integratedCareSending,
+  integratedCareValue,
   patient,
   patientChoice,
   problemDetail,
@@ -351,7 +352,8 @@ describe('governo clinico: scheda della gestione integrata del diabete (D410, D4
         ...extra,
       });
     await problem('Diabete mellito tipo 2', '250.00', { dal: '2016-03-15' });
-    await problem('Ipertensione arteriosa', '401.9', { dal: '2019-05-01' });
+    // L'esordio più vecchio, ma non è il diabete: per l'epoca di insorgenza non conta.
+    await problem('Ipertensione arteriosa', '401.9', { dal: '2010-06-01' });
     await problem('Lombalgia risolta', '724.2', {
       dal: '2026-01-01',
       stato: 'risolto',
@@ -438,7 +440,7 @@ describe('governo clinico: scheda della gestione integrata del diabete (D410, D4
       'FARMACO RISERVATO DI PROVA; METFORMINA DI PROVA, 500 mg, due volte al giorno',
     );
     expect(v.problemi_aperti!.valore).toBe(
-      'Diabete mellito tipo 2; Prova; Ipertensione arteriosa; Problema riservato di prova',
+      'Ipertensione arteriosa; Diabete mellito tipo 2; Prova; Problema riservato di prova',
     );
     expect(v.glicemia).toEqual({ valore: '110', unita: 'mg/dL', data: '2026-10-01' });
     expect(v.peso).toMatchObject({ valore: '80', unita: 'kg' });
@@ -452,6 +454,11 @@ describe('governo clinico: scheda della gestione integrata del diabete (D410, D4
       data: '2026-04-20',
     });
     expect(v.autocontrollo).toEqual({ valore: null, unita: null, data: null });
+    const [kept] = await t.db
+      .select({ value: integratedCareValue.value, day: integratedCareValue.day })
+      .from(integratedCareValue)
+      .where(eq(integratedCareValue.field, 'autocontrollo'));
+    expect(kept).toEqual({ value: '', day: null });
     // I facoltativi vuoti non mancano; i valori da guardare, nell'ordine della scheda.
     expect(row(sh, 's1').mancanti).toEqual([]);
     expect(row(sh, 's1').segnalazioni).toEqual([
@@ -465,7 +472,7 @@ describe('governo clinico: scheda della gestione integrata del diabete (D410, D4
     const desk = row(await sheetOf('segreteria'), 's1').valori;
     expect(desk.terapia_in_corso!.valore).toBe('METFORMINA DI PROVA, 500 mg, due volte al giorno');
     expect(desk.problemi_aperti!.valore).toBe(
-      'Diabete mellito tipo 2; Prova; Ipertensione arteriosa',
+      'Ipertensione arteriosa; Diabete mellito tipo 2; Prova',
     );
     const before = row(await sheetOf('titolare', 'precedente'), 's1');
     expect(before.valori.terapia_in_corso!.valore).toMatch(/^FARMACO FINITO DI PROVA; /);
