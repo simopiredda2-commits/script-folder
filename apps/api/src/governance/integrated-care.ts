@@ -14,7 +14,7 @@ import {
   type GovernanceSheetField,
   type GovernanceSheetHeader,
 } from '@mmg/reference';
-import { and, asc, desc, eq, gte, inArray, lt, lte } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import { secondsText } from '../admin/studio-service';
 import { logAccessForPatients } from '../audit/access-log';
 import type { Actor } from '../auth/service';
@@ -29,10 +29,22 @@ import {
   labResultDetail,
   measurementDetail,
   patient,
+  problemDetail,
+  riskFactorDetail,
+  therapy,
 } from '../db/schema';
 import { withActor } from '../db/tx';
 import { HttpError } from '../http/errors';
-import { inCareAt, inMainUnit, networkSince, populationAt } from './engine';
+import {
+  inCareAt,
+  inMainUnit,
+  labNumber,
+  networkSince,
+  populationAt,
+  problemIcd9,
+  problemOpenOn,
+  undot,
+} from './engine';
 
 /**
  * La scheda per paziente di un'area del governo clinico (D381, D410): per la gestione integrata
@@ -40,7 +52,9 @@ import { inCareAt, inMainUnit, networkSince, populationAt } from './engine';
  * del conteggio, il valore più recente che la cartella ha nel periodo, come scritto, con l'unità e
  * il giorno; quello che manca si segna. Il programma riporta e non giudica (regola 3): nessun
  * confronto con le soglie. I campi che la cartella non ha si scrivono a mano; la scheda la manda
- * il titolare al portale della regione, con le credenziali del progetto.
+ * il titolare al portale della regione, con le credenziali del progetto. I campi sono quelli della
+ * scheda del portale (D411, D416): un controllo formale segnala prima dell'invio le unità diverse
+ * da quelle del portale, i valori che non sono numeri e gli esami a mano senza giorno.
  */
 
 export type SheetWhich = 'corrente' | 'precedente';
@@ -58,8 +72,25 @@ export interface SheetColumn {
   titolo: string;
   colonna: string;
   nota: string | null;
+  /** La testata della scheda del portale o gli esami (D416); nessuna nella testata dell'invio. */
+  sezione: 'paziente' | 'esami' | null;
+  /** Vuoto non manca. */
+  facoltativo: boolean;
   aMano: boolean;
+  /** Il campo a mano: un testo, una data, «Sì» o «No», una delle scelte. */
+  formato: 'testo' | 'data' | 'si_no' | 'scelta' | null;
   lunghezza: number | null;
+  scelte: string[] | null;
+  /** L'esame scritto a mano ha anche il giorno. */
+  conData: boolean;
+  /** Le unità che il portale vuole per il valore. */
+  unitaPortale: string[] | null;
+}
+
+/** Un valore da guardare prima dell'invio: il controllo è formale, e il medico decide (D416). */
+export interface SheetCheck {
+  campo: string;
+  testo: string;
 }
 
 export interface SheetPatient {
@@ -70,8 +101,10 @@ export interface SheetPatient {
   nascita: string;
   sesso: 'M' | 'F';
   valori: Record<string, SheetValue>;
-  /** I campi che nel periodo la cartella non ha, nell'ordine della scheda. */
+  /** I campi che nel periodo la cartella non ha, nell'ordine della scheda; i facoltativi no. */
   mancanti: string[];
+  /** I valori da guardare prima dell'invio, nell'ordine della scheda. */
+  segnalazioni: SheetCheck[];
   /** L'ultimo invio accolto del periodo con il paziente. */
   inviato: { il: string; protocollo: string | null } | null;
 }
@@ -116,14 +149,36 @@ export function sheetAreaOf(catalog: GovernanceCatalog, areaId: string): SheetAr
 /** Un invio fermo da tanto è senza risposta: il servizio si è fermato a metà. */
 const STALE_MS = 10 * 60_000;
 
-const column = (c: GovernanceSheetField | GovernanceSheetHeader): SheetColumn => ({
-  id: c.id,
-  tipo: c.tipo,
-  titolo: c.titolo,
-  colonna: c.colonna,
-  nota: c.nota,
-  aMano: c.tipo === 'a_mano',
-  lunghezza: c.tipo === 'a_mano' ? c.lunghezza : null,
+const headerColumn = (h: GovernanceSheetHeader): SheetColumn => ({
+  id: h.id,
+  tipo: h.tipo,
+  titolo: h.titolo,
+  colonna: h.colonna,
+  nota: h.nota,
+  sezione: null,
+  facoltativo: false,
+  aMano: h.tipo === 'a_mano',
+  formato: h.tipo === 'a_mano' ? 'testo' : null,
+  lunghezza: h.tipo === 'a_mano' ? h.lunghezza : null,
+  scelte: null,
+  conData: false,
+  unitaPortale: null,
+});
+
+const fieldColumn = (f: GovernanceSheetField): SheetColumn => ({
+  id: f.id,
+  tipo: f.tipo,
+  titolo: f.titolo,
+  colonna: f.colonna,
+  nota: f.nota,
+  sezione: f.sezione,
+  facoltativo: f.facoltativo,
+  aMano: f.tipo === 'a_mano',
+  formato: f.tipo === 'a_mano' ? f.formato : null,
+  lunghezza: f.tipo === 'a_mano' ? (f.lunghezza ?? null) : null,
+  scelte: f.tipo === 'a_mano' ? (f.scelte ?? null) : null,
+  conData: f.tipo === 'a_mano' && f.con_data,
+  unitaPortale: f.tipo === 'esame' || f.tipo === 'misure' ? (f.unita_portale ?? null) : null,
 });
 
 const MEASURE_LABEL = new Map<string, string>(MEASURES.map((m) => [m.key, m.label]));
@@ -231,6 +286,124 @@ async function periodLabs(
   return out;
 }
 
+interface Problem {
+  code: string | null;
+  description: string;
+  onset: string | null;
+}
+
+/** I problemi aperti quel giorno, per paziente, dal più vecchio; i sospetti no. */
+async function openProblems(
+  db: Database,
+  ids: readonly string[],
+  day: string,
+  reservedAllowed: boolean,
+): Promise<Map<string, Problem[]>> {
+  const rows = await db
+    .select({
+      patientId: clinicalEntry.patientId,
+      code: problemIcd9,
+      description: problemDetail.description,
+      onset: problemDetail.onsetOn,
+    })
+    .from(problemDetail)
+    .innerJoin(clinicalEntry, eq(clinicalEntry.id, problemDetail.entryId))
+    .where(
+      and(
+        inArray(clinicalEntry.patientId, [...ids]),
+        eq(clinicalEntry.status, 'active'),
+        reservedAllowed ? undefined : eq(clinicalEntry.reserved, false),
+        problemOpenOn(day),
+      ),
+    )
+    .orderBy(
+      asc(sql`coalesce(${problemDetail.onsetOn}, ${clinicalEntry.occurredOn})`),
+      asc(problemDetail.description),
+    );
+  const out = new Map<string, Problem[]>();
+  for (const r of rows)
+    out.set(r.patientId, [
+      ...(out.get(r.patientId) ?? []),
+      { code: r.code, description: r.description, onset: r.onset },
+    ]);
+  return out;
+}
+
+/** L'ultimo fumo registrato fino a quel giorno, «fuma» o «non fuma» (D284): «non noto» no. */
+async function lastSmoking(
+  db: Database,
+  ids: readonly string[],
+  day: string,
+  reservedAllowed: boolean,
+): Promise<Map<string, { day: string; yes: boolean }>> {
+  const rows = await db
+    .selectDistinctOn([clinicalEntry.patientId], {
+      patientId: clinicalEntry.patientId,
+      day: clinicalEntry.occurredOn,
+      status: riskFactorDetail.smokingStatus,
+    })
+    .from(riskFactorDetail)
+    .innerJoin(clinicalEntry, eq(clinicalEntry.id, riskFactorDetail.entryId))
+    .where(
+      and(
+        inArray(clinicalEntry.patientId, [...ids]),
+        eq(clinicalEntry.status, 'active'),
+        reservedAllowed ? undefined : eq(clinicalEntry.reserved, false),
+        lte(clinicalEntry.occurredOn, day),
+        inArray(riskFactorDetail.smokingStatus, ['yes', 'no']),
+      ),
+    )
+    .orderBy(
+      clinicalEntry.patientId,
+      desc(clinicalEntry.occurredOn),
+      desc(clinicalEntry.createdAt),
+    );
+  return new Map(rows.map((r) => [r.patientId, { day: r.day, yes: r.status === 'yes' }]));
+}
+
+/**
+ * Le terapie in corso quel giorno, per paziente: il farmaco con la dose e la frequenza. Le sospese
+ * no; le finite solo fino al giorno della fine.
+ */
+async function therapiesOn(
+  db: Database,
+  ids: readonly string[],
+  day: string,
+  reservedAllowed: boolean,
+): Promise<Map<string, string[]>> {
+  const rows = await db
+    .select({
+      patientId: therapy.patientId,
+      drug: therapy.drugName,
+      dose: therapy.dose,
+      unit: therapy.doseUnit,
+      frequency: therapy.frequency,
+    })
+    .from(therapy)
+    .where(
+      and(
+        inArray(therapy.patientId, [...ids]),
+        reservedAllowed ? undefined : eq(therapy.reserved, false),
+        lte(therapy.startOn, day),
+        or(
+          and(eq(therapy.status, 'active'), or(isNull(therapy.endOn), gte(therapy.endOn, day))),
+          and(eq(therapy.status, 'ended'), gte(therapy.endOn, day)),
+        ),
+      ),
+    )
+    .orderBy(asc(therapy.drugName), asc(therapy.startOn), asc(therapy.id));
+  const out = new Map<string, string[]>();
+  for (const r of rows) {
+    const dose = [r.dose, r.unit]
+      .map((x) => x?.trim())
+      .filter(Boolean)
+      .join(' ');
+    const text = [r.drug.trim(), dose, r.frequency?.trim()].filter(Boolean).join(', ');
+    out.set(r.patientId, [...(out.get(r.patientId) ?? []), text]);
+  }
+  return out;
+}
+
 /** Gli invii fermi da più di dieci minuti restano senza risposta: il servizio si era fermato. */
 async function settleStale(db: Database, archiveId: string, areaId: string, now: Date) {
   await db
@@ -304,17 +477,20 @@ async function ownerOf(db: Database, archiveId: string) {
   return { name: o?.name ?? '', fiscalCode: o?.fiscalCode ?? null };
 }
 
+interface SheetData {
+  since: Map<string, string>;
+  labs: Map<string, Lab[]>;
+  measures: Map<string, Map<string, { day: string; value: number }>>;
+  manual: Map<string, { value: string; day: string | null }>;
+  problems: Map<string, Problem[]>;
+  smoking: Map<string, { day: string; yes: boolean }>;
+  therapies: Map<string, string[]>;
+  /** I codici dei problemi della popolazione, senza punto. */
+  prefixes: string[];
+}
+
 /** Il valore di un campo per un paziente, dai dati letti. */
-function valueOf(
-  field: GovernanceSheetField,
-  id: string,
-  data: {
-    since: Map<string, string>;
-    labs: Map<string, Lab[]>;
-    measures: Map<string, Map<string, { day: string; value: number }>>;
-    manual: Map<string, string>;
-  },
-): SheetValue {
+function valueOf(field: GovernanceSheetField, id: string, data: SheetData): SheetValue {
   const none: SheetValue = { valore: null, unita: null, data: null };
   switch (field.tipo) {
     case 'ingresso_rete': {
@@ -341,11 +517,61 @@ function valueOf(
           .at(-1)!,
       };
     }
+    case 'inizio_problema': {
+      const onset = (data.problems.get(id) ?? [])
+        .filter((p) => p.code && data.prefixes.some((x) => undot(p.code!).startsWith(x)))
+        .flatMap((p) => (p.onset ? [p.onset] : []))
+        .sort()[0];
+      return onset ? { valore: italianDay(onset), unita: null, data: onset } : none;
+    }
+    case 'fumo': {
+      const sm = data.smoking.get(id);
+      return sm ? { valore: sm.yes ? 'Sì' : 'No', unita: null, data: sm.day } : none;
+    }
+    case 'terapia_in_corso': {
+      const t = data.therapies.get(id);
+      return t?.length ? { valore: t.join('; '), unita: null, data: null } : none;
+    }
+    case 'problemi_aperti': {
+      const pr = data.problems.get(id);
+      return pr?.length
+        ? { valore: pr.map((x) => x.description.trim()).join('; '), unita: null, data: null }
+        : none;
+    }
     case 'a_mano': {
       const v = data.manual.get(`${id}:${field.id}`);
-      return v ? { valore: v, unita: null, data: null } : none;
+      if (!v?.value) return none;
+      if (field.formato === 'data')
+        return { valore: italianDay(v.value), unita: null, data: v.value };
+      return { valore: v.value, unita: null, data: field.con_data ? v.day : null };
     }
   }
+}
+
+/** Le unità come si confrontano: senza spazi, in minuscolo, «²» come «2», «µ» come «u». */
+const portalUnit = (u: string) =>
+  u.replace(/\s+/g, '').toLowerCase().replace(/²/g, '2').replace(/[µμ]/g, 'u');
+
+/**
+ * Il controllo formale prima dell'invio (D411, D416): l'unità che il portale vuole, un numero dove
+ * il portale vuole un numero, il giorno degli esami scritti a mano. Non giudica il valore e non lo
+ * converte (regola 3): segnala, e il medico decide.
+ */
+function checksOf(field: GovernanceSheetField, v: SheetValue, from: string): string[] {
+  if (!v.valore) return [];
+  const out: string[] = [];
+  if ((field.tipo === 'esame' || field.tipo === 'misure') && field.unita_portale) {
+    const want = field.unita_portale.join(' o ');
+    if (field.tipo === 'esame' && labNumber(v.valore) === null) out.push('non è un numero');
+    if (!v.unita) out.push(`senza unità: il portale vuole ${want}`);
+    else if (!field.unita_portale.some((u) => portalUnit(u) === portalUnit(v.unita!)))
+      out.push(`in ${v.unita}: il portale vuole ${want}`);
+  }
+  if (field.tipo === 'a_mano' && field.con_data) {
+    if (!v.data) out.push('manca il giorno dell’esame');
+    else if (v.data < from) out.push(`del ${italianDay(v.data)}, prima dell’anno della scheda`);
+  }
+  return out;
 }
 
 /**
@@ -390,7 +616,9 @@ export async function integratedCareSheet(
   const measureKeys = sheet.campi.flatMap((c) => (c.tipo === 'misure' ? c.misure : []));
   const codes = sheet.campi.flatMap((c) => (c.tipo === 'esame' ? c.esame.loinc : []));
   const names = sheet.popolazione.rete_di_patologia?.nomi ?? [];
-  const data = {
+  const needs = (...kinds: GovernanceSheetField['tipo'][]) =>
+    ids.length > 0 && sheet.campi.some((c) => kinds.includes(c.tipo));
+  const data: SheetData = {
     since:
       ids.length && names.length && sheet.campi.some((c) => c.tipo === 'ingresso_rete')
         ? await networkSince(db, ids, sp.al, names, reservedAllowed)
@@ -403,7 +631,15 @@ export async function integratedCareSheet(
       ids.length && measureKeys.length
         ? await lastMeasures(db, ids, periodo.dal, sp.al, measureKeys, reservedAllowed)
         : new Map<string, Map<string, { day: string; value: number }>>(),
-    manual: new Map<string, string>(),
+    manual: new Map(),
+    problems: needs('inizio_problema', 'problemi_aperti')
+      ? await openProblems(db, ids, sp.al, reservedAllowed)
+      : new Map(),
+    smoking: needs('fumo') ? await lastSmoking(db, ids, sp.al, reservedAllowed) : new Map(),
+    therapies: needs('terapia_in_corso')
+      ? await therapiesOn(db, ids, sp.al, reservedAllowed)
+      : new Map(),
+    prefixes: (sheet.popolazione.problema_icd9 ?? []).map(undot),
   };
   if (ids.length)
     for (const v of await db
@@ -412,7 +648,7 @@ export async function integratedCareSheet(
       .where(
         and(inArray(integratedCareValue.patientId, ids), eq(integratedCareValue.area, area.id)),
       ))
-      if (v.value) data.manual.set(`${v.patientId}:${v.field}`, v.value);
+      if (v.value) data.manual.set(`${v.patientId}:${v.field}`, { value: v.value, day: v.day });
   const sendings = await sendingsOf(db, archiveId, area.id);
   const ofPeriod = sendings.filter((r) => r.s.periodFrom === periodo.dal);
   const sent = new Map<string, { il: string; protocollo: string | null }>();
@@ -425,7 +661,7 @@ export async function integratedCareSheet(
   const assisted = (await inCareAt(db, [archiveId], sp.al)).length;
   const lastHeader = sendings[0] ? (sendings[0].s.content as Content).sheet.header : [];
   const testata = sheet.testata.map((h) => ({
-    ...column(h),
+    ...headerColumn(h),
     valore:
       h.tipo === 'medico'
         ? owner.name
@@ -449,7 +685,7 @@ export async function integratedCareSheet(
     entroIl: sp.entroIl,
     al: sp.al,
     testata,
-    campi: sheet.campi.map(column),
+    campi: sheet.campi.map(fieldColumn),
     pazienti: people.map((p) => {
       const valori = Object.fromEntries(
         sheet.campi.map((c) => [c.id, valueOf(c, p.id, data)]),
@@ -462,7 +698,12 @@ export async function integratedCareSheet(
         nascita: p.birthDate,
         sesso: p.sex,
         valori,
-        mancanti: sheet.campi.filter((c) => !valori[c.id]!.valore).map((c) => c.id),
+        mancanti: sheet.campi
+          .filter((c) => !c.facoltativo && !valori[c.id]!.valore)
+          .map((c) => c.id),
+        segnalazioni: sheet.campi.flatMap((c) =>
+          checksOf(c, valori[c.id]!, periodo.dal).map((testo) => ({ campo: c.id, testo })),
+        ),
         inviato: sent.get(p.id) ?? null,
       };
     }),
@@ -480,9 +721,18 @@ export async function integratedCareSheet(
   };
 }
 
+/** Un giorno vero, AAAA-MM-GG: il 30 febbraio no. */
+const isDay = (d: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+  const t = new Date(`${d}T00:00:00Z`);
+  return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d;
+};
+
 /**
- * Un campo scritto a mano per un paziente della scheda (D410): vuoto, si toglie il valore. Resta
- * per gli invii dopo; lo storico lo tiene il database.
+ * Un campo scritto a mano per un paziente della scheda (D410, D416): vuoto, si toglie il valore.
+ * Si controlla la forma: la lunghezza del testo, la data, «Sì» o «No», una delle scelte; il giorno
+ * dell'esame solo dove c'è, e né la data né il giorno dopo oggi. Resta per gli invii dopo; lo
+ * storico lo tiene il database.
  */
 export async function saveSheetValue(
   db: Database,
@@ -492,16 +742,47 @@ export async function saveSheetValue(
     patientId: string;
     field: string;
     value: string;
+    /** Il giorno dell'esame scritto a mano. */
+    day?: string | null;
+    /** Il giorno dello studio: date e giorni non vanno oltre. */
+    today: string;
     at: Date;
   },
 ) {
-  const { actor, area, patientId, at } = params;
+  const { actor, area, patientId, at, today } = params;
   const field = area.scheda.campi.find((c) => c.id === params.field);
   if (field?.tipo !== 'a_mano')
     throw new HttpError(400, 'Nella scheda quel campo non si scrive a mano');
   const value = params.value.trim();
-  if (value.length > field.lunghezza)
-    throw new HttpError(400, `${field.titolo}: al più ${field.lunghezza} caratteri`);
+  const bad = (why: string) => new HttpError(400, `${field.titolo}: ${why}`);
+  const checkDay = (d: string, what: string | null) => {
+    if (!isDay(d)) throw bad(`${what ? `${what} ` : ''}non è una data valida`);
+    if (d > today) throw bad(`${what ?? 'la data'} è dopo oggi`);
+  };
+  if (value)
+    switch (field.formato) {
+      case 'testo':
+        if (field.lunghezza !== undefined && value.length > field.lunghezza)
+          throw bad(`al più ${field.lunghezza} caratteri`);
+        break;
+      case 'data':
+        checkDay(value, null);
+        break;
+      case 'si_no':
+        if (value !== 'Sì' && value !== 'No') throw bad('si scrive «Sì» o «No»');
+        break;
+      case 'scelta':
+        if (!field.scelte?.includes(value))
+          throw bad(`si sceglie fra ${(field.scelte ?? []).map((x) => `«${x}»`).join(' e ')}`);
+        break;
+    }
+  const day = params.day ?? null;
+  if (day !== null) {
+    if (!field.con_data) throw bad('questo campo non ha il giorno');
+    checkDay(day, 'il giorno dell’esame');
+  }
+  // Senza valore il giorno non resta.
+  const kept = value ? day : null;
   await withActor(db, actor.userId, (tx) =>
     tx
       .insert(integratedCareValue)
@@ -510,6 +791,7 @@ export async function saveSheetValue(
         area: area.id,
         field: field.id,
         value,
+        day: kept,
         updatedBy: actor.userId,
         updatedAt: at,
       })
@@ -519,7 +801,7 @@ export async function saveSheetValue(
           integratedCareValue.area,
           integratedCareValue.field,
         ],
-        set: { value, updatedBy: actor.userId, updatedAt: at },
+        set: { value, day: kept, updatedBy: actor.userId, updatedAt: at },
       }),
   );
 }
@@ -556,6 +838,8 @@ export async function sendIntegratedCare(params: {
   which: SheetWhich;
   patientIds: readonly string[];
   header: Readonly<Record<string, string>>;
+  /** Il medico ha visto i valori da guardare e manda lo stesso (D416). */
+  confirmChecks: boolean;
   auth: ServiceAuth;
   at: Date;
   /** L'orologio, per l'ora dell'esito. */
@@ -584,6 +868,13 @@ export async function sendIntegratedCare(params: {
     throw new HttpError(
       422,
       'Fra i pazienti scelti c’è chi non è nella scheda del periodo: ricarica la pagina',
+    );
+  // Il controllo è formale e il medico decide: senza la sua conferma non parte nulla.
+  const flagged = chosen.filter((p) => p.segnalazioni.length > 0).length;
+  if (flagged > 0 && !params.confirmChecks)
+    throw new HttpError(
+      409,
+      `Ci sono valori da guardare per ${flagged === 1 ? '1 paziente' : `${flagged} pazienti`}: guardali, o conferma l’invio così`,
     );
   const header = view.testata.map((h) => {
     if (!h.aMano) return { id: h.id, value: h.valore };
@@ -648,6 +939,7 @@ export async function sendIntegratedCare(params: {
     area: area.id,
     periodo: `${view.periodo.dal}/${view.periodo.al}`,
     pazienti: ids.length,
+    da_guardare: flagged,
   };
   const finish = (
     outcome: SheetSending['esito'],
@@ -713,12 +1005,14 @@ export function sheetCsvColumns(view: Pick<SheetView, 'campi'>): string[] {
     'codice_fiscale',
     'data_di_nascita',
     ...view.campi.flatMap((c) => [c.id, `${c.id}_unita`, `${c.id}_data`]),
+    'da_guardare',
     'inviato_il',
     'protocollo',
   ];
 }
 
 export function sheetCsvRows(view: SheetView): Record<string, unknown>[] {
+  const title = new Map(view.campi.map((c) => [c.id, c.titolo]));
   return view.pazienti.map((p) => ({
     cognome: p.cognome,
     nome: p.nome,
@@ -731,6 +1025,8 @@ export function sheetCsvRows(view: SheetView): Record<string, unknown>[] {
         [`${c.id}_data`, p.valori[c.id]!.data],
       ]),
     ),
+    da_guardare:
+      p.segnalazioni.map((x) => `${title.get(x.campo) ?? x.campo}: ${x.testo}`).join('; ') || null,
     inviato_il: p.inviato?.il.slice(0, 10) ?? null,
     protocollo: p.inviato?.protocollo ?? null,
   }));
