@@ -1,0 +1,4 @@
+bin/
+obj/
+# File del marchio, generati da packages/brand prima della costruzione.
+App/marchio/

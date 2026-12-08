@@ -14,3 +14,10 @@ dist/
 docs/ruoli-permessi.md
 docs/regole.md
 docs/procedure/inventario-componenti.cdx.json
+docs/procedure/inventario-componenti-scanner.cdx.json
+
+# Programma per lo scanner (D419): uscite di .NET, marchio generato, file di blocco di NuGet
+scanner/**/bin/
+scanner/**/obj/
+scanner/App/marchio/
+scanner/*/packages.lock.json

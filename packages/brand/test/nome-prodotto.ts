@@ -7,7 +7,15 @@ import { PRODUCT_NAME } from '../brand';
 export const repoRoot = join(import.meta.dirname, '..', '..', '..');
 
 /** Cartelle di codice in cui il nome del prodotto non deve comparire. */
-export const guardedRoots = ['apps', 'packages', 'sync', 'fixtures', 'scripts', 'deploy'];
+export const guardedRoots = [
+  'apps',
+  'packages',
+  'sync',
+  'fixtures',
+  'scripts',
+  'deploy',
+  'scanner',
+];
 
 /** Unica eccezione: il pacchetto del marchio. */
 export const allowedPrefix = ['packages', 'brand', ''].join(sep);
@@ -25,6 +33,13 @@ export const thirdPartyCopies: ReadonlyMap<string, string> = new Map([
 ]);
 
 const sha256 = (b: Buffer) => createHash('sha256').update(b).digest('hex');
+
+/**
+ * Cartelle generate dalla costruzione del programma per lo scanner (D419), fuori dal repository:
+ * il marchio, scritto da questo pacchetto con il nome, e le uscite di .NET.
+ */
+const generatedDirs = new Set([join('scanner', 'App', 'marchio')]);
+const scannerBuildDirs = new Set(['bin', 'obj']);
 
 const skippedDirs = new Set([
   'node_modules',
@@ -66,7 +81,9 @@ export function findNameOccurrences(
     if (allowed && (rel + sep).startsWith(allowed)) return;
     const st = statSync(abs);
     if (st.isDirectory()) {
-      if (skippedDirs.has(abs.split(sep).pop()!)) return;
+      const name = abs.split(sep).pop()!;
+      if (skippedDirs.has(name) || generatedDirs.has(rel)) return;
+      if (rel.startsWith(`scanner${sep}`) && scannerBuildDirs.has(name)) return;
       for (const entry of readdirSync(abs)) visit(join(abs, entry));
       return;
     }

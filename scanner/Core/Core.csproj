@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Scanner.Core</AssemblyName>
+    <RootNamespace>Scanner.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NAPS2.Sdk" />
+    <PackageReference Include="NAPS2.Images.Skia" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,536 @@
+{
+  "nota": "Licenze del programma per lo scanner (D378, D419): «pacchetti» di NuGet, «progetti» di NAPS2 che non sono pacchetti, «piattaforma» (il runtime .NET che il programma porta con sé, per Windows e Mac) e il contenuto di NAPS2.Worker.exe, il processo a 32 bit di NAPS2 per gli scanner TWAIN su Windows. Le controllano le prove: i file di blocco, il runtime scaricato e il contenuto del worker contro questo elenco, l'elenco contro i pacchetti, le licenze contro quelle ammesse. «prove»: solo per le prove, non entra nel programma; «solo-nel-worker»: solo dentro NAPS2.Worker.exe.",
+  "pacchetti": [
+    {
+      "nome": "Google.Protobuf",
+      "versione": "3.29.3",
+      "licenza": "BSD-3-Clause",
+      "verifica": "espressione",
+      "copyright": "Copyright 2015, Google Inc.",
+      "sito": "https://github.com/protocolbuffers/protobuf"
+    },
+    {
+      "nome": "Grpc.Core.Api",
+      "versione": "2.67.0",
+      "licenza": "Apache-2.0",
+      "verifica": "espressione",
+      "copyright": "Copyright 2019 The gRPC Authors",
+      "sito": "https://github.com/grpc/grpc-dotnet"
+    },
+    {
+      "nome": "GrpcDotNetNamedPipes",
+      "versione": "3.1.0",
+      "licenza": "Apache-2.0",
+      "verifica": "file",
+      "file": "LICENSE",
+      "impronta": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+      "copyright": "Copyright 2020 Google LLC",
+      "sito": "https://github.com/cyanfish/grpc-dotnet-namedpipes"
+    },
+    {
+      "nome": "Makaretu.Dns",
+      "versione": "2.0.1",
+      "licenza": "MIT",
+      "verifica": "fonte",
+      "fonte": "https://raw.githubusercontent.com/richardschneider/net-dns/v2.0.1/LICENSE",
+      "impronta": "37920e72b0c28aa74ad0eb9b37814a69d44614eb1991c0f1cd7e6caad735d7ad",
+      "copyright": "© 2018-2019 Richard Schneider",
+      "sito": "https://github.com/richardschneider/net-dns"
+    },
+    {
+      "nome": "Microsoft.Bcl.AsyncInterfaces",
+      "versione": "10.0.10",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "sito": "https://dot.net/"
+    },
+    {
+      "nome": "Microsoft.CodeCoverage",
+      "versione": "18.13.0",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "sito": "https://github.com/microsoft/vstest",
+      "prove": true
+    },
+    {
+      "nome": "Microsoft.Extensions.DependencyInjection.Abstractions",
+      "versione": "10.0.10",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "sito": "https://dot.net/"
+    },
+    {
+      "nome": "Microsoft.Extensions.Logging.Abstractions",
+      "versione": "10.0.10",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "sito": "https://dot.net/"
+    },
+    {
+      "nome": "Microsoft.NET.Test.Sdk",
+      "versione": "18.13.0",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "sito": "https://github.com/microsoft/vstest",
+      "prove": true
+    },
+    {
+      "nome": "Microsoft.TestPlatform.ObjectModel",
+      "versione": "18.13.0",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "sito": "https://github.com/microsoft/vstest",
+      "prove": true
+    },
+    {
+      "nome": "Microsoft.TestPlatform.TestHost",
+      "versione": "18.13.0",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "sito": "https://github.com/microsoft/vstest",
+      "prove": true
+    },
+    {
+      "nome": "Microsoft.Win32.SystemEvents",
+      "versione": "9.0.3",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "sito": "https://dot.net/",
+      "solo-nel-worker": true
+    },
+    {
+      "nome": "NAPS2.Escl",
+      "versione": "1.6.1",
+      "licenza": "LGPL-2.1-or-later",
+      "verifica": "file",
+      "file": "LICENSE",
+      "impronta": "409fada115195905d7addbb5f18c477a553cfbe317870f78597eb882d3d361b8",
+      "copyright": "Ben Olden-Cooligan",
+      "sito": "https://www.naps2.com/sdk"
+    },
+    {
+      "nome": "NAPS2.Images",
+      "versione": "1.6.1",
+      "licenza": "LGPL-2.1-or-later",
+      "verifica": "file",
+      "file": "LICENSE",
+      "impronta": "9837c5480f12bfa9505c7a58e29b251c9d38f33d4a3439c32b178c2fb914a30a",
+      "copyright": "Copyright 2009-2026 NAPS2 Contributors",
+      "sito": "https://www.naps2.com/sdk"
+    },
+    {
+      "nome": "NAPS2.Images.Gdi",
+      "versione": "1.6.1",
+      "licenza": "LGPL-2.1-or-later",
+      "verifica": "file",
+      "file": "LICENSE",
+      "impronta": "9837c5480f12bfa9505c7a58e29b251c9d38f33d4a3439c32b178c2fb914a30a",
+      "copyright": "Copyright 2009-2026 NAPS2 Contributors",
+      "sito": "https://www.naps2.com/sdk",
+      "solo-nel-worker": true
+    },
+    {
+      "nome": "NAPS2.Images.Skia",
+      "versione": "1.6.1",
+      "licenza": "LGPL-2.1-or-later",
+      "verifica": "file",
+      "file": "LICENSE",
+      "impronta": "9837c5480f12bfa9505c7a58e29b251c9d38f33d4a3439c32b178c2fb914a30a",
+      "copyright": "Copyright 2009-2026 NAPS2 Contributors",
+      "sito": "https://www.naps2.com/sdk"
+    },
+    {
+      "nome": "NAPS2.Internals",
+      "versione": "1.6.1",
+      "licenza": "LGPL-2.1-or-later",
+      "verifica": "file",
+      "file": "LICENSE",
+      "impronta": "cd1f857214d83398dceb8ede90671201f43ba2340fd7bf18233e30e15602d900",
+      "copyright": "Copyright 2009-2026 NAPS2 Contributors",
+      "sito": "https://www.naps2.com/sdk"
+    },
+    {
+      "nome": "NAPS2.Mdns",
+      "versione": "1.0.1",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "Ben Olden-Cooligan",
+      "sito": "https://github.com/cyanfish/net-mdns"
+    },
+    {
+      "nome": "NAPS2.NTwain",
+      "versione": "1.0.1",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "Ben Olden-Cooligan",
+      "sito": "https://github.com/cyanfish/ntwain"
+    },
+    {
+      "nome": "NAPS2.PdfSharp",
+      "versione": "1.0.2",
+      "licenza": "MIT",
+      "verifica": "file",
+      "file": "LICENCE.md",
+      "impronta": "7090fa5e4a281f2263dfa88998d32ead0f945460936e3f9286805a8c7fecb54f",
+      "copyright": "Ben Olden-Cooligan",
+      "sito": "https://github.com/cyanfish/naps2-pdfsharp"
+    },
+    {
+      "nome": "NAPS2.Sdk",
+      "versione": "1.6.1",
+      "licenza": "LGPL-2.1-or-later",
+      "verifica": "file",
+      "file": "LICENSE",
+      "impronta": "6286ef44042623306c1422f04cd6d92505f6dc0e6c94f80a7c19a1a7d8e20979",
+      "copyright": "Copyright 2009-2026 NAPS2 Contributors",
+      "sito": "https://www.naps2.com/sdk"
+    },
+    {
+      "nome": "NAPS2.Sdk.Worker.Win32",
+      "versione": "1.6.1",
+      "licenza": "LGPL-2.1-or-later",
+      "verifica": "file",
+      "file": "LICENSE",
+      "impronta": "99c0d6be5f616c9f6941951bdca50a64c16b43ea4e141264115068e11fe2089d",
+      "copyright": "Copyright 2009-2026 NAPS2 Contributors",
+      "sito": "https://www.naps2.com/sdk"
+    },
+    {
+      "nome": "NAPS2.Wia",
+      "versione": "2.0.3",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "Copyright 2018-2023 Ben Olden-Cooligan",
+      "sito": "https://github.com/cyanfish/naps2-wia"
+    },
+    {
+      "nome": "SharpZipLib",
+      "versione": "1.4.2",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "Copyright © 2000-2022 SharpZipLib Contributors",
+      "sito": "https://github.com/icsharpcode/SharpZipLib"
+    },
+    {
+      "nome": "SimpleBase",
+      "versione": "1.3.1",
+      "licenza": "Apache-2.0",
+      "verifica": "fonte",
+      "fonte": "https://raw.githubusercontent.com/ssg/SimpleBase/master/LICENSE.txt",
+      "impronta": "00d7839fe77ff1e115765e6a473ff45a49e7c1607bc5fd9e2dda045ada997bc0",
+      "dichiarazione": "http://www.apache.org/licenses/",
+      "copyright": "Copyright 2014-2017 Sedat Kapanoglu",
+      "sito": "https://github.com/ssg/SimpleBase"
+    },
+    {
+      "nome": "SixLabors.Fonts",
+      "versione": "1.0.1",
+      "licenza": "Apache-2.0",
+      "verifica": "espressione",
+      "copyright": "Copyright © Six Labors",
+      "sito": "https://github.com/SixLabors/Fonts"
+    },
+    {
+      "nome": "SkiaSharp",
+      "versione": "4.156.0",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "sito": "https://go.microsoft.com/fwlink/?linkid=868515"
+    },
+    {
+      "nome": "SkiaSharp.NativeAssets.Linux",
+      "versione": "4.156.0",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "sito": "https://go.microsoft.com/fwlink/?linkid=868515"
+    },
+    {
+      "nome": "SkiaSharp.NativeAssets.macOS",
+      "versione": "4.156.0",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "sito": "https://go.microsoft.com/fwlink/?linkid=868515"
+    },
+    {
+      "nome": "SkiaSharp.NativeAssets.Win32",
+      "versione": "4.156.0",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "sito": "https://go.microsoft.com/fwlink/?linkid=868515"
+    },
+    {
+      "nome": "StandardSocketsHttpHandler",
+      "versione": "2.2.0.10",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "Tal Aloni",
+      "sito": "https://github.com/TalAloni/StandardSocketsHttpHandler"
+    },
+    {
+      "nome": "System.Drawing.Common",
+      "versione": "9.0.3",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "sito": "https://github.com/dotnet/winforms",
+      "solo-nel-worker": true
+    },
+    {
+      "nome": "System.Formats.Nrbf",
+      "versione": "10.0.10",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "sito": "https://dot.net/"
+    },
+    {
+      "nome": "System.Resources.Extensions",
+      "versione": "10.0.10",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "sito": "https://dot.net/"
+    },
+    {
+      "nome": "System.ValueTuple",
+      "versione": "4.6.2",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "sito": "https://github.com/dotnet/maintenance-packages"
+    },
+    {
+      "nome": "xunit",
+      "versione": "2.9.3",
+      "licenza": "Apache-2.0",
+      "verifica": "espressione",
+      "copyright": "Copyright (C) .NET Foundation",
+      "sito": null,
+      "prove": true
+    },
+    {
+      "nome": "xunit.abstractions",
+      "versione": "2.0.3",
+      "licenza": "Apache-2.0",
+      "verifica": "fonte",
+      "fonte": "https://raw.githubusercontent.com/xunit/xunit/master/license.txt",
+      "impronta": "e9dcf94cc4864ba47aeaaec879cfabaf3feadb813c77af480c3ad14c6de0ed79",
+      "dichiarazione": "https://raw.githubusercontent.com/xunit/xunit/master/license.txt",
+      "copyright": "James Newkirk,Brad Wilson",
+      "sito": "https://github.com/xunit/xunit",
+      "prove": true
+    },
+    {
+      "nome": "xunit.analyzers",
+      "versione": "1.18.0",
+      "licenza": "Apache-2.0",
+      "verifica": "espressione",
+      "copyright": "Copyright (C) .NET Foundation",
+      "sito": null,
+      "prove": true
+    },
+    {
+      "nome": "xunit.assert",
+      "versione": "2.9.3",
+      "licenza": "Apache-2.0",
+      "verifica": "espressione",
+      "copyright": "Copyright (C) .NET Foundation",
+      "sito": null,
+      "prove": true
+    },
+    {
+      "nome": "xunit.core",
+      "versione": "2.9.3",
+      "licenza": "Apache-2.0",
+      "verifica": "espressione",
+      "copyright": "Copyright (C) .NET Foundation",
+      "sito": null,
+      "prove": true
+    },
+    {
+      "nome": "xunit.extensibility.core",
+      "versione": "2.9.3",
+      "licenza": "Apache-2.0",
+      "verifica": "espressione",
+      "copyright": "Copyright (C) .NET Foundation",
+      "sito": null,
+      "prove": true
+    },
+    {
+      "nome": "xunit.extensibility.execution",
+      "versione": "2.9.3",
+      "licenza": "Apache-2.0",
+      "verifica": "espressione",
+      "copyright": "Copyright (C) .NET Foundation",
+      "sito": null,
+      "prove": true
+    },
+    {
+      "nome": "xunit.runner.visualstudio",
+      "versione": "4.0.2",
+      "licenza": "Apache-2.0",
+      "verifica": "espressione",
+      "copyright": "Copyright (C) .NET Foundation",
+      "sito": null,
+      "prove": true
+    },
+    {
+      "nome": "ZXing.Net",
+      "versione": "0.16.11",
+      "licenza": "Apache-2.0",
+      "verifica": "espressione",
+      "copyright": "Michael Jahn",
+      "sito": "https://github.com/micjahn/ZXing.Net/"
+    }
+  ],
+  "progetti": [
+    {
+      "nome": "NAPS2.Worker",
+      "versione": "8.6.0",
+      "licenza": "LGPL-2.1-or-later",
+      "verifica": "fonte",
+      "fonte": "https://raw.githubusercontent.com/cyanfish/naps2/c6c762214293097c522fc1b7656f106fbb66a7f2/NAPS2.Sdk.Worker.Build/LICENSE",
+      "impronta": "9ed92a1416d74cf5cb45f8ca47df84631ddec4535bb0796dcad4819b5bdd18a6",
+      "copyright": "Copyright 2009-2026 NAPS2 Contributors",
+      "sito": "https://github.com/cyanfish/naps2",
+      "solo-nel-worker": true
+    }
+  ],
+  "piattaforma": [
+    {
+      "nome": "Microsoft.NETCore.App.Runtime.win-x64",
+      "versione": "10.0.16",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "sito": "https://dot.net/",
+      "sha512": "gnVIqE78xDQTDYvgtPmXeD34YvMTOsNE31MFmnYTA3C+WtfW89ZOdaNaSsA44q5dKJwxEtxy1WKgVhJQmFxW9A=="
+    },
+    {
+      "nome": "Microsoft.NETCore.App.Runtime.osx-arm64",
+      "versione": "10.0.16",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "sito": "https://dot.net/",
+      "sha512": "zdQgoEF81lBuXQgXSptvLOsRXzdI9PEutv8uFX42NzilKP/Yaug+r20uA1CbrECxwZ/wMwhi6UdZ171cyhlnMg=="
+    },
+    {
+      "nome": "Microsoft.NETCore.App.Runtime.osx-x64",
+      "versione": "10.0.16",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "sito": "https://dot.net/",
+      "sha512": "xcuTfh9kXM/MKKrAVoC82w+ZykAc1NzIxb+e1lWvXmA0NvnXKeVXgaOagm78nj92vwyiQ4LVNwqZm427hLoegg=="
+    },
+    {
+      "nome": "Microsoft.AspNetCore.App.Runtime.win-x64",
+      "versione": "10.0.16",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "sito": "https://asp.net/",
+      "sha512": "CMcHZJagMnY4EbghsW3GXoGj5NVbxqEpKARSWPXnFoyZAogGrHsTb0dJR6iwJEUkh02C5DqhqNu1rb1oZ565nw=="
+    },
+    {
+      "nome": "Microsoft.AspNetCore.App.Runtime.osx-arm64",
+      "versione": "10.0.16",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "sito": "https://asp.net/",
+      "sha512": "WXhhzZPSrGuhG5VC8Lplft4iJ6qT2Pbc+ohij/nYwEkFKHU2eV9pwjXxwxEc0X45ZsN2pX44BNJzaXwZY9zYEQ=="
+    },
+    {
+      "nome": "Microsoft.AspNetCore.App.Runtime.osx-x64",
+      "versione": "10.0.16",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "sito": "https://asp.net/",
+      "sha512": "PBdkUXFLPuj0kzAMGpHtYBQu2+6+Qe49oOTftD60H3F5VYjlekP02A2PQQxp8YSsRaggepdZ2Is77uAnkavumw=="
+    },
+    {
+      "nome": "Microsoft.NETCore.App.Host.win-x64",
+      "versione": "10.0.16",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "sito": "https://dot.net/",
+      "sha512": "FA8DSWVEJ9Skq8/aHvJjddf8/yeOthgNK0EO82vMq+y9vr7hlLAD8ZA3Nw6IQU0kyWF2aLfo2yt9eZL/U3IvZA=="
+    },
+    {
+      "nome": "Microsoft.NETCore.App.Host.osx-arm64",
+      "versione": "10.0.16",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "sito": "https://dot.net/",
+      "sha512": "xRj/fvYazGsnjnSfp9rx1xus/cL2rXuCofUZejklymOFftV9YzowWzmf3K/8i1LQqLY6DpIs6JnKNqwt93O3qg=="
+    },
+    {
+      "nome": "Microsoft.NETCore.App.Host.osx-x64",
+      "versione": "10.0.16",
+      "licenza": "MIT",
+      "verifica": "espressione",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "sito": "https://dot.net/",
+      "sha512": "RM80CDHPiB5tY0ztKq7h9W7KaXHHvNu/8mUJx7QeaKJNzS+mSAAIINMEZzFS2D2WHOgQrE2wo+axg6onvU3KxQ=="
+    },
+    {
+      "nome": "Microsoft.NETCore.App.Runtime.win-x86",
+      "versione": "10.0.15",
+      "licenza": "MIT",
+      "verifica": "come",
+      "come": "Microsoft.NETCore.App.Runtime.win-x64",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "sito": "https://dot.net/",
+      "solo-nel-worker": true
+    }
+  ],
+  "worker": {
+    "pacchetto": "NAPS2.Sdk.Worker.Win32",
+    "file": "NAPS2.Worker.exe",
+    "revisione": "c6c762214293097c522fc1b7656f106fbb66a7f2",
+    "contenuto": [
+      "Google.Protobuf 3.29.3",
+      "Grpc.Core.Api 2.67.0",
+      "GrpcDotNetNamedPipes 3.1.0",
+      "Makaretu.Dns 2.0.1",
+      "Microsoft.Extensions.Logging.Abstractions 10.0.10",
+      "Microsoft.NETCore.App.Runtime.win-x86 10.0.15",
+      "Microsoft.Win32.SystemEvents 9.0.3",
+      "NAPS2.Escl 1.6.1",
+      "NAPS2.Images 1.6.1",
+      "NAPS2.Images.Gdi 1.6.1",
+      "NAPS2.Internals 1.6.1",
+      "NAPS2.Mdns 1.0.1",
+      "NAPS2.NTwain 1.0.1",
+      "NAPS2.PdfSharp 1.0.2",
+      "NAPS2.Sdk 1.6.1",
+      "NAPS2.Wia 2.0.3",
+      "NAPS2.Worker 8.6.0",
+      "SharpZipLib 1.4.2",
+      "SimpleBase 1.3.1",
+      "SixLabors.Fonts 1.0.1",
+      "StandardSocketsHttpHandler 2.2.0.10",
+      "System.Drawing.Common 9.0.3",
+      "System.Formats.Nrbf 10.0.10",
+      "System.Resources.Extensions 10.0.10",
+      "ZXing.Net 0.16.11"
+    ]
+  }
+}
