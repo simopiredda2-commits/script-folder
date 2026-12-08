@@ -28,3 +28,4 @@ export * from './occupational-disease';
 export * from './lab-readings';
 export * from './searches';
 export * from './service';
+export * from './phone-scan';

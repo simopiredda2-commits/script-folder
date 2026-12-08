@@ -1,6 +1,7 @@
 import { START_URL } from './start';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ACCESS_CHANGED, secondFactorCode, stopService, type Ready } from './bridge';
+import { ACCESS_CHANGED, PHONE_SCAN, secondFactorCode, stopService, type Ready } from './bridge';
+import { openProgramPage } from './navigation';
 import { autoReduce } from './panel-state';
 
 type Code = Awaited<ReturnType<typeof secondFactorCode>>['code'];
@@ -19,6 +20,19 @@ export function DemoPanel({ ready, seconds }: { ready: Ready; seconds: number })
   /** Quando lo si è aperto a mano l'ultima volta. */
   const openedByHand = useRef(0);
   const pill = useRef<HTMLButtonElement>(null);
+  /** La scansione dal telefono (D418): il codice chiesto e, sulla pagina del telefono, il ritorno. */
+  const [phone, setPhone] = useState<{ code: string; back: string | null } | null>(null);
+
+  // Chiesto il codice, il riquadro si apre: nella dimostrazione la pagina del telefono si prova qui.
+  useEffect(() => {
+    const on = (e: Event) => {
+      setPhone({ code: (e as CustomEvent<string>).detail, back: null });
+      openedByHand.current = Date.now();
+      setOpen(true);
+    };
+    window.addEventListener(PHONE_SCAN, on);
+    return () => window.removeEventListener(PHONE_SCAN, on);
+  }, []);
 
   // Ridotto, il pulsante sta in basso a destra, nel piede del programma: il piede gli fa posto
   // della sua larghezza, così non copre né le scritte del piede né il contenuto (richiesta di
@@ -97,6 +111,47 @@ export function DemoPanel({ ready, seconds }: { ready: Ready; seconds: number })
         Programma, database e simulatori girano in questo browser (avvio in {seconds} s). Niente
         esce dal computer. Pazienti inventati: non scrivere dati di persone vere.
       </p>
+      {phone && (
+        <section aria-labelledby="dimo-telefono">
+          <h3 id="dimo-telefono">Scansione dal telefono</h3>
+          {phone.back === null ? (
+            <>
+              <p>
+                Qui il programma gira in questo browser: il telefono non lo raggiunge e il codice QR
+                non si può usare. La pagina che il telefono aprirebbe si prova qui.
+              </p>
+              <button
+                type="button"
+                className="dimo-ricomincia"
+                onClick={() => {
+                  setPhone({ ...phone, back: `${location.pathname}${location.search}` });
+                  openProgramPage(`/scansione#${phone.code}`);
+                }}
+              >
+                Apri qui la pagina del telefono
+              </button>
+            </>
+          ) : (
+            <>
+              <p>
+                Scegli una o più immagini con «Scegli dalle foto», mettile in ordine e mandale. Poi
+                torna al computer: il documento aspetta negli allegati della voce, da guardare e da
+                allegare.
+              </p>
+              <button
+                type="button"
+                className="dimo-ricomincia"
+                onClick={() => {
+                  setPhone(null);
+                  openProgramPage(phone.back!);
+                }}
+              >
+                Torna al computer
+              </button>
+            </>
+          )}
+        </section>
+      )}
       <section aria-labelledby="dimo-utenti">
         <h3 id="dimo-utenti">Per entrare</h3>
         <table>

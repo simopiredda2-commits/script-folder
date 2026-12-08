@@ -8,6 +8,7 @@
     "./clinical": "./src/clinical.ts",
     "./lab-reading": "./src/lab-reading.ts",
     "./document-lines": "./src/document-lines.ts",
+    "./jpeg-pdf": "./src/jpeg-pdf.ts",
     "./emphasis": "./src/emphasis.ts",
     "./sick-leave": "./src/sick-leave.ts",
     "./work-injury": "./src/work-injury.ts",

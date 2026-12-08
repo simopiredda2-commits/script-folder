@@ -22,6 +22,11 @@ function openInApp(url: URL) {
   reloadApp();
 }
 
+/** Una pagina del programma aperta dal riquadro: la pagina del telefono e il ritorno (D418). */
+export function openProgramPage(path: string) {
+  openInApp(new URL(path, location.href));
+}
+
 async function go(start: URL) {
   let url = start;
   for (let hop = 0; hop < MAX_REDIRECTS; hop++) {

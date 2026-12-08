@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { decodeFile, FILE_BODY_LIMIT, storeAttachment } from '../clinical/followup';
 import { logAccess } from '../audit/access-log';
+import { openScansForItem } from '../clinical/phone-scan';
 import {
   addBody,
   closeItemFlag,
@@ -48,15 +49,19 @@ export function registerAttachmentRoutes(app: FastifyInstance, db: Database, now
       itemQuery.parse(req.query),
       can(actor, 'reserved.read', at).allowed,
     );
+    const canAdd = can(actor, 'attachment.add', at).allowed;
     return {
       allegati: await listItemAttachments(db, id, item),
+      // Le scansioni dal telefono di chi guarda, aperte sulla voce (D418): dopo un'altra pagina
+      // o un altro giorno, il documento arrivato si ritrova qui da confermare.
+      scansioni: canAdd ? await openScansForItem(db, id, item, actor.userId, at.now) : [],
       // I documenti tolti perché di un altro paziente: solo la traccia (D397).
       tracce: await listItemTraces(db, id, item),
-      puoAllegare: can(actor, 'attachment.add', at).allowed,
+      puoAllegare: canAdd,
       // Aprire, cambiare il nome, togliere e spostare: il medico (D376, D397).
       puoAprire: can(actor, 'clinical.write', at).allowed,
       // Segnalare che un allegato è di un altro paziente: chi allega, anche la segreteria (D397).
-      puoSegnalare: can(actor, 'attachment.add', at).allowed,
+      puoSegnalare: canAdd,
     };
   });
 

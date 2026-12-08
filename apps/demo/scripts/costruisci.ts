@@ -72,6 +72,11 @@ const pick = (re: RegExp, what: string) => {
   return m[1]!;
 };
 const title = pick(/<title>([\s\S]*?)<\/title>/, 'il titolo');
+/** La descrizione per la ricerca di claude.ai, che la guida delle pagine vuole dopo il titolo. */
+const search = pick(
+  /<meta\s+name="claude:search"\s+content="([^"]+)"/,
+  'la descrizione per la ricerca',
+);
 const script = pick(/<script type="module" crossorigin src="\.\/([^"]+)"><\/script>/, 'il codice');
 const style = pick(/<link rel="stylesheet" crossorigin href="\.\/([^"]+)">/, 'lo stile');
 const body = pick(/<body>([\s\S]*?)<\/body>/, 'il corpo')
@@ -126,6 +131,7 @@ writeFileSync(
 );
 
 const page = `<title>${title}</title>
+<meta name="claude:search" content="${search}">
 <style>
 ${css}
 </style>

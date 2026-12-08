@@ -189,6 +189,12 @@ export const ATTACHMENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png'] a
  */
 export const ATTACHMENT_MAX_MB = 20;
 export const ATTACHMENT_MAX_BYTES = ATTACHMENT_MAX_MB * 1024 * 1024;
+/**
+ * Scansione dal telefono (D377, D418): il codice del QR vale pochi minuti, per un invio solo; il
+ * PDF che il telefono manda ha al più tante pagine, entro la dimensione massima degli allegati.
+ */
+export const PHONE_SCAN_MINUTES = 10;
+export const PHONE_SCAN_MAX_PAGES = 30;
 /** Nome di un allegato e motivo per toglierlo: lunghezze massime (D376). */
 export const ATTACHMENT_NAME_MAX = 200;
 export const ATTACHMENT_REASON_MAX = 500;

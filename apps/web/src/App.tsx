@@ -52,6 +52,7 @@ import { TodayPage } from './pages/TodayPage';
 import { NewPatientPage } from './pages/NewPatientPage';
 import { PatientLayout } from './components/PatientLayout';
 import { PatientAdminPage } from './pages/PatientAdminPage';
+import { PhoneScanPage } from './pages/PhoneScanPage';
 
 /** Le schermate dopo l'accesso. */
 function Screens() {
@@ -135,12 +136,24 @@ function Screens() {
   );
 }
 
+/**
+ * La pagina del telefono per la scansione (D418) non ha accesso né sessione: solo il codice del QR.
+ * Tutte le altre passano dalla sessione.
+ */
+function Entry() {
+  const { pathname } = useLocation();
+  if (pathname === '/scansione') return <PhoneScanPage />;
+  return (
+    <SessionProvider>
+      <Screens />
+    </SessionProvider>
+  );
+}
+
 export function App() {
   return (
     <BrowserRouter>
-      <SessionProvider>
-        <Screens />
-      </SessionProvider>
+      <Entry />
     </BrowserRouter>
   );
 }

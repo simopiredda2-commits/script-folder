@@ -2523,6 +2523,50 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     }
   });
 
+  it('scansione dal telefono (D418): il codice QR; la pagina del telefono si prova dal riquadro', async () => {
+    await login('medico');
+    type Therapies = { terapie: { id: string; status: string }[] } | null;
+    const open = (body: unknown) => (body as Therapies)?.terapie.find((t) => t.status !== 'ended');
+    const id = await firstPatient(
+      (p) => `/api/pazienti/${p}/terapie`,
+      (b) => !!open(b),
+    );
+    const therapy = open(await read(`/api/pazienti/${id}/terapie`))!;
+    await go(`/pazienti/${id}/terapie/${therapy.id}`);
+    const attachments = f.getByRole('region', { name: 'Allegati', exact: true });
+    await attachments.getByRole('button', { name: 'Scansiona con il telefono' }).click();
+    await attachments
+      .getByRole('img', { name: 'Codice QR per la scansione dal telefono' })
+      .waitFor();
+    // Il riquadro si apre da sé: il telefono non raggiunge la dimostrazione, la pagina si prova qui.
+    const panel = f.locator('#dimostrazione');
+    await panel.getByRole('button', { name: 'Apri qui la pagina del telefono' }).click();
+    await f.getByRole('heading', { level: 1, name: 'Scansione dal telefono' }).waitFor();
+    // Una foto inventata: una pagina disegnata dal browser e fotografata, come nella prova del
+    // referto. Non un'immagine scritta a mano: Firefox segnala come errore un PNG rovinato.
+    const shooter = await page.context().newPage();
+    await shooter.setViewportSize({ width: 600, height: 400 });
+    await shooter.setContent(
+      `<!doctype html><html lang="it"><head><meta charset="utf-8"><style>
+      body { font-family: sans-serif; font-size: 22px; margin: 60px; color: #000; background: #fff; }
+    </style></head><body><p>Laboratorio di prova Delta srl</p><p>Referto inventato</p></body></html>`,
+    );
+    const png = await shooter.screenshot({ type: 'png' });
+    await shooter.close();
+    await f
+      .getByLabel('Scegli dalle foto')
+      .setInputFiles({ name: 'pagina.png', mimeType: 'image/png', buffer: png });
+    await f.getByRole('img', { name: 'Pagina 1' }).waitFor();
+    await f.getByRole('button', { name: 'Manda al computer (1 pagina)' }).click();
+    await f.getByText(/Documento mandato al computer: 1 pagina\./).waitFor();
+    await panel.getByRole('button', { name: 'Torna al computer' }).click();
+    await attachments.getByText('Documento arrivato dal telefono').waitFor({ timeout: 30_000 });
+    await attachments.getByLabel('Nome dell’allegato').fill('Scansione dimostrativa.pdf');
+    await attachments.getByRole('button', { name: 'Allega alla voce' }).click();
+    await attachments.getByText('Allegato aggiunto: Scansione dimostrativa.pdf').waitFor();
+    await expectAccessible('allegato dalla scansione nella dimostrazione');
+  });
+
   it('in tutto il giro nessun errore della pagina e del servizio', async () => {
     const serviceErrors = await f.evaluate(
       () => (window as Window & { __errori?: string[] }).__errori ?? [],

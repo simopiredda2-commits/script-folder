@@ -57,6 +57,8 @@ export const PATIENT_TABLES = [
   // Le tracce dei documenti tolti perché di un altro paziente e le segnalazioni (D397).
   'attachment_trace',
   'attachment_flag',
+  // Le scansioni dal telefono chieste per una voce, con com'è finita ciascuna (D418).
+  'phone_scan',
   // I campi della scheda per paziente scritti a mano, come il CAD della gestione integrata (D410).
   'integrated_care_value',
 ] as const;
@@ -171,7 +173,7 @@ async function fileSection(
   withFiles: boolean,
   contentTable: string,
   keyColumn: string,
-  name: (r: Row) => { nome: string },
+  name: (r: Row) => { nome: string; tipo?: string },
 ): Promise<ExportedFile[]> {
   if (meta.length === 0) return [];
   // I file che ci sono: di una lettura confermata il file è passato all'allegato del referto (D371).
@@ -189,10 +191,11 @@ async function fileSection(
     .filter((r) => content.has(r.id as string))
     .map((r) => {
       const c = content.get(r.id as string);
+      const named = name(r);
       return {
         id: r.id as string,
-        ...name(r),
-        tipo: r.media_type as string,
+        nome: named.nome,
+        tipo: named.tipo ?? (r.media_type as string),
         dimensione: Number(r.size_bytes),
         sha256: r.sha256 as string,
         contenuto_base64: c ? c.toString('base64') : null,
@@ -440,6 +443,17 @@ export async function buildExport(
     (r) => ({ nome: r.file_name as string }),
   );
 
+  // I PDF arrivati dal telefono e non ancora confermati né scartati (D418): dopo la conferma il
+  // file è un allegato della voce, nella sezione allegati; scartato, non c'è più.
+  const scanFiles = await fileSection(
+    db,
+    tables.phone_scan!,
+    withFiles,
+    'phone_scan_content',
+    'scan_id',
+    () => ({ nome: 'scansione.pdf', tipo: 'application/pdf' }),
+  );
+
   const exportedIds = Object.values(tables).flatMap((list) =>
     list.map((r) => String(r.id ?? r.entry_id)),
   );
@@ -504,13 +518,15 @@ export async function buildExport(
     storico_modifiche: history,
     registro_accessi: accessLog,
     /**
-     * Con i file degli allegati e delle letture dei referti (D380). Se è falso, le sezioni allegati
-     * e letture_referti hanno l'elenco con le impronte e il contenuto vuoto.
+     * Con i file degli allegati, delle letture dei referti e delle scansioni dal telefono (D380,
+     * D418). Se è falso, le sezioni allegati, letture_referti e scansioni_telefono hanno l'elenco
+     * con le impronte e il contenuto vuoto.
      */
     allegati_con_i_file: withFiles,
     allegati: files,
     documenti_profilo: pssFiles,
     letture_referti: readingFiles,
+    scansioni_telefono: scanFiles,
     conteggi: {
       ...counts,
       storico_modifiche: history.length,
@@ -518,6 +534,7 @@ export async function buildExport(
       allegati: files.length,
       documenti_profilo: pssFiles.length,
       letture_referti: readingFiles.length,
+      scansioni_telefono: scanFiles.length,
     },
     impronte: Object.fromEntries(
       (

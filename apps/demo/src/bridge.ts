@@ -150,6 +150,10 @@ export function stopService() {
 /** L'evento che il riquadro ascolta per rileggere subito il codice. */
 export const ACCESS_CHANGED = 'dimostrazione-accesso';
 
+/** L'evento della scansione dal telefono (D418), con il codice appena chiesto. */
+export const PHONE_SCAN = 'dimostrazione-scansione-telefono';
+const PHONE_SCAN_PATH = /^\/api\/pazienti\/[^/]+\/allegati-voce\/telefono$/;
+
 /**
  * Il codice del secondo fattore di chi sta entrando, se si conosce. Dopo «Ricomincia da capo» il
  * servizio è fermo e la pagina sta per ripartire: nessuna risposta, e nessun errore dal giro di ogni
@@ -200,6 +204,12 @@ export async function callService(request: Request): Promise<Response> {
   // ogni secondo, che mostrava ancora il codice di chi era entrato prima (suggerimento S5, D259).
   if (url.pathname.startsWith('/api/accesso') || url.pathname === '/api/uscita')
     queueMicrotask(() => window.dispatchEvent(new Event(ACCESS_CHANGED)));
+  // Il codice della scansione dal telefono appena chiesto (D418): il riquadro apre qui la pagina
+  // del telefono, che nella dimostrazione il telefono non raggiunge.
+  if (request.method === 'POST' && response.status === 201 && PHONE_SCAN_PATH.test(url.pathname)) {
+    const { codice } = JSON.parse(new TextDecoder().decode(response.body)) as { codice: string };
+    queueMicrotask(() => window.dispatchEvent(new CustomEvent(PHONE_SCAN, { detail: codice })));
+  }
   const nullBody = [101, 204, 205, 304].includes(response.status);
   return new Response(nullBody ? null : response.body, {
     status: response.status,

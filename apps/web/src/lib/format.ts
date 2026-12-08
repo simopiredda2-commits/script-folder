@@ -158,3 +158,9 @@ export function sentence(text: string): string {
   const t = text.trimEnd();
   return /[.!?…]$/.test(t) ? t : `${t}.`;
 }
+
+/** La dimensione di un file: in kB sotto il megabyte, in MB con un decimale sopra. */
+export const fileSize = (n: number) =>
+  n < 1024 * 1024
+    ? `${Math.max(1, Math.round(n / 1024))} kB`
+    : `${(n / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;

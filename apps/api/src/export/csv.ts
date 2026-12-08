@@ -51,7 +51,8 @@ esami), anche quelli tolti (tabella attachment); i file sono nella cartella alle
 come sono arrivati (PDF o immagini), con la dimensione e l'impronta SHA-256 di ciascuno.
 
 Se l'esportazione è stata fatta «Senza i file: solo l'elenco» (manifest.json,
-allegati_con_i_file: false), le cartelle allegati/ e letture-referti/ non ci sono: gli indici
+allegati_con_i_file: false), le cartelle allegati/, letture-referti/ e scansioni-telefono/
+non ci sono: gli indici
 restano, con la colonna file vuota, e l'impronta dice quale file manca.
 
 profilo-sanitario.csv elenca i PDF del Profilo Sanitario Sintetico (con il documento CDA2
@@ -60,6 +61,10 @@ dentro, da firmare e firmati); i file sono nella cartella profilo-sanitario/.
 letture-referti.csv elenca i file delle letture dei referti preparate per il medico, in attesa
 o scartate (tabella lab_reading); i file sono nella cartella letture-referti/. Dopo la
 conferma il file è un allegato del referto, nella cartella allegati/.
+
+scansioni-telefono.csv elenca i PDF arrivati dal telefono e non ancora confermati né scartati
+(tabella phone_scan); i file sono nella cartella scansioni-telefono/. Dopo la conferma il file
+è un allegato della voce, nella cartella allegati/.
 
 manifest.json elenca i file con il numero di righe e l'impronta SHA-256 di ciascuno.
 Il significato delle tabelle e delle colonne è in docs/modello-dati.md e docs/esportazione.md.
@@ -146,6 +151,15 @@ export function buildCsvZip(doc: ExportDocument): Uint8Array {
     file: 'letture-referti.csv',
     righe: readingIndex.length,
     sha256: createHash('sha256').update(readingIndexBytes).digest('hex'),
+  });
+  // I PDF arrivati dal telefono e in attesa di conferma (D418); indice in un CSV.
+  const scanIndex = fileIndex(doc.scansioni_telefono, 'scansioni-telefono', files, manifest);
+  const scanIndexBytes = strToU8(toCsv(INDEX_COLUMNS, scanIndex));
+  files['scansioni-telefono.csv'] = scanIndexBytes;
+  manifest.push({
+    file: 'scansioni-telefono.csv',
+    righe: scanIndex.length,
+    sha256: createHash('sha256').update(scanIndexBytes).digest('hex'),
   });
   files['LEGGIMI.txt'] = strToU8(README);
   files['manifest.json'] = strToU8(
