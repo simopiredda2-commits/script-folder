@@ -13,6 +13,7 @@ Dove sta nel programma (D301): il nucleo ha il Sistema TS e il contratto delle c
 
 - **Scadenza della password RUPAR**: tre mesi. Si cambia sul portale SistemaPiemonte e subito dopo nel programma (piano dei test SIRPED, «Integrazione Cartelle Cliniche MMG/PLS», V02). Il programma calcola la scadenza dalla data del cambio indicata dal medico e avvisa da 14 giorni prima (D101). Per il Sistema TS le fonti lette non indicano una scadenza: nessun avviso.
 - **Il sostituto** usa le proprie credenziali: ricette e certificati restano a nome suo.
+- **Le credenziali di un progetto della regione** (D410): per la scheda dei pazienti in gestione integrata del diabete, il servizio «Progetto Diabete (gestione integrata)» del pacchetto del Piemonte, con utente e password del medico per il progetto, senza PIN, senza scadenza della password (nessuna fonte la dice) e senza secondo fattore. Si salvano e si usano come le altre.
 
 ## Secondo fattore: il codice di sessione
 

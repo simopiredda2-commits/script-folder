@@ -457,15 +457,19 @@ export function buildApp({
         : all.find((r) => r.main)?.credentials;
     // Le credenziali dei progetti della regione, come la gestione integrata (D410), restano.
     return [
-      ...(info ? [{ region: pkg.key, credentials: info }] : []),
-      ...all.filter((r) => !r.main).map((r) => ({ region: pkg.key, credentials: r.credentials })),
+      ...(info ? [{ region: pkg.key, credentials: info, main: true }] : []),
+      ...all
+        .filter((r) => !r.main)
+        .map((r) => ({ region: pkg.key, credentials: r.credentials, main: false })),
     ];
   });
   const regionalCredentials: RegionalCredentialRuntime[] = regionalInfos.map(
-    ({ region, credentials: info }) => ({
+    ({ region, credentials: info, main }) => ({
       region,
       info,
-      secondFactor: secondFactor.regional ?? info.secondFactor?.({ now }) ?? null,
+      // Il secondo fattore dato qui è quello delle ricette della regione: un progetto ha il suo.
+      secondFactor:
+        (main ? secondFactor.regional : undefined) ?? info.secondFactor?.({ now }) ?? null,
       strongAccess: info.strongAccess
         ? {
             gateway: regionalAccess?.gateway ?? info.strongAccess.gateway({ now }),

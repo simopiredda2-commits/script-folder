@@ -147,8 +147,8 @@ describe('scheda della gestione integrata (D410)', () => {
     expect(screen.getByText(/Si manda entro il 31\/07\/2027/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Distretto'), { target: { value: 'Distretto nuovo' } });
     fireEvent.click(screen.getByRole('button', { name: 'Scegli i non inviati (1)' }));
-    expect((screen.getByLabelText('Scegli Rota Lina') as HTMLInputElement).checked).toBe(true);
-    expect((screen.getByLabelText('Scegli Neri Aldo') as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByLabelText<HTMLInputElement>('Scegli Rota Lina').checked).toBe(true);
+    expect(screen.getByLabelText<HTMLInputElement>('Scegli Neri Aldo').checked).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Manda la scheda' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Sì, manda' }));
     expect(

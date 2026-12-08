@@ -47,7 +47,7 @@ const sendBody = z
 
 /**
  * Scheda per paziente del governo clinico (D410): oggi quella della gestione integrata del diabete
- * del Piemonte (allegato A1). La preparano il titolare dell'archivio e la segreteria; la manda solo
+ * del pacchetto della regione (allegato A1). La preparano il titolare dell'archivio e la segreteria; la manda solo
  * il titolare, con le credenziali del progetto. Chi ha solo l'accesso concesso no. La guardia viene
  * prima di ogni validazione; i nomi dei pazienti mostrati restano nel registro degli accessi.
  */

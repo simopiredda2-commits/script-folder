@@ -160,7 +160,8 @@ describe('credenziali del servizio di una regione inventata (D301)', () => {
   it('la pagina ha il Sistema TS e il servizio della regione dello studio, con le parole della regione', async () => {
     expect(await studioRegion(t.db, s.studioId)).toBe(region);
     const st = await status();
-    expect(st.servizi.map((x) => x.servizio)).toEqual(['sistema-ts', 'srp']);
+    // Dopo, le credenziali dei progetti del pacchetto, come la gestione integrata (D410).
+    expect(st.servizi.map((x) => x.servizio)).toEqual(['sistema-ts', 'srp', 'progetto-diabete']);
     expect(st.servizi[1]).toMatchObject({
       nome: 'SRP Regione inventata',
       uso: 'Ricette SSN della regione inventata',

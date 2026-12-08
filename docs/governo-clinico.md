@@ -90,6 +90,18 @@ I livelli appropriati di performance (LAP) dell'accordo del 21/7/2008, allegato 
 - **Periodi**: dal 1/8/2024 al 31/7/2026 il gruppo è l'équipe, di cui il programma non conosce la composizione; dal 1/8/2026 è l'AFT, un anno dal 1° agosto, e il punteggio di gruppo è la media dei medici che condividono i conteggi, da tre in su.
 - **Dichiarazione** (allegato B): entro il 30 settembre, con i diabetici seguiti al 30 luglio, fra le scadenze. I dati per paziente (scheda A1) vanno al sistema informativo regionale della GID, il portale che per il progetto Diabete i medici chiamano ECWMED: oggi si scrivono lì a mano. Il portale li riceve anche dai programmi delle cartelle; l'invio dal programma, con un simulatore finché il CSI non dà le specifiche, è in D381.
 
+## Scheda dei pazienti in gestione integrata (D410)
+
+Per ogni paziente in gestione integrata del diabete, i dati della scheda dell'allegato A1 dell'accordo del 2008, presi dalla cartella, con quelli che mancano segnati; il medico titolare sceglie i pazienti e manda la scheda al portale della Regione con le credenziali del progetto. Oggi il portale è un simulatore: le specifiche dell'invio le dà il CSI.
+
+- **Dove**: dal cruscotto, nell'area della gestione integrata, «Scheda dei pazienti in gestione integrata (allegato A1)».
+- **Anno**: dal 1° agosto al 31 luglio; si manda entro il 31 luglio. Si guarda quello in corso o quello prima.
+- **Campi** (nel file della gestione integrata del pacchetto, `scheda`): data di arruolamento (dalla rete di patologia), emoglobina glicata, colesterolo LDL, pressione, BMI, circonferenza addominale, albuminuria (l'esame della microalbuminuria: l'A1 stampa «macroalbuminuria», gli allegati A e D chiedono la micro), creatininemia; il CAD di riferimento, scritto a mano. In testata il distretto e l'équipe o AFT, a mano, il medico e il totale degli assistiti.
+- **Valori**: l'ultimo dell'anno fino al giorno del conteggio, come è scritto in cartella, con l'unità e il giorno. Il programma non li confronta con i LAP né con limiti.
+- **Chi**: il titolare e la segreteria confermata preparano; manda solo il titolare. La segreteria non vede le voci riservate, né i pazienti che entrano per una voce riservata.
+- **Invii**: uno alla volta; senza risposta l'esito resta incerto e si controlla sul portale prima di rimandare. Registro degli invii nella pagina; ogni lettura, CSV, campo scritto e invio nel registro degli accessi.
+- **Che cosa non c'è**: l'elenco mensile di chi entra e di chi esce dalla gestione integrata e la scheda annuale di follow-up dell'allegato A.
+
 ## Confronto con l'AFT (D361)
 
 Ogni medico sceglie nella pagina dell'AFT se condividere i conteggi dei suoi archivi: solo numeri, senza nomi. Chi condivide vede, per ogni indicatore:
@@ -106,7 +118,8 @@ Ogni scadenza ha il conteggio degli atti registrati e l'avviso se qualcosa va si
 - la distinta delle prestazioni aggiuntive del mese, entro il 15 del mese dopo (ACN, allegato 6, c. 4);
 - i riepiloghi degli accessi a domicilio, con il giorno del catalogo delle cure domiciliari (D353);
 - l'elenco dei vaccinati antinfluenzali, entro il 31 gennaio (AIR 2024, art. 37, c. 7; D354).
-- la dichiarazione del punteggio della gestione integrata del diabete, entro il 30 settembre, con il punteggio del giorno o, passato il 30 luglio, il giorno dei dati (D365).
+- la dichiarazione del punteggio della gestione integrata del diabete, entro il 30 settembre, con il punteggio del giorno o, passato il 30 luglio, il giorno dei dati (D365);
+- la scheda dei pazienti in gestione integrata, entro il 31 luglio, con il numero dei pazienti e di quelli con la scheda inviata (D410).
 
 ## CSV per l'ASL
 

@@ -279,13 +279,13 @@ describe('governo clinico: scheda della gestione integrata del diabete (D410)', 
     expect(sh.soloNonRiservate).toBe(true);
     expect(sh.puoInviare).toBe(false);
     expect(sh.pazienti.map((p) => p.paziente).sort()).toEqual([ids.s1, ids.s2].sort() as string[]);
-    expect(row(sh, 's2').valori.hba1c.valore).toBeNull();
+    expect(row(sh, 's2').valori.hba1c!.valore).toBeNull();
     const put = await req(a, 'segreteria', 'PUT', url(a.archives.titolare, `/pazienti/${ids.s1}`), {
       campo: 'cad',
       valore: '  CAD di prova  ',
     });
     expect(put.statusCode, put.body).toBe(200);
-    expect(row(await sheetOf(), 's1').valori.cad.valore).toBe('CAD di prova');
+    expect(row(await sheetOf(), 's1').valori.cad!.valore).toBe('CAD di prova');
     const send = await req(a, 'segreteria', 'POST', url(a.archives.titolare, '/invii'), {
       pazienti: [ids.s1],
     });
