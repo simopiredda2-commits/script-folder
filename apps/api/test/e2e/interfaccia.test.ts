@@ -5457,7 +5457,9 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     );
     await attachments.getByRole('button', { name: 'Scansiona con il telefono' }).click();
     const scan = (await (await created).json()) as { id: string; codice: string };
-    await attachments.getByRole('img', { name: 'Codice QR per la scansione dal telefono' }).waitFor();
+    await attachments
+      .getByRole('img', { name: 'Codice QR per la scansione dal telefono' })
+      .waitFor();
     await attachments.getByText('In attesa del telefono…').waitFor();
     await check(page, 'codice QR della scansione dal telefono');
 
