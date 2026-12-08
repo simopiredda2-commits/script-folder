@@ -20,6 +20,13 @@
     <PackageReference Include="SkiaSharp.NativeAssets.Linux" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Librerie che stanno solo dentro NAPS2.Worker.exe: si scaricano, senza usarle, per controllarne
+         la licenza e per metterne i file di licenza nella cartella LICENZE (licenze.json, «solo-nel-worker»). -->
+    <PackageDownload Include="Microsoft.Win32.SystemEvents" Version="[9.0.3]" SoloNelWorker="true" />
+    <PackageDownload Include="NAPS2.Images.Gdi" Version="[1.6.1]" SoloNelWorker="true" />
+    <PackageDownload Include="System.Drawing.Common" Version="[9.0.3]" SoloNelWorker="true" />
+  </ItemGroup>
+  <ItemGroup>
     <EmbeddedResource Include="Pagina/**" LogicalName="pagina/%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="marchio/**" Condition="Exists('marchio')" LogicalName="marchio/%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="../licenze.json" LogicalName="licenze.json" />
@@ -30,6 +37,24 @@
     <None Include="../licenze/*.txt" LinkBase="LICENZE" CopyToPublishDirectory="PreserveNewest" />
     <None Include="marchio/TERZE-PARTI.txt;marchio/caratteri/OFL-*.txt" Condition="Exists('marchio')" Link="LICENZE/%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <!--
+    Nella cartella LICENZE anche i file di licenza e di avviso così come sono nei pacchetti, ognuno nella
+    cartella «nome-versione»: dei pacchetti del programma (LICENZE/pacchetti), del runtime .NET che il
+    programma porta con sé (LICENZE/piattaforma) e delle librerie dentro NAPS2.Worker.exe (LICENZE/worker).
+  -->
+  <Target Name="LicenzeDeiPacchetti" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <_FileDaPacchetto Include="@(RuntimeCopyLocalItems);@(NativeCopyLocalItems);@(ResourceCopyLocalItems)" Condition="'%(NuGetPackageId)' != ''" />
+      <_CartellaDiPacchetto Include="$(NuGetPackageRoot)$([System.String]::Copy('%(_FileDaPacchetto.NuGetPackageId)').ToLowerInvariant())/%(_FileDaPacchetto.NuGetPackageVersion)/" Dove="pacchetti" Nome="%(_FileDaPacchetto.NuGetPackageId)-%(_FileDaPacchetto.NuGetPackageVersion)" KeepDuplicates="false" />
+      <_CartellaDiPacchetto Include="$([MSBuild]::EnsureTrailingSlash('%(ResolvedRuntimePack.PackageDirectory)'))" Dove="piattaforma" Nome="%(ResolvedRuntimePack.NuGetPackageId)-%(ResolvedRuntimePack.NuGetPackageVersion)" />
+      <_Scaricato Include="@(PackageDownload)" Condition="'%(PackageDownload.SoloNelWorker)' == 'true' and $(RuntimeIdentifier.StartsWith('win'))" Versione="$([System.String]::Copy('%(PackageDownload.Version)').Replace('[', '').Replace(']', ''))" />
+      <_CartellaDiPacchetto Include="$(NuGetPackageRoot)$([System.String]::Copy('%(_Scaricato.Identity)').ToLowerInvariant())/%(_Scaricato.Versione)/" Dove="worker" Nome="%(_Scaricato.Identity)-%(_Scaricato.Versione)" />
+      <_FileDiPacchetto Include="%(_CartellaDiPacchetto.Identity)*" Dove="%(_CartellaDiPacchetto.Dove)" Nome="%(_CartellaDiPacchetto.Nome)" />
+      <_FileDiLicenza Include="@(_FileDiPacchetto)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '^(licen[cs]e|copying|notice|third-party-notices)', RegexOptions.IgnoreCase))" />
+      <ResolvedFileToPublish Include="@(_FileDiLicenza)" RelativePath="LICENZE/%(_FileDiLicenza.Dove)/%(_FileDiLicenza.Nome)/%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+    <Error Condition="'@(_FileDiLicenza)' == ''" Text="Nessun file di licenza trovato nei pacchetti." />
+  </Target>
   <!-- Il programma che si distribuisce ha sempre il marchio: lo scrive packages/brand prima della costruzione. -->
   <Target Name="ControllaMarchio" BeforeTargets="Build" Condition="'$(Configuration)' == 'Release'">
     <Error Condition="!Exists('marchio/marchio.json')" Text="Manca il marchio: prima pnpm --filter @mmg/brand scanner:marchio" />

@@ -1,0 +1,1838 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "name": "Folder – programma per lo scanner",
+      "version": "0.1.0",
+      "bom-ref": "programma-per-lo-scanner",
+      "supplier": {
+        "name": "SCRIPT"
+      }
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "Google.Protobuf",
+      "version": "3.29.3",
+      "bom-ref": "pkg:nuget/Google.Protobuf@3.29.3",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "b7b9d9145505c22802c19fa72171c32f0797bf0229b0e5e2f8fec9eec98f4ff42323710ac670b34d03a106ac8487a5c4cdcfe9347f9b08538e4a36adacfb7a4f"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "copyright": "Copyright 2015, Google Inc.",
+      "purl": "pkg:nuget/Google.Protobuf@3.29.3",
+      "externalReferences": [
+        {
+          "url": "https://github.com/protocolbuffers/protobuf",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Grpc.Core.Api",
+      "version": "2.67.0",
+      "bom-ref": "pkg:nuget/Grpc.Core.Api@2.67.0",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "70bd7fd9ff2473c96c00635d7c2536e5d79e75755e8612c0e865ca2cb3788405b1d7a5cdec19a3627de0154f850698abe722729ef0d31c4ca9af74e5d23ef1fd"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "copyright": "Copyright 2019 The gRPC Authors",
+      "purl": "pkg:nuget/Grpc.Core.Api@2.67.0",
+      "externalReferences": [
+        {
+          "url": "https://github.com/grpc/grpc-dotnet",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "GrpcDotNetNamedPipes",
+      "version": "3.1.0",
+      "bom-ref": "pkg:nuget/GrpcDotNetNamedPipes@3.1.0",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "2046e9a1dcbbc98b4bfa84cd19126ca5b2be5e77b67d6ce18803a627127cce84b792716fd230f1bf45a02713b670e0a9a08b67d5cbf85f8765a3149b14f07778"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "copyright": "Copyright 2020 Google LLC",
+      "purl": "pkg:nuget/GrpcDotNetNamedPipes@3.1.0",
+      "externalReferences": [
+        {
+          "url": "https://github.com/cyanfish/grpc-dotnet-namedpipes",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Makaretu.Dns",
+      "version": "2.0.1",
+      "bom-ref": "pkg:nuget/Makaretu.Dns@2.0.1",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "a9eff9c3943f8b65f3d999c2ab7138f642c0b55151bae067e340b59903d66cb0f09473342950f30a416ac310de76fec98108aceba67d0192b2a35cc24d1add60"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "© 2018-2019 Richard Schneider",
+      "purl": "pkg:nuget/Makaretu.Dns@2.0.1",
+      "externalReferences": [
+        {
+          "url": "https://github.com/richardschneider/net-dns",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Microsoft.AspNetCore.App.Runtime.osx-arm64",
+      "version": "10.0.15",
+      "bom-ref": "pkg:nuget/Microsoft.AspNetCore.App.Runtime.osx-arm64@10.0.15",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "7cf2451d13af58014e56abc517d7f6f8905ab15f1172e46fbbd843648cf6366fe69e48db9df352327a43cb65d9bab8ee37f7e2882eb8b29b01e0fecd59ef53f6"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "purl": "pkg:nuget/Microsoft.AspNetCore.App.Runtime.osx-arm64@10.0.15",
+      "externalReferences": [
+        {
+          "url": "https://asp.net/",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Microsoft.AspNetCore.App.Runtime.osx-x64",
+      "version": "10.0.15",
+      "bom-ref": "pkg:nuget/Microsoft.AspNetCore.App.Runtime.osx-x64@10.0.15",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "520d10dfacec262c854022458d67bf9e24f3e47091f0a40e994f7c1e68650198f2f13a7f6d3e47d38319cd774dcf94dbbe5484aa2242399e654fd4948fcbf293"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "purl": "pkg:nuget/Microsoft.AspNetCore.App.Runtime.osx-x64@10.0.15",
+      "externalReferences": [
+        {
+          "url": "https://asp.net/",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Microsoft.AspNetCore.App.Runtime.win-x64",
+      "version": "10.0.15",
+      "bom-ref": "pkg:nuget/Microsoft.AspNetCore.App.Runtime.win-x64@10.0.15",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "19b0b506c3ba8ea54e8fb2eb01a806ef1e108bdac5b7bca53841ea5e6670fa4f7378a30096df00e10047b740ba5c383f70df772c1b0bfd65933c46409c4589ee"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "purl": "pkg:nuget/Microsoft.AspNetCore.App.Runtime.win-x64@10.0.15",
+      "externalReferences": [
+        {
+          "url": "https://asp.net/",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Microsoft.Bcl.AsyncInterfaces",
+      "version": "10.0.10",
+      "bom-ref": "pkg:nuget/Microsoft.Bcl.AsyncInterfaces@10.0.10",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "4c523a38a604d57673e121ae4d21fbd1ce9205d3e9164b57b286b5802c53af798aae19978ab9ef692d2d2b3f89dd95880840263291069f9f673b8202b54a505c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "purl": "pkg:nuget/Microsoft.Bcl.AsyncInterfaces@10.0.10",
+      "externalReferences": [
+        {
+          "url": "https://dot.net/",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Microsoft.Extensions.DependencyInjection.Abstractions",
+      "version": "10.0.10",
+      "bom-ref": "pkg:nuget/Microsoft.Extensions.DependencyInjection.Abstractions@10.0.10",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "cffdb15e5170d9a2c68c7c849ba134b50f889fa55fcd0cd3aed02b6d0d9cd13404d7a65bc8308c18fbda513f48d2cf2b832f6c456954d8ff70696dfba95d38a8"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "purl": "pkg:nuget/Microsoft.Extensions.DependencyInjection.Abstractions@10.0.10",
+      "externalReferences": [
+        {
+          "url": "https://dot.net/",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Microsoft.Extensions.Logging.Abstractions",
+      "version": "10.0.10",
+      "bom-ref": "pkg:nuget/Microsoft.Extensions.Logging.Abstractions@10.0.10",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "ce417119852f77102f20a4f25c7ae65be4aec79dc3e127b30fd74cc99ea1af0c333d024dbb0091cb57f95bb02f613a9a7041a1585d9775ead1406d4ebdb57ca2"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "purl": "pkg:nuget/Microsoft.Extensions.Logging.Abstractions@10.0.10",
+      "externalReferences": [
+        {
+          "url": "https://dot.net/",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Microsoft.NETCore.App.Host.osx-arm64",
+      "version": "10.0.15",
+      "bom-ref": "pkg:nuget/Microsoft.NETCore.App.Host.osx-arm64@10.0.15",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "27c4ec98e3772e6a898686b3437aeee83703dd730ebd54f6b8c083463a0363021b8053a04f224a0df7c9c14321389f5303e506beb5c1305d3ca20ff20b904281"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "purl": "pkg:nuget/Microsoft.NETCore.App.Host.osx-arm64@10.0.15",
+      "externalReferences": [
+        {
+          "url": "https://dot.net/",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Microsoft.NETCore.App.Host.osx-x64",
+      "version": "10.0.15",
+      "bom-ref": "pkg:nuget/Microsoft.NETCore.App.Host.osx-x64@10.0.15",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "9fd73b191abe66ff755fc14cba5fd91be8e523fb0dee26cbd92dc344440f791f57e7834e1d94d6c58dad257f0893a55cf6c61334086c6b315055b857c8af96f5"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "purl": "pkg:nuget/Microsoft.NETCore.App.Host.osx-x64@10.0.15",
+      "externalReferences": [
+        {
+          "url": "https://dot.net/",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Microsoft.NETCore.App.Host.win-x64",
+      "version": "10.0.15",
+      "bom-ref": "pkg:nuget/Microsoft.NETCore.App.Host.win-x64@10.0.15",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "57c812c49749de9d7aec1e0f6cd349c9372413cf62bfbe13e1a749997d55dddf8aa3c1e65d52d9c42a1825e3633b998447dc261bcdce5681732861b03deefbd8"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "purl": "pkg:nuget/Microsoft.NETCore.App.Host.win-x64@10.0.15",
+      "externalReferences": [
+        {
+          "url": "https://dot.net/",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Microsoft.NETCore.App.Runtime.osx-arm64",
+      "version": "10.0.15",
+      "bom-ref": "pkg:nuget/Microsoft.NETCore.App.Runtime.osx-arm64@10.0.15",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "50345fbd1faed1b7ffedc9ff81b171386fb63f2ea90065c704ae29fff9ab106268a5f4d0e9ca214cf2fb2c271777269a392330d208187d4c0a8791328f34d09a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "purl": "pkg:nuget/Microsoft.NETCore.App.Runtime.osx-arm64@10.0.15",
+      "externalReferences": [
+        {
+          "url": "https://dot.net/",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Microsoft.NETCore.App.Runtime.osx-x64",
+      "version": "10.0.15",
+      "bom-ref": "pkg:nuget/Microsoft.NETCore.App.Runtime.osx-x64@10.0.15",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "f42ec8ab3593264a1dc396cae06fb75c60a4c0379a4e41bfb01e5e36815e384e427540ebe3433ec3290ee4970cafa887697d62955a07c63eaee9b44900bee34d"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "purl": "pkg:nuget/Microsoft.NETCore.App.Runtime.osx-x64@10.0.15",
+      "externalReferences": [
+        {
+          "url": "https://dot.net/",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Microsoft.NETCore.App.Runtime.win-x64",
+      "version": "10.0.15",
+      "bom-ref": "pkg:nuget/Microsoft.NETCore.App.Runtime.win-x64@10.0.15",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "304180911187ac05d8036b7f2e8d260f11fefcee4d2ea8164dc561ef488e6494e9a0e08bfe329f3a00ea6280e2dd6f56727be22f80e1325fb99560bc731b6d4b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "purl": "pkg:nuget/Microsoft.NETCore.App.Runtime.win-x64@10.0.15",
+      "externalReferences": [
+        {
+          "url": "https://dot.net/",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "NAPS2.Escl",
+      "version": "1.6.1",
+      "bom-ref": "pkg:nuget/NAPS2.Escl@1.6.1",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "44092d1ac54f2f8b23d3ca319201ad7b5d0195eb14efa2e6852701ce4b1e8be929c7bef3838cd72164f51948fc72c500ad570bcdbb190d2d5f0cf9c35927b9d3"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-2.1-or-later"
+          }
+        }
+      ],
+      "copyright": "Ben Olden-Cooligan",
+      "purl": "pkg:nuget/NAPS2.Escl@1.6.1",
+      "externalReferences": [
+        {
+          "url": "https://www.naps2.com/sdk",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "NAPS2.Images.Skia",
+      "version": "1.6.1",
+      "bom-ref": "pkg:nuget/NAPS2.Images.Skia@1.6.1",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "69b0cd043edfa88ab026ddd48f8e02bcf75bd36c22ef5f3f7d59e90edf669085b1142d470f976fd31f8d0296f8fef0109c641292378529e2dc90b4162578238c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-2.1-or-later"
+          }
+        }
+      ],
+      "copyright": "Copyright 2009-2026 NAPS2 Contributors",
+      "purl": "pkg:nuget/NAPS2.Images.Skia@1.6.1",
+      "externalReferences": [
+        {
+          "url": "https://www.naps2.com/sdk",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "NAPS2.Images",
+      "version": "1.6.1",
+      "bom-ref": "pkg:nuget/NAPS2.Images@1.6.1",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "91be817deafaa75fb59008c690399593cd63042551718ce934fdf3b11cc1f6c573e5de5f3aa795610ab6fdd7e3057f35b729e4da71c669d54e06a484278a6d48"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-2.1-or-later"
+          }
+        }
+      ],
+      "copyright": "Copyright 2009-2026 NAPS2 Contributors",
+      "purl": "pkg:nuget/NAPS2.Images@1.6.1",
+      "externalReferences": [
+        {
+          "url": "https://www.naps2.com/sdk",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "NAPS2.Internals",
+      "version": "1.6.1",
+      "bom-ref": "pkg:nuget/NAPS2.Internals@1.6.1",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "88ecb33d276ec92c89ee8f8e91f967c2dcd6c077f8ffd5883f4b35eae3da46049c67bea0a987d99efd7d60adb7af2a3b89b2afcf8820e50d562ed4be8d4b708e"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-2.1-or-later"
+          }
+        }
+      ],
+      "copyright": "Copyright 2009-2026 NAPS2 Contributors",
+      "purl": "pkg:nuget/NAPS2.Internals@1.6.1",
+      "externalReferences": [
+        {
+          "url": "https://www.naps2.com/sdk",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "NAPS2.Mdns",
+      "version": "1.0.1",
+      "bom-ref": "pkg:nuget/NAPS2.Mdns@1.0.1",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "2d030460a892cef5ed555160cc1a814d19e859af6525107b6049c3da6f3fc1ef4f7ce37ab3e4063d2abb6404d5b7509bba1af81434642448ee2d478190f2ba67"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "Ben Olden-Cooligan",
+      "purl": "pkg:nuget/NAPS2.Mdns@1.0.1",
+      "externalReferences": [
+        {
+          "url": "https://github.com/cyanfish/net-mdns",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "NAPS2.NTwain",
+      "version": "1.0.1",
+      "bom-ref": "pkg:nuget/NAPS2.NTwain@1.0.1",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "81351e90fa60945320702290e9c39c5ec9ee391fd8de1329d9d4e8f2396b451cc143b012ade826dbadab9320f10f929e67b2f19a34f93575f5b60f89514660f4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "Ben Olden-Cooligan",
+      "purl": "pkg:nuget/NAPS2.NTwain@1.0.1",
+      "externalReferences": [
+        {
+          "url": "https://github.com/cyanfish/ntwain",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "NAPS2.PdfSharp",
+      "version": "1.0.2",
+      "bom-ref": "pkg:nuget/NAPS2.PdfSharp@1.0.2",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "11aa5be5def933536a01f7e90eadaec3a20142ed7259cbbcec294fbcaa09c229f9230baf995d5392faebebb0e2f02edf025741928d21729553674be415768bd8"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "Ben Olden-Cooligan",
+      "purl": "pkg:nuget/NAPS2.PdfSharp@1.0.2",
+      "externalReferences": [
+        {
+          "url": "https://github.com/cyanfish/naps2-pdfsharp",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "NAPS2.Sdk.Worker.Win32",
+      "version": "1.6.1",
+      "bom-ref": "pkg:nuget/NAPS2.Sdk.Worker.Win32@1.6.1",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "4b27dbac03c5a0181febaa87228d3bfa80c1702f63e49525356e12defc18f334ab88dd5cb17589be533e6ca2c244b3c6b9f32217f0794422951c7c0d9c08040c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-2.1-or-later"
+          }
+        }
+      ],
+      "copyright": "Copyright 2009-2026 NAPS2 Contributors",
+      "purl": "pkg:nuget/NAPS2.Sdk.Worker.Win32@1.6.1",
+      "externalReferences": [
+        {
+          "url": "https://www.naps2.com/sdk",
+          "type": "website"
+        }
+      ],
+      "components": [
+        {
+          "type": "library",
+          "name": "Google.Protobuf",
+          "version": "3.29.3",
+          "bom-ref": "NAPS2.Worker.exe/Google.Protobuf@3.29.3",
+          "licenses": [
+            {
+              "license": {
+                "id": "BSD-3-Clause"
+              }
+            }
+          ],
+          "copyright": "Copyright 2015, Google Inc.",
+          "purl": "pkg:nuget/Google.Protobuf@3.29.3",
+          "externalReferences": [
+            {
+              "url": "https://github.com/protocolbuffers/protobuf",
+              "type": "website"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "Grpc.Core.Api",
+          "version": "2.67.0",
+          "bom-ref": "NAPS2.Worker.exe/Grpc.Core.Api@2.67.0",
+          "licenses": [
+            {
+              "license": {
+                "id": "Apache-2.0"
+              }
+            }
+          ],
+          "copyright": "Copyright 2019 The gRPC Authors",
+          "purl": "pkg:nuget/Grpc.Core.Api@2.67.0",
+          "externalReferences": [
+            {
+              "url": "https://github.com/grpc/grpc-dotnet",
+              "type": "website"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "GrpcDotNetNamedPipes",
+          "version": "3.1.0",
+          "bom-ref": "NAPS2.Worker.exe/GrpcDotNetNamedPipes@3.1.0",
+          "licenses": [
+            {
+              "license": {
+                "id": "Apache-2.0"
+              }
+            }
+          ],
+          "copyright": "Copyright 2020 Google LLC",
+          "purl": "pkg:nuget/GrpcDotNetNamedPipes@3.1.0",
+          "externalReferences": [
+            {
+              "url": "https://github.com/cyanfish/grpc-dotnet-namedpipes",
+              "type": "website"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "Makaretu.Dns",
+          "version": "2.0.1",
+          "bom-ref": "NAPS2.Worker.exe/Makaretu.Dns@2.0.1",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "copyright": "© 2018-2019 Richard Schneider",
+          "purl": "pkg:nuget/Makaretu.Dns@2.0.1",
+          "externalReferences": [
+            {
+              "url": "https://github.com/richardschneider/net-dns",
+              "type": "website"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "Microsoft.Extensions.Logging.Abstractions",
+          "version": "10.0.10",
+          "bom-ref": "NAPS2.Worker.exe/Microsoft.Extensions.Logging.Abstractions@10.0.10",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "copyright": "© Microsoft Corporation. All rights reserved.",
+          "purl": "pkg:nuget/Microsoft.Extensions.Logging.Abstractions@10.0.10",
+          "externalReferences": [
+            {
+              "url": "https://dot.net/",
+              "type": "website"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "Microsoft.NETCore.App.Runtime.win-x86",
+          "version": "10.0.15",
+          "bom-ref": "NAPS2.Worker.exe/Microsoft.NETCore.App.Runtime.win-x86@10.0.15",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "copyright": "© Microsoft Corporation. All rights reserved.",
+          "purl": "pkg:nuget/Microsoft.NETCore.App.Runtime.win-x86@10.0.15",
+          "externalReferences": [
+            {
+              "url": "https://dot.net/",
+              "type": "website"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "Microsoft.Win32.SystemEvents",
+          "version": "9.0.3",
+          "bom-ref": "NAPS2.Worker.exe/Microsoft.Win32.SystemEvents@9.0.3",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "copyright": "© Microsoft Corporation. All rights reserved.",
+          "purl": "pkg:nuget/Microsoft.Win32.SystemEvents@9.0.3",
+          "externalReferences": [
+            {
+              "url": "https://dot.net/",
+              "type": "website"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "NAPS2.Escl",
+          "version": "1.6.1",
+          "bom-ref": "NAPS2.Worker.exe/NAPS2.Escl@1.6.1",
+          "licenses": [
+            {
+              "license": {
+                "id": "LGPL-2.1-or-later"
+              }
+            }
+          ],
+          "copyright": "Ben Olden-Cooligan",
+          "purl": "pkg:nuget/NAPS2.Escl@1.6.1",
+          "externalReferences": [
+            {
+              "url": "https://www.naps2.com/sdk",
+              "type": "website"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "NAPS2.Images.Gdi",
+          "version": "1.6.1",
+          "bom-ref": "NAPS2.Worker.exe/NAPS2.Images.Gdi@1.6.1",
+          "licenses": [
+            {
+              "license": {
+                "id": "LGPL-2.1-or-later"
+              }
+            }
+          ],
+          "copyright": "Copyright 2009-2026 NAPS2 Contributors",
+          "purl": "pkg:nuget/NAPS2.Images.Gdi@1.6.1",
+          "externalReferences": [
+            {
+              "url": "https://www.naps2.com/sdk",
+              "type": "website"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "NAPS2.Images",
+          "version": "1.6.1",
+          "bom-ref": "NAPS2.Worker.exe/NAPS2.Images@1.6.1",
+          "licenses": [
+            {
+              "license": {
+                "id": "LGPL-2.1-or-later"
+              }
+            }
+          ],
+          "copyright": "Copyright 2009-2026 NAPS2 Contributors",
+          "purl": "pkg:nuget/NAPS2.Images@1.6.1",
+          "externalReferences": [
+            {
+              "url": "https://www.naps2.com/sdk",
+              "type": "website"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "NAPS2.Internals",
+          "version": "1.6.1",
+          "bom-ref": "NAPS2.Worker.exe/NAPS2.Internals@1.6.1",
+          "licenses": [
+            {
+              "license": {
+                "id": "LGPL-2.1-or-later"
+              }
+            }
+          ],
+          "copyright": "Copyright 2009-2026 NAPS2 Contributors",
+          "purl": "pkg:nuget/NAPS2.Internals@1.6.1",
+          "externalReferences": [
+            {
+              "url": "https://www.naps2.com/sdk",
+              "type": "website"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "NAPS2.Mdns",
+          "version": "1.0.1",
+          "bom-ref": "NAPS2.Worker.exe/NAPS2.Mdns@1.0.1",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "copyright": "Ben Olden-Cooligan",
+          "purl": "pkg:nuget/NAPS2.Mdns@1.0.1",
+          "externalReferences": [
+            {
+              "url": "https://github.com/cyanfish/net-mdns",
+              "type": "website"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "NAPS2.NTwain",
+          "version": "1.0.1",
+          "bom-ref": "NAPS2.Worker.exe/NAPS2.NTwain@1.0.1",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "copyright": "Ben Olden-Cooligan",
+          "purl": "pkg:nuget/NAPS2.NTwain@1.0.1",
+          "externalReferences": [
+            {
+              "url": "https://github.com/cyanfish/ntwain",
+              "type": "website"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "NAPS2.PdfSharp",
+          "version": "1.0.2",
+          "bom-ref": "NAPS2.Worker.exe/NAPS2.PdfSharp@1.0.2",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "copyright": "Ben Olden-Cooligan",
+          "purl": "pkg:nuget/NAPS2.PdfSharp@1.0.2",
+          "externalReferences": [
+            {
+              "url": "https://github.com/cyanfish/naps2-pdfsharp",
+              "type": "website"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "NAPS2.Sdk",
+          "version": "1.6.1",
+          "bom-ref": "NAPS2.Worker.exe/NAPS2.Sdk@1.6.1",
+          "licenses": [
+            {
+              "license": {
+                "id": "LGPL-2.1-or-later"
+              }
+            }
+          ],
+          "copyright": "Copyright 2009-2026 NAPS2 Contributors",
+          "purl": "pkg:nuget/NAPS2.Sdk@1.6.1",
+          "externalReferences": [
+            {
+              "url": "https://www.naps2.com/sdk",
+              "type": "website"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "NAPS2.Wia",
+          "version": "2.0.3",
+          "bom-ref": "NAPS2.Worker.exe/NAPS2.Wia@2.0.3",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "copyright": "Copyright 2018-2023 Ben Olden-Cooligan",
+          "purl": "pkg:nuget/NAPS2.Wia@2.0.3",
+          "externalReferences": [
+            {
+              "url": "https://github.com/cyanfish/naps2-wia",
+              "type": "website"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "NAPS2.Worker",
+          "version": "8.6.0",
+          "bom-ref": "NAPS2.Worker.exe/NAPS2.Worker@8.6.0",
+          "licenses": [
+            {
+              "license": {
+                "id": "LGPL-2.1-or-later"
+              }
+            }
+          ],
+          "copyright": "Copyright 2009-2026 NAPS2 Contributors",
+          "purl": "pkg:github/cyanfish/naps2@c6c762214293097c522fc1b7656f106fbb66a7f2#NAPS2.Worker",
+          "externalReferences": [
+            {
+              "url": "https://github.com/cyanfish/naps2",
+              "type": "website"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "SharpZipLib",
+          "version": "1.4.2",
+          "bom-ref": "NAPS2.Worker.exe/SharpZipLib@1.4.2",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "copyright": "Copyright © 2000-2022 SharpZipLib Contributors",
+          "purl": "pkg:nuget/SharpZipLib@1.4.2",
+          "externalReferences": [
+            {
+              "url": "https://github.com/icsharpcode/SharpZipLib",
+              "type": "website"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "SimpleBase",
+          "version": "1.3.1",
+          "bom-ref": "NAPS2.Worker.exe/SimpleBase@1.3.1",
+          "licenses": [
+            {
+              "license": {
+                "id": "Apache-2.0"
+              }
+            }
+          ],
+          "copyright": "Copyright 2014-2017 Sedat Kapanoglu",
+          "purl": "pkg:nuget/SimpleBase@1.3.1",
+          "externalReferences": [
+            {
+              "url": "https://github.com/ssg/SimpleBase",
+              "type": "website"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "SixLabors.Fonts",
+          "version": "1.0.1",
+          "bom-ref": "NAPS2.Worker.exe/SixLabors.Fonts@1.0.1",
+          "licenses": [
+            {
+              "license": {
+                "id": "Apache-2.0"
+              }
+            }
+          ],
+          "copyright": "Copyright © Six Labors",
+          "purl": "pkg:nuget/SixLabors.Fonts@1.0.1",
+          "externalReferences": [
+            {
+              "url": "https://github.com/SixLabors/Fonts",
+              "type": "website"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "StandardSocketsHttpHandler",
+          "version": "2.2.0.10",
+          "bom-ref": "NAPS2.Worker.exe/StandardSocketsHttpHandler@2.2.0.10",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "copyright": "Tal Aloni",
+          "purl": "pkg:nuget/StandardSocketsHttpHandler@2.2.0.10",
+          "externalReferences": [
+            {
+              "url": "https://github.com/TalAloni/StandardSocketsHttpHandler",
+              "type": "website"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "System.Drawing.Common",
+          "version": "9.0.3",
+          "bom-ref": "NAPS2.Worker.exe/System.Drawing.Common@9.0.3",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "copyright": "© Microsoft Corporation. All rights reserved.",
+          "purl": "pkg:nuget/System.Drawing.Common@9.0.3",
+          "externalReferences": [
+            {
+              "url": "https://github.com/dotnet/winforms",
+              "type": "website"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "System.Formats.Nrbf",
+          "version": "10.0.10",
+          "bom-ref": "NAPS2.Worker.exe/System.Formats.Nrbf@10.0.10",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "copyright": "© Microsoft Corporation. All rights reserved.",
+          "purl": "pkg:nuget/System.Formats.Nrbf@10.0.10",
+          "externalReferences": [
+            {
+              "url": "https://dot.net/",
+              "type": "website"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "System.Resources.Extensions",
+          "version": "10.0.10",
+          "bom-ref": "NAPS2.Worker.exe/System.Resources.Extensions@10.0.10",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "copyright": "© Microsoft Corporation. All rights reserved.",
+          "purl": "pkg:nuget/System.Resources.Extensions@10.0.10",
+          "externalReferences": [
+            {
+              "url": "https://dot.net/",
+              "type": "website"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "ZXing.Net",
+          "version": "0.16.11",
+          "bom-ref": "NAPS2.Worker.exe/ZXing.Net@0.16.11",
+          "licenses": [
+            {
+              "license": {
+                "id": "Apache-2.0"
+              }
+            }
+          ],
+          "copyright": "Michael Jahn",
+          "purl": "pkg:nuget/ZXing.Net@0.16.11",
+          "externalReferences": [
+            {
+              "url": "https://github.com/micjahn/ZXing.Net/",
+              "type": "website"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "NAPS2.Sdk",
+      "version": "1.6.1",
+      "bom-ref": "pkg:nuget/NAPS2.Sdk@1.6.1",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "7ee1e4e26b6a06f74f946532237ffb8aac867967ffe92206a27f674c70df490157837ab41c16304a28c5229b6d50eb0c2ac48804ffd99cc07a344b77f96fdc7c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-2.1-or-later"
+          }
+        }
+      ],
+      "copyright": "Copyright 2009-2026 NAPS2 Contributors",
+      "purl": "pkg:nuget/NAPS2.Sdk@1.6.1",
+      "externalReferences": [
+        {
+          "url": "https://www.naps2.com/sdk",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "NAPS2.Wia",
+      "version": "2.0.3",
+      "bom-ref": "pkg:nuget/NAPS2.Wia@2.0.3",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "65afe9902095b94c43dd0d34a53b05777151022d474c194cf2ecc35da3e950b319e8ca2a61a24a704e5f2663b3f9fa8d7d068cc6ff5d41e275199f6e56d04cf2"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "Copyright 2018-2023 Ben Olden-Cooligan",
+      "purl": "pkg:nuget/NAPS2.Wia@2.0.3",
+      "externalReferences": [
+        {
+          "url": "https://github.com/cyanfish/naps2-wia",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "SharpZipLib",
+      "version": "1.4.2",
+      "bom-ref": "pkg:nuget/SharpZipLib@1.4.2",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "ca38fedf3833f33817a62882dd9745fe2c9305bcf67c5bccc5914404f51cc198c8bd739fdfb6259be2b9f21a8c7c806de49814fd9daea144baec99932def7bdc"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "Copyright © 2000-2022 SharpZipLib Contributors",
+      "purl": "pkg:nuget/SharpZipLib@1.4.2",
+      "externalReferences": [
+        {
+          "url": "https://github.com/icsharpcode/SharpZipLib",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "SimpleBase",
+      "version": "1.3.1",
+      "bom-ref": "pkg:nuget/SimpleBase@1.3.1",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "4eaa9073e585837b35d3f3dd9c8d838a8d14ef11265578647fe7b2e2d3866738f2774e78ae734e2cd55a84984c6267c141d4bbfe3915a82f31ccb9bf6e447710"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "copyright": "Copyright 2014-2017 Sedat Kapanoglu",
+      "purl": "pkg:nuget/SimpleBase@1.3.1",
+      "externalReferences": [
+        {
+          "url": "https://github.com/ssg/SimpleBase",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "SixLabors.Fonts",
+      "version": "1.0.1",
+      "bom-ref": "pkg:nuget/SixLabors.Fonts@1.0.1",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "9637b344759cecdd1acdd4158a26fb01ae6ff836a045590a236ffdde411bb6355cccbb3ec93912aba82d1a6bce731e08ab235b3b71a32eded20104e92e4c9237"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "copyright": "Copyright © Six Labors",
+      "purl": "pkg:nuget/SixLabors.Fonts@1.0.1",
+      "externalReferences": [
+        {
+          "url": "https://github.com/SixLabors/Fonts",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "SkiaSharp.NativeAssets.Linux",
+      "version": "4.156.0",
+      "bom-ref": "pkg:nuget/SkiaSharp.NativeAssets.Linux@4.156.0",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "1feb3ad1ef263543bc8e246e410a4c5d08dc3e715361bd7af2de7d981fd401ec121cdbf98572df3fcc6229e4837388c017f68cbac8da997c7d0e2d8522eae5ff"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "purl": "pkg:nuget/SkiaSharp.NativeAssets.Linux@4.156.0",
+      "externalReferences": [
+        {
+          "url": "https://go.microsoft.com/fwlink/?linkid=868515",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "SkiaSharp.NativeAssets.macOS",
+      "version": "4.156.0",
+      "bom-ref": "pkg:nuget/SkiaSharp.NativeAssets.macOS@4.156.0",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "a4127801137a7a4881aa1f86ebdeec3109997788a0204b52771c7d99fc51de7513c44ae4af1d0979a535f88438757f2aa1b1bd15cb24bfa6b35b7ccf6c012a5d"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "purl": "pkg:nuget/SkiaSharp.NativeAssets.macOS@4.156.0",
+      "externalReferences": [
+        {
+          "url": "https://go.microsoft.com/fwlink/?linkid=868515",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "SkiaSharp.NativeAssets.Win32",
+      "version": "4.156.0",
+      "bom-ref": "pkg:nuget/SkiaSharp.NativeAssets.Win32@4.156.0",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "0f8ab923e37f2011f72d30bf48ae753247dd8ee5f92595524b88132476cb3d9f5bb6081adf1482fe02ff972875f267e9c059a79ba6fad43b04bfaceb853cb43b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "purl": "pkg:nuget/SkiaSharp.NativeAssets.Win32@4.156.0",
+      "externalReferences": [
+        {
+          "url": "https://go.microsoft.com/fwlink/?linkid=868515",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "SkiaSharp",
+      "version": "4.156.0",
+      "bom-ref": "pkg:nuget/SkiaSharp@4.156.0",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "6dd05f1b7e3ab2942fab0bddcfbc3cca8aaab8decc994f3d3be4c9f53c27c3216eaa11e404e4272c9e7b7aebbee175a2f7d6b9b978a40cc66670ce2ae7c1d45f"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "purl": "pkg:nuget/SkiaSharp@4.156.0",
+      "externalReferences": [
+        {
+          "url": "https://go.microsoft.com/fwlink/?linkid=868515",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "StandardSocketsHttpHandler",
+      "version": "2.2.0.10",
+      "bom-ref": "pkg:nuget/StandardSocketsHttpHandler@2.2.0.10",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "b659cc7d6b93d38debbf25504c60a6f74e3d499703a5ef6878bc0b4d55912f0d2ce628e309d3587717ce08c7a3b6c50115d590d346e865224770d0761992810b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "Tal Aloni",
+      "purl": "pkg:nuget/StandardSocketsHttpHandler@2.2.0.10",
+      "externalReferences": [
+        {
+          "url": "https://github.com/TalAloni/StandardSocketsHttpHandler",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "System.Formats.Nrbf",
+      "version": "10.0.10",
+      "bom-ref": "pkg:nuget/System.Formats.Nrbf@10.0.10",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "80e71607b19d75e611199580f251e2f3832fbb34c8dee8182127cb7c28391537590777036a8023ef21bb7366c168efa18a8d67679933fc1af0a737cb4f547c06"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "purl": "pkg:nuget/System.Formats.Nrbf@10.0.10",
+      "externalReferences": [
+        {
+          "url": "https://dot.net/",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "System.Resources.Extensions",
+      "version": "10.0.10",
+      "bom-ref": "pkg:nuget/System.Resources.Extensions@10.0.10",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "c540462d1f873ee8cbe64dcb987209492eb116c28408e18ee769eead730300390b445355554c421f89e0d96043d584f1187904fecda426cd48d81f3d0c92722c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "purl": "pkg:nuget/System.Resources.Extensions@10.0.10",
+      "externalReferences": [
+        {
+          "url": "https://dot.net/",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "System.ValueTuple",
+      "version": "4.6.2",
+      "bom-ref": "pkg:nuget/System.ValueTuple@4.6.2",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "c908268df1718a6acd9bd2c857798be93e4cce3782f9ea5e139ae5e215f1025626c5bcbb44cd5d3d290829793d1cd925e86e788762473a62c3e3af8f7b2f8846"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "purl": "pkg:nuget/System.ValueTuple@4.6.2",
+      "externalReferences": [
+        {
+          "url": "https://github.com/dotnet/maintenance-packages",
+          "type": "website"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "ZXing.Net",
+      "version": "0.16.11",
+      "bom-ref": "pkg:nuget/ZXing.Net@0.16.11",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "3997c056ef3c865f3b05f7d0fab9560a3fef2ef0218422b842715aa2f79e17f318f128c7352601437ab25045a53ca3600501a1d6cc978420e0d74bd49c2b2a92"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "copyright": "Michael Jahn",
+      "purl": "pkg:nuget/ZXing.Net@0.16.11",
+      "externalReferences": [
+        {
+          "url": "https://github.com/micjahn/ZXing.Net/",
+          "type": "website"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "NAPS2.Worker.exe/Google.Protobuf@3.29.3"
+    },
+    {
+      "ref": "NAPS2.Worker.exe/Grpc.Core.Api@2.67.0"
+    },
+    {
+      "ref": "NAPS2.Worker.exe/GrpcDotNetNamedPipes@3.1.0"
+    },
+    {
+      "ref": "NAPS2.Worker.exe/Makaretu.Dns@2.0.1"
+    },
+    {
+      "ref": "NAPS2.Worker.exe/Microsoft.Extensions.Logging.Abstractions@10.0.10"
+    },
+    {
+      "ref": "NAPS2.Worker.exe/Microsoft.NETCore.App.Runtime.win-x86@10.0.15"
+    },
+    {
+      "ref": "NAPS2.Worker.exe/Microsoft.Win32.SystemEvents@9.0.3"
+    },
+    {
+      "ref": "NAPS2.Worker.exe/NAPS2.Escl@1.6.1"
+    },
+    {
+      "ref": "NAPS2.Worker.exe/NAPS2.Images.Gdi@1.6.1"
+    },
+    {
+      "ref": "NAPS2.Worker.exe/NAPS2.Images@1.6.1"
+    },
+    {
+      "ref": "NAPS2.Worker.exe/NAPS2.Internals@1.6.1"
+    },
+    {
+      "ref": "NAPS2.Worker.exe/NAPS2.Mdns@1.0.1"
+    },
+    {
+      "ref": "NAPS2.Worker.exe/NAPS2.NTwain@1.0.1"
+    },
+    {
+      "ref": "NAPS2.Worker.exe/NAPS2.PdfSharp@1.0.2"
+    },
+    {
+      "ref": "NAPS2.Worker.exe/NAPS2.Sdk@1.6.1"
+    },
+    {
+      "ref": "NAPS2.Worker.exe/NAPS2.Wia@2.0.3"
+    },
+    {
+      "ref": "NAPS2.Worker.exe/NAPS2.Worker@8.6.0"
+    },
+    {
+      "ref": "NAPS2.Worker.exe/SharpZipLib@1.4.2"
+    },
+    {
+      "ref": "NAPS2.Worker.exe/SimpleBase@1.3.1"
+    },
+    {
+      "ref": "NAPS2.Worker.exe/SixLabors.Fonts@1.0.1"
+    },
+    {
+      "ref": "NAPS2.Worker.exe/StandardSocketsHttpHandler@2.2.0.10"
+    },
+    {
+      "ref": "NAPS2.Worker.exe/System.Drawing.Common@9.0.3"
+    },
+    {
+      "ref": "NAPS2.Worker.exe/System.Formats.Nrbf@10.0.10"
+    },
+    {
+      "ref": "NAPS2.Worker.exe/System.Resources.Extensions@10.0.10"
+    },
+    {
+      "ref": "NAPS2.Worker.exe/ZXing.Net@0.16.11"
+    },
+    {
+      "ref": "pkg:nuget/Google.Protobuf@3.29.3"
+    },
+    {
+      "ref": "pkg:nuget/Grpc.Core.Api@2.67.0"
+    },
+    {
+      "ref": "pkg:nuget/GrpcDotNetNamedPipes@3.1.0",
+      "dependsOn": [
+        "pkg:nuget/Google.Protobuf@3.29.3",
+        "pkg:nuget/Grpc.Core.Api@2.67.0"
+      ]
+    },
+    {
+      "ref": "pkg:nuget/Makaretu.Dns@2.0.1",
+      "dependsOn": [
+        "pkg:nuget/SimpleBase@1.3.1"
+      ]
+    },
+    {
+      "ref": "pkg:nuget/Microsoft.AspNetCore.App.Runtime.osx-arm64@10.0.15"
+    },
+    {
+      "ref": "pkg:nuget/Microsoft.AspNetCore.App.Runtime.osx-x64@10.0.15"
+    },
+    {
+      "ref": "pkg:nuget/Microsoft.AspNetCore.App.Runtime.win-x64@10.0.15"
+    },
+    {
+      "ref": "pkg:nuget/Microsoft.Bcl.AsyncInterfaces@10.0.10"
+    },
+    {
+      "ref": "pkg:nuget/Microsoft.Extensions.DependencyInjection.Abstractions@10.0.10"
+    },
+    {
+      "ref": "pkg:nuget/Microsoft.Extensions.Logging.Abstractions@10.0.10",
+      "dependsOn": [
+        "pkg:nuget/Microsoft.Extensions.DependencyInjection.Abstractions@10.0.10"
+      ]
+    },
+    {
+      "ref": "pkg:nuget/Microsoft.NETCore.App.Host.osx-arm64@10.0.15"
+    },
+    {
+      "ref": "pkg:nuget/Microsoft.NETCore.App.Host.osx-x64@10.0.15"
+    },
+    {
+      "ref": "pkg:nuget/Microsoft.NETCore.App.Host.win-x64@10.0.15"
+    },
+    {
+      "ref": "pkg:nuget/Microsoft.NETCore.App.Runtime.osx-arm64@10.0.15"
+    },
+    {
+      "ref": "pkg:nuget/Microsoft.NETCore.App.Runtime.osx-x64@10.0.15"
+    },
+    {
+      "ref": "pkg:nuget/Microsoft.NETCore.App.Runtime.win-x64@10.0.15"
+    },
+    {
+      "ref": "pkg:nuget/NAPS2.Escl@1.6.1",
+      "dependsOn": [
+        "pkg:nuget/Microsoft.Extensions.Logging.Abstractions@10.0.10",
+        "pkg:nuget/NAPS2.Mdns@1.0.1",
+        "pkg:nuget/StandardSocketsHttpHandler@2.2.0.10",
+        "pkg:nuget/System.ValueTuple@4.6.2"
+      ]
+    },
+    {
+      "ref": "pkg:nuget/NAPS2.Images.Skia@1.6.1",
+      "dependsOn": [
+        "pkg:nuget/NAPS2.Images@1.6.1",
+        "pkg:nuget/SkiaSharp@4.156.0"
+      ]
+    },
+    {
+      "ref": "pkg:nuget/NAPS2.Images@1.6.1",
+      "dependsOn": [
+        "pkg:nuget/Microsoft.Bcl.AsyncInterfaces@10.0.10",
+        "pkg:nuget/NAPS2.Internals@1.6.1",
+        "pkg:nuget/ZXing.Net@0.16.11"
+      ]
+    },
+    {
+      "ref": "pkg:nuget/NAPS2.Internals@1.6.1",
+      "dependsOn": [
+        "pkg:nuget/Microsoft.Bcl.AsyncInterfaces@10.0.10",
+        "pkg:nuget/System.ValueTuple@4.6.2"
+      ]
+    },
+    {
+      "ref": "pkg:nuget/NAPS2.Mdns@1.0.1",
+      "dependsOn": [
+        "pkg:nuget/Makaretu.Dns@2.0.1"
+      ]
+    },
+    {
+      "ref": "pkg:nuget/NAPS2.NTwain@1.0.1"
+    },
+    {
+      "ref": "pkg:nuget/NAPS2.PdfSharp@1.0.2",
+      "dependsOn": [
+        "pkg:nuget/SharpZipLib@1.4.2",
+        "pkg:nuget/SixLabors.Fonts@1.0.1"
+      ]
+    },
+    {
+      "ref": "pkg:nuget/NAPS2.Sdk.Worker.Win32@1.6.1"
+    },
+    {
+      "ref": "pkg:nuget/NAPS2.Sdk@1.6.1",
+      "dependsOn": [
+        "pkg:nuget/GrpcDotNetNamedPipes@3.1.0",
+        "pkg:nuget/Microsoft.Extensions.Logging.Abstractions@10.0.10",
+        "pkg:nuget/NAPS2.Escl@1.6.1",
+        "pkg:nuget/NAPS2.Images@1.6.1",
+        "pkg:nuget/NAPS2.Internals@1.6.1",
+        "pkg:nuget/NAPS2.NTwain@1.0.1",
+        "pkg:nuget/NAPS2.PdfSharp@1.0.2",
+        "pkg:nuget/NAPS2.Wia@2.0.3",
+        "pkg:nuget/SharpZipLib@1.4.2",
+        "pkg:nuget/SixLabors.Fonts@1.0.1",
+        "pkg:nuget/System.Resources.Extensions@10.0.10",
+        "pkg:nuget/ZXing.Net@0.16.11"
+      ]
+    },
+    {
+      "ref": "pkg:nuget/NAPS2.Wia@2.0.3"
+    },
+    {
+      "ref": "pkg:nuget/SharpZipLib@1.4.2"
+    },
+    {
+      "ref": "pkg:nuget/SimpleBase@1.3.1"
+    },
+    {
+      "ref": "pkg:nuget/SixLabors.Fonts@1.0.1"
+    },
+    {
+      "ref": "pkg:nuget/SkiaSharp.NativeAssets.Linux@4.156.0"
+    },
+    {
+      "ref": "pkg:nuget/SkiaSharp.NativeAssets.macOS@4.156.0"
+    },
+    {
+      "ref": "pkg:nuget/SkiaSharp.NativeAssets.Win32@4.156.0"
+    },
+    {
+      "ref": "pkg:nuget/SkiaSharp@4.156.0",
+      "dependsOn": [
+        "pkg:nuget/SkiaSharp.NativeAssets.macOS@4.156.0",
+        "pkg:nuget/SkiaSharp.NativeAssets.Win32@4.156.0"
+      ]
+    },
+    {
+      "ref": "pkg:nuget/StandardSocketsHttpHandler@2.2.0.10"
+    },
+    {
+      "ref": "pkg:nuget/System.Formats.Nrbf@10.0.10"
+    },
+    {
+      "ref": "pkg:nuget/System.Resources.Extensions@10.0.10",
+      "dependsOn": [
+        "pkg:nuget/System.Formats.Nrbf@10.0.10"
+      ]
+    },
+    {
+      "ref": "pkg:nuget/System.ValueTuple@4.6.2"
+    },
+    {
+      "ref": "pkg:nuget/ZXing.Net@0.16.11"
+    },
+    {
+      "ref": "programma-per-lo-scanner",
+      "dependsOn": [
+        "pkg:nuget/Microsoft.AspNetCore.App.Runtime.osx-arm64@10.0.15",
+        "pkg:nuget/Microsoft.AspNetCore.App.Runtime.osx-x64@10.0.15",
+        "pkg:nuget/Microsoft.AspNetCore.App.Runtime.win-x64@10.0.15",
+        "pkg:nuget/Microsoft.NETCore.App.Host.osx-arm64@10.0.15",
+        "pkg:nuget/Microsoft.NETCore.App.Host.osx-x64@10.0.15",
+        "pkg:nuget/Microsoft.NETCore.App.Host.win-x64@10.0.15",
+        "pkg:nuget/Microsoft.NETCore.App.Runtime.osx-arm64@10.0.15",
+        "pkg:nuget/Microsoft.NETCore.App.Runtime.osx-x64@10.0.15",
+        "pkg:nuget/Microsoft.NETCore.App.Runtime.win-x64@10.0.15",
+        "pkg:nuget/NAPS2.Images.Skia@1.6.1",
+        "pkg:nuget/NAPS2.Sdk.Worker.Win32@1.6.1",
+        "pkg:nuget/NAPS2.Sdk@1.6.1",
+        "pkg:nuget/SkiaSharp.NativeAssets.Linux@4.156.0"
+      ]
+    }
+  ]
+}

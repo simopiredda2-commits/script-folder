@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
+import { licenseAllowed } from './licenze';
 import { repoRoot } from './nome-prodotto';
 
 /**
@@ -147,33 +148,12 @@ function originOf(path: string, shots: Set<string>, examples: Set<string>): stri
   return null;
 }
 
-/** Licenze ammesse per le dipendenze di produzione: solo permissive (e OFL per i caratteri). */
-const ALLOWED_LICENSES = new Set([
-  'MIT',
-  'ISC',
-  'Apache-2.0',
-  'BSD-2-Clause',
-  'BSD-3-Clause',
-  '0BSD',
-  'Zlib',
-  'OFL-1.1',
-]);
-
-/** Una licenza SPDX, anche composta («(MIT AND Zlib)»): ogni parte dev'essere ammessa. */
-function licenseAllowed(expression: string): boolean {
-  const parts = expression
-    .replace(/[()]/g, ' ')
-    .split(/\s+(?:AND|OR)\s+|\s+/)
-    .filter(Boolean);
-  return parts.length > 0 && parts.every((p) => ALLOWED_LICENSES.has(p));
-}
-
 /**
  * Il programma di cartella che lo studio usa oggi (regola 2): il suo nome e il suo indirizzo non
  * compaiono mai nel codice. L'espressione è scritta in modo che questo file non li contenga.
  */
 const OTHER_SOFTWARE = /evo[l]us|next\s*(?:²|2)(?!\d)|next[m]mg/i;
-const CODE_ROOTS = ['apps/', 'packages/', 'sync/', 'fixtures/', 'scripts/', '.github/'];
+const CODE_ROOTS = ['apps/', 'packages/', 'sync/', 'fixtures/', 'scripts/', 'scanner/', '.github/'];
 
 /**
  * Copie di file di terzi, identiche agli originali: non le scriviamo noi. Nel dizionario LOINC del

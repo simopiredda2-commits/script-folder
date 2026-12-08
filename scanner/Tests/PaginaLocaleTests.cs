@@ -193,7 +193,9 @@ public class PaginaLocaleTests
         Assert.Equal(HttpStatusCode.NotFound, (await p.Client.GetAsync("/pagina/..%2Flicenze.json")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await p.Client.GetAsync("/marchio/..%2F..%2Fpagina%2Fapp.js")).StatusCode);
         var licenze = await (await p.Send(HttpMethod.Get, "/api/licenze")).Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Contains(licenze.GetProperty("pacchetti").EnumerateArray(), e => e.GetProperty("nome").GetString() == "NAPS2.Sdk");
+        var voci = licenze.GetProperty("voci").EnumerateArray().ToArray();
+        Assert.Contains(voci, e => e.GetProperty("nome").GetString() == "NAPS2.Sdk" && e.GetProperty("licenza").GetString() == "LGPL-2.1-or-later");
+        Assert.DoesNotContain(voci, e => e.GetProperty("nome").GetString() == "xunit");
     }
 
     [Fact]

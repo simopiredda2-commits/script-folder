@@ -151,7 +151,7 @@ public static class LocalServer
             });
             return Results.Json(new { chiuso = true }, statusCode: StatusCodes.Status202Accepted);
         });
-        app.MapGet("/api/licenze", () => Embedded("licenze.json"));
+        app.MapGet("/api/licenze", () => Results.Json(new { voci = Licences.ForThisComputer() }));
         return app;
     }
 

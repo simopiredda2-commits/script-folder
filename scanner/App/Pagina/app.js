@@ -162,17 +162,21 @@ async function avvio() {
 async function licenze() {
   const dati = await (await api('/api/licenze')).json();
   $('licenze').replaceChildren(
-    ...dati.pacchetti
-      .filter((p) => !p.prove)
-      .map((p) => {
-        const tr = document.createElement('tr');
-        for (const testo of [p.nome, p.versione, p.licenza, p.copyright]) {
-          const td = document.createElement('td');
-          td.textContent = testo;
-          tr.append(td);
-        }
-        return tr;
-      }),
+    ...dati.voci.map((v) => {
+      const tr = document.createElement('tr');
+      for (const testo of [v.nome, v.versione, v.licenza, v.copyright]) {
+        const td = document.createElement('td');
+        td.textContent = testo;
+        tr.append(td);
+      }
+      if (v.nota) {
+        const nota = document.createElement('span');
+        nota.className = 'nota';
+        nota.textContent = v.nota;
+        tr.firstElementChild.append(document.createElement('br'), nota);
+      }
+      return tr;
+    }),
   );
 }
 

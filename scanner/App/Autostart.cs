@@ -20,8 +20,10 @@ public static class Autostart
 
     public static IAutostart ForThisComputer(string name, string executable)
     {
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (OperatingSystem.IsWindows()) return new WindowsAutostart(name, executable);
+        // La cartella dell'utente su Mac e Linux: HOME, come la legge .NET.
+        var home = Environment.GetEnvironmentVariable("HOME");
+        if (string.IsNullOrEmpty(home)) return new NoAutostart();
         if (OperatingSystem.IsMacOS()) return new MacAutostart(Path.Combine(home, "Library", "LaunchAgents"), executable);
         if (OperatingSystem.IsLinux())
         {
