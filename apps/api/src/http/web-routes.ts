@@ -57,12 +57,17 @@ export const CONTENT_SECURITY_POLICY = [
   "frame-ancestors 'none'",
 ].join('; ');
 
-/** Le intestazioni della pagina d'ingresso, oltre al tipo e alla memoria. */
+/**
+ * Le intestazioni della pagina d'ingresso, oltre al tipo e alla memoria. Senza
+ * `Cross-Origin-Opener-Policy`: con Firefox, aprire da una scheda vuota una pagina che la ha fa
+ * cambiare processo al browser, e nelle prove 2 aperture su 30 non finivano più (giri 972 e 973
+ * dell'8/12/2026); protegge da finestre di altri siti che aprono la nostra, cosa che il programma
+ * non fa, e le cornici restano vietate da `frame-ancestors` e `X-Frame-Options` (D407).
+ */
 const PAGE_HEADERS: Readonly<Record<string, string>> = {
   'content-security-policy': CONTENT_SECURITY_POLICY,
   'referrer-policy': 'no-referrer',
   'x-frame-options': 'DENY',
-  'cross-origin-opener-policy': 'same-origin',
   'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
 };
 

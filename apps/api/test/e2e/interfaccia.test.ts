@@ -1410,6 +1410,9 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       .locator('li.farmaco-non-in-corso')
       .filter({ hasText: /AMLODIPINA/ });
     await amlodipine.first().waitFor();
+    // Con WebKit i pulsanti «Aggiungi» erano ancora spenti mentre la pagina finiva di caricarsi
+    // (giro 972 dell'8/12/2026): si contano a pagina ferma.
+    await settle(page);
     // In vista solo il nome, come si prende e l'ultima ricetta, con giorno e confezioni; il resto
     // è chiuso e si apre col «+» (D246). L'ultima ricetta in una colonna allineata, le voci dalla
     // più recente (D245).
@@ -4046,9 +4049,12 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await gotoNewPage(page, `${base}/pazienti/${s.richPatient}/voci`);
     await page.getByRole('heading', { level: 1, name: 'Voci cliniche' }).waitFor();
     await page.getByRole('button', { name: 'Vaccinazioni' }).click();
-    await page
-      .getByLabel('Vaccino', { exact: true })
-      .fill('Vaccino antinfluenzale di prova nel browser');
+    // Con WebKit il vaccino scritto mentre la scheda finiva di caricarsi non era stato registrato
+    // (giro 971 dell'8/12/2026, dopo l'unione della #121): si aspetta la pagina ferma, come per le
+    // altre vaccinazioni, e si controlla il campo prima di registrare.
+    await settle(page);
+    const vaccine = page.getByLabel('Vaccino', { exact: true });
+    await vaccine.fill('Vaccino antinfluenzale di prova nel browser');
     await page.getByLabel('Stagione antinfluenzale').selectOption('2026-2027');
     // La categoria la sceglie il medico: il programma non la propone (regola 3).
     const category = page.getByLabel('Categoria', { exact: true });
@@ -4058,6 +4064,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       .locator('p.aiuto', { hasText: 'Familiari e contatti (adulti e bambini) di persone ad alto' })
       .waitFor();
     await check(page, 'nuova vaccinazione antinfluenzale', true);
+    expect(await vaccine.inputValue()).toBe('Vaccino antinfluenzale di prova nel browser');
     await page.getByRole('button', { name: 'Registra', exact: true }).click();
     await page.getByText('Voce registrata.').waitFor();
     await page
