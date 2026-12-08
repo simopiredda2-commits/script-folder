@@ -5449,6 +5449,57 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     expect(text).not.toMatch(/Cruscotto/);
   });
 
+  it('scansione dal telefono (D418): il QR negli allegati della terapia, le foto dal telefono, il documento allegato', async () => {
+    await gotoNewPage(page, `${base}/pazienti/${s.richPatient}/terapie/${therapyId}`);
+    const attachments = page.getByRole('region', { name: 'Allegati', exact: true });
+    const created = page.waitForResponse(
+      (r) => r.request().method() === 'POST' && r.url().endsWith('/allegati-voce/telefono'),
+    );
+    await attachments.getByRole('button', { name: 'Scansiona con il telefono' }).click();
+    const scan = (await (await created).json()) as { id: string; codice: string };
+    await attachments.getByRole('img', { name: 'Codice QR per la scansione dal telefono' }).waitFor();
+    await attachments.getByText('In attesa del telefono…').waitFor();
+    await check(page, 'codice QR della scansione dal telefono');
+
+    // Il telefono: un altro browser, senza accesso, con l'indirizzo del QR. Due «foto»: l'immagine
+    // inventata del referto, scelta due volte; la pagina le riduce e fa il PDF.
+    const phone = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      locale: 'it-IT',
+    });
+    const mobile = await phone.newPage();
+    await mobile.goto(`${base}/scansione#${scan.codice}`);
+    await mobile.getByText(/Il codice vale fino alle \d\d:\d\d, per un invio solo\./).waitFor();
+    const png = readFileSync(join(import.meta.dirname, 'immagini', 'referto-scansione.png'));
+    await mobile.getByLabel('Scegli dalle foto').setInputFiles([
+      { name: 'pagina-1.png', mimeType: 'image/png', buffer: png },
+      { name: 'pagina-2.png', mimeType: 'image/png', buffer: png },
+    ]);
+    await mobile.getByRole('img', { name: 'Pagina 2' }).waitFor();
+    await check(mobile, 'pagina del telefono con due pagine');
+    await mobile.getByRole('button', { name: 'Manda al computer (2 pagine)' }).click();
+    await mobile.getByText(/Documento mandato al computer: 2 pagine\./).waitFor();
+    // Il codice vale per un invio: riaperto, non vale più.
+    await mobile.reload();
+    await mobile.getByText('Il codice non vale più: chiedine uno nuovo dal computer').waitFor();
+    await phone.close();
+
+    // Il computer: il documento arriva da solo, si guarda e si allega con un nome.
+    await attachments.getByText('Documento arrivato dal telefono').waitFor({ timeout: 15_000 });
+    await attachments.getByText(/: 2 pagine, \d+ kB\./).waitFor();
+    const pdf = await page.request.get(
+      `${base}/api/pazienti/${s.richPatient}/allegati-voce/telefono/${scan.id}`,
+    );
+    expect(pdf.headers()['content-type']).toBe('application/pdf');
+    expect((await pdf.body()).toString('latin1')).toMatch(/^%PDF-1\.4[\s\S]*\/Count 2/);
+    await check(page, 'documento arrivato dal telefono');
+    await attachments.getByLabel('Nome dell’allegato').fill('Referto dal telefono.pdf');
+    await attachments.getByRole('button', { name: 'Allega alla voce' }).click();
+    await attachments.getByText('Allegato aggiunto: Referto dal telefono.pdf').waitFor();
+    await attachments.getByRole('checkbox', { name: 'Referto dal telefono.pdf' }).waitFor();
+    expect(await attachments.getByText('Documento arrivato dal telefono').count()).toBe(0);
+  });
+
   it('nessuna violazione delle regole di sicurezza della pagina in tutte le prove (D407)', () => {
     expect(violations).toEqual([]);
   });

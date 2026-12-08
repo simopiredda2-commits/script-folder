@@ -518,8 +518,9 @@ export async function buildExport(
     storico_modifiche: history,
     registro_accessi: accessLog,
     /**
-     * Con i file degli allegati e delle letture dei referti (D380). Se è falso, le sezioni allegati
-     * e letture_referti hanno l'elenco con le impronte e il contenuto vuoto.
+     * Con i file degli allegati, delle letture dei referti e delle scansioni dal telefono (D380,
+     * D418). Se è falso, le sezioni allegati, letture_referti e scansioni_telefono hanno l'elenco
+     * con le impronte e il contenuto vuoto.
      */
     allegati_con_i_file: withFiles,
     allegati: files,

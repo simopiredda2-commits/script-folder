@@ -309,6 +309,12 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Dove**: dopo G29, con il diabetico nella rete «Gestione integrata del diabete»: «Archivio › Governo clinico», la scheda «Gestione integrata del diabete», «Scheda dei pazienti in gestione integrata (allegato A1)», poi la scheda del paziente; `docs/governo-clinico.md`, D410, D411, D416
 - **Che cosa guardare**: la scheda del paziente in due tabelle, «Dati del paziente» ed «Esami», nell'ordine di ECWMED: i nomi dei campi e le unità sono quelli del portale? Quello che viene dalla cartella è giusto: epoca di insorgenza, fumo, terapia in corso, problemi aperti, esami, peso e altezza. Si scrivono a mano le date, «Sì» o «No», «NORMALE» o «PATOLOGICO» con le note, e il giorno degli esami. In «Da guardare» compaiono un esame scritto con un'unità diversa da quella del portale e un esame di prima dell'anno della scheda. Con valori da guardare l'invio al simulatore chiede la conferma. La segreteria prepara e non manda. E che cosa vuol dire, nel portale, la colonna «diabetologia» della pagina «Esami»? (D410, D411, D416)
 
+### G49 · Scansione dal telefono
+
+- **Chi**: Dr.ssa Rocca e la segreteria, ognuno con il suo telefono
+- **Dove**: nel programma vero, non nella dimostrazione (lì il telefono non raggiunge il programma, e la pagina del telefono si apre dal riquadro): negli allegati della scheda di una terapia, o di un farmaco o di una visita prescritti, sul computer; D377, D418
+- **Che cosa guardare**: «Scansiona con il telefono» mostra il codice QR; la fotocamera del telefono lo legge e apre la pagina «Scansione dal telefono» senza chiedere l'accesso, e senza niente del paziente. «Fotografa una pagina» apre la fotocamera posteriore; le pagine si mettono in ordine e si tolgono; «Manda al computer». Sul computer il documento arriva da solo in pochi secondi: si legge bene aperto con «Apri il documento»? Le pagine sono dritte e nell'ordine giusto? Si allega con il nome scelto. Con iPhone e con Android; un documento di più pagine; un codice lasciato scadere (10 minuti) e uno annullato. La segreteria non lo trova sulle terapie riservate.
+
 ## Parte 2 · Contenuti da controllare
 
 Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).
