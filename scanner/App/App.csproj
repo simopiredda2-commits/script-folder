@@ -8,6 +8,10 @@
     <PublishSingleFile>false</PublishSingleFile>
     <PublishTrimmed>false</PublishTrimmed>
     <SelfContained>true</SelfContained>
+    <!-- Si scaricano solo i runtime che il programma usa (.NET e ASP.NET Core): su Windows l'SDK scaricherebbe
+         anche quello di Windows Desktop, nel caso che un pacchetto lo chieda. Se un pacchetto lo chiedesse,
+         la costruzione si fermerebbe (NETSDK1185). -->
+    <DisableTransitiveFrameworkReferenceDownloads>true</DisableTransitiveFrameworkReferenceDownloads>
     <!-- Dei messaggi di NAPS2 bastano l'italiano e l'inglese. -->
     <SatelliteResourceLanguages>it;en</SatelliteResourceLanguages>
   </PropertyGroup>
