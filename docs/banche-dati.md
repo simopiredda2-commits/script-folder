@@ -126,16 +126,17 @@ Sono estratte in automatico dai PDF e restano **da controllare**. Che cosa è di
 
 Estratte dal manuale da Simone, con un controllo esterno e le correzioni della simulazione del controllo; restano **da controllare** (le controlla la Dr.ssa Rocca). Che cosa è diverso dal PDF e che cosa controllare: `docs/icd9cm.md`.
 
-| File (in `lea/`)                | Atto                                                                          | In vigore dal | Voci in vigore |
-| ------------------------------- | ----------------------------------------------------------------------------- | ------------- | -------------- |
-| `allegato-8-malattie-croniche`  | DPCM LEA, allegato 8: codici delle malattie croniche (D190)                   | 30/10/2026    | 247            |
-| `allegato-8-prestazioni`        | DPCM LEA, allegato 8, terza parte: prestazioni delle esenzioni (D338)         | 30/10/2026    | 966            |
-| `allegato-7-malattie-rare`      | DPCM LEA, allegato 7: codici delle malattie rare (D195)                       | 30/10/2026    | 370            |
-| `allegato-3-presidi`            | DPCM LEA, allegato 3: presidi per diabete e malattie rare (D218)              | 19/03/2017    | 30             |
-| `allegato-2-ausili-monouso`     | DPCM LEA, allegato 2: ausili monouso, con l'allegato M del DM 3/8/2026 (D236) | 30/10/2026    | 87             |
-| `allegato-4a-densitometria`     | DPCM LEA, allegato 4A: fattori di rischio per la densitometria ossea (D350)   | 19/03/2017    | 44             |
-| `allegato-9-assistenza-termale` | DPCM LEA, allegato 9: assistenza termale (D350)                               | 19/03/2017    | 174            |
-| `allegato-10-maternita`         | DPCM LEA, allegato 10: tutela della maternità (D350)                          | 19/03/2017    | 94             |
+| File (in `lea/`)                     | Atto                                                                                       | In vigore dal | Voci in vigore |
+| ------------------------------------ | ------------------------------------------------------------------------------------------ | ------------- | -------------- |
+| `allegato-8-malattie-croniche`       | DPCM LEA, allegato 8: codici delle malattie croniche (D190)                                | 30/10/2026    | 247            |
+| `allegato-8-prestazioni`             | DPCM LEA, allegato 8, terza parte: prestazioni delle esenzioni (D338)                      | 30/10/2026    | 966            |
+| `allegato-7-malattie-rare`           | DPCM LEA, allegato 7: codici delle malattie rare (D195)                                    | 30/10/2026    | 370            |
+| `allegato-3-presidi`                 | DPCM LEA, allegato 3: presidi per diabete e malattie rare (D218)                           | 19/03/2017    | 30             |
+| `allegato-2-ausili-monouso`          | DPCM LEA, allegato 2: ausili monouso, con l'allegato M del DM 3/8/2026 (D236)              | 30/10/2026    | 87             |
+| `allegato-4a-densitometria`          | DPCM LEA, allegato 4A: fattori di rischio per la densitometria ossea (D350)                | 19/03/2017    | 44             |
+| `allegato-9-assistenza-termale`      | DPCM LEA, allegato 9: assistenza termale, fino al 29/10/2026 (D350)                        | 19/03/2017    | 174            |
+| `allegato-9-assistenza-termale-2026` | DM 3/8/2026, allegato F: assistenza termale, che sostituisce l'allegato 9 (D415)           | 30/10/2026    | 174            |
+| `allegato-10-maternita`              | DPCM LEA, allegato 10: tutela della maternità, con gli aggiornamenti del 2026 (D350, D415) | 30/10/2026    | 94             |
 
 Gli allegati 7 e 8 sono estratti in automatico dai PDF della pagina del Ministero (versione del 29/9/2026), l'allegato 2 dalle celle del PDF del Ministero, l'allegato 3 dalla Gazzetta del 2017. Tutti **da controllare** (sotto, «Esenzioni del DPCM LEA» e «Presidi del DPCM LEA»).
 
@@ -290,11 +291,11 @@ Che cosa controllare: le 380 righe con le pagine 22–36 del PDF, in particolare
 
 ### Allegati 4A, 9 e 10 dei LEA (D350)
 
-Trascritti il 4/12/2026 nella banca dati `lea_elenchi`, una riga per voce nell'ordine del PDF, come stampati:
+Trascritti il 4/12/2026 nella banca dati `lea_elenchi`, una riga per voce nell'ordine del PDF, come stampati; l'8/12/2026 il 9 dell'allegato F del DM 3/8/2026 (D415):
 
 - **4A** (44 voci): i fattori di rischio per la densitometria ossea, con le due note sulla chemioterapia e sulla radioterapia. Al 4A rimanda la nota 29 del nomenclatore: nella ricetta si apre sotto la nota.
-- **9** (174 voci): le malattie che danno diritto alle cure termali, per gruppo, con il codice ICD-9-CM (114) e le forme cliniche (23); le prestazioni (35) per tutti gli assistiti, per gli assicurati dell'INAIL e dell'INPS, con i cicli dell'INPS nel gruppo e le cure fondamentali e complementari nella condizione.
-- **10** (94 voci): 10A, prestazioni in funzione preconcezionale; 10B, per periodo della gravidanza (sottosezione: trimestre; gruppo: settimane); 10C, testo e criteri. 91.23.7, stampato con la descrizione del test combinato dell'HIV, è corretto in 91.23.F, il codice di quella prestazione nel nomenclatore (D350).
+- **9** (174 voci): le malattie che danno diritto alle cure termali, per gruppo, con il codice ICD-9-CM (114) e le forme cliniche (23); le prestazioni (35) per tutti gli assistiti, per gli assicurati dell'INAIL e dell'INPS, con i cicli dell'INPS nel gruppo e le cure fondamentali e complementari nella condizione. Due versioni nella stessa serie (D415): quella del PDF della pagina, dal 19/3/2017 al 29/10/2026, e dal 30/10/2026 l'allegato F del DM 3/8/2026, che sostituisce l'allegato 9 (art. 9). L'allegato F ha le stesse voci e cambia quattro descrizioni, come stampate: 719.34 («interfalangeee»), 716.50 (senza la virgola), 89.93.4 («controllate») e 691, che diventa «Dermatite seborroica non specificata», mentre nell'ICD-9-CM il 691 è la dermatite atopica. Il DM non è fra i PDF della pagina: la scheda non ha un'origine in sync, e la prova del pacchetto controlla che la nota dica da quali PDF viene, con le impronte di `docs/provenienze.md`. La consultazione mostra la versione in uso alla data.
+- **10** (94 voci): 10A, prestazioni in funzione preconcezionale; 10B, per periodo della gravidanza (sottosezione: trimestre; gruppo: settimane); 10C, testo e criteri. 91.23.7, stampato con la descrizione del test combinato dell'HIV, è corretto in 91.23.F, il codice di quella prestazione nel nomenclatore (D350). Il PDF della pagina ha già gli aggiornamenti del 2026: l'88.78 da 28 a 32 settimane «Solo in caso di sospetta patologia fetale e/o annessiale o materna» (DM 3/8/2026, allegato T) e la R accanto a 91.15.F (DPCM 7/8/2026, allegato E). Per questo vale dal 30/10/2026 (D415); il testo del 2017 non è trascritto.
 
 Come sono verificati e che cosa resta fuori: D350. Si consultano in «Farmaci e prestazioni», scheda «Allegati dei LEA». Nessun controllo sulla ricetta.
 
@@ -529,10 +530,10 @@ L'importazione controlla ogni file d'origine come il primo. Se uno non è nello 
 
 Finché il PDF in uso ha l'impronta letta, l'importazione lo riporta come «letto, senza dati per il programma», con il motivo, e non chiede niente a nessuno: il giro resta «ok». Se il PDF cambia, torna a chiedere la trascrizione, con «va riletto». Lo stesso documento due volte nell'elenco, in due elenchi o insieme a una trascrizione rende non valide quelle dichiarazioni: non si saprebbe quale lettura conta. I testi di `documento` e `motivo` si leggono nel rapporto dell'importazione: niente codici delle decisioni né percorsi.
 
-| PDF della pagina                                                        | Nel programma                                                        |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| allegati 2, 3, 4 e 4D, 4A, 7, 8, 9, 10                                  | trascritti: nove PDF in otto schede (4A, 9 e 10 dal 4/12/2026, D350) |
-| testo del DPCM aggiornato, allegati 1, 4B, 4C, 4RAD, 5, 6A, 6B, 11 e 12 | letti, senza dati per il programma: dieci PDF, ognuno con il motivo  |
+| PDF della pagina                                                        | Nel programma                                                                                                                                                         |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| allegati 2, 3, 4 e 4D, 4A, 7, 8, 9, 10                                  | trascritti: nove PDF in otto schede (4A, 9 e 10 dal 4/12/2026, D350); il 9 dal 30/10/2026 è l'allegato F del DM 3/8/2026, in una scheda senza PDF della pagina (D415) |
+| testo del DPCM aggiornato, allegati 1, 4B, 4C, 4RAD, 5, 6A, 6B, 11 e 12 | letti, senza dati per il programma: dieci PDF, ognuno con il motivo                                                                                                   |
 
 **Al primo giro vero.** Il sito del Ministero risponde 403 a questo ambiente. Se bloccasse anche il computer che fa l'aggiornamento, `sync/` segnerebbe la fonte come errore e le schede dei LEA avrebbero «PDF d'origine non trovato»: le versioni già importate restano in uso, quelle nuove non entrano. Da confermare al primo giro, come per `salute_icd9cm` e `salute_nsis_class`.
 
