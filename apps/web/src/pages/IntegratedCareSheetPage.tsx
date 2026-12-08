@@ -587,8 +587,7 @@ function PatientSheet({
                           {/* La data d'ingresso e l'esordio sono già il valore. */}
                           {c.tipo !== 'ingresso_rete' &&
                             c.tipo !== 'inizio_problema' &&
-                            patient.valori[c.id]?.data &&
-                            date(patient.valori[c.id]!.data!)}
+                            date(patient.valori[c.id]?.data)}
                         </td>
                         <td>
                           <Checks list={checks(c.id)} />

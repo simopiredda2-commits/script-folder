@@ -252,7 +252,7 @@
             "titolo": "Epoca di insorgenza del diabete",
             "colonna": "epoca di insorgenza del diabete",
             "sezione": "paziente",
-            "nota": "L'esordio scritto nel problema del diabete in cartella; senza, manca e si scrive nel problema.",
+            "nota": "L'esordio scritto nel problema del diabete in cartella; senza, resta vuoto e si scrive nel problema.",
             "facoltativo": true
           },
           {

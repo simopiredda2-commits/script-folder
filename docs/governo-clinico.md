@@ -96,10 +96,14 @@ Per ogni paziente in gestione integrata del diabete, i dati della scheda dell'al
 
 - **Dove**: dal cruscotto, nell'area della gestione integrata, «Scheda dei pazienti in gestione integrata (allegato A1)».
 - **Anno**: dal 1° agosto al 31 luglio; si manda entro il 31 luglio. Si guarda quello in corso o quello prima.
-- **Campi** (nel file della gestione integrata del pacchetto, `scheda`): data di arruolamento (dalla rete di patologia), emoglobina glicata, colesterolo LDL, pressione, BMI, circonferenza addominale, albuminuria (l'esame della microalbuminuria: l'A1 stampa «macroalbuminuria», gli allegati A e D chiedono la micro), creatininemia; il CAD di riferimento, scritto a mano. In testata il distretto e l'équipe o AFT, a mano, il medico e il totale degli assistiti.
-- **Valori**: l'ultimo dell'anno fino al giorno del conteggio, come è scritto in cartella, con l'unità e il giorno. Il programma non li confronta con i LAP né con limiti.
+- **Campi** (nel file della gestione integrata del pacchetto, `scheda`): quelli della scheda individuale di ECWMED (D411, D416), in due sezioni come nel portale.
+  - **Dati del paziente**: data di arruolamento (dalla rete di patologia), epoca di insorgenza del diabete (l'esordio del problema in cartella), ultima visita in diabetologia e data di chiusura (date, a mano), CAD di riferimento (a mano), terapia in corso e problemi aperti (dalla cartella, il giorno del conteggio), altri esami rilevanti (a mano), fumo (l'ultimo «sì» o «no» in cartella), consenso informato e autorizzazione al trattamento dei dati («Sì» o «No», a mano).
+  - **Esami**: dalla cartella glicemia, emoglobina glicata, pressione, peso, altezza, BMI, circonferenza addominale, albuminuria (l'esame della microalbuminuria: l'A1 stampa «macroalbuminuria», gli allegati A e D chiedono la micro), creatininemia, uricemia, colesterolo totale, HDL, trigliceridi e LDL, AST, ALT e GGT; a mano, ognuno con il suo giorno, esame delle urine, esame obiettivo neurologico, esame obiettivo cardiovascolare e ispezione del piede («NORMALE» o «PATOLOGICO», con le note in un campo accanto), verifica dell'autocontrollo, rinforzo educativo, emocromo, rischio cardiovascolare, ECG, fondo oculare, diario clinico e terapia.
+  - **Obbligatori** i nove campi dell'allegato A1: data di arruolamento, CAD, HbA1c, pressione, BMI, circonferenza addominale, albuminuria, creatininemia, colesterolo LDL. Gli altri, vuoti, non mancano. In testata il distretto e l'équipe o AFT, a mano, il medico e il totale degli assistiti.
+- **Valori**: l'ultimo dell'anno fino al giorno del conteggio, come è scritto in cartella, con l'unità e il giorno. Il programma non li confronta con i LAP né con limiti, non converte le unità e non calcola BMI, LDL e rischio cardiovascolare (D382). Le voci riservate non le vede chi non le legge.
+- **Da guardare** (D416): accanto a ogni valore, con il simbolo e la parola, l'unità diversa da quella del portale o mancante, l'esame che non è un numero, l'esame scritto a mano senza giorno o di prima dell'anno della scheda. Sono controlli formali: il medico decide, e se manda lo stesso lo conferma («partono come sono»). Le unità del portale sono dati del pacchetto (`unita_portale`); AST, ALT e GGT nel portale sono un testo e non hanno il controllo dell'unità.
 - **Chi**: il titolare e la segreteria confermata preparano; manda solo il titolare. La segreteria non vede le voci riservate, né i pazienti che entrano per una voce riservata.
-- **Invii**: uno alla volta; senza risposta l'esito resta incerto e si controlla sul portale prima di rimandare. Registro degli invii nella pagina; ogni lettura, CSV, campo scritto e invio nel registro degli accessi.
+- **Invii**: uno alla volta; senza risposta l'esito resta incerto e si controlla sul portale prima di rimandare. Con valori da guardare, senza la conferma il servizio non manda. Registro degli invii nella pagina; ogni lettura, CSV, campo scritto e invio nel registro degli accessi, con il numero dei pazienti che avevano valori da guardare. Il CSV ha la colonna «da_guardare».
 - **Che cosa non c'è**: l'elenco mensile di chi entra e di chi esce dalla gestione integrata e la scheda annuale di follow-up dell'allegato A.
 
 ## ECWMED, il portale della gestione integrata (D411)
@@ -181,11 +185,13 @@ Il formato è come quello degli altri CSV del programma: separatore «;», BOM e
   - le definizioni di chi si conta;
   - i 24 mesi per peso e pressione e i 18 anni per la completezza;
   - per la gestione integrata del diabete: i codici del tipo 2, il nome della rete, i 12 mesi per BMI e circonferenza, il profilo lipidico, gli ipertesi da 401 a 405, gli esami con il codice LOINC (D365).
+  - per la scheda di ECWMED (D416), al collaudo sul portale: i nomi dei campi nuovi, presi dalla nostra trascrizione; le unità del portale; che cosa vuol dire la colonna «diabetologia» della pagina «Esami», che il programma non usa.
 
 ## Che cosa non è provato
 
 - Il formato vero dell'ASL.
 - I referti veri dei laboratori: codici LOINC e unità come arrivano.
+- La scheda di ECWMED sul portale vero: l'invio è simulato, finché il CSI non dà le specifiche (D381).
 - I conteggi su un archivio di migliaia di pazienti: si fa una lettura per indicatore, provata sui dati dimostrativi (40 assistiti).
 - I lettori di schermo.
 - WebKit e Firefox in locale: girano nelle prove su GitHub.
