@@ -11,6 +11,7 @@ Le domande per il CSI Piemonte non sono qui: sono in `docs/avanzamento.md`, «Do
 - **A**: Regione Piemonte, Direzione Sanità (A1400B, la sigla della D.D. n. 590/A1400B/2026), PEC sanita@cert.regione.piemonte.it (contatti della Direzione sul sito della Regione).
 - **Firma**: la Dr.ssa Rocca, come medico che prescrive, o Simone. Si manda subito (D395).
 - **Oggetto**: Catalogo regionale delle prestazioni (D.D. n. 590/2026): tariffe di quattro prime visite e prestazione 88.91.U.
+- **Mandata** da Simone l'8/12/2026. Ricontrollata lo stesso giorno, su domanda di Simone: nessun atto l'ha risolta (Bollettino fino al n. 48 del 3/12/2026; il n. 49 non è ancora uscito), e le righe del catalogo sono quelle della lettera. Il DM sulle tariffe non si è potuto rileggere: il sito del Ministero della Salute rifiuta questo ambiente (errore 403 del servizio Gcore); il confronto è quello di D328, ripassato il 3/12/2026.
 
 > Gentili,
 >
@@ -40,6 +41,7 @@ Nel programma, intanto, la tariffa del catalogo resta indicativa e il ticket non
 - **A**: Ministero della Salute, Commissione nazionale per l'aggiornamento dei LEA e la promozione dell'appropriatezza nel Servizio sanitario nazionale. La sua segreteria tecnico-scientifica opera presso la Direzione generale della programmazione e dell'edilizia sanitaria: PEC dgprog@postacert.sanita.it (pagine «Commissione nazionale aggiornamento LEA» e «Richiesta di aggiornamento dei LEA» del Ministero). Le richieste di modifica dei LEA si fanno con i moduli in rete 2.1–2.3; questa lettera non chiede una modifica, segnala tre punti del testo, e va per PEC.
 - **Firma**: la Dr.ssa Rocca o Simone. Si manda subito (D395).
 - **Oggetto**: DPCM 12/1/2017, allegato 8, terza parte, nel testo del DPCM 7/8/2026: codice 92.12.3 nell'esenzione 009 e due voci dell'esenzione 024.
+- **Ricontrollo dell'8/12/2026**: le tre voci sono nella nostra trascrizione dell'allegato D (D338), e la Gazzetta fino al n. 285 del 7/12/2026 non ha rettifiche sui LEA. Il sito del Ministero rifiuta questo ambiente (errore 403, Gcore): Simone scarica il DPCM con gli allegati dalla pagina «Il DPCM e gli allegati» e lo mette su Google Drive; la lettera parte se il file è uguale alla nostra copia.
 
 > Gentili,
 >
@@ -58,6 +60,7 @@ Nel programma, intanto: 99.12.3 nella 009, con 92.12.3 annotato come stampato; l
 - **A**: Agenzia Italiana del Farmaco, PEC protocollo@pec.aifa.gov.it (pagina «Contatti PEC» del sito dell'AIFA), all'attenzione dell'ufficio che cura le Note AIFA.
 - **Firma**: la Dr.ssa Rocca o Simone. Si manda subito (D395).
 - **Oggetto**: Nota AIFA 97 (allegato alla determina del Presidente n. 821/2026), tabella 2: valore del punteggio 5.
+- **Ricontrollo dell'8/12/2026**: il file della Nota 97 sul sito dell'AIFA è identico alla nostra copia (544.336 byte, stessa impronta); la tabella 2 dice ancora «12.56 (14.35-16.24)» al punteggio 5; la pagina della Nota 97 non ha determine dopo quella del 17/6/2026. Si può mandare.
 
 > Gentili,
 >
