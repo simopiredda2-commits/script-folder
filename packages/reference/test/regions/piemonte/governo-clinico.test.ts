@@ -23,7 +23,7 @@ describe('governo clinico nel Piemonte: AIR 2024, artt. 16, 17 e 37 (D361)', () 
   const area = (id: string) => c.aree.find((a) => a.id === id)!;
 
   it('le aree nell’ordine della bozza scelta, con le fonti della regione', () => {
-    expect(c.versione).toBe('2026-12-05.1 + 2026-12-05.1 + 2026-12-08.1');
+    expect(c.versione).toBe('2026-12-05.1 + 2026-12-05.1 + 2026-12-08.2');
     expect(c.aree.map((a) => a.id)).toEqual([
       'aft',
       'gestione-integrata-diabete',
@@ -252,15 +252,26 @@ describe('gestione integrata del diabete: i LAP dell’allegato D dell’accordo
       trigliceridi: /^Triglyceride \[Mass\/Vol\]$/,
       microalbuminuria: /^Albumin.*\((24H )?U\)/,
       creatininemia: /^Creatinine (\(Bld\) )?\[(Mass|Moles)\/Vol\]$/,
+      // Gli esami della scheda di ECWMED (D416): siero o plasma, o sangue, mai il glucometro.
+      glicemia: /^Glucose( post fast)? (\(Bld\) )?\[(Mass|Moles)\/Vol\]$/,
+      uricemia: /^Urate \[(Mass|Moles)\/Vol\]$/,
+      ast: /^AST( With P-5'-P)? \[Catalytic activity\/Vol\]$/,
+      alt: /^ALT( With P-5'-P| No additional P-5'-P)? \[Catalytic activity\/Vol\]$/,
+      ggt: /^Gamma glutamyl transferase \[Catalytic activity\/Vol\]$/,
     };
+    const sheet = gid.scheda!;
     const exams = new Map(
-      lap
-        .map((i) => quota(i.id).criterio)
-        .flatMap((k) =>
-          k.tipo === 'esami' ? k.uno_fra.flat() : k.tipo === 'ultimo_esame' ? [k.esame] : [],
-        )
-        .map((e) => [e.chiave, e] as const),
+      [
+        ...lap
+          .map((i) => quota(i.id).criterio)
+          .flatMap((k) =>
+            k.tipo === 'esami' ? k.uno_fra.flat() : k.tipo === 'ultimo_esame' ? [k.esame] : [],
+          ),
+        ...sheet.campi.flatMap((f) => (f.tipo === 'esame' ? [f.esame] : [])),
+      ].map((e) => [e.chiave, e] as const),
     );
+    // Il glucometro (sangue capillare) e il 6777-7, che nel dizionario non dice il materiale, no.
+    expect(exams.get('glicemia')!.loinc).not.toContain('6777-7');
     expect([...exams.keys()].sort()).toEqual(Object.keys(expected).sort());
     for (const [key, exam] of exams)
       for (const code of exam.loinc)
@@ -280,10 +291,10 @@ describe('gestione integrata del diabete: i LAP dell’allegato D dell’accordo
     expect(ngsp(58.5)).toBeGreaterThan(7.5);
   });
 
-  it('la scheda dei pazienti in gestione integrata: i campi dell’allegato A1, entro il 31 luglio (D410)', () => {
-    const gid = c.aree.find((a) => a.id === 'gestione-integrata-diabete')!;
+  it('la scheda dei pazienti in gestione integrata: i campi dell’allegato A1 e di ECWMED, entro il 31 luglio (D410, D416)', () => {
     const sheet = gid.scheda!;
     expect(sheet.fonte).toMatch(/allegato A1, p\. 43/);
+    expect(sheet.fonte).toMatch(/ECWMED/);
     expect(sheet.entro_il).toBe('07-31');
     expect(sheet.testata.map((h) => [h.id, h.tipo])).toEqual([
       ['distretto', 'a_mano'],
@@ -291,7 +302,14 @@ describe('gestione integrata del diabete: i LAP dell’allegato D dell’accordo
       ['medico', 'medico'],
       ['assistiti', 'assistiti'],
     ]);
-    expect(sheet.campi.map((f) => [f.id, f.tipo])).toEqual([
+    // I campi dell'allegato A1 ci sono tutti, con il loro tipo.
+    const kind = (f: (typeof sheet.campi)[number]) => (f.tipo === 'a_mano' ? f.formato : f.tipo);
+    const byId = new Map(sheet.campi.map((f) => [f.id, f]));
+    expect(
+      ['arruolato_il', 'hba1c', 'colesterolo_ldl', 'pressione', 'bmi']
+        .concat(['circonferenza_vita', 'albuminuria', 'creatininemia', 'cad'])
+        .map((id) => [id, byId.get(id) && kind(byId.get(id)!)]),
+    ).toEqual([
       ['arruolato_il', 'ingresso_rete'],
       ['hba1c', 'esame'],
       ['colesterolo_ldl', 'esame'],
@@ -300,8 +318,80 @@ describe('gestione integrata del diabete: i LAP dell’allegato D dell’accordo
       ['circonferenza_vita', 'misure'],
       ['albuminuria', 'esame'],
       ['creatininemia', 'esame'],
-      ['cad', 'a_mano'],
+      ['cad', 'testo'],
     ]);
+    // Mancano solo i campi dell'allegato A1: gli altri del portale sono facoltativi.
+    expect(sheet.campi.filter((f) => !f.facoltativo).map((f) => f.id)).toEqual([
+      'arruolato_il',
+      'cad',
+      'hba1c',
+      'pressione',
+      'bmi',
+      'circonferenza_vita',
+      'albuminuria',
+      'creatininemia',
+      'colesterolo_ldl',
+    ]);
+    // La testata della scheda del portale, poi gli esami, nell'ordine delle pagine dell'8/12/2026.
+    const section = (s: string) =>
+      sheet.campi.filter((f) => f.sezione === s).map((f) => `${f.id}:${kind(f)}`);
+    expect(section('paziente')).toEqual([
+      'arruolato_il:ingresso_rete',
+      'inizio_diabete:inizio_problema',
+      'ultima_visita_diabetologia:data',
+      'chiusa_il:data',
+      'cad:testo',
+      'terapia_in_corso:terapia_in_corso',
+      'altri_esami:testo',
+      'problemi_aperti:problemi_aperti',
+      'fumo:fumo',
+      'consenso_informato:si_no',
+      'consenso_dati:si_no',
+    ]);
+    expect(section('esami')).toEqual([
+      ...['glicemia:esame', 'hba1c:esame', 'esame_urine:scelta', 'esame_urine_note:testo'],
+      ...['pressione:misure', 'autocontrollo:testo', 'rinforzo_educativo:testo'],
+      ...['peso:misure', 'altezza:misure', 'bmi:misure', 'circonferenza_vita:misure'],
+      ...['albuminuria:esame', 'creatininemia:esame', 'uricemia:esame'],
+      ...['colesterolo_totale:esame', 'colesterolo_hdl:esame', 'trigliceridi:esame'],
+      ...['colesterolo_ldl:esame', 'ast:esame', 'alt:esame', 'ggt:esame'],
+      ...['emocromo:testo', 'rischio_cv:testo', 'ecg:testo', 'fondo_oculare:testo'],
+      ...['obiettivo_neurologico:scelta', 'obiettivo_neurologico_note:testo'],
+      ...['obiettivo_cardiovascolare:scelta', 'obiettivo_cardiovascolare_note:testo'],
+      ...['piede:scelta', 'piede_note:testo', 'diario:testo', 'terapia:testo'],
+    ]);
+    // Le unità del portale (D411): mg/dl; l'HbA1c in mmol/mol o in %; AST, ALT e GGT sono testi.
+    expect(
+      Object.fromEntries(
+        sheet.campi.flatMap((f) =>
+          (f.tipo === 'esame' || f.tipo === 'misure') && f.unita_portale
+            ? [[f.id, f.unita_portale.join(' o ')]]
+            : [],
+        ),
+      ),
+    ).toEqual({
+      glicemia: 'mg/dl',
+      hba1c: 'mmol/mol o %',
+      pressione: 'mmHg',
+      peso: 'kg',
+      altezza: 'cm',
+      bmi: 'kg/m²',
+      circonferenza_vita: 'cm',
+      albuminuria: 'mg/dl',
+      creatininemia: 'mg/dl',
+      uricemia: 'mg/dl',
+      colesterolo_totale: 'mg/dl',
+      colesterolo_hdl: 'mg/dl',
+      trigliceridi: 'mg/dl',
+      colesterolo_ldl: 'mg/dl',
+    });
+    // Le quattro tendine: vuota, «NORMALE», «PATOLOGICO»; ogni esame scritto a mano ha la data,
+    // tranne il testo accanto alla tendina.
+    for (const f of sheet.campi) {
+      if (f.tipo !== 'a_mano') continue;
+      if (f.formato === 'scelta') expect(f.scelte, f.id).toEqual(['NORMALE', 'PATOLOGICO']);
+      expect(f.con_data, f.id).toBe(f.sezione === 'esami' && !f.id.endsWith('_note'));
+    }
     // La popolazione e gli esami sono quelli dei LAP, risolti per nome.
     const lap = c.indicatori.find((i) => i.id === 'gid-2-1-hba1c')!.calcolo;
     expect(lap?.tipo === 'quota' && lap.popolazione).toEqual(sheet.popolazione);

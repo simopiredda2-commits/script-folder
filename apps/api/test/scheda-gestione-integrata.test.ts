@@ -10,9 +10,11 @@ import {
   accessLog,
   clinicalEntry,
   integratedCareSending,
+  integratedCareValue,
   patient,
   patientChoice,
   problemDetail,
+  therapy,
 } from '../src/db/schema';
 import { withActor } from '../src/db/tx';
 import { checkMeasureKeys, governanceCatalog } from '../src/governance/catalog';
@@ -31,6 +33,7 @@ interface SheetPatient {
   codiceFiscale: string;
   valori: Record<string, Value>;
   mancanti: string[];
+  segnalazioni: { campo: string; testo: string }[];
   inviato: { il: string; protocollo: string | null } | null;
 }
 interface Sheet {
@@ -38,7 +41,15 @@ interface Sheet {
   entroIl: string;
   al: string;
   testata: { id: string; aMano: boolean; valore: string | null }[];
-  campi: { id: string; tipo: string; aMano: boolean }[];
+  campi: {
+    id: string;
+    tipo: string;
+    aMano: boolean;
+    sezione: string;
+    formato: string | null;
+    conData: boolean;
+    unitaPortale: string[] | null;
+  }[];
   pazienti: SheetPatient[];
   invii: { esito: string; protocollo: string | null; messaggio: string | null; pazienti: number }[];
   soloNonRiservate: boolean;
@@ -52,9 +63,11 @@ const AREA = 'gestione-integrata-diabete';
  * La scheda dei pazienti in gestione integrata del diabete (D410), su pazienti inventati: chi c'è,
  * l'ultimo valore dell'anno della scheda con il giorno, quello che manca, le voci riservate, i campi
  * a mano, chi prepara e chi manda, l'invio con il simulatore (accolto, rifiutato, senza risposta,
- * uno alla volta), la scadenza del 31 luglio e il CSV.
+ * uno alla volta), la scadenza del 31 luglio e il CSV. Con i campi del portale (D416): epoca di
+ * insorgenza, fumo, terapia in corso e problemi aperti dalla cartella; date, «Sì» o «No», scelte e
+ * giorno degli esami a mano; il controllo formale e la conferma del medico prima dell'invio.
  */
-describe('governo clinico: scheda della gestione integrata del diabete (D410)', () => {
+describe('governo clinico: scheda della gestione integrata del diabete (D410, D416)', () => {
   let t: TestDatabase;
   let a: Scenario;
   let prod: Scenario;
@@ -250,6 +263,15 @@ describe('governo clinico: scheda della gestione integrata del diabete (D410)', 
     // Nessun confronto con i LAP né con i limiti: solo quello che c'è e quello che manca.
     expect(s1.valori.albuminuria).toMatchObject({ valore: '15', unita: 'mg/g' });
     expect(s1.mancanti).toEqual(['cad']);
+    // Il portale vuole la microalbuminuria in mg/dl: si segnala, non si converte (D416).
+    expect(s1.segnalazioni).toEqual([
+      { campo: 'albuminuria', testo: 'in mg/g: il portale vuole mg/dl' },
+    ]);
+    expect(s1.valori.inizio_diabete).toEqual({ valore: null, unita: null, data: null });
+    expect(sh.campi.find((c) => c.id === 'hba1c')).toMatchObject({
+      sezione: 'esami',
+      unitaPortale: ['mmol/mol', '%'],
+    });
     expect(row(sh, 's2').valori.hba1c).toMatchObject({ valore: '6,8', data: '2026-11-02' });
     expect(row(sh, 's3').mancanti).toContain('hba1c');
     // L'anno prima: la glicata di luglio.
@@ -318,6 +340,146 @@ describe('governo clinico: scheda della gestione integrata del diabete (D410)', 
     ).toBe(404);
   });
 
+  it('i campi del portale: dalla cartella epoca di insorgenza, fumo, terapie, problemi ed esami (D416)', async () => {
+    const s1 = ids.s1!;
+    const problem = (descrizione: string, codice: string, extra: object = {}) =>
+      voce(s1, {
+        tipo: 'problema',
+        data: '2026-11-01',
+        descrizione,
+        codice,
+        stato: 'attivo',
+        ...extra,
+      });
+    await problem('Diabete mellito tipo 2', '250.00', { dal: '2016-03-15' });
+    // L'esordio più vecchio, ma non è il diabete: per l'epoca di insorgenza non conta.
+    await problem('Ipertensione arteriosa', '401.9', { dal: '2010-06-01' });
+    await problem('Lombalgia risolta', '724.2', {
+      dal: '2026-01-01',
+      stato: 'risolto',
+      risoltoIl: '2026-06-01',
+    });
+    await problem('Problema riservato di prova', '300.00', { dal: '2020-02-02', riservata: true });
+    const smoke = (data: string, fumo: string) =>
+      voce(s1, { tipo: 'stile_di_vita', data, fattore: 'fumo', fumo });
+    await smoke('2026-09-01', 'yes');
+    await smoke('2026-10-01', 'no');
+    await smoke('2026-11-01', 'unknown');
+    const base = {
+      patientId: s1,
+      kind: 'chronic' as const,
+      startOn: '2026-01-01',
+      createdBy: a.users.titolare.id,
+    };
+    await withActor(t.db, a.users.titolare.id, (tx) =>
+      tx.insert(therapy).values([
+        {
+          ...base,
+          drugName: 'METFORMINA DI PROVA',
+          dose: '500',
+          doseUnit: 'mg',
+          frequency: 'due volte al giorno',
+        },
+        {
+          ...base,
+          drugName: 'FARMACO FINITO DI PROVA',
+          status: 'ended' as const,
+          endOn: '2026-08-15',
+        },
+        { ...base, drugName: 'FARMACO SOSPESO DI PROVA', status: 'suspended' as const },
+        { ...base, drugName: 'FARMACO RISERVATO DI PROVA', reserved: true },
+      ]),
+    );
+    await lab(s1, '2026-10-01', '2345-7', '110', 'mg/dL');
+    await lab(s1, '2026-10-01', '14933-6', '0,35', 'mmol/L');
+    await lab(s1, '2026-10-01', '2085-9', 'vedi referto', 'mg/dl');
+    await lab(s1, '2026-10-01', '1920-8', '22', 'U/L');
+    await measure(s1, 'peso', '80');
+    await measure(s1, 'altezza', '172');
+    const put = (campo: string, valore: string, data?: string | null) =>
+      req(a, 'titolare', 'PUT', url(a.archives.titolare, `/pazienti/${s1}`), {
+        campo,
+        valore,
+        ...(data !== undefined ? { data } : {}),
+      });
+    const ok = async (campo: string, valore: string, data?: string | null) => {
+      const res = await put(campo, valore, data);
+      expect(res.statusCode, `${campo}: ${res.body}`).toBe(200);
+    };
+    const refused = async (re: RegExp, campo: string, valore: string, data?: string | null) => {
+      const res = await put(campo, valore, data);
+      expect(res.statusCode, campo).toBe(400);
+      expect(res.body).toMatch(re);
+    };
+    // La forma dei campi a mano: scelte, «Sì» o «No», date vere e non dopo oggi.
+    await ok('esame_urine', 'PATOLOGICO', '2026-10-15');
+    await refused(
+      /si sceglie fra «NORMALE» e «PATOLOGICO»/,
+      'esame_urine',
+      'ANORMALE',
+      '2026-10-15',
+    );
+    await ok('consenso_informato', 'Sì');
+    await refused(/si scrive «Sì» o «No»/, 'consenso_dati', 'si');
+    await ok('ultima_visita_diabetologia', '2026-04-20');
+    await refused(/Data di chiusura: non è una data valida/, 'chiusa_il', '2026-02-30');
+    await refused(/Data di chiusura: la data è dopo oggi/, 'chiusa_il', '2026-12-06');
+    await refused(/il giorno dell’esame è dopo oggi/, 'fondo_oculare', 'Nella norma', '2026-12-06');
+    await refused(/il giorno dell’esame non è una data valida/, 'fondo_oculare', 'x', '2026-13-01');
+    await refused(/questo campo non ha il giorno/, 'cad', 'CAD di prova', '2026-10-01');
+    await refused(/quel campo non si scrive a mano/, 'fumo', 'No');
+    await ok('emocromo', 'Nella norma', '2026-05-10');
+    await ok('ecg', 'Ritmo sinusale', null);
+    // Senza valore il giorno non resta.
+    await ok('autocontrollo', '', '2026-10-20');
+    const sh = await sheetOf();
+    const v = row(sh, 's1').valori;
+    expect(v.inizio_diabete).toEqual({ valore: '15/03/2016', unita: null, data: '2016-03-15' });
+    expect(v.fumo).toEqual({ valore: 'No', unita: null, data: '2026-10-01' });
+    expect(v.terapia_in_corso!.valore).toBe(
+      'FARMACO RISERVATO DI PROVA; METFORMINA DI PROVA, 500 mg, due volte al giorno',
+    );
+    expect(v.problemi_aperti!.valore).toBe(
+      'Ipertensione arteriosa; Diabete mellito tipo 2; Prova; Problema riservato di prova',
+    );
+    expect(v.glicemia).toEqual({ valore: '110', unita: 'mg/dL', data: '2026-10-01' });
+    expect(v.peso).toMatchObject({ valore: '80', unita: 'kg' });
+    expect(v.altezza).toMatchObject({ valore: '172', unita: 'cm' });
+    expect(v.ast).toEqual({ valore: '22', unita: 'U/L', data: '2026-10-01' });
+    expect(v.esame_urine).toEqual({ valore: 'PATOLOGICO', unita: null, data: '2026-10-15' });
+    expect(v.consenso_informato).toMatchObject({ valore: 'Sì', data: null });
+    expect(v.ultima_visita_diabetologia).toEqual({
+      valore: '20/04/2026',
+      unita: null,
+      data: '2026-04-20',
+    });
+    expect(v.autocontrollo).toEqual({ valore: null, unita: null, data: null });
+    const [kept] = await t.db
+      .select({ value: integratedCareValue.value, day: integratedCareValue.day })
+      .from(integratedCareValue)
+      .where(eq(integratedCareValue.field, 'autocontrollo'));
+    expect(kept).toEqual({ value: '', day: null });
+    // I facoltativi vuoti non mancano; i valori da guardare, nell'ordine della scheda.
+    expect(row(sh, 's1').mancanti).toEqual([]);
+    expect(row(sh, 's1').segnalazioni).toEqual([
+      { campo: 'albuminuria', testo: 'in mg/g: il portale vuole mg/dl' },
+      { campo: 'uricemia', testo: 'in mmol/L: il portale vuole mg/dl' },
+      { campo: 'colesterolo_hdl', testo: 'non è un numero' },
+      { campo: 'emocromo', testo: 'del 10/05/2026, prima dell’anno della scheda' },
+      { campo: 'ecg', testo: 'manca il giorno dell’esame' },
+    ]);
+    // La segreteria non vede le voci riservate; l'anno prima ha la terapia finita ad agosto.
+    const desk = row(await sheetOf('segreteria'), 's1').valori;
+    expect(desk.terapia_in_corso!.valore).toBe('METFORMINA DI PROVA, 500 mg, due volte al giorno');
+    expect(desk.problemi_aperti!.valore).toBe(
+      'Ipertensione arteriosa; Diabete mellito tipo 2; Prova',
+    );
+    const before = row(await sheetOf('titolare', 'precedente'), 's1');
+    expect(before.valori.terapia_in_corso!.valore).toMatch(/^FARMACO FINITO DI PROVA; /);
+    expect(before.valori.fumo).toEqual({ valore: null, unita: null, data: null });
+    expect(before.segnalazioni.map((x) => x.campo)).toEqual(['ecg']);
+  });
+
   it('l’invio vuole le credenziali del progetto, senza PIN; il portale accoglie i pazienti scelti', async () => {
     const send = (body: object) =>
       req(a, 'titolare', 'POST', url(a.archives.titolare, '/invii'), body);
@@ -345,10 +507,13 @@ describe('governo clinico: scheda della gestione integrata del diabete (D410)', 
         .servizi.find((s) => s.servizio === 'progetto-diabete'),
     ).toMatchObject({ pin: false });
     expect((await send({ pazienti: [ids.s4] })).statusCode).toBe(422);
-    const ok = await send({
-      pazienti: [ids.s1],
-      testata: { distretto: 'Distretto di prova', gruppo: 'AFT di prova' },
-    });
+    // I valori da guardare: senza la conferma del medico non parte nulla (D416).
+    const testata = { distretto: 'Distretto di prova', gruppo: 'AFT di prova' };
+    const flagged = await send({ pazienti: [ids.s1], testata });
+    expect(flagged.statusCode).toBe(409);
+    expect(flagged.body).toMatch(/valori da guardare per 1 paziente/);
+    expect(sim.sheets.length).toBe(0);
+    const ok = await send({ pazienti: [ids.s1], testata, confermaControlli: true });
     expect(ok.statusCode, ok.body).toBe(200);
     expect(ok.json()).toMatchObject({
       esito: 'accepted',
@@ -365,6 +530,13 @@ describe('governo clinico: scheda della gestione integrata del diabete (D410)', 
       unit: '%',
       date: '2026-10-01',
     });
+    expect(sent.sheet.patients[0]!.fields.find((f) => f.id === 'esame_urine')).toEqual({
+      id: 'esame_urine',
+      value: 'PATOLOGICO',
+      unit: null,
+      date: '2026-10-15',
+    });
+    expect(sent.sheet.patients[0]!.fields.length).toBe(44);
     expect(sent.sheet.header).toEqual(
       expect.arrayContaining([
         { id: 'distretto', value: 'Distretto di prova' },
@@ -497,7 +669,9 @@ describe('governo clinico: scheda della gestione integrata del diabete (D410)', 
     expect(csv.headers['content-type']).toMatch(/text\/csv/);
     const [head, ...lines] = csv.body.trim().split(/\r?\n/);
     expect(head).toMatch(/^cognome;nome;codice_fiscale;data_di_nascita;arruolato_il;/);
+    expect(head).toMatch(/;da_guardare;inviato_il;protocollo$/);
     expect(lines.length).toBe(3);
+    expect(csv.body).toContain('Uricemia: in mmol/L: il portale vuole mg/dl');
     expect((await logged('esportazione_scheda_gestione_integrata', 'consentito')).length).toBe(3);
     const sh = await req(prod, 'prod', 'GET', url(prod.archives.titolare));
     expect(sh.statusCode, sh.body).toBe(200);

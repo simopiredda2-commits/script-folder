@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 import { ConfirmQuestion, ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
 import { Icon } from '../components/Icon';
@@ -15,8 +15,15 @@ interface Column {
   titolo: string;
   colonna: string;
   nota: string | null;
+  /** La testata della scheda del portale o gli esami (D416); nessuna nella testata dell'invio. */
+  sezione: 'paziente' | 'esami' | null;
+  facoltativo: boolean;
   aMano: boolean;
+  formato: 'testo' | 'data' | 'si_no' | 'scelta' | null;
   lunghezza: number | null;
+  scelte: string[] | null;
+  conData: boolean;
+  unitaPortale: string[] | null;
 }
 
 interface Value {
@@ -33,6 +40,7 @@ interface SheetPatient {
   nascita: string;
   valori: Record<string, Value>;
   mancanti: string[];
+  segnalazioni: { campo: string; testo: string }[];
   inviato: { il: string; protocollo: string | null } | null;
 }
 
@@ -79,9 +87,11 @@ const failure = (err: unknown) =>
 
 /**
  * Scheda per paziente del governo clinico (D410): oggi quella della gestione integrata del diabete
- * (allegato A1). Una riga per paziente con l'ultimo valore dell'anno della scheda e il giorno, i
- * dati che mancano segnati, i campi a mano; il medico titolare sceglie i pazienti e manda la
- * scheda al portale con le credenziali del progetto. Il programma riporta e non giudica i valori.
+ * (allegato A1), con i campi della scheda del portale (D411, D416). Una riga per paziente con
+ * quello che manca e i valori da guardare; la scheda del paziente, in due parti come nel portale,
+ * con l'ultimo valore dell'anno e il giorno e i campi a mano. Il medico titolare sceglie i pazienti
+ * e manda la scheda al portale con le credenziali del progetto, e conferma i valori da guardare.
+ * Il programma riporta e non giudica i valori.
  */
 export function IntegratedCareSheetPage() {
   const { area = '' } = useParams();
@@ -109,7 +119,9 @@ export function IntegratedCareSheetPage() {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
   const [sendError, setSendError] = useState<ApiError | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
   const result = useRef<HTMLDivElement>(null);
+  const sheetTitle = useRef<HTMLHeadingElement>(null);
   const x = s.data;
 
   const loadedHeader = useMemo(
@@ -125,6 +137,10 @@ export function IntegratedCareSheetPage() {
     if (!x) return;
     setChosen((old) => new Set(x.pazienti.map((p) => p.paziente).filter((id) => old.has(id))));
   }, [x]);
+  // La scheda del paziente aperta prende il fuoco; ricaricata dopo un salvataggio, no.
+  useEffect(() => {
+    if (open) sheetTitle.current?.focus();
+  }, [open]);
 
   if (archives.loading && !archives.data) return <Loading what="archivi" />;
   if (archives.data && !own) return <Navigate to="/" replace />;
@@ -136,6 +152,7 @@ export function IntegratedCareSheetPage() {
     setConfirming(false);
     setChosen(new Set());
     setHeader({});
+    setOpen(null);
     setParams(
       {
         ...(list.length > 1 ? { archivio: next.archivio ?? own.id } : {}),
@@ -153,6 +170,11 @@ export function IntegratedCareSheetPage() {
     });
   const notSent = x?.pazienti.filter((p) => !p.inviato).map((p) => p.paziente) ?? [];
   const canSend = !!x?.puoInviare && !!x.invio?.attivo;
+  // I pazienti scelti con valori da guardare: il medico li conferma con l'invio (D416).
+  const flagged =
+    x?.pazienti.filter((p) => chosen.has(p.paziente) && p.segnalazioni.length > 0).length ?? 0;
+  const titles = new Map((x?.campi ?? []).map((c) => [c.id, c.titolo]));
+  const openPatient = x?.pazienti.find((p) => p.paziente === open) ?? null;
 
   async function send() {
     setBusy(true);
@@ -167,7 +189,12 @@ export function IntegratedCareSheetPage() {
         messaggio: string | null;
       }>(`${base}/invii`, {
         method: 'POST',
-        body: { periodo: which, pazienti: [...chosen], testata: { ...loadedHeader, ...header } },
+        body: {
+          periodo: which,
+          pazienti: [...chosen],
+          testata: { ...loadedHeader, ...header },
+          confermaControlli: flagged > 0,
+        },
       });
       setSent(
         r.esito === 'accepted'
@@ -292,78 +319,125 @@ export function IntegratedCareSheetPage() {
             {x.pazienti.length === 0 ? (
               <p className="tenue">Nessun paziente in gestione integrata in questo anno.</p>
             ) : (
-              <div className="tabella-scorrevole">
-                <table className="tabella tabella-scheda">
-                  <thead>
-                    <tr>
-                      {x.puoInviare && <th scope="col">Scelto</th>}
-                      <th scope="col">Paziente</th>
-                      {x.campi.map((c) => (
-                        <th scope="col" key={c.id} title={c.nota ?? undefined}>
-                          {c.titolo}
-                        </th>
-                      ))}
-                      <th scope="col">Inviata</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {x.pazienti.map((p) => (
-                      <tr key={p.paziente}>
-                        {x.puoInviare && (
-                          <td>
-                            <input
-                              type="checkbox"
-                              aria-label={`Scegli ${p.cognome} ${p.nome}`}
-                              checked={chosen.has(p.paziente)}
-                              onChange={() => toggle(p.paziente)}
-                            />
-                          </td>
-                        )}
-                        <th scope="row">
-                          <Link to={`/pazienti/${p.paziente}`}>
-                            {p.cognome} {p.nome}
-                          </Link>
-                          <br />
-                          <span className="codice">{p.codiceFiscale}</span>
-                        </th>
-                        {x.campi.map((c) =>
-                          c.aMano ? (
-                            <td key={c.id}>
-                              <ManualValue
-                                base={base}
-                                patient={p}
-                                column={c}
-                                onSaved={() => s.reload()}
+              <>
+                <p className="aiuto">
+                  Si apre la scheda di un paziente per vedere i valori e scrivere quelli a mano.
+                  Manca solo quello che l’atto chiede; i valori da guardare sono un controllo
+                  formale, prima dell’invio.
+                </p>
+                <div className="tabella-scorrevole">
+                  <table className="tabella tabella-scheda">
+                    <thead>
+                      <tr>
+                        {x.puoInviare && <th scope="col">Scelto</th>}
+                        <th scope="col">Paziente</th>
+                        <th scope="col">Manca</th>
+                        <th scope="col">Da guardare</th>
+                        <th scope="col">Inviata</th>
+                        <th scope="col">Scheda</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {x.pazienti.map((p) => (
+                        <tr key={p.paziente}>
+                          {x.puoInviare && (
+                            <td>
+                              <input
+                                type="checkbox"
+                                aria-label={`Scegli ${p.cognome} ${p.nome}`}
+                                checked={chosen.has(p.paziente)}
+                                onChange={() => toggle(p.paziente)}
                               />
                             </td>
-                          ) : (
-                            <td key={c.id}>
-                              <CellValue v={p.valori[c.id]} />
-                            </td>
-                          ),
-                        )}
-                        <td>
-                          {p.inviato ? (
-                            <>
-                              <Icon name="fatto" /> {date(p.inviato.il)}
-                              {p.inviato.protocollo && (
-                                <>
-                                  <br />
-                                  <span className="codice">{p.inviato.protocollo}</span>
-                                </>
-                              )}
-                            </>
-                          ) : (
-                            'No'
                           )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                          <th scope="row">
+                            <Link to={`/pazienti/${p.paziente}`}>
+                              {p.cognome} {p.nome}
+                            </Link>
+                            <br />
+                            <span className="codice">{p.codiceFiscale}</span>
+                          </th>
+                          <td>
+                            {p.mancanti.length ? (
+                              <>
+                                <span className="scheda-manca">
+                                  <Icon name="avviso" /> manca
+                                </span>{' '}
+                                {p.mancanti.map((id) => titles.get(id) ?? id).join(', ')}
+                              </>
+                            ) : (
+                              'Niente'
+                            )}
+                          </td>
+                          <td>
+                            {p.segnalazioni.length ? (
+                              <span className="scheda-manca">
+                                <Icon name="avviso" />{' '}
+                                {plural(p.segnalazioni.length, 'valore', 'valori')}
+                              </span>
+                            ) : (
+                              'Nessuno'
+                            )}
+                          </td>
+                          <td>
+                            {p.inviato ? (
+                              <>
+                                <Icon name="fatto" /> {date(p.inviato.il)}
+                                {p.inviato.protocollo && (
+                                  <>
+                                    <br />
+                                    <span className="codice">{p.inviato.protocollo}</span>
+                                  </>
+                                )}
+                              </>
+                            ) : (
+                              'No'
+                            )}
+                          </td>
+                          <td>
+                            <button
+                              type="button"
+                              className="pulsante"
+                              aria-expanded={open === p.paziente}
+                              aria-controls="scheda-del-paziente"
+                              aria-label={`${open === p.paziente ? 'Chiudi' : 'Apri'} la scheda di ${p.cognome} ${p.nome}`}
+                              onClick={() => setOpen(open === p.paziente ? null : p.paziente)}
+                            >
+                              <span>{open === p.paziente ? 'Chiudi' : 'Apri'}</span>
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </section>
+
+          {openPatient && (
+            <section
+              className="riquadro"
+              id="scheda-del-paziente"
+              aria-labelledby="titolo-scheda-del-paziente"
+            >
+              <h2 id="titolo-scheda-del-paziente" ref={sheetTitle} tabIndex={-1}>
+                Scheda di {openPatient.cognome} {openPatient.nome}
+              </h2>
+              <p className="aiuto">
+                Quello che la cartella ha si prende dalla cartella e si corregge in cartella; il
+                resto si scrive qui, e resta per gli invii dopo. Il programma non converte le unità
+                e non calcola BMI, colesterolo LDL e rischio cardiovascolare.
+              </p>
+              <PatientSheet
+                key={openPatient.paziente}
+                base={base}
+                columns={x.campi}
+                patient={openPatient}
+                onSaved={() => s.reload()}
+              />
+            </section>
+          )}
 
           <section className="riquadro" aria-labelledby="titolo-scheda-invio">
             <h2 id="titolo-scheda-invio">Invio al portale</h2>
@@ -423,6 +497,8 @@ export function IntegratedCareSheetPage() {
                   >
                     Mandare a {x.invio.portale} la scheda dell’anno {x.periodo.testo} con{' '}
                     {plural(chosen.size, 'paziente', 'pazienti')}?
+                    {flagged > 0 &&
+                      ` Per ${plural(flagged, 'paziente', 'pazienti')} ci sono valori da guardare: partono come sono.`}
                   </ConfirmQuestion>
                 )}
               </>
@@ -454,10 +530,111 @@ export function IntegratedCareSheetPage() {
   );
 }
 
-/** Il valore con l'unità e il giorno; quello che manca si dice, con il simbolo e la parola. */
-function CellValue({ v }: { v: Value | undefined }) {
+const SECTIONS = [
+  { id: 'paziente', titolo: 'Dati del paziente' },
+  { id: 'esami', titolo: 'Esami' },
+] as const;
+
+/** La scheda del paziente in due parti, come nel portale: i dati del paziente e gli esami. */
+function PatientSheet({
+  base,
+  columns,
+  patient,
+  onSaved,
+}: {
+  base: string;
+  columns: Column[];
+  patient: SheetPatient;
+  onSaved: () => void;
+}) {
+  const checks = (id: string) =>
+    patient.segnalazioni.filter((x) => x.campo === id).map((x) => x.testo);
+  return (
+    <>
+      {SECTIONS.map((sec) => (
+        <div key={sec.id}>
+          <h3 id={`titolo-scheda-${sec.id}`}>{sec.titolo}</h3>
+          <div className="tabella-scorrevole">
+            <table className="tabella tabella-scheda" aria-labelledby={`titolo-scheda-${sec.id}`}>
+              <thead>
+                <tr>
+                  <th scope="col">Campo</th>
+                  <th scope="col">Valore</th>
+                  <th scope="col">Giorno</th>
+                  <th scope="col">Da guardare</th>
+                </tr>
+              </thead>
+              <tbody>
+                {columns
+                  .filter((c) => c.sezione === sec.id)
+                  .map((c) =>
+                    c.aMano ? (
+                      <ManualRow
+                        key={c.id}
+                        base={base}
+                        patient={patient}
+                        column={c}
+                        checks={checks(c.id)}
+                        onSaved={onSaved}
+                      />
+                    ) : (
+                      <tr key={c.id}>
+                        <FieldName column={c} />
+                        <td>
+                          <CellValue column={c} v={patient.valori[c.id]} />
+                        </td>
+                        <td>
+                          {/* La data d'ingresso e l'esordio sono già il valore. */}
+                          {c.tipo !== 'ingresso_rete' &&
+                            c.tipo !== 'inizio_problema' &&
+                            date(patient.valori[c.id]?.data)}
+                        </td>
+                        <td>
+                          <Checks list={checks(c.id)} />
+                        </td>
+                      </tr>
+                    ),
+                  )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** Il nome del campo, con le unità che il portale vuole. */
+function FieldName({ column }: { column: Column }) {
+  return (
+    <th scope="row" title={column.nota ?? undefined}>
+      {column.titolo}
+      {column.unitaPortale && (
+        <>
+          <br />
+          <span className="tenue">Portale: {column.unitaPortale.join(' o ')}</span>
+        </>
+      )}
+    </th>
+  );
+}
+
+/** I valori da guardare, con il simbolo e la parola. */
+function Checks({ list }: { list: string[] }) {
+  if (!list.length) return null;
+  return (
+    <span className="scheda-manca">
+      <Icon name="avviso" /> Da guardare: {list.join('; ')}
+    </span>
+  );
+}
+
+/** Il valore con l'unità; quello che manca si dice, con il simbolo e la parola. */
+function CellValue({ column, v }: { column: Column; v: Value | undefined }) {
   if (!v?.valore)
-    return (
+    return column.facoltativo ? (
+      <span className="tenue">—</span>
+    ) : (
       <span className="scheda-manca">
         <Icon name="avviso" /> manca
       </span>
@@ -466,61 +643,136 @@ function CellValue({ v }: { v: Value | undefined }) {
     <>
       {v.valore}
       {v.unita ? ` ${v.unita}` : ''}
-      {v.data && (
-        <>
-          <br />
-          <span className="tenue">{date(v.data)}</span>
-        </>
-      )}
     </>
   );
 }
 
-/** Un campo a mano, come il CAD: si salva uscendo dal campo; vuoto, si toglie. */
-function ManualValue({
+/**
+ * Un campo a mano: un testo, una data, «Sì» o «No», una delle scelte; gli esami anche con il
+ * giorno. Il testo e le date si salvano uscendo dal campo, le scelte subito; vuoto, si toglie.
+ */
+function ManualRow({
   base,
   patient,
   column,
+  checks,
   onSaved,
 }: {
   base: string;
   patient: SheetPatient;
   column: Column;
+  checks: string[];
   onSaved: () => void;
 }) {
-  const saved = patient.valori[column.id]?.valore ?? '';
+  const v = patient.valori[column.id];
+  // La data scritta si legge in italiano; nel campo va come AAAA-MM-GG.
+  const savedText = column.formato === 'data' ? (v?.data ?? '') : (v?.valore ?? '');
+  const savedDay = column.conData ? (v?.data ?? '') : '';
+  const savedKey = `${savedText}|${savedDay}`;
   // Quello scritto resta finché il valore salvato è quello da cui si è partiti: una scheda
   // ricaricata non lo cancella, e dopo il salvataggio si vede il valore del servizio.
-  const [edited, setEdited] = useState<{ on: string; text: string } | null>(null);
+  const [edited, setEdited] = useState<{ on: string; text: string; day: string } | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
-  const value = edited?.on === saved ? edited.text : saved;
+  const cur = edited?.on === savedKey ? edited : { on: savedKey, text: savedText, day: savedDay };
   const id = `scheda-${column.id}-${patient.paziente}`;
-  async function save() {
-    if (value.trim() === saved) return;
+  const who = `${patient.cognome} ${patient.nome}`;
+  async function save(next: { text: string; day: string }) {
+    setEdited({ ...next, on: savedKey });
+    if (next.text.trim() === savedText && next.day === savedDay) return;
     setError(null);
     try {
       await api(`${base}/pazienti/${patient.paziente}`, {
         method: 'PUT',
-        body: { campo: column.id, valore: value },
+        body: {
+          campo: column.id,
+          valore: next.text,
+          ...(column.conData ? { data: next.day || null } : {}),
+        },
       });
       onSaved();
     } catch (err) {
       setError(failure(err));
     }
   }
-  return (
-    <>
-      <label className="visivamente-nascosto" htmlFor={id}>
-        {column.titolo} di {patient.cognome} {patient.nome}
-      </label>
+  const write = (text: string) => setEdited({ ...cur, on: savedKey, text });
+  let input: ReactNode;
+  if (column.formato === 'si_no' || column.formato === 'scelta') {
+    const options = column.formato === 'si_no' ? ['Sì', 'No'] : (column.scelte ?? []);
+    input = (
+      <select
+        id={id}
+        value={cur.text}
+        onChange={(e) => void save({ text: e.target.value, day: cur.day })}
+      >
+        <option value="">—</option>
+        {options.map((o) => (
+          <option key={o} value={o}>
+            {o}
+          </option>
+        ))}
+      </select>
+    );
+  } else if (column.formato === 'data') {
+    input = (
+      <input
+        id={id}
+        type="date"
+        value={cur.text}
+        onChange={(e) => write(e.target.value)}
+        onBlur={() => void save(cur)}
+      />
+    );
+  } else if ((column.lunghezza ?? 0) > 200) {
+    input = (
+      <textarea
+        id={id}
+        rows={2}
+        maxLength={column.lunghezza ?? undefined}
+        value={cur.text}
+        onChange={(e) => write(e.target.value)}
+        onBlur={() => void save(cur)}
+      />
+    );
+  } else {
+    input = (
       <input
         id={id}
         maxLength={column.lunghezza ?? undefined}
-        value={value}
-        onChange={(e) => setEdited({ on: saved, text: e.target.value })}
-        onBlur={() => void save()}
+        value={cur.text}
+        onChange={(e) => write(e.target.value)}
+        onBlur={() => void save(cur)}
       />
-      <ErrorMessage error={error} />
-    </>
+    );
+  }
+  return (
+    <tr>
+      <FieldName column={column} />
+      <td>
+        <label className="visivamente-nascosto" htmlFor={id}>
+          {column.titolo} di {who}
+        </label>
+        {input}
+        <ErrorMessage error={error} />
+      </td>
+      <td>
+        {column.conData && (
+          <>
+            <label className="visivamente-nascosto" htmlFor={`${id}-giorno`}>
+              Giorno di {column.titolo} di {who}
+            </label>
+            <input
+              id={`${id}-giorno`}
+              type="date"
+              value={cur.day}
+              onChange={(e) => setEdited({ ...cur, on: savedKey, day: e.target.value })}
+              onBlur={() => void save(cur)}
+            />
+          </>
+        )}
+      </td>
+      <td>
+        <Checks list={checks} />
+      </td>
+    </tr>
   );
 }

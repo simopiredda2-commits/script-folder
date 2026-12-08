@@ -35,13 +35,20 @@ const valueParams = z.object({ id: z.uuid(), area: AREA, paziente: z.uuid() });
 const which = z.enum(['corrente', 'precedente']).default('corrente');
 const periodQuery = z.object({ periodo: which }).strict();
 const valueBody = z
-  .object({ campo: z.string().min(1).max(80), valore: z.string().max(400) })
+  .object({
+    campo: z.string().min(1).max(80),
+    valore: z.string().max(1000),
+    /** Il giorno dell'esame scritto a mano (D416). */
+    data: z.string().max(10).nullable().default(null),
+  })
   .strict();
 const sendBody = z
   .object({
     periodo: which,
     pazienti: z.array(z.uuid()).max(5000),
     testata: z.record(z.string().max(80), z.string().max(400)).default({}),
+    /** Il medico ha visto i valori da guardare e manda lo stesso (D416). */
+    confermaControlli: z.boolean().default(false),
   })
   .strict();
 
@@ -213,13 +220,16 @@ export function registerIntegratedCareRoutes(
       .from(patient)
       .where(and(eq(patient.id, paziente), eq(patient.archiveId, id)));
     if (!p) throw new HttpError(404, 'Paziente sconosciuto in questo archivio');
+    const at = now();
     await saveSheetValue(db, {
       actor,
       area,
       patientId: paziente,
       field: body.campo,
       value: body.valore,
-      at: now(),
+      day: body.data,
+      today: studioDate(at),
+      at,
     });
     await logAccessForPatients(db, [paziente], {
       studioId: actor.studioId,
@@ -264,6 +274,7 @@ export function registerIntegratedCareRoutes(
       which: body.periodo,
       patientIds: body.pazienti,
       header: body.testata,
+      confirmChecks: body.confermaControlli,
       auth,
       at,
       now,

@@ -63,7 +63,10 @@ export const integratedCareSending = pgTable(
   ],
 );
 
-/** Un campo della scheda scritto a mano per un paziente (D410): resta per gli invii dopo. */
+/**
+ * Un campo della scheda scritto a mano per un paziente (D410): resta per gli invii dopo. Gli esami
+ * scritti a mano hanno anche il giorno dell'esame (D416).
+ */
 export const integratedCareValue = pgTable(
   'integrated_care_value',
   {
@@ -74,6 +77,7 @@ export const integratedCareValue = pgTable(
     area: text().notNull(),
     field: text().notNull(),
     value: text().notNull(),
+    day: date(),
     updatedBy: uuid()
       .notNull()
       .references(() => appUser.id),
