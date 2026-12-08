@@ -242,6 +242,40 @@ html.dimo-ridotto .dimo-apri {
   font: inherit;
   cursor: pointer;
 }
+/* «Scarica» accanto a «Chiudi» (D409): prende lui lo spazio a sinistra. */
+.dimo-visore-scarica {
+  margin-left: auto;
+  min-height: var(--size-min-target);
+  min-width: var(--size-min-target);
+  padding: 0 1rem;
+  background: transparent;
+  color: var(--color-primary);
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius);
+  font: inherit;
+  cursor: pointer;
+}
+.dimo-visore-scarica + .dimo-visore-chiudi {
+  margin-left: 0;
+}
+/* L'esito del salvataggio, in fondo alla pagina. */
+.dimo-avviso-file {
+  position: fixed;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0.5rem 1rem;
+  background: var(--color-surface, #fff);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius);
+  z-index: 1000;
+  /* Non copre i clic: è solo da leggere. */
+  pointer-events: none;
+}
+.dimo-avviso-file:empty {
+  display: none;
+}
 .dimo-visore-nota {
   margin: 0;
   padding: 0.5rem 1rem;

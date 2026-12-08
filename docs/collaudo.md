@@ -297,6 +297,12 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Dove**: utente `sostituto` (le «Novità» in «Oggi» al primo accesso); poi chiunque: dal nome in alto, «Novità»; il numero della versione in fondo alla pagina; `docs/decisioni.md`, D406
 - **Che cosa guardare**: le «Novità della versione 0.28.0» in cima a «Oggi», e solo lì: si capiscono senza spiegazioni? «Ho letto» le toglie, e al prossimo accesso non tornano; la pagina «Novità» le tiene tutte. L’avviso di una versione nuova e gli avvisi di SCRIPT (manutenzioni e cambiamenti in arrivo) nella dimostrazione non si vedono, perché il programma non cambia versione: si guardano sul servizio vero (T6). (D406)
 
+### G47 · File salvati dalla dimostrazione
+
+- **Chi**: Simone, con la Dr.ssa Rocca
+- **Dove**: nella dimostrazione su claude.ai, «Archivio» → «Riepiloghi», «Scarica in CSV»; un promemoria o un certificato aperto nel visore, «Scarica»; `docs/decisioni.md`, D409
+- **Che cosa guardare**: claude.ai chiede di salvare il file e lo salva sul computer, con un nome che si capisce (per esempio «promemoria.pdf»); il CSV si apre con il foglio di calcolo, il PDF con il lettore. Chi risponde di no resta dov’era. Dove claude.ai non salva i file (per esempio in un’app che non lo permette) il file si apre nel visore, come prima, senza «Scarica». Il file per l’INAIL e gli altri XML restano nel visore. (D409)
+
 ## Parte 2 · Contenuti da controllare
 
 Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).
