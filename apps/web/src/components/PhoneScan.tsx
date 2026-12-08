@@ -1,0 +1,274 @@
+import { ATTACHMENT_NAME_MAX } from '@mmg/domain/supplies';
+import { useEffect, useId, useState, type FormEvent } from 'react';
+import { api, asApiError, type ApiError } from '../lib/api';
+import { fileSize, time } from '../lib/format';
+import { ErrorMessage, Notice } from './common';
+import { Icon } from './Icon';
+import { QrCode } from './QrCode';
+
+/** Una scansione dal telefono come la vede chi l'ha chiesta: mai il codice, mai il documento. */
+export interface ScanView {
+  id: string;
+  stato: 'attesa' | 'scaduta' | 'arrivata' | 'confermata' | 'scartata';
+  scade: string;
+  arrivataIl: string | null;
+  pagine: number | null;
+  dimensione: number | null;
+}
+
+/** Ogni quanto il computer chiede se il documento è arrivato. */
+export const POLL_MS = 2000;
+
+const pagesText = (n: number | null) => (n === 1 ? '1 pagina' : `${n ?? 0} pagine`);
+
+/**
+ * «Scansiona con il telefono» (D377, D418), negli allegati della voce, sul computer: un codice QR
+ * che vale per chi lo chiede, per un invio e per pochi minuti; il telefono lo inquadra, fotografa le
+ * pagine e manda il PDF. Il documento arrivato aspetta qui: si apre, si allega alla voce con un nome,
+ * o si scarta. Le scansioni ancora aperte di chi guarda arrivano con l'elenco degli allegati.
+ */
+export function PhoneScan({
+  base,
+  owner,
+  scans,
+  canCreate,
+  onDone,
+  pollMs = POLL_MS,
+}: {
+  /** L'indirizzo degli allegati della voce del paziente. */
+  base: string;
+  /** La voce, come per gli allegati: la terapia, la riga, o il tipo e la chiave con il nome. */
+  owner: object;
+  scans: readonly ScanView[];
+  /** Il pulsante si offre sul computer; sul tablet c'è già la fotocamera. */
+  canCreate: boolean;
+  /** Dopo una conferma o uno scarto: il messaggio, e l'elenco si rilegge. */
+  onDone: (message: string) => void;
+  pollMs?: number;
+}) {
+  const ids = useId();
+  // Il codice appena chiesto: si mostra nel QR finché la pagina resta aperta.
+  const [fresh, setFresh] = useState<{ codice: string; view: ScanView } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
+
+  async function create() {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await api<{ id: string; codice: string; scade: string }>(`${base}/telefono`, {
+        method: 'POST',
+        body: owner,
+      });
+      setFresh({
+        codice: r.codice,
+        view: {
+          id: r.id,
+          stato: 'attesa',
+          scade: r.scade,
+          arrivataIl: null,
+          pagine: null,
+          dimensione: null,
+        },
+      });
+    } catch (e) {
+      setError(asApiError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const all = [...scans.filter((s) => s.id !== fresh?.view.id), ...(fresh ? [fresh.view] : [])];
+  const done = (id: string, message: string) => {
+    if (fresh?.view.id === id) setFresh(null);
+    onDone(message);
+  };
+
+  return (
+    <div className="scansioni-telefono">
+      {all.map((s) => (
+        <ScanCard
+          key={s.id}
+          base={base}
+          scan={s}
+          codice={fresh?.view.id === s.id ? fresh.codice : null}
+          pollMs={pollMs}
+          onDone={(message) => done(s.id, message)}
+          onNew={canCreate ? () => void create() : null}
+        />
+      ))}
+      {canCreate && !(fresh && fresh.view.stato === 'attesa') && (
+        <div className="campo">
+          <button
+            type="button"
+            className="pulsante"
+            disabled={busy}
+            aria-describedby={`${ids}-aiuto`}
+            onClick={() => void create()}
+          >
+            Scansiona con il telefono
+          </button>
+          <p className="aiuto" id={`${ids}-aiuto`}>
+            Un codice QR da inquadrare con il telefono: le pagine fotografate arrivano qui in un
+            PDF, da guardare prima di allegarlo.
+          </p>
+        </div>
+      )}
+      <ErrorMessage error={error} />
+    </div>
+  );
+}
+
+/** Una scansione: in attesa del telefono (con il QR, se il codice è appena stato chiesto), arrivata o scaduta. */
+function ScanCard({
+  base,
+  scan,
+  codice,
+  pollMs,
+  onDone,
+  onNew,
+}: {
+  base: string;
+  scan: ScanView;
+  codice: string | null;
+  pollMs: number;
+  onDone: (message: string) => void;
+  onNew: (() => void) | null;
+}) {
+  const ids = useId();
+  const [view, setView] = useState(scan);
+  const [name, setName] = useState('Scansione dal telefono.pdf');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
+  useEffect(() => setView(scan), [scan]);
+
+  // In attesa del telefono il computer chiede lo stato ogni pochi secondi: non è un accesso alla
+  // cartella. Un errore passeggero della rete non ferma l'attesa: si riprova al giro dopo.
+  useEffect(() => {
+    if (view.stato !== 'attesa') return;
+    let live = true;
+    const timer = setInterval(() => {
+      api<ScanView>(`/api/scansioni-telefono/${view.id}`)
+        .then((v) => {
+          if (live) setView(v);
+        })
+        .catch(() => undefined);
+    }, pollMs);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [view.id, view.stato, pollMs]);
+
+  async function act(path: 'conferma' | 'scarta', message: string, body?: object) {
+    setBusy(true);
+    setError(null);
+    try {
+      await api(`${base}/telefono/${view.id}/${path}`, { method: 'POST', body: body ?? {} });
+      // Chiusa: l'attesa si ferma e la scansione sparisce, anche prima che l'elenco si rilegga.
+      setView({ ...view, stato: path === 'conferma' ? 'confermata' : 'scartata' });
+      onDone(message);
+    } catch (e) {
+      setError(asApiError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function confirm(e: FormEvent) {
+    e.preventDefault();
+    const nome = name.trim();
+    void act('conferma', `Allegato aggiunto: ${nome}`, { nome });
+  }
+
+  if (view.stato === 'arrivata')
+    return (
+      <form className="scansione scansione-arrivata" onSubmit={confirm}>
+        <p>
+          <strong>Documento arrivato dal telefono</strong> alle{' '}
+          {view.arrivataIl ? time(view.arrivataIl) : ''}: {pagesText(view.pagine)},{' '}
+          {fileSize(view.dimensione ?? 0)}. Guardalo, poi allegalo alla voce o scartalo.
+        </p>
+        <div className="azioni">
+          <button
+            type="button"
+            className="pulsante"
+            onClick={() => window.open(`${base}/telefono/${view.id}`, '_blank', 'noopener')}
+          >
+            <Icon name="apri" /> <span>Apri il documento</span>
+          </button>
+        </div>
+        <div className="campo">
+          <label htmlFor={`${ids}-nome`}>Nome dell’allegato</label>
+          <input
+            id={`${ids}-nome`}
+            value={name}
+            maxLength={ATTACHMENT_NAME_MAX}
+            required
+            onChange={(e) => setName(e.target.value)}
+          />
+        </div>
+        <div className="azioni">
+          <button type="submit" className="pulsante pulsante-primario" disabled={busy}>
+            Allega alla voce
+          </button>
+          <button
+            type="button"
+            className="pulsante"
+            disabled={busy}
+            onClick={() => void act('scarta', 'Documento scartato: non è stato allegato')}
+          >
+            <Icon name="annulla" /> <span>Scarta</span>
+          </button>
+        </div>
+        <ErrorMessage error={error} />
+      </form>
+    );
+
+  if (view.stato === 'scaduta')
+    return (
+      <div className="scansione">
+        <Notice kind="avviso">Il codice è scaduto: dal telefono non è arrivato niente.</Notice>
+        {onNew && (
+          <div className="azioni">
+            <button type="button" className="pulsante" onClick={onNew}>
+              Nuovo codice
+            </button>
+          </div>
+        )}
+      </div>
+    );
+
+  if (view.stato !== 'attesa') return null;
+  return (
+    <div className="scansione">
+      {codice ? (
+        <>
+          <QrCode
+            text={`${window.location.origin}/scansione#${codice}`}
+            label="Codice QR per la scansione dal telefono"
+          />
+          <p>
+            Inquadra il codice con la fotocamera del telefono: si apre la pagina per fotografare il
+            documento. Il codice vale fino alle {time(view.scade)}, per un invio solo; il documento
+            arriva qui.
+          </p>
+        </>
+      ) : (
+        <p>Un codice per il telefono è in attesa fino alle {time(view.scade)}.</p>
+      )}
+      <p role="status">In attesa del telefono…</p>
+      <div className="azioni">
+        <button
+          type="button"
+          className="pulsante"
+          disabled={busy}
+          onClick={() => void act('scarta', 'Codice annullato: dal telefono non arriva più niente')}
+        >
+          <Icon name="annulla" /> <span>Annulla il codice</span>
+        </button>
+      </div>
+      <ErrorMessage error={error} />
+    </div>
+  );
+}

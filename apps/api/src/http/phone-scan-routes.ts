@@ -60,13 +60,7 @@ export function registerPhoneScanRoutes(app: FastifyInstance, db: Database, now:
   app.post(`${base}/:scansioneId/conferma`, scoped, async (req, reply) => {
     const actor = req.actor!;
     const { id } = params.parse(req.params);
-    const { context } = await guardPatient(
-      db,
-      actor,
-      id,
-      'attachment.add',
-      'scansione_confermata',
-    );
+    const { context } = await guardPatient(db, actor, id, 'attachment.add', 'scansione_confermata');
     const { scansioneId } = scanParams.parse(req.params);
     const { nome } = confirmScanBody.parse(req.body);
     const reservedAllowed = can(actor, 'reserved.read', { ...context, now: now() }).allowed;
@@ -105,10 +99,7 @@ export function registerPhoneScanRoutes(app: FastifyInstance, db: Database, now:
   app.post('/api/telefono/scansione/stato', pub, async (req) =>
     phoneScanStatus(db, phoneCodeBody.parse(req.body).codice, now()),
   );
-  app.post(
-    '/api/telefono/scansione',
-    { ...pub, bodyLimit: FILE_BODY_LIMIT },
-    async (req, reply) =>
-      reply.status(201).send(await receivePhoneScan(db, phoneUploadBody.parse(req.body), now())),
+  app.post('/api/telefono/scansione', { ...pub, bodyLimit: FILE_BODY_LIMIT }, async (req, reply) =>
+    reply.status(201).send(await receivePhoneScan(db, phoneUploadBody.parse(req.body), now())),
   );
 }

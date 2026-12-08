@@ -7,10 +7,11 @@ import {
 } from '@mmg/domain/supplies';
 import { useEffect, useId, useState, type DragEvent, type FormEvent } from 'react';
 import { api, ApiError, query } from '../lib/api';
-import { date, dateTime } from '../lib/format';
+import { date, dateTime, fileSize } from '../lib/format';
 import { useApi } from '../lib/useApi';
 import { ErrorMessage, Loading, Notice } from './common';
 import { Icon } from './Icon';
+import { PhoneScan, type ScanView } from './PhoneScan';
 
 /**
  * La voce di cui si mostrano gli allegati (D376, D389): la terapia, la riga di una ricetta (anche
@@ -49,6 +50,8 @@ interface AttachmentList {
   puoAllegare: boolean;
   puoAprire: boolean;
   puoSegnalare: boolean;
+  /** Le scansioni dal telefono di chi guarda, ancora aperte (D418). */
+  scansioni: ScanView[];
 }
 
 /** Un paziente dello studio fra cui scegliere quello giusto (D397). */
@@ -94,10 +97,8 @@ export function readAttachment(
   });
 }
 
-export const fileSize = (n: number) =>
-  n < 1024 * 1024
-    ? `${Math.max(1, Math.round(n / 1024))} kB`
-    : `${(n / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
+/** La dimensione di un file (in `lib/format`, anche per la scansione dal telefono). */
+export { fileSize };
 
 const ownerQuery = (o: AttachmentOwner) =>
   'terapia' in o
@@ -637,6 +638,15 @@ export function Attachments({
             {ATTACHMENT_MAX_MB} MB.
           </p>
         </div>
+      )}
+      {list.data.puoAllegare && step === null && (
+        <PhoneScan
+          base={base}
+          owner={owner}
+          scans={list.data.scansioni ?? []}
+          canCreate={!touch}
+          onDone={changed}
+        />
       )}
       {busy && <Loading what="allegati" />}
       <ErrorMessage error={error} />

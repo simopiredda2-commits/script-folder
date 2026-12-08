@@ -81,7 +81,10 @@ function ownerColumns(item: ResolvedItem) {
   const o = item.owner;
   if ('therapyId' in o) return { therapyId: o.therapyId };
   if ('itemKind' in o) return { itemKind: o.itemKind, itemKey: o.itemKey, itemLabel: o.itemLabel };
-  throw new HttpError(400, 'Dal telefono si allega a una terapia, a un farmaco o a una prestazione');
+  throw new HttpError(
+    400,
+    'Dal telefono si allega a una terapia, a un farmaco o a una prestazione',
+  );
 }
 
 /** Il codice nuovo per una voce: vale per chi l'ha chiesto, per un invio e per pochi minuti. */
@@ -270,7 +273,8 @@ export async function confirmScan(
   return withActor(db, userId, async (tx) => {
     const row = await ownScan(tx, patientId, scanId, userId);
     if (row.outcome) throw new HttpError(409, 'La scansione è già stata confermata o scartata');
-    if (!row.receivedAt) throw new HttpError(409, 'Il documento non è ancora arrivato dal telefono');
+    if (!row.receivedAt)
+      throw new HttpError(409, 'Il documento non è ancora arrivato dal telefono');
     const item = await resolveOwner(
       tx,
       patientId,
