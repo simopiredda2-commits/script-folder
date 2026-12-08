@@ -1,4 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { MemoryRouter, useNavigate } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ReleaseNotesNotice, ServiceNotices, UpdateBanner } from '../src/components/UpdateNotices';
@@ -312,5 +314,60 @@ describe('«Novità» (D406)', () => {
       'Versione 0.29.0 · Domenica 10 gennaio 2027 · da leggere',
       'Versione 0.28.0 · Martedì 8 dicembre 2026',
     ]);
+  });
+});
+
+describe('il primo testo scritto in una pagina arriva alla pagina (giro 990)', () => {
+  it('anche quando nello stesso momento arriva una risposta che ridisegna il campo', async () => {
+    // Un campo controllato che si ridisegna quando arriva la risposta di una chiamata: `arrived`
+    // la simula, un aggiornamento fuori da un evento, come quello di useApi.
+    let arrived: () => void = () => undefined;
+    function Field() {
+      const [value, setValue] = useState('');
+      const [, setResponses] = useState(0);
+      arrived = () => setResponses((n) => n + 1);
+      return (
+        <label>
+          Vaccino <input value={value} onChange={(e) => setValue(e.target.value)} />
+        </label>
+      );
+    }
+    // Il controllo della versione sta nel guscio, fuori dalla pagina con il campo.
+    function VersionCheck() {
+      useUpdateReload(null, false, () => undefined);
+      return null;
+    }
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <VersionCheck />
+        <Field />
+      </MemoryRouter>,
+    );
+    const field = screen.getByLabelText<HTMLInputElement>('Vaccino');
+    // Nel browser, tra un ascoltatore e l'altro dello stesso evento girano i microtask, e lì React
+    // disegna gli aggiornamenti sincroni; qui lo fa flushSync, dopo gli ascoltatori della pagina.
+    const microtasks = () => flushSync(() => undefined);
+    const env = globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    env.IS_REACT_ACT_ENVIRONMENT = false;
+    document.addEventListener('input', microtasks, true);
+    try {
+      arrived();
+      // Il testo arriva dalla tastiera: il valore cambia senza passare da React.
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(
+        field,
+        'Vaccino di prova',
+      );
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    } finally {
+      document.removeEventListener('input', microtasks, true);
+      env.IS_REACT_ACT_ENVIRONMENT = true;
+    }
+    expect(field.value).toBe('Vaccino di prova');
+    // Ridisegnato, il campo ha ancora il testo: React lo ricorda.
+    await act(async () => {
+      arrived();
+      await new Promise((done) => setTimeout(done, 0));
+    });
+    expect(field.value).toBe('Vaccino di prova');
   });
 });

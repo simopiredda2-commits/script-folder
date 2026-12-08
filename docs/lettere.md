@@ -1,6 +1,6 @@
 # Lettere da mandare
 
-Bozze preparate alla fermata del 7/12/2026 (D394), perché Simone ha chiesto di chiudere da qui tutto ciò che si può chiudere. Chi le manda e quando (D395, «Segnalazioni ora»): le lettere 1, 2 e 3 le mandano subito Simone o la Dr.ssa Rocca, da una casella PEC; la 4 e la 5 le manda SCRIPT dopo la partita IVA. I dati vengono dagli atti citati, letti e confrontati come scritto in `docs/provenienze.md`; il testo va riletto da chi firma.
+Bozze preparate alla fermata del 7/12/2026 (D394), perché Simone ha chiesto di chiudere da qui tutto ciò che si può chiudere. Chi le manda e quando (D395, «Segnalazioni ora»): le lettere 1, 2 e 3 le mandano subito Simone o la Dr.ssa Rocca, da una casella PEC; la 4 e la 5 le manda SCRIPT dopo la partita IVA. Firma consigliata (8/12/2026): la Dr.ssa Rocca, dalla sua PEC di medico, perché le tre lettere segnalano punti delle fonti con cui prescrive e SCRIPT non ha ancora la partita IVA; se non può, Simone, con lo stesso testo. Le risposte arrivano alla casella da cui parte la lettera. I dati vengono dagli atti citati, letti e confrontati come scritto in `docs/provenienze.md`; il testo va riletto da chi firma.
 
 Indirizzi: letti il 7/12/2026 sulle pagine ufficiali degli enti, indicate accanto a ogni lettera. Per la lettera 5 si leggono al momento dell'invio.
 
@@ -11,6 +11,7 @@ Le domande per il CSI Piemonte non sono qui: sono in `docs/avanzamento.md`, «Do
 - **A**: Regione Piemonte, Direzione Sanità (A1400B, la sigla della D.D. n. 590/A1400B/2026), PEC sanita@cert.regione.piemonte.it (contatti della Direzione sul sito della Regione).
 - **Firma**: la Dr.ssa Rocca, come medico che prescrive, o Simone. Si manda subito (D395).
 - **Oggetto**: Catalogo regionale delle prestazioni (D.D. n. 590/2026): tariffe di quattro prime visite e prestazione 88.91.U.
+- **Mandata** da Simone l'8/12/2026. Ricontrollata lo stesso giorno, su domanda di Simone: nessun atto l'ha risolta (Bollettino fino al n. 48 del 3/12/2026; il n. 49 non è ancora uscito), e le righe del catalogo sono quelle della lettera. Il DM sulle tariffe non si è potuto rileggere: il sito del Ministero della Salute rifiuta questo ambiente (errore 403 del servizio Gcore); il confronto è quello di D328, ripassato il 3/12/2026.
 
 > Gentili,
 >
@@ -37,13 +38,17 @@ Nel programma, intanto, la tariffa del catalogo resta indicativa e il ticket non
 
 ## 2. Al Ministero della Salute: tre voci dell'allegato 8, terza parte (D338)
 
-- **A**: Ministero della Salute, Commissione nazionale per l'aggiornamento dei LEA e la promozione dell'appropriatezza nel Servizio sanitario nazionale. La sua segreteria tecnico-scientifica opera presso la Direzione generale della programmazione e dell'edilizia sanitaria: PEC dgprog@postacert.sanita.it (pagine «Commissione nazionale aggiornamento LEA» e «Richiesta di aggiornamento dei LEA» del Ministero). Le richieste di modifica dei LEA si fanno con i moduli in rete 2.1–2.3; questa lettera non chiede una modifica, segnala tre punti del testo, e va per PEC.
+- **A**: Ministero della Salute, Commissione nazionale per l'aggiornamento dei LEA e la promozione dell'appropriatezza nel Servizio sanitario nazionale. La sua segreteria tecnico-scientifica opera presso la Direzione generale della programmazione e dell'edilizia sanitaria: PEC dgprog@postacert.sanita.it (pagine «Commissione nazionale aggiornamento LEA» e «Richiesta di aggiornamento dei LEA» del Ministero). Le richieste di modifica dei LEA si fanno con i moduli in rete 2.1–2.3; questa lettera non chiede una modifica, segnala tre punti del testo, e va per PEC. Le istruzioni del Ministero per quelle richieste (2 pagine, aggiornate il 16/3/2020, mandate da Simone l'8/12/2026) confermano la PEC e dicono che le mail senza i moduli non si considerano «ai fini della presente procedura»: per questo l'oggetto e la prima riga dicono che non è una richiesta di aggiornamento.
 - **Firma**: la Dr.ssa Rocca o Simone. Si manda subito (D395).
-- **Oggetto**: DPCM 12/1/2017, allegato 8, terza parte, nel testo del DPCM 7/8/2026: codice 92.12.3 nell'esenzione 009 e due voci dell'esenzione 024.
+- **Oggetto**: Segnalazione di tre voci da chiarire, non richiesta di aggiornamento dei LEA: DPCM 12/1/2017, allegato 8, terza parte, nel testo del DPCM 7/8/2026 (codice 92.12.3 nell'esenzione 009 e due voci dell'esenzione 024).
+- **Mandata** da Simone l'8/12/2026, con la riga «C/A» della segreteria della Commissione LEA in testa.
+- **Ricontrollo dell'8/12/2026**: le tre voci sono nella nostra trascrizione dell'allegato D (D338), e la Gazzetta fino al n. 285 del 7/12/2026 non ha rettifiche sui LEA. Il sito del Ministero rifiuta questo ambiente (errore 403, Gcore): l'8/12/2026 Simone ha scaricato dalla pagina «Il DPCM e gli allegati» il DPCM del 7/8/2026, il testo aggiornato e l'allegato 8, uguali alle nostre copie (dimensione e impronta, `docs/provenienze.md`). Si può mandare.
 
+> C/A Commissione nazionale per l'aggiornamento dei LEA e la promozione dell'appropriatezza nel Servizio sanitario nazionale – segreteria tecnico-scientifica, presso la Direzione generale della programmazione e dell'edilizia sanitaria
+>
 > Gentili,
 >
-> nell'elenco delle prestazioni per le malattie croniche e invalidanti (DPCM 12/1/2017, allegato 8, terza parte, nel testo del DPCM 7/8/2026, allegato D, foglio D3) abbiamo notato tre voci che vi segnaliamo.
+> nell'elenco delle prestazioni per le malattie croniche e invalidanti (DPCM 12/1/2017, allegato 8, terza parte, nel testo del DPCM 7/8/2026, allegato D, foglio D3) abbiamo notato tre voci che vi segnaliamo. Non è una richiesta di aggiornamento dei LEA: vi chiediamo solo come vanno lette.
 >
 > 1. Esenzione 009 (colite ulcerosa e malattia di Crohn), per i pazienti in trattamento con farmaci biologici: il codice indicato è 92.12.3, che non compare nel nomenclatore dell'allegato 4. La descrizione e la condizione sono quelle di 99.12.3 (somministrazione di farmaci per malattie autoimmuni o immunomediate), che le esenzioni 006 e 028 riportano con la stessa condizione. Il codice da intendere è 99.12.3?
 > 2. Esenzione 024 (insufficienza respiratoria cronica): la voce 88.72.3 porta la nota «non associabile a 88.72.3», cioè a sé stessa. Quale codice indica la nota?
@@ -58,7 +63,11 @@ Nel programma, intanto: 99.12.3 nella 009, con 92.12.3 annotato come stampato; l
 - **A**: Agenzia Italiana del Farmaco, PEC protocollo@pec.aifa.gov.it (pagina «Contatti PEC» del sito dell'AIFA), all'attenzione dell'ufficio che cura le Note AIFA.
 - **Firma**: la Dr.ssa Rocca o Simone. Si manda subito (D395).
 - **Oggetto**: Nota AIFA 97 (allegato alla determina del Presidente n. 821/2026), tabella 2: valore del punteggio 5.
+- **Mandata** da Simone l'8/12/2026, «Alla cortese attenzione dell'ufficio che cura le Note AIFA».
+- **Ricontrollo dell'8/12/2026**: il file della Nota 97 sul sito dell'AIFA è identico alla nostra copia (544.336 byte, stessa impronta); la tabella 2 dice ancora «12.56 (14.35-16.24)» al punteggio 5; la pagina della Nota 97 non ha determine dopo quella del 17/6/2026. Si può mandare.
 
+> Alla cortese attenzione dell'ufficio che cura le Note AIFA.
+>
 > Gentili,
 >
 > nella tabella 2 della Nota 97, allegata alla determina del Presidente n. 821/2026 del 17/6/2026, la riga del punteggio CHA₂DS₂-VASc 5 riporta «12.56 (14.35-16.24)»: il valore è fuori dal suo intervallo. Potrebbe trattarsi di 15.26, con due cifre invertite, ma non abbiamo modo di verificarlo. Vi chiediamo il valore corretto.

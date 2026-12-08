@@ -157,10 +157,17 @@ export function useUpdateReload(
 
   // Si è scritto in un campo: fino al cambio di pagina la pagina non si aggiorna da sola.
   useEffect(() => {
+    let later: ReturnType<typeof setTimeout> | undefined;
     const wrote = (e: Event) => {
       if (!isField(e.target) || typedRef.current) return;
       typedRef.current = true;
-      setTyped(true);
+      // Lo stato cambia dopo l'evento, non durante. Questo ascoltatore viene prima di React: un
+      // cambio di stato qui fa disegnare a React, prima che legga il campo, anche gli
+      // aggiornamenti in attesa (la risposta di una chiamata appena arrivata); il campo torna al
+      // valore che React conosce e il testo appena scritto si perde (giro 990 dell'8/12/2026).
+      later = setTimeout(() => {
+        if (typedRef.current) setTyped(true);
+      }, 0);
     };
     const active = () => {
       lastActivity.current = Date.now();
@@ -170,6 +177,7 @@ export function useUpdateReload(
     for (const e of ACTIVITY_EVENTS)
       window.addEventListener(e, active, { capture: true, passive: true });
     return () => {
+      clearTimeout(later);
       document.removeEventListener('input', wrote, true);
       document.removeEventListener('change', wrote, true);
       for (const e of ACTIVITY_EVENTS) window.removeEventListener(e, active, { capture: true });
