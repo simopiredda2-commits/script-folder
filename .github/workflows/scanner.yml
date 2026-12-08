@@ -85,18 +85,24 @@ jobs:
       - name: Motore SANE di prova
         if: runner.os == 'Linux'
         run: sudo apt-get update -q && sudo apt-get install -y -q libsane1
+      # I comandi di .NET partono da scanner/, dove sta global.json: dalla
+      # radice del repository userebbero un altro SDK, e un altro runtime.
       - name: Prove
+        working-directory: scanner
         run: |
+          dotnet --version
           if [[ $RUNNER_OS == Linux ]]; then
-            dotnet test scanner/Tests
+            dotnet test Tests
           else
-            dotnet test scanner/Tests --filter 'Richiede!=SANE'
+            dotnet test Tests --filter 'Richiede!=SANE'
           fi
-      - name: Programma per Linux, costruito e provato
+      - name: Programma per Linux, costruito
         if: runner.os == 'Linux'
-        run: |
-          dotnet publish scanner/App -c Release -r linux-x64 -o "$RUNNER_TEMP/programma"
-          scripts/scanner-pubblicato.sh "$RUNNER_TEMP/programma"
+        working-directory: scanner
+        run: dotnet publish App -c Release -r linux-x64 -o "$RUNNER_TEMP/programma"
+      - name: Prova del programma per Linux
+        if: runner.os == 'Linux'
+        run: scripts/scanner-pubblicato.sh "$RUNNER_TEMP/programma"
 
   programma:
     name: Programma per ${{ matrix.nome }}
@@ -130,7 +136,10 @@ jobs:
       - name: Marchio del programma
         run: pnpm --filter @mmg/brand scanner:marchio
       - name: Costruzione
-        run: dotnet publish scanner/App -c Release -r ${{ matrix.rid }} -o "$RUNNER_TEMP/programma"
+        working-directory: scanner
+        run: |
+          dotnet --version
+          dotnet publish App -c Release -r ${{ matrix.rid }} -o "$RUNNER_TEMP/programma"
       - name: Prova del programma costruito
         run: scripts/scanner-pubblicato.sh "$RUNNER_TEMP/programma"
       - name: Archivio per Windows

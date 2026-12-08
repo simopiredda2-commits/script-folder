@@ -5,7 +5,7 @@
 #
 #   scripts/scanner-pubblicato.sh CARTELLA [PORTA]
 #
-# CARTELLA è quella di «dotnet publish scanner/App -c Release -r RID -o CARTELLA».
+# CARTELLA è quella di «dotnet publish App -c Release -r RID -o CARTELLA», lanciato in scanner/.
 set -euo pipefail
 
 dir=${1:?Uso: scripts/scanner-pubblicato.sh CARTELLA [PORTA]}
