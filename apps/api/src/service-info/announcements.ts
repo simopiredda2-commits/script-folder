@@ -104,32 +104,34 @@ function romeMinutes(at: Date): number {
 }
 
 /**
- * I livelli di servizio (punti 2.1 e 2.2) per una manutenzione: fra le 22 e le 6, oppure la
- * domenica e nei festivi nazionali, al più 4 ore, annunciata almeno 5 giorni lavorativi prima.
- * Sono avvisi per chi scrive, non errori: una manutenzione urgente si annuncia lo stesso, e conta
- * come indisponibilità se cade fuori da queste fasce (punti 2.2 e 2.3).
+ * I livelli di servizio (punti 2.1 e 2.2): una manutenzione fra le 22 e le 6, oppure la domenica
+ * e nei festivi nazionali, al più 4 ore; ogni avviso, manutenzione o cambiamento in arrivo, si
+ * vede almeno 5 giorni lavorativi interi prima (D406). Sono avvisi per chi scrive, non errori: una
+ * correzione urgente si annuncia lo stesso, e la manutenzione conta come indisponibilità se cade
+ * fuori da queste fasce (punti 2.2 e 2.3).
  */
-export function maintenanceWarnings(a: NewAnnouncement): string[] {
-  if (a.kind !== 'maintenance' || !a.endsAt) return [];
+export function announcementWarnings(a: NewAnnouncement): string[] {
   const warnings: string[] = [];
-  const hours = (a.endsAt.getTime() - a.startsAt.getTime()) / 3_600_000;
-  if (hours > 4) warnings.push(`Dura ${hours.toFixed(1).replace('.', ',')} ore: al più 4.`);
-  // Ogni minuto della manutenzione cade in una fascia ammessa: si guarda ogni quarto d'ora.
-  for (let t = a.startsAt.getTime(); t < a.endsAt.getTime(); t += 15 * 60_000) {
-    const at = new Date(t);
-    const m = romeMinutes(at);
-    const night = m >= 22 * 60 || m < 6 * 60;
-    if (!night && !isSundayOrHoliday(ROME_DAY.format(at))) {
-      warnings.push(
-        'Cade fuori dalle fasce delle manutenzioni (dalle 22 alle 6, la domenica e i festivi nazionali): conta come indisponibilità.',
-      );
-      break;
+  if (a.kind === 'maintenance' && a.endsAt) {
+    const hours = (a.endsAt.getTime() - a.startsAt.getTime()) / 3_600_000;
+    if (hours > 4) warnings.push(`Dura ${hours.toFixed(1).replace('.', ',')} ore: al più 4.`);
+    // Ogni minuto della manutenzione cade in una fascia ammessa: si guarda ogni quarto d'ora.
+    for (let t = a.startsAt.getTime(); t < a.endsAt.getTime(); t += 15 * 60_000) {
+      const at = new Date(t);
+      const m = romeMinutes(at);
+      const night = m >= 22 * 60 || m < 6 * 60;
+      if (!night && !isSundayOrHoliday(ROME_DAY.format(at))) {
+        warnings.push(
+          'Cade fuori dalle fasce delle manutenzioni (dalle 22 alle 6, la domenica e i festivi nazionali): conta come indisponibilità.',
+        );
+        break;
+      }
     }
   }
   const notice = workingDaysBetween(ROME_DAY.format(a.showFrom), ROME_DAY.format(a.startsAt));
   if (notice < 5)
     warnings.push(
-      `Annunciata con ${notice} giorni lavorativi interi di anticipo: ne servono almeno 5, e va mandata anche per posta elettronica al referente di ogni studio.`,
+      `Si vede con ${notice === 1 ? '1 giorno lavorativo intero' : `${notice} giorni lavorativi interi`} di anticipo: ne servono almeno 5.`,
     );
   return warnings;
 }

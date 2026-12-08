@@ -12,6 +12,7 @@ import {
   useUpdateReload,
 } from '../src/lib/update';
 import { ReleaseNotesPage } from '../src/pages/ReleaseNotesPage';
+import { App } from '../src/App';
 
 /**
  * Aggiornamenti del programma (D406): la pagina aperta di una versione vecchia lo dice e si
@@ -24,6 +25,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   sessionStorage.clear();
+  window.history.pushState({}, '', '/');
 });
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
@@ -245,12 +247,52 @@ describe('«Novità» (D406)', () => {
       'Prima novità.',
       'Altra novità.',
     ]);
-    expect(screen.getByRole('link', { name: 'Tutte le novità' }).getAttribute('href')).toBe(
-      '/novita',
-    );
+    expect(screen.getByRole('link', { name: 'Novità' }).getAttribute('href')).toBe('/novita');
     fireEvent.click(screen.getByRole('button', { name: 'Ho letto' }));
     await waitFor(() => expect(onRead).toHaveBeenCalledTimes(1));
     expect(calls).toEqual(['POST /api/novita/lette']);
+  });
+
+  it('per intero solo in «Oggi», la pagina d’arrivo; nel piede la versione come testo', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        const path = url.split('?')[0]!;
+        let status = 200;
+        let body: unknown;
+        if (path === '/api/io')
+          body = {
+            id: 'u1',
+            nome: 'Utente inventato',
+            ruoli: [{ codice: 'owner_doctor', nome: 'Medico titolare' }],
+            postazione: null,
+            novita: NOTES,
+          };
+        else if (path === '/api/servizio') body = { versione: PAGE_VERSION, avvisi: [] };
+        else if (path === '/api/oggi')
+          body = { data: '2026-12-08', appuntamenti: [], code: { daFirmare: 0 } };
+        else {
+          status = 404;
+          body = { errore: 'Non trovato' };
+        }
+        return Promise.resolve(
+          new Response(JSON.stringify(body), {
+            status,
+            headers: { 'content-type': 'application/json' },
+          }),
+        );
+      }),
+    );
+    window.history.pushState({}, '', '/');
+    render(<App />);
+    expect(await screen.findByRole('region', { name: 'Novità del programma' })).toBeTruthy();
+    expect(screen.getByText(`Versione ${PAGE_VERSION}`).tagName).toBe('SPAN');
+    // Nelle altre pagine, come l'elenco dei pazienti, niente «Novità»: restano per «Oggi».
+    cleanup();
+    window.history.pushState({}, '', '/pazienti');
+    render(<App />);
+    await screen.findByText(`Versione ${PAGE_VERSION}`);
+    expect(screen.queryByRole('region', { name: 'Novità del programma' })).toBeNull();
   });
 
   it('la pagina «Novità» con tutte le versioni', async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { maintenanceWarnings, type NewAnnouncement } from '../src/service-info/announcements';
+import { announcementWarnings, type NewAnnouncement } from '../src/service-info/announcements';
 import {
   easterSunday,
   isWorkingDay,
@@ -66,37 +66,40 @@ describe('fasce delle manutenzioni (livelli di servizio, 2.1 e 2.2)', () => {
   it('di notte, di domenica o in un festivo, annunciata in tempo: nessun avvertimento', () => {
     // Ore di Roma in dicembre: UTC + 1.
     expect(
-      maintenanceWarnings(
+      announcementWarnings(
         maintenance('2026-12-12T21:00:00Z', '2026-12-13T00:30:00Z', '2026-12-01T08:00:00Z'),
       ),
     ).toEqual([]);
     expect(
-      maintenanceWarnings(
+      announcementWarnings(
         maintenance('2026-12-20T09:00:00Z', '2026-12-20T11:00:00Z', '2026-12-10T08:00:00Z'),
       ),
     ).toEqual([]);
     expect(
-      maintenanceWarnings(
+      announcementWarnings(
         maintenance('2026-12-08T09:00:00Z', '2026-12-08T11:00:00Z', '2026-11-27T08:00:00Z'),
       ),
     ).toEqual([]);
   });
 
   it('di giorno in un giorno feriale, troppo lunga o annunciata tardi: gli avvertimenti', () => {
-    const w = maintenanceWarnings(
+    const w = announcementWarnings(
       maintenance('2026-12-15T04:00:00Z', '2026-12-15T09:30:00Z', '2026-12-11T08:00:00Z'),
     );
     expect(w).toHaveLength(3);
     expect(w[0]).toContain('5,5 ore');
     expect(w[1]).toContain('conta come indisponibilità');
-    expect(w[2]).toContain('1 giorni lavorativi');
-    // Un cambiamento non ha fasce.
-    expect(
-      maintenanceWarnings({
-        ...maintenance('2026-12-15T09:00:00Z', '2026-12-15T09:00:00Z', '2026-12-15T08:00:00Z'),
-        kind: 'change',
-        endsAt: null,
-      }),
-    ).toEqual([]);
+    expect(w[2]).toBe('Si vede con 1 giorno lavorativo intero di anticipo: ne servono almeno 5.');
+    // Un cambiamento non ha fasce né durata, ma lo stesso preavviso (D406): da venerdì 4/12 a
+    // martedì 15/12 ci sono 5 giorni lavorativi interi (7, 9, 10, 11 e 14: l'8 è festivo).
+    const change = (shown: string): NewAnnouncement => ({
+      ...maintenance('2026-12-15T09:00:00Z', '2026-12-15T09:00:00Z', shown),
+      kind: 'change',
+      endsAt: null,
+    });
+    expect(announcementWarnings(change('2026-12-04T08:00:00Z'))).toEqual([]);
+    expect(announcementWarnings(change('2026-12-07T08:00:00Z'))).toEqual([
+      'Si vede con 4 giorni lavorativi interi di anticipo: ne servono almeno 5.',
+    ]);
   });
 });

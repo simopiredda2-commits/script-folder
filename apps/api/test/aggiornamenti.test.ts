@@ -120,6 +120,14 @@ describe('aggiornamenti del programma (D406)', () => {
     const userId = s.users.amministratore.id;
     const io = async () =>
       (await get('/api/io', cookie)).json<{ novita: { versione: string }[] }>().novita;
+    // Un utente nuovo comincia dalla versione in cui è creato: nessuna storia di prima.
+    expect(await io()).toEqual([]);
+    const [created] = await s.db
+      .select({ seen: appUser.releaseNotesSeen })
+      .from(appUser)
+      .where(eq(appUser.id, userId));
+    expect(created!.seen).toBe(PROGRAM_VERSION);
+    // Chi c'era prima delle «Novità» non ne ha lette: vede quelle dal giorno in cui è stato creato.
     const latest = RELEASE_NOTES.at(-1)!;
     // Creato il giorno dell'ultimo rilascio: la vede.
     await s.db
@@ -180,6 +188,9 @@ describe('comando del server per gli avvisi (D406)', () => {
     expect(r.code).toBe(0);
     expect(r.out[0]).toMatch(/^Avviso scritto: [0-9a-f-]{36}$/);
     expect(r.out.filter((l) => l.startsWith('Attenzione'))).toEqual([]);
+    expect(r.out).toContain(
+      'La manutenzione va annunciata anche per posta elettronica al referente di ogni studio.',
+    );
     const list = await run('--elenco');
     expect(list.out.join('\n')).toContain(
       'manutenzione  programmato  dal 12/12/2026, 22:00 al 13/12/2026, 01:30',
@@ -239,6 +250,23 @@ describe('comando del server per gli avvisi (D406)', () => {
     );
     expect(late.code).toBe(1);
     expect(late.err).toContain('L’avviso comincerebbe a vedersi dopo l’inizio.');
+  });
+
+  it('avverte anche se un cambiamento si vede troppo tardi, e lo scrive', async () => {
+    // Da lunedì 30/11 a mercoledì 2/12 c'è un giorno lavorativo intero, l'1/12.
+    const r = await run(
+      '--cambiamento',
+      '--inizio',
+      '2026-12-02 06:00',
+      '--testo',
+      'Cambia la stampa del promemoria.',
+      '--autore',
+      'Operatore di prova',
+    );
+    expect(r.code).toBe(0);
+    expect(r.out.slice(1)).toEqual([
+      'Attenzione: Si vede con 1 giorno lavorativo intero di anticipo: ne servono almeno 5.',
+    ]);
   });
 
   it('toglie un avviso con il suo identificativo', async () => {

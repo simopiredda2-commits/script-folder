@@ -893,13 +893,13 @@ Lette l'8/12/2026 per le bozze di `docs/contratti/` (D395). Dei testi estratti d
 
 Letti l'8/12/2026 con il servizio dei dati aperti di Normattiva («dettaglio-atto-urn»), per le fasce delle manutenzioni dei livelli di servizio (D405); i giorni sono in `apps/api/src/service-info/holidays.ts`, con una prova. Delle risposte si dà l'impronta; le copie restano fuori dal repository (D92).
 
-| Fonte | URN | Byte | SHA-256 | Che cosa ne viene |
-| --- | --- | --- | --- | --- |
-| Legge 27/5/1949, n. 260, art. 2, testo in vigore dall'1/1/2026 | `urn:nir:stato:legge:1949-05-27;260~art2` | 2.431 | `5515aea256512f2cead8effa8bb992e6b247f78433a73c391da7ddf07b2546f5` | I giorni festivi, con il 4 ottobre dal 2026 e il lunedì dopo Pasqua |
-| Legge 27/5/1949, n. 260, art. 3 | `urn:nir:stato:legge:1949-05-27;260~art3` | 1.355 | `7df1585e5e1c92af149aa22fce881f95be599b9d3abd66bfed21808ec58f6338` | L'11 febbraio e il 28 settembre sono solennità civili, non festivi |
-| Legge 5/3/1977, n. 54, art. 1 | `urn:nir:stato:legge:1977-03-05;54~art1` | 1.735 | `be83f2b7a55c024832b51835a752009c15ccec515f1ccc371ac0b8fa4f051aff` | Non più festivi Epifania, S. Giuseppe, Ascensione, Corpus Domini, SS. Pietro e Paolo, 2 giugno e 4 novembre |
-| DPR 28/12/1985, n. 792, art. 1 | `urn:nir:stato:decreto.del.presidente.della.repubblica:1985-12-28;792~art1` | 4.250 | `34684e5038c4bcd1eeb2113c0ff27e7ef11b81457955c28e49f09a2532f9be6f` | L'Epifania di nuovo festiva; SS. Pietro e Paolo solo a Roma |
-| Legge 20/11/2000, n. 336, art. 1 | `urn:nir:stato:legge:2000-11-20;336~art1` | 1.596 | `693b48ddc0683af713003b3a06b2222b4061608b6ea0f0d69830f3227a7ab0a2` | Il 2 giugno di nuovo festivo dal 2001 |
+| Fonte                                                          | URN                                                                         | Byte  | SHA-256                                                            | Che cosa ne viene                                                                                           |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------- | ----- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| Legge 27/5/1949, n. 260, art. 2, testo in vigore dall'1/1/2026 | `urn:nir:stato:legge:1949-05-27;260~art2`                                   | 2.431 | `5515aea256512f2cead8effa8bb992e6b247f78433a73c391da7ddf07b2546f5` | I giorni festivi, con il 4 ottobre dal 2026 e il lunedì dopo Pasqua                                         |
+| Legge 27/5/1949, n. 260, art. 3                                | `urn:nir:stato:legge:1949-05-27;260~art3`                                   | 1.355 | `7df1585e5e1c92af149aa22fce881f95be599b9d3abd66bfed21808ec58f6338` | L'11 febbraio e il 28 settembre sono solennità civili, non festivi                                          |
+| Legge 5/3/1977, n. 54, art. 1                                  | `urn:nir:stato:legge:1977-03-05;54~art1`                                    | 1.735 | `be83f2b7a55c024832b51835a752009c15ccec515f1ccc371ac0b8fa4f051aff` | Non più festivi Epifania, S. Giuseppe, Ascensione, Corpus Domini, SS. Pietro e Paolo, 2 giugno e 4 novembre |
+| DPR 28/12/1985, n. 792, art. 1                                 | `urn:nir:stato:decreto.del.presidente.della.repubblica:1985-12-28;792~art1` | 4.250 | `34684e5038c4bcd1eeb2113c0ff27e7ef11b81457955c28e49f09a2532f9be6f` | L'Epifania di nuovo festiva; SS. Pietro e Paolo solo a Roma                                                 |
+| Legge 20/11/2000, n. 336, art. 1                               | `urn:nir:stato:legge:2000-11-20;336~art1`                                   | 1.596 | `693b48ddc0683af713003b3a06b2222b4061608b6ea0f0d69830f3227a7ab0a2` | Il 2 giugno di nuovo festivo dal 2001                                                                       |
 
 ## Fuori dal repository
 

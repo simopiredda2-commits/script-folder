@@ -1,4 +1,4 @@
-import { PROGRAM_VERSION } from '@mmg/domain';
+import { PROGRAM_VERSION } from '@mmg/domain/release';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { api, onRequestsInFlight, requestsInFlight } from './api';

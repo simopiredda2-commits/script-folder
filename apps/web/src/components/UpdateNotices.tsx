@@ -137,6 +137,10 @@ export function ReleaseNotesNotice({
             </ul>
           </div>
         ))}
+        <p>
+          Restano nella pagina <Link to="/novita">Novità</Link>, che si apre anche dal tuo nome in
+          alto.
+        </p>
         <ErrorMessage error={error} />
         <div className="azioni">
           <button
@@ -147,7 +151,6 @@ export function ReleaseNotesNotice({
           >
             Ho letto
           </button>
-          <Link to="/novita">Tutte le novità</Link>
         </div>
       </section>
     </Notice>

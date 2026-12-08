@@ -322,7 +322,9 @@ export function Shell({ children }: { children: ReactNode }) {
           <UpdateBanner typed={update.typed} onReload={update.reloadNow} />
         )}
         <ServiceNotices notices={service.status?.avvisi ?? []} />
-        {!!me?.novita?.length && location.pathname !== '/novita' && (
+        {/* Le «Novità» per intero solo in «Oggi», la pagina d'arrivo dopo l'accesso: in cima alle
+            pagine ad altezza fissa, come la ricetta, toglierebbero spazio al lavoro (D406). */}
+        {!!me?.novita?.length && location.pathname === '/' && (
           <ReleaseNotesNotice notes={me.novita} onRead={refresh} />
         )}
         {!!me?.blocchiDaVedere && location.pathname !== '/profilo/blocchi' && (
@@ -350,9 +352,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <span>{PRODUCT_NAME}</span>
           <Signature />
         </span>
-        <Link to="/novita" className="versione-piede">
-          Versione {PAGE_VERSION}
-        </Link>
+        <span className="versione-piede">Versione {PAGE_VERSION}</span>
         <span>Solo pazienti inventati in questo ambiente</span>
       </footer>
     </div>

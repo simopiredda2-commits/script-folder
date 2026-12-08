@@ -5,7 +5,7 @@ Bozza (D406) di come SCRIPT porta una versione nuova del programma agli studi. U
 ## Che cosa fa già il programma
 
 - **Avviso di versione nuova**: la pagina aperta chiede la versione al servizio all'apertura, ogni 5 minuti e quando torna visibile, senza allungare la sessione. Se la versione è cambiata lo dice e si aggiorna da sola solo quando non c'è lavoro in corso: al cambio di pagina, o, se nella pagina non si è scritto niente, quando è nascosta, appena aperta o ferma da un minuto. Con dati scritti aspetta e lo dice. Prove: `apps/web/test/aggiornamenti.test.tsx`, `apps/api/test/aggiornamenti.test.ts`.
-- **«Novità»** al primo accesso dopo l'aggiornamento, in parole semplici, dal registro dei rilasci; restano nella pagina «Novità», dal menu dell'utente e dal numero della versione nel piede. Prova: `packages/domain/test/rilasci.test.ts`.
+- **«Novità»** al primo accesso dopo l'aggiornamento, in «Oggi», in parole semplici, dal registro dei rilasci; restano nella pagina «Novità», dal menu dell'utente. Nel piede il numero della versione. Prova: `packages/domain/test/rilasci.test.ts`.
 - **Avvisi di SCRIPT nel programma**: manutenzioni programmate e cambiamenti in arrivo, scritti dal server con il comando `avvisi`, che controlla fasce, durata e preavviso dei livelli di servizio, con i festivi nazionali delle leggi lette su Normattiva. Prova: `apps/api/test/festivi.test.ts`.
 
 ## Prima del rilascio

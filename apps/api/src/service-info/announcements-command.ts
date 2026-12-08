@@ -4,7 +4,7 @@ import { visibleText } from '../security/plain-text';
 import {
   addAnnouncement,
   listAnnouncements,
-  maintenanceWarnings,
+  announcementWarnings,
   removeAnnouncement,
   romeTime,
   type AnnouncementKind,
@@ -140,6 +140,8 @@ export async function runAnnouncementsCommand(
     return 1;
   }
   print(`Avviso scritto: ${r.id}`);
-  for (const w of maintenanceWarnings(input)) print(`Attenzione: ${w}`);
+  for (const w of announcementWarnings(input)) print(`Attenzione: ${w}`);
+  if (kind === 'maintenance')
+    print('La manutenzione va annunciata anche per posta elettronica al referente di ogni studio.');
   return 0;
 }
