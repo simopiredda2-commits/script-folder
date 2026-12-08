@@ -4341,3 +4341,15 @@ Con questo la fermata del 7/12/2026 è chiusa: ogni domanda ha una risposta. A S
 - **I campi si allineano a ECWMED**, con la testata e la pagina «Esami» dell'8/12/2026 (`docs/governo-clinico.md`): in testata epoca di insorgenza, ultima visita in diabetologia, data di chiusura, terapia in corso, altri esami rilevanti, problemi aperti, fumo e i due consensi; fra gli esami, oltre a quelli dell'A1, glicemia, peso, altezza, uricemia, colesterolo totale, HDL e trigliceridi dalla cartella, e i campi di testo (esame delle urine, autocontrollo, rinforzo educativo, AST, ALT, GGT, emocromo, rischio cardiovascolare, ECG, fondo oculare, esami obiettivi, ispezione del piede, diario, terapia). Quello che la cartella ha si prende dalla cartella, il resto si scrive a mano; la Dr.ssa Rocca scrive tutto. Il CAD è il centro che segue il paziente, come nell'intestazione del portale.
 - **Unità del portale come dati del pacchetto**, con un controllo formale prima dell'invio: un valore con un'unità diversa da quella del portale si segnala con il simbolo e la parola, e il medico decide. L'HbA1c va in mmol/mol o in %, come è scritta. Il programma non converte i valori da un'unità all'altra e non calcola BMI e LDL, che il portale calcola con «calcola» (D127, D382; regola 3). I limiti dei valori della guida del 2012 oggi non si vedono e non si usano.
 - **Dimostrazione e collaudo** si aggiornano dopo questo lavoro, una volta sola per D410 e D411.
+
+**D412 · Prove su GitHub: il server regionale di Ubuntu fuori dall'elenco di apt (8/12/2026).** Il giorno dell'unione della #126 la dimostrazione con WebKit è caduta al tempo massimo di 45 minuti nell'installazione del browser (D286). Dopo l'unione, le prove su `main` e sul ramo si sono fermate negli stessi passi: WebKit per l'interfaccia e per la dimostrazione, e i programmi per la prova dei salvataggi. Il registro dice perché:
+
+- il runner prende i pacchetti dai server dell'elenco `/etc/apt/apt-mirrors.txt` (152 byte): primo, con priorità 1, il server regionale `us-west-2.ec2.archive.ubuntu.com`, poi `archive.ubuntu.com` e `security.ubuntu.com`;
+- il server regionale non rispondeva, e apt aspettava 30 secondi per ogni file prima di passare al server successivo;
+- `archive.ubuntu.com` dava lo stesso file in meno di un secondo.
+
+Scelte:
+
+- **Prima di ogni passo che installa da Ubuntu**, `scripts/server-ubuntu.sh` toglie dall'elenco il server regionale, se ne resta almeno un altro. Così apt va subito ad `archive.ubuntu.com`, con `security.ubuntu.com` di riserva. I runner con un elenco senza server regionali, o senza elenco, non cambiano.
+- **Il tempo massimo del lavoro resta di 45 minuti** (D286): basta quando i pacchetti arrivano. Il tempo perso era tutto nell'attesa del server che non rispondeva.
+- **Provato**: lo script su quattro elenchi finti (quello del runner, solo il server regionale, un runner con il server di Azure, nessun elenco); sul runner, i tempi dell'installazione nel registro delle prove della pull request.
