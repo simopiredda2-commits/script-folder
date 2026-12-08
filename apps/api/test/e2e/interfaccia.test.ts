@@ -5,7 +5,6 @@
  */
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import type { Server } from 'node:http';
 import { createRequire } from 'node:module';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -69,7 +68,7 @@ import { sampleInput } from '../../../../packages/integrations/test/helpers/pss-
 import { regionalCredentials, regionalRegistry } from '../helpers/regional-gateway';
 import { createScenario, PASSWORD, SCENARIO_REGION, type Scenario } from '../helpers/scenario';
 import { createTestDatabase, type TestDatabase } from '../helpers/test-db';
-import { buildWeb, serveWeb } from './serve-web';
+import { buildWeb } from './serve-web';
 import { settle, settling } from './settle';
 import { middayOf, studioDayFrom } from '../helpers/dates';
 
@@ -95,12 +94,49 @@ function engineOf(name: string) {
 }
 // Un nome sbagliato ferma subito la prova, invece di farla girare con un altro motore.
 const engine = engineOf(ENGINE);
+
+/** Una violazione delle regole di sicurezza della pagina (D407), vista dal browser. */
+interface PolicyViolation {
+  directive: string;
+  blocked: string;
+  source: string;
+  page: string;
+}
+
+/**
+ * Le regole di sicurezza della pagina (D407) nelle prove: ogni contesto del browser riferisce le
+ * violazioni che vede, e l'ultima prova del file cade se ce n'è una. Così le regole valgono per
+ * tutto ciò che le prove fanno, con i tre motori.
+ */
+function watchingPolicy(browser: Browser, out: PolicyViolation[]): Browser {
+  const newContext = browser.newContext.bind(browser);
+  browser.newContext = async (options?: Parameters<Browser['newContext']>[0]) => {
+    const ctx = await newContext(options);
+    await ctx.exposeBinding('__violazione', (_source, v: PolicyViolation) => {
+      out.push(v);
+    });
+    await ctx.addInitScript(() => {
+      document.addEventListener('securitypolicyviolation', (e) => {
+        const report = (window as unknown as { __violazione: (v: unknown) => Promise<void> })
+          .__violazione;
+        void report({
+          directive: e.violatedDirective,
+          blocked: e.blockedURI,
+          source: `${e.sourceFile}:${e.lineNumber}`,
+          page: location.pathname,
+        });
+      });
+    });
+    return ctx;
+  };
+  return browser;
+}
 describe('interfaccia nel browser', { timeout: 60_000 }, () => {
   let t: TestDatabase;
   let s: Scenario;
-  let web: Server;
   let base: string;
   let browser: Browser;
+  const violations: PolicyViolation[] = [];
   let doctor: BrowserContext;
   let page: Page;
   let work: string;
@@ -157,7 +193,9 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
    * ricerca copriva 32 px di «Ordina» dei farmaci prescritti, e la prova cadeva.
    */
   async function expectAccessible(p: Page, where: string) {
-    await p.addScriptTag({ content: AXE });
+    // Con evaluate e non con un elemento script: le regole di sicurezza della pagina (D407) non
+    // ammettono script scritti dentro la pagina, e le prove le tengono come in produzione.
+    await p.evaluate(AXE);
     const violations = await p.evaluate(async (tags) => {
       const axe = (
         window as unknown as {
@@ -642,6 +680,9 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
         // (prove su GitHub del 19/11/2026). Le date qui sotto vengono da questo orologio.
         clockAt: middayOf(new Date()),
         registry: { gateway: registrySim, names: registryNames },
+        // Il servizio serve anche le pagine, come in produzione, con le loro regole di sicurezza
+        // (D407): le prove cadono a ogni violazione (l'ultima prova del file).
+        webDir: buildWeb(join(work, 'dist')),
         referenceUpdates: (now) => {
           updates = new ReferenceUpdates(
             t.db,
@@ -736,11 +777,8 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
         .values({ entryId: m!.id, measure: 'Peso', value: '74', unit: 'kg' });
     });
     await s.app.listen({ port: 0, host: '127.0.0.1' });
-    const apiPort = (s.app.server.address() as AddressInfo).port;
-    const dist = buildWeb(join(work, 'dist'));
-    web = await serveWeb(dist, apiPort);
-    base = `http://127.0.0.1:${(web.address() as AddressInfo).port}`;
-    browser = await engine.launch();
+    base = `http://127.0.0.1:${(s.app.server.address() as AddressInfo).port}`;
+    browser = watchingPolicy(await engine.launch(), violations);
     // Il motore avviato è quello chiesto: una prova su WebKit non deve girare su Chromium.
     expect(browser.browserType().name()).toBe(ENGINE);
     doctor = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'it-IT' });
@@ -750,7 +788,6 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
 
   afterAll(async () => {
     await browser?.close();
-    await new Promise((ok) => (web ? web.close(ok) : ok(null)));
     await s?.app.close();
     await t?.drop();
     if (work) rmSync(work, { recursive: true, force: true });
@@ -5382,5 +5419,9 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     const text = await csv.text();
     expect(text.split('\r\n')[0]).toMatch(/^\uFEFFarchivio;al;area;indicatore;/);
     expect(text).not.toMatch(/Cruscotto/);
+  });
+
+  it('nessuna violazione delle regole di sicurezza della pagina in tutte le prove (D407)', () => {
+    expect(violations).toEqual([]);
   });
 });

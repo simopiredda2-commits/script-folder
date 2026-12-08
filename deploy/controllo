@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Il controllo del server ogni 5 minuti (D407; mmg-controllo.timer), come utente postgres:
+#  - il disco cifrato dei dati è aperto (dopo un riavvio lo apre un amministratore: apri-disco);
+#  - il database e il servizio rispondono;
+#  - il giornale delle modifiche si archivia: l'ultima archiviazione non è fallita e nessun file
+#    aspetta da più di un'ora (la perdita massima dei livelli di servizio);
+#  - l'ultimo salvataggio completo finito ha meno di 26 ore;
+#  - i dischi sono pieni meno dell'85% e gli aggiornamenti di sicurezza non aspettano un riavvio.
+# Se qualcosa non va dà l'allarme (deploy/allarme): al primo problema, quando i problemi cambiano e
+# poi ogni 4 ore; quando tutto torna in ordine lo dice. Lo stato è in STATE_DIRECTORY.
+set -uo pipefail
+cartella=$(dirname "$(readlink -f "$0")")
+dati=${MMG_DATI:-/srv/mmg}
+porta=${MMG_PORTA:-3001}
+soglia=${MMG_SOGLIA_DISCO:-85}
+riavvio=${MMG_RIAVVIO:-/var/run/reboot-required}
+stato=${STATE_DIRECTORY:-/var/lib/mmg-controllo}
+problemi=()
+if ! mountpoint -q "$dati"; then
+  problemi+=("Il disco cifrato dei dati ($dati) non è aperto: dopo un riavvio lo apre un amministratore con apri-disco.")
+else
+  if ! pg_isready -q; then
+    problemi+=("Il database non risponde.")
+  else
+    read -r fallita pgdata < <(psql -XAtq -F ' ' -c "select coalesce(last_failed_time > coalesce(last_archived_time, '-infinity'), false), current_setting('data_directory') from pg_stat_archiver")
+    if [ "$fallita" = t ]; then
+      problemi+=("L'ultima archiviazione del giornale delle modifiche non è riuscita (registro di Postgres).")
+    fi
+    attesa=$(find "$pgdata/pg_wal/archive_status" -name '*.ready' -mmin +60 2> /dev/null | wc -l)
+    if [ "$attesa" -gt 0 ]; then
+      problemi+=("$attesa file del giornale delle modifiche aspettano l'archiviazione da più di un'ora.")
+    fi
+  fi
+  if ! curl -fsS --max-time 10 -o /dev/null "http://127.0.0.1:$porta/api/salute" 2> /dev/null; then
+    problemi+=("Il servizio non risponde (/api/salute sulla porta $porta).")
+  fi
+  # shellcheck disable=SC1091
+  eta=$(. "$cartella/salvataggi/comune.sh" && ultimo=$(ultimo_completo) && [ -n "$ultimo" ] &&
+    echo $(($(date -u +%s) - $(ora_del_nome "$ultimo"))))
+  if [ -z "$eta" ]; then
+    problemi+=("Non trovo nessun salvataggio completo finito nell'Object Storage.")
+  elif [ "$eta" -gt $((26 * 3600)) ]; then
+    problemi+=("L'ultimo salvataggio completo finito ha $((eta / 3600)) ore.")
+  fi
+fi
+while read -r uso punto; do
+  if [ "${uso%\%}" -ge "$soglia" ]; then problemi+=("Il disco di $punto è pieno al $uso."); fi
+done < <(df --output=pcent,target / "$dati" 2> /dev/null | tail -n +2 | sort -u)
+if [ -e "$riavvio" ]; then
+  problemi+=("Gli aggiornamenti di sicurezza chiedono un riavvio del server (poi apri-disco): nella prossima manutenzione.")
+fi
+
+mkdir -p "$stato"
+read -r prima quando < <(cat "$stato/ultimo" 2> /dev/null || echo "ok 0")
+ora=$(date +%s)
+if [ ${#problemi[@]} -eq 0 ]; then
+  if [ "$prima" != ok ]; then
+    "$cartella/allarme" "Server in ordine" "I problemi segnalati prima sono risolti." || exit 1
+  fi
+  echo "ok $ora" > "$stato/ultimo"
+  echo "Tutto in ordine."
+  exit 0
+fi
+testo=$(printf -- '- %s\n' "${problemi[@]}")
+impronta=$(printf '%s' "$testo" | sha256sum | cut -c1-16)
+echo "$testo"
+if [ "$impronta" != "$prima" ] || [ $((ora - quando)) -ge $((4 * 3600)) ]; then
+  "$cartella/allarme" "Problemi sul server" "$testo" || exit 1
+  echo "$impronta $ora" > "$stato/ultimo"
+fi

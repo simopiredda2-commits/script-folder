@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Il registro degli accessi degli amministratori al server (D407; accordo sul trattamento dei dati,
+# allegato III: registri completi, inalterabili, tenuti 12 mesi). Ogni notte, per ogni giorno UTC
+# finito e non ancora esportato: gli accessi con SSH, sudo e su dal registro del sistema, e da
+# auditd i programmi avviati dagli amministratori e i cambiamenti alla configurazione. Il file del
+# giorno si incatena al giorno prima, catena = sha256(catena del giorno prima + impronta del file):
+# la catena resta nel server (STATE_DIRECTORY/catena) e va, con il file cifrato per la chiave dei
+# salvataggi, nel contenitore del registro (MMG_REMOTO_REGISTRO), con l'Object Lock di 13 mesi, che
+# chi entra nel server non può cambiare né togliere. Toglie ciò che ha più di 400 giorni. Si
+# verifica con verifica-catena, sulla macchina con la chiave privata.
+# shellcheck disable=SC1091
+. "$(dirname "$(readlink -f "$0")")/../salvataggi/comune.sh"
+: "${MMG_REMOTO_REGISTRO:?MMG_REMOTO_REGISTRO mancante (in $MMG_SALVATAGGI_CONF)}"
+: "${MMG_CHIAVE_PUBBLICA:?MMG_CHIAVE_PUBBLICA mancante (in $MMG_SALVATAGGI_CONF)}"
+for programma in journalctl ausearch; do
+  command -v "$programma" > /dev/null || {
+    echo "Manca $programma: il registro non sarebbe completo (apt-get install auditd)." >&2
+    exit 1
+  }
+done
+catena_file=${STATE_DIRECTORY:-/var/lib/mmg-registro}/catena
+ieri=$(date -u -d yesterday +%F)
+ultimo=$(tail -n 1 "$catena_file" 2> /dev/null | cut -d' ' -f1)
+giorno=${ultimo:+$(date -u -d "$ultimo + 1 day" +%F)}
+giorno=${giorno:-$ieri}
+file=$(mktemp)
+trap 'rm -f "$file"' EXIT
+while [[ ! "$giorno" > "$ieri" ]]; do
+  dopo=$(date -u -d "$giorno + 1 day" +%F)
+  {
+    echo "# Registro degli accessi degli amministratori del $giorno (UTC), server $(hostname)"
+    echo "# journald"
+    journalctl -o json --since "$giorno 00:00:00 UTC" --until "$dopo 00:00:00 UTC" \
+      _COMM=sshd + SYSLOG_IDENTIFIER=sudo + SYSLOG_IDENTIFIER=su + _SYSTEMD_UNIT=systemd-logind.service
+    echo "# auditd"
+    for chiave in amministratori configurazione; do
+      # ausearch esce con 1 quando non trova niente: va bene.
+      TZ=UTC LC_ALL=C ausearch --raw -k "$chiave" -ts "$(LC_ALL=C date -d "$giorno" +%x)" 00:00:00 \
+        -te "$(LC_ALL=C date -d "$dopo" +%x)" 00:00:00 2> /dev/null || true
+    done
+  } > "$file"
+  impronta=$(sha256sum "$file" | cut -d' ' -f1)
+  precedente=$(tail -n 1 "$catena_file" 2> /dev/null | cut -d' ' -f3)
+  catena=$(printf '%s%s' "${precedente:-inizio}" "$impronta" | sha256sum | cut -d' ' -f1)
+  zstd -q -c "$file" | age -R "$MMG_CHIAVE_PUBBLICA" |
+    rclone rcat "$MMG_REMOTO_REGISTRO/$giorno.txt.zst.age"
+  echo "$giorno $impronta $catena" | rclone rcat "$MMG_REMOTO_REGISTRO/$giorno.catena"
+  echo "$giorno $impronta $catena" >> "$catena_file"
+  echo "Registro del $giorno esportato: $impronta."
+  giorno=$dopo
+done
+rclone delete --min-age 400d "$MMG_REMOTO_REGISTRO"
+if [ "${MMG_CONTENITORI_CON_VERSIONI:-no}" = si ]; then
+  rclone backend cleanup-hidden "$MMG_REMOTO_REGISTRO"
+fi

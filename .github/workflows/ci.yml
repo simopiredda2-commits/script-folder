@@ -53,6 +53,14 @@ jobs:
         # pg_dump e pg_restore sono nell'immagine ubuntu-24.04 (D324): qui si vede quale versione.
         timeout-minutes: 1
         run: pg_dump --version && pg_restore --version
+      - name: Programmi per la prova dei salvataggi
+        # Postgres 16 è nell'immagine ubuntu-24.04; age, rclone e zstd per i comandi dei salvataggi
+        # (D407) si installano qui.
+        timeout-minutes: 5
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q age rclone zstd
+          /usr/lib/postgresql/16/bin/initdb --version
       - name: Prove
         # Di solito 6 minuti.
         timeout-minutes: 20

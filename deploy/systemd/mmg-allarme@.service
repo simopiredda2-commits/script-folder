@@ -1,0 +1,7 @@
+# L'allarme per un servizio di systemd non riuscito (D407), da OnFailure= delle altre unità.
+[Unit]
+Description=Allarme per %i
+
+[Service]
+Type=oneshot
+ExecStart=/opt/mmg/attuale/deploy/allarme "Non riuscito: %i" "Sul server %H non è riuscito %i. Le ultime righe del registro: journalctl -u %i -n 100"

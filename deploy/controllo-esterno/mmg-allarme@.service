@@ -1,0 +1,7 @@
+# Sull'altra macchina: l'allarme per un servizio di systemd non riuscito (D407).
+[Unit]
+Description=Allarme per %i
+
+[Service]
+Type=oneshot
+ExecStart=/opt/mmg-controllo/deploy/allarme "Non riuscito: %i" "Sulla macchina del controllo %H non è riuscito %i. Le ultime righe del registro: journalctl -u %i -n 100"

@@ -57,6 +57,11 @@ export interface Config {
    * esempio il codice ASL del medico. Per difetto «SIMULATORE»: vale solo con i simulatori.
    */
   regionalSoftwareCodes?: Readonly<Record<string, string>>;
+  /**
+   * La cartella dell'interfaccia costruita (`apps/web/dist`), da APP_INTERFACCIA: in produzione il
+   * servizio serve anche le pagine (D407). Vuota in sviluppo e nelle prove: le pagine le serve Vite.
+   */
+  webDir?: string;
 }
 
 /**
@@ -190,5 +195,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     environment: environmentOf(env.APP_AMBIENTE),
     trustedProxies: trustedProxiesOf(env.APP_PROXY_FIDATI),
     regionalSoftwareCodes: regionalSoftwareCodesOf(env),
+    ...(env.APP_INTERFACCIA?.trim() ? { webDir: env.APP_INTERFACCIA.trim() } : {}),
   };
 }

@@ -1,0 +1,10 @@
+# Il controllo del server ogni 5 minuti (D407): l'allarme lo dà il controllo stesso.
+[Unit]
+Description=Controllo del server: disco, database, giornale, salvataggi, servizio, spazio
+OnFailure=mmg-allarme@%n.service
+
+[Service]
+Type=oneshot
+User=postgres
+StateDirectory=mmg-controllo
+ExecStart=/opt/mmg/attuale/deploy/controllo

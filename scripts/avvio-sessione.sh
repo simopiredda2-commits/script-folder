@@ -4,6 +4,7 @@
 # Solo se CLAUDE_CODE_REMOTE=true:
 #   1. avvia Postgres 16 (già installato nell'immagine) se è fermo;
 #   2. crea, se mancano, l'utente mmg e il database mmg_dev;
+#      installa age, rclone e zstd per la prova dei salvataggi, se mancano (D407);
 #   3. scrive DATABASE_URL, TZ=Europe/Rome e la chiave di cifratura di sviluppo in
 #      $CLAUDE_ENV_FILE, senza duplicati (la chiave sta fuori dal repository, in ~/.config/mmg);
 #   4. installa le dipendenze pnpm solo se è cambiato un file che le decide.
@@ -59,6 +60,15 @@ if command -v pg_lsclusters >/dev/null 2>&1; then
   fi
 else
   log "Postgres non installato: salto la parte database"
+fi
+
+# 2b. I programmi della prova dei salvataggi (D407), se mancano: age, rclone e zstd.
+if ! command -v age >/dev/null || ! command -v rclone >/dev/null || ! command -v zstd >/dev/null; then
+  log "installo age, rclone e zstd per la prova dei salvataggi"
+  if ! apt-get install -y -q age rclone zstd >/dev/null 2>&1; then
+    apt-get update -q >/dev/null 2>&1 && apt-get install -y -q age rclone zstd >/dev/null 2>&1 ||
+      log "age, rclone o zstd non installati: la prova dei salvataggi non può girare"
+  fi
 fi
 
 # 3. Variabili della sessione. La chiave di cifratura di sviluppo si crea una volta per macchina,

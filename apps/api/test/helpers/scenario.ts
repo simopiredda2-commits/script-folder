@@ -148,6 +148,8 @@ export async function createScenario(
     clockAt?: Date;
     /** «prova» per difetto; «produzione» per le prove di ciò che lì cambia (D232). */
     environment?: 'prova' | 'produzione';
+    /** L'interfaccia costruita, servita dal servizio come in produzione (D407). */
+    webDir?: string;
   } = {},
 ): Promise<Scenario> {
   const clock = new Clock(appOptions.clockAt);
@@ -488,7 +490,8 @@ export async function createScenario(
   );
 
   // L'ora di partenza è già nell'orologio: al servizio vanno le altre opzioni.
-  const { referenceUpdates, inail, clockAt, environment, dpcm, fseQueue, ...deps } = appOptions;
+  const { referenceUpdates, inail, clockAt, environment, dpcm, fseQueue, webDir, ...deps } =
+    appOptions;
   void clockAt;
   const app = buildApp({
     db,
@@ -497,6 +500,7 @@ export async function createScenario(
       sessionMaxHours: 12,
       cookieSecure: false,
       ...(environment ? { environment } : {}),
+      ...(webDir ? { webDir } : {}),
     },
     now: clock.now,
     ...deps,

@@ -66,6 +66,7 @@ import { registerReferenceUpdateRoutes } from './http/reference-update-routes';
 import { registerReminderRoutes } from './http/reminder-routes';
 import { registerTherapyRoutes } from './http/therapy-routes';
 import { registerTodayRoutes } from './http/today-routes';
+import { registerWebRoutes } from './http/web-routes';
 import { registerTemplateRoutes } from './http/template-routes';
 import { registerArchiveAdminRoutes } from './admin/archive-routes';
 import { registerStudioListRoutes } from './admin/list-routes';
@@ -157,7 +158,7 @@ declare module 'fastify' {
 export interface AppDeps {
   db: Database;
   config: Pick<Config, 'encryptionKey' | 'sessionMaxHours' | 'cookieSecure'> &
-    Partial<Pick<Config, 'environment' | 'trustedProxies' | 'regionalSoftwareCodes'>>;
+    Partial<Pick<Config, 'environment' | 'trustedProxies' | 'regionalSoftwareCodes' | 'webDir'>>;
   now?: () => Date;
   /**
    * Registro tecnico del servizio sull'uscita standard, senza dati dei pazienti (`logging.ts`).
@@ -392,6 +393,15 @@ export function buildApp({
   app.setNotFoundHandler((_req, reply) =>
     reply.status(404).send({ errore: 'Indirizzo non trovato' }),
   );
+
+  // Le risposte del servizio non restano nella memoria del browser: sono dati dei pazienti, anche
+  // su un computer dello studio usato da più persone (D407). Chi manda un file con altre regole di
+  // memoria lo dice da sé (l'interfaccia costruita, web-routes.ts).
+  app.addHook('onSend', async (_req, reply, payload) => {
+    if (!reply.hasHeader('cache-control')) reply.header('cache-control', 'no-store');
+    reply.header('x-content-type-options', 'nosniff');
+    return payload;
+  });
 
   // Ogni rotta non pubblica richiede una sessione valida e non bloccata.
   app.addHook('preHandler', async (req) => {
@@ -837,6 +847,8 @@ export function buildApp({
       now,
     }),
   );
+  // L'interfaccia costruita, servita dal servizio in produzione (APP_INTERFACCIA, D406, D407).
+  if (config.webDir) registerWebRoutes(app, config.webDir);
   return app;
 }
 

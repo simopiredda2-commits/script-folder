@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Il salvataggio completo di ogni giorno (D407): pg_basebackup con il giornale che gli serve,
+# compresso, cifrato per la chiave pubblica e copiato sull'Object Storage; poi il riepilogo, che
+# lo segna come finito. Un salvataggio senza riepilogo non conta: «ripristina» non lo usa e
+# «pulizia» lo toglie. Gira come utente postgres (mmg-salvataggio.service); la connessione a
+# Postgres viene dalle variabili di libpq (PGHOST, PGPORT, PGUSER).
+# shellcheck disable=SC1091
+. "$(dirname "$(readlink -f "$0")")/comune.sh"
+: "${MMG_CHIAVE_PUBBLICA:?MMG_CHIAVE_PUBBLICA mancante (in $MMG_SALVATAGGI_CONF)}"
+nome="$(date -u +%Y-%m-%dT%H%M%SZ).tar.zst.age"
+oggetto="$MMG_REMOTO/completi/$nome"
+inizio=$(date -u +%s)
+pg_basebackup -D - -F tar -X fetch -c fast -l "salvataggio $nome" |
+  zstd -q -T0 | age -R "$MMG_CHIAVE_PUBBLICA" | rclone rcat "$oggetto"
+byte=$(rclone size --json "$oggetto" | sed -n 's/.*"bytes":\([0-9]*\).*/\1/p')
+printf '{"salvataggio":"%s","fine":"%s","secondi":%d,"byte":%s}\n' \
+  "$nome" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(($(date -u +%s) - inizio))" "${byte:-0}" |
+  rclone rcat "$oggetto.json"
+echo "Salvataggio completo $nome: ${byte:-0} byte."

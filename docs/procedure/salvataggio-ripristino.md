@@ -4,39 +4,39 @@ Bozza (D324) per il requisito NF4.11, «Backup automatico, ripristino documentat
 
 ## Che cosa si salva
 
-| Che cosa                                     | Perché                                                                                                                                                                                                                                                                                       |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Il database                                  | Tiene tutti i dati degli studi: cartelle con gli allegati (che stanno nel database, non in file a parte), registro degli accessi e storico, code e registro degli invii, banche dati importate. Il servizio non scrive dati dei pazienti fuori dal database.                                 |
-| La chiave `APP_ENCRYPTION_KEY`, a parte      | Apre i segreti del secondo fattore e le credenziali dei servizi. Un database ripristinato senza la sua chiave non li riporta: ogni utente rifà il secondo fattore e ogni medico reinserisce le credenziali. Non sta mai insieme ai salvataggi. Custodia e chi la può leggere: da completare. |
-| La configurazione del servizio               | Le variabili d'ambiente (elenco in `.env.example`). I segreti, cioè la chiave, i certificati e le chiavi private per i servizi degli enti, stanno dove decide SCRIPT: da completare.                                                                                                         |
-| La versione del programma                    | `PROGRAM_VERSION` e il commit che girava: il ripristino si fa con la stessa versione.                                                                                                                                                                                                        |
-| I file delle banche dati (`BANCHE_DATI_DIR`) | Si rifanno con `sync/` dalle fonti pubbliche; se tenerne anche una copia: da completare.                                                                                                                                                                                                     |
+| Che cosa                                     | Perché                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Il database                                  | Tiene tutti i dati degli studi: cartelle con gli allegati (che stanno nel database, non in file a parte), registro degli accessi e storico, code e registro degli invii, banche dati importate. Il servizio non scrive dati dei pazienti fuori dal database.                                                                                                                                                                                                                 |
+| La chiave `APP_ENCRYPTION_KEY`, a parte      | Apre i segreti del secondo fattore e le credenziali dei servizi. Un database ripristinato senza la sua chiave non li riporta: ogni utente rifà il secondo fattore e ogni medico reinserisce le credenziali. Non sta mai insieme ai salvataggi: sul server è sul disco cifrato (`/srv/mmg/segreti/servizio.env`), e SCRIPT ne tiene due copie fuori linea, in due luoghi diversi ([Messa in produzione](messa-in-produzione.md); dove e chi le custodisce: scelta di SCRIPT). |
+| La configurazione del servizio               | Le variabili d'ambiente (elenco in `.env.example`, esempio di produzione in `deploy/esempi/servizio.env`) e la configurazione del server in `deploy/`, nel repository. I segreti (la chiave, le credenziali dell'Object Storage, i certificati e le chiavi private per i servizi degli enti) stanno sul disco cifrato, in `/srv/mmg/segreti`, con le copie fuori linea come la chiave.                                                                                       |
+| La versione del programma                    | `PROGRAM_VERSION` e il commit che girava: il ripristino si fa con la stessa versione.                                                                                                                                                                                                                                                                                                                                                                                        |
+| I file delle banche dati (`BANCHE_DATI_DIR`) | Non si salvano: le banche dati importate sono nel database, e i file si rifanno con `pnpm banche-dati:aggiorna` dalle fonti pubbliche (D407).                                                                                                                                                                                                                                                                                                                                |
 
 ## Come si salva
 
-Con il client di PostgreSQL 16, nel formato «custom», come nella prova automatica:
+In produzione (D407), con i comandi di `deploy/salvataggi` e le unità di systemd di `deploy/systemd` ([Messa in produzione](messa-in-produzione.md)):
 
-```sh
-pg_dump --format=custom --file SALVATAGGIO "$DATABASE_URL"
-```
-
-- **Ogni quanto.** I requisiti chiedono almeno un salvataggio al giorno. Con uno al giorno si possono perdere fino a 24 ore di dati, contro la proposta di 1 ora: per l'ora serve un salvataggio continuo, come l'archiviazione continua del registro delle transazioni di PostgreSQL o un servizio equivalente di chi ospita. Da decidere con chi ospita il servizio.
-- **Cifratura**: strumento e chiave dei salvataggi, diversa da `APP_ENCRYPTION_KEY` e custodita a parte, da completare.
-- **Dove**: fuori dal server del servizio e nell'Unione Europea (requisiti: server nell'UE, preferibilmente in Italia), con almeno una copia che chi entra nel server non può cancellare né cambiare ([Malware e ransomware](malware-ransomware.md)). Quante copie e per quanto tempo: da completare.
+- **Salvataggio completo ogni notte** alle 1:30 (`mmg-salvataggio.timer`): `pg_basebackup` di tutto il gruppo di database, ruoli compresi, con il giornale che gli serve; compresso con zstd, cifrato con age per la chiave pubblica di SCRIPT e copiato con rclone sull'Object Storage. Il riepilogo accanto lo segna come finito: un salvataggio senza riepilogo non si usa.
+- **Giornale delle modifiche** (WAL) di Postgres archiviato a ogni file chiuso e almeno ogni 15 minuti (`archive_timeout`), cifrato allo stesso modo, con l'impronta del file in chiaro accanto. Si perdono al più 15 minuti di lavoro, contro l'ora dei livelli di servizio; il controllo del server dà l'allarme se un file aspetta da più di un'ora o se l'ultimo salvataggio completo ha più di 26 ore.
+- **Cifratura**: age, con la chiave pubblica sul server e la privata fuori linea, custodita da SCRIPT in due copie; è diversa da `APP_ENCRYPTION_KEY`. Nell'Object Storage non c'è niente in chiaro, tranne le impronte e i riepiloghi.
+- **Dove**: in un contenitore dell'Object Storage di Aruba in un'altra regione italiana, creato con l'Object Lock in modalità «Compliance» di 30 giorni: per 30 giorni nessuno, neanche chi entra nel server con le sue credenziali, può togliere o cambiare un salvataggio ([Malware e ransomware](malware-ransomware.md)). Dopo il salvataggio la pulizia toglie ciò che ha più di 31 giorni, e solo se l'ultimo salvataggio completo ha meno di 26 ore.
+- **Prova automatica** (`apps/api/test/salvataggi.test.ts`), con i comandi così come sono: un database di prova archivia il giornale su un Object Storage finto, fa un salvataggio completo e poi scrive altri dati; il ripristino con la chiave privata li riporta tutti, anche quelli scritti dopo; nell'Object Storage niente in chiaro; la pulizia toglie solo ciò che è scaduto; il controllo del server dà l'allarme quando serve, una volta sola per gli stessi problemi.
+- **Esportazione logica** con `pg_dump --format=custom`, come nella prova automatica di ripristino qui sotto: serve per le prove e per portare un database altrove, non per i salvataggi di ogni giorno.
 - **Impronta dei dati**: per confrontare un ripristino con il database salvato. Su un database in uso le righe cambiano anche durante il salvataggio, quindi l'impronta di riferimento è quella della prima prova di ripristino di quel salvataggio (sotto). Con il servizio fermo, per esempio in una manutenzione, si può prendere anche prima del salvataggio, con lo stesso comando.
 
 ## Prova di ripristino
 
 **Automatica**, a ogni giro delle prove (`apps/api/test/prova-ripristino.test.ts`): un database con i dati dimostrativi inventati si salva e si ripristina con questi comandi in un database vuoto. Il ripristinato ha gli stessi dati, le protezioni accese e la catena del registro degli accessi integra, che continua con le righe nuove. Il controllo trova la chiave sbagliata, le protezioni spente o tolte, la catena rotta, le migrazioni di un altro rilascio e un database che non è del programma.
 
-**Sui salvataggi veri**, fatta da SCRIPT, con la frequenza da completare. I dati sono veri: l'ambiente della prova ha le stesse protezioni della produzione, e alla fine il database di prova si cancella (come, da completare).
+**Sui salvataggi veri**, fatta da SCRIPT ogni mese (accordo sul trattamento dei dati, allegato III), su una macchina a parte con Postgres 16, age, rclone e zstd, la chiave privata e credenziali dell'Object Storage di sola lettura. I dati sono veri: la macchina ha le stesse protezioni della produzione e alla fine si cancella con i suoi dischi.
 
-1. Un database vuoto, con PostgreSQL 16.
-2. Il ripristino intero:
+1. Il ripristino in una cartella vuota, dall'ultimo salvataggio finito o da quello scelto:
 
    ```sh
-   pg_restore --exit-on-error --no-owner --no-privileges --dbname URL_DEL_DATABASE_VUOTO SALVATAGGIO
+   MMG_CHIAVE_PRIVATA=chiave-salvataggi.age deploy/salvataggi/ripristina --dati CARTELLA [--salvataggio NOME] [--fino-a 'AAAA-MM-GG HH:MM:SS+01']
    ```
+
+2. Postgres avviato sulla cartella (`pg_ctl -D CARTELLA start`) applica il giornale fino alla fine, o fino all'ora chiesta, e apre il database; l'archiviazione resta spenta. Dopo un attacco, i file del contenitore come erano a un'ora data si leggono con `RCLONE_S3_VERSION_AT='AAAA-MM-GG HH:MM:SS'` davanti al comando.
 
 3. Il controllo, con `DATABASE_URL` sul database ripristinato e la chiave della produzione:
 
@@ -56,8 +56,8 @@ Dopo una migrazione che aggiunge, cambia o toglie una protezione, `pnpm --filter
 
 1. **Si ferma il servizio**, perché nessuno scriva in un database guasto. Si avvisano gli studi ([Emergenze](emergenze.md)).
 2. **Si sceglie il salvataggio**: l'ultimo buono. Dopo un attacco, uno di prima dell'attacco ([Incidenti di sicurezza](incidenti.md)).
-3. **Si ripristina intero** in un database nuovo e vuoto, con i comandi della prova. Un ripristino di singole tabelle il programma non lo prevede: la catena del registro e lo storico legano le tabelle fra loro.
-4. **Proprietario e permessi**: con `--no-owner --no-privileges` gli oggetti sono dell'utente che ripristina. Come si ridanno i permessi all'utente del servizio dipende da come sono fatti gli utenti del database in produzione: da completare.
+3. **Si ripristina intero** in una cartella vuota, con `ripristina` come nella prova: sul server, con Postgres fermo e la cartella dei dati di prima copiata a parte, o su un server nuovo installato con la [Messa in produzione](messa-in-produzione.md). Un ripristino di singole tabelle il programma non lo prevede: la catena del registro e lo storico legano le tabelle fra loro.
+4. **Utenti e permessi** del database tornano come erano: il salvataggio è di tutto il gruppo di database, ruoli compresi. Il database ripristinato non archivia: dopo il controllo si toglie `archive_mode = off` da `postgresql.auto.conf` e si riavvia Postgres, così il giornale riparte, poi subito un salvataggio completo (`systemctl start mmg-salvataggio`).
 5. **Il controllo**, come nella prova, con la versione del programma che girava. Se dice «Migrazioni da applicare», il database è di un rilascio precedente: si applicano con `pnpm db:migrate` e si rilancia il controllo. Se il controllo trova altri problemi, il servizio non riparte.
 6. **Si riavvia il servizio** e si avvisano gli studi.
 7. **Dopo il ripristino**, i punti qui sotto.

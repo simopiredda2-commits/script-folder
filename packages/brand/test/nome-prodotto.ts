@@ -7,7 +7,7 @@ import { PRODUCT_NAME } from '../brand';
 export const repoRoot = join(import.meta.dirname, '..', '..', '..');
 
 /** Cartelle di codice in cui il nome del prodotto non deve comparire. */
-export const guardedRoots = ['apps', 'packages', 'sync', 'fixtures', 'scripts'];
+export const guardedRoots = ['apps', 'packages', 'sync', 'fixtures', 'scripts', 'deploy'];
 
 /** Unica eccezione: il pacchetto del marchio. */
 export const allowedPrefix = ['packages', 'brand', ''].join(sep);

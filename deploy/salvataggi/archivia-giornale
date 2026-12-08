@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Archivia un file del giornale delle modifiche (WAL) di Postgres: compresso, cifrato per la
+# chiave pubblica dei salvataggi e copiato sull'Object Storage (D407). Lo chiama Postgres:
+#   archive_command = '/usr/local/lib/mmg/salvataggi/archivia-giornale %p %f'
+# Finché non esce con 0, Postgres tiene il file e riprova. Accanto al file va la sua impronta in
+# chiaro: un file già archiviato non si riscrive con un contenuto diverso, e se è uguale va bene
+# (Postgres può riprovare dopo un'interruzione).
+# shellcheck disable=SC1091
+. "$(dirname "$(readlink -f "$0")")/comune.sh"
+percorso=$1
+nome=$2
+: "${MMG_CHIAVE_PUBBLICA:?MMG_CHIAVE_PUBBLICA mancante (in $MMG_SALVATAGGI_CONF)}"
+oggetto="$MMG_REMOTO/giornale/$nome.zst.age"
+impronta=$(sha256sum "$percorso" | cut -d' ' -f1)
+if archiviata=$(rclone cat "$oggetto.sha256" 2> /dev/null) && [ -n "$archiviata" ]; then
+  if [ "$archiviata" = "$impronta" ]; then exit 0; fi
+  echo "Giornale $nome: già archiviato con un contenuto diverso; non lo riscrivo." >&2
+  exit 1
+fi
+zstd -q -c "$percorso" | age -R "$MMG_CHIAVE_PUBBLICA" | rclone rcat "$oggetto"
+printf '%s\n' "$impronta" | rclone rcat "$oggetto.sha256"

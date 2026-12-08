@@ -71,21 +71,22 @@ Il segno di oggi (nei prototipi) è un tratto di ECG accanto al nome, nato quand
 
 ## Struttura
 
-| Percorso                | Contenuto                                                                                                                             |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/web`              | Interfaccia per PC e tablet                                                                                                           |
-| `apps/api`              | Servizio applicativo                                                                                                                  |
-| `apps/demo`             | Dimostrazione nel browser per l'artifact: interfaccia e servizio con PGlite (D221, D224)                                              |
-| `packages/brand`        | Nome, marchi, colori e caratteri (unico posto con il nome del prodotto)                                                               |
-| `packages/domain`       | Modello del dominio                                                                                                                   |
-| `packages/rules`        | Regole di prescrizione: valori e fonti versionati come dati, mai scritti nel codice                                                   |
-| `packages/integrations` | Interfacce e simulatori (SAR/SIRPED, Sistema TS, AURA, INPS, FSE)                                                                     |
-| `packages/reference`    | Lettura dei file di `sync/` (CSV, XLSX), tipi di banca dati, mappature e trascrizioni (D159)                                          |
-| `packages/regions`      | Pacchetti regionali: nucleo, scelta, prova dei nomi (D292); dati e regole in `<chiave>/data`, integrazioni in `<chiave>/integrations` |
-| `sync/`                 | Banche dati pubbliche (Python)                                                                                                        |
-| `fixtures/`             | Pazienti inventati (generatore deterministico); `banche-dati/`: sito e trascrizioni d'esempio                                         |
-| `docs/`                 | Requisiti, prototipi, decisioni, avanzamento, logo                                                                                    |
-| `scripts/`              | `avvio-sessione.sh` (hook SessionStart) e utilità                                                                                     |
+| Percorso                | Contenuto                                                                                                                                     |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/web`              | Interfaccia per PC e tablet                                                                                                                   |
+| `apps/api`              | Servizio applicativo                                                                                                                          |
+| `apps/demo`             | Dimostrazione nel browser per l'artifact: interfaccia e servizio con PGlite (D221, D224)                                                      |
+| `packages/brand`        | Nome, marchi, colori e caratteri (unico posto con il nome del prodotto)                                                                       |
+| `packages/domain`       | Modello del dominio                                                                                                                           |
+| `packages/rules`        | Regole di prescrizione: valori e fonti versionati come dati, mai scritti nel codice                                                           |
+| `packages/integrations` | Interfacce e simulatori (SAR/SIRPED, Sistema TS, AURA, INPS, FSE)                                                                             |
+| `packages/reference`    | Lettura dei file di `sync/` (CSV, XLSX), tipi di banca dati, mappature e trascrizioni (D159)                                                  |
+| `packages/regions`      | Pacchetti regionali: nucleo, scelta, prova dei nomi (D292); dati e regole in `<chiave>/data`, integrazioni in `<chiave>/integrations`         |
+| `sync/`                 | Banche dati pubbliche (Python)                                                                                                                |
+| `fixtures/`             | Pazienti inventati (generatore deterministico); `banche-dati/`: sito e trascrizioni d'esempio                                                 |
+| `docs/`                 | Requisiti, prototipi, decisioni, avanzamento, logo                                                                                            |
+| `scripts/`              | `avvio-sessione.sh` (hook SessionStart) e utilità                                                                                             |
+| `deploy/`               | Server di produzione (D407): Postgres, systemd, nginx, firewall, SSH; salvataggi, controllo, allarmi, registro degli amministratori, rilascio |
 
 ## Stack (provvisorio)
 
@@ -93,9 +94,10 @@ TypeScript ovunque, Node 22, pnpm workspaces, Postgres 16 con migrazioni version
 
 ## Ambiente
 
-- `scripts/avvio-sessione.sh` è l'hook SessionStart (`.claude/settings.json`). Solo se `CLAUDE_CODE_REMOTE=true`: avvia Postgres 16, crea se mancano l'utente `mmg` (password locale `mmg`, con CREATEDB) e il database `mmg_dev`, scrive `DATABASE_URL` e `TZ=Europe/Rome` in `$CLAUDE_ENV_FILE`, installa le dipendenze solo se è cambiato un file che le decide (impronte in `node_modules/.avvio-sessione.sha256`).
+- `scripts/avvio-sessione.sh` è l'hook SessionStart (`.claude/settings.json`). Solo se `CLAUDE_CODE_REMOTE=true`: avvia Postgres 16, crea se mancano l'utente `mmg` (password locale `mmg`, con CREATEDB) e il database `mmg_dev`, scrive `DATABASE_URL` e `TZ=Europe/Rome` in `$CLAUDE_ENV_FILE`, installa le dipendenze solo se è cambiato un file che le decide (impronte in `node_modules/.avvio-sessione.sha256`) e, se mancano, age, rclone e zstd per la prova dei salvataggi (D407).
 - `DATABASE_URL=postgres://mmg:mmg@localhost:5432/mmg_dev` (valore locale, non un segreto; vedi `.env.example`).
 - `APP_AMBIENTE`: «prova» (per difetto: solo pazienti inventati dove si controlla, seed ammesso) o «produzione» (seed vietato), D170.
+- `APP_INTERFACCIA`: cartella dell'interfaccia costruita, che il servizio serve insieme all'API con le regole di sicurezza della pagina, come in produzione e nelle prove nel browser; vuota in sviluppo, dove la serve Vite (D407).
 - `APP_PROXY_FIDATI`: indirizzi o reti dei proxy inversi davanti al servizio (vuota per difetto: X-Forwarded-For si ignora), per l'indirizzo vero nel registro dei tentativi falliti (D179).
 - `AURA_AGGIORNAMENTO`: ora del controllo di ogni notte su AURA, ora di Roma (per esempio `02:30`). Vuota per difetto: niente giro di notte; restano le notifiche, il pulsante e il controllo prima della ricetta (D197). È la variabile del pacchetto del Piemonte: il giro è uno per regione, ognuno con la variabile del suo pacchetto (D302).
 - `APP_CODICE_GESTIONALE`: codice del gestionale che assegna la Regione Piemonte. Il programma ci aggiunge «_» e il codice ASL del medico: è il `client_id` dell'accesso con SPID o CIE, l'intestazione `X-Gestionale` e l'informazione «APP» (REL-STC-01 V08). Vuota per difetto: «SIMULATORE», solo con i simulatori (D267).
@@ -170,7 +172,7 @@ Le prove del database vogliono `DATABASE_URL`: senza, falliscono (non si saltano
 - `docs/dispositivo-medico.md`: confine con il dispositivo medico, letto sulle linee guida europee (MDCG 2019-11 rev. 1, manuale sui casi di confine): che cosa si fa da noi, le scelte prudenti, che cosa resta fuori; la classe I fatta da noi non è fattibile per le funzioni che aiutano a decidere; MilleGPG (D293, D294); le sentenze della Corte di giustizia (C-329/16, C-427/24) e fin dove ci si spinge (D384). Deciso senza consulente esterno.
 - `docs/rilasci.md`: numerazione dei rilasci X.Y.Z, con le aree toccate e l'impronta dei moduli del Gateway (D306, D307); le «Novità» di ogni rilascio, l'avviso di versione nuova nelle pagine aperte e gli avvisi di SCRIPT (D406).
 - `docs/aura.md`: collegamento con AURA, oggi simulato: quando si controlla, che cosa si allinea, nuovi assistiti, cambio di medico dentro lo studio, registro, che cosa non è provato (D197–D200); AURA nel pacchetto del Piemonte, con il contratto nazionale dell'anagrafe regionale degli assistiti (D302).
-- `docs/procedure/`: procedure scritte di SCRIPT, in bozza (D324): emergenze, vulnerabilità e aggiornamenti, rilasci e manutenzioni (D406), salvataggio e ripristino, malware e ransomware, incidenti di sicurezza, inventario dei componenti in CycloneDX. «Da completare» dove serve una scelta di SCRIPT; le completa e le approva SCRIPT.
+- `docs/procedure/`: procedure scritte di SCRIPT, in bozza (D324): emergenze, vulnerabilità e aggiornamenti, rilasci e manutenzioni (D406), messa in produzione con la configurazione di `deploy/` (D407), salvataggio e ripristino, malware e ransomware, incidenti di sicurezza, inventario dei componenti in CycloneDX. «Da completare» dove serve una scelta di SCRIPT; le completa e le approva SCRIPT.
 - `docs/lettere.md`: lettere da mandare a Regione, Commissione LEA, AIFA, Ministero e Friuli Venezia Giulia, con chi firma (D394): le prime tre si mandano subito, le altre dopo la partita IVA (D395); le domande per il CSI sono in `docs/avanzamento.md`.
 - `docs/avvocato.md`: domande per l'avvocato prima del lancio, con la scelta di oggi (D394).
 - `docs/contratti/`: bozze dei contratti di SCRIPT con gli studi (D395, D404, D405): condizioni del servizio con il modulo d'ordine, accordo sul trattamento dei dati sulle clausole tipo della Commissione (decisione (UE) 2021/915) con le misure di sicurezza e i sub-responsabili, livelli di servizio. Una prova controlla che le clausole tipo restino il testo ufficiale.
@@ -188,7 +190,7 @@ Che cosa resta, in quest'ordine (D268, D306):
 
 **Accreditamento FSE 2.0**: la fase 1 è fatta in locale (D305). Il Gateway di prova non si chiama (regola 7). Quando arrivano i certificati di test di Sogei (dopo la costituzione di SCRIPT), fermata: Simone decide se fare un'eccezione per gli ambienti di test. I moduli del CDA2 e del colloquio con il Gateway restano separati dal resto, per dichiarare equivalenti i rilasci che non li toccano (`docs/fse.md`, `docs/rilasci.md`). Fuori dal pacchetto del Piemonte resta solo il nome dell'organizzazione del Fascicolo, con l'accreditamento (D298).
 
-**Messa in produzione** (D393): tappa prima del primo studio vero. Server nell'Unione europea, in Italia (Aruba Cloud, D395: Virtual Data Center a Bergamo, con il disco dei dati che cresce di volta in volta, e salvataggi sull'Object Storage in un'altra regione italiana; l'Hosting Easy di Simone resta per il sito e la posta), salvataggi cifrati ogni giorno fuori dal server con la prova di ripristino, controllo da fuori con l'allarme, manutenzioni fuori orario. Da qui configurazione, comandi e procedura scritta, con le procedure di SCRIPT (C9); i contratti con gli studi sono scritti in bozza (`docs/contratti/`, D395, D404, D405); il contratto con Aruba, il suo accordo sul trattamento dei dati e la messa in funzione li fa SCRIPT, dopo la partita IVA.
+**Messa in produzione** (D393): tappa prima del primo studio vero. Server nell'Unione europea, in Italia (Aruba Cloud, D395: Virtual Data Center a Bergamo, con il disco dei dati che cresce di volta in volta, e salvataggi sull'Object Storage in un'altra regione italiana; l'Hosting Easy di Simone resta per il sito e la posta), salvataggi cifrati ogni giorno fuori dal server con la prova di ripristino, controllo da fuori con l'allarme, manutenzioni fuori orario. Configurazione, comandi e procedura scritta sono fatti (D407, `docs/procedure/messa-in-produzione.md`), con le prove sul server da fare prima del primo studio; resta il comando che cancella i dati di uno studio alla fine del contratto (D404); i contratti con gli studi sono scritti in bozza (`docs/contratti/`, D395, D404, D405); il contratto con Aruba, il suo accordo sul trattamento dei dati e la messa in funzione li fa SCRIPT, dopo la partita IVA.
 
 **Ready!** (D78, D396): modulo di prenotazione collegato al programma e anche prodotto a sé; dopo la messa in produzione con il primo studio, poi l'Agenda.
 
