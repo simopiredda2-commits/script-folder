@@ -575,6 +575,54 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
    * era finita, «la stessa prestazione già prescritta» era caduta una volta: CI su main, giro 170).
    * Poi la pagina ferma, come dopo ogni caricamento.
    */
+
+  /** DIAG: traccia di fuoco, scrittura e campi tolti dalla pagina, fino a endTrace. */
+  const startTrace = (p: Page) =>
+    p.evaluate(() => {
+      const w = window as unknown as { traccia?: string[]; tracciaPronta?: boolean; t0?: number };
+      w.traccia = [];
+      w.t0 = performance.now();
+      if (w.tracciaPronta) return;
+      w.tracciaPronta = true;
+      const name = (e: EventTarget | null) =>
+        e instanceof HTMLElement
+          ? `${e.tagName}#${e.id}.${e.className}:${(e.textContent ?? '').slice(0, 20)}`
+          : String(e);
+      const at = () => Math.round(performance.now() - (w.t0 ?? 0));
+      for (const type of ['focusin', 'focusout', 'beforeinput', 'input', 'change', 'click']) {
+        document.addEventListener(
+          type,
+          (e) =>
+            w.traccia?.push(
+              `${at()} ${type} ${name(e.target)}${type.includes('input') ? ` v=${(e.target as HTMLInputElement).value}` : ''}`,
+            ),
+          true,
+        );
+      }
+      new MutationObserver((ms) => {
+        for (const m of ms)
+          for (const n of m.removedNodes)
+            if (n instanceof HTMLElement && (n.matches('input, form') || n.querySelector('input')))
+              w.traccia?.push(`${at()} tolto ${name(n).slice(0, 60)}`);
+      }).observe(document.body, { childList: true, subtree: true });
+      const replace = history.replaceState.bind(history);
+      history.replaceState = (...a: Parameters<History['replaceState']>) => {
+        w.traccia?.push(`${at()} replaceState ${String(a[2])}`);
+        replace(...a);
+      };
+    });
+  const endTrace = async (p: Page, id: string, expected: string, where: string) => {
+    await p.waitForTimeout(300);
+    const r = await p.evaluate((fid) => {
+      const w = window as unknown as { traccia?: string[] };
+      const v = document.getElementById(fid) as HTMLInputElement | null;
+      const a = document.activeElement as HTMLElement | null;
+      return { value: v?.value, active: a?.id, url: location.href, traccia: w.traccia ?? [] };
+    }, id);
+    if (r.value !== expected) console.log('DIAG PERSO', where, JSON.stringify(r, null, 1));
+    else console.log('DIAG ok', where);
+  };
+
   async function gotoNewPage(p: Page, url: string) {
     await p.evaluate(() => {
       (window as Window & { paginaDiPrima?: boolean }).paginaDiPrima = true;
@@ -2781,8 +2829,10 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       .filter({ hasText: /^.*Organo mancante:/ })
       .first()
       .waitFor();
+    await startTrace(page);
     await page.getByRole('button', { name: 'Allergie e reazioni' }).click();
     await page.getByLabel('Sostanza o farmaco').fill('Pollini della prova nel browser');
+    await endTrace(page, 'nuova-sostanza', 'Pollini della prova nel browser', 'allergia');
     await page.getByLabel('Agente', { exact: true }).selectOption('ambiente');
     await page.getByLabel('Allergene').selectOption({ index: 1 });
     await page.getByLabel('Criticità').selectOption('moderata');
@@ -3774,6 +3824,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
 
     await page.goto(`${base}/pazienti/${s.richPatient}/voci`);
     await page.getByRole('heading', { level: 1, name: 'Voci cliniche' }).waitFor();
+    await startTrace(page);
     await page.getByRole('button', { name: 'Vaccinazioni' }).click();
     // Con WebKit la vaccinazione scritta mentre la scheda finiva di caricarsi non era stata
     // registrata (giri 965 e 966 dell'8/12/2026): si aspetta la pagina ferma, come dopo ogni
@@ -3781,6 +3832,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await settle(page);
     await page.getByLabel('Vaccino', { exact: true }).fill('Vaccino di prova nel browser');
     await page.getByLabel('Campagna vaccinale').fill('Campagna di prova');
+    await endTrace(page, 'nuova-vaccino', 'Vaccino di prova nel browser', 'D176');
     expect(await page.getByLabel('Vaccino', { exact: true }).inputValue()).toBe(
       'Vaccino di prova nel browser',
     );
@@ -4048,6 +4100,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
   it('vaccinazione antinfluenzale: stagione, categoria scelta dal medico, elenco della stagione e CSV (D354)', async () => {
     await gotoNewPage(page, `${base}/pazienti/${s.richPatient}/voci`);
     await page.getByRole('heading', { level: 1, name: 'Voci cliniche' }).waitFor();
+    await startTrace(page);
     await page.getByRole('button', { name: 'Vaccinazioni' }).click();
     // Con WebKit il vaccino scritto mentre la scheda finiva di caricarsi non era stato registrato
     // (giro 971 dell'8/12/2026, dopo l'unione della #121): si aspetta la pagina ferma, come per le
@@ -4055,6 +4108,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await settle(page);
     const vaccine = page.getByLabel('Vaccino', { exact: true });
     await vaccine.fill('Vaccino antinfluenzale di prova nel browser');
+    await endTrace(page, 'nuova-vaccino', 'Vaccino antinfluenzale di prova nel browser', 'D354');
     await page.getByLabel('Stagione antinfluenzale').selectOption('2026-2027');
     // La categoria la sceglie il medico: il programma non la propone (regola 3).
     const category = page.getByLabel('Categoria', { exact: true });
