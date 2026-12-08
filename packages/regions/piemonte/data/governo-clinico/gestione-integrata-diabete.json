@@ -1,10 +1,10 @@
 {
-  "versione": "2026-12-05.1",
-  "atto": "Accordo regionale del 21/7/2008 sulla gestione integrata del diabete mellito di tipo 2, approvato con la DGR 27 ottobre 2008, n. 40-9920 (BU n. 45 del 6/11/2008), allegati B, C e D; accordo integrativo regionale 2024, norma transitoria 5; accordo dell'8/4/2026 (DGR 23-2480/2026)",
+  "versione": "2026-12-08.1",
+  "atto": "Accordo regionale del 21/7/2008 sulla gestione integrata del diabete mellito di tipo 2, approvato con la DGR 27 ottobre 2008, n. 40-9920 (BU n. 45 del 6/11/2008), allegati A1, B, C e D; accordo integrativo regionale 2024, norma transitoria 5; accordo dell'8/4/2026 (DGR 23-2480/2026)",
   "scritto_da": "Claude Code, dalla scansione del Bollettino (pagine 39–49) e dal testo delle delibere",
   "scritto_il": "2026-12-05",
   "controllato_da": null,
-  "nota": "Il Bollettino n. 45/2008 è una scansione senza testo: l'allegato D è trascritto a vista; impronte del file in docs/provenienze.md. Codici LOINC dal dizionario del Ministero (versione 2.82, D310); codici ICD-9-CM dalla versione italiana 2007. Periodi: il 1° agosto 2024 – 31 luglio 2025 della norma transitoria 5, portato al 31 luglio 2026 dall'accordo dell'8/4/2026, che dal 1° agosto 2026 mette «AFT» al posto di «équipe»; poi un anno dal 1° agosto, come nell'accordo del 2008 (dati al 30 luglio).",
+  "nota": "Il Bollettino n. 45/2008 è una scansione senza testo: l'allegato D è trascritto a vista; impronte del file in docs/provenienze.md. Codici LOINC dal dizionario del Ministero (versione 2.82, D310); codici ICD-9-CM dalla versione italiana 2007. Periodi: il 1° agosto 2024 – 31 luglio 2025 della norma transitoria 5, portato al 31 luglio 2026 dall'accordo dell'8/4/2026, che dal 1° agosto 2026 mette «AFT» al posto di «équipe»; poi un anno dal 1° agosto, come nell'accordo del 2008 (dati al 30 luglio). Scheda per paziente (D410): allegato A1 «Scheda da compilarsi da parte dei MMG» del Bollettino, p. 43, trascritto a vista; RRD è il Registro Regionale Diabetici (accordo, p. 39); i dati clinici dei pazienti vanno al sistema informativo regionale della gestione integrata (DGR 4 agosto 2009, n. 36-11958, BU n. 34 del 27/8/2009), il portale dei medici che li riceve anche dai programmi delle cartelle.",
   "popolazioni": {
     "diabetici-tipo-2": {
       "eta_min": 18,
@@ -181,6 +181,111 @@
         "dati_al": "07-30",
         "titolo": "Dichiarazione del punteggio LAP della gestione integrata del diabete (allegato B)",
         "fonte": "accordo del 2008 sulla gestione integrata del diabete, p. 2: entro il 30 settembre, al Distretto, con i diabetici seguiti al 30 luglio"
+      },
+      "scheda": {
+        "titolo": "Scheda dei pazienti in gestione integrata (allegato A1)",
+        "fonte": "Accordo regionale del 21/7/2008 (DGR 40-9920/2008, BU n. 45 del 6/11/2008), allegato A1, p. 43; DGR 36-11958/2009 (BU n. 34 del 27/8/2009): i dati clinici dei pazienti al sistema informativo regionale della gestione integrata",
+        "nota": "Un paziente per riga: i diabetici di tipo 2 inseriti nel Registro Regionale Diabetici (RRD) in gestione integrata. Il programma riporta l'ultimo valore scritto in cartella nel periodo, con la data, e segna quello che manca; non confronta i valori con i LAP (regola 3). I campi si confrontano con la scheda del portale quando il CSI darà le specifiche dell'invio.",
+        "popolazione": "gid",
+        "entro_il": "07-31",
+        "testata": [
+          {
+            "tipo": "a_mano",
+            "id": "distretto",
+            "titolo": "Distretto",
+            "colonna": "DISTRETTO",
+            "lunghezza": 80
+          },
+          {
+            "tipo": "a_mano",
+            "id": "gruppo",
+            "titolo": "Équipe territoriale o AFT",
+            "colonna": "EQUIPE TERRITORIALE",
+            "lunghezza": 80,
+            "nota": "Dal 1° agosto 2026 «AFT» al posto di «équipe» (accordo dell'8/4/2026, DGR 23-2480/2026)."
+          },
+          {
+            "tipo": "medico",
+            "id": "medico",
+            "titolo": "Medico",
+            "colonna": "Medico mmg"
+          },
+          {
+            "tipo": "assistiti",
+            "id": "assistiti",
+            "titolo": "Totale assistiti",
+            "colonna": "totale assistiti"
+          }
+        ],
+        "campi": [
+          {
+            "tipo": "ingresso_rete",
+            "id": "arruolato_il",
+            "titolo": "Arruolato il",
+            "colonna": "arruolato il",
+            "nota": "Il giorno d'ingresso nella rete di patologia «Gestione integrata del diabete» in corso; senza, la data della voce."
+          },
+          {
+            "tipo": "esame",
+            "id": "hba1c",
+            "titolo": "Emoglobina glicata (HbA1c)",
+            "colonna": "valore HbA1c",
+            "esame": "hba1c"
+          },
+          {
+            "tipo": "esame",
+            "id": "colesterolo_ldl",
+            "titolo": "Colesterolo LDL",
+            "colonna": "valore colesterolo LDL",
+            "esame": "colesterolo_ldl"
+          },
+          {
+            "tipo": "misure",
+            "id": "pressione",
+            "titolo": "Pressione arteriosa",
+            "colonna": "valore pressione arteriosa <=130-80",
+            "misure": ["pressione_sistolica", "pressione_diastolica"],
+            "nota": "La colonna dell'atto porta il limite di 130/80: il programma riporta la pressione misurata, senza confrontarla."
+          },
+          {
+            "tipo": "misure",
+            "id": "bmi",
+            "titolo": "BMI",
+            "colonna": "valore del BMI",
+            "misure": ["bmi"],
+            "nota": "Il BMI scritto fra i parametri: il programma non lo calcola (D382)."
+          },
+          {
+            "tipo": "misure",
+            "id": "circonferenza_vita",
+            "titolo": "Circonferenza addominale",
+            "colonna": "valore della circonferenza addominale",
+            "misure": ["circonferenza_vita"]
+          },
+          {
+            "tipo": "esame",
+            "id": "albuminuria",
+            "titolo": "Albuminuria",
+            "colonna": "valore della macroalbuminuria",
+            "esame": "microalbuminuria",
+            "nota": "L'allegato A1 stampa «macroalbuminuria»; la scheda di follow-up (allegato A) e l'indicatore 2.6 (allegato D) chiedono la microalbuminuria. Si riporta l'ultimo risultato con i codici dell'esame «microalbuminuria», qualunque sia il valore (D410)."
+          },
+          {
+            "tipo": "esame",
+            "id": "creatininemia",
+            "titolo": "Creatininemia",
+            "colonna": "valore dell acreatininemia",
+            "esame": "creatininemia"
+          },
+          {
+            "tipo": "a_mano",
+            "id": "cad",
+            "titolo": "CAD di riferimento",
+            "colonna": "CAD di riferimento",
+            "lunghezza": 80,
+            "nota": "Nell'atto la sigla non è sciolta: l'allegato D parla del piano di follow-up «concordato con il CAD»."
+          }
+        ]
       }
     }
   ],

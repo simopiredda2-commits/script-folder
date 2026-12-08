@@ -20,6 +20,7 @@ export * from './imports';
 export * from './login-protection';
 export * from './identity';
 export * from './regional-registry';
+export * from './integrated-care';
 export * from './ppip';
 export * from './siap';
 export * from './work-injury';

@@ -92,6 +92,14 @@ export const ACTIONS = [
    */
   'clinical_governance.read',
   /**
+   * La scheda per paziente della gestione integrata dell'archivio (D410): i dati da mandare al
+   * portale della regione, con i nomi; si scrivono a mano i campi che la cartella non ha. La
+   * prepara anche la segreteria confermata, come la distinta delle prestazioni aggiuntive.
+   */
+  'integrated_care.prepare',
+  /** Mandare la scheda al portale della regione: la manda il titolare (regola 5, D410). */
+  'integrated_care.send',
+  /**
    * La ricerca dei pazienti con i criteri scritti dal medico, anche salvata (D294, D383, D392): un
    * elenco con i nomi, sui dati clinici di tutto l'archivio. Solo il titolare, che legge anche le
    * voci riservate; non chi ha l'accesso concesso, non la segreteria.
@@ -173,6 +181,10 @@ export const ACTION_LABELS: Record<Action, string> = {
     'Leggere e scaricare l’elenco dei vaccinati contro l’influenza della stagione',
   'clinical_governance.read':
     'Leggere e scaricare i conteggi del governo clinico dell’archivio, senza nomi di pazienti',
+  'integrated_care.prepare':
+    'Leggere e preparare la scheda dei pazienti in gestione integrata, con i campi scritti a mano',
+  'integrated_care.send':
+    'Mandare al portale della regione la scheda dei pazienti in gestione integrata',
   'patient_search.run':
     'Cercare i pazienti dell’archivio con criteri scritti dal medico e salvare le ricerche',
   'siap.contacts': 'Confermare, cambiare e scartare i propri contatti per il SIAP',
@@ -240,6 +252,8 @@ const DOCTOR_ON_OWN_ARCHIVE: Action[] = [
   'home_visits.report',
   'flu_vaccinations.report',
   'clinical_governance.read',
+  'integrated_care.prepare',
+  'integrated_care.send',
   'patient_search.run',
   'siap.contacts',
   'archive.settings',
@@ -266,6 +280,9 @@ const DOCTOR_ON_GRANTED_ARCHIVE: Action[] = DOCTOR_ON_OWN_ARCHIVE.filter(
     a !== 'flu_vaccinations.report' &&
     // Anche il governo clinico è un riepilogo dell'archivio (D361).
     a !== 'clinical_governance.read' &&
+    // Anche la scheda della gestione integrata è dell'archivio: la manda il titolare (D410).
+    a !== 'integrated_care.prepare' &&
+    a !== 'integrated_care.send' &&
     // La ricerca elenca i pazienti dell'archivio per i loro dati clinici: solo il titolare (D392).
     a !== 'patient_search.run' &&
     a !== 'access_log.read' &&
@@ -298,6 +315,8 @@ const SECRETARY: Action[] = [
   'flu_vaccinations.report',
   // Il cruscotto del governo clinico, con il CSV: solo numeri (D361).
   'clinical_governance.read',
+  // La scheda della gestione integrata: la segreteria la prepara, la manda il medico (D410).
+  'integrated_care.prepare',
 ];
 
 const ADMINISTRATOR: Action[] = [

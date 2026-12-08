@@ -23,7 +23,7 @@ describe('governo clinico nel Piemonte: AIR 2024, artt. 16, 17 e 37 (D361)', () 
   const area = (id: string) => c.aree.find((a) => a.id === id)!;
 
   it('le aree nell’ordine della bozza scelta, con le fonti della regione', () => {
-    expect(c.versione).toBe('2026-12-05.1 + 2026-12-05.1 + 2026-12-05.1');
+    expect(c.versione).toBe('2026-12-05.1 + 2026-12-05.1 + 2026-12-08.1');
     expect(c.aree.map((a) => a.id)).toEqual([
       'aft',
       'gestione-integrata-diabete',
@@ -278,5 +278,34 @@ describe('gestione integrata del diabete: i LAP dell’allegato D dell’accordo
     const ngsp = (ifcc: number) => 0.09148 * ifcc + 2.152;
     expect(ngsp(58.4)).toBeLessThanOrEqual(7.5);
     expect(ngsp(58.5)).toBeGreaterThan(7.5);
+  });
+
+  it('la scheda dei pazienti in gestione integrata: i campi dell’allegato A1, entro il 31 luglio (D410)', () => {
+    const gid = c.aree.find((a) => a.id === 'gestione-integrata-diabete')!;
+    const sheet = gid.scheda!;
+    expect(sheet.fonte).toMatch(/allegato A1, p\. 43/);
+    expect(sheet.entro_il).toBe('07-31');
+    expect(sheet.testata.map((h) => [h.id, h.tipo])).toEqual([
+      ['distretto', 'a_mano'],
+      ['gruppo', 'a_mano'],
+      ['medico', 'medico'],
+      ['assistiti', 'assistiti'],
+    ]);
+    expect(sheet.campi.map((f) => [f.id, f.tipo])).toEqual([
+      ['arruolato_il', 'ingresso_rete'],
+      ['hba1c', 'esame'],
+      ['colesterolo_ldl', 'esame'],
+      ['pressione', 'misure'],
+      ['bmi', 'misure'],
+      ['circonferenza_vita', 'misure'],
+      ['albuminuria', 'esame'],
+      ['creatininemia', 'esame'],
+      ['cad', 'a_mano'],
+    ]);
+    // La popolazione e gli esami sono quelli dei LAP, risolti per nome.
+    const lap = c.indicatori.find((i) => i.id === 'gid-2-1-hba1c')!.calcolo;
+    expect(lap?.tipo === 'quota' && lap.popolazione).toEqual(sheet.popolazione);
+    const albuminuria = sheet.campi.find((f) => f.id === 'albuminuria')!;
+    expect(albuminuria.tipo === 'esame' && albuminuria.esame.chiave).toBe('microalbuminuria');
   });
 });

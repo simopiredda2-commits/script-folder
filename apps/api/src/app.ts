@@ -30,6 +30,7 @@ import { registerGovernanceRoutes } from './http/governance-routes';
 import { registerSearchRoutes } from './http/search-routes';
 import { registerScaleRoutes } from './http/scale-routes';
 import { registerInfluenzaRoutes } from './http/influenza-routes';
+import { registerIntegratedCareRoutes } from './http/integrated-care-routes';
 import { registerPpipRoutes } from './http/ppip-routes';
 import { registerSiapRoutes } from './http/siap-routes';
 import { createRegistryService, type RegistryRuntime } from './regional-registry/service';
@@ -112,6 +113,7 @@ import {
   type RegionalFsePublication,
   SimulatedInailCmi,
   type InailCmiGateway,
+  type IntegratedCarePortal,
 } from '@mmg/integrations';
 import { gatewayChoice } from './fse/gateways';
 import { createRegionalQueue, type RegionalQueue } from './fse/regional-queue';
@@ -294,6 +296,12 @@ export interface AppDeps {
    * simulatore. `software` è il programma nel tracciamento, `timeoutMs` il tempo massimo di un invio.
    */
   inail?: { gateway: InailCmiGateway; software?: string; timeoutMs?: number };
+  /**
+   * Il portale della scheda per paziente del governo clinico (D410): dato qui, vale per ogni
+   * regione (le prove); altrimenti quello del pacchetto della regione, oggi il simulatore. Con il
+   * simulatore, in produzione, l'invio è spento.
+   */
+  integratedCarePortal?: IntegratedCarePortal;
 }
 
 export function buildApp({
@@ -322,6 +330,7 @@ export function buildApp({
   ppipPortal = new SimulatedAdditionalServicesPortal(),
   contextCalls,
   inail = { gateway: new SimulatedInailCmi(now ? { now } : {}) },
+  integratedCarePortal,
 }: AppDeps): FastifyInstance {
   // Indirizzo della richiesta (`req.ip`, nel registro dei tentativi falliti): senza proxy fidati
   // è quello della connessione e X-Forwarded-For non conta; con APP_PROXY_FIDATI è quello del
@@ -441,17 +450,26 @@ export function buildApp({
     secondFactor.sistema_ts ??
     new SimulatedSecondFactor('sistema_ts', { now, label: 'Sistema TS' });
   const regionalInfos = REGIONAL_PACKAGES.flatMap((pkg) => {
+    const all = regionalCredentialsOf([pkg]);
     const info =
       credentialsOverride && Object.hasOwn(credentialsOverride, pkg.key)
         ? credentialsOverride[pkg.key]
-        : regionalCredentialsOf([pkg])[0]?.credentials;
-    return info ? [{ region: pkg.key, credentials: info }] : [];
+        : all.find((r) => r.main)?.credentials;
+    // Le credenziali dei progetti della regione, come la gestione integrata (D410), restano.
+    return [
+      ...(info ? [{ region: pkg.key, credentials: info, main: true }] : []),
+      ...all
+        .filter((r) => !r.main)
+        .map((r) => ({ region: pkg.key, credentials: r.credentials, main: false })),
+    ];
   });
   const regionalCredentials: RegionalCredentialRuntime[] = regionalInfos.map(
-    ({ region, credentials: info }) => ({
+    ({ region, credentials: info, main }) => ({
       region,
       info,
-      secondFactor: secondFactor.regional ?? info.secondFactor?.({ now }) ?? null,
+      // Il secondo fattore dato qui è quello delle ricette della regione: un progetto ha il suo.
+      secondFactor:
+        (main ? secondFactor.regional : undefined) ?? info.secondFactor?.({ now }) ?? null,
       strongAccess: info.strongAccess
         ? {
             gateway: regionalAccess?.gateway ?? info.strongAccess.gateway({ now }),
@@ -651,6 +669,14 @@ export function buildApp({
   registerHomeCareRoutes(app, { db, now: now ?? (() => new Date()) });
   registerInfluenzaRoutes(app, { db, now: now ?? (() => new Date()) });
   registerGovernanceRoutes(app, { db, now: now ?? (() => new Date()) });
+  registerIntegratedCareRoutes(app, {
+    db,
+    now: now ?? (() => new Date()),
+    credentials,
+    environment: config.environment ?? 'prova',
+    ...(integratedCarePortal ? { portal: integratedCarePortal } : {}),
+    ...(sendTimeoutMs !== undefined ? { sendTimeoutMs } : {}),
+  });
   registerSearchRoutes(app, { db, now: now ?? (() => new Date()) });
   registerStudioListRoutes(app, adminDeps);
   // Pannello amministrativo del paziente e importazione da altri programmi (tappa 15).

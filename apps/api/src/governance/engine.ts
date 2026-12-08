@@ -144,6 +144,7 @@ async function openProblemCodes(
   db: Db,
   ids: ReturnType<typeof inCareIds>,
   day: string,
+  reservedAllowed = true,
 ): Promise<Map<string, string[]>> {
   const code = sql<string | null>`coalesce(${problemDetail.icd9OutputCode},
     case when ${problemDetail.icdSystem} = 'ICD-9-CM' then ${problemDetail.icdCode} end)`;
@@ -155,6 +156,7 @@ async function openProblemCodes(
       and(
         inArray(clinicalEntry.patientId, ids),
         eq(clinicalEntry.status, 'active'),
+        reservedAllowed ? undefined : eq(clinicalEntry.reserved, false),
         sql`coalesce(${problemDetail.onsetOn}, ${clinicalEntry.occurredOn}) <= ${day}::date`,
         or(
           and(
@@ -189,7 +191,7 @@ export interface LastMeasure {
 }
 
 /** Il valore nell'unità principale: i grammi in chili, i metri in centimetri (D312). */
-function inMainUnit(key: string, value: number, unit: string): number {
+export function inMainUnit(key: string, value: number, unit: string): number {
   const def = measureByKey(key);
   const alt = def ? measureUnits(def).find((u) => u.unit === unit) : undefined;
   return alt ? value * 10 ** alt.exponent : value;
@@ -298,30 +300,68 @@ export const networkNameKey = (name: string) =>
  * Le reti di patologia in corso quel giorno, per paziente (D309): dall'inizio (o dalla data della
  * voce) finché non è conclusa o interrotta; sospesa non conta.
  */
+const networkInForce = (day: string, reservedAllowed: boolean) => {
+  const d = diseaseNetworkDetail;
+  return and(
+    eq(clinicalEntry.status, 'active'),
+    reservedAllowed ? undefined : eq(clinicalEntry.reserved, false),
+    sql`coalesce(${d.joinedOn}, ${clinicalEntry.occurredOn}) <= ${day}::date`,
+    or(
+      and(eq(d.state, 'active'), or(isNull(d.leftOn), gt(d.leftOn, day))),
+      and(inArray(d.state, ['completed', 'aborted']), gt(d.leftOn, day)),
+    ),
+  );
+};
+
 async function networksInForce(
   db: Db,
   ids: ReturnType<typeof inCareIds>,
   day: string,
+  reservedAllowed = true,
 ): Promise<Map<string, string[]>> {
   const d = diseaseNetworkDetail;
   const rows = await db
     .select({ patientId: clinicalEntry.patientId, name: d.networkName })
     .from(d)
     .innerJoin(clinicalEntry, eq(clinicalEntry.id, d.entryId))
-    .where(
-      and(
-        inArray(clinicalEntry.patientId, ids),
-        eq(clinicalEntry.status, 'active'),
-        sql`coalesce(${d.joinedOn}, ${clinicalEntry.occurredOn}) <= ${day}::date`,
-        or(
-          and(eq(d.state, 'active'), or(isNull(d.leftOn), gt(d.leftOn, day))),
-          and(inArray(d.state, ['completed', 'aborted']), gt(d.leftOn, day)),
-        ),
-      ),
-    );
+    .where(and(inArray(clinicalEntry.patientId, ids), networkInForce(day, reservedAllowed)));
   const out = new Map<string, string[]>();
   for (const r of rows)
     out.set(r.patientId, [...(out.get(r.patientId) ?? []), networkNameKey(r.name)]);
+  return out;
+}
+
+/**
+ * Da quando ciascun paziente è nella rete di patologia con uno dei nomi, fra quelle in corso quel
+ * giorno (D410): il giorno d'ingresso più vecchio, o la data della voce.
+ */
+export async function networkSince(
+  db: Db,
+  patientIds: readonly string[],
+  day: string,
+  names: readonly string[],
+  reservedAllowed: boolean,
+): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (!patientIds.length) return out;
+  const d = diseaseNetworkDetail;
+  const rows = await db
+    .select({
+      patientId: clinicalEntry.patientId,
+      name: d.networkName,
+      since: sql<string>`coalesce(${d.joinedOn}, ${clinicalEntry.occurredOn})::text`,
+    })
+    .from(d)
+    .innerJoin(clinicalEntry, eq(clinicalEntry.id, d.entryId))
+    .where(
+      and(inArray(clinicalEntry.patientId, [...patientIds]), networkInForce(day, reservedAllowed)),
+    );
+  const wanted = names.map(networkNameKey);
+  for (const r of rows) {
+    if (!wanted.includes(networkNameKey(r.name))) continue;
+    const before = out.get(r.patientId);
+    if (!before || r.since < before) out.set(r.patientId, r.since);
+  }
   return out;
 }
 
@@ -576,6 +616,46 @@ export async function countIndicators(
     out.set(archiveId, { assistiti: own.length, conteggi });
   }
   return out;
+}
+
+/**
+ * Gli assistiti in carico all'archivio quel giorno nella popolazione, per la scheda per paziente
+ * (D410). Senza le voci riservate, se chi guarda non le legge: un problema o una rete riservati
+ * non portano il paziente nella scheda; un problema escluso, anche riservato, lo tiene fuori per
+ * tutti, senza dire perché.
+ */
+export async function populationAt(
+  db: Db,
+  archiveId: string,
+  day: string,
+  pop: GovernancePopulation,
+  reservedAllowed: boolean,
+): Promise<InCareRow[]> {
+  const rows = await inCareAt(db, [archiveId], day);
+  if (!rows.length) return [];
+  const ids = inCareIds(db, [archiveId], day);
+  const anyProblem = !!(pop.problema_icd9 || pop.anche_problema_icd9 || pop.escludi_problema_icd9);
+  const all = anyProblem ? await openProblemCodes(db, ids, day) : new Map<string, string[]>();
+  const visible =
+    anyProblem && !reservedAllowed ? await openProblemCodes(db, ids, day, false) : all;
+  const networks = pop.rete_di_patologia
+    ? await networksInForce(db, ids, day, reservedAllowed)
+    : new Map<string, string[]>();
+  const facts = (problems: Map<string, string[]>): Facts => ({
+    problems,
+    networks,
+    measures: new Map(),
+    smoking: new Set(),
+    flu: new Set(),
+    labs: new Map(),
+  });
+  const included: GovernancePopulation = { ...pop, escludi_problema_icd9: undefined };
+  const excluded = pop.escludi_problema_icd9;
+  return rows.filter(
+    (r) =>
+      inPopulation(r, included, day, facts(visible)) &&
+      !(excluded && hasProblem(facts(all), r.patientId, excluded)),
+  );
 }
 
 /**

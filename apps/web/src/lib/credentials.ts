@@ -11,6 +11,8 @@ export interface ServiceStatus {
    */
   inUso: boolean;
   impostate: boolean;
+  /** Il servizio chiede anche il PIN (D410): falso per le credenziali di un progetto. */
+  pin?: boolean;
   /** Solo le ultime tre lettere dell'utente: le credenziali non si rileggono. */
   utente: string | null;
   passwordCambiataIl: string | null;

@@ -111,4 +111,25 @@ describe('credenziali del servizio della regione dello studio (D301)', () => {
     expect(screen.queryByRole('button', { name: 'Salva' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Chiedi il codice' })).toBeNull();
   });
+
+  it('le credenziali di un progetto senza PIN: utente e password soltanto (D410)', async () => {
+    const service = (servizio: string, pin: boolean) => ({
+      ...base,
+      impostate: false,
+      servizio,
+      nome: servizio === 'progetto' ? 'Progetto di prova' : 'Servizio della regione',
+      uso: 'Prove',
+      inUso: true,
+      pin,
+      secondoFattore: false,
+      accessoRegionale: false,
+      notaAccessoRegionale: null,
+    });
+    fakeService([service('regione', true), service('progetto', false)]);
+    const { container } = show();
+    await screen.findByText('Progetto di prova');
+    expect(container.querySelector('#regione-pin')).toBeTruthy();
+    expect(container.querySelector('#progetto-password')).toBeTruthy();
+    expect(container.querySelector('#progetto-pin')).toBeNull();
+  });
 });

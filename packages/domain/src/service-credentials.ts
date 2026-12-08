@@ -38,6 +38,8 @@ export interface CredentialServiceInfo {
   use: string;
   /** Mesi di validità della password; null se le fonti non la dicono: nessun avviso. */
   passwordValidityMonths: number | null;
+  /** Il servizio chiede anche il PIN; senza, solo utente e password (D410). Per difetto sì. */
+  pin?: boolean;
 }
 
 /** Il Sistema TS: nelle fonti lette non c'è una scadenza della password (da completare). */
@@ -84,6 +86,8 @@ export const SERVICE_USES = [
   'lotto_nre',
   'ricetta_dpcm',
   'profilo_sanitario',
+  /** La scheda dei pazienti in gestione integrata al portale della regione (D410). */
+  'gestione_integrata',
 ] as const;
 export type ServiceUse = (typeof SERVICE_USES)[number];
 
@@ -109,6 +113,7 @@ export const REGIONAL_USES = [
   'lotto_nre',
   'ricetta_dpcm',
   'profilo_sanitario',
+  'gestione_integrata',
 ] as const satisfies readonly ServiceUse[];
 export type RegionalUse = (typeof REGIONAL_USES)[number];
 

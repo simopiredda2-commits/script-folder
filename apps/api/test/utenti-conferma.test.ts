@@ -1013,9 +1013,18 @@ describe('conferma dei titolari e poteri dell’amministratore (tappa 14)', () =
     });
     // Il medico le vede chiuse, e le riattiva lui.
     const status = (await req(cookies.collega, 'GET', '/api/profilo/credenziali')).json();
-    expect(status.servizi.map((x: { sessione: { attiva: boolean } }) => x.sessione.attiva)).toEqual(
-      [false, false],
-    );
+    // Il Sistema TS e il servizio della regione; le credenziali del progetto Diabete non hanno
+    // sessioni (D410).
+    expect(
+      status.servizi.map((x: { servizio: string; sessione: { attiva: boolean } }) => [
+        x.servizio,
+        x.sessione.attiva,
+      ]),
+    ).toEqual([
+      ['sistema-ts', false],
+      [service.slug, false],
+      ['progetto-diabete', false],
+    ]);
 
     // Solo il codice regionale: si chiude la sessione regionale; quella del Sistema TS resta.
     for (const key of ['sistema_ts', service.key])
