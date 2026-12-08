@@ -139,16 +139,23 @@ async function offer(blob: Blob, name: string): Promise<'salvato' | 'rifiutato' 
   }
 }
 
-/** Chiede la capacità a claude.ai: la risposta arriva dopo, anche dopo un minuto, o mai. */
+/**
+ * Chiede la capacità a claude.ai: la risposta arriva dopo, anche dopo un minuto, o mai. Una
+ * risposta inattesa, o un errore, non ferma la dimostrazione: i file restano nel visore.
+ */
 function connectDownloads() {
-  const claude = (window as { claude?: { use?: (name: string) => Promise<unknown> } }).claude;
-  if (typeof claude?.use !== 'function') return;
-  claude.use('downloads').then(
-    (ns) => {
-      if (ns && typeof (ns as Partial<Downloads>).save === 'function') downloads = ns as Downloads;
-    },
-    () => undefined,
-  );
+  const claude = (window as { claude?: { use?: (name: string) => unknown } }).claude;
+  const use = claude?.use;
+  if (typeof use !== 'function') return;
+  void Promise.resolve()
+    .then(() => use.call(claude, 'downloads'))
+    .then(
+      (ns) => {
+        if (ns && typeof (ns as Partial<Downloads>).save === 'function')
+          downloads = ns as Downloads;
+      },
+      () => undefined,
+    );
 }
 
 export function closeViewer() {
@@ -248,7 +255,9 @@ function saveButton(body: HTMLElement, blob: Blob, name: string) {
   button.addEventListener('click', () => {
     void offer(blob, name).then((outcome) => {
       if (outcome !== 'mostra') return;
-      // Il salvataggio qui non c'è più: il pulsante si toglie, il documento resta.
+      // Il salvataggio qui non c'è più: il pulsante si toglie, il documento resta. Il fuoco va su
+      // «Chiudi», dentro il visore.
+      overlay.querySelector<HTMLElement>('.dimo-visore-chiudi')?.focus();
       button.remove();
       overlay.querySelector('.dimo-visore-nota')!.textContent = NOTE;
     });

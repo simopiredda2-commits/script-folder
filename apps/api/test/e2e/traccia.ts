@@ -1,10 +1,11 @@
 /**
  * Traccia della pagina per le prove nel browser. Gli ultimi eventi restano in memoria nella
  * pagina: fuoco, scrittura, clic, invii, richieste al servizio, cambi d'indirizzo, campi e moduli
- * aggiunti o tolti. Si leggono solo quando una prova cade, e la prova li stampa. Certe cadute delle
- * prove su GitHub non si rifanno qui, nemmeno con la macchina carica: il testo scritto in un campo
- * che non arriva alla pagina (giri 974, 976 e 977 dell'8/12/2026). La traccia dice che cosa è
- * successo nella pagina in quel momento.
+ * aggiunti o tolti, valori che il codice della pagina mette nei campi, scritture nella memoria del
+ * browser. Si leggono solo quando una prova cade, e la prova li stampa. Certe cadute delle prove su
+ * GitHub non si rifanno qui, nemmeno con la macchina carica: il testo scritto in un campo che non
+ * arriva alla pagina (giri 974, 976 e 977 dell'8/12/2026), o che la pagina non ricorda (giro 980).
+ * La traccia dice che cosa è successo nella pagina in quel momento.
  */
 import type { Frame, Page } from 'playwright';
 
@@ -64,6 +65,44 @@ export function pageTrace() {
       before(...a);
     };
   }
+  // I valori che il codice della pagina mette nei campi già nella pagina: React lo fa quando lo
+  // stato cambia. Un testo scritto e poi rimesso com'era si vede qui. I campi appena creati, non
+  // ancora nella pagina, no: sarebbero troppi.
+  for (const proto of [HTMLInputElement.prototype, HTMLTextAreaElement.prototype]) {
+    const d = Object.getOwnPropertyDescriptor(proto, 'value');
+    // Il setter di prima, preso dal descrittore come funzione: si chiama con il campo come `this`.
+    const set =
+      d && (Reflect.get(d, 'set') as ((this: HTMLInputElement, v: string) => void) | undefined);
+    if (!d || !set) continue;
+    Object.defineProperty(proto, 'value', {
+      ...d,
+      set(this: HTMLInputElement, v: string) {
+        if (this.isConnected) push(`valore messo ${name(this)} = ${String(v).slice(0, 40)}`);
+        set.call(this, v);
+      },
+    });
+  }
+  // Le scritture nella memoria del browser (sessionStorage, localStorage): una bozza che non torna
+  // si vede qui, scritta, tolta o mai scritta (giro 980).
+  const storage = Storage.prototype;
+  // Le funzioni di prima, prese dal descrittore: si chiamano con la memoria come `this`.
+  const original = (k: string) =>
+    Object.getOwnPropertyDescriptor(storage, k)?.value as (this: Storage, ...a: string[]) => void;
+  const setItem = original('setItem');
+  const removeItem = original('removeItem');
+  const clear = original('clear');
+  storage.setItem = function (this: Storage, key: string, value: string) {
+    push(`memoria scritta ${key} = ${String(value).slice(0, 40)}`);
+    setItem.call(this, key, value);
+  };
+  storage.removeItem = function (this: Storage, key: string) {
+    push(`memoria tolta ${key}`);
+    removeItem.call(this, key);
+  };
+  storage.clear = function (this: Storage) {
+    push('memoria svuotata');
+    clear.call(this);
+  };
   const watch = (n: Node, what: string) => {
     if (!(n instanceof HTMLElement)) return;
     const fields = n.matches('input, textarea, form')
