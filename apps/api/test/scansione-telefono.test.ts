@@ -125,6 +125,10 @@ describe('Scansione dal telefono (D418)', () => {
   });
 
   it('il telefono manda un PDF una volta sola; un file sbagliato non consuma il codice', async () => {
+    // Senza un codice valido il file non si guarda nemmeno: prima il codice, poi il file.
+    expect((await send('A'.repeat(43), Buffer.from('non è un PDF'))).json()).toEqual({
+      errore: 'Il codice non vale più: chiedine uno nuovo dal computer',
+    });
     const c = (await create(doctor, { terapia: normal })).json<Created>();
     const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
     expect((await send(c.codice, jpeg)).json()).toEqual({

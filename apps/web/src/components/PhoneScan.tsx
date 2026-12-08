@@ -231,7 +231,15 @@ function ScanCard({
         <Notice kind="avviso">Il codice è scaduto: dal telefono non è arrivato niente.</Notice>
         {onNew && (
           <div className="azioni">
-            <button type="button" className="pulsante" onClick={onNew}>
+            <button
+              type="button"
+              className="pulsante"
+              onClick={() => {
+                // Il codice scaduto lascia il posto a quello nuovo.
+                setView({ ...view, stato: 'scartata' });
+                onNew();
+              }}
+            >
               Nuovo codice
             </button>
           </div>

@@ -179,15 +179,17 @@ export async function phoneScanStatus(db: Database, codice: string, now: Date) {
 }
 
 /**
- * Il PDF dal telefono: prima si controlla (base64, dimensione, firma, PDF che si legge, pagine),
- * poi si prende il codice, una volta sola e prima che scada. Un file sbagliato non consuma il
- * codice.
+ * Il PDF dal telefono. Prima si guarda se il codice vale, senza prenderlo: senza un codice valido
+ * il servizio non lavora sul file. Poi si controlla il file (base64, dimensione, firma, PDF che si
+ * legge, pagine), e solo dopo si prende il codice, una volta sola e prima che scada: un file
+ * sbagliato non consuma il codice.
  */
 export async function receivePhoneScan(
   db: Database,
   body: z.infer<typeof phoneUploadBody>,
   now: Date,
 ) {
+  await phoneScanStatus(db, body.codice, now);
   if (body.contenuto.length % 4 !== 0) throw new HttpError(400, 'Il file non è in base64');
   const bytes = Buffer.from(body.contenuto, 'base64');
   if (bytes.length === 0) throw new HttpError(400, 'Il file è vuoto');

@@ -197,6 +197,9 @@ describe('Scansione dal telefono, sul computer (D418)', () => {
     expect(
       await screen.findByRole('img', { name: 'Codice QR per la scansione dal telefono' }),
     ).toBeTruthy();
+    expect(
+      screen.queryByText('Il codice è scaduto: dal telefono non è arrivato niente.'),
+    ).toBeNull();
   });
 
   it('un errore del servizio si dice', async () => {
