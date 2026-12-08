@@ -53,6 +53,11 @@ jobs:
         # pg_dump e pg_restore sono nell'immagine ubuntu-24.04 (D324): qui si vede quale versione.
         timeout-minutes: 1
         run: pg_dump --version && pg_restore --version
+      - name: Server di Ubuntu per apt
+        # Il server regionale di Ubuntu fuori dall'elenco di apt: quando non risponde, apt aspetta
+        # 30 secondi per ogni pacchetto (D412).
+        timeout-minutes: 1
+        run: scripts/server-ubuntu.sh
       - name: Programmi per la prova dei salvataggi
         # Postgres 16 è nell'immagine ubuntu-24.04; age, rclone e zstd per i comandi dei salvataggi
         # (D407) si installano qui.
@@ -104,6 +109,11 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Server di Ubuntu per apt
+        # Il server regionale di Ubuntu fuori dall'elenco di apt: quando non risponde, apt aspetta
+        # 30 secondi per ogni pacchetto (D412).
+        timeout-minutes: 1
+        run: scripts/server-ubuntu.sh
       - name: Browser per la prova
         run: pnpm --filter @mmg/api exec playwright install --with-deps ${{ matrix.browser }}
       - name: Versione del browser
@@ -145,6 +155,11 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Server di Ubuntu per apt
+        # Il server regionale di Ubuntu fuori dall'elenco di apt: quando non risponde, apt aspetta
+        # 30 secondi per ogni pacchetto (D412).
+        timeout-minutes: 1
+        run: scripts/server-ubuntu.sh
       - name: Browser per la prova
         run: pnpm --filter @mmg/demo exec playwright install --with-deps ${{ matrix.browser }}
       - name: Costruzione della dimostrazione
