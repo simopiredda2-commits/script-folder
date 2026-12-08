@@ -44,7 +44,7 @@ Per lo studio vale il punto 2. Per SCRIPT:
 4. **Se la causa può essere un attacco** (accessi strani, file cifrati, dati cambiati): [Incidenti di sicurezza](incidenti.md) e [Malware e ransomware](malware-ransomware.md), prima di ripristinare.
 5. **Registrare** l'emergenza in fondo a questa procedura.
 
-Le manutenzioni si fanno solo fuori dall'orario di ambulatorio (requisiti). Orari degli studi, preavviso e canale: da completare.
+Le manutenzioni si fanno fra le 22 e le 6, la domenica o nei festivi nazionali, al più 4 ore, annunciate 5 giorni lavorativi prima nel programma e per posta elettronica al referente di ogni studio (livelli di servizio, D405): [Rilasci e aggiornamenti del programma](aggiornamenti.md).
 
 ## 4. Dopo l'emergenza
 

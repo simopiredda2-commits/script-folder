@@ -100,6 +100,11 @@ export const appUser = pgTable(
      */
     identityFiscalCode: text(),
     identityLinkedAt: timestamp({ withTimezone: true }),
+    /**
+     * L'ultima versione di cui l'utente ha letto le «Novità» (D406). Vuota per chi non ne ha mai
+     * lette: vede quelle dei rilasci dal giorno della sua creazione.
+     */
+    releaseNotesSeen: text(),
   },
   (t) => [uniqueIndex('app_user_username_key').on(t.username)],
 );

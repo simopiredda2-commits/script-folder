@@ -13,7 +13,9 @@ import { patientIdOf, recordLabel, useOpenRecords, MAX_OPEN_RECORDS } from '../l
 import { useApi } from '../lib/useApi';
 import { useSession } from '../lib/session';
 import { toolsSectionsFor } from '../lib/tools-sections';
+import { PAGE_VERSION, useServiceStatus, useUpdateReload } from '../lib/update';
 import { Notice } from './common';
+import { ReleaseNotesNotice, ServiceNotices, UpdateBanner } from './UpdateNotices';
 import { Icon, type IconName } from './Icon';
 import { Logo } from './Logo';
 import { Signature } from './Signature';
@@ -179,6 +181,11 @@ function UserMenu() {
             <Icon name="lucchetto" />
             <span>Password</span>
           </NavLink>
+          {/* Che cosa è cambiato nelle versioni del programma (D406). */}
+          <NavLink to="/novita" className="pulsante pulsante-piatto">
+            <Icon name="info" />
+            <span>Novità</span>
+          </NavLink>
           <button type="button" className="pulsante pulsante-piatto" onClick={() => void logout()}>
             <Icon name="esci" />
             <span>Esci</span>
@@ -234,8 +241,12 @@ function useHeaderRows(header: RefObject<HTMLElement | null>, content: string) {
 
 /** Cornice: salto al contenuto, menu con simbolo e nome, utente, cartelle aperte, piede con «by SCRIPT». */
 export function Shell({ children }: { children: ReactNode }) {
-  const { state } = useSession();
+  const { state, refresh } = useSession();
   const location = useLocation();
+  // Aggiornamenti del programma (D406): la versione del servizio e gli avvisi di SCRIPT.
+  const service = useServiceStatus();
+  const target = service.status?.versione ?? null;
+  const update = useUpdateReload(target, service.first);
   // Il numero accanto a «Ricette» si aggiorna a ogni cambio di pagina.
   const today = useApi<TodayCounts>(`/api/oggi?_=${encodeURIComponent(location.pathname)}`);
   // Da firmare, e le bozze di chi guarda: una ricetta salvata non si dimentica (audit, D259).
@@ -307,6 +318,13 @@ export function Shell({ children }: { children: ReactNode }) {
       </header>
       <OpenRecordsBar />
       <main className="app-main" id="contenuto" tabIndex={-1}>
+        {target !== null && target !== PAGE_VERSION && (
+          <UpdateBanner typed={update.typed} onReload={update.reloadNow} />
+        )}
+        <ServiceNotices notices={service.status?.avvisi ?? []} />
+        {!!me?.novita?.length && location.pathname !== '/novita' && (
+          <ReleaseNotesNotice notes={me.novita} onRead={refresh} />
+        )}
         {!!me?.blocchiDaVedere && location.pathname !== '/profilo/blocchi' && (
           <Notice kind="avviso">
             <p>
@@ -332,6 +350,9 @@ export function Shell({ children }: { children: ReactNode }) {
           <span>{PRODUCT_NAME}</span>
           <Signature />
         </span>
+        <Link to="/novita" className="versione-piede">
+          Versione {PAGE_VERSION}
+        </Link>
         <span>Solo pazienti inventati in questo ambiente</span>
       </footer>
     </div>

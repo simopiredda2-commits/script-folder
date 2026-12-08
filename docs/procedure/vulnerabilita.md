@@ -26,7 +26,7 @@ Bozza (D324) per il requisito NF4.10, «Procedura per vulnerabilità e aggiornam
 - **Dipendenze**: ogni quanto si aggiornano anche senza avvisi, e chi lo fa: da completare. Ogni aggiornamento passa dalle prove intere e rigenera l'inventario.
 - **Piattaforma**: Node 22 e PostgreSQL 16 nelle prove; sistema operativo, versioni in produzione e chi le aggiorna si decidono con chi ospita il servizio (da completare). Le date di fine supporto si leggono sulle pagine dei progetti e si scrivono qui con la data della lettura: da completare.
 - **Banche dati di `sync/`**: Python con la sola libreria standard; la versione di Python sul server è da completare. Le banche dati hanno le loro procedure (`docs/banche-dati.md`).
-- **Manutenzioni**: solo fuori dall'orario di ambulatorio (requisiti), con il preavviso deciso in [Emergenze](emergenze.md).
+- **Manutenzioni e rilasci**: fuori dall'orario degli studi, con le fasce e il preavviso dei livelli di servizio: [Rilasci e aggiornamenti del programma](aggiornamenti.md).
 - **Computer dello studio**: il programma vuole solo un browser aggiornato. Chi ne cura gli aggiornamenti, e che cosa SCRIPT raccomanda agli studi: da completare.
 
 ## Registro degli avvisi

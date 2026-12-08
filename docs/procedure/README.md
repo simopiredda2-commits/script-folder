@@ -11,6 +11,7 @@ Ogni procedura dice che cosa fa già il programma, con il file o la prova che lo
 | [Salvataggio e ripristino](salvataggio-ripristino.md) | NF4.11    | Prova di ripristino a ogni invio; controllo del database ripristinato da usare sul server                   |
 | [Malware e ransomware](malware-ransomware.md)         | NF4.12    | Registro e storico non modificabili, protezioni controllate dopo il ripristino, file caricati controllati   |
 | [Incidenti di sicurezza](incidenti.md)                | NF4.13    | Registro degli accessi con catena di impronte, avvisi dei blocchi, registro tecnico senza dati dei pazienti |
+| [Rilasci e aggiornamenti del programma](aggiornamenti.md) | NF4.10 | Avviso di versione nuova nelle pagine aperte, «Novità», avvisi di SCRIPT con le fasce e il preavviso controllati |
 | [Inventario dei componenti](inventario-componenti.md) | NF4.14    | Inventario CycloneDX 1.7 generato dal lockfile e controllato da una prova                                   |
 
 ## Come si usano

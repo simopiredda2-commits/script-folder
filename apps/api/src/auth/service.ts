@@ -667,9 +667,14 @@ export function createAuthService(deps: AuthDeps) {
   /**
    * Riconosce la sessione. Dopo `idleLockMinutes` di inattività (impostazione dello studio: 5
    * minuti per difetto, scelta della prima fermata, D29) la sessione si blocca, su ogni postazione
-   * (D178, D181); si sblocca con il codice a 6 cifre (D31).
+   * (D178, D181); si sblocca con il codice a 6 cifre (D31). Una richiesta `passive` (la pagina
+   * che chiede da sola la versione e gli avvisi, D406) non conta come attività: non allunga la
+   * sessione, che altrimenti con la pagina aperta non si bloccherebbe mai.
    */
-  async function authenticate(sessionToken: string): Promise<AuthenticateResult> {
+  async function authenticate(
+    sessionToken: string,
+    options: { passive?: boolean } = {},
+  ): Promise<AuthenticateResult> {
     const row = await loadSession(sessionToken);
     if (!row) return { status: 'invalid' };
     const { session: s, user, studio: st } = row;
@@ -699,7 +704,8 @@ export function createAuthService(deps: AuthDeps) {
       });
       return { status: 'locked', actor };
     }
-    await db.update(session).set({ lastActivityAt: t }).where(eq(session.id, s.id));
+    if (!options.passive)
+      await db.update(session).set({ lastActivityAt: t }).where(eq(session.id, s.id));
     return { status: 'ok', actor };
   }
 

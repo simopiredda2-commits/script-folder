@@ -291,6 +291,12 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Dove**: utente `medico`: «Nuova ricetta» con TDL come codice di esenzione della ricetta; `docs/decisioni.md`, D402 e D403
 - **Che cosa guardare**: un oppiaceo in compresse dell’allegato III-bis (per esempio ossicodone con naloxone) con la posologia nella terapia: le confezioni per non più di 30 giorni di terapia vanno, oltre la ricetta si ferma; tre medicinali diversi sulla stessa ricetta no (R30); la posologia e il telefono nelle note (R23). Un farmaco a ricalco senza una sostanza dell’allegato (per esempio il metilfenidato): anche con il TDL la ricetta si ferma, perché va sul ricettario ministeriale. L’apomorfina non è trattata come morfina, il remifentanil non come fentanil. (D402, D403)
 
+### G46 · Novità e avvisi del programma
+
+- **Chi**: Dr.ssa Rocca, con Simone
+- **Dove**: utente `sostituto` (le «Novità» al primo accesso); poi chiunque: dal nome in alto, «Novità», o dal numero della versione in fondo alla pagina; `docs/decisioni.md`, D406
+- **Che cosa guardare**: le «Novità della versione 0.28.0» in cima alla pagina: si capiscono senza spiegazioni? «Ho letto» le toglie, e al prossimo accesso non tornano; la pagina «Novità» le tiene tutte. L’avviso di una versione nuova e gli avvisi di SCRIPT (manutenzioni e cambiamenti in arrivo) nella dimostrazione non si vedono, perché il programma non cambia versione: si guardano sul servizio vero (T6). (D406)
+
 ## Parte 2 · Contenuti da controllare
 
 Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).
@@ -600,3 +606,9 @@ Le fa Claude quando c'è il materiale, o insieme allo studio.
 - **Chi**: Claude, con un archivio di prova grande, prima della messa in produzione (D393)
 - **Dove**: un browser vero, «Strumenti», «Importazione da altri programmi», con un’esportazione completa oltre il tetto di un file da importare
 - **Che cosa guardare**: i dati prima, poi i file degli allegati uno per volta, con l’avanzamento; una seconda importazione che riprende senza ripetere; il tempo e la memoria del browser. L’esportazione in JSON non si costruisce oltre circa 512 MB di testo (circa 380 MB di file), e quella CSV in ZIP non si reimporta: da fare prima che un archivio vero ci arrivi (D398).
+
+### T6 · Aggiornamento vero con una pagina aperta
+
+- **Chi**: Claude, con il primo rilascio sul server (D393)
+- **Dove**: il server, con due browser aperti sul programma, uno con un modulo a metà
+- **Che cosa guardare**: dopo il rilascio, in pochi minuti la pagina dice «È disponibile una versione aggiornata del programma»; quella senza dati scritti si aggiorna da sola dopo un minuto senza attività, quella con il modulo a metà aspetta il cambio di pagina e lo dice; la pagina d’ingresso non resta nella memoria del browser. Un avviso di manutenzione scritto con il comando `avvisi` compare nelle pagine dal giorno scelto. (D406)
