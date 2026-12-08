@@ -634,11 +634,13 @@ export async function integratedCareSheet(
     manual: new Map(),
     problems: needs('inizio_problema', 'problemi_aperti')
       ? await openProblems(db, ids, sp.al, reservedAllowed)
-      : new Map(),
-    smoking: needs('fumo') ? await lastSmoking(db, ids, sp.al, reservedAllowed) : new Map(),
+      : new Map<string, Problem[]>(),
+    smoking: needs('fumo')
+      ? await lastSmoking(db, ids, sp.al, reservedAllowed)
+      : new Map<string, { day: string; yes: boolean }>(),
     therapies: needs('terapia_in_corso')
       ? await therapiesOn(db, ids, sp.al, reservedAllowed)
-      : new Map(),
+      : new Map<string, string[]>(),
     prefixes: (sheet.popolazione.problema_icd9 ?? []).map(undot),
   };
   if (ids.length)
