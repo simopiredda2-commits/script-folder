@@ -63,7 +63,7 @@ const AREA = 'gestione-integrata-diabete';
  * La scheda dei pazienti in gestione integrata del diabete (D410), su pazienti inventati: chi c'è,
  * l'ultimo valore dell'anno della scheda con il giorno, quello che manca, le voci riservate, i campi
  * a mano, chi prepara e chi manda, l'invio con il simulatore (accolto, rifiutato, senza risposta,
- * uno alla volta), la scadenza del 31 luglio e il CSV. Con i campi di ECWMED (D416): epoca di
+ * uno alla volta), la scadenza del 31 luglio e il CSV. Con i campi del portale (D416): epoca di
  * insorgenza, fumo, terapia in corso e problemi aperti dalla cartella; date, «Sì» o «No», scelte e
  * giorno degli esami a mano; il controllo formale e la conferma del medico prima dell'invio.
  */
@@ -340,7 +340,7 @@ describe('governo clinico: scheda della gestione integrata del diabete (D410, D4
     ).toBe(404);
   });
 
-  it('i campi di ECWMED: dalla cartella epoca di insorgenza, fumo, terapie, problemi ed esami (D416)', async () => {
+  it('i campi del portale: dalla cartella epoca di insorgenza, fumo, terapie, problemi ed esami (D416)', async () => {
     const s1 = ids.s1!;
     const problem = (descrizione: string, codice: string, extra: object = {}) =>
       voce(s1, {
