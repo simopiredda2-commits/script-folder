@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { Attachments } from '../src/components/Attachments';
@@ -172,6 +172,45 @@ describe('Scansione dal telefono, sul computer (D418)', () => {
     ]);
     // Annullato, il codice non si aspetta più.
     expect(screen.queryByText('In attesa del telefono…')).toBeNull();
+  });
+
+  it('una risposta dell’attesa arrivata dopo «Annulla il codice» non riporta la scheda in attesa', async () => {
+    // Le domande dell'attesa restano senza risposta finché il codice non è annullato; le risposte,
+    // «in attesa», arrivano subito dopo l'annullamento, prima che la pagina si ridisegni.
+    const waiting: (() => void)[] = [];
+    const release = () => waiting.splice(0).forEach((answer) => answer());
+    const calls: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        const key = `${init?.method ?? 'GET'} ${url.split('?')[0]!}`;
+        calls.push(key);
+        if (key === 'GET /api/scansioni-telefono/s1')
+          return new Promise<Response>((resolve) =>
+            waiting.push(() => resolve(new Response(JSON.stringify(view('attesa'))))),
+          );
+        return Promise.resolve(new Response(JSON.stringify({ scartata: 's1' })));
+      }),
+    );
+    const done = vi.fn(release);
+    render(
+      <PhoneScan
+        base={BASE}
+        owner={{ terapia: 't1' }}
+        scans={[view('attesa')]}
+        canCreate
+        onDone={done}
+        pollMs={10}
+      />,
+    );
+    await waitFor(() => expect(waiting.length).toBeGreaterThan(0));
+    fireEvent.click(screen.getByRole('button', { name: 'Annulla il codice' }));
+    await waitFor(() => expect(done).toHaveBeenCalledTimes(1));
+    expect(calls).toContain(`POST ${BASE}/telefono/s1/scarta`);
+    // Le risposte in ritardo sono arrivate e la pagina si è ridisegnata: la scheda resta chiusa.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(screen.queryByText('In attesa del telefono…')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Annulla il codice' })).toBeNull();
   });
 
   it('il codice scaduto senza documento: se ne chiede uno nuovo', async () => {

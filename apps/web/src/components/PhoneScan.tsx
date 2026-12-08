@@ -1,5 +1,5 @@
 import { ATTACHMENT_NAME_MAX } from '@mmg/domain/supplies';
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { api, asApiError, type ApiError } from '../lib/api';
 import { fileSize, time } from '../lib/format';
 import { ErrorMessage, Notice } from './common';
@@ -140,6 +140,9 @@ function ScanCard({
   const [name, setName] = useState('Scansione dal telefono.pdf');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
+  // Durante un'azione, e dopo che l'ha chiusa, le risposte dell'attesa non contano: una domanda
+  // partita prima di «Annulla il codice» e arrivata dopo non riporta la scheda in attesa.
+  const acting = useRef(false);
   useEffect(() => setView(scan), [scan]);
 
   // In attesa del telefono il computer chiede lo stato ogni pochi secondi: non è un accesso alla
@@ -150,7 +153,7 @@ function ScanCard({
     const timer = setInterval(() => {
       api<ScanView>(`/api/scansioni-telefono/${view.id}`)
         .then((v) => {
-          if (live) setView(v);
+          if (live && !acting.current) setView(v);
         })
         .catch(() => undefined);
     }, pollMs);
@@ -161,6 +164,7 @@ function ScanCard({
   }, [view.id, view.stato, pollMs]);
 
   async function act(path: 'conferma' | 'scarta', message: string, body?: object) {
+    acting.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -169,6 +173,7 @@ function ScanCard({
       setView({ ...view, stato: path === 'conferma' ? 'confermata' : 'scartata' });
       onDone(message);
     } catch (e) {
+      acting.current = false;
       setError(asApiError(e));
     } finally {
       setBusy(false);
