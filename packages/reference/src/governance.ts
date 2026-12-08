@@ -665,6 +665,12 @@ const addYears = (day: string, years: number) => {
     ? `${y}-02-28`
     : `${y}-${md}`;
 };
+/** Il giorno dopo. */
+function dayAfter(day: string): string {
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+}
 /** Il giorno prima. */
 export function dayBefore(day: string): string {
   const d = new Date(`${day}T12:00:00Z`);
@@ -736,9 +742,11 @@ export function governanceDeclaration(
 }
 
 /**
- * Il periodo della scheda per paziente dell'area (D410): quello in corso il giorno dato o quello
- * prima, con il giorno entro cui si manda e il giorno del conteggio, che è la fine del periodo o
- * il giorno dato se il periodo non è finito.
+ * Il periodo della scheda per paziente dell'area (D410): l'anno che finisce il giorno entro cui si
+ * manda (per la gestione integrata del diabete dal 1° agosto al 31 luglio, anche quando il periodo
+ * dei punteggi è di due anni), quello in corso il giorno dato o quello prima. Il gruppo è quello
+ * del periodo dell'area in cui l'anno comincia; il giorno del conteggio è la fine dell'anno, o il
+ * giorno dato se l'anno non è finito. Fuori dai periodi dell'area la scheda non c'è.
  */
 export function governanceSheetPeriod(
   area: Pick<GovernanceArea, 'periodi' | 'scheda'>,
@@ -746,15 +754,16 @@ export function governanceSheetPeriod(
   which: 'corrente' | 'precedente' = 'corrente',
 ): { periodo: GovernancePeriod; entroIl: string; al: string } | null {
   const sheet = area.scheda;
-  const current = sheet ? governancePeriod(area, day) : null;
-  if (!sheet || !current) return null;
-  const periodo = which === 'corrente' ? current : governancePeriod(area, dayBefore(current.dal));
-  if (!periodo) return null;
-  return {
-    periodo,
-    entroIl: `${periodo.al.slice(0, 4)}-${sheet.entro_il}`,
-    al: periodo.al < day ? periodo.al : day,
-  };
+  if (!sheet) return null;
+  const y = Number(day.slice(0, 4));
+  // Con addYears il 29 febbraio di un anno che non l'ha diventa il 28.
+  let end = addYears(`${y}-${sheet.entro_il}`, 0);
+  if (end < day) end = addYears(end, 1);
+  if (which === 'precedente') end = addYears(end, -1);
+  const dal = dayAfter(addYears(end, -1));
+  const lap = governancePeriod(area, dal);
+  if (!lap) return null;
+  return { periodo: { ...lap, dal, al: end }, entroIl: end, al: end < day ? end : day };
 }
 
 /**

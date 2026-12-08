@@ -4,6 +4,7 @@ import {
   governanceDeclaration,
   governancePeriod,
   governanceIndicatorsFor,
+  governanceSheetPeriod,
   governanceStatus,
   loadGovernanceCatalog,
   mergeGovernance,
@@ -327,5 +328,93 @@ describe('governo clinico: popolazioni ed esami con un nome, punti, periodi e fa
       dichiarazione: undefined,
     }).aree[0]!;
     expect(governancePeriod(leap, '2025-03-01')).toMatchObject({ dal: '2025-02-28' });
+  });
+});
+
+describe('governo clinico: la scheda per paziente (D410)', () => {
+  const one = file().indicatori[0]!;
+  const sheet = (over: Record<string, unknown> = {}) => ({
+    titolo: 'Scheda',
+    fonte: 'Fonte',
+    nota: null,
+    popolazione: 'adulti',
+    entro_il: '07-31',
+    testata: [{ tipo: 'medico', id: 'medico', titolo: 'Medico', colonna: 'Medico' }],
+    campi: [
+      { tipo: 'ingresso_rete', id: 'dal', titolo: 'Dal', colonna: 'Dal' },
+      { tipo: 'esame', id: 'hba1c', titolo: 'Glicata', colonna: 'HbA1c', esame: 'glicata' },
+      { tipo: 'misure', id: 'pa', titolo: 'PA', colonna: 'PA', misure: ['pressione_sistolica'] },
+      { tipo: 'a_mano', id: 'cad', titolo: 'CAD', colonna: 'CAD', lunghezza: 80 },
+    ],
+    ...over,
+  });
+  const merge = (scheda: unknown, periodi?: unknown) =>
+    mergeGovernance([
+      file({
+        popolazioni: { adulti: { eta_min: 18 } },
+        esami: { glicata: { nome: 'Emoglobina glicata', loinc: ['4548-4'] } },
+        aree: [
+          {
+            id: 'a',
+            titolo: 'Area',
+            fonte: 'Fonte',
+            nota: null,
+            ordine: 2,
+            periodi: periodi ?? [
+              {
+                dal: '2024-08-01',
+                al: '2026-07-31',
+                gruppo: 'équipe',
+                media_aft: false,
+                fonte: 'x',
+              },
+              { dal: '2026-08-01', al: null, gruppo: 'AFT', media_aft: true, fonte: 'x' },
+            ],
+            scheda,
+          } as never,
+        ],
+        indicatori: [one],
+      }),
+    ]);
+
+  it('la popolazione e gli esami si risolvono per nome; i nomi sbagliati sono errori', () => {
+    const a = merge(sheet()).aree[0]!;
+    expect(a.scheda!.popolazione).toEqual({ eta_min: 18 });
+    expect(a.scheda!.campi[1]).toMatchObject({
+      esame: { chiave: 'glicata', nome: 'Emoglobina glicata', loinc: ['4548-4'] },
+    });
+    expect(() => merge(sheet({ popolazione: 'bambini' }))).toThrow(/«bambini» non è nel file/);
+    const wrongExam = sheet().campi.map((c) => (c.id === 'hba1c' ? { ...c, esame: 'ldl' } : c));
+    expect(() => merge(sheet({ campi: wrongExam }))).toThrow(/l'esame «ldl» non è nel file/);
+    const twice = [...sheet().campi, sheet().campi[3]];
+    expect(() => merge(sheet({ campi: twice }))).toThrow(/campo «cad» ripetuto nella scheda/);
+    expect(() => merge(sheet(), [])).toThrow(/la scheda vuole i periodi/);
+    expect(() => merge(sheet({ entro_il: '13-01' }))).toThrow();
+    expect(() => merge(sheet({ campi: [] }))).toThrow();
+  });
+
+  it('il periodo è l’anno che finisce il giorno dell’invio, anche se i punteggi ne hanno due', () => {
+    const a = merge(sheet()).aree[0]!;
+    // Il periodo dei punteggi va dal 2024 al 2026: la scheda resta di un anno.
+    expect(governanceSheetPeriod(a, '2026-12-05')).toMatchObject({
+      periodo: { dal: '2026-08-01', al: '2027-07-31', gruppo: 'AFT' },
+      entroIl: '2027-07-31',
+      al: '2026-12-05',
+    });
+    expect(governanceSheetPeriod(a, '2026-12-05', 'precedente')).toMatchObject({
+      periodo: { dal: '2025-08-01', al: '2026-07-31', gruppo: 'équipe' },
+      entroIl: '2026-07-31',
+      al: '2026-07-31',
+    });
+    expect(governanceSheetPeriod(a, '2026-07-31')).toMatchObject({
+      periodo: { dal: '2025-08-01', al: '2026-07-31' },
+      al: '2026-07-31',
+    });
+    expect(governanceSheetPeriod(a, '2025-03-01')).toMatchObject({
+      periodo: { dal: '2024-08-01', al: '2025-07-31', gruppo: 'équipe' },
+    });
+    // Prima dei periodi dell'area la scheda non c'è; senza scheda nemmeno.
+    expect(governanceSheetPeriod(a, '2025-03-01', 'precedente')).toBeNull();
+    expect(governanceSheetPeriod({ ...a, scheda: undefined }, '2026-12-05')).toBeNull();
   });
 });

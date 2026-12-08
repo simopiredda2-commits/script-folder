@@ -131,6 +131,7 @@ export async function createScenario(
     | 'registry'
     | 'registryTimes'
     | 'ppipPortal'
+    | 'integratedCarePortal'
     | 'contextCalls'
     | 'dpcm'
     | 'fseQueue'
