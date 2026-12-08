@@ -33,9 +33,9 @@ Bozza (D406) di come SCRIPT porta una versione nuova del programma agli studi. U
 ## Il rilascio
 
 - **Quando**: fuori dall'orario degli studi (dalle 8 alle 20 nei feriali, nei requisiti), meglio dentro una fascia delle manutenzioni; una correzione urgente di sicurezza anche di giorno.
-- **Come**: salvataggio prima ([Salvataggio e ripristino](salvataggio-ripristino.md)), migrazioni, servizio nuovo. La pagina d'ingresso si serve senza memoria del browser e i file con l'impronta nel nome con memoria lunga, così le pagine aperte trovano la versione nuova. I comandi sul server: da completare con la messa in produzione.
+- **Come**: salvataggio prima ([Salvataggio e ripristino](salvataggio-ripristino.md)), migrazioni, servizio nuovo. La pagina d'ingresso si serve senza memoria del browser e i file con l'impronta nel nome con memoria lunga, così le pagine aperte trovano la versione nuova. Sul server lo fa `deploy/rilascio` ([Messa in produzione](messa-in-produzione.md)).
 - **Dopo**: si controlla, da una sessione, che il servizio dia la versione nuova (`/api/servizio`). Gli avvisi finiti non si vedono più; si tolgono con `--togli` solo se scritti per errore.
-- **Se va male**: si torna alla versione di prima con il salvataggio fatto prima; i passi sono da completare con la messa in produzione.
+- **Se va male**: senza migrazioni in mezzo, `rilascio --torna COMMIT` rimette il rilascio di prima (sul server restano gli ultimi tre). Con le migrazioni si ripristina il salvataggio che `rilascio` fa prima di toccare il database, fino al momento prima del rilascio (`ripristina --fino-a`, [Salvataggio e ripristino](salvataggio-ripristino.md)), poi `rilascio --torna`: il lavoro fra il rilascio e il ritorno si perde, e anche per questo i rilasci si fanno fuori dall'orario degli studi.
 
 ## Il programma per lo scanner
 

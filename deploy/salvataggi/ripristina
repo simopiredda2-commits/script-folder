@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Riporta i dati di un salvataggio in una cartella vuota, sulla macchina del ripristino, con la
+# chiave privata (D407):
+#   MMG_CHIAVE_PRIVATA=/percorso/chiave.age ripristina --dati CARTELLA \
+#     [--salvataggio NOME] [--fino-a 'AAAA-MM-GG HH:MM:SS+01']
+# Prende il salvataggio completo scelto (per difetto l'ultimo finito), poi Postgres, avviato sulla
+# cartella, applica il giornale fino alla fine o fino all'ora chiesta e apre il database. Il
+# database ripristinato non archivia nel contenitore dei salvataggi (archive_mode = off): in un
+# ripristino vero l'archiviazione si riaccende a mano, dopo il controllo (procedura di ripristino).
+# shellcheck disable=SC1091
+. "$(dirname "$(readlink -f "$0")")/comune.sh"
+: "${MMG_CHIAVE_PRIVATA:?MMG_CHIAVE_PRIVATA mancante: la chiave privata dei salvataggi}"
+dati='' scelto='' fino=''
+while [ $# -gt 0 ]; do
+  case $1 in
+    --dati) dati=$2 ;;
+    --salvataggio) scelto=$2 ;;
+    --fino-a) fino=$2 ;;
+    *)
+      echo "Opzione sconosciuta: $1" >&2
+      exit 2
+      ;;
+  esac
+  shift 2
+done
+if [ -z "$dati" ] || [ ! -d "$dati" ] || [ -n "$(ls -A "$dati")" ]; then
+  echo "--dati: serve una cartella che esiste ed è vuota." >&2
+  exit 2
+fi
+nome=${scelto:-$(ultimo_completo)}
+if [ -z "$nome" ] || ! rclone cat "$MMG_REMOTO/completi/$nome.json" > /dev/null 2>&1; then
+  echo "Nessun salvataggio completo finito${scelto:+ con il nome $scelto}." >&2
+  exit 1
+fi
+rclone cat "$MMG_REMOTO/completi/$nome" | age -d -i "$MMG_CHIAVE_PRIVATA" | zstd -q -d -c |
+  tar -x -C "$dati"
+chmod 700 "$dati"
+cartella=$(dirname "$(readlink -f "$0")")
+{
+  echo "# Ripristino del $(date -u +%Y-%m-%dT%H:%M:%SZ) dal salvataggio $nome (D407)."
+  echo "archive_mode = off"
+  echo "restore_command = 'MMG_SALVATAGGI_CONF=$MMG_SALVATAGGI_CONF MMG_REMOTO=$MMG_REMOTO RCLONE_CONFIG=$RCLONE_CONFIG MMG_CHIAVE_PRIVATA=$MMG_CHIAVE_PRIVATA $cartella/recupera-giornale %f %p'"
+  echo "recovery_target_action = 'promote'"
+  if [ -n "$fino" ]; then echo "recovery_target_time = '$fino'"; fi
+} >> "$dati/postgresql.auto.conf"
+touch "$dati/recovery.signal"
+echo "Salvataggio $nome riportato in $dati: avviare Postgres sulla cartella, che applica il giornale${fino:+ fino a $fino} e apre il database."

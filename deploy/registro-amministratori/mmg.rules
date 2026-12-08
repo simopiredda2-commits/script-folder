@@ -1,0 +1,15 @@
+# auditd (D407), in /etc/audit/rules.d/mmg.rules: ogni programma avviato da una persona entrata
+# nel server (auid da 1000 in su: gli amministratori; i servizi non hanno auid), anche dopo sudo,
+# e ogni cambiamento alla configurazione della sicurezza e del servizio.
+-a always,exit -F arch=b64 -S execve -F auid>=1000 -F auid!=unset -k amministratori
+-a always,exit -F arch=b32 -S execve -F auid>=1000 -F auid!=unset -k amministratori
+-w /etc/mmg/ -p wa -k configurazione
+-w /etc/ssh/sshd_config -p wa -k configurazione
+-w /etc/ssh/sshd_config.d/ -p wa -k configurazione
+-w /etc/sudoers -p wa -k configurazione
+-w /etc/sudoers.d/ -p wa -k configurazione
+-w /etc/pam.d/ -p wa -k configurazione
+-w /etc/nftables.conf -p wa -k configurazione
+-w /etc/postgresql/ -p wa -k configurazione
+-w /etc/nginx/ -p wa -k configurazione
+-w /etc/audit/ -p wa -k configurazione

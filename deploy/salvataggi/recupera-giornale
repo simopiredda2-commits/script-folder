@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Riporta un file del giornale delle modifiche dall'Object Storage durante un ripristino (D407).
+# Lo chiama Postgres, come lo scrive «ripristina»:
+#   restore_command = '… /usr/local/lib/mmg/salvataggi/recupera-giornale %f %p'
+# Esce con 1 se il file non c'è: per Postgres è la fine del giornale. Il file riportato deve avere
+# l'impronta scritta all'archiviazione. Serve la chiave privata (MMG_CHIAVE_PRIVATA), che c'è solo
+# sulla macchina del ripristino.
+# shellcheck disable=SC1091
+. "$(dirname "$(readlink -f "$0")")/comune.sh"
+nome=$1
+percorso=$2
+: "${MMG_CHIAVE_PRIVATA:?MMG_CHIAVE_PRIVATA mancante: la chiave privata dei salvataggi}"
+oggetto="$MMG_REMOTO/giornale/$nome.zst.age"
+provvisorio="$percorso.recupero"
+if ! rclone cat "$oggetto" 2> /dev/null | age -d -i "$MMG_CHIAVE_PRIVATA" | zstd -q -d -c > "$provvisorio"; then
+  rm -f "$provvisorio"
+  exit 1
+fi
+attesa=$(rclone cat "$oggetto.sha256" 2> /dev/null || true)
+if [ "$(sha256sum "$provvisorio" | cut -d' ' -f1)" != "$attesa" ]; then
+  echo "Giornale $nome: l'impronta non è quella dell'archiviazione; non lo uso." >&2
+  rm -f "$provvisorio"
+  exit 1
+fi
+mv "$provvisorio" "$percorso"

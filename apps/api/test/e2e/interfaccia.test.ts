@@ -5,7 +5,6 @@
  */
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import type { Server } from 'node:http';
 import { createRequire } from 'node:module';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -25,7 +24,7 @@ import {
   type Page,
   type Response as PlaywrightResponse,
 } from 'playwright';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { SCAN_DAY, SCAN_ROWS, SCAN_TITLES } from './immagini/referto-scansione';
 import {
   accountLock,
@@ -69,8 +68,9 @@ import { sampleInput } from '../../../../packages/integrations/test/helpers/pss-
 import { regionalCredentials, regionalRegistry } from '../helpers/regional-gateway';
 import { createScenario, PASSWORD, SCENARIO_REGION, type Scenario } from '../helpers/scenario';
 import { createTestDatabase, type TestDatabase } from '../helpers/test-db';
-import { buildWeb, serveWeb } from './serve-web';
+import { buildWeb } from './serve-web';
 import { settle, settling } from './settle';
+import { pageTrace, readTrace } from './traccia';
 import { middayOf, studioDayFrom } from '../helpers/dates';
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf-8');
@@ -95,12 +95,49 @@ function engineOf(name: string) {
 }
 // Un nome sbagliato ferma subito la prova, invece di farla girare con un altro motore.
 const engine = engineOf(ENGINE);
+
+/** Una violazione delle regole di sicurezza della pagina (D407), vista dal browser. */
+interface PolicyViolation {
+  directive: string;
+  blocked: string;
+  source: string;
+  page: string;
+}
+
+/**
+ * Le regole di sicurezza della pagina (D407) nelle prove: ogni contesto del browser riferisce le
+ * violazioni che vede, e l'ultima prova del file cade se ce n'è una. Così le regole valgono per
+ * tutto ciò che le prove fanno, con i tre motori.
+ */
+function watchingPolicy(browser: Browser, out: PolicyViolation[]): Browser {
+  const newContext = browser.newContext.bind(browser);
+  browser.newContext = async (options?: Parameters<Browser['newContext']>[0]) => {
+    const ctx = await newContext(options);
+    await ctx.exposeBinding('__violazione', (_source, v: PolicyViolation) => {
+      out.push(v);
+    });
+    await ctx.addInitScript(() => {
+      document.addEventListener('securitypolicyviolation', (e) => {
+        const report = (window as unknown as { __violazione: (v: unknown) => Promise<void> })
+          .__violazione;
+        void report({
+          directive: e.violatedDirective,
+          blocked: e.blockedURI,
+          source: `${e.sourceFile}:${e.lineNumber}`,
+          page: location.pathname,
+        });
+      });
+    });
+    return ctx;
+  };
+  return browser;
+}
 describe('interfaccia nel browser', { timeout: 60_000 }, () => {
   let t: TestDatabase;
   let s: Scenario;
-  let web: Server;
   let base: string;
   let browser: Browser;
+  const violations: PolicyViolation[] = [];
   let doctor: BrowserContext;
   let page: Page;
   let work: string;
@@ -157,7 +194,9 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
    * ricerca copriva 32 px di «Ordina» dei farmaci prescritti, e la prova cadeva.
    */
   async function expectAccessible(p: Page, where: string) {
-    await p.addScriptTag({ content: AXE });
+    // Con evaluate e non con un elemento script: le regole di sicurezza della pagina (D407) non
+    // ammettono script scritti dentro la pagina, e le prove le tengono come in produzione.
+    await p.evaluate(AXE);
     const violations = await p.evaluate(async (tags) => {
       const axe = (
         window as unknown as {
@@ -604,7 +643,11 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await gotoNewPage(p, url);
     await p.getByRole('heading', { level: 1, name: title }).waitFor();
     const restart = p.getByRole('button', { name: /Nuova ricetta da capo|Ricomincia/ });
-    if (await restart.count()) await restart.click();
+    if (await restart.count()) {
+      await restart.click();
+      // La ricetta tolta si ridisegna dopo il clic: la ricerca si scrive a pagina ferma (giro 976).
+      await settle(p);
+    }
     await expect
       .poll(() => p.getByLabel(search).isEnabled(), {
         timeout: 5000,
@@ -642,6 +685,9 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
         // (prove su GitHub del 19/11/2026). Le date qui sotto vengono da questo orologio.
         clockAt: middayOf(new Date()),
         registry: { gateway: registrySim, names: registryNames },
+        // Il servizio serve anche le pagine, come in produzione, con le loro regole di sicurezza
+        // (D407): le prove cadono a ogni violazione (l'ultima prova del file).
+        webDir: buildWeb(join(work, 'dist')),
         referenceUpdates: (now) => {
           updates = new ReferenceUpdates(
             t.db,
@@ -736,24 +782,29 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
         .values({ entryId: m!.id, measure: 'Peso', value: '74', unit: 'kg' });
     });
     await s.app.listen({ port: 0, host: '127.0.0.1' });
-    const apiPort = (s.app.server.address() as AddressInfo).port;
-    const dist = buildWeb(join(work, 'dist'));
-    web = await serveWeb(dist, apiPort);
-    base = `http://127.0.0.1:${(web.address() as AddressInfo).port}`;
-    browser = await engine.launch();
+    base = `http://127.0.0.1:${(s.app.server.address() as AddressInfo).port}`;
+    browser = watchingPolicy(await engine.launch(), violations);
     // Il motore avviato è quello chiesto: una prova su WebKit non deve girare su Chromium.
     expect(browser.browserType().name()).toBe(ENGINE);
     doctor = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'it-IT' });
     await doctor.clock.setFixedTime(s.clock.now());
     page = settling(await doctor.newPage());
+    await page.addInitScript(pageTrace);
   }, 120_000);
 
   afterAll(async () => {
     await browser?.close();
-    await new Promise((ok) => (web ? web.close(ok) : ok(null)));
     await s?.app.close();
     await t?.drop();
     if (work) rmSync(work, { recursive: true, force: true });
+  });
+
+  // Quando una prova cade, la traccia della pagina (traccia.ts).
+  beforeEach((ctx) => {
+    ctx.onTestFailed(async () => {
+      if (page && !page.isClosed())
+        console.log(`Traccia della pagina, «${ctx.task.name}»:\n${await readTrace(page)}`);
+    });
   });
 
   it('accesso: password, attivazione del secondo fattore, poi «Oggi»', async () => {
@@ -1373,6 +1424,9 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       .locator('li.farmaco-non-in-corso')
       .filter({ hasText: /AMLODIPINA/ });
     await amlodipine.first().waitFor();
+    // Con WebKit i pulsanti «Aggiungi» erano ancora spenti mentre la pagina finiva di caricarsi
+    // (giro 972 dell'8/12/2026): si contano a pagina ferma.
+    await settle(page);
     // In vista solo il nome, come si prende e l'ultima ricetta, con giorno e confezioni; il resto
     // è chiuso e si apre col «+» (D246). L'ultima ricetta in una colonna allineata, le voci dalla
     // più recente (D245).
@@ -4009,9 +4063,12 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await gotoNewPage(page, `${base}/pazienti/${s.richPatient}/voci`);
     await page.getByRole('heading', { level: 1, name: 'Voci cliniche' }).waitFor();
     await page.getByRole('button', { name: 'Vaccinazioni' }).click();
-    await page
-      .getByLabel('Vaccino', { exact: true })
-      .fill('Vaccino antinfluenzale di prova nel browser');
+    // Con WebKit il vaccino scritto mentre la scheda finiva di caricarsi non era stato registrato
+    // (giro 971 dell'8/12/2026, dopo l'unione della #121): si aspetta la pagina ferma, come per le
+    // altre vaccinazioni, e si controlla il campo prima di registrare.
+    await settle(page);
+    const vaccine = page.getByLabel('Vaccino', { exact: true });
+    await vaccine.fill('Vaccino antinfluenzale di prova nel browser');
     await page.getByLabel('Stagione antinfluenzale').selectOption('2026-2027');
     // La categoria la sceglie il medico: il programma non la propone (regola 3).
     const category = page.getByLabel('Categoria', { exact: true });
@@ -4021,6 +4078,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       .locator('p.aiuto', { hasText: 'Familiari e contatti (adulti e bambini) di persone ad alto' })
       .waitFor();
     await check(page, 'nuova vaccinazione antinfluenzale', true);
+    expect(await vaccine.inputValue()).toBe('Vaccino antinfluenzale di prova nel browser');
     await page.getByRole('button', { name: 'Registra', exact: true }).click();
     await page.getByText('Voce registrata.').waitFor();
     await page
@@ -5382,5 +5440,9 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     const text = await csv.text();
     expect(text.split('\r\n')[0]).toMatch(/^\uFEFFarchivio;al;area;indicatore;/);
     expect(text).not.toMatch(/Cruscotto/);
+  });
+
+  it('nessuna violazione delle regole di sicurezza della pagina in tutte le prove (D407)', () => {
+    expect(violations).toEqual([]);
   });
 });

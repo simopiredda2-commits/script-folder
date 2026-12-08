@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Toglie i salvataggi completi e il giornale che non servono più (D407). I salvataggi si
+# conservano 30 giorni (livelli di servizio; accordo sul trattamento dei dati, allegato III): il
+# contenitore ha l'Object Lock di 30 giorni, e la pulizia toglie ciò che ha più di 31 giorni
+# (MMG_CONSERVAZIONE_GIORNI), il giornale un giorno dopo, perché serve dal salvataggio completo più
+# vecchio che resta. Non toglie niente se l'ultimo salvataggio completo finito ha più di 26 ore:
+# se i salvataggi si sono fermati, quelli che ci sono restano, e il controllo dà l'allarme. Nel
+# contenitore con le versioni (MMG_CONTENITORI_CON_VERSIONI=si) un file tolto resta come versione
+# nascosta: si toglie anche quella, ora che il suo blocco è scaduto.
+# shellcheck disable=SC1091
+. "$(dirname "$(readlink -f "$0")")/comune.sh"
+giorni=${MMG_CONSERVAZIONE_GIORNI:-31}
+ultimo=$(ultimo_completo)
+if [ -z "$ultimo" ]; then
+  echo "Nessun salvataggio completo finito: non tolgo niente." >&2
+  exit 1
+fi
+eta=$(($(date -u +%s) - $(ora_del_nome "$ultimo")))
+if [ "$eta" -gt $((26 * 3600)) ]; then
+  echo "L'ultimo salvataggio completo ($ultimo) ha più di 26 ore: non tolgo niente." >&2
+  exit 1
+fi
+rclone delete --min-age "${giorni}d" "$MMG_REMOTO/completi"
+rclone delete --min-age "$((giorni + 1))d" "$MMG_REMOTO/giornale"
+if [ "${MMG_CONTENITORI_CON_VERSIONI:-no}" = si ]; then
+  rclone backend cleanup-hidden "$MMG_REMOTO/completi"
+  rclone backend cleanup-hidden "$MMG_REMOTO/giornale"
+fi
+echo "Pulizia fatta: restano i salvataggi e il giornale degli ultimi $giorni giorni."

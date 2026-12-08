@@ -15,7 +15,8 @@ import { appUser } from './users';
 /**
  * Registro degli accessi: chi ha aperto quale cartella, quando, da quale postazione.
  * Non modificabile: un trigger rifiuta UPDATE, DELETE e TRUNCATE, e ogni riga porta
- * l'impronta della precedente (catena verificabile). Vedi la migrazione 0002.
+ * l'impronta della precedente (catena verificabile). Vedi la migrazione 0002. L'unica eccezione è
+ * la cancellazione dei dati di uno studio alla fine del contratto, dal server (D408).
  */
 export const accessLog = pgTable(
   'access_log',
@@ -34,6 +35,12 @@ export const accessLog = pgTable(
     /** Impronte della catena: le calcola il database. */
     prevHash: text().notNull().default(''),
     hash: text().notNull().default(''),
+    /**
+     * Riga cancellata con i dati di uno studio alla fine del contratto: il `seq` dell'evento
+     * «cancellazione_studio» che la dichiara. Restano `seq`, `at` e le impronte, così la catena
+     * resta verificabile (D408, migrazione 0094).
+     */
+    erasedBy: bigint({ mode: 'number' }),
   },
   (t) => [
     uniqueIndex('access_log_seq_key').on(t.seq),

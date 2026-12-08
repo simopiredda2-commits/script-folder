@@ -1,0 +1,13 @@
+# Il salvataggio completo di ogni notte, poi la pulizia dei salvataggi scaduti (D407).
+[Unit]
+Description=Salvataggio completo del database, cifrato, sull'Object Storage
+After=postgresql@16-main.service
+OnFailure=mmg-allarme@%n.service
+
+[Service]
+Type=oneshot
+User=postgres
+ExecStart=/opt/mmg/attuale/deploy/salvataggi/salvataggio
+ExecStartPost=/opt/mmg/attuale/deploy/salvataggi/pulizia
+Nice=10
+IOSchedulingClass=idle

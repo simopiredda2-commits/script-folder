@@ -98,7 +98,9 @@ describe('apertura del Fascicolo regionale dalla cartella (D220, LCCE V13)', () 
     const ok = await page(body.indirizzo, 'titolare', '198.51.100.7');
     expect(ok.statusCode).toBe(200);
     expect(ok.headers['content-type']).toMatch(/^text\/html/);
-    expect(ok.headers['content-security-policy']).toBe("default-src 'none'; sandbox");
+    expect(ok.headers['content-security-policy']).toBe(
+      "default-src 'none'; img-src 'self'; sandbox",
+    );
     expect(ok.headers['cache-control']).toBe('no-store');
     expect(ok.body).toContain(`Fascicolo dell’assistito ${pt.fiscalCode}`);
     const again = await page(body.indirizzo);

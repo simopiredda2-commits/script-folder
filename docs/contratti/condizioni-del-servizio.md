@@ -104,7 +104,7 @@ Bozza dell'8/12/2026 (D395, D404). Fra parentesi quadre i dati che si completano
 
 13.1. Per 30 giorni dalla fine del contratto, per qualunque causa, gli Utenti continuano ad accedere al Servizio per consultare ed esportare i Dati dello Studio; su richiesta, SCRIPT consegna l'esportazione completa allo Studio con un mezzo sicuro.
 
-13.2. Finiti i 30 giorni, SCRIPT cancella i Dati dello Studio dal Servizio entro altri 30 giorni; dalle copie di salvataggio si cancellano alla loro scadenza, entro 30 giorni ancora. SCRIPT conferma per iscritto la cancellazione.
+13.2. Finiti i 30 giorni, SCRIPT cancella i Dati dello Studio dal Servizio entro altri 30 giorni; dalle copie di salvataggio si cancellano alla loro scadenza, entro 33 giorni dalla cancellazione dal Servizio. SCRIPT conferma per iscritto la cancellazione.
 
 13.3. La conservazione della documentazione clinica nei tempi che la legge e la deontologia chiedono al medico resta a carico del Medico titolare, che a questo scopo riceve l'esportazione.
 

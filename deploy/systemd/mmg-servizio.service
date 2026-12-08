@@ -1,0 +1,43 @@
+# Il servizio (D407): interfaccia e servizio sulla porta 3001 del server, dietro nginx. Non parte
+# da solo all'avvio del server: lo avvia «apri-disco», dopo che un amministratore ha aperto il
+# disco cifrato dei dati.
+[Unit]
+Description=Servizio della cartella clinica
+Requires=postgresql@16-main.service
+After=network-online.target postgresql@16-main.service
+Wants=network-online.target
+ConditionPathIsMountPoint=/srv/mmg
+OnFailure=mmg-allarme@%n.service
+
+[Service]
+Type=simple
+User=mmg
+Group=mmg
+WorkingDirectory=/opt/mmg/attuale/apps/api
+EnvironmentFile=/srv/mmg/segreti/servizio.env
+Environment=PATH=/opt/mmg/node/bin:/usr/bin:/bin
+Environment=NODE_ENV=production
+ExecStart=/opt/mmg/node/bin/node --import tsx src/server.ts
+Restart=on-failure
+RestartSec=5
+UMask=0077
+# Le protezioni di systemd: nessun privilegio, il sistema in sola lettura tranne le banche dati.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+ReadWritePaths=/srv/mmg/banche-dati

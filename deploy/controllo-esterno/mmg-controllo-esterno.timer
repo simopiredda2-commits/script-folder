@@ -1,0 +1,9 @@
+[Unit]
+Description=Controllo da fuori del servizio ogni minuto
+
+[Timer]
+OnCalendar=*:*:00
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

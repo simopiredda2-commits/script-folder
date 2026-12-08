@@ -28,11 +28,12 @@ import {
   type Page,
   type Request as PageRequest,
 } from 'playwright';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DEMO_REGION } from '../../api/src/db/demo-seed';
 import { raoSources, raoTablesFor } from '../../api/src/rao/tables';
 import { sampleInput } from '../../../packages/integrations/test/helpers/pss-esempio';
 import { printedRecord, recordPdf } from '../../api/test/helpers/cartella-stampata';
+import { pageTrace, readTrace } from '../../api/test/e2e/traccia';
 
 /**
  * Le parole dell'anagrafe regionale della regione dello studio dimostrativo, dal suo pacchetto
@@ -159,6 +160,8 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       locale: 'it-IT',
     });
     page = await context.newPage();
+    // La traccia degli eventi, anche nella cornice: si stampa solo se una prova cade (traccia.ts).
+    await page.addInitScript(pageTrace);
     page.on('pageerror', (e) => problems.push(`errore della pagina: ${e.message}`));
     // Nessun messaggio d'errore è atteso, nemmeno quelli del browser sulle finestre bloccate:
     // nella cornice la dimostrazione non prova ad aprirle (dialogs.ts).
@@ -245,6 +248,13 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       };
     });
   }, 180_000);
+
+  // Quando una prova cade, la traccia della cornice della dimostrazione (traccia.ts).
+  beforeEach((ctx) => {
+    ctx.onTestFailed(async () => {
+      if (f) console.log(`Traccia della dimostrazione, «${ctx.task.name}»:\n${await readTrace(f)}`);
+    });
+  });
 
   // Una prova caduta a metà può lasciare aperti il visore o una conferma: coprirebbero le prove
   // seguenti, che cadrebbero tutte per lei. Si chiudono, senza nascondere la prima caduta.
@@ -355,6 +365,8 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     const restart = f.getByRole('button', { name: /Nuova ricetta da capo|Ricomincia/ });
     if (await restart.count()) await restart.click();
     await restart.waitFor({ state: 'detached' });
+    // La ricerca si scrive a pagina ferma, con gli elenchi della ricetta letti (giro 977).
+    await settled();
   }
 
   /**

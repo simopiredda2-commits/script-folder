@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Il controllo da fuori (D407), sull'altra macchina, ogni minuto (mmg-controllo-esterno.timer):
+# chiede /api/salute al servizio come un browser da internet. Due risposte sbagliate di fila danno
+# l'allarme; quando il servizio torna a rispondere lo dice. Una volta l'ora guarda il certificato:
+# allarme, una volta al giorno, se scade entro 14 giorni (certbot lo rinnova 30 giorni prima).
+# Ogni esito è una riga di esiti.csv (ora UTC, esito, millisecondi o errore), per la disponibilità
+# del mese dei livelli di servizio. Configurazione in /etc/mmg-controllo/controllo.conf:
+# MMG_INDIRIZZO (https://nome-del-server) e la posta degli allarmi, come in deploy/allarme.
+set -uo pipefail
+cartella=$(dirname "$(readlink -f "$0")")
+: "${MMG_CONTROLLO_CONF:=/etc/mmg-controllo/controllo.conf}"
+if [ -r "$MMG_CONTROLLO_CONF" ]; then
+  # shellcheck disable=SC1090
+  . "$MMG_CONTROLLO_CONF"
+fi
+export MMG_ALLARME_CONF=${MMG_ALLARME_CONF:-$MMG_CONTROLLO_CONF}
+: "${MMG_INDIRIZZO:?MMG_INDIRIZZO mancante (in $MMG_CONTROLLO_CONF)}"
+stato=${STATE_DIRECTORY:-/var/lib/mmg-controllo-esterno}
+mkdir -p "$stato"
+ora=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+risposta=$(curl -sS --max-time 15 -o "$stato/risposta" -w '%{http_code} %{time_total}' \
+  "$MMG_INDIRIZZO/api/salute" 2> "$stato/errore")
+codice=${risposta%% *}
+if [ "$codice" = 200 ] && grep -q '"stato":"ok"' "$stato/risposta"; then
+  esito=ok
+  dettaglio=$(awk '{ printf "%d", $2 * 1000 }' <<< "$risposta")
+else
+  esito=errore
+  dettaglio=$(if [ "$codice" = 000 ]; then head -c 200 "$stato/errore"; else echo "HTTP $codice"; fi | tr ',\n' '; ')
+fi
+echo "$ora,$esito,$dettaglio" >> "$stato/esiti.csv"
+falliti=$(cat "$stato/falliti" 2> /dev/null || echo 0)
+if [ "$esito" = ok ]; then
+  if [ "$falliti" -ge 2 ]; then
+    "$cartella/../allarme" "Il servizio risponde di nuovo" \
+      "Il servizio risponde di nuovo da fuori ($ora), dopo $falliti controlli sbagliati di fila."
+  fi
+  echo 0 > "$stato/falliti"
+else
+  falliti=$((falliti + 1))
+  echo "$falliti" > "$stato/falliti"
+  if [ "$falliti" -eq 2 ]; then
+    "$cartella/../allarme" "Il servizio non risponde" \
+      "Due controlli da fuori sbagliati di fila: $MMG_INDIRIZZO/api/salute, $dettaglio ($ora)."
+  fi
+fi
+if [ "$(date -u +%M)" = 00 ] && [ "$(cat "$stato/certificato" 2> /dev/null)" != "$(date -u +%F)" ]; then
+  nome=${MMG_INDIRIZZO#https://}
+  nome=${nome%%/*}
+  if ! openssl s_client -connect "$nome:443" -servername "$nome" < /dev/null 2> /dev/null |
+    openssl x509 -noout -checkend $((14 * 86400)) > /dev/null 2>&1; then
+    "$cartella/../allarme" "Certificato in scadenza" \
+      "Il certificato di $nome scade entro 14 giorni, o non si legge: certbot renew sul server."
+    date -u +%F > "$stato/certificato"
+  fi
+fi

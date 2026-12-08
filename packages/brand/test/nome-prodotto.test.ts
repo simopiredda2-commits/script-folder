@@ -7,7 +7,7 @@ import { PRODUCT_NAME } from '../brand';
 import { findNameOccurrences } from './nome-prodotto';
 
 describe('nome del prodotto', () => {
-  it('compare solo in packages/brand: mai in apps/, packages/, sync/, fixtures/, scripts/', () => {
+  it('compare solo in packages/brand: mai in apps/, packages/, sync/, fixtures/, scripts/, deploy/', () => {
     const found = findNameOccurrences();
     const report = found.map((o) => `${o.file}:${o.line}  ${o.text}`).join('\n');
     expect(found, `Nome del prodotto fuori da packages/brand:\n${report}`).toEqual([]);

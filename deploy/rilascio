@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Il rilascio di una versione sul server (D407; procedura degli aggiornamenti), con sudo:
+#   rilascio COMMIT           mette in servizio il commit, che deve essere su main
+#   rilascio --torna COMMIT   torna a un rilascio installato, se fra i due non ci sono migrazioni
+# Passi: disco dei dati aperto; il commit dal clone a specchio del repository (/opt/mmg/repository,
+# con una chiave di sola lettura) in /opt/mmg/rilasci/COMMIT, con le dipendenze bloccate e
+# l'interfaccia costruita; un salvataggio completo prima di toccare il database; le migrazioni;
+# /opt/mmg/attuale sul rilascio nuovo e il servizio riavviato, che deve rispondere entro un minuto.
+# Le unità di systemd si installano dal rilascio. Al primo rilascio, senza /opt/mmg/attuale, niente
+# salvataggio (il database è vuoto) e i timer si accendono. Si tengono gli ultimi tre rilasci.
+set -euo pipefail
+base=${MMG_BASE:-/opt/mmg}
+export PATH=$base/node/bin:$PATH
+salute() {
+  for _ in $(seq 1 30); do
+    curl -fsS -o /dev/null --max-time 5 http://127.0.0.1:3001/api/salute && return 0
+    sleep 2
+  done
+  return 1
+}
+migrazioni() { find "$1/apps/api/migrations" -name '*.sql' | wc -l; }
+metti_in_servizio() {
+  ln -sfn "$1" "$base/attuale.nuovo"
+  mv -T "$base/attuale.nuovo" "$base/attuale"
+  install -m 0644 "$1"/deploy/systemd/*.service "$1"/deploy/systemd/*.timer /etc/systemd/system/
+  systemctl daemon-reload
+  systemctl restart mmg-servizio.service
+}
+attivo=$(readlink -f "$base/attuale" || true)
+primo=$([ -e "$base/attuale" ] && echo no || echo si)
+if [ "${1:-}" = --torna ]; then
+  dir=$base/rilasci/${2:?commit mancante: rilascio --torna COMMIT}
+  [ -d "$dir" ] || { echo "Il rilascio $2 non è installato." >&2; exit 1; }
+  if [ "$(migrazioni "$attivo")" != "$(migrazioni "$dir")" ]; then
+    echo "Fra i due rilasci ci sono migrazioni: si torna con il ripristino del salvataggio fatto prima del rilascio (procedura degli aggiornamenti)." >&2
+    exit 1
+  fi
+  metti_in_servizio "$dir"
+  salute || { echo "Il servizio non risponde: journalctl -u mmg-servizio -n 100" >&2; exit 1; }
+  echo "Tornato al rilascio $2."
+  exit 0
+fi
+mountpoint -q /srv/mmg || { echo "Il disco dei dati non è aperto: apri-disco." >&2; exit 1; }
+repository=$base/repository
+git --git-dir="$repository" fetch --quiet --prune origin
+commit=$(git --git-dir="$repository" rev-parse --verify "${1:?commit mancante: rilascio COMMIT}^{commit}")
+git --git-dir="$repository" merge-base --is-ancestor "$commit" main ||
+  { echo "Il commit $commit non è su main." >&2; exit 1; }
+dir=$base/rilasci/$commit
+if [ ! -d "$dir" ]; then
+  rm -rf "$dir.tmp"
+  mkdir -p "$dir.tmp"
+  git --git-dir="$repository" archive "$commit" | tar -x -C "$dir.tmp"
+  (cd "$dir.tmp" && corepack pnpm install --frozen-lockfile && corepack pnpm --filter @mmg/web build)
+  echo "$commit" > "$dir.tmp/.rilascio"
+  mv "$dir.tmp" "$dir"
+fi
+if [ "$primo" = no ]; then systemctl start mmg-salvataggio.service; fi
+(
+  set -a
+  # shellcheck disable=SC1091
+  . /srv/mmg/segreti/servizio.env
+  set +a
+  cd "$dir" && corepack pnpm db:migrate
+)
+metti_in_servizio "$dir"
+if ! salute; then
+  echo "Il servizio non risponde con il rilascio nuovo: rilascio --torna $(basename "$attivo"), o il ripristino del salvataggio se ci sono migrazioni." >&2
+  exit 1
+fi
+if [ "$primo" = si ]; then
+  systemctl enable --now mmg-salvataggio.timer mmg-controllo.timer mmg-registro.timer
+fi
+find "$base/rilasci" -mindepth 1 -maxdepth 1 -type d ! -path "$dir" ! -path "$attivo" -printf '%T@ %p\n' |
+  sort -rn | tail -n +2 | cut -d' ' -f2- | xargs -r rm -rf
+echo "Rilascio $commit in servizio (prima: $(basename "$attivo"))."

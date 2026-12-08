@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Manda un allarme per email agli amministratori (D407):   allarme "Oggetto" "Testo"
+# La posta da /etc/mmg/allarme.conf (o dal file di MMG_ALLARME_CONF): MMG_SMTP (smtps://server:465),
+# MMG_SMTP_NETRC (file netrc con utente e password della casella che manda gli allarmi),
+# MMG_ALLARME_DA, MMG_ALLARME_A (indirizzi separati da spazi). Con MMG_ALLARME_FILE il messaggio si
+# aggiunge a quel file invece di partire (prove).
+set -euo pipefail
+: "${MMG_ALLARME_CONF:=/etc/mmg/allarme.conf}"
+if [ -r "$MMG_ALLARME_CONF" ]; then
+  # shellcheck disable=SC1090
+  . "$MMG_ALLARME_CONF"
+fi
+oggetto=${1:?oggetto mancante}
+testo=${2:-}
+messaggio=$(mktemp)
+trap 'rm -f "$messaggio"' EXIT
+{
+  printf 'From: %s\n' "${MMG_ALLARME_DA:-root@localhost}"
+  printf 'To: %s\n' "$(printf '%s' "${MMG_ALLARME_A:-root@localhost}" | sed 's/  */, /g')"
+  printf 'Subject: =?UTF-8?B?%s?=\n' "$(printf '[%s] %s' "$(hostname)" "$oggetto" | base64 -w0)"
+  printf 'Date: %s\n' "$(LC_ALL=C date -R)"
+  printf 'MIME-Version: 1.0\nContent-Type: text/plain; charset=utf-8\nContent-Transfer-Encoding: 8bit\n\n'
+  printf '%s\n' "$testo"
+} > "$messaggio"
+if [ -n "${MMG_ALLARME_FILE:-}" ]; then
+  cat "$messaggio" >> "$MMG_ALLARME_FILE"
+  exit 0
+fi
+: "${MMG_SMTP:?MMG_SMTP mancante (in $MMG_ALLARME_CONF)}"
+: "${MMG_ALLARME_DA:?MMG_ALLARME_DA mancante (in $MMG_ALLARME_CONF)}"
+: "${MMG_ALLARME_A:?MMG_ALLARME_A mancante (in $MMG_ALLARME_CONF)}"
+argomenti=(--silent --show-error --max-time 60 --ssl-reqd --crlf --url "$MMG_SMTP"
+  --mail-from "$MMG_ALLARME_DA" --upload-file "$messaggio")
+if [ -n "${MMG_SMTP_NETRC:-}" ]; then argomenti+=(--netrc-file "$MMG_SMTP_NETRC"); fi
+for destinatario in $MMG_ALLARME_A; do argomenti+=(--mail-rcpt "$destinatario"); done
+curl "${argomenti[@]}"

@@ -156,6 +156,11 @@ export type AccessAction =
   | 'impostazioni_aft'
   | 'consultazione_aft'
   | 'attivita_aft'
+  /**
+   * D408: i dati di uno studio cancellati alla fine del contratto, dal server; la riga dichiara
+   * quante righe del registro sono rimaste senza i dati e la loro impronta.
+   */
+  | 'cancellazione_studio'
   /** Tappa 14: azioni di amministrazione (dati in `details.area` e `details.azione`, mai segreti). */
   | 'amministrazione'
   | 'cambio_password'

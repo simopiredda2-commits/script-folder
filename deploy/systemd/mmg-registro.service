@@ -1,0 +1,10 @@
+# Il registro degli accessi degli amministratori (D407): i giorni finiti, cifrati, nel contenitore
+# del registro.
+[Unit]
+Description=Registro degli accessi degli amministratori: esportazione dei giorni finiti
+OnFailure=mmg-allarme@%n.service
+
+[Service]
+Type=oneshot
+StateDirectory=mmg-registro
+ExecStart=/opt/mmg/attuale/deploy/registro-amministratori/esporta

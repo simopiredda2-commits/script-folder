@@ -153,10 +153,13 @@ export function registerContextCallRoutes(app: FastifyInstance, deps: ContextCal
     const { token } = z.object({ token: z.string().max(100) }).parse(req.query);
     const pages = simulators.map((c) => c.simulatedPage!(token, req.ip || null));
     const page = pages.find((p) => p.status === 200) ?? pages[0]!;
+    // `img-src 'self'`: Firefox chiede da solo l'icona della scheda (/favicon.ico) e la sottopone
+    // alle regole della pagina; senza, ogni apertura era una violazione (prove con Firefox
+    // dell'8/12/2026, D407).
     return reply
       .status(page.status)
       .header('content-type', 'text/html; charset=utf-8')
-      .header('content-security-policy', "default-src 'none'; sandbox")
+      .header('content-security-policy', "default-src 'none'; img-src 'self'; sandbox")
       .header('cache-control', 'no-store')
       .send(
         `<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Servizio della regione (simulatore)</title></head><body><p>${escapeHtml(page.text)}</p></body></html>`,

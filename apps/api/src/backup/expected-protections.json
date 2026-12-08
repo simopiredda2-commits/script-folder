@@ -293,8 +293,9 @@
   ],
   "functions": [
     "mmg_access_log_chain() 6df3094826dc1a36",
+    "mmg_access_log_erased_digest(event_seq bigint) ca2a98dca04751d3",
     "mmg_access_log_hash(prev text, r access_log) 2beb0d33fb7c3415",
-    "mmg_access_log_verify() 7934d67c39aae3d6",
+    "mmg_access_log_verify() 52abb9cc54b51a6d",
     "mmg_annulled_row_guard() e26e0758d73d64b0",
     "mmg_attachment_content_guard() 0a719113e3cfa913",
     "mmg_attachment_delete_guard() 49dbd47239390a65",

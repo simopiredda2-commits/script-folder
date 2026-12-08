@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Apre il disco cifrato dei dati dopo un riavvio e avvia database e servizio (D407), con sudo:
+#   /opt/mmg/attuale/deploy/disco/apri-disco
+# Chiede la frase del disco, che non sta sul server: la custodisce SCRIPT, come la chiave privata
+# dei salvataggi. Il disco è in /etc/mmg/disco.conf (MMG_DISCO, per esempio /dev/disk/by-id/…).
+set -euo pipefail
+: "${MMG_DISCO_CONF:=/etc/mmg/disco.conf}"
+# shellcheck disable=SC1090
+. "$MMG_DISCO_CONF"
+: "${MMG_DISCO:?MMG_DISCO mancante (in $MMG_DISCO_CONF)}"
+dati=${MMG_DATI:-/srv/mmg}
+if mountpoint -q "$dati"; then
+  echo "Il disco dei dati è già aperto."
+else
+  [ -e /dev/mapper/mmg-dati ] || cryptsetup open "$MMG_DISCO" mmg-dati
+  mount /dev/mapper/mmg-dati "$dati"
+fi
+systemctl start postgresql@16-main.service mmg-servizio.service
+for _ in $(seq 1 30); do
+  if curl -fsS -o /dev/null --max-time 5 http://127.0.0.1:3001/api/salute; then
+    echo "Disco aperto, database e servizio avviati: il servizio risponde."
+    exit 0
+  fi
+  sleep 2
+done
+echo "Il servizio non risponde dopo un minuto: journalctl -u mmg-servizio -n 100" >&2
+exit 1

@@ -659,6 +659,13 @@
       "when": 1796693989618,
       "tag": "0093_aggiornamenti",
       "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1796701797101,
+      "tag": "0094_cancellazione_studio",
+      "breakpoints": true
     }
   ]
 }
