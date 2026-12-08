@@ -10,7 +10,8 @@ import { z } from 'zod';
  * R23 sugli stupefacenti (D272); R24 sulla nota del nomenclatore e R25 sulle prestazioni della stessa
  * branca, dal DPCM LEA (D276); R26 sulla nota AIFA abolita o fuori dall'elenco delle note AIFA (D326);
  * R27 sulle branche diverse su ricette distinte, R28 e R29 sui cicli di medicina fisica e
- * riabilitazione, dalla legge letta sulla fonte (D327).
+ * riabilitazione, dalla legge letta sulla fonte (D327); R30 sugli analgesici oppiacei della terapia
+ * del dolore e R31 sui tre pezzi dei malati cronici e rari esenti, dalla legge (D402).
  */
 export const RULE_IDS = [
   'R1',
@@ -42,6 +43,8 @@ export const RULE_IDS = [
   'R27',
   'R28',
   'R29',
+  'R30',
+  'R31',
 ] as const;
 export type RuleId = (typeof RULE_IDS)[number];
 

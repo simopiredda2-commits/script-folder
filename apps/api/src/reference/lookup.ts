@@ -22,6 +22,7 @@ import {
   type OccupationalDiseaseList,
   type OccupationalDiseaseRow,
   occupationalDiseasesByCode,
+  packContainers,
   packUnits,
   SERVICE_SEARCH_DATA,
   searchDiagnoses,
@@ -708,14 +709,23 @@ export class ReferenceData {
         facts.unitsPerPack = units.count;
         facts.packUnit = units.unit;
       }
+      // Codice ATC, forma farmaceutica, regime di fornitura e contenitori della confezione, come li
+      // scrive l'anagrafica AIFA (D401): R3, R8 e R23 li confrontano con gli elenchi delle regole.
+      const form = pick(d.map((x) => x.form));
+      const supplyRegime = pick(d.map((x) => x.supplyRegime));
+      const containers = packContainers(pick(d.map((x) => x.pack)));
+      if (atc) facts.atc = atc;
+      if (form) facts.form = form;
+      if (supplyRegime) facts.supplyRegime = supplyRegime;
+      if (containers) facts.containersPerPack = containers;
       out.set(aic, {
         aic,
         name: pick([...d.map((x) => x.name), ...t.map((x) => x.name), ...s.map((x) => x.name)]),
         pack: pick([...d.map((x) => x.pack), ...t.map((x) => x.pack)]),
         activeIngredient,
         atc,
-        form: pick(d.map((x) => x.form)),
-        supplyRegime: pick(d.map((x) => x.supplyRegime)),
+        form,
+        supplyRegime,
         holder: pick([
           ...d.map((x) => x.holder),
           ...t.map((x) => x.holder),

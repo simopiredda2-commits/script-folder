@@ -67,7 +67,7 @@ Nel programma, intanto: 99.12.3 nella 009, con 92.12.3 annotato come stampato; l
 
 Nel programma, intanto, la riga si mostra come stampata, con l'avviso che il valore è fuori dal suo intervallo (D394).
 
-## 4. All'AIFA: permesso scritto per le sezioni della scheda tecnica (D391)
+## 4. All'AIFA: permesso scritto per le sezioni della scheda tecnica e dati delle confezioni (D391, D401)
 
 - **A**: Agenzia Italiana del Farmaco, PEC protocollo@pec.aifa.gov.it.
 - **Firma**: SCRIPT, che sviluppa il programma; dopo la partita IVA, perché l'uso è commerciale.
@@ -75,17 +75,19 @@ Nel programma, intanto, la riga si mostra come stampata, con l'avviso che il val
 
 > Gentili,
 >
-> SCRIPT sviluppa una cartella clinica in cloud per i medici di medicina generale. Accanto alla ricetta il programma mostra oggi i collegamenti alla scheda tecnica (RCP) e al foglio illustrativo del medicinale nella Banca dati farmaci dell'AIFA, preceduti da «Sul sito dell'AIFA», che si aprono in una finestra nuova: il programma non scarica, non conserva e non mostra il testo dei documenti, come chiedono le condizioni del sito (https://www.aifa.gov.it/copyright).
+> SCRIPT sviluppa una cartella clinica in cloud per i medici di medicina generale. Accanto alla ricetta il programma mostra oggi i collegamenti alla scheda tecnica (RCP) e al foglio illustrativo del medicinale nella Banca dati farmaci dell'AIFA, preceduti da «Sul sito dell'AIFA», che si aprono in una finestra nuova: il programma non scarica, non conserva e non mostra il testo dei documenti, come chiedono le condizioni del sito (https://www.aifa.gov.it/copyright). Dai dati aperti dell'AIFA (anagrafica delle confezioni, liste dei farmaci di classe A e H) il programma usa, citando l'AIFA come chiede la licenza CC BY 4.0, la classe, il regime di fornitura, il codice ATC, la forma farmaceutica, il principio attivo e la descrizione della confezione, per i controlli formali della ricetta.
 >
 > Vi chiediamo:
 >
 > 1. l'autorizzazione scritta a mostrare dentro il programma, accanto alla ricetta, le sezioni 4.3 (controindicazioni) e 4.5 (interazioni) del Riassunto delle caratteristiche del prodotto del medicinale prescritto, riprese senza modifiche dai documenti dell'AIFA, con la fonte e la data, e aggiornate quando l'AIFA li aggiorna;
 > 2. se queste sezioni sono o saranno disponibili fra i dati aperti dell'AIFA;
-> 3. la conferma che i collegamenti descritti sopra rispettano le condizioni del sito.
+> 3. la conferma che i collegamenti descritti sopra rispettano le condizioni del sito;
+> 4. se l'associazione fra le note AIFA e le confezioni, per codice AIC, è o sarà disponibile fra i dati aperti dell'AIFA, come la classe nelle liste dei farmaci di classe A e H;
+> 5. se le unità della confezione (per esempio il numero di compresse, di cerotti o di dosi), oggi scritte nella descrizione della confezione dell'anagrafica, sono o saranno disponibili come dato a sé fra i dati aperti.
 >
 > Cordiali saluti
 
-Senza il permesso restano i collegamenti (D391). Se il permesso non arriva o non basta, l'iter è la licenza di una banca dati dei farmaci, dopo la partita IVA (D396).
+Senza il permesso restano i collegamenti (D391). Se il permesso non arriva o non basta, l'iter è la licenza di una banca dati dei farmaci, dopo la partita IVA (D396). Per le note e le unità della confezione (domande 4 e 5), se i dati aperti non le danno, la stessa licenza (D401).
 
 ## 5. Al Ministero della Salute e alla Regione Friuli Venezia Giulia: licenza dei file ICD-10-IM (D311)
 

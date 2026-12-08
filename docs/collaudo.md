@@ -279,6 +279,18 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Dove**: utente `segreteria`: la cartella di un paziente della dimostrazione, l’allegato di una terapia o di una voce prescritta, «È di un altro paziente»; poi utente `medico`: lo stesso allegato, «Sposta in un'altra cartella»
 - **Che cosa guardare**: la segnalazione della segreteria, senza testo libero, e il medico che la vede accanto all’allegato; nello spostamento la scelta del paziente giusto (non c’è quello della cartella aperta) e «Perché si sposta»; l’allegato nella voce dello stesso farmaco o della stessa prestazione del paziente giusto; nella cartella di partenza la traccia, con chi, quando e il motivo, senza il nome del file. Con «Non è fra gli assistiti dello studio: il file si cancella» resta la stessa traccia. Le parole sono chiare? (D394, D397)
 
+### G44 · Pezzi per ricetta secondo la legge
+
+- **Chi**: Dr.ssa Rocca
+- **Dove**: utente `medico`: «Nuova ricetta»; per la R31 il paziente diabetico con l’esenzione 013, che arriva dall’anagrafe simulata; `docs/decisioni.md`, D402
+- **Che cosa guardare**: tre confezioni di un farmaco in compresse della terapia cronica, con l’esenzione 013 in ricetta e la posologia nella terapia: vanno se coprono non più di 60 giorni, se no la R2 dice che cosa manca per arrivare a 3 (R31); un antibiotico da iniettare in confezione monodose, con un solo flaconcino, fino a sei confezioni, con più flaconcini per confezione no (R3); un medicinale che l’anagrafica AIFA dice «utilizzabile esclusivamente in ambiente ospedaliero»: la ricetta si ferma (R8). I messaggi dicono in parole chiare che cosa manca? (D402)
+
+### G45 · Terapia del dolore e allegato III-bis
+
+- **Chi**: Dr.ssa Rocca
+- **Dove**: utente `medico`: «Nuova ricetta» con TDL come codice di esenzione della ricetta; `docs/decisioni.md`, D402 e D403
+- **Che cosa guardare**: un oppiaceo in compresse dell’allegato III-bis (per esempio ossicodone con naloxone) con la posologia nella terapia: le confezioni per non più di 30 giorni di terapia vanno, oltre la ricetta si ferma; tre medicinali diversi sulla stessa ricetta no (R30); la posologia e il telefono nelle note (R23). Un farmaco a ricalco senza una sostanza dell’allegato (per esempio il metilfenidato): anche con il TDL la ricetta si ferma, perché va sul ricettario ministeriale. L’apomorfina non è trattata come morfina, il remifentanil non come fentanil. (D402, D403)
+
 ## Parte 2 · Contenuti da controllare
 
 Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).
@@ -287,7 +299,7 @@ Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma 
 
 - **Chi**: Dr.ssa Rocca, con un consulente per i riferimenti normativi
 - **Dove**: `docs/regole.md`
-- **Che cosa guardare**: le 29 regole (la R12 fuori perimetro), con i valori e le fonti: oggi «Validata: no». In particolare le «Scelte da guardare»: come si contano i giorni di validità, con il termine nazionale di 180 giorni per la ricetta specialistica quando la regione non ne dà uno suo (R1, DM 7/8/2026), e la ricetta dei presidi, di cui R1 non controlla il termine perché nessuna fonte letta lo dà (D345), le confezioni per ricetta (R2–R4), la R8 fuori dalle classi A e H (D261), il principio attivo (R13), il delegato (R16), l'esenzione senza l'elenco delle prestazioni, che la regola segnala senza fermare la ricetta (R17), lo stato del paziente (R19, R20), carenze e confezioni sospese (R21, R22), la nota AIFA abolita o che l'elenco delle note AIFA non ha (R26: gli elenchi letti il 3/12/2026), le branche della ricetta specialistica, con le visite della categoria «Altre» e le voci in più branche (R25, R27), e i cicli di medicina fisica e riabilitazione: tre per ricetta, fino a sei solo per le condizioni del decreto del 20/10/1998, che il programma chiede come motivo (R28, R29; se il decreto si applica ancora è da confermare).
+- **Che cosa guardare**: le 31 regole (la R12 fuori perimetro), con i valori e le fonti: oggi «Validata: no». In particolare le «Scelte da guardare»: come si contano i giorni di validità, con il termine nazionale di 180 giorni per la ricetta specialistica quando la regione non ne dà uno suo (R1, DM 7/8/2026), e la ricetta dei presidi, di cui R1 non controlla il termine perché nessuna fonte letta lo dà (D345), le confezioni per ricetta (R2–R4, R30, R31), la R8 fuori dalle classi A e H (D261), il principio attivo (R13), il delegato (R16), l'esenzione senza l'elenco delle prestazioni, che la regola segnala senza fermare la ricetta (R17), lo stato del paziente (R19, R20), carenze e confezioni sospese (R21, R22), la nota AIFA abolita o che l'elenco delle note AIFA non ha (R26: gli elenchi letti il 3/12/2026), le branche della ricetta specialistica, con le visite della categoria «Altre» e le voci in più branche (R25, R27), e i cicli di medicina fisica e riabilitazione: tre per ricetta, fino a sei solo per le condizioni del decreto del 20/10/1998, che il programma chiede come motivo (R28, R29; se il decreto si applica ancora è da confermare).
 
 ### K2 · Diagnosi ICD-9-CM
 
@@ -404,6 +416,12 @@ Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma 
 - **Chi**: Dr.ssa Rocca, o chi lei indica
 - **Dove**: utente `medico`: «Scale e punteggi», la CHA₂DS₂-VASc della Nota 97, la tabella accanto al modulo; il testo della Nota 97 sul sito dell’AIFA
 - **Che cosa guardare**: che la riga con l’avviso sia scritta come nella Nota 97 (12,56, con intervallo 14,35–16,24): il programma non corregge il valore e dice solo che è fuori dall’intervallo che la fonte stessa gli dà. Se nella Nota 97 il valore è diverso, è da correggere nei dati della scala (D394).
+
+### K19 · Elenchi delle regole sulle confezioni
+
+- **Chi**: Dr.ssa Rocca, o chi lei indica
+- **Dove**: `docs/regole.md`, versione 2026-12-08.1 (R3, R8, R23, R30, R31); i dati in `packages/rules/data/regole-2026-12-08-1.json`
+- **Che cosa guardare**: le 18 forme «solo per infusione» della R3; le sostanze dell’allegato III-bis della R23, con le forme sublinguali del sufentanil; i due regimi di fornitura che la R8 ferma; i testi delle regole. Se una forma o una sostanza manca o è di troppo, si corregge nei dati delle regole (D402, D403).
 
 ## Parte 3 · Decisioni e materiali di Simone
 
