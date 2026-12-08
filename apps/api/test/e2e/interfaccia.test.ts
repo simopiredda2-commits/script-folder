@@ -1133,7 +1133,14 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     // D70: si verifica lo stato presso l'ente e, se non è ancora lavorata, si annulla.
     await page.getByRole('button', { name: 'Verifica lo stato presso l’ente' }).first().click();
     await page.getByText('Presso l’ente: Non ancora presa in carico.').waitFor();
+    // La verifica ricarica la scheda: con WebKit il motivo scritto durante il ricaricamento si era
+    // perso e «Annulla la ricetta» era rimasto spento (giro 964 dell'8/12/2026). Si aspetta la
+    // pagina ferma, come dopo ogni caricamento.
+    await settle(page);
     await page.getByLabel('Motivo dell’annullamento').first().fill('Prescritta per errore');
+    expect(await page.getByLabel('Motivo dell’annullamento').first().inputValue()).toBe(
+      'Prescritta per errore',
+    );
     await page.getByRole('button', { name: 'Annulla la ricetta' }).first().click();
     // La ricetta resta nello storico, marcata come annullata, con chi e perché.
     await page
