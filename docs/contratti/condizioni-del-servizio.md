@@ -90,7 +90,7 @@ Bozza dell'8/12/2026 (D395, D404). Fra parentesi quadre i dati che si completano
 
 11.1. Il contratto è a tempo indeterminato e decorre dalla data di attivazione del modulo d'ordine.
 
-11.2. Lo Studio può recedere in ogni momento, con un preavviso di 30 giorni via PEC, senza penali. Il canone si paga fino alla fine del preavviso.
+11.2. Lo Studio può recedere in ogni momento, con un preavviso di 30 giorni via PEC, senza penali. Il canone si paga fino alla fine del preavviso. Se recede perché si oppone a un nuovo sub-responsabile (clausola 7.7 dell'accordo sul trattamento), il recesso vale dal giorno prima del cambio, e fino ad allora i suoi dati non passano al nuovo sub-responsabile.
 
 11.3. SCRIPT può recedere con un preavviso di 180 giorni via PEC, perché lo Studio abbia il tempo di passare a un altro programma.
 
