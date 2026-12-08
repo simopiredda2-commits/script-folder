@@ -34,25 +34,25 @@ CREATE INDEX "integrated_care_sending_archive_id_area_period_from_index" ON "int
 CREATE UNIQUE INDEX "integrated_care_sending_one" ON "integrated_care_sending" USING btree ("archive_id","area","period_from") WHERE "integrated_care_sending"."outcome" = 'sending';--> statement-breakpoint
 CREATE UNIQUE INDEX "integrated_care_value_patient_id_area_field_index" ON "integrated_care_value" USING btree ("patient_id","area","field");--> statement-breakpoint
 -- Aggiunto a mano (D410): degli invii della scheda si scrive solo l'esito, una volta, quando il
--- portale risponde o l'invio resta senza risposta; non si cancellano.
+-- portale risponde o l'invio resta senza risposta; non si cancellano. Il motivo arriva dal trigger.
 CREATE FUNCTION mmg_integrated_care_sending_guard() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
-  IF TG_OP = 'DELETE' THEN
-    PERFORM mmg_forbid('Gli invii della scheda della gestione integrata non si cancellano');
-  END IF;
   IF OLD.outcome <> 'sending' OR NEW.outcome = 'sending'
     OR (NEW.id, NEW.archive_id, NEW.area, NEW.period_from, NEW.period_to, NEW.environment,
         NEW.patients, NEW.content, NEW.sent_by, NEW.started_at)
       IS DISTINCT FROM (OLD.id, OLD.archive_id, OLD.area, OLD.period_from, OLD.period_to,
         OLD.environment, OLD.patients, OLD.content, OLD.sent_by, OLD.started_at) THEN
-    PERFORM mmg_forbid('Degli invii della scheda della gestione integrata si scrive solo l''esito, una volta');
+    PERFORM mmg_forbid(TG_ARGV[0]);
   END IF;
   RETURN NEW;
 END $$;
 --> statement-breakpoint
-CREATE TRIGGER integrated_care_sending_guard BEFORE UPDATE OR DELETE ON integrated_care_sending
-  FOR EACH ROW EXECUTE FUNCTION mmg_integrated_care_sending_guard();
+CREATE TRIGGER integrated_care_sending_guard BEFORE UPDATE ON integrated_care_sending
+  FOR EACH ROW EXECUTE FUNCTION mmg_integrated_care_sending_guard('Degli invii della scheda della gestione integrata si scrive solo l''esito, una volta');
+--> statement-breakpoint
+CREATE TRIGGER integrated_care_sending_no_delete BEFORE DELETE ON integrated_care_sending
+  FOR EACH ROW EXECUTE FUNCTION mmg_forbid_change('Gli invii della scheda della gestione integrata non si cancellano');
 --> statement-breakpoint
 CREATE TRIGGER integrated_care_sending_no_truncate BEFORE TRUNCATE ON integrated_care_sending
   FOR EACH STATEMENT EXECUTE FUNCTION mmg_forbid_change('Gli invii della scheda della gestione integrata non si cancellano');

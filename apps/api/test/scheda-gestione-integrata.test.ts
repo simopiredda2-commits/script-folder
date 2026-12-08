@@ -460,15 +460,24 @@ describe('governo clinico: scheda della gestione integrata del diabete (D410)', 
     expect(stale).toBeTruthy();
     // Gli invii non si cancellano e l'esito non si riscrive.
     const [done] = await t.db.select().from(integratedCareSending).limit(1);
-    await expect(
-      t.db
-        .update(integratedCareSending)
-        .set({ outcome: 'rejected' })
-        .where(eq(integratedCareSending.id, done!.id)),
-    ).rejects.toThrow();
-    await expect(
-      t.db.delete(integratedCareSending).where(eq(integratedCareSending.id, done!.id)),
-    ).rejects.toThrow();
+    const reason = (p: PromiseLike<unknown>) =>
+      Promise.resolve(p).then(
+        () => 'accettato',
+        (e: { message: string; cause?: { message: string } }) => e.cause?.message ?? e.message,
+      );
+    expect(
+      await reason(
+        t.db
+          .update(integratedCareSending)
+          .set({ outcome: 'rejected' })
+          .where(eq(integratedCareSending.id, done!.id)),
+      ),
+    ).toMatch(/si scrive solo l'esito, una volta/);
+    expect(
+      await reason(
+        t.db.delete(integratedCareSending).where(eq(integratedCareSending.id, done!.id)),
+      ),
+    ).toMatch(/Gli invii della scheda della gestione integrata non si cancellano/);
   });
 
   it('una misura della scheda che il programma non registra ferma il catalogo', async () => {
