@@ -1,6 +1,6 @@
 # Lettere da mandare
 
-Bozze preparate alla fermata del 7/12/2026 (D394), perché Simone ha chiesto di chiudere da qui tutto ciò che si può chiudere. Chi le manda e quando (D395, «Segnalazioni ora»): le lettere 1, 2 e 3 le mandano subito Simone o la Dr.ssa Rocca, da una casella PEC; la 4 e la 5 le manda SCRIPT dopo la partita IVA. I dati vengono dagli atti citati, letti e confrontati come scritto in `docs/provenienze.md`; il testo va riletto da chi firma.
+Bozze preparate alla fermata del 7/12/2026 (D394), perché Simone ha chiesto di chiudere da qui tutto ciò che si può chiudere. Chi le manda e quando (D395, «Segnalazioni ora»): le lettere 1, 2 e 3 le mandano subito Simone o la Dr.ssa Rocca, da una casella PEC; la 4 e la 5 le manda SCRIPT dopo la partita IVA. Firma consigliata (8/12/2026): la Dr.ssa Rocca, dalla sua PEC di medico, perché le tre lettere segnalano punti delle fonti con cui prescrive e SCRIPT non ha ancora la partita IVA; se non può, Simone, con lo stesso testo. Le risposte arrivano alla casella da cui parte la lettera. I dati vengono dagli atti citati, letti e confrontati come scritto in `docs/provenienze.md`; il testo va riletto da chi firma.
 
 Indirizzi: letti il 7/12/2026 sulle pagine ufficiali degli enti, indicate accanto a ogni lettera. Per la lettera 5 si leggono al momento dell'invio.
 
