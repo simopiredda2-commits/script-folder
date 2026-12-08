@@ -1,92 +1,127 @@
 <!doctype html>
 <html lang="it">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="codice" content="{{CODICE}}">
-<title>{{TITOLO}}</title>
-<link rel="icon" href="/marchio/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/marchio/tokens.css">
-<link rel="stylesheet" href="/pagina/stile.css">
-<script src="/pagina/app.js" defer></script>
-</head>
-<body>
-<header class="testata">
-  <img class="segno" src="/marchio/segno.svg" alt="" width="40" height="40">
-  <div>
-    <h1>Programma per lo scanner</h1>
-    <p class="firma"><span id="prodotto"></span><span id="firma-azienda" hidden> by <img src="/marchio/script-simbolo.svg" alt="" width="14" height="14"> <span id="azienda"></span></span> · versione <span id="versione"></span></p>
-  </div>
-</header>
-<main>
-  <p id="stato" class="messaggio esito" role="status"><span aria-hidden="true">✓</span> Il programma è in funzione su questo computer.</p>
-  <p id="simulato" class="messaggio avviso" hidden><span aria-hidden="true">!</span> <strong>Avviso:</strong> scanner simulato, solo per le prove. Le pagine sono disegnate dal programma.</p>
-
-  <section aria-labelledby="titolo-scanner">
-    <h2 id="titolo-scanner">Scanner</h2>
-    <p class="spiegazione">Gli scanner collegati a questo computer o alla rete dello studio.</p>
-    <div id="elenco" role="radiogroup" aria-labelledby="titolo-scanner"></div>
-    <p id="nessuno" class="messaggio avviso" hidden><span aria-hidden="true">!</span> <strong>Avviso:</strong> nessuno scanner trovato. Controlli che lo scanner sia acceso e collegato al computer o alla rete dello studio, poi aggiorni l'elenco.</p>
-    <button type="button" id="aggiorna" class="secondario">Aggiorna l'elenco</button>
-  </section>
-
-  <section aria-labelledby="titolo-prova">
-    <h2 id="titolo-prova">Prova di scansione</h2>
-    <p class="spiegazione">Una scansione di prova, per vedere che lo scanner e il programma funzionano. Il PDF resta in questa pagina e non va da nessun'altra parte.</p>
-    <form id="prova" novalidate>
-      <div class="campi">
-        <div class="campo">
-          <label for="lato">Lato</label>
-          <select id="lato" name="lato">
-            <option value="vetro">Vetro</option>
-            <option value="alimentatore">Alimentatore, un lato</option>
-            <option value="fronte-retro">Alimentatore, fronte e retro</option>
-          </select>
-        </div>
-        <div class="campo">
-          <label for="colori">Colori</label>
-          <select id="colori" name="colori">
-            <option value="colori">A colori</option>
-            <option value="grigi">Grigi</option>
-            <option value="bianco-e-nero">Bianco e nero</option>
-          </select>
-        </div>
-        <div class="campo">
-          <label for="dpi">Risoluzione</label>
-          <select id="dpi" name="dpi"></select>
-        </div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="codice" content="{{CODICE}}" />
+    <title>{{TITOLO}}</title>
+    <link rel="icon" href="/marchio/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/marchio/tokens.css" />
+    <link rel="stylesheet" href="/pagina/stile.css" />
+    <script src="/pagina/app.js" defer></script>
+  </head>
+  <body>
+    <header class="testata">
+      <img class="segno" src="/marchio/segno.svg" alt="" width="40" height="40" />
+      <div>
+        <h1>Programma per lo scanner</h1>
+        <p class="firma">
+          <span id="prodotto"></span
+          ><span id="firma-azienda" hidden>
+            by <img src="/marchio/script-simbolo.svg" alt="" width="14" height="14" />
+            <span id="azienda"></span
+          ></span>
+          · versione <span id="versione"></span>
+        </p>
       </div>
-      <button type="submit" id="scansiona" class="primario" disabled>Fai una prova</button>
-    </form>
-    <div id="esito-prova" aria-live="polite"></div>
-  </section>
+    </header>
+    <main>
+      <p id="stato" class="messaggio esito" role="status">
+        <span aria-hidden="true">✓</span> Il programma è in funzione su questo computer.
+      </p>
+      <p id="simulato" class="messaggio avviso" hidden>
+        <span aria-hidden="true">!</span> <strong>Avviso:</strong> scanner simulato, solo per le
+        prove. Le pagine sono disegnate dal programma.
+      </p>
 
-  <section aria-labelledby="titolo-avvio">
-    <h2 id="titolo-avvio">Avvio automatico</h2>
-    <label class="scelta"><input type="checkbox" id="avvio"> Avvia il programma quando si accende il computer</label>
-    <p id="esito-avvio" aria-live="polite"></p>
-  </section>
+      <section aria-labelledby="titolo-scanner">
+        <h2 id="titolo-scanner">Scanner</h2>
+        <p class="spiegazione">Gli scanner collegati a questo computer o alla rete dello studio.</p>
+        <div id="elenco" role="radiogroup" aria-labelledby="titolo-scanner"></div>
+        <p id="nessuno" class="messaggio avviso" hidden>
+          <span aria-hidden="true">!</span> <strong>Avviso:</strong> nessuno scanner trovato.
+          Controlli che lo scanner sia acceso e collegato al computer o alla rete dello studio, poi
+          aggiorni l'elenco.
+        </p>
+        <button type="button" id="aggiorna" class="secondario">Aggiorna l'elenco</button>
+      </section>
 
-  <section id="sezione-errori" aria-labelledby="titolo-errori" hidden>
-    <h2 id="titolo-errori">Errori recenti</h2>
-    <ul id="errori"></ul>
-  </section>
+      <section aria-labelledby="titolo-prova">
+        <h2 id="titolo-prova">Prova di scansione</h2>
+        <p class="spiegazione">
+          Una scansione di prova, per vedere che lo scanner e il programma funzionano. Il PDF resta
+          in questa pagina e non va da nessun'altra parte.
+        </p>
+        <form id="prova" novalidate>
+          <div class="campi">
+            <div class="campo">
+              <label for="lato">Lato</label>
+              <select id="lato" name="lato">
+                <option value="vetro">Vetro</option>
+                <option value="alimentatore">Alimentatore, un lato</option>
+                <option value="fronte-retro">Alimentatore, fronte e retro</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="colori">Colori</label>
+              <select id="colori" name="colori">
+                <option value="colori">A colori</option>
+                <option value="grigi">Grigi</option>
+                <option value="bianco-e-nero">Bianco e nero</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="dpi">Risoluzione</label>
+              <select id="dpi" name="dpi"></select>
+            </div>
+          </div>
+          <button type="submit" id="scansiona" class="primario" disabled>Fai una prova</button>
+        </form>
+        <div id="esito-prova" aria-live="polite"></div>
+      </section>
 
-  <section aria-labelledby="titolo-licenze">
-    <h2 id="titolo-licenze">Licenze</h2>
-    <p class="spiegazione">Il programma usa NAPS2 SDK per comandare gli scanner, con la licenza GNU LGPL 2.1 o successiva: le sue librerie sono file separati, che si possono sostituire. Il codice sorgente di NAPS2 si distribuisce insieme al programma ed è anche su <span class="codice">github.com/cyanfish/naps2</span>. I testi delle licenze e gli avvisi dei componenti sono nella cartella «LICENZE» del programma.</p>
-    <details>
-      <summary>I componenti e le loro licenze</summary>
-      <table>
-        <thead><tr><th scope="col">Componente</th><th scope="col">Versione</th><th scope="col">Licenza</th><th scope="col">Titolari</th></tr></thead>
-        <tbody id="licenze"></tbody>
-      </table>
-    </details>
-  </section>
-</main>
-<footer>
-  <button type="button" id="chiudi" class="secondario">Chiudi il programma</button>
-  <p id="esito-chiusura" aria-live="polite"></p>
-</footer>
-</body>
+      <section aria-labelledby="titolo-avvio">
+        <h2 id="titolo-avvio">Avvio automatico</h2>
+        <label class="scelta"
+          ><input type="checkbox" id="avvio" /> Avvia il programma quando si accende il
+          computer</label
+        >
+        <p id="esito-avvio" aria-live="polite"></p>
+      </section>
+
+      <section id="sezione-errori" aria-labelledby="titolo-errori" hidden>
+        <h2 id="titolo-errori">Errori recenti</h2>
+        <ul id="errori"></ul>
+      </section>
+
+      <section aria-labelledby="titolo-licenze">
+        <h2 id="titolo-licenze">Licenze</h2>
+        <p class="spiegazione">
+          Il programma usa NAPS2 SDK per comandare gli scanner, con la licenza GNU LGPL 2.1 o
+          successiva: le sue librerie sono file separati, che si possono sostituire. Il codice
+          sorgente di NAPS2 si distribuisce insieme al programma ed è anche su
+          <span class="codice">github.com/cyanfish/naps2</span>. I testi delle licenze e gli avvisi
+          dei componenti sono nella cartella «LICENZE» del programma.
+        </p>
+        <details>
+          <summary>I componenti e le loro licenze</summary>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Componente</th>
+                <th scope="col">Versione</th>
+                <th scope="col">Licenza</th>
+                <th scope="col">Titolari</th>
+              </tr>
+            </thead>
+            <tbody id="licenze"></tbody>
+          </table>
+        </details>
+      </section>
+    </main>
+    <footer>
+      <button type="button" id="chiudi" class="secondario">Chiudi il programma</button>
+      <p id="esito-chiusura" aria-live="polite"></p>
+    </footer>
+  </body>
 </html>

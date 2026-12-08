@@ -128,9 +128,10 @@ public class LicenzeTests
         {
             if (Text(p, "verifica") == "come")
             {
-                // Uguale a un'altra voce della stessa versione (lo stesso runtime per un altro processore).
+                // Come un'altra voce: lo stesso runtime, per un altro processore (quello del worker è della
+                // versione con cui NAPS2 lo ha costruito).
                 var same = Platform.Single(o => Text(o, "nome") == Text(p, "come"));
-                foreach (var field in new[] { "versione", "licenza", "copyright", "sito" })
+                foreach (var field in new[] { "licenza", "copyright", "sito" })
                     Assert.Equal(Text(same, field), Text(p, field));
                 continue;
             }

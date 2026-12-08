@@ -60,4 +60,9 @@ export default defineConfig(
     files: ['**/*.js', '**/*.mjs', '**/*.cjs'],
     extends: [tseslint.configs.disableTypeChecked],
   },
+  {
+    // La pagina del programma per lo scanner (D419): JavaScript del browser, senza moduli.
+    files: ['scanner/App/Pagina/**/*.js'],
+    languageOptions: { globals: { ...globals.browser }, sourceType: 'script' },
+  },
 );

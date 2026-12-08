@@ -1,0 +1,178 @@
+name: Programma per lo scanner
+
+# Il programma per lo scanner (D378, D419): prove su Linux (anche con il motore SANE di prova, cioè
+# con il driver vero di NAPS2), su Windows e su Mac; costruzione per Windows e per i Mac con
+# processore Apple e Intel, con la prova del programma costruito (licenze, avvio, scansione di prova
+# con lo scanner simulato, chiusura) e il codice sorgente di NAPS2 da distribuire insieme. Gira solo
+# quando cambia il programma, il marchio o questo file, perché i minuti di Windows e Mac costano di
+# più; ogni lunedì, anche senza invii, il controllo delle vulnerabilità dei pacchetti e delle uscite
+# di sicurezza di .NET (D324): una caduta si lavora come le altre (D304).
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'scanner/**'
+      - 'packages/brand/**'
+      - 'scripts/scanner-*'
+      - '.github/workflows/scanner.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scanner/**'
+      - 'packages/brand/**'
+      - 'scripts/scanner-*'
+      - '.github/workflows/scanner.yml'
+  schedule:
+    - cron: '41 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+
+jobs:
+  vulnerabilita:
+    name: Vulnerabilità dei pacchetti e uscite di .NET
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: scanner/global.json
+      - name: Uscite di .NET con correzioni di sicurezza
+        run: python3 -I scripts/scanner-dotnet.py
+      - name: Pacchetti di NuGet con vulnerabilità note
+        working-directory: scanner
+        run: |
+          dotnet restore Tests
+          dotnet list Tests package --vulnerable --include-transitive | tee vulnerabili.txt
+          if grep -q 'has the following vulnerable packages' vulnerabili.txt; then exit 1; fi
+
+  prove:
+    name: Prove (${{ matrix.nome }})
+    if: github.event_name != 'schedule'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, nome: Linux }
+          - { os: windows-2025, nome: Windows }
+          - { os: macos-15, nome: Mac }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: scanner/global.json
+          cache: true
+          cache-dependency-path: scanner/*/packages.lock.json
+      - name: Dipendenze del marchio
+        run: pnpm install --frozen-lockfile --filter '@mmg/brand...'
+      - name: Marchio del programma
+        run: pnpm --filter @mmg/brand scanner:marchio
+      - name: Motore SANE di prova
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -y -q libsane1
+      - name: Prove
+        run: |
+          if [[ $RUNNER_OS == Linux ]]; then
+            dotnet test scanner/Tests
+          else
+            dotnet test scanner/Tests --filter 'Richiede!=SANE'
+          fi
+      - name: Programma per Linux, costruito e provato
+        if: runner.os == 'Linux'
+        run: |
+          dotnet publish scanner/App -c Release -r linux-x64 -o "$RUNNER_TEMP/programma"
+          scripts/scanner-pubblicato.sh "$RUNNER_TEMP/programma"
+
+  programma:
+    name: Programma per ${{ matrix.nome }}
+    needs: prove
+    if: github.event_name != 'schedule'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2025, rid: win-x64, nome: Windows }
+          - { os: macos-15, rid: osx-arm64, nome: Mac con processore Apple }
+          - { os: macos-15-intel, rid: osx-x64, nome: Mac con processore Intel }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: scanner/global.json
+          cache: true
+          cache-dependency-path: scanner/*/packages.lock.json
+      - name: Dipendenze del marchio
+        run: pnpm install --frozen-lockfile --filter '@mmg/brand...'
+      - name: Marchio del programma
+        run: pnpm --filter @mmg/brand scanner:marchio
+      - name: Costruzione
+        run: dotnet publish scanner/App -c Release -r ${{ matrix.rid }} -o "$RUNNER_TEMP/programma"
+      - name: Prova del programma costruito
+        run: scripts/scanner-pubblicato.sh "$RUNNER_TEMP/programma"
+      - name: Archivio per Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/uscita" | Out-Null
+          Compress-Archive -Path "$env:RUNNER_TEMP/programma/*" -DestinationPath "$env:RUNNER_TEMP/uscita/programma-scanner-${{ matrix.rid }}.zip"
+      - name: Applicazione per il Mac, provata
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p "$RUNNER_TEMP/uscita"
+          scripts/scanner-mac.sh "$RUNNER_TEMP/programma" "$RUNNER_TEMP/uscita" ${{ matrix.rid }}
+          app=$(ls -d "$RUNNER_TEMP"/uscita/*.app)
+          scripts/scanner-pubblicato.sh "$app/Contents/MacOS" 53798
+          rm -rf "$app"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: programma-scanner-${{ matrix.rid }}
+          path: ${{ runner.temp }}/uscita/
+          retention-days: 30
+          if-no-files-found: error
+
+  sorgente-naps2:
+    name: Codice sorgente di NAPS2
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Archivio alla revisione del registro delle licenze
+        run: |
+          rev=$(python3 -I -c 'import json; print(json.load(open("scanner/licenze.json"))["worker"]["revisione"])')
+          mkdir -p uscita
+          file="uscita/sorgente-naps2-${rev:0:12}.tar.gz"
+          curl -fsSL "https://github.com/cyanfish/naps2/archive/$rev.tar.gz" -o "$file"
+          tar -tzf "$file" | grep -q '/NAPS2.Sdk/NAPS2.Sdk.csproj$'
+          tar -tzf "$file" | grep -q '/NAPS2.Sdk.Worker.Build/LICENSE$'
+          sha256sum "$file" | tee "$file.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sorgente-naps2
+          path: uscita/
+          retention-days: 30
+          if-no-files-found: error

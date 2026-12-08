@@ -126,12 +126,12 @@
     {
       "type": "library",
       "name": "Microsoft.AspNetCore.App.Runtime.osx-arm64",
-      "version": "10.0.15",
-      "bom-ref": "pkg:nuget/Microsoft.AspNetCore.App.Runtime.osx-arm64@10.0.15",
+      "version": "10.0.16",
+      "bom-ref": "pkg:nuget/Microsoft.AspNetCore.App.Runtime.osx-arm64@10.0.16",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "7cf2451d13af58014e56abc517d7f6f8905ab15f1172e46fbbd843648cf6366fe69e48db9df352327a43cb65d9bab8ee37f7e2882eb8b29b01e0fecd59ef53f6"
+          "content": "597861cd93d2ac6ba11b9542f0ba657ede2227aa93d8f6dcfa88628ff9d8c04905287536795f69c235f1c3111cd17e3966c376a57e3804d273697c1963dcd811"
         }
       ],
       "licenses": [
@@ -142,7 +142,7 @@
         }
       ],
       "copyright": "© Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.AspNetCore.App.Runtime.osx-arm64@10.0.15",
+      "purl": "pkg:nuget/Microsoft.AspNetCore.App.Runtime.osx-arm64@10.0.16",
       "externalReferences": [
         {
           "url": "https://asp.net/",
@@ -153,12 +153,12 @@
     {
       "type": "library",
       "name": "Microsoft.AspNetCore.App.Runtime.osx-x64",
-      "version": "10.0.15",
-      "bom-ref": "pkg:nuget/Microsoft.AspNetCore.App.Runtime.osx-x64@10.0.15",
+      "version": "10.0.16",
+      "bom-ref": "pkg:nuget/Microsoft.AspNetCore.App.Runtime.osx-x64@10.0.16",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "520d10dfacec262c854022458d67bf9e24f3e47091f0a40e994f7c1e68650198f2f13a7f6d3e47d38319cd774dcf94dbbe5484aa2242399e654fd4948fcbf293"
+          "content": "3c176451714b3ee8f493300c1a91ed60142edbeebe41ee3da0e4dfb43eb41f71795588e57a43f4d80d8f410c69f184ac45a8207a9759d88b3beee02791abee9b"
         }
       ],
       "licenses": [
@@ -169,7 +169,7 @@
         }
       ],
       "copyright": "© Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.AspNetCore.App.Runtime.osx-x64@10.0.15",
+      "purl": "pkg:nuget/Microsoft.AspNetCore.App.Runtime.osx-x64@10.0.16",
       "externalReferences": [
         {
           "url": "https://asp.net/",
@@ -180,12 +180,12 @@
     {
       "type": "library",
       "name": "Microsoft.AspNetCore.App.Runtime.win-x64",
-      "version": "10.0.15",
-      "bom-ref": "pkg:nuget/Microsoft.AspNetCore.App.Runtime.win-x64@10.0.15",
+      "version": "10.0.16",
+      "bom-ref": "pkg:nuget/Microsoft.AspNetCore.App.Runtime.win-x64@10.0.16",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "19b0b506c3ba8ea54e8fb2eb01a806ef1e108bdac5b7bca53841ea5e6670fa4f7378a30096df00e10047b740ba5c383f70df772c1b0bfd65933c46409c4589ee"
+          "content": "08c7076496a032763811b821b16dc65e81a3e4d55bc6a12928045258f5e7168c99028806ac7b136f474947a8b0244524874d82e43aa1a8dbb5adbd68679eb99f"
         }
       ],
       "licenses": [
@@ -196,7 +196,7 @@
         }
       ],
       "copyright": "© Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.AspNetCore.App.Runtime.win-x64@10.0.15",
+      "purl": "pkg:nuget/Microsoft.AspNetCore.App.Runtime.win-x64@10.0.16",
       "externalReferences": [
         {
           "url": "https://asp.net/",
@@ -288,12 +288,12 @@
     {
       "type": "library",
       "name": "Microsoft.NETCore.App.Host.osx-arm64",
-      "version": "10.0.15",
-      "bom-ref": "pkg:nuget/Microsoft.NETCore.App.Host.osx-arm64@10.0.15",
+      "version": "10.0.16",
+      "bom-ref": "pkg:nuget/Microsoft.NETCore.App.Host.osx-arm64@10.0.16",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "27c4ec98e3772e6a898686b3437aeee83703dd730ebd54f6b8c083463a0363021b8053a04f224a0df7c9c14321389f5303e506beb5c1305d3ca20ff20b904281"
+          "content": "c518ff7ef61acc6b278e749fa7daf1d71bacfdc2f6ad7b82a1f5197a3925ca63857ed57d633a305b399fdcaffc8b52d0a8b63a0e922ce899ca36ac2df773b7aa"
         }
       ],
       "licenses": [
@@ -304,7 +304,7 @@
         }
       ],
       "copyright": "© Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.NETCore.App.Host.osx-arm64@10.0.15",
+      "purl": "pkg:nuget/Microsoft.NETCore.App.Host.osx-arm64@10.0.16",
       "externalReferences": [
         {
           "url": "https://dot.net/",
@@ -315,12 +315,12 @@
     {
       "type": "library",
       "name": "Microsoft.NETCore.App.Host.osx-x64",
-      "version": "10.0.15",
-      "bom-ref": "pkg:nuget/Microsoft.NETCore.App.Host.osx-x64@10.0.15",
+      "version": "10.0.16",
+      "bom-ref": "pkg:nuget/Microsoft.NETCore.App.Host.osx-x64@10.0.16",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "9fd73b191abe66ff755fc14cba5fd91be8e523fb0dee26cbd92dc344440f791f57e7834e1d94d6c58dad257f0893a55cf6c61334086c6b315055b857c8af96f5"
+          "content": "44cf340831cf881e6d634ced2aaee1f56eca6971c7bcdbbff26509c7b41e68a24dcd2fa648000820d304673152d83d961ce810ac4db0a3e6b183aa27bd4dcac5"
         }
       ],
       "licenses": [
@@ -331,7 +331,7 @@
         }
       ],
       "copyright": "© Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.NETCore.App.Host.osx-x64@10.0.15",
+      "purl": "pkg:nuget/Microsoft.NETCore.App.Host.osx-x64@10.0.16",
       "externalReferences": [
         {
           "url": "https://dot.net/",
@@ -342,12 +342,12 @@
     {
       "type": "library",
       "name": "Microsoft.NETCore.App.Host.win-x64",
-      "version": "10.0.15",
-      "bom-ref": "pkg:nuget/Microsoft.NETCore.App.Host.win-x64@10.0.15",
+      "version": "10.0.16",
+      "bom-ref": "pkg:nuget/Microsoft.NETCore.App.Host.win-x64@10.0.16",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "57c812c49749de9d7aec1e0f6cd349c9372413cf62bfbe13e1a749997d55dddf8aa3c1e65d52d9c42a1825e3633b998447dc261bcdce5681732861b03deefbd8"
+          "content": "140f0349654427d4a4abcfda1ef26375d7fcff278eb6180d2b410ef36bccabecbdbebee194b003f19037370e88414d24c9617668b7e8db2b7d7992ff53722f64"
         }
       ],
       "licenses": [
@@ -358,7 +358,7 @@
         }
       ],
       "copyright": "© Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.NETCore.App.Host.win-x64@10.0.15",
+      "purl": "pkg:nuget/Microsoft.NETCore.App.Host.win-x64@10.0.16",
       "externalReferences": [
         {
           "url": "https://dot.net/",
@@ -369,12 +369,12 @@
     {
       "type": "library",
       "name": "Microsoft.NETCore.App.Runtime.osx-arm64",
-      "version": "10.0.15",
-      "bom-ref": "pkg:nuget/Microsoft.NETCore.App.Runtime.osx-arm64@10.0.15",
+      "version": "10.0.16",
+      "bom-ref": "pkg:nuget/Microsoft.NETCore.App.Runtime.osx-arm64@10.0.16",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "50345fbd1faed1b7ffedc9ff81b171386fb63f2ea90065c704ae29fff9ab106268a5f4d0e9ca214cf2fb2c271777269a392330d208187d4c0a8791328f34d09a"
+          "content": "cdd420a0417cd6506e5d08174a9b6f2ceb115f3748f4f12eb6ff2e157e363738a528ffd86ae83eaf6d2e03509bac40b1c19ff0330862e94759d7bd5cca196732"
         }
       ],
       "licenses": [
@@ -385,7 +385,7 @@
         }
       ],
       "copyright": "© Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.NETCore.App.Runtime.osx-arm64@10.0.15",
+      "purl": "pkg:nuget/Microsoft.NETCore.App.Runtime.osx-arm64@10.0.16",
       "externalReferences": [
         {
           "url": "https://dot.net/",
@@ -396,12 +396,12 @@
     {
       "type": "library",
       "name": "Microsoft.NETCore.App.Runtime.osx-x64",
-      "version": "10.0.15",
-      "bom-ref": "pkg:nuget/Microsoft.NETCore.App.Runtime.osx-x64@10.0.15",
+      "version": "10.0.16",
+      "bom-ref": "pkg:nuget/Microsoft.NETCore.App.Runtime.osx-x64@10.0.16",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "f42ec8ab3593264a1dc396cae06fb75c60a4c0379a4e41bfb01e5e36815e384e427540ebe3433ec3290ee4970cafa887697d62955a07c63eaee9b44900bee34d"
+          "content": "c5cb937e1f645ccfcc28aac05680bcdb0f99ca401cd4dcc8c5bf9ed655af5e603436f9d729e55781a39a826efc9e3f76bf0ca24382d5370a999b8dbb84ba1e82"
         }
       ],
       "licenses": [
@@ -412,7 +412,7 @@
         }
       ],
       "copyright": "© Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.NETCore.App.Runtime.osx-x64@10.0.15",
+      "purl": "pkg:nuget/Microsoft.NETCore.App.Runtime.osx-x64@10.0.16",
       "externalReferences": [
         {
           "url": "https://dot.net/",
@@ -423,12 +423,12 @@
     {
       "type": "library",
       "name": "Microsoft.NETCore.App.Runtime.win-x64",
-      "version": "10.0.15",
-      "bom-ref": "pkg:nuget/Microsoft.NETCore.App.Runtime.win-x64@10.0.15",
+      "version": "10.0.16",
+      "bom-ref": "pkg:nuget/Microsoft.NETCore.App.Runtime.win-x64@10.0.16",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "304180911187ac05d8036b7f2e8d260f11fefcee4d2ea8164dc561ef488e6494e9a0e08bfe329f3a00ea6280e2dd6f56727be22f80e1325fb99560bc731b6d4b"
+          "content": "827548a84efcc434130d8be0b4f997783df862f3133ac344df53059a76130370be5ad7d6f3d64e75a35a4ac038e2ae5d289c3112dc72d562a0561250985c56f4"
         }
       ],
       "licenses": [
@@ -439,7 +439,7 @@
         }
       ],
       "copyright": "© Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.NETCore.App.Runtime.win-x64@10.0.15",
+      "purl": "pkg:nuget/Microsoft.NETCore.App.Runtime.win-x64@10.0.16",
       "externalReferences": [
         {
           "url": "https://dot.net/",
@@ -1665,13 +1665,13 @@
       ]
     },
     {
-      "ref": "pkg:nuget/Microsoft.AspNetCore.App.Runtime.osx-arm64@10.0.15"
+      "ref": "pkg:nuget/Microsoft.AspNetCore.App.Runtime.osx-arm64@10.0.16"
     },
     {
-      "ref": "pkg:nuget/Microsoft.AspNetCore.App.Runtime.osx-x64@10.0.15"
+      "ref": "pkg:nuget/Microsoft.AspNetCore.App.Runtime.osx-x64@10.0.16"
     },
     {
-      "ref": "pkg:nuget/Microsoft.AspNetCore.App.Runtime.win-x64@10.0.15"
+      "ref": "pkg:nuget/Microsoft.AspNetCore.App.Runtime.win-x64@10.0.16"
     },
     {
       "ref": "pkg:nuget/Microsoft.Bcl.AsyncInterfaces@10.0.10"
@@ -1686,22 +1686,22 @@
       ]
     },
     {
-      "ref": "pkg:nuget/Microsoft.NETCore.App.Host.osx-arm64@10.0.15"
+      "ref": "pkg:nuget/Microsoft.NETCore.App.Host.osx-arm64@10.0.16"
     },
     {
-      "ref": "pkg:nuget/Microsoft.NETCore.App.Host.osx-x64@10.0.15"
+      "ref": "pkg:nuget/Microsoft.NETCore.App.Host.osx-x64@10.0.16"
     },
     {
-      "ref": "pkg:nuget/Microsoft.NETCore.App.Host.win-x64@10.0.15"
+      "ref": "pkg:nuget/Microsoft.NETCore.App.Host.win-x64@10.0.16"
     },
     {
-      "ref": "pkg:nuget/Microsoft.NETCore.App.Runtime.osx-arm64@10.0.15"
+      "ref": "pkg:nuget/Microsoft.NETCore.App.Runtime.osx-arm64@10.0.16"
     },
     {
-      "ref": "pkg:nuget/Microsoft.NETCore.App.Runtime.osx-x64@10.0.15"
+      "ref": "pkg:nuget/Microsoft.NETCore.App.Runtime.osx-x64@10.0.16"
     },
     {
-      "ref": "pkg:nuget/Microsoft.NETCore.App.Runtime.win-x64@10.0.15"
+      "ref": "pkg:nuget/Microsoft.NETCore.App.Runtime.win-x64@10.0.16"
     },
     {
       "ref": "pkg:nuget/NAPS2.Escl@1.6.1",
@@ -1819,15 +1819,15 @@
     {
       "ref": "programma-per-lo-scanner",
       "dependsOn": [
-        "pkg:nuget/Microsoft.AspNetCore.App.Runtime.osx-arm64@10.0.15",
-        "pkg:nuget/Microsoft.AspNetCore.App.Runtime.osx-x64@10.0.15",
-        "pkg:nuget/Microsoft.AspNetCore.App.Runtime.win-x64@10.0.15",
-        "pkg:nuget/Microsoft.NETCore.App.Host.osx-arm64@10.0.15",
-        "pkg:nuget/Microsoft.NETCore.App.Host.osx-x64@10.0.15",
-        "pkg:nuget/Microsoft.NETCore.App.Host.win-x64@10.0.15",
-        "pkg:nuget/Microsoft.NETCore.App.Runtime.osx-arm64@10.0.15",
-        "pkg:nuget/Microsoft.NETCore.App.Runtime.osx-x64@10.0.15",
-        "pkg:nuget/Microsoft.NETCore.App.Runtime.win-x64@10.0.15",
+        "pkg:nuget/Microsoft.AspNetCore.App.Runtime.osx-arm64@10.0.16",
+        "pkg:nuget/Microsoft.AspNetCore.App.Runtime.osx-x64@10.0.16",
+        "pkg:nuget/Microsoft.AspNetCore.App.Runtime.win-x64@10.0.16",
+        "pkg:nuget/Microsoft.NETCore.App.Host.osx-arm64@10.0.16",
+        "pkg:nuget/Microsoft.NETCore.App.Host.osx-x64@10.0.16",
+        "pkg:nuget/Microsoft.NETCore.App.Host.win-x64@10.0.16",
+        "pkg:nuget/Microsoft.NETCore.App.Runtime.osx-arm64@10.0.16",
+        "pkg:nuget/Microsoft.NETCore.App.Runtime.osx-x64@10.0.16",
+        "pkg:nuget/Microsoft.NETCore.App.Runtime.win-x64@10.0.16",
         "pkg:nuget/NAPS2.Images.Skia@1.6.1",
         "pkg:nuget/NAPS2.Sdk.Worker.Win32@1.6.1",
         "pkg:nuget/NAPS2.Sdk@1.6.1",

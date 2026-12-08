@@ -17,7 +17,7 @@ public class PaginaLocaleTests
         var r = await p.Client.GetAsync("/");
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         var html = await r.Content.ReadAsStringAsync();
-        Assert.Contains($"<meta name=\"codice\" content=\"{Running.Code}\">", html);
+        Assert.Contains($"<meta name=\"codice\" content=\"{Running.Code}\" />", html);
         Assert.Contains("<title>Programma per lo scanner</title>", html);
         Assert.Contains("default-src 'none'", r.Headers.GetValues("Content-Security-Policy").Single());
         Assert.Contains("frame-ancestors 'none'", r.Headers.GetValues("Content-Security-Policy").Single());

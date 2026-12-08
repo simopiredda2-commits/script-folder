@@ -411,84 +411,84 @@
   "piattaforma": [
     {
       "nome": "Microsoft.NETCore.App.Runtime.win-x64",
-      "versione": "10.0.15",
+      "versione": "10.0.16",
       "licenza": "MIT",
       "verifica": "espressione",
       "copyright": "© Microsoft Corporation. All rights reserved.",
       "sito": "https://dot.net/",
-      "sha512": "MEGAkRGHrAXYA2t/Lo0mDxH+/O5NLqgWTcVh70iOZJTpoOCL/jKfOgDqYoDi3W9WcnviL4DhMl+5lWC8cxttSw=="
+      "sha512": "gnVIqE78xDQTDYvgtPmXeD34YvMTOsNE31MFmnYTA3C+WtfW89ZOdaNaSsA44q5dKJwxEtxy1WKgVhJQmFxW9A=="
     },
     {
       "nome": "Microsoft.NETCore.App.Runtime.osx-arm64",
-      "versione": "10.0.15",
+      "versione": "10.0.16",
       "licenza": "MIT",
       "verifica": "espressione",
       "copyright": "© Microsoft Corporation. All rights reserved.",
       "sito": "https://dot.net/",
-      "sha512": "UDRfvR+u0bf/7cn/gbFxOG+2Py6pAGXHBK4p//mrEGJopfTQ6cohTPL7LCcXdyaaOSMw0ggYfUwKh5EyjzTQmg=="
+      "sha512": "zdQgoEF81lBuXQgXSptvLOsRXzdI9PEutv8uFX42NzilKP/Yaug+r20uA1CbrECxwZ/wMwhi6UdZ171cyhlnMg=="
     },
     {
       "nome": "Microsoft.NETCore.App.Runtime.osx-x64",
-      "versione": "10.0.15",
+      "versione": "10.0.16",
       "licenza": "MIT",
       "verifica": "espressione",
       "copyright": "© Microsoft Corporation. All rights reserved.",
       "sito": "https://dot.net/",
-      "sha512": "9C7IqzWTJkodw5bK4G+3XGCkwDeaTkG/sB5eNoFeOE5CdUDr40M+wykO5JcMr6iHaX1ilVoHxj6u6bRJAL7jTQ=="
+      "sha512": "xcuTfh9kXM/MKKrAVoC82w+ZykAc1NzIxb+e1lWvXmA0NvnXKeVXgaOagm78nj92vwyiQ4LVNwqZm427hLoegg=="
     },
     {
       "nome": "Microsoft.AspNetCore.App.Runtime.win-x64",
-      "versione": "10.0.15",
+      "versione": "10.0.16",
       "licenza": "MIT",
       "verifica": "espressione",
       "copyright": "© Microsoft Corporation. All rights reserved.",
       "sito": "https://asp.net/",
-      "sha512": "GbC1BsO6jqVOj7LrAagG7x4Qi9rFt7ylOEHqXmZw+k9zeKMAlt8A4QBHt0C6XDg/cN93LBsL/WWTPEZAnEWJ7g=="
+      "sha512": "CMcHZJagMnY4EbghsW3GXoGj5NVbxqEpKARSWPXnFoyZAogGrHsTb0dJR6iwJEUkh02C5DqhqNu1rb1oZ565nw=="
     },
     {
       "nome": "Microsoft.AspNetCore.App.Runtime.osx-arm64",
-      "versione": "10.0.15",
+      "versione": "10.0.16",
       "licenza": "MIT",
       "verifica": "espressione",
       "copyright": "© Microsoft Corporation. All rights reserved.",
       "sito": "https://asp.net/",
-      "sha512": "fPJFHROvWAFOVqvFF9f2+JBasV8RcuRvu9hDZIz2Nm/mnkjbnfNSMnpDy2XZurjuN/fiiC64spsB4P7NWe9T9g=="
+      "sha512": "WXhhzZPSrGuhG5VC8Lplft4iJ6qT2Pbc+ohij/nYwEkFKHU2eV9pwjXxwxEc0X45ZsN2pX44BNJzaXwZY9zYEQ=="
     },
     {
       "nome": "Microsoft.AspNetCore.App.Runtime.osx-x64",
-      "versione": "10.0.15",
+      "versione": "10.0.16",
       "licenza": "MIT",
       "verifica": "espressione",
       "copyright": "© Microsoft Corporation. All rights reserved.",
       "sito": "https://asp.net/",
-      "sha512": "Ug0Q36zsJiyFQCJFjWe/niTz5HCR8KQOmU98HmhlAZjy8Tp/bT5H04MZzXdNz5TbvlSEqiJCOZ5lT9SUj8vykw=="
+      "sha512": "PBdkUXFLPuj0kzAMGpHtYBQu2+6+Qe49oOTftD60H3F5VYjlekP02A2PQQxp8YSsRaggepdZ2Is77uAnkavumw=="
     },
     {
       "nome": "Microsoft.NETCore.App.Host.win-x64",
-      "versione": "10.0.15",
+      "versione": "10.0.16",
       "licenza": "MIT",
       "verifica": "espressione",
       "copyright": "© Microsoft Corporation. All rights reserved.",
       "sito": "https://dot.net/",
-      "sha512": "V8gSxJdJ3p167B4PbNNJyTckE89iv74T4adJmX1V3d+Ko8HmXVLZxCoYJeNjO5mER9wmG83OVoFzKGGwPe772A=="
+      "sha512": "FA8DSWVEJ9Skq8/aHvJjddf8/yeOthgNK0EO82vMq+y9vr7hlLAD8ZA3Nw6IQU0kyWF2aLfo2yt9eZL/U3IvZA=="
     },
     {
       "nome": "Microsoft.NETCore.App.Host.osx-arm64",
-      "versione": "10.0.15",
+      "versione": "10.0.16",
       "licenza": "MIT",
       "verifica": "espressione",
       "copyright": "© Microsoft Corporation. All rights reserved.",
       "sito": "https://dot.net/",
-      "sha512": "J8TsmON3LmqJhoazQ3ru6DcD3XMOvVT2uMCDRjoDYwIbgFOgTyJKDffJwUMhOJ9TA+UGvrXBMF08og/yC5BCgQ=="
+      "sha512": "xRj/fvYazGsnjnSfp9rx1xus/cL2rXuCofUZejklymOFftV9YzowWzmf3K/8i1LQqLY6DpIs6JnKNqwt93O3qg=="
     },
     {
       "nome": "Microsoft.NETCore.App.Host.osx-x64",
-      "versione": "10.0.15",
+      "versione": "10.0.16",
       "licenza": "MIT",
       "verifica": "espressione",
       "copyright": "© Microsoft Corporation. All rights reserved.",
       "sito": "https://dot.net/",
-      "sha512": "n9c7GRq+Zv91X8FMul/ZG+jlI/sN7ibL2S3DREQPeR9X54NOHZTWxY2tJX8Ik6Vc9sYTNAhsazFQVbhXyK+W9Q=="
+      "sha512": "RM80CDHPiB5tY0ztKq7h9W7KaXHHvNu/8mUJx7QeaKJNzS+mSAAIINMEZzFS2D2WHOgQrE2wo+axg6onvU3KxQ=="
     },
     {
       "nome": "Microsoft.NETCore.App.Runtime.win-x86",

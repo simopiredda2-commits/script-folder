@@ -136,7 +136,11 @@ async function prova(evento) {
     salva.download = 'prova-di-scansione.pdf';
     salva.textContent = 'Salva il PDF';
     $('esito-prova').replaceChildren(
-      messaggio('esito', `prova riuscita, ${pagine} ${pagine === 1 ? 'pagina' : 'pagine'}.`, [apri, ' · ', salva]),
+      messaggio('esito', `prova riuscita, ${pagine} ${pagine === 1 ? 'pagina' : 'pagine'}.`, [
+        apri,
+        ' · ',
+        salva,
+      ]),
     );
   } catch (e) {
     $('esito-prova').replaceChildren(messaggio('errore', e.message));
@@ -151,7 +155,12 @@ async function avvio() {
     const r = await (await api('/api/avvio-automatico', { attivo: $('avvio').checked })).json();
     $('avvio').checked = r.attivo;
     $('esito-avvio').replaceChildren(
-      messaggio('esito', r.attivo ? 'il programma partirà con il computer.' : 'il programma non partirà più con il computer.'),
+      messaggio(
+        'esito',
+        r.attivo
+          ? 'il programma partirà con il computer.'
+          : 'il programma non partirà più con il computer.',
+      ),
     );
   } catch (e) {
     $('esito-avvio').replaceChildren(messaggio('errore', e.message));
@@ -184,7 +193,9 @@ async function chiudi() {
   $('chiudi').disabled = true;
   try {
     await api('/api/chiudi', {});
-    document.querySelectorAll('main button, main input, main select').forEach((e) => (e.disabled = true));
+    document
+      .querySelectorAll('main button, main input, main select')
+      .forEach((e) => (e.disabled = true));
     $('esito-chiusura').replaceChildren(
       messaggio('esito', 'il programma è chiuso. Per riaprirlo, lo avvii di nuovo dal computer.'),
     );
@@ -198,5 +209,7 @@ $('aggiorna').addEventListener('click', elenco);
 $('prova').addEventListener('submit', prova);
 $('avvio').addEventListener('change', avvio);
 $('chiudi').addEventListener('click', chiudi);
-stato().then(elenco).catch((e) => $('esito-prova').replaceChildren(messaggio('errore', e.message)));
+stato()
+  .then(elenco)
+  .catch((e) => $('esito-prova').replaceChildren(messaggio('errore', e.message)));
 licenze().catch(() => {});
