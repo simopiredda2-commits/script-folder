@@ -2542,11 +2542,17 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     const panel = f.locator('#dimostrazione');
     await panel.getByRole('button', { name: 'Apri qui la pagina del telefono' }).click();
     await f.getByRole('heading', { level: 1, name: 'Scansione dal telefono' }).waitFor();
-    // Un'immagine PNG di un pixel, come foto inventata.
-    const png = Buffer.from(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=',
-      'base64',
+    // Una foto inventata: una pagina disegnata dal browser e fotografata, come nella prova del
+    // referto. Non un'immagine scritta a mano: Firefox segnala come errore un PNG rovinato.
+    const shooter = await page.context().newPage();
+    await shooter.setViewportSize({ width: 600, height: 400 });
+    await shooter.setContent(
+      `<!doctype html><html lang="it"><head><meta charset="utf-8"><style>
+      body { font-family: sans-serif; font-size: 22px; margin: 60px; color: #000; background: #fff; }
+    </style></head><body><p>Laboratorio di prova Delta srl</p><p>Referto inventato</p></body></html>`,
     );
+    const png = await shooter.screenshot({ type: 'png' });
+    await shooter.close();
     await f
       .getByLabel('Scegli dalle foto')
       .setInputFiles({ name: 'pagina.png', mimeType: 'image/png', buffer: png });
