@@ -4353,7 +4353,13 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       .getByRole('link', { name: 'Parametri' })
       .click();
     await page.getByRole('heading', { level: 1, name: 'Parametri' }).waitFor();
-    await page.getByRole('textbox', { name: /^Peso/ }).fill('70');
+    // Il peso si scrive a pagina ferma, e si controlla che sia nel campo. Scritto mentre il modulo
+    // finiva di caricarsi, con WebKit, la pagina non l'ha ricordato: nella traccia, la scrittura
+    // 2 ms dopo l'ultima risposta del modulo e il cambio di scheda 40 ms dopo (giro 980 su main).
+    await settle(page);
+    const weight = page.getByRole('textbox', { name: /^Peso/ });
+    await weight.fill('70');
+    await expect(weight.inputValue()).resolves.toBe('70');
     await tab(a).click();
     await page.waitForURL(`**/pazienti/${a}/voci?tipo=diario`);
     await expect(page.getByLabel('Testo', { exact: true }).inputValue()).resolves.toBe(

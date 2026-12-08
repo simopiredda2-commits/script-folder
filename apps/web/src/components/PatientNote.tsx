@@ -3,7 +3,7 @@ import { api, ApiError } from '../lib/api';
 import { dateTime } from '../lib/format';
 import { usePersistentState } from '../lib/storage';
 import { useApi } from '../lib/useApi';
-import { ErrorMessage, ResultNotice } from './common';
+import { ErrorMessage, Loading, ResultNotice } from './common';
 import { EmphasisArea, EmphasisText } from './Emphasis';
 import { Icon } from './Icon';
 
@@ -29,6 +29,12 @@ const NOTE_MAX = 20000;
  * Chi non legge il diario non la vede. Quello che si sta scrivendo resta ricordato nella scheda
  * del browser, come le altre bozze (D68), con la versione da cui è partito: se nel frattempo
  * qualcuno l'ha cambiata, il salvataggio si ferma e lo dice.
+ *
+ * La nota sta in cima alla cartella e si carica per conto suo: finché non arriva, la sezione lo
+ * dice, come le altre (D340). A chi non legge il diario il servizio risponde di no, e la sezione
+ * sparisce: le sezioni sotto salgono. Così chi la usa, e la prova della dimostrazione, sanno che la
+ * pagina non è ancora ferma (giro 982 con WebKit: il clic su «Ripeti» della segreteria è finito
+ * nel vuoto, perché la nota è sparita fra la pressione e il rilascio).
  */
 export function PatientNoteSection({ patientId }: { patientId: string }) {
   const note = useApi<NoteResponse>(`/api/pazienti/${patientId}/nota`);
@@ -67,6 +73,7 @@ export function PatientNoteSection({ patientId }: { patientId: string }) {
         <Icon name="ricette" /> Nota sul paziente
       </h2>
       <ErrorMessage error={note.error} />
+      {note.loading && !note.data && <Loading />}
       {note.data && !draft && (
         <>
           {text ? <EmphasisText text={text} /> : <p className="tenue">Nessuna nota.</p>}

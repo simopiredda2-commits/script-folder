@@ -234,8 +234,9 @@ export function DemoPanel({ ready, seconds }: { ready: Ready; seconds: number })
         {code && <p className="dimo-tenue">Cambia fra {code.secondsLeft} s.</p>}
       </section>
       <p className="dimo-tenue">
-        Si riparte da capo con «Ricomincia da capo». I PDF si aprono in un visore qui dentro; stampa
-        e download non sono attivi nella dimostrazione.
+        Si riparte da capo con «Ricomincia da capo». I documenti si aprono in un visore qui dentro e
+        si scaricano con la conferma di claude.ai, dove lo permette; la stampa non è attiva nella
+        dimostrazione.
       </p>
       <button
         type="button"

@@ -6,9 +6,10 @@
  *   DEMO_BROWSER=webkit pnpm --filter @mmg/demo test:browser
  *
  * La pagina gira dentro un iframe con sandbox, come nell'artifact di claude.ai: senza finestre del
- * browser (conferme, stampa), senza schede nuove e senza download. Le prove usano l'interfaccia
- * come chi prova la dimostrazione: il codice del secondo fattore si legge nel riquadro, i PDF si
- * aprono nel visore. Tutto inventato (regola 1), nessun sito esterno (regola 7).
+ * browser (conferme, stampa) e senza schede nuove. I file si salvano con la capacità «downloads» di
+ * claude.ai, che qui è finta (D409). Le prove usano l'interfaccia come chi prova la dimostrazione:
+ * il codice del secondo fattore si legge nel riquadro, i PDF si aprono nel visore. Tutto inventato
+ * (regola 1), nessun sito esterno (regola 7).
  */
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
@@ -73,12 +74,51 @@ const TYPES: Record<string, string> = {
 
 /**
  * La cornice dell'artifact: niente `allow-modals` (conferme e stampa), `allow-popups` (schede
- * nuove), `allow-downloads`, `allow-top-navigation`.
+ * nuove), `allow-downloads` (i file si salvano con la capacità di claude.ai, D409),
+ * `allow-top-navigation`.
  */
 const FRAME_PAGE =
   '<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Cornice di prova</title></head>' +
   '<body style="margin:0"><iframe title="Dimostrazione" sandbox="allow-scripts allow-same-origin allow-forms" ' +
   'src="/index.html" style="border:0;display:block;width:100vw;height:100vh"></iframe></body></html>';
+
+/** Che cosa segna nella pagina la capacità «downloads» finta. */
+type SaveLog = {
+  salvataggi: { nome: string; byte: number; inizio: string }[];
+  richiesteSalvataggio: number;
+  modoSalvataggio?: 'salva' | 'rifiuta' | 'non disponibile';
+};
+
+/**
+ * La capacità «downloads» di claude.ai, finta (D409): nella cornice di prova `window.claude` non
+ * c'è. Da passare a `addInitScript`, come la traccia: non usa nulla di questo modulo. Ogni
+ * richiesta di salvataggio si conta; un file salvato finisce in `window.salvataggi`, con il nome, i
+ * byte e l'inizio. `window.modoSalvataggio` dice che cosa fa chi guarda: salva (per difetto),
+ * rifiuta, o «non disponibile», come una vista di claude.ai dove i file non si salvano.
+ */
+function fakeDownloads() {
+  const w = window as unknown as SaveLog & { claude?: unknown };
+  w.salvataggi = [];
+  w.richiesteSalvataggio = 0;
+  const failure = (code: string) => Object.assign(new Error(code), { code });
+  w.claude = {
+    use: (name: string) =>
+      Promise.resolve(
+        name === 'downloads'
+          ? {
+              save: async ({ filename, data }: { filename: string; data: Blob }) => {
+                w.richiesteSalvataggio++;
+                if (w.modoSalvataggio === 'rifiuta') throw failure('declined');
+                if (w.modoSalvataggio === 'non disponibile') throw failure('unavailable');
+                const start = new TextDecoder().decode(await data.slice(0, 300).arrayBuffer());
+                w.salvataggi.push({ nome: filename, byte: data.size, inizio: start });
+                return { status: 'saved' };
+              },
+            }
+          : null,
+      ),
+  };
+}
 
 /**
  * Un PDF piccolo e valido, con una pagina e un tratto: il visore lo deve disegnare davvero. Un
@@ -162,6 +202,8 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     page = await context.newPage();
     // La traccia degli eventi, anche nella cornice: si stampa solo se una prova cade (traccia.ts).
     await page.addInitScript(pageTrace);
+    // Il salvataggio dei file di claude.ai, finto: la cornice di prova non lo dà (D409).
+    await page.addInitScript(fakeDownloads);
     page.on('pageerror', (e) => problems.push(`errore della pagina: ${e.message}`));
     // Nessun messaggio d'errore è atteso, nemmeno quelli del browser sulle finestre bloccate:
     // nella cornice la dimostrazione non prova ad aprirle (dialogs.ts).
@@ -217,10 +259,18 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     // (rifiutate) sono un problema. Le ultime chiamate restano scritte, con l'esito e il tempo:
     // dicono che cosa è successo quando un'attesa scade (giro 737).
     await f.evaluate(() => {
-      const w = window as Window & { __errori?: string[]; __chiamate?: Call[] };
+      const w = window as Window & {
+        __errori?: string[];
+        __chiamate?: Call[];
+        __inCorso?: number;
+        __ultima?: number;
+      };
       type Call = { at: number; what: string };
       w.__errori = [];
       w.__chiamate = [];
+      // Le chiamate in corso e quando è finita l'ultima: la pagina ferma per il servizio (quiet).
+      w.__inCorso = 0;
+      w.__ultima = performance.now();
       const original = window.fetch.bind(window);
       window.fetch = async (...args: Parameters<typeof fetch>) => {
         const url = args[0] instanceof Request ? args[0].url : String(args[0]);
@@ -228,11 +278,14 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
         const path = new URL(url, location.href).pathname;
         const at = performance.now();
         const note = (outcome: string) => {
+          w.__inCorso = (w.__inCorso ?? 1) - 1;
+          w.__ultima = performance.now();
           const ms = Math.round(performance.now() - at);
           w.__chiamate!.push({ at, what: `${method} ${path}: ${outcome} in ${ms} ms` });
           if (w.__chiamate!.length > 60) w.__chiamate!.shift();
         };
         let res: Response;
+        w.__inCorso = (w.__inCorso ?? 0) + 1;
         try {
           res = await original(...args);
         } catch (err) {
@@ -293,6 +346,30 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       .first()
       .waitFor({ state: 'detached', timeout: 30_000 });
     if (item) await item.locator('.elenco-semplice li').first().waitFor({ timeout: 30_000 });
+  }
+
+  /**
+   * La pagina ferma anche per il servizio (giro 985): nessuna chiamata in corso, nessuna finita
+   * negli ultimi 300 ms, poi due fotogrammi. Ogni risposta fa ridisegnare la pagina: con WebKit
+   * «amlodipina», scritto nella ricerca 1 ms dopo l'arrivo delle posologie dello studio, è stato
+   * rimesso vuoto dal codice della pagina 2 ms dopo (nella traccia, «valore messo … = »), quando
+   * l'attesa degli stati di caricamento era già finita.
+   */
+  async function quiet() {
+    await f.waitForFunction(
+      () => {
+        const w = window as Window & { __inCorso?: number; __ultima?: number };
+        return w.__inCorso === 0 && performance.now() - (w.__ultima ?? 0) >= 300;
+      },
+      undefined,
+      { timeout: 30_000, polling: 50 },
+    );
+    await f.evaluate(
+      () =>
+        new Promise<void>((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => done())),
+        ),
+    );
   }
 
   /**
@@ -365,8 +442,10 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     const restart = f.getByRole('button', { name: /Nuova ricetta da capo|Ricomincia/ });
     if (await restart.count()) await restart.click();
     await restart.waitFor({ state: 'detached' });
-    // La ricerca si scrive a pagina ferma, con gli elenchi della ricetta letti (giro 977).
+    // La ricerca si scrive a pagina ferma, con gli elenchi della ricetta letti (giro 977) e senza
+    // chiamate al servizio in corso o appena finite (giro 985).
     await settled();
+    await quiet();
   }
 
   /**
@@ -470,6 +549,26 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
   }
 
   const viewer = () => f.locator('#dimo-visore');
+
+  /** I file salvati con la capacità finta e le richieste di salvataggio (D409). */
+  const saveLog = () =>
+    f.evaluate(() => {
+      const w = window as unknown as SaveLog;
+      return { salvati: w.salvataggi, richieste: w.richiesteSalvataggio };
+    });
+  const saveMode = (mode: SaveLog['modoSalvataggio']) =>
+    f.evaluate((m) => {
+      (window as unknown as SaveLog).modoSalvataggio = m;
+    }, mode);
+  /** Il file che il clic fa salvare. */
+  async function savedBy(click: () => Promise<void>) {
+    const before = (await saveLog()).salvati.length;
+    await click();
+    await f.waitForFunction((n) => (window as unknown as SaveLog).salvataggi.length > n, before, {
+      timeout: 30_000,
+    });
+    return (await saveLog()).salvati.at(-1)!;
+  }
   async function closeViewer() {
     await viewer().getByRole('button', { name: 'Chiudi' }).click();
     await viewer().waitFor({ state: 'detached' });
@@ -894,6 +993,15 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     expect(ratio).toBeCloseTo(210 / 148, 1);
     await expectAccessible('promemoria nel visore');
     await expectDemoTargets('#dimo-visore', 'visore');
+    // «Scarica» nel visore salva il PDF, con la conferma di claude.ai (D409).
+    const pdf = await savedBy(() =>
+      viewer()
+        .getByRole('button', { name: /^Scarica / })
+        .click(),
+    );
+    expect(pdf.nome).toMatch(/\.pdf$/);
+    expect(pdf.inizio.startsWith('%PDF')).toBe(true);
+    await viewer().getByText(`File salvato: ${pdf.nome}.`).waitFor();
     await closeViewer();
   });
 
@@ -1881,29 +1989,27 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await expectDemoTargets('#dimo-avviso', 'avviso della stampa');
   });
 
-  it('riepiloghi: il CSV si apre nel visore', async () => {
+  it('riepiloghi: «Scarica in CSV» salva il file, con la conferma di claude.ai (D409)', async () => {
     await go('/archivio/riepiloghi');
-    await f.getByRole('link', { name: 'Scarica in CSV' }).click();
-    await viewer()
-      .getByText(/Data;|Data,|Tipo/)
-      .first()
-      .waitFor({ timeout: 30_000 });
-    await closeViewer();
+    const csv = await savedBy(() => f.getByRole('link', { name: 'Scarica in CSV' }).click());
+    expect(csv.nome).toMatch(/\.csv$/);
+    expect(csv.inizio).toMatch(/Data;|Data,|Tipo/);
+    await f.locator('#dimo-avviso-file').getByText(`File salvato: ${csv.nome}.`).waitFor();
+    expect(await viewer().count()).toBe(0);
   });
 
-  it('governo clinico: le schede con i conteggi e il CSV per l’ASL nel visore (D361)', async () => {
+  it('governo clinico: le schede con i conteggi e il CSV per l’ASL, salvato (D361, D409)', async () => {
     await go('/archivio/governo-clinico');
     await f
       .getByRole('region', { name: 'Completezza della cartella' })
       .getByRole('img', { name: /^Valore / })
       .first()
       .waitFor({ timeout: 30_000 });
-    await f.getByRole('link', { name: 'Scarica il CSV per l’ASL' }).click();
-    await viewer()
-      .getByText(/archivio;al;area;indicatore/)
-      .first()
-      .waitFor({ timeout: 30_000 });
-    await closeViewer();
+    const csv = await savedBy(() =>
+      f.getByRole('link', { name: 'Scarica il CSV per l’ASL' }).click(),
+    );
+    expect(csv.nome).toMatch(/\.csv$/);
+    expect(csv.inizio).toMatch(/archivio;al;area;indicatore/);
   });
 
   it('contatti per il SIAP: il contatto proposto dagli atti di oggi si conferma con il numero del giorno (D291)', async () => {
@@ -2369,6 +2475,52 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       });
     }
     expect(problems.slice(before)).toEqual([]);
+  });
+
+  // Dopo questa prova la pagina non chiede più la capacità: i file vanno nel visore fino a
+  // «Ricomincia da capo», che ricarica la pagina. Per questo viene per ultima.
+  it('file (D409): chi rifiuta il salvataggio resta dov’è; dove claude.ai non salva, il file va nel visore', async () => {
+    await go('/archivio/riepiloghi');
+    const link = f.getByRole('link', { name: 'Scarica in CSV' });
+    try {
+      // Chi rifiuta non vede altro: nessun visore, e la richiesta non si ripete (contratto 0.2.107).
+      await saveMode('rifiuta');
+      const before = await saveLog();
+      await link.click();
+      await f.waitForFunction(
+        (n) => (window as unknown as SaveLog).richiesteSalvataggio > n,
+        before.richieste,
+      );
+      await f.evaluate(() => new Promise((ok) => setTimeout(ok, 300)));
+      expect(await viewer().count()).toBe(0);
+      const after = await saveLog();
+      expect(after.richieste).toBe(before.richieste + 1);
+      expect(after.salvati.length).toBe(before.salvati.length);
+      // Una vista di claude.ai che non salva: il file si apre nel visore, senza «Scarica».
+      await saveMode('non disponibile');
+      await link.click();
+      await viewer()
+        .getByText(/Data;|Data,|Tipo/)
+        .first()
+        .waitFor({ timeout: 30_000 });
+      expect(
+        await viewer()
+          .getByRole('button', { name: /^Scarica/ })
+          .count(),
+      ).toBe(0);
+      await closeViewer();
+      // Da qui il file va nel visore senza chiedere di nuovo il salvataggio.
+      const last = await saveLog();
+      await link.click();
+      await viewer()
+        .getByText(/Data;|Data,|Tipo/)
+        .first()
+        .waitFor({ timeout: 30_000 });
+      expect((await saveLog()).richieste).toBe(last.richieste);
+      await closeViewer();
+    } finally {
+      await saveMode('salva');
+    }
   });
 
   it('in tutto il giro nessun errore della pagina e del servizio', async () => {
