@@ -351,7 +351,10 @@ describe('governo clinico: la scheda per paziente (D410)', () => {
   const merge = (scheda: unknown, periodi?: unknown) =>
     mergeGovernance([
       file({
-        popolazioni: { adulti: { eta_min: 18 } },
+        popolazioni: {
+          adulti: { eta_min: 18 },
+          diabetici: { eta_min: 18, problema_icd9: ['250'] },
+        },
         esami: { glicata: { nome: 'Emoglobina glicata', loinc: ['4548-4'] } },
         aree: [
           {
@@ -391,6 +394,86 @@ describe('governo clinico: la scheda per paziente (D410)', () => {
     expect(() => merge(sheet(), [])).toThrow(/la scheda vuole i periodi/);
     expect(() => merge(sheet({ entro_il: '13-01' }))).toThrow();
     expect(() => merge(sheet({ campi: [] }))).toThrow();
+  });
+
+  it('i campi a mano: testo con la lunghezza, data, sì o no, scelte; gli esami con la data (D416)', () => {
+    const extra = (c: Record<string, unknown>) =>
+      merge(sheet({ campi: [...sheet().campi, { titolo: 'X', colonna: 'X', ...c }] }));
+    const a = extra({
+      tipo: 'a_mano',
+      id: 'piede',
+      formato: 'scelta',
+      scelte: ['NORMALE', 'PATOLOGICO'],
+      con_data: true,
+    }).aree[0]!;
+    expect(a.scheda!.campi.at(-1)).toMatchObject({
+      sezione: 'esami',
+      formato: 'scelta',
+      con_data: true,
+    });
+    // Per difetto un testo, fra gli esami, senza data.
+    expect(a.scheda!.campi[3]).toMatchObject({
+      formato: 'testo',
+      lunghezza: 80,
+      con_data: false,
+      sezione: 'esami',
+    });
+    expect(
+      extra({
+        tipo: 'a_mano',
+        id: 'il',
+        formato: 'data',
+        sezione: 'paziente',
+      }).aree[0]!.scheda!.campi.at(-1),
+    ).toMatchObject({ sezione: 'paziente' });
+    expect(() => extra({ tipo: 'a_mano', id: 'x', formato: 'testo' })).toThrow(
+      /campo «x»: la lunghezza va data ai testi/,
+    );
+    expect(() => extra({ tipo: 'a_mano', id: 'x', formato: 'si_no', lunghezza: 2 })).toThrow(
+      /la lunghezza va data ai testi, e solo a loro/,
+    );
+    expect(() => extra({ tipo: 'a_mano', id: 'x', formato: 'scelta' })).toThrow(
+      /campo «x»: le scelte vanno date/,
+    );
+    expect(() => extra({ tipo: 'a_mano', id: 'x', lunghezza: 9, scelte: ['A', 'B'] })).toThrow(
+      /le scelte vanno date ai campi a scelta, e solo a loro/,
+    );
+    expect(() => extra({ tipo: 'a_mano', id: 'x', formato: 'data', con_data: true })).toThrow(
+      /campo «x»: una data non ha un’altra data/,
+    );
+    expect(() => extra({ tipo: 'a_mano', id: 'x', formato: 'ora' })).toThrow();
+    expect(() => extra({ tipo: 'a_mano', id: 'x', lunghezza: 1001 })).toThrow();
+    expect(() => extra({ tipo: 'fumo', id: 'x', sezione: 'testata' })).toThrow();
+    // Le unità del portale vanno solo con gli esami e le misure.
+    expect(
+      extra({
+        tipo: 'esame',
+        id: 'g2',
+        esame: 'glicata',
+        unita_portale: ['mmol/mol', '%'],
+      }).aree[0]!.scheda!.campi.at(-1),
+    ).toMatchObject({ unita_portale: ['mmol/mol', '%'] });
+    expect(() => extra({ tipo: 'esame', id: 'g2', esame: 'glicata', unita_portale: [] })).toThrow();
+    expect(() => extra({ tipo: 'fumo', id: 'x', unita_portale: ['kg'] })).toThrow();
+  });
+
+  it('dalla cartella: inizio del problema, fumo, terapia in corso e problemi aperti (D416)', () => {
+    const extra = (c: Record<string, unknown>, popolazione = 'adulti') =>
+      merge(
+        sheet({
+          popolazione,
+          campi: [...sheet().campi, { titolo: 'X', colonna: 'X', sezione: 'paziente', ...c }],
+        }),
+      );
+    for (const tipo of ['fumo', 'terapia_in_corso', 'problemi_aperti'])
+      expect(extra({ tipo, id: 'x' }).aree[0]!.scheda!.campi.at(-1)).toMatchObject({ tipo });
+    // L'inizio del problema è quello dei problemi della popolazione: senza, non si sa quale.
+    expect(
+      extra({ tipo: 'inizio_problema', id: 'x' }, 'diabetici').aree[0]!.scheda!.popolazione,
+    ).toMatchObject({ problema_icd9: ['250'] });
+    expect(() => extra({ tipo: 'inizio_problema', id: 'x' })).toThrow(
+      /l'inizio del problema vuole i problemi della popolazione/,
+    );
   });
 
   it('il periodo è l’anno che finisce il giorno dell’invio, anche se i punteggi ne hanno due', () => {

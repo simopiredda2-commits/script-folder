@@ -260,32 +260,67 @@ const sheetCommon = {
   id: FIELD_ID,
   /** Il nome nella pagina. */
   titolo: z.string().min(1),
-  /** Il nome della colonna nell'atto, come stampato. */
+  /** Il nome della colonna nell'atto, o del campo nel portale, come scritto. */
   colonna: z.string().min(1),
   nota: z.string().min(1).nullable().default(null),
 };
 /** Quanto è lungo, al più, un campo scritto a mano. */
-const LENGTH = z.number().int().min(1).max(200);
+const LENGTH = z.number().int().min(1).max(1000);
 /**
- * Un campo della scheda per paziente (D410) e da dove il programma prende il valore: il più
+ * I campi del paziente: la testata della scheda del portale o gli esami, ognuno con la sua data
+ * (D416). Le unità del portale sono quelle che il portale vuole: un valore con un'altra unità, o
+ * senza, si segnala prima dell'invio, e il medico decide; il programma non converte (D411).
+ */
+const fieldCommon = {
+  ...sheetCommon,
+  sezione: z.enum(['paziente', 'esami']).default('esami'),
+  /** Vuoto non manca: i campi del portale che l'atto non chiede (D416). */
+  facoltativo: z.boolean().default(false),
+};
+const PORTAL_UNITS = z.array(z.string().min(1)).min(1).optional();
+/**
+ * Un campo della scheda per paziente (D410, D416) e da dove il programma prende il valore: il più
  * recente scritto in cartella nel periodo, come scritto, con la data. Il programma non lo giudica
  * (regola 3): un valore che manca si segna, e basta.
  */
 const sheetFieldSchema = z.discriminatedUnion('tipo', [
   /** Il giorno d'ingresso nella rete di patologia della popolazione della scheda. */
-  z.object({ tipo: z.literal('ingresso_rete'), ...sheetCommon }).strict(),
+  z.object({ tipo: z.literal('ingresso_rete'), ...fieldCommon }).strict(),
+  /** L'esordio scritto nel problema aperto della popolazione della scheda: il più vecchio. */
+  z.object({ tipo: z.literal('inizio_problema'), ...fieldCommon }).strict(),
   /** L'ultimo risultato dell'esame del file nel periodo, con l'unità. */
-  z.object({ tipo: z.literal('esame'), ...sheetCommon, esame: KEY }).strict(),
+  z
+    .object({ tipo: z.literal('esame'), ...fieldCommon, esame: KEY, unita_portale: PORTAL_UNITS })
+    .strict(),
   /** Le ultime misure nel periodo, scritte insieme: la pressione, sistolica e diastolica. */
   z
     .object({
       tipo: z.literal('misure'),
-      ...sheetCommon,
+      ...fieldCommon,
       misure: z.array(z.string().min(1)).min(1).max(3),
+      unita_portale: PORTAL_UNITS,
     })
     .strict(),
-  /** Scritto a mano nella pagina, per paziente: resta per gli invii dopo. */
-  z.object({ tipo: z.literal('a_mano'), ...sheetCommon, lunghezza: LENGTH }).strict(),
+  /** L'ultimo fumo registrato fino al giorno del conteggio: «Sì» o «No»; «non noto» manca. */
+  z.object({ tipo: z.literal('fumo'), ...fieldCommon }).strict(),
+  /** Le terapie in corso il giorno del conteggio, con dose e frequenza. */
+  z.object({ tipo: z.literal('terapia_in_corso'), ...fieldCommon }).strict(),
+  /** I problemi aperti il giorno del conteggio. */
+  z.object({ tipo: z.literal('problemi_aperti'), ...fieldCommon }).strict(),
+  /**
+   * Scritto a mano nella pagina, per paziente: resta per gli invii dopo. Un testo, una data, sì o
+   * no, una delle scelte; gli esami scritti a mano hanno anche la data (D416).
+   */
+  z
+    .object({
+      tipo: z.literal('a_mano'),
+      ...fieldCommon,
+      formato: z.enum(['testo', 'data', 'si_no', 'scelta']).default('testo'),
+      lunghezza: LENGTH.optional(),
+      scelte: z.array(z.string().min(1)).min(2).optional(),
+      con_data: z.boolean().default(false),
+    })
+    .strict(),
 ]);
 /** Un campo della testata della scheda, una volta per invio. */
 const sheetHeaderSchema = z.discriminatedUnion('tipo', [
@@ -317,6 +352,16 @@ const sheetSchema = z
     const ids = [...sh.testata, ...sh.campi].map((c) => c.id);
     const twice = ids.find((id, k) => ids.indexOf(id) !== k);
     if (twice) ctx.addIssue({ code: 'custom', message: `campo «${twice}» ripetuto nella scheda` });
+    for (const c of sh.campi) {
+      if (c.tipo !== 'a_mano') continue;
+      const issue = (message: string) =>
+        ctx.addIssue({ code: 'custom', message: `campo «${c.id}»: ${message}` });
+      if ((c.formato === 'testo') !== (c.lunghezza !== undefined))
+        issue('la lunghezza va data ai testi, e solo a loro');
+      if ((c.formato === 'scelta') !== (c.scelte !== undefined))
+        issue('le scelte vanno date ai campi a scelta, e solo a loro');
+      if (c.formato === 'data' && c.con_data) issue('una data non ha un’altra data');
+    }
   });
 const areaSchema = z
   .object({
@@ -450,9 +495,14 @@ function resolvers(f: RawFile) {
 /** La scheda dell'area con la popolazione e gli esami del file al posto dei loro nomi. */
 function resolveSheet(f: RawFile, areaId: string, sheet: RawSheet): GovernanceSheet {
   const { population, exam } = resolvers(f);
+  const popolazione = population(sheet.popolazione, areaId);
+  if (sheet.campi.some((c) => c.tipo === 'inizio_problema') && !popolazione.problema_icd9)
+    throw new Error(
+      `Governo clinico, ${areaId}: l'inizio del problema vuole i problemi della popolazione`,
+    );
   return {
     ...sheet,
-    popolazione: population(sheet.popolazione, areaId),
+    popolazione,
     campi: sheet.campi.map((c) =>
       c.tipo === 'esame' ? { ...c, esame: exam(c.esame, `${areaId}, ${c.id}`) } : c,
     ),

@@ -1,10 +1,10 @@
 {
-  "versione": "2026-12-08.1",
+  "versione": "2026-12-08.2",
   "atto": "Accordo regionale del 21/7/2008 sulla gestione integrata del diabete mellito di tipo 2, approvato con la DGR 27 ottobre 2008, n. 40-9920 (BU n. 45 del 6/11/2008), allegati A1, B, C e D; accordo integrativo regionale 2024, norma transitoria 5; accordo dell'8/4/2026 (DGR 23-2480/2026)",
   "scritto_da": "Claude Code, dalla scansione del Bollettino (pagine 39–49) e dal testo delle delibere",
   "scritto_il": "2026-12-05",
   "controllato_da": null,
-  "nota": "Il Bollettino n. 45/2008 è una scansione senza testo: l'allegato D è trascritto a vista; impronte del file in docs/provenienze.md. Codici LOINC dal dizionario del Ministero (versione 2.82, D310); codici ICD-9-CM dalla versione italiana 2007. Periodi: il 1° agosto 2024 – 31 luglio 2025 della norma transitoria 5, portato al 31 luglio 2026 dall'accordo dell'8/4/2026, che dal 1° agosto 2026 mette «AFT» al posto di «équipe»; poi un anno dal 1° agosto, come nell'accordo del 2008 (dati al 30 luglio). Scheda per paziente (D410): allegato A1 «Scheda da compilarsi da parte dei MMG» del Bollettino, p. 43, trascritto a vista; RRD è il Registro Regionale Diabetici (accordo, p. 39); i dati clinici dei pazienti vanno al sistema informativo regionale della gestione integrata (DGR 4 agosto 2009, n. 36-11958, BU n. 34 del 27/8/2009), il portale dei medici che li riceve anche dai programmi delle cartelle.",
+  "nota": "Il Bollettino n. 45/2008 è una scansione senza testo: l'allegato D è trascritto a vista; impronte del file in docs/provenienze.md. Codici LOINC dal dizionario del Ministero (versione 2.82, D310); codici ICD-9-CM dalla versione italiana 2007. Periodi: il 1° agosto 2024 – 31 luglio 2025 della norma transitoria 5, portato al 31 luglio 2026 dall'accordo dell'8/4/2026, che dal 1° agosto 2026 mette «AFT» al posto di «équipe»; poi un anno dal 1° agosto, come nell'accordo del 2008 (dati al 30 luglio). Scheda per paziente (D410): allegato A1 «Scheda da compilarsi da parte dei MMG» del Bollettino, p. 43, trascritto a vista; RRD è il Registro Regionale Diabetici (accordo, p. 39); i dati clinici dei pazienti vanno al sistema informativo regionale della gestione integrata (DGR 4 agosto 2009, n. 36-11958, BU n. 34 del 27/8/2009), il portale dei medici (ECWMED) che li riceve anche dai programmi delle cartelle; i campi sono quelli della scheda individuale del portale, testata ed esami, letta l'8/12/2026 (D411, D416).",
   "popolazioni": {
     "diabetici-tipo-2": {
       "eta_min": 18,
@@ -128,6 +128,26 @@
     "creatininemia": {
       "nome": "Creatininemia",
       "loinc": ["2160-0", "38483-4", "14682-9"]
+    },
+    "glicemia": {
+      "nome": "Glicemia",
+      "loinc": ["2345-7", "1558-6", "14749-6", "14771-0", "2339-0", "15074-8", "76629-5"]
+    },
+    "uricemia": {
+      "nome": "Uricemia",
+      "loinc": ["3084-1", "14933-6"]
+    },
+    "ast": {
+      "nome": "AST (GOT)",
+      "loinc": ["1920-8", "30239-8"]
+    },
+    "alt": {
+      "nome": "ALT (GPT)",
+      "loinc": ["1742-6", "1743-4", "1744-2"]
+    },
+    "ggt": {
+      "nome": "Gamma-GT",
+      "loinc": ["2324-2"]
     }
   },
   "aree": [
@@ -184,8 +204,8 @@
       },
       "scheda": {
         "titolo": "Scheda dei pazienti in gestione integrata (allegato A1)",
-        "fonte": "Accordo regionale del 21/7/2008 (DGR 40-9920/2008, BU n. 45 del 6/11/2008), allegato A1, p. 43; DGR 36-11958/2009 (BU n. 34 del 27/8/2009): i dati clinici dei pazienti al sistema informativo regionale della gestione integrata",
-        "nota": "Un paziente per riga: i diabetici di tipo 2 inseriti nel Registro Regionale Diabetici (RRD) in gestione integrata. Il programma riporta l'ultimo valore scritto in cartella nel periodo, con la data, e segna quello che manca; non confronta i valori con i LAP (regola 3). I campi si confrontano con la scheda del portale quando il CSI darà le specifiche dell'invio.",
+        "fonte": "Accordo regionale del 21/7/2008 (DGR 40-9920/2008, BU n. 45 del 6/11/2008), allegato A1, p. 43; DGR 36-11958/2009 (BU n. 34 del 27/8/2009): i dati clinici dei pazienti al sistema informativo regionale della gestione integrata; scheda individuale del portale ECWMED della gestione integrata, testata ed esami, letta l'8/12/2026 (docs/governo-clinico.md)",
+        "nota": "Un paziente per riga: i diabetici di tipo 2 inseriti nel Registro Regionale Diabetici (RRD) in gestione integrata. I campi sono quelli della scheda individuale del portale, nella testata e fra gli esami (D411, D416): quello che la cartella ha si prende dalla cartella, il resto si scrive a mano. Il programma riporta l'ultimo valore scritto in cartella nel periodo, con la data, e segna quello che manca; non confronta i valori con i LAP (regola 3) e non converte le unità: un valore con un'unità diversa da quella del portale si segnala prima dell'invio, e il medico decide.",
         "popolazione": "gid",
         "entro_il": "07-31",
         "testata": [
@@ -223,59 +243,36 @@
             "id": "arruolato_il",
             "titolo": "Arruolato il",
             "colonna": "arruolato il",
-            "nota": "Il giorno d'ingresso nella rete di patologia «Gestione integrata del diabete» in corso; senza, la data della voce."
+            "nota": "Il giorno d'ingresso nella rete di patologia «Gestione integrata del diabete» in corso; senza, la data della voce.",
+            "sezione": "paziente"
           },
           {
-            "tipo": "esame",
-            "id": "hba1c",
-            "titolo": "Emoglobina glicata (HbA1c)",
-            "colonna": "valore HbA1c",
-            "esame": "hba1c"
+            "tipo": "inizio_problema",
+            "id": "inizio_diabete",
+            "titolo": "Epoca di insorgenza del diabete",
+            "colonna": "epoca di insorgenza del diabete",
+            "sezione": "paziente",
+            "nota": "L'esordio scritto nel problema del diabete in cartella; senza, manca e si scrive nel problema.",
+            "facoltativo": true
           },
           {
-            "tipo": "esame",
-            "id": "colesterolo_ldl",
-            "titolo": "Colesterolo LDL",
-            "colonna": "valore colesterolo LDL",
-            "esame": "colesterolo_ldl"
+            "tipo": "a_mano",
+            "id": "ultima_visita_diabetologia",
+            "titolo": "Ultima visita in diabetologia",
+            "colonna": "ultima visita in diabetologia",
+            "sezione": "paziente",
+            "formato": "data",
+            "facoltativo": true
           },
           {
-            "tipo": "misure",
-            "id": "pressione",
-            "titolo": "Pressione arteriosa",
-            "colonna": "valore pressione arteriosa <=130-80",
-            "misure": ["pressione_sistolica", "pressione_diastolica"],
-            "nota": "La colonna dell'atto porta il limite di 130/80: il programma riporta la pressione misurata, senza confrontarla."
-          },
-          {
-            "tipo": "misure",
-            "id": "bmi",
-            "titolo": "BMI",
-            "colonna": "valore del BMI",
-            "misure": ["bmi"],
-            "nota": "Il BMI scritto fra i parametri: il programma non lo calcola (D382)."
-          },
-          {
-            "tipo": "misure",
-            "id": "circonferenza_vita",
-            "titolo": "Circonferenza addominale",
-            "colonna": "valore della circonferenza addominale",
-            "misure": ["circonferenza_vita"]
-          },
-          {
-            "tipo": "esame",
-            "id": "albuminuria",
-            "titolo": "Albuminuria",
-            "colonna": "valore della macroalbuminuria",
-            "esame": "microalbuminuria",
-            "nota": "L'allegato A1 stampa «macroalbuminuria»; la scheda di follow-up (allegato A) e l'indicatore 2.6 (allegato D) chiedono la microalbuminuria. Si riporta l'ultimo risultato con i codici dell'esame «microalbuminuria», qualunque sia il valore (D410)."
-          },
-          {
-            "tipo": "esame",
-            "id": "creatininemia",
-            "titolo": "Creatininemia",
-            "colonna": "valore dell acreatininemia",
-            "esame": "creatininemia"
+            "tipo": "a_mano",
+            "id": "chiusa_il",
+            "titolo": "Data di chiusura",
+            "colonna": "data di chiusura",
+            "sezione": "paziente",
+            "formato": "data",
+            "nota": "La scheda la chiude il medico, o si chiude da sola se il paziente cambia medico; si riapre togliendo la data (guida del portale del 2012).",
+            "facoltativo": true
           },
           {
             "tipo": "a_mano",
@@ -283,7 +280,411 @@
             "titolo": "CAD di riferimento",
             "colonna": "CAD di riferimento",
             "lunghezza": 80,
-            "nota": "Nell'atto la sigla non è sciolta: l'allegato D parla del piano di follow-up «concordato con il CAD»."
+            "nota": "Il centro che segue il paziente: nel portale «in cura presso il centro di …», con il codice della tessera (D411). Nell'atto la sigla non è sciolta: l'allegato D parla del piano di follow-up «concordato con il CAD».",
+            "sezione": "paziente"
+          },
+          {
+            "tipo": "terapia_in_corso",
+            "id": "terapia_in_corso",
+            "titolo": "Terapia in corso",
+            "colonna": "terapia in corso",
+            "sezione": "paziente",
+            "nota": "Diabetologica e non, come nel portale: le terapie in corso in cartella il giorno del conteggio.",
+            "facoltativo": true
+          },
+          {
+            "tipo": "a_mano",
+            "id": "altri_esami",
+            "titolo": "Altri esami rilevanti eseguiti",
+            "colonna": "altri esami rilevanti eseguiti",
+            "sezione": "paziente",
+            "formato": "testo",
+            "lunghezza": 500,
+            "facoltativo": true
+          },
+          {
+            "tipo": "problemi_aperti",
+            "id": "problemi_aperti",
+            "titolo": "Problemi aperti",
+            "colonna": "problemi aperti",
+            "sezione": "paziente",
+            "nota": "I problemi aperti in cartella il giorno del conteggio.",
+            "facoltativo": true
+          },
+          {
+            "tipo": "fumo",
+            "id": "fumo",
+            "titolo": "Fumo",
+            "colonna": "fumo",
+            "sezione": "paziente",
+            "nota": "L'ultimo fumo registrato in cartella: «Sì» se fuma, «No» se non fuma; «non noto» manca.",
+            "facoltativo": true
+          },
+          {
+            "tipo": "a_mano",
+            "id": "consenso_informato",
+            "titolo": "Consenso informato",
+            "colonna": "consenso informato",
+            "sezione": "paziente",
+            "formato": "si_no",
+            "facoltativo": true
+          },
+          {
+            "tipo": "a_mano",
+            "id": "consenso_dati",
+            "titolo": "Autorizzazione al trattamento dei dati",
+            "colonna": "autorizzazione al trattamento dei dati",
+            "sezione": "paziente",
+            "formato": "si_no",
+            "facoltativo": true
+          },
+          {
+            "tipo": "esame",
+            "id": "glicemia",
+            "titolo": "Glicemia",
+            "colonna": "glicemia",
+            "sezione": "esami",
+            "esame": "glicemia",
+            "unita_portale": ["mg/dl"],
+            "facoltativo": true
+          },
+          {
+            "tipo": "esame",
+            "id": "hba1c",
+            "titolo": "Emoglobina glicata (HbA1c)",
+            "colonna": "valore HbA1c",
+            "esame": "hba1c",
+            "sezione": "esami",
+            "unita_portale": ["mmol/mol", "%"],
+            "nota": "Il portale ha due caselle, in mmol/mol e in %: il valore va come è scritto, con la sua unità; il programma non converte (D411)."
+          },
+          {
+            "tipo": "a_mano",
+            "id": "esame_urine",
+            "titolo": "Esame delle urine",
+            "colonna": "esame delle urine",
+            "sezione": "esami",
+            "formato": "scelta",
+            "scelte": ["NORMALE", "PATOLOGICO"],
+            "con_data": true,
+            "facoltativo": true
+          },
+          {
+            "tipo": "a_mano",
+            "id": "esame_urine_note",
+            "titolo": "Esame delle urine: note",
+            "colonna": "esame delle urine",
+            "sezione": "esami",
+            "formato": "testo",
+            "lunghezza": 200,
+            "nota": "Il testo accanto alla scelta, nel portale.",
+            "facoltativo": true
+          },
+          {
+            "tipo": "misure",
+            "id": "pressione",
+            "titolo": "Pressione arteriosa",
+            "colonna": "valore pressione arteriosa <=130-80",
+            "misure": ["pressione_sistolica", "pressione_diastolica"],
+            "nota": "La colonna dell'atto porta il limite di 130/80: il programma riporta la pressione misurata, senza confrontarla. Nel portale, massima e minima.",
+            "sezione": "esami",
+            "unita_portale": ["mmHg"]
+          },
+          {
+            "tipo": "a_mano",
+            "id": "autocontrollo",
+            "titolo": "Verifica dell'autocontrollo glicemico",
+            "colonna": "verifica dell'autocontrollo glicemico",
+            "sezione": "esami",
+            "formato": "testo",
+            "lunghezza": 200,
+            "con_data": true,
+            "nota": "Solo se fatta, come nel portale.",
+            "facoltativo": true
+          },
+          {
+            "tipo": "a_mano",
+            "id": "rinforzo_educativo",
+            "titolo": "Rinforzo educativo",
+            "colonna": "rinforzo educativo",
+            "sezione": "esami",
+            "formato": "testo",
+            "lunghezza": 200,
+            "con_data": true,
+            "nota": "Con l'argomento, come nel portale.",
+            "facoltativo": true
+          },
+          {
+            "tipo": "misure",
+            "id": "peso",
+            "titolo": "Peso",
+            "colonna": "peso",
+            "sezione": "esami",
+            "misure": ["peso"],
+            "unita_portale": ["kg"],
+            "facoltativo": true
+          },
+          {
+            "tipo": "misure",
+            "id": "altezza",
+            "titolo": "Altezza",
+            "colonna": "altezza",
+            "sezione": "esami",
+            "misure": ["altezza"],
+            "unita_portale": ["cm"],
+            "facoltativo": true
+          },
+          {
+            "tipo": "misure",
+            "id": "bmi",
+            "titolo": "BMI",
+            "colonna": "valore del BMI",
+            "misure": ["bmi"],
+            "nota": "Il BMI scritto fra i parametri: il programma non lo calcola (D382); nel portale c'è «calcola».",
+            "sezione": "esami",
+            "unita_portale": ["kg/m²"]
+          },
+          {
+            "tipo": "misure",
+            "id": "circonferenza_vita",
+            "titolo": "Circonferenza addominale",
+            "colonna": "valore della circonferenza addominale",
+            "misure": ["circonferenza_vita"],
+            "sezione": "esami",
+            "unita_portale": ["cm"]
+          },
+          {
+            "tipo": "esame",
+            "id": "albuminuria",
+            "titolo": "Albuminuria",
+            "colonna": "valore della macroalbuminuria",
+            "esame": "microalbuminuria",
+            "nota": "L'allegato A1 stampa «macroalbuminuria»; la scheda di follow-up (allegato A) e l'indicatore 2.6 (allegato D) chiedono la microalbuminuria. Si riporta l'ultimo risultato con i codici dell'esame «microalbuminuria», qualunque sia il valore (D410).",
+            "sezione": "esami",
+            "unita_portale": ["mg/dl"]
+          },
+          {
+            "tipo": "esame",
+            "id": "creatininemia",
+            "titolo": "Creatininemia",
+            "colonna": "valore dell acreatininemia",
+            "esame": "creatininemia",
+            "sezione": "esami",
+            "unita_portale": ["mg/dl"]
+          },
+          {
+            "tipo": "esame",
+            "id": "uricemia",
+            "titolo": "Uricemia",
+            "colonna": "uricemia",
+            "sezione": "esami",
+            "esame": "uricemia",
+            "unita_portale": ["mg/dl"],
+            "facoltativo": true
+          },
+          {
+            "tipo": "esame",
+            "id": "colesterolo_totale",
+            "titolo": "Colesterolo totale",
+            "colonna": "colesterolo totale",
+            "sezione": "esami",
+            "esame": "colesterolo_totale",
+            "unita_portale": ["mg/dl"],
+            "facoltativo": true
+          },
+          {
+            "tipo": "esame",
+            "id": "colesterolo_hdl",
+            "titolo": "Colesterolo HDL",
+            "colonna": "HDL",
+            "sezione": "esami",
+            "esame": "colesterolo_hdl",
+            "unita_portale": ["mg/dl"],
+            "facoltativo": true
+          },
+          {
+            "tipo": "esame",
+            "id": "trigliceridi",
+            "titolo": "Trigliceridi",
+            "colonna": "trigliceridi",
+            "sezione": "esami",
+            "esame": "trigliceridi",
+            "unita_portale": ["mg/dl"],
+            "facoltativo": true
+          },
+          {
+            "tipo": "esame",
+            "id": "colesterolo_ldl",
+            "titolo": "Colesterolo LDL",
+            "colonna": "valore colesterolo LDL",
+            "esame": "colesterolo_ldl",
+            "sezione": "esami",
+            "unita_portale": ["mg/dl"],
+            "nota": "Il programma non calcola il colesterolo LDL (D382): nel portale c'è «calcola»."
+          },
+          {
+            "tipo": "esame",
+            "id": "ast",
+            "titolo": "AST",
+            "colonna": "AST",
+            "sezione": "esami",
+            "esame": "ast",
+            "nota": "Nel portale è un testo: il valore va come è scritto, con la sua unità.",
+            "facoltativo": true
+          },
+          {
+            "tipo": "esame",
+            "id": "alt",
+            "titolo": "ALT",
+            "colonna": "ALT",
+            "sezione": "esami",
+            "esame": "alt",
+            "nota": "Nel portale è un testo: il valore va come è scritto, con la sua unità.",
+            "facoltativo": true
+          },
+          {
+            "tipo": "esame",
+            "id": "ggt",
+            "titolo": "GGT",
+            "colonna": "GGT",
+            "sezione": "esami",
+            "esame": "ggt",
+            "nota": "Nel portale è un testo: il valore va come è scritto, con la sua unità.",
+            "facoltativo": true
+          },
+          {
+            "tipo": "a_mano",
+            "id": "emocromo",
+            "titolo": "Emocromo",
+            "colonna": "emocromo",
+            "sezione": "esami",
+            "formato": "testo",
+            "lunghezza": 500,
+            "con_data": true,
+            "facoltativo": true
+          },
+          {
+            "tipo": "a_mano",
+            "id": "rischio_cv",
+            "titolo": "Rischio cardiovascolare",
+            "colonna": "Richio CV",
+            "sezione": "esami",
+            "formato": "testo",
+            "lunghezza": 200,
+            "con_data": true,
+            "nota": "Nel portale «Richio CV». Il programma non calcola il rischio (D382).",
+            "facoltativo": true
+          },
+          {
+            "tipo": "a_mano",
+            "id": "ecg",
+            "titolo": "ECG",
+            "colonna": "ECG",
+            "sezione": "esami",
+            "formato": "testo",
+            "lunghezza": 500,
+            "con_data": true,
+            "facoltativo": true
+          },
+          {
+            "tipo": "a_mano",
+            "id": "fondo_oculare",
+            "titolo": "Fondo oculare",
+            "colonna": "fondo oculare",
+            "sezione": "esami",
+            "formato": "testo",
+            "lunghezza": 500,
+            "con_data": true,
+            "facoltativo": true
+          },
+          {
+            "tipo": "a_mano",
+            "id": "obiettivo_neurologico",
+            "titolo": "Esame obiettivo neurologico",
+            "colonna": "esame obiettivo neurologico",
+            "sezione": "esami",
+            "formato": "scelta",
+            "scelte": ["NORMALE", "PATOLOGICO"],
+            "con_data": true,
+            "facoltativo": true
+          },
+          {
+            "tipo": "a_mano",
+            "id": "obiettivo_neurologico_note",
+            "titolo": "Esame obiettivo neurologico: note",
+            "colonna": "esame obiettivo neurologico",
+            "sezione": "esami",
+            "formato": "testo",
+            "lunghezza": 200,
+            "nota": "Il testo accanto alla scelta, nel portale.",
+            "facoltativo": true
+          },
+          {
+            "tipo": "a_mano",
+            "id": "obiettivo_cardiovascolare",
+            "titolo": "Esame obiettivo cardiovascolare",
+            "colonna": "esame obiettivo cardiovascolare",
+            "sezione": "esami",
+            "formato": "scelta",
+            "scelte": ["NORMALE", "PATOLOGICO"],
+            "con_data": true,
+            "facoltativo": true
+          },
+          {
+            "tipo": "a_mano",
+            "id": "obiettivo_cardiovascolare_note",
+            "titolo": "Esame obiettivo cardiovascolare: note",
+            "colonna": "esame obiettivo cardiovascolare",
+            "sezione": "esami",
+            "formato": "testo",
+            "lunghezza": 200,
+            "nota": "Il testo accanto alla scelta, nel portale.",
+            "facoltativo": true
+          },
+          {
+            "tipo": "a_mano",
+            "id": "piede",
+            "titolo": "Ispezione del piede",
+            "colonna": "ispezione del piede",
+            "sezione": "esami",
+            "formato": "scelta",
+            "scelte": ["NORMALE", "PATOLOGICO"],
+            "con_data": true,
+            "facoltativo": true
+          },
+          {
+            "tipo": "a_mano",
+            "id": "piede_note",
+            "titolo": "Ispezione del piede: note",
+            "colonna": "ispezione del piede",
+            "sezione": "esami",
+            "formato": "testo",
+            "lunghezza": 200,
+            "nota": "Il testo accanto alla scelta, nel portale.",
+            "facoltativo": true
+          },
+          {
+            "tipo": "a_mano",
+            "id": "diario",
+            "titolo": "Diario clinico",
+            "colonna": "diario clinico",
+            "sezione": "esami",
+            "formato": "testo",
+            "lunghezza": 1000,
+            "con_data": true,
+            "facoltativo": true
+          },
+          {
+            "tipo": "a_mano",
+            "id": "terapia",
+            "titolo": "Terapia",
+            "colonna": "terapia",
+            "sezione": "esami",
+            "formato": "testo",
+            "lunghezza": 1000,
+            "con_data": true,
+            "nota": "La terapia scritta fra gli esami del portale, con la data; quella in corso è nella testata.",
+            "facoltativo": true
           }
         ]
       }

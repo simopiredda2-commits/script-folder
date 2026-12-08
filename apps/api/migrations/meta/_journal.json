@@ -673,6 +673,13 @@
       "when": 1796731254425,
       "tag": "0095_scheda_gestione_integrata",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1796759237820,
+      "tag": "0096_scheda_ecwmed",
+      "breakpoints": true
     }
   ]
 }

@@ -133,7 +133,24 @@ function inCareIds(db: Db, archiveIds: readonly string[], day: string) {
 const OPEN_STATES = ['active', 'recurrent', 'intermittent'] as const;
 const CLOSING_STATES = ['resolved', 'inactive'] as const;
 
-const undot = (code: string) => code.replace('.', '').toUpperCase();
+export const undot = (code: string) => code.replace('.', '').toUpperCase();
+
+/** Il codice ICD-9-CM del problema: quello scelto dal medico per l'ICD-10-IM (D311), o il suo. */
+export const problemIcd9 = sql<string | null>`coalesce(${problemDetail.icd9OutputCode},
+    case when ${problemDetail.icdSystem} = 'ICD-9-CM' then ${problemDetail.icdCode} end)`;
+
+/** Il problema è aperto quel giorno: dall'esordio (o dalla data della voce), finché non è risolto. */
+export const problemOpenOn = (day: string) =>
+  and(
+    sql`coalesce(${problemDetail.onsetOn}, ${clinicalEntry.occurredOn}) <= ${day}::date`,
+    or(
+      and(
+        inArray(problemDetail.state, [...OPEN_STATES]),
+        or(isNull(problemDetail.resolvedOn), gt(problemDetail.resolvedOn, day)),
+      ),
+      and(inArray(problemDetail.state, [...CLOSING_STATES]), gt(problemDetail.resolvedOn, day)),
+    ),
+  );
 
 /**
  * I codici ICD-9-CM dei problemi aperti quel giorno, senza punto: il codice ICD-9-CM scelto dal
@@ -146,10 +163,8 @@ async function openProblemCodes(
   day: string,
   reservedAllowed = true,
 ): Promise<Map<string, string[]>> {
-  const code = sql<string | null>`coalesce(${problemDetail.icd9OutputCode},
-    case when ${problemDetail.icdSystem} = 'ICD-9-CM' then ${problemDetail.icdCode} end)`;
   const rows = await db
-    .select({ patientId: clinicalEntry.patientId, code })
+    .select({ patientId: clinicalEntry.patientId, code: problemIcd9 })
     .from(problemDetail)
     .innerJoin(clinicalEntry, eq(clinicalEntry.id, problemDetail.entryId))
     .where(
@@ -157,14 +172,7 @@ async function openProblemCodes(
         inArray(clinicalEntry.patientId, ids),
         eq(clinicalEntry.status, 'active'),
         reservedAllowed ? undefined : eq(clinicalEntry.reserved, false),
-        sql`coalesce(${problemDetail.onsetOn}, ${clinicalEntry.occurredOn}) <= ${day}::date`,
-        or(
-          and(
-            inArray(problemDetail.state, [...OPEN_STATES]),
-            or(isNull(problemDetail.resolvedOn), gt(problemDetail.resolvedOn, day)),
-          ),
-          and(inArray(problemDetail.state, [...CLOSING_STATES]), gt(problemDetail.resolvedOn, day)),
-        ),
+        problemOpenOn(day),
       ),
     );
   const out = new Map<string, string[]>();
