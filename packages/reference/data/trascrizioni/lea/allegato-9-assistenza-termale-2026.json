@@ -1,0 +1,13 @@
+{
+  "tipo": "lea_elenchi",
+  "serie": "lea-allegato-9",
+  "fonte": null,
+  "chiave": null,
+  "sha256_origine": null,
+  "atto": "DM 3 agosto 2026 (livelli essenziali di assistenza), art. 9 e allegato F: assistenza termale, che sostituisce l'allegato 9 del DPCM 12 gennaio 2017; aventi diritto con le patologie e il codice ICD-9-CM, e prestazioni",
+  "in_vigore_dal": "2026-10-30",
+  "trascritto_da": "Claude Code, dal testo del PDF letto per colonne, confrontato voce per voce con la trascrizione dell'allegato 9 del 2017; «più» e «à», che il testo estratto storpia, controllati sulle immagini delle pagine",
+  "trascritto_il": "2026-12-08",
+  "controllato_da": null,
+  "nota": "Dall'allegato F del DM 3/8/2026, che sostituisce l'allegato 9 del DPCM 12/1/2017 (art. 9) dal 30/10/2026, il trentesimo giorno dopo la Gazzetta n. 227 del 30/9/2026 (art. 12). Letto sulla parte 3 del DM mandata da Simone il 21/11/2026 e scaricata di nuovo dal suo Drive l'8/12/2026 con la stessa impronta (SHA-256 cf7286f73af4df3079c76a6575b1e3c47fd2f0a24832b802fe5b2708cef427a5, allegato F alle pagine 65–70), che ha lo stesso testo del DM in un PDF solo della pagina del Ministero (SHA-256 b971d3e67eca7aefa6a65a9aa8dc0a88d4e26b5d79e89c6eec380050582b29d4, pagine 124–129); le impronte sono in docs/provenienze.md. Il DM non è fra i PDF che la fonte salute_lea_allegati scarica: la scheda non ha un'origine in sync. La pagina del Ministero ha ancora il PDF dell'allegato 9 del 2017, trascritto nella scheda allegato-9-assistenza-termale, che vale fino al 29/10/2026. 174 voci, le stesse del 2017 nello stesso ordine, con gli stessi codici, tipi, gruppi, condizioni e note. Cambiano quattro descrizioni, come stampate: 719.34 «interfalangeee» (nel 2017 «interfalangee»); 716.50 senza la virgola prima di «sede non specificata»; 89.93.4 «ventilazione polmonare controllate» (nel 2017 «controllata»); 691 «Dermatite seborroica non specificata» (nel 2017 «Dermatite atopica non specificata»). Nell'ICD-9-CM 2007 il 691 è «Dermatite atopica e affezioni correlate», e l'allegato ha già 690.1 «Dermatite seborroica» e 690.10 «Dermatite seborroica, non specificata»: il codice resta 691 e la descrizione è quella stampata. Colonne e regole di trascrizione come nella scheda del 2017; la colonna pagina_pdf è la pagina della parte 3 del DM. Due controlli: codici, tipi e ordine allineati con il testo del PDF letto per colonne; ogni testo trovato tale e quale nel testo estratto delle pagine 65–70 (pdftotext -raw), tranne i titoli dei gruppi dell'INPS, che vanno a capo dopo il trattino. Che cosa controllare: docs/banche-dati.md, «Allegati 4A, 9 e 10 dei LEA» (D350, D415)."
+}

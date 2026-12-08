@@ -56,6 +56,7 @@ const UNCHECKED_TRANSCRIPTIONS: Record<string, string[]> = {
     'allegato-4-note',
     'allegato-4a-densitometria',
     'allegato-9-assistenza-termale',
+    'allegato-9-assistenza-termale-2026',
     'allegato-10-maternita',
   ],
   'malattie-professionali': ['dm-2023-11-15-elenco-art-139'],

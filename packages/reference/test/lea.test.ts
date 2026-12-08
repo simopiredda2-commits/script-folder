@@ -632,6 +632,12 @@ describe('allegati 4 e 4D del DPCM LEA: note del nomenclatore (D276)', () => {
   });
 });
 
+/** Il DM 3/8/2026: la parte 3 mandata da Simone e il PDF solo della pagina del Ministero (D415). */
+const DM_2026_PDFS = [
+  'cf7286f73af4df3079c76a6575b1e3c47fd2f0a24832b802fe5b2708cef427a5',
+  'b971d3e67eca7aefa6a65a9aa8dc0a88d4e26b5d79e89c6eec380050582b29d4',
+];
+
 describe('file d’origine dei LEA (D327): i PDF della pagina del Ministero, con l’impronta registrata', () => {
   const lea = join(TRANSCRIPTIONS_DIR, 'lea');
   const sheets = findTranscriptions(lea);
@@ -655,10 +661,21 @@ describe('file d’origine dei LEA (D327): i PDF della pagina del Ministero, con
       'allegato-7-malattie-rare.json',
       'allegato-8-malattie-croniche.json',
       'allegato-8-prestazioni.json',
+      'allegato-9-assistenza-termale-2026.json',
       'allegato-9-assistenza-termale.json',
     ]);
     for (const f of sheets.found) {
       const origins = originsOf(f.sheet);
+      // L'allegato 9 dal 30/10/2026 è l'allegato F del DM 3/8/2026, che non è fra i PDF della
+      // pagina (D415): nessuna origine in sync; la nota dice da quali PDF, con l'impronta registrata.
+      if (f.path === 'allegato-9-assistenza-termale-2026.json') {
+        expect(origins).toEqual([]);
+        for (const h of DM_2026_PDFS) {
+          expect(f.sheet.nota, h).toContain(h);
+          expect(provenances, h).toContain(h);
+        }
+        continue;
+      }
       expect(origins.length, f.path).toBeGreaterThan(0);
       for (const o of origins) {
         expect(o.fonte, f.path).toBe('salute_lea_allegati');
@@ -701,6 +718,7 @@ describe('allegati 4A, 9 e 10 del DPCM LEA (D350)', () => {
   };
   const a4 = load('allegato-4a-densitometria');
   const a9 = load('allegato-9-assistenza-termale');
+  const a9f = load('allegato-9-assistenza-termale-2026');
   const a10 = load('allegato-10-maternita');
   const kinds = (r: typeof a9.records) =>
     r.reduce<Record<string, number>>((m, x) => {
@@ -708,17 +726,18 @@ describe('allegati 4A, 9 e 10 del DPCM LEA (D350)', () => {
       return m;
     }, {});
 
-  it('tre schede intere, da controllare, dal 19/3/2017, ognuna dal suo PDF della pagina', () => {
-    for (const [x, serie] of [
-      [a4, 'lea-allegato-4a'],
-      [a9, 'lea-allegato-9'],
-      [a10, 'lea-allegato-10'],
+  it('quattro schede intere, da controllare: il 4A e il 9 dal 2017, il 10 e il 9 dell’allegato F dal 30/10/2026', () => {
+    for (const [x, serie, fonte, from] of [
+      [a4, 'lea-allegato-4a', 'salute_lea_allegati', '2017-03-19'],
+      [a9, 'lea-allegato-9', 'salute_lea_allegati', '2017-03-19'],
+      [a9f, 'lea-allegato-9', null, '2026-10-30'],
+      [a10, 'lea-allegato-10', 'salute_lea_allegati', '2026-10-30'],
     ] as const) {
       expect(x.sheet).toMatchObject({
         tipo: 'lea_elenchi',
         serie,
-        fonte: 'salute_lea_allegati',
-        in_vigore_dal: '2017-03-19',
+        fonte,
+        in_vigore_dal: from,
         controllato_da: null,
       });
       expect(x.missingColumns).toEqual([]);
@@ -739,28 +758,59 @@ describe('allegati 4A, 9 e 10 del DPCM LEA (D350)', () => {
     ]);
   });
 
-  it('il 9: 114 patologie con il codice ICD-9-CM, 23 forme cliniche e 35 prestazioni', () => {
-    expect(kinds(a9.records)).toEqual({
-      testo: 2,
-      diagnosi: 114,
-      forma_clinica: 23,
-      prestazione: 35,
+  it('il 9, del 2017 e dell’allegato F: 114 patologie con il codice ICD-9-CM, 23 forme cliniche e 35 prestazioni', () => {
+    for (const x of [a9, a9f]) {
+      expect(kinds(x.records)).toEqual({
+        testo: 2,
+        diagnosi: 114,
+        forma_clinica: 23,
+        prestazione: 35,
+      });
+      const codes = x.records.filter((r) => r.entryType === 'diagnosi').map((r) => r.code);
+      expect(new Set(codes).size).toBe(codes.length);
+      // Ogni forma clinica segue la sua patologia, che dice «limitatamente alle seguenti forme cliniche».
+      x.records.forEach((r, i) => {
+        if (r.entryType !== 'forma_clinica') return;
+        const parent = String(r.code).slice(0, -1);
+        const before = x.records
+          .slice(0, i)
+          .reverse()
+          .find((y) => y.entryType === 'diagnosi')!;
+        expect(before.code, String(r.code)).toBe(parent);
+        expect(String(before.description), parent).toMatch(
+          /limitatamente alle seguenti forme cliniche:$/,
+        );
+      });
+    }
+  });
+
+  it('l’allegato F è il 9 del 2017 con quattro descrizioni cambiate, come stampate (D415)', () => {
+    const head = a9.table[0]!;
+    expect(a9f.table[0]).toEqual(head);
+    expect(a9f.table).toHaveLength(a9.table.length);
+    const at = (name: string) => head.indexOf(name);
+    const changed: string[][] = [];
+    a9.table.slice(1).forEach((row, i) => {
+      const next = a9f.table[i + 1]!;
+      head.forEach((name, j) => {
+        if (name !== 'pagina_pdf' && row[j] !== next[j])
+          changed.push([row[at('codice')]!, name, row[j]!, next[j]!]);
+      });
     });
-    const codes = a9.records.filter((r) => r.entryType === 'diagnosi').map((r) => r.code);
-    expect(new Set(codes).size).toBe(codes.length);
-    // Ogni forma clinica segue la sua patologia, che dice «limitatamente alle seguenti forme cliniche».
-    a9.records.forEach((r, i) => {
-      if (r.entryType !== 'forma_clinica') return;
-      const parent = String(r.code).slice(0, -1);
-      const before = a9.records
-        .slice(0, i)
-        .reverse()
-        .find((x) => x.entryType === 'diagnosi')!;
-      expect(before.code, String(r.code)).toBe(parent);
-      expect(String(before.description), parent).toMatch(
-        /limitatamente alle seguenti forme cliniche:$/,
-      );
-    });
+    expect(changed.map(([code, name]) => [code, name])).toEqual([
+      ['719.34', 'descrizione'],
+      ['716.50', 'descrizione'],
+      ['691', 'descrizione'],
+      ['89.93.4', 'descrizione'],
+    ]);
+    const now = Object.fromEntries(changed.map(([code, , , text]) => [code, text]));
+    expect(now['719.34']).toMatch(/articolazioni interfalangeee della mano$/);
+    expect(now['716.50']).toBe('Poliartropatia o poliartrite non specificata sede non specificata');
+    expect(now['691']).toBe('Dermatite seborroica non specificata');
+    expect(now['89.93.4']).toMatch(/^Ciclo di ventilazione polmonare controllate comprendente:/);
+    // Le pagine sono quelle dell'allegato F nella parte 3 del DM.
+    const pages = a9f.table.slice(1).map((r) => r[at('pagina_pdf')]);
+    expect([...new Set(pages)]).toEqual(['65', '66', '67', '68', '69', '70']);
   });
 
   it('il 10: 10A, 10B e 10C in ordine; il codice corretto ha accanto quello stampato', () => {
