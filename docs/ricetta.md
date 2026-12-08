@@ -129,6 +129,9 @@ Quando la ricetta SSN farmaceutica o specialistica non ha esito dal SAR, la Regi
 ## Parti nazionali della ricetta farmaceutica (D272, D273)
 
 - **Stupefacenti (R23, D272)**: la sezione A della tabella dei medicinali va sul ricettario ministeriale a ricalco e la ricetta si ferma; l'allegato III-bis va solo con il codice della terapia del dolore (TDL o TDL01), con posologia e telefono del medico nelle note, che vanno al SAR e sul promemoria.
+- **Allegato III-bis dalla sostanza (R23, D403)**: la confezione con una sostanza dell'allegato vale come farmaco dell'allegato anche fuori dagli elenchi del 2020; a ricalco senza una sostanza dell'allegato la ricetta si ferma anche con il codice TDL.
+- **Pezzi per ricetta secondo la legge (D402)**: due (R2); sei per i medicinali solo per fleboclisi, gli antibiotici monodose da iniettare o da infondere e l'interferone con l'esenzione 016 (R3); fino a sei, per non più di 180 giorni, con un'esenzione per malattia cronica o rara e le altre condizioni della R4; tre, per non più di 60 giorni, con quell'esenzione (R31); per la terapia del dolore con il codice TDL, confezioni per non più di 30 giorni e al più due medicinali (R30). Quando i giorni non si calcolano, il messaggio dice che cosa manca.
+- **Medicinali che non si vendono al pubblico (R8, D402)**: ospedalieri e dello specialista, secondo l'anagrafica AIFA: la ricetta si ferma.
 - **Non sostituibilità (R13, D273)**: con la clausola serve il codice della motivazione delle linee guida del Sistema TS per il principio attivo (versione 2.1 del 25/10/2013). I codici sono:
   - 1, 2 e 3 per la sintetica motivazione;
   - 4 per la non applicabilità dell'art. 15, comma 11-bis, del DL 95/2012, cioè la prosecuzione di una terapia in corso.

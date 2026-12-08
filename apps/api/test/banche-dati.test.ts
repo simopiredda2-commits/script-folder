@@ -421,7 +421,15 @@ describe('banche dati pubbliche: dall’output di sync al database', () => {
     });
     // Classe H: non dice da sola che cosa può prescrivere il medico di famiglia.
     expect(d.get('025202096')).toMatchObject({ drugClass: 'H', price: '9.92' });
-    expect(d.get('025202096')!.facts).toEqual({ listedClass: 'H' });
+    // Dall'anagrafica AIFA anche ATC, forma, regime di fornitura e contenitori (D401).
+    expect(d.get('025202096')!.facts).toEqual({
+      listedClass: 'H',
+      atc: 'J01DD04',
+      form: 'Polvere e solvente per soluzione iniettabile',
+      supplyRegime:
+        'Medicinali soggetti a prescrizione medica limitativa, da rinnovare volta per volta, vendibili al pubblico su prescrizione di centri ospedalieri o di specialisti',
+      containersPerPack: 1,
+    });
     // «-» al posto del prezzo: nessun prezzo, non zero.
     expect(d.get('034330047')).toMatchObject({ drugClass: 'H', price: null });
     // In DPC (elenco della Regione) con nota AIFA e piano terapeutico obbligatorio.
@@ -434,9 +442,11 @@ describe('banche dati pubbliche: dall’output di sync al database', () => {
     });
     // «4 PENNE»: le penne non sono un'unità della posologia, il dato resta non noto (D252).
     expect(d.get('043783075')!.facts.unitsPerPack).toBeUndefined();
+    expect(d.get('043783075')!.facts.containersPerPack).toBe(4);
     // Fuori dalle liste di classe A e H: si sa solo questo, non «non a carico del SSN» (D59, D261).
     expect(d.get('012745093')).toMatchObject({ drugClass: null });
-    expect(d.get('012745093')!.facts).toEqual({ listedClass: null });
+    expect(d.get('012745093')!.facts).toMatchObject({ listedClass: null });
+    expect(d.get('012745093')!.facts.reimbursableSsn).toBeUndefined();
     expect(d.has('999999999')).toBe(false);
   });
 

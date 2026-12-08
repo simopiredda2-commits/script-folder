@@ -22,7 +22,7 @@ import { blocks, CF, ctx, line, of, run } from './helpers/contesto';
 describe('dati delle regole', () => {
   const [ruleset] = loadRulesets();
 
-  it("ogni versione è valida e contiene R1–R17 una volta ciascuna; R18 dalla .3, R19 e R20 dalla 2026-11-19.2, R21 dalla 2026-11-19.3, R22 dalla 2026-11-20.1, R23 dalla 2026-11-25.1, R24 e R25 dalla 2026-11-25.2; la 2026-11-26.1 senza le parti della regione; la 2026-12-02.1 con le decisioni fuori dai titoli delle fonti; R26 dalla 2026-12-03.1; R27, R28 e R29 dalla 2026-12-03.2; R1 con il termine nazionale della specialistica e R17 con le basi di legge dalla 2026-12-03.3; R10 e R18 con le specifiche della prescrizione dell'8/7/2026 dalla 2026-12-03.4; R17 con le voci dell'allegato 8 dalla 2026-12-03.5; R1 senza i giorni dei farmaci per i presidi dalla 2026-12-04.1; le fonti con il produttore del programma dalla 2026-12-07.1", () => {
+  it("ogni versione è valida e contiene R1–R17 una volta ciascuna; R18 dalla .3, R19 e R20 dalla 2026-11-19.2, R21 dalla 2026-11-19.3, R22 dalla 2026-11-20.1, R23 dalla 2026-11-25.1, R24 e R25 dalla 2026-11-25.2; la 2026-11-26.1 senza le parti della regione; la 2026-12-02.1 con le decisioni fuori dai titoli delle fonti; R26 dalla 2026-12-03.1; R27, R28 e R29 dalla 2026-12-03.2; R1 con il termine nazionale della specialistica e R17 con le basi di legge dalla 2026-12-03.3; R10 e R18 con le specifiche della prescrizione dell'8/7/2026 dalla 2026-12-03.4; R17 con le voci dell'allegato 8 dalla 2026-12-03.5; R1 senza i giorni dei farmaci per i presidi dalla 2026-12-04.1; le fonti con il produttore del programma dalla 2026-12-07.1; R30 e R31 e i limiti delle confezioni sulla legge dalla 2026-12-08.1", () => {
     const all = loadRulesets();
     expect(all.map((r) => r.version)).toEqual([
       '2026-11-18.1',
@@ -44,6 +44,7 @@ describe('dati delle regole', () => {
       '2026-12-03.5',
       '2026-12-04.1',
       '2026-12-07.1',
+      '2026-12-08.1',
     ]);
     const later = [
       'R18',
@@ -58,6 +59,8 @@ describe('dati delle regole', () => {
       'R27',
       'R28',
       'R29',
+      'R30',
+      'R31',
     ];
     const upTo17 = RULE_IDS.filter((id) => !later.includes(id));
     for (const rs of all.slice(0, 2)) {
@@ -71,7 +74,7 @@ describe('dati delle regole', () => {
       [...upTo17, 'R18', 'R19', 'R20', 'R21'].sort(),
     );
     const upTo22 = RULE_IDS.filter(
-      (id) => !['R23', 'R24', 'R25', 'R26', 'R27', 'R28', 'R29'].includes(id),
+      (id) => !['R23', 'R24', 'R25', 'R26', 'R27', 'R28', 'R29', 'R30', 'R31'].includes(id),
     );
     for (const rs of all.slice(6, 8)) {
       expect(rs.rules.map((r) => r.id).sort(), rs.version).toEqual([...upTo22].sort());
@@ -85,9 +88,16 @@ describe('dati delle regole', () => {
     expect(all[12]!.rules.map((r) => r.id).sort()).toEqual(
       [...upTo22, 'R23', 'R24', 'R25', 'R26'].sort(),
     );
-    for (const rs of all.slice(13)) {
-      expect(rs.rules.map((r) => r.id).sort(), rs.version).toEqual([...RULE_IDS].sort());
+    const upTo29 = RULE_IDS.filter((id) => !['R30', 'R31'].includes(id));
+    for (const rs of all.slice(13, -1)) {
+      expect(rs.rules.map((r) => r.id).sort(), rs.version).toEqual([...upTo29].sort());
     }
+    expect(
+      all
+        .at(-1)!
+        .rules.map((r) => r.id)
+        .sort(),
+    ).toEqual([...RULE_IDS].sort());
   });
 
   it('dalla 2026-11-25.1 R23 sugli stupefacenti con gli elenchi del Ministero (D272) e R13 con i codici della motivazione (D273); il resto come la 2026-11-24.1', () => {
@@ -639,14 +649,16 @@ describe('R2, R3, R4 · confezioni per ricetta', () => {
     const c = ctx({ prescription: { lines: [line({ id: 'a' }), line({ id: 'b', quantity: 2 })] } });
     expect(blocks(c, 'R2')).toBe(true);
   });
-  it('R3: antibiotici iniettabili e infusioni fino a 6, non 7', () => {
-    const facts = { injectableAntibioticOrInfusion: true };
-    expect(
-      run(ctx({ facts, prescription: { lines: [line({ quantity: 6 })] } })).blocking,
-    ).toHaveLength(0);
-    expect(blocks(ctx({ facts, prescription: { lines: [line({ quantity: 7 })] } }), 'R3')).toBe(
-      true,
-    );
+  it('R3: antibiotici monodose da iniettare fino a 6, non 7 (dalla 2026-12-08.1, D402)', () => {
+    const facts = {
+      atc: 'J01DD04',
+      form: 'Polvere per soluzione iniettabile',
+      containersPerPack: 1,
+    };
+    const at = (quantity: number) =>
+      ctx({ date: '2026-12-08', facts, prescription: { lines: [line({ quantity })] } });
+    expect(run(at(6)).blocking).toHaveLength(0);
+    expect(blocks(at(7), 'R3')).toBe(true);
   });
 
   const chronic = (startOn: string, unitsPerDay = 1) =>

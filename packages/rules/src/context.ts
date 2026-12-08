@@ -19,8 +19,17 @@ export interface DrugFacts {
    * a carico del SSN» (D59): la R8 informa, non blocca.
    */
   listedClass?: string | null;
-  /** Antibiotico iniettabile o soluzione per infusione (R3). */
-  injectableAntibioticOrInfusion?: boolean;
+  /** Codice ATC dell'anagrafica AIFA delle confezioni (R3, D401). */
+  atc?: string;
+  /** Forma farmaceutica come la scrive l'anagrafica AIFA, per esempio «Soluzione per infusione» (R3, R23; D401). */
+  form?: string;
+  /**
+   * Flaconcini, flaconi, fiale, siringhe, sacche, cartucce o penne della confezione, dalla
+   * descrizione dell'anagrafica AIFA (R3, D401): 1 è la confezione monodose. Assente se non si legge.
+   */
+  containersPerPack?: number;
+  /** Regime di fornitura come lo scrive l'anagrafica AIFA (R8, D401). */
+  supplyRegime?: string;
   /** Unità posologiche per confezione (R4, R11). */
   unitsPerPack?: number;
   /**

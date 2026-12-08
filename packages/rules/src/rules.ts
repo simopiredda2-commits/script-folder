@@ -150,28 +150,119 @@ function planFor(ctx: RuleContext, line: LineContext) {
   return { valid, expired };
 }
 
+/** Testi confrontati senza spazi ai lati e senza maiuscole: l'AIFA scrive «Film sublinguale ». */
+const upper = (s: string | null | undefined) => (s ?? '').trim().toUpperCase();
+const inList = (list: readonly string[], v: string | null | undefined) =>
+  !!upper(v) && list.some((x) => upper(x) === upper(v));
+const startsWithAny = (prefixes: readonly string[], v: string | null | undefined) =>
+  !!upper(v) && prefixes.some((p) => upper(v).startsWith(upper(p)));
+
+/**
+ * Esenzione per una malattia cronica o rara, quelle dei regolamenti del decreto legislativo n.
+ * 124/1998, art. 5, comma 1, lettere a) e b) (DL 347/2001, art. 9, commi 1 e 1-bis): codici che
+ * cominciano con una cifra (malattie croniche) o con R e una lettera (malattie rare), come in D190.
+ * Valida per il paziente alla data della ricetta.
+ */
+function pathologyExemption(ctx: RuleContext): boolean {
+  const code = ctx.prescription.exemptionCode;
+  return /^(\d|R[A-Z])/.test(upper(code)) && !!validExemption(ctx, code);
+}
+
+/** Giorni di terapia della riga: confezioni per unità della confezione, diviso le unità al giorno. */
+function therapyDays(ctx: RuleContext, line: LineContext): number | null {
+  const unitsPerPack = ctx.drugFacts(line.drugAic)?.unitsPerPack;
+  const perDay = line.therapy?.unitsPerDay;
+  return unitsPerPack && perDay ? (line.quantity * unitsPerPack) / perDay : null;
+}
+
+const DAYS_MISSING = 'giorni di terapia calcolabili (unità per confezione e posologia)';
+
+/** Che cosa manca perché le righe stiano nei giorni di terapia della regola (vuoto = ci stanno). */
+function daysMissing(rule: Rule, ctx: RuleContext, lines: readonly LineContext[]): string[] {
+  const maxDays = value(rule, 'maxTherapyDays');
+  return lines.flatMap((line) => {
+    const days = therapyDays(ctx, line);
+    if (maxDays === null || days === null) return [DAYS_MISSING];
+    return days > maxDays ? [`non più di ${maxDays} giorni di terapia`] : [];
+  });
+}
+
 /** R4: perché una riga non può arrivare al limite alzato (vuoto = può). */
 function chronicRaiseMissing(rule: Rule, ctx: RuleContext, line: LineContext): string[] {
   const missing: string[] = [];
   const t = line.therapy;
   const minMonths = value(rule, 'minTreatmentMonths');
-  const maxDays = value(rule, 'maxTherapyDays');
   if (!t || t.kind !== 'chronic') missing.push('terapia cronica');
   if (t && !t.multiPrescription)
     missing.push('opzione «Multiprescrizione» nella scheda della terapia');
-  if (!validExemption(ctx, ctx.prescription.exemptionCode))
-    missing.push('esenzione valida in ricetta');
+  if (!pathologyExemption(ctx))
+    missing.push('esenzione per una malattia cronica o rara valida in ricetta');
   if (minMonths === null || !t || addMonths(t.startOn, minMonths) > ctx.date) {
     missing.push(`trattamento da almeno ${minMonths ?? '?'} mesi`);
   }
-  const unitsPerPack = ctx.drugFacts(line.drugAic)?.unitsPerPack;
-  if (maxDays === null || !t?.unitsPerDay || !unitsPerPack) {
-    missing.push('giorni di terapia calcolabili (unità per confezione e posologia)');
-  } else if ((line.quantity * unitsPerPack) / t.unitsPerDay > maxDays) {
-    missing.push(`non più di ${maxDays} giorni di terapia`);
-  }
-  return missing;
+  return [...missing, ...daysMissing(rule, ctx, [line])];
 }
+
+/**
+ * R3: la riga può arrivare a sei pezzi (DL 347/2001, art. 9, comma 3): medicinale somministrato
+ * solo per fleboclisi (forma «per infusione» senza altre vie), antibiotico in confezione monodose
+ * da iniettare o infondere, interferone con l'esenzione dell'epatite cronica. Forme, codici ATC ed
+ * esenzioni stanno negli elenchi della regola; senza i dati dell'anagrafica AIFA la riga non sale.
+ */
+function sixPiecesLine(rule: Rule, ctx: RuleContext, line: LineContext): boolean {
+  const f = ctx.drugFacts(line.drugAic);
+  if (!f) return false;
+  if (inList(listOf(rule, 'infusionOnlyForms'), f.form)) return true;
+  const parenteral = listOf(rule, 'parenteralFormWords').some(
+    (w) => !!f.form && upper(f.form).includes(upper(w)),
+  );
+  if (
+    startsWithAny(listOf(rule, 'antibioticAtc'), f.atc) &&
+    parenteral &&
+    f.containersPerPack !== undefined &&
+    f.containersPerPack === value(rule, 'singleDoseContainers')
+  )
+    return true;
+  const code = upper(ctx.prescription.exemptionCode);
+  return (
+    startsWithAny(listOf(rule, 'interferonAtc'), f.atc) &&
+    listOf(rule, 'chronicHepatitisExemptions').some(
+      (c) => code === upper(c) || code.startsWith(`${upper(c)}.`),
+    ) &&
+    !!validExemption(ctx, ctx.prescription.exemptionCode)
+  );
+}
+
+/** Il codice della terapia del dolore nell'esenzione della ricetta (R23, nota STUP). */
+const painTherapyCode = (r23: Rule, ctx: RuleContext) =>
+  listOf(r23, 'painTherapyExemptions').some(
+    (c) => upper(c) === upper(ctx.prescription.exemptionCode),
+  );
+
+/**
+ * La sostanza dell'allegato III-bis del DPR 309/1990 nel principio attivo della riga (R23, D403),
+ * o null. Si confronta la prima parola di ogni principio attivo: «OSSICODONE CLORIDRATO/NALOXONE
+ * CLORIDRATO» ha l'ossicodone; «APOMORFINA» e «REMIFENTANIL» non hanno la morfina e il fentanil.
+ * Il sufentanil solo «per somministrazione ad uso sublinguale», dalla forma farmaceutica.
+ */
+function annexSubstance(r23: Rule, ctx: RuleContext, line: LineContext): string | null {
+  const names = upper(line.activeIngredient)
+    .split('/')
+    .map((p) => p.trim().split(/\s+/)[0] ?? '');
+  const found = names.find((n) => inList(listOf(r23, 'annexIIIbisSubstances'), n));
+  if (!found) return null;
+  if (
+    inList(listOf(r23, 'sublingualOnlySubstances'), found) &&
+    !inList(listOf(r23, 'sublingualForms'), ctx.drugFacts(line.drugAic)?.form)
+  )
+    return null;
+  return found;
+}
+
+/** Il farmaco è dell'allegato III-bis: negli elenchi del 2020 o per sostanza (R23, D403). */
+const annexLine = (r23: Rule, ctx: RuleContext, line: LineContext) =>
+  listOf(r23, 'annexIIIbisAics').includes(line.drugAic ?? '') ||
+  annexSubstance(r23, ctx, line) !== null;
 
 /** Una scelta del medico vale alla data: iniziata, non cessata, non scaduta (D199). */
 const choiceInForce = (
@@ -338,54 +429,90 @@ const evaluators: Record<RuleId, Evaluator> = {
     if (!isSsnPharma(ctx)) return [];
     const base = value(rule, 'maxPacks');
     if (base === null) return [];
-    const total = ctx.prescription.lines.reduce((n, l) => n + l.quantity, 0);
-    if (total <= base) return [];
-    const r3 = all.R3;
-    const r4 = all.R4;
-    const r3Max = r3.status === 'active' ? value(r3, 'maxPacks') : null;
-    const r4Max = r4.status === 'active' ? value(r4, 'maxPacks') : null;
     const lines = ctx.prescription.lines;
-    if (
-      r3Max !== null &&
-      lines.every((l) => ctx.drugFacts(l.drugAic)?.injectableAntibioticOrInfusion)
-    ) {
+    const total = lines.reduce((n, l) => n + l.quantity, 0);
+    if (total <= base) return [];
+    // Le regole che alzano il limite di R2 (D402). R30 e R31 non ci sono nelle versioni di prima.
+    const raise = (id: RuleId) => {
+      const r = all[id] as Rule | undefined;
+      return r?.status === 'active' ? r : undefined;
+    };
+    const split = (max: number) => `Dividi in ${Math.ceil(total / max)} ricette`;
+    const block = (r: Rule, message: string): Issue[] => [
+      { ruleId: r.id, severity: severityOf(r), message },
+    ];
+    // R3: sei pezzi per fleboclisi, antibiotici monodose da iniettare, interferone per l'epatite.
+    const r3 = raise('R3');
+    const r3Max = r3 ? value(r3, 'maxPacks') : null;
+    if (r3 && r3Max !== null && lines.every((l) => sixPiecesLine(r3, ctx, l))) {
       return total <= r3Max
         ? []
-        : [
-            {
-              ruleId: 'R3',
-              severity: severityOf(r3),
-              message: `${total} confezioni: anche per antibiotici iniettabili e soluzioni per infusione il limite è ${r3Max}. Dividi in ${Math.ceil(total / r3Max)} ricette`,
-            },
-          ];
+        : block(
+            r3,
+            `${total} confezioni: anche per antibiotici monodose da iniettare, interferone per l'epatite cronica e medicinali per fleboclisi il limite è ${r3Max}. ${split(r3Max)}`,
+          );
     }
-    const missing =
-      r4Max === null
-        ? ['valori della regola']
-        : lines.flatMap((l) => chronicRaiseMissing(r4, ctx, l));
-    if (r4Max !== null && missing.length === 0) {
+    const missing: string[] = [];
+    // R30: analgesici oppiacei dell'allegato III-bis per la terapia del dolore, con il codice TDL.
+    const r30 = raise('R30');
+    const r23 = all.R23 as Rule | undefined;
+    if (r30 && r23 && painTherapyCode(r23, ctx) && lines.every((l) => annexLine(r23, ctx, l))) {
+      const maxMedicines = value(r30, 'maxMedicines');
+      const medicines = new Set(lines.map((l) => l.drugAic ?? l.drugName ?? l.id)).size;
+      if (maxMedicines !== null && medicines > maxMedicines)
+        return block(
+          r30,
+          `${medicines} medicinali: per la terapia del dolore la ricetta ne comprende al più ${maxMedicines} diversi, o uno stesso medicinale con due dosaggi`,
+        );
+      const r30Missing = daysMissing(r30, ctx, lines);
+      if (r30Missing.length === 0) return [];
+      if (!r30Missing.includes(DAYS_MISSING))
+        return block(
+          r30,
+          `${total} confezioni: per la terapia del dolore la ricetta copre al più ${value(r30, 'maxTherapyDays')} giorni di terapia`,
+        );
+      missing.push(`Per arrivare oltre (R30) manca: ${[...new Set(r30Missing)].join('; ')}`);
+    }
+    // R4: sei pezzi per le terapie croniche degli esenti, già in corso da sei mesi.
+    const r4 = raise('R4');
+    const r4Max = r4 ? value(r4, 'maxPacks') : null;
+    const r4Missing =
+      r4 && r4Max !== null
+        ? lines.flatMap((l) => chronicRaiseMissing(r4, ctx, l))
+        : ['valori della regola'];
+    if (r4 && r4Max !== null && r4Missing.length === 0) {
       return total <= r4Max
         ? []
-        : [
-            {
-              ruleId: 'R4',
-              severity: severityOf(r4),
-              message: `${total} confezioni: anche per le terapie croniche il limite è ${r4Max}. Dividi in ${Math.ceil(total / r4Max)} ricette`,
-            },
-          ];
+        : block(
+            r4,
+            `${total} confezioni: anche per le terapie croniche il limite è ${r4Max}. ${split(r4Max)}`,
+          );
     }
-    return [
-      {
-        ruleId: 'R2',
-        severity: severityOf(rule),
-        message: `${total} confezioni: il limite è ${base}. Dividi in ${Math.ceil(total / base)} ricette. Per arrivare oltre (R4) manca: ${[...new Set(missing)].join('; ')}`,
-      },
-    ];
+    // R31: tre pezzi per i medicinali delle malattie croniche e rare esenti, fino a 60 giorni.
+    const r31 = raise('R31');
+    const r31Max = r31 ? value(r31, 'maxPacks') : null;
+    if (r31 && r31Max !== null && total <= r31Max) {
+      const r31Missing = [
+        ...(pathologyExemption(ctx)
+          ? []
+          : ['esenzione per una malattia cronica o rara valida in ricetta']),
+        ...daysMissing(r31, ctx, lines),
+      ];
+      if (r31Missing.length === 0) return [];
+      missing.push(`Per arrivare a ${r31Max} (R31) manca: ${[...new Set(r31Missing)].join('; ')}`);
+    }
+    missing.push(`Per arrivare oltre (R4) manca: ${[...new Set(r4Missing)].join('; ')}`);
+    return block(
+      rule,
+      `${total} confezioni: il limite è ${base}. ${split(base)}. ${missing.join('. ')}`,
+    );
   },
 
-  // R3 e R4 alzano il limite di R2: si valutano dentro R2.
+  // R3, R4, R30 e R31 alzano il limite di R2: si valutano dentro R2.
   R3: () => [],
   R4: () => [],
+  R30: () => [],
+  R31: () => [],
 
   R5: (rule, ctx) => {
     const warnDays = value(rule, 'expiryWarningDays');
@@ -509,6 +636,18 @@ const evaluators: Record<RuleId, Evaluator> = {
             severity: severityOf(rule),
             lineId: line.id,
             message: `${lineLabel(line)}: non è prescrivibile dal medico di medicina generale su ricetta SSN`,
+          },
+        ];
+      }
+      // Regime di fornitura dell'anagrafica AIFA che non si vende al pubblico (D402): uso
+      // ospedaliero e uso dello specialista (decreto legislativo n. 219/2006, artt. 92 e 94).
+      if (inList(listOf(rule, 'notSoldToPublicRegimes'), facts.supplyRegime)) {
+        return [
+          {
+            ruleId: 'R8',
+            severity: severityOf(rule),
+            lineId: line.id,
+            message: `${lineLabel(line)}: secondo l'anagrafica AIFA è tra i «${facts.supplyRegime!.trim().replace(/^Medicinali/, 'medicinali')}»: non si vende al pubblico e non si prescrive con la ricetta farmaceutica`,
           },
         ];
       }
@@ -1167,18 +1306,21 @@ const evaluators: Record<RuleId, Evaluator> = {
   R23: (rule, ctx) => {
     if (!isSsnPharma(ctx)) return [];
     const sectionA = new Set(listOf(rule, 'sectionAAics'));
-    const annex = new Set(listOf(rule, 'annexIIIbisAics'));
+    const annexList = new Set(listOf(rule, 'annexIIIbisAics'));
     const tdl = listOf(rule, 'painTherapyExemptions');
     const padOnly = listOf(rule, 'padOnlyIngredients');
-    const exemption = (ctx.prescription.exemptionCode ?? '').trim().toUpperCase();
-    const painTherapy = tdl.some((c) => c.toUpperCase() === exemption);
+    const painTherapy = painTherapyCode(rule, ctx);
     const codes = tdl.join(' o ');
     const pad =
       'si prescrive sul ricettario ministeriale a ricalco (DM 10/3/2006), non con la ricetta del SSN';
     return ctx.prescription.lines.flatMap((line): Issue[] => {
       const aic = line.drugAic ?? '';
-      const inAnnex = annex.has(aic);
       const padRegime = ctx.drugFacts(line.drugAic)?.ministerialPad === true;
+      // Dell'allegato III-bis per gli elenchi del 2020 o per la sostanza (D403). Per la sostanza
+      // conta solo a ricalco o con il codice della terapia del dolore: senza, una confezione che
+      // non è a ricalco va con la ricetta del SSN (sezioni B–E) e la regola tace.
+      const substance = annexSubstance(rule, ctx, line);
+      const inAnnex = annexList.has(aic) || (substance !== null && (padRegime || painTherapy));
       if (!inAnnex && !sectionA.has(aic) && !padRegime) return [];
       const issue = (message: string, severity = severityOf(rule)): Issue => ({
         ruleId: 'R23',
@@ -1204,15 +1346,24 @@ const evaluators: Record<RuleId, Evaluator> = {
               : `stupefacente della sezione A (ricetta ministeriale a ricalco secondo l'anagrafica AIFA): ${pad}; con la ricetta del SSN vanno solo i farmaci dell'allegato III-bis per la terapia del dolore, con il codice ${codes} nell'esenzione`,
           ),
         ];
-      if (!inAnnex)
-        // Confezione a ricalco che gli elenchi del 2020 non hanno: con il codice TDL la ricetta vale
-        // solo se il farmaco è dell'allegato III-bis. Lo controlla il Sistema TS (circolare, punto 2).
+      if (!inAnnex) {
+        // Confezione a ricalco fuori dagli elenchi del 2020 e senza una sostanza dell'allegato
+        // III-bis (D403): con il codice TDL la ricetta del SSN non vale. Senza l'elenco delle
+        // sostanze (versioni prima della 2026-12-08.1) o senza il principio attivo la sostanza non
+        // si legge: si informa, e lo controlla il Sistema TS (circolare, punto 2).
+        if (listOf(rule, 'annexIIIbisSubstances').length && line.activeIngredient?.trim())
+          return [
+            issue(
+              `confezione a ricalco senza le sostanze dell'allegato III-bis del DPR 309/1990: ${pad}, anche per la terapia del dolore`,
+            ),
+          ];
         out.push(
           issue(
             "confezione a ricalco che non è negli elenchi del Ministero del 2020: con il codice della terapia del dolore la ricetta del SSN vale solo se il farmaco è dell'allegato III-bis; lo controlla il Sistema TS",
             'info',
           ),
         );
+      }
       if (!line.posologyText?.trim())
         out.push(
           issue(
