@@ -272,7 +272,24 @@ describe('«Novità» (D406)', () => {
           };
         else if (path === '/api/servizio') body = { versione: PAGE_VERSION, avvisi: [] };
         else if (path === '/api/oggi')
-          body = { data: '2026-12-08', appuntamenti: [], code: { daFirmare: 0 } };
+          // Tutte le code che la pagina «Oggi» legge: se la risposta arriva prima delle verifiche,
+          // la pagina si disegna per intero e non cade.
+          body = {
+            data: '2026-12-08',
+            appuntamenti: [],
+            code: {
+              daFirmare: 0,
+              inBozza: 0,
+              nonInviate: 0,
+              senzaRisposta: 0,
+              ricetteRosse: 0,
+              richiesteAperte: null,
+              pianiInScadenza: [],
+              giorniAvvisoPiani: 30,
+              farmaciCarenti: [],
+              variazioniAifa: [],
+            },
+          };
         else {
           status = 404;
           body = { errore: 'Non trovato' };
@@ -288,6 +305,8 @@ describe('«Novità» (D406)', () => {
     window.history.pushState({}, '', '/');
     render(<App />);
     expect(await screen.findByRole('region', { name: 'Novità del programma' })).toBeTruthy();
+    // Si aspetta anche la pagina «Oggi» con le sue code, che prima poteva arrivare dopo le verifiche.
+    expect(await screen.findByText('Nessun appuntamento oggi.')).toBeTruthy();
     expect(screen.getByText(`Versione ${PAGE_VERSION}`).tagName).toBe('SPAN');
     // Nelle altre pagine, come l'elenco dei pazienti, niente «Novità»: restano per «Oggi».
     cleanup();

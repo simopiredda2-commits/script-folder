@@ -67,6 +67,7 @@ const SHEET = (puoInviare: boolean): Sheet => ({
   al: '2026-12-05',
   testata: [
     { ...column('distretto', 'Distretto', true), valore: 'Distretto inventato' },
+    { ...column('gruppo', 'Équipe territoriale o AFT', true), valore: 'AFT inventata' },
     { ...column('medico', 'Medico'), tipo: 'medico', valore: 'Dott.ssa Titolare Inventata' },
   ],
   campi: [column('hba1c', 'Emoglobina glicata'), column('cad', 'CAD di riferimento', true)],
@@ -157,8 +158,14 @@ describe('scheda della gestione integrata (D410)', () => {
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
       periodo: 'corrente',
       pazienti: ['p1'],
-      testata: { distretto: 'Distretto nuovo' },
+      // Anche quello che non si è toccato parte, com'era nella scheda.
+      testata: { distretto: 'Distretto nuovo', gruppo: 'AFT inventata' },
     });
+    // La scheda si ricarica dopo l'invio: quello scritto nella testata resta.
+    await waitFor(() =>
+      expect(calls.filter((c) => c.method === 'GET' && c.path === PATH)).toHaveLength(2),
+    );
+    expect(screen.getByLabelText<HTMLInputElement>('Distretto').value).toBe('Distretto nuovo');
   });
 
   it('la segreteria compila il campo a mano e non manda; le voci riservate restano fuori', async () => {

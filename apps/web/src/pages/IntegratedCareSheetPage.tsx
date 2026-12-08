@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 import { ConfirmQuestion, ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
 import { Icon } from '../components/Icon';
@@ -102,6 +102,8 @@ export function IntegratedCareSheetPage() {
   const base = own ? `/api/archivi/${own.id}/governo-clinico/schede/${area}` : null;
   const s = useApi<Sheet>(base ? `${base}?periodo=${which}` : null);
   const [chosen, setChosen] = useState<Set<string>>(new Set());
+  // Solo quello che si scrive nella testata: il resto viene dalla scheda caricata, così una
+  // scheda ricaricata (dopo un campo salvato o un invio) non cancella quello che si sta scrivendo.
   const [header, setHeader] = useState<Record<string, string>>({});
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -110,12 +112,17 @@ export function IntegratedCareSheetPage() {
   const result = useRef<HTMLDivElement>(null);
   const x = s.data;
 
-  // Ogni scheda caricata riparte dalla sua testata e senza pazienti scelti.
+  const loadedHeader = useMemo(
+    () =>
+      Object.fromEntries(
+        (x?.testata ?? []).filter((h) => h.aMano).map((h) => [h.id, h.valore ?? '']),
+      ),
+    [x],
+  );
+
+  // Una scheda ricaricata tiene scelti solo i pazienti che ci sono ancora.
   useEffect(() => {
     if (!x) return;
-    setHeader(
-      Object.fromEntries(x.testata.filter((h) => h.aMano).map((h) => [h.id, h.valore ?? ''])),
-    );
     setChosen((old) => new Set(x.pazienti.map((p) => p.paziente).filter((id) => old.has(id))));
   }, [x]);
 
@@ -128,6 +135,7 @@ export function IntegratedCareSheetPage() {
     setSendError(null);
     setConfirming(false);
     setChosen(new Set());
+    setHeader({});
     setParams(
       {
         ...(list.length > 1 ? { archivio: next.archivio ?? own.id } : {}),
@@ -159,7 +167,7 @@ export function IntegratedCareSheetPage() {
         messaggio: string | null;
       }>(`${base}/invii`, {
         method: 'POST',
-        body: { periodo: which, pazienti: [...chosen], testata: header },
+        body: { periodo: which, pazienti: [...chosen], testata: { ...loadedHeader, ...header } },
       });
       setSent(
         r.esito === 'accepted'
@@ -260,7 +268,7 @@ export function IntegratedCareSheetPage() {
                     <input
                       id={`scheda-testata-${h.id}`}
                       maxLength={h.lunghezza ?? undefined}
-                      value={header[h.id] ?? ''}
+                      value={header[h.id] ?? loadedHeader[h.id] ?? ''}
                       onChange={(e) => setHeader((o) => ({ ...o, [h.id]: e.target.value }))}
                     />
                   </div>
@@ -481,9 +489,11 @@ function ManualValue({
   onSaved: () => void;
 }) {
   const saved = patient.valori[column.id]?.valore ?? '';
-  const [value, setValue] = useState(saved);
+  // Quello scritto resta finché il valore salvato è quello da cui si è partiti: una scheda
+  // ricaricata non lo cancella, e dopo il salvataggio si vede il valore del servizio.
+  const [edited, setEdited] = useState<{ on: string; text: string } | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
-  useEffect(() => setValue(saved), [saved]);
+  const value = edited?.on === saved ? edited.text : saved;
   const id = `scheda-${column.id}-${patient.paziente}`;
   async function save() {
     if (value.trim() === saved) return;
@@ -507,7 +517,7 @@ function ManualValue({
         id={id}
         maxLength={column.lunghezza ?? undefined}
         value={value}
-        onChange={(e) => setValue(e.target.value)}
+        onChange={(e) => setEdited({ on: saved, text: e.target.value })}
         onBlur={() => void save()}
       />
       <ErrorMessage error={error} />
