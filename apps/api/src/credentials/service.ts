@@ -312,6 +312,8 @@ interface Service {
   name: string;
   use: string;
   passwordValidityMonths: number | null;
+  /** Chiede anche il PIN (D410). */
+  pin: boolean;
   /** La regione del servizio (chiave del pacchetto); null per il Sistema TS. */
   region: string | null;
   secondFactor: SecondFactorGateway | null;
@@ -333,6 +335,7 @@ export function createCredentialService(deps: CredentialDeps) {
   const key = credentialKey(deps.encryptionKey);
   const national: Service = {
     ...NATIONAL_CREDENTIALS,
+    pin: NATIONAL_CREDENTIALS.pin !== false,
     region: null,
     secondFactor: deps.nationalSecondFactor,
     secondFactorUses: [],
@@ -345,6 +348,7 @@ export function createCredentialService(deps: CredentialDeps) {
     name: r.info.name,
     use: r.info.use,
     passwordValidityMonths: r.info.passwordValidityMonths,
+    pin: r.info.pin !== false,
     region: r.region,
     secondFactor: r.secondFactor,
     secondFactorUses: r.info.secondFactorUses,
@@ -379,10 +383,13 @@ export function createCredentialService(deps: CredentialDeps) {
     return s;
   }
 
-  /** Il servizio della regione dello studio del medico, se il pacchetto della regione lo dà. */
-  async function ownRegional(actor: Actor): Promise<Service | null> {
+  /**
+   * I servizi della regione dello studio del medico, se il pacchetto della regione li dà: quello
+   * delle ricette e del Fascicolo e quelli dei progetti, come la gestione integrata (D410).
+   */
+  async function ownRegional(actor: Actor): Promise<Service[]> {
     const region = await studioRegion(db, actor.studioId);
-    return regional.find((s) => s.region === region) ?? null;
+    return regional.filter((s) => s.region === region);
   }
 
   /**
@@ -392,7 +399,7 @@ export function createCredentialService(deps: CredentialDeps) {
   async function usable(actor: Actor, slug: string): Promise<Service> {
     const s = bySlug(slug);
     if (s === national) return s;
-    if ((await ownRegional(actor)) !== s)
+    if (!(await ownRegional(actor)).includes(s))
       throw new HttpError(
         422,
         `${label(s)} non è il servizio della regione dello studio: le sue credenziali non si usano, si possono solo cancellare`,
@@ -467,7 +474,7 @@ export function createCredentialService(deps: CredentialDeps) {
     const shown = services.filter(
       (s) =>
         s === national ||
-        s === own ||
+        own.includes(s) ||
         creds.some((c) => c.service === s.key) ||
         sessions.some((x) => x.service === s.key),
     );
@@ -475,7 +482,7 @@ export function createCredentialService(deps: CredentialDeps) {
       servizi: shown.map((service) => {
         const c = creds.find((r) => r.service === service.key);
         const s = sessions.find((r) => r.service === service.key);
-        const inUse = service === national || service === own;
+        const inUse = service === national || own.includes(service);
         // Aperta con un altro codice fiscale: non vale (regola 4), come in authFor.
         const active =
           inUse && !!s && s.validUntil > now() && sameFiscalCode(s.subject, fiscalCode);
@@ -483,6 +490,8 @@ export function createCredentialService(deps: CredentialDeps) {
           servizio: service.slug,
           nome: label(service),
           uso: service.use,
+          /** Il servizio chiede anche il PIN: senza, solo utente e password (D410). */
+          pin: service.pin,
           /** Il servizio del Sistema TS o della regione dello studio: quello che si usa (D301). */
           inUso: inUse,
           impostate: !!c,
@@ -520,12 +529,13 @@ export function createCredentialService(deps: CredentialDeps) {
       .select()
       .from(serviceCredential)
       .where(where(actor.userId, service.key).credential);
+    if (b.pin && !service.pin) throw new HttpError(400, `${label(service)} non ha il PIN`);
     // Con utente, password e PIN insieme si sostituisce tutto, anche una riga illeggibile.
-    const full = !!(b.utente && b.password && b.pin);
+    const full = !!(b.utente && b.password && (b.pin || !service.pin));
     const old = existing && !full ? open(key, actor.userId, service.key, existing.secretEnc) : null;
     let secret: Secret;
     if (full) {
-      secret = { username: b.utente!, password: b.password!, pin: b.pin! };
+      secret = { username: b.utente!, password: b.password!, pin: service.pin ? b.pin! : '' };
     } else if (old) {
       secret = {
         username: b.utente ?? old.username,
@@ -533,7 +543,10 @@ export function createCredentialService(deps: CredentialDeps) {
         pin: b.pin ?? old.pin,
       };
     } else {
-      throw new HttpError(400, `Per ${label(service)} servono utente, password e PIN`);
+      throw new HttpError(
+        400,
+        `Per ${label(service)} servono utente, password${service.pin ? ' e PIN' : ''}`,
+      );
     }
     const today = studioDate(now());
     const changedOn =
@@ -733,7 +746,7 @@ export function createCredentialService(deps: CredentialDeps) {
   async function strongAccessOf(actor: Actor, slug: string) {
     const service = bySlug(slug);
     const access = service.strongAccess;
-    if (!access || (await ownRegional(actor)) !== service)
+    if (!access || !(await ownRegional(actor)).includes(service))
       throw new HttpError(404, 'Accesso regionale non disponibile');
     return { service, access };
   }

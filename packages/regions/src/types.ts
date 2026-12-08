@@ -1,5 +1,6 @@
 import type { RegionalSupplyRules } from '@mmg/domain';
 import type {
+  IntegratedCarePortal,
   PrescriptionGateway,
   RegionalContextCall,
   RegionalCredentials,
@@ -126,6 +127,20 @@ export interface RegionalIntegrations {
    * sceglie dalla regione dello studio di ogni paziente.
    */
   registry?: RegionalRegistry;
+  /**
+   * La scheda per paziente di un'area del governo clinico al portale della regione (D410): l'area,
+   * le credenziali del medico per il progetto e il portale, oggi il simulatore.
+   */
+  integratedCare?: RegionalIntegratedCare;
+}
+
+/** La scheda per paziente di un'area del governo clinico, mandata al portale della regione (D410). */
+export interface RegionalIntegratedCare {
+  /** L'area del catalogo del governo clinico con la scheda. */
+  area: string;
+  /** Le credenziali del medico per il progetto, con le altre dei servizi della regione (D100). */
+  credentials: RegionalCredentials;
+  portal: (options: { now?: () => Date }) => IntegratedCarePortal;
 }
 
 export interface RegionalPackage {

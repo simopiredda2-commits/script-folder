@@ -57,6 +57,8 @@ export const PATIENT_TABLES = [
   // Le tracce dei documenti tolti perché di un altro paziente e le segnalazioni (D397).
   'attachment_trace',
   'attachment_flag',
+  // I campi della scheda per paziente scritti a mano, come il CAD della gestione integrata (D410).
+  'integrated_care_value',
 ] as const;
 
 export const ENTRY_TABLES = [
@@ -368,6 +370,11 @@ export async function buildExport(
   tables.ppip_sending = await rows(
     db,
     sql`select * from ppip_sending where archive_id = ${archiveId} order by started_at, id`,
+  );
+  // Invii della scheda per paziente del governo clinico (D410), con la scheda come è partita.
+  tables.integrated_care_sending = await rows(
+    db,
+    sql`select * from integrated_care_sending where archive_id = ${archiveId} order by started_at, id`,
   );
   // Segreteria confermata o tolta dal titolare per questo archivio (D181): tutte le decisioni.
   tables.archive_secretary = await rows(

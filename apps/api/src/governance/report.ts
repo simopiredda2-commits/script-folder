@@ -6,6 +6,7 @@ import {
   governancePeriodLabel,
   governancePoints,
   governanceScoreBand,
+  governanceSheetPeriod,
   governanceScoreStatus,
   governanceStatus,
   italianDate,
@@ -28,10 +29,12 @@ import {
   countIndicators,
   median,
   percent,
+  populationAt,
   withoutChoiceAt,
   type ArchiveCounts,
   type Count,
 } from './engine';
+import { sentPatientIds } from './integrated-care';
 
 /**
  * Il confronto con l'AFT si mostra solo con almeno tre medici che condividono i conteggi e hanno
@@ -101,6 +104,8 @@ export interface AreaView {
   fonte: string;
   nota: string | null;
   indicatori: IndicatorView[];
+  /** La scheda per paziente dell'area, se c'è (D410): il periodo in corso e quando si manda. */
+  scheda: { titolo: string; periodo: string; entroIl: string } | null;
   periodo: {
     dal: string;
     al: string;
@@ -416,12 +421,21 @@ export async function governanceReport(
       }
       return indicatorView(i, mine.conteggi.get(i.id), aftValues);
     });
+    const sheet = governanceSheetPeriod(area, day);
     return {
       id: area.id,
       titolo: governanceAreaTitle(area, year, season),
       fonte: area.fonte,
       nota: area.nota,
       indicatori: views,
+      scheda:
+        sheet && area.scheda
+          ? {
+              titolo: area.scheda.titolo,
+              periodo: governancePeriodLabel(sheet.periodo),
+              entroIl: sheet.entroIl,
+            }
+          : null,
       periodo: period
         ? {
             dal: period.dal,
@@ -456,6 +470,25 @@ export async function governanceReport(
       },
     ];
   });
+  // La scheda per paziente delle aree che l'hanno (D410), da mandare entro il giorno della fonte:
+  // quanti pazienti ha oggi e quanti hanno la scheda del periodo accolta. Solo numeri.
+  const sheets: DeadlineView[] = [];
+  for (const area of catalog.aree) {
+    const sp = governanceSheetPeriod(area, day);
+    if (!sp || !area.scheda) continue;
+    const rows = await populationAt(db, a.id, sp.al, area.scheda.popolazione, true);
+    const sent = await sentPatientIds(db, a.id, area.id, sp.periodo.dal);
+    const n = rows.length;
+    const m = rows.filter((r) => sent.has(r.patientId)).length;
+    sheets.push({
+      id: `scheda-${area.id}`,
+      titolo: `${area.scheda.titolo}, periodo ${governancePeriodLabel(sp.periodo)}`,
+      entroIl: sp.entroIl,
+      conteggio: `${n} ${n === 1 ? 'paziente' : 'pazienti'}, ${m} con la scheda inviata`,
+      fonte: area.scheda.fonte,
+      avviso: false,
+    });
+  }
   return {
     archivio: { id: a.id, nome: a.name },
     al: day,
@@ -470,6 +503,7 @@ export async function governanceReport(
     scadenze: [
       ...(await deadlines(db, input.studioId, a.id, day, influenza)),
       ...declarations,
+      ...sheets,
     ].sort((x, y) => (x.entroIl ?? '9999').localeCompare(y.entroIl ?? '9999')),
   };
 }

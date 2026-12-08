@@ -1,5 +1,6 @@
 import type { RegionalPackage } from '../src/types';
 import { AURA_REGISTRY } from './integrations/aura';
+import { GESTIONE_INTEGRATA } from './integrations/gestione-integrata';
 import { SimulatedRegionalFseAccess } from './integrations/fse-access';
 import { simulatedFsePublication } from './integrations/fse-publication-simulator';
 import { RUPAR_CREDENTIALS } from './integrations/rupar';
@@ -120,6 +121,7 @@ export const piemonte: RegionalPackage = {
     prescription: (options) => simulatedSarPrescription(options),
     credentials: RUPAR_CREDENTIALS,
     registry: AURA_REGISTRY,
+    integratedCare: GESTIONE_INTEGRATA,
   },
   terms: [
     /piemont/i,
@@ -135,5 +137,8 @@ export const piemonte: RegionalPackage = {
     /\bD\.\s?D\.\s?n?\.?\s?\d+\/(?:19|20)\d\d\b|\bDGR\b/,
     // La voce dell'accordo integrativo regionale fra le prestazioni aggiuntive.
     /AIR35\.4/,
+    // Il portale dei medici della Regione, e il nome che i medici gli danno per il progetto Diabete.
+    /ECWMED/i,
+    /Portale Medici e Pediatri/i,
   ],
 };

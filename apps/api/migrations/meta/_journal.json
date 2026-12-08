@@ -666,6 +666,13 @@
       "when": 1796701797101,
       "tag": "0094_cancellazione_studio",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1796731254425,
+      "tag": "0095_scheda_gestione_integrata",
+      "breakpoints": true
     }
   ]
 }

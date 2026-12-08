@@ -254,6 +254,70 @@ const declarationSchema = z
   })
   .strict();
 
+/** Il codice di un campo della scheda per paziente: «hba1c», «arruolato_il». */
+const FIELD_ID = z.string().regex(/^[a-z0-9]+(?:_[a-z0-9]+)*$/);
+const sheetCommon = {
+  id: FIELD_ID,
+  /** Il nome nella pagina. */
+  titolo: z.string().min(1),
+  /** Il nome della colonna nell'atto, come stampato. */
+  colonna: z.string().min(1),
+  nota: z.string().min(1).nullable().default(null),
+};
+/** Quanto è lungo, al più, un campo scritto a mano. */
+const LENGTH = z.number().int().min(1).max(200);
+/**
+ * Un campo della scheda per paziente (D410) e da dove il programma prende il valore: il più
+ * recente scritto in cartella nel periodo, come scritto, con la data. Il programma non lo giudica
+ * (regola 3): un valore che manca si segna, e basta.
+ */
+const sheetFieldSchema = z.discriminatedUnion('tipo', [
+  /** Il giorno d'ingresso nella rete di patologia della popolazione della scheda. */
+  z.object({ tipo: z.literal('ingresso_rete'), ...sheetCommon }).strict(),
+  /** L'ultimo risultato dell'esame del file nel periodo, con l'unità. */
+  z.object({ tipo: z.literal('esame'), ...sheetCommon, esame: KEY }).strict(),
+  /** Le ultime misure nel periodo, scritte insieme: la pressione, sistolica e diastolica. */
+  z
+    .object({
+      tipo: z.literal('misure'),
+      ...sheetCommon,
+      misure: z.array(z.string().min(1)).min(1).max(3),
+    })
+    .strict(),
+  /** Scritto a mano nella pagina, per paziente: resta per gli invii dopo. */
+  z.object({ tipo: z.literal('a_mano'), ...sheetCommon, lunghezza: LENGTH }).strict(),
+]);
+/** Un campo della testata della scheda, una volta per invio. */
+const sheetHeaderSchema = z.discriminatedUnion('tipo', [
+  /** Scritto a mano nella pagina: si ripropone quello dell'ultimo invio. */
+  z.object({ tipo: z.literal('a_mano'), ...sheetCommon, lunghezza: LENGTH }).strict(),
+  /** Il nome del titolare dell'archivio. */
+  z.object({ tipo: z.literal('medico'), ...sheetCommon }).strict(),
+  /** Gli assistiti in carico all'archivio il giorno del conteggio. */
+  z.object({ tipo: z.literal('assistiti'), ...sheetCommon }).strict(),
+]);
+/**
+ * La scheda per paziente dell'area (D410): chi ci entra, i campi e il giorno entro cui si manda.
+ * L'invio lo fa l'integrazione del pacchetto della regione, con le credenziali del progetto.
+ */
+const sheetSchema = z
+  .object({
+    titolo: z.string().min(1),
+    fonte: z.string().min(1),
+    nota: z.string().min(1).nullable(),
+    /** Chi entra nella scheda: una popolazione del file, il giorno del conteggio. */
+    popolazione: populationRef,
+    /** Il giorno (MM-GG) entro cui si manda, nell'anno in cui il periodo finisce. */
+    entro_il: z.string().regex(MONTH_DAY),
+    testata: z.array(sheetHeaderSchema).default([]),
+    campi: z.array(sheetFieldSchema).min(1),
+  })
+  .strict()
+  .superRefine((sh, ctx) => {
+    const ids = [...sh.testata, ...sh.campi].map((c) => c.id);
+    const twice = ids.find((id, k) => ids.indexOf(id) !== k);
+    if (twice) ctx.addIssue({ code: 'custom', message: `campo «${twice}» ripetuto nella scheda` });
+  });
 const areaSchema = z
   .object({
     id: z.string().regex(/^[a-z0-9-]+$/),
@@ -265,6 +329,7 @@ const areaSchema = z
     periodi: z.array(periodSchema).default([]),
     punteggio: scoreSchema.optional(),
     dichiarazione: declarationSchema.optional(),
+    scheda: sheetSchema.optional(),
   })
   .strict()
   .superRefine((a, ctx) => {
@@ -282,6 +347,7 @@ const areaSchema = z
         issue('le fasce del punteggio vanno in ordine, dentro il massimo');
     });
     if (a.dichiarazione && !a.periodi.length) issue('la dichiarazione vuole i periodi');
+    if (a.scheda && !a.periodi.length) issue('la scheda vuole i periodi');
   });
 
 const fileSchema = z
@@ -314,7 +380,10 @@ const fileSchema = z
   .strict();
 
 export type GovernanceFile = z.input<typeof fileSchema>;
-export type GovernanceArea = z.infer<typeof areaSchema>;
+type RawArea = z.infer<typeof areaSchema>;
+type RawSheet = z.infer<typeof sheetSchema>;
+type RawSheetField = z.infer<typeof sheetFieldSchema>;
+export type GovernanceSheetHeader = z.infer<typeof sheetHeaderSchema>;
 export type GovernancePopulation = z.infer<typeof populationSchema>;
 export type GovernanceThreshold = z.infer<typeof thresholdSchema>;
 export type GovernanceBand = z.infer<typeof bandSchema>;
@@ -344,6 +413,16 @@ export type GovernanceIndicator = Omit<RawIndicator, 'calcolo'> & {
   calcolo: GovernanceComputation | null;
 };
 
+/** Un campo della scheda per paziente con l'esame del file al posto del suo nome. */
+export type GovernanceSheetField =
+  | Exclude<RawSheetField, { tipo: 'esame' }>
+  | (Omit<Extract<RawSheetField, { tipo: 'esame' }>, 'esame'> & { esame: GovernanceExam });
+/** La scheda per paziente con la popolazione e gli esami del file al posto dei loro nomi (D410). */
+export type GovernanceSheet = Omit<RawSheet, 'popolazione' | 'campi'> & {
+  popolazione: GovernancePopulation;
+  campi: GovernanceSheetField[];
+};
+export type GovernanceArea = Omit<RawArea, 'scheda'> & { scheda?: GovernanceSheet };
 /** Le definizioni dello studio: le nazionali con quelle della sua regione, nell'ordine delle aree. */
 export interface GovernanceCatalog {
   /** Le versioni dei file, nazionale e regionale, separate da « + ». */
@@ -352,8 +431,8 @@ export interface GovernanceCatalog {
   indicatori: GovernanceIndicator[];
 }
 
-/** Mette le popolazioni e gli esami del file al posto dei loro nomi; un nome che non c'è è un errore. */
-function resolveIndicators(f: RawFile): GovernanceIndicator[] {
+/** Le popolazioni e gli esami del file dai loro nomi; un nome che non c'è è un errore. */
+function resolvers(f: RawFile) {
   const population = (ref: string | GovernancePopulation, id: string): GovernancePopulation => {
     if (typeof ref !== 'string') return ref;
     const p = f.popolazioni[ref];
@@ -365,6 +444,24 @@ function resolveIndicators(f: RawFile): GovernanceIndicator[] {
     if (!e) throw new Error(`Governo clinico, ${id}: l'esame «${key}» non è nel file`);
     return { chiave: key, ...e };
   };
+  return { population, exam };
+}
+
+/** La scheda dell'area con la popolazione e gli esami del file al posto dei loro nomi. */
+function resolveSheet(f: RawFile, areaId: string, sheet: RawSheet): GovernanceSheet {
+  const { population, exam } = resolvers(f);
+  return {
+    ...sheet,
+    popolazione: population(sheet.popolazione, areaId),
+    campi: sheet.campi.map((c) =>
+      c.tipo === 'esame' ? { ...c, esame: exam(c.esame, `${areaId}, ${c.id}`) } : c,
+    ),
+  };
+}
+
+/** Mette le popolazioni e gli esami del file al posto dei loro nomi; un nome che non c'è è un errore. */
+function resolveIndicators(f: RawFile): GovernanceIndicator[] {
+  const { population, exam } = resolvers(f);
   const criterion = (c: RawCriterion, id: string): GovernanceCriterion => {
     switch (c.tipo) {
       case 'popolazione':
@@ -426,10 +523,10 @@ export function mergeGovernance(files: readonly GovernanceFile[]): GovernanceCat
   // Le aree si copiano: le aggiunte della regione non cambiano i file letti.
   const indicatori: GovernanceIndicator[] = [];
   for (const f of parsed) {
-    for (const a of f.aree) {
+    for (const { scheda, ...a } of f.aree) {
       if (aree.some((x) => x.id === a.id))
         throw new Error(`Governo clinico: area «${a.id}» ripetuta`);
-      aree.push({ ...a });
+      aree.push({ ...a, ...(scheda ? { scheda: resolveSheet(f, a.id, scheda) } : {}) });
     }
     for (const i of resolveIndicators(f)) {
       if (indicatori.some((x) => x.id === i.id))
@@ -635,6 +732,28 @@ export function governanceDeclaration(
     periodo,
     entroIl: due(periodo),
     datiAl: d.dati_al ? `${periodo.al.slice(0, 4)}-${d.dati_al}` : periodo.al,
+  };
+}
+
+/**
+ * Il periodo della scheda per paziente dell'area (D410): quello in corso il giorno dato o quello
+ * prima, con il giorno entro cui si manda e il giorno del conteggio, che è la fine del periodo o
+ * il giorno dato se il periodo non è finito.
+ */
+export function governanceSheetPeriod(
+  area: Pick<GovernanceArea, 'periodi' | 'scheda'>,
+  day: string,
+  which: 'corrente' | 'precedente' = 'corrente',
+): { periodo: GovernancePeriod; entroIl: string; al: string } | null {
+  const sheet = area.scheda;
+  const current = sheet ? governancePeriod(area, day) : null;
+  if (!sheet || !current) return null;
+  const periodo = which === 'corrente' ? current : governancePeriod(area, dayBefore(current.dal));
+  if (!periodo) return null;
+  return {
+    periodo,
+    entroIl: `${periodo.al.slice(0, 4)}-${sheet.entro_il}`,
+    al: periodo.al < day ? periodo.al : day,
   };
 }
 

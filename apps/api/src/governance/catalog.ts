@@ -26,6 +26,16 @@ export function checkMeasureKeys(catalog: GovernanceCatalog): GovernanceCatalog 
     if (unknown.length)
       throw new Error(`${i.id}: misure che il programma non registra: ${unknown.join(', ')}`);
   }
+  // Anche i campi delle schede per paziente (D410).
+  for (const a of catalog.aree)
+    for (const f of a.scheda?.campi ?? []) {
+      if (f.tipo !== 'misure') continue;
+      const unknown = f.misure.filter((m) => !known.has(m));
+      if (unknown.length)
+        throw new Error(
+          `${a.id}, scheda, ${f.id}: misure che il programma non registra: ${unknown.join(', ')}`,
+        );
+    }
   return catalog;
 }
 
