@@ -24,7 +24,7 @@ import {
   type Page,
   type Response as PlaywrightResponse,
 } from 'playwright';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SCAN_DAY, SCAN_ROWS, SCAN_TITLES } from './immagini/referto-scansione';
 import {
   accountLock,
@@ -131,77 +131,6 @@ function watchingPolicy(browser: Browser, out: PolicyViolation[]): Browser {
   };
   return browser;
 }
-/** DIAG: eventi della pagina in memoria, letti solo se una prova cade (da togliere). */
-function diagTrace() {
-  const w = window as unknown as { traccia: string[] };
-  w.traccia = [];
-  const push = (x: string) => {
-    w.traccia.push(`${Math.round(performance.now())} ${x}`);
-    if (w.traccia.length > 400) w.traccia.shift();
-  };
-  const name = (e: EventTarget | null) =>
-    e instanceof HTMLElement
-      ? `${e.tagName}#${e.id}:${(e.textContent ?? '').slice(0, 24)}`
-      : String(e);
-  for (const type of [
-    'focusin',
-    'focusout',
-    'beforeinput',
-    'input',
-    'change',
-    'click',
-    'submit',
-    'invalid',
-  ])
-    document.addEventListener(
-      type,
-      (e) =>
-        push(
-          `${type} ${name(e.target)}${type.includes('input') ? ` v=${(e.target as HTMLInputElement).value}` : ''}`,
-        ),
-      true,
-    );
-  document.addEventListener('reset', (e) => push(`reset ${name(e.target)}`), true);
-  const f = window.fetch.bind(window);
-  window.fetch = async (...a: Parameters<typeof fetch>) => {
-    const url = String(a[0] instanceof Request ? a[0].url : a[0]);
-    push(`fetch> ${url}`);
-    try {
-      const r = await f(...a);
-      push(`fetch< ${r.status} ${url}`);
-      return r;
-    } catch (err) {
-      push(`fetch! ${url}`);
-      throw err;
-    }
-  };
-  const replace = history.replaceState.bind(history);
-  history.replaceState = (...a: Parameters<History['replaceState']>) => {
-    push(`replaceState ${String(a[2])}`);
-    replace(...a);
-  };
-  const pushS = history.pushState.bind(history);
-  history.pushState = (...a: Parameters<History['pushState']>) => {
-    push(`pushState ${String(a[2])}`);
-    pushS(...a);
-  };
-  const watch = (n: Node, what: string) => {
-    if (
-      n instanceof HTMLElement &&
-      (n.matches('input[id^="nuova-"], form') || n.querySelector('input[id^="nuova-"]'))
-    )
-      push(`${what} ${n.tagName}#${n.id}`);
-  };
-  document.addEventListener('DOMContentLoaded', () => {
-    new MutationObserver((ms) => {
-      for (const m of ms) {
-        for (const n of m.removedNodes) watch(n, 'tolto');
-        for (const n of m.addedNodes) watch(n, 'aggiunto');
-      }
-    }).observe(document.body, { childList: true, subtree: true });
-  });
-}
-
 describe('interfaccia nel browser', { timeout: 60_000 }, () => {
   let t: TestDatabase;
   let s: Scenario;
@@ -855,7 +784,6 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     doctor = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'it-IT' });
     await doctor.clock.setFixedTime(s.clock.now());
     page = settling(await doctor.newPage());
-    await page.addInitScript(diagTrace);
   }, 120_000);
 
   afterAll(async () => {
@@ -865,20 +793,6 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     if (work) rmSync(work, { recursive: true, force: true });
   });
 
-  beforeEach((ctx) => {
-    ctx.onTestFailed(async () => {
-      if (!page || page.isClosed()) return;
-      const t = await page
-        .evaluate(() => [
-          ...((window as unknown as { traccia?: string[] }).traccia ?? []),
-          ...Object.keys(sessionStorage)
-            .filter((k) => k.startsWith('bozza-voce-'))
-            .map((k) => `bozza ${k} = ${sessionStorage.getItem(k)?.slice(0, 300)}`),
-        ])
-        .catch(() => ['(nessuna traccia)']);
-      console.log(`DIAG TRACCIA ${ctx.task.name}\n${t.slice(-200).join('\n')}`);
-    });
-  });
   it('accesso: password, attivazione del secondo fattore, poi «Oggi»', async () => {
     await page.goto(base);
     await check(page, 'pagina di accesso');
