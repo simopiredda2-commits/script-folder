@@ -161,21 +161,6 @@ function diagTrace() {
         ),
       true,
     );
-  const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!;
-  Object.defineProperty(HTMLInputElement.prototype, 'value', {
-    configurable: true,
-    enumerable: desc.enumerable,
-    get(this: HTMLInputElement) {
-      return desc.get!.call(this);
-    },
-    set(this: HTMLInputElement, v: string) {
-      if (this.id === 'nuova-vaccino' || this.id === 'nuova-sostanza')
-        push(
-          `value= ${this.id} «${String(v)}» da «${desc.get!.call(this)}» ${(new Error().stack ?? '').split('\n').slice(1, 9).join(' | ')}`,
-        );
-      desc.set!.call(this, v);
-    },
-  });
   document.addEventListener('reset', (e) => push(`reset ${name(e.target)}`), true);
   const f = window.fetch.bind(window);
   window.fetch = async (...a: Parameters<typeof fetch>) => {

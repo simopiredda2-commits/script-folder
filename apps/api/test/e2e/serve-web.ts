@@ -67,7 +67,12 @@ export function serveWeb(dist: string, apiPort: number): Promise<Server> {
   return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok(server)));
 }
 
-/** Build dell'interfaccia in una cartella; restituisce la cartella. */
+/**
+ * Build dell'interfaccia in una cartella, come in produzione; restituisce la cartella. Vitest
+ * imposta NODE_ENV=test, e con quello Vite costruiva React in modalità di sviluppo, con StrictMode
+ * che raddoppia gli effetti e un React più lento: con WebKit sotto carico il testo appena scritto
+ * nel primo campo di una scheda delle voci cliniche si perdeva (giri 965, 971 e 974 dell'8/12/2026).
+ */
 export function buildWeb(outDir: string): string {
   execFileSync(
     join(WEB, 'node_modules', '.bin', 'vite'),
@@ -75,6 +80,7 @@ export function buildWeb(outDir: string): string {
     {
       cwd: WEB,
       stdio: 'pipe',
+      env: { ...process.env, NODE_ENV: 'production' },
     },
   );
   return outDir;
