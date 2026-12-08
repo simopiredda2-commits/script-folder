@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { api, ApiError, onAuthProblem } from './api';
 import { clearStored } from './storage';
+import type { ReleaseNotesView } from './update';
 
 export interface Me {
   id: string;
@@ -31,6 +32,8 @@ export interface Me {
   servizioRicette?: RegionalServiceWords | null;
   /** L'anagrafe regionale degli assistiti della regione dello studio, con le sue parole (D302). */
   anagrafeRegionale?: RegistryWords | null;
+  /** Le «Novità» non ancora lette, al primo accesso dopo un aggiornamento (D406). */
+  novita?: ReleaseNotesView[];
 }
 
 /** L'anagrafe regionale degli assistiti: nome, articolo e preposizioni (D302). */

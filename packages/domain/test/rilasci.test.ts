@@ -1,7 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { PROGRAM_VERSION, VERSION_PATTERN } from '../src/release';
+import {
+  RELEASE_NOTES,
+  releaseNotesUpTo,
+  unreadReleaseNotes,
+  type ReleaseNotes,
+} from '../src/release-notes';
+import { compareVersions, PROGRAM_VERSION, VERSION_PATTERN } from '../src/release';
 
 /** Numerazione dei rilasci (D306): la versione del programma è l'ultima del registro. */
 const REGISTER = join(import.meta.dirname, '..', '..', '..', 'docs', 'rilasci.md');
@@ -22,11 +28,12 @@ const releaseRows = () =>
     .filter((l) => /^\|\s*\d+\.\d+\.\d+\s*\|/.test(l))
     .map((l) => l.split('|').map((c) => c.trim()));
 
-const parts = (v: string) => v.split('.').map(Number);
-const compare = (a: string, b: string) => {
-  const [x, y] = [parts(a), parts(b)];
-  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i]! - y[i]!;
-  return 0;
+const compare = compareVersions;
+
+/** «8/12/2026» del registro come AAAA-MM-GG. */
+const isoDay = (d: string) => {
+  const [day, month, year] = d.split('/');
+  return `${year}-${month!.padStart(2, '0')}-${day!.padStart(2, '0')}`;
 };
 
 describe('rilasci (D306)', () => {
@@ -52,5 +59,61 @@ describe('rilasci (D306)', () => {
     for (const bad of ['1.0', '1.0.0.0', '01.0.0', 'v1.0.0', '1.0.0-beta'])
       expect(VERSION_PATTERN.test(bad), bad).toBe(false);
     expect(VERSION_PATTERN.test('0.10.3')).toBe(true);
+  });
+});
+
+/** Le «Novità» (D406): dal registro dei rilasci, in parole semplici. */
+describe('novità dei rilasci (D406)', () => {
+  /** La prima versione con le «Novità»: quelle di prima non erano in uso. */
+  const FIRST = '0.28.0';
+
+  it('ogni rilascio dalla 0.28.0 ha le sue novità, con la data del registro, e niente di più', () => {
+    const rows = releaseRows().filter((cells) => compare(cells[1]!, FIRST) >= 0);
+    expect(rows.map((cells) => cells[1])).toEqual(RELEASE_NOTES.map((n) => n.version));
+    for (const cells of rows) {
+      const notes = RELEASE_NOTES.find((n) => n.version === cells[1])!;
+      expect(notes.date, notes.version).toBe(isoDay(cells[2]!));
+    }
+    expect(RELEASE_NOTES.at(-1)!.version).toBe(PROGRAM_VERSION);
+  });
+
+  it('frasi per chi lavora: senza codici delle decisioni, percorsi o comandi (D323)', () => {
+    for (const notes of RELEASE_NOTES) {
+      expect(notes.version).toMatch(VERSION_PATTERN);
+      expect(notes.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      for (const item of notes.items) {
+        expect(item, item).not.toMatch(
+          /\bD\d{2,3}\b|`|\b(apps|packages|docs|sync)\/|pnpm|\.tsx?\b/,
+        );
+        expect(item, item).toMatch(/^[A-ZÈ«].*\.$/s);
+        expect(item.length, item).toBeLessThanOrEqual(400);
+      }
+    }
+  });
+
+  const notes: ReleaseNotes[] = [
+    { version: '0.28.0', date: '2026-12-08', items: ['Prima.'] },
+    { version: '0.29.0', date: '2027-01-10', items: ['Seconda.'] },
+    { version: '0.30.0', date: '2027-02-01', items: ['Terza.'] },
+  ];
+
+  it('da leggere: dopo l’ultima letta, fino alla versione del programma, dalla più nuova', () => {
+    const v = (list: ReleaseNotes[]) => list.map((n) => n.version);
+    expect(v(unreadReleaseNotes('0.28.0', '2026-01-01', notes, '0.30.0'))).toEqual([
+      '0.30.0',
+      '0.29.0',
+    ]);
+    expect(v(unreadReleaseNotes('0.30.0', '2026-01-01', notes, '0.30.0'))).toEqual([]);
+    // Una versione del programma più vecchia delle note (le note scritte prima del rilascio).
+    expect(v(unreadReleaseNotes('0.28.0', '2026-01-01', notes, '0.29.0'))).toEqual(['0.29.0']);
+    // Mai lette: solo i rilasci dal giorno in cui è stato creato l'utente.
+    expect(v(unreadReleaseNotes(null, '2027-01-10', notes, '0.30.0'))).toEqual([
+      '0.30.0',
+      '0.29.0',
+    ]);
+    expect(v(unreadReleaseNotes(null, '2027-03-01', notes, '0.30.0'))).toEqual([]);
+    // Un valore scritto male vale come mai lette.
+    expect(v(unreadReleaseNotes('ieri', '2027-02-01', notes, '0.30.0'))).toEqual(['0.30.0']);
+    expect(v(releaseNotesUpTo('0.29.0', notes))).toEqual(['0.29.0', '0.28.0']);
   });
 });

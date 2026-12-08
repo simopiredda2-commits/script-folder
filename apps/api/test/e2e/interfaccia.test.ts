@@ -1133,7 +1133,14 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     // D70: si verifica lo stato presso l'ente e, se non è ancora lavorata, si annulla.
     await page.getByRole('button', { name: 'Verifica lo stato presso l’ente' }).first().click();
     await page.getByText('Presso l’ente: Non ancora presa in carico.').waitFor();
+    // La verifica ricarica la scheda: con WebKit il motivo scritto durante il ricaricamento si era
+    // perso e «Annulla la ricetta» era rimasto spento (giro 964 dell'8/12/2026). Si aspetta la
+    // pagina ferma, come dopo ogni caricamento.
+    await settle(page);
     await page.getByLabel('Motivo dell’annullamento').first().fill('Prescritta per errore');
+    expect(await page.getByLabel('Motivo dell’annullamento').first().inputValue()).toBe(
+      'Prescritta per errore',
+    );
     await page.getByRole('button', { name: 'Annulla la ricetta' }).first().click();
     // La ricetta resta nello storico, marcata come annullata, con chi e perché.
     await page
@@ -3728,8 +3735,15 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await page.goto(`${base}/pazienti/${s.richPatient}/voci`);
     await page.getByRole('heading', { level: 1, name: 'Voci cliniche' }).waitFor();
     await page.getByRole('button', { name: 'Vaccinazioni' }).click();
+    // Con WebKit la vaccinazione scritta mentre la scheda finiva di caricarsi non era stata
+    // registrata (giri 965 e 966 dell'8/12/2026): si aspetta la pagina ferma, come dopo ogni
+    // caricamento, e si controlla il campo prima di registrare.
+    await settle(page);
     await page.getByLabel('Vaccino', { exact: true }).fill('Vaccino di prova nel browser');
     await page.getByLabel('Campagna vaccinale').fill('Campagna di prova');
+    expect(await page.getByLabel('Vaccino', { exact: true }).inputValue()).toBe(
+      'Vaccino di prova nel browser',
+    );
     await page.getByRole('button', { name: 'Registra', exact: true }).click();
     await page.locator('.voce').filter({ hasText: 'Vaccino di prova nel browser' }).waitFor();
     await check(page, 'voci cliniche: vaccinazioni', true);

@@ -56,6 +56,7 @@ import {
   type DrugShortage,
 } from '../reference/lookup';
 import { HttpError } from './errors';
+import { unreadNotesFor } from '../service-info/release-notes';
 
 const idParams = z.object({ id: z.uuid() });
 
@@ -180,6 +181,8 @@ export function registerPatientRoutes(
         if (!n) return null;
         return { nome: n.name, il: n.the, in: n.in, da: n.from, con: n.with, di: n.of, su: n.on };
       })(),
+      // Le «Novità» non ancora lette, al primo accesso dopo un aggiornamento (D406).
+      novita: await unreadNotesFor(db, actor.userId),
     };
   });
 

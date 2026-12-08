@@ -14,6 +14,7 @@ import {
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import { studio } from './studio';
+import { PROGRAM_VERSION } from '@mmg/domain';
 
 /** Byte grezzi (dati cifrati). */
 export const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
@@ -100,6 +101,12 @@ export const appUser = pgTable(
      */
     identityFiscalCode: text(),
     identityLinkedAt: timestamp({ withTimezone: true }),
+    /**
+     * L'ultima versione di cui l'utente ha letto le «Novità» (D406). Un utente nuovo comincia dalla
+     * versione in cui è creato, senza la storia di prima. Vuota solo per chi c'era prima delle
+     * «Novità»: vede quelle dei rilasci dal giorno della sua creazione.
+     */
+    releaseNotesSeen: text().$defaultFn(() => PROGRAM_VERSION),
   },
   (t) => [uniqueIndex('app_user_username_key').on(t.username)],
 );

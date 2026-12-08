@@ -28,10 +28,45 @@ export function onAuthProblem(listener: Listener): () => void {
   return () => listeners.delete(listener);
 }
 
+/**
+ * Le chiamate al servizio ancora in corso (D406): con una in corso la pagina non si ricarica da
+ * sola per un aggiornamento, che la interromperebbe a metà (un invio, un salvataggio, un file).
+ */
+let inFlight = 0;
+const inFlightListeners = new Set<(n: number) => void>();
+
+export function requestsInFlight(): number {
+  return inFlight;
+}
+
+/** Avvisa quando cambia il numero delle chiamate in corso. */
+export function onRequestsInFlight(listener: (n: number) => void): () => void {
+  inFlightListeners.add(listener);
+  return () => inFlightListeners.delete(listener);
+}
+
+async function tracked<T>(run: () => Promise<T>): Promise<T> {
+  inFlight++;
+  for (const l of inFlightListeners) l(inFlight);
+  try {
+    return await run();
+  } finally {
+    inFlight--;
+    for (const l of inFlightListeners) l(inFlight);
+  }
+}
+
 /** Chiamata al servizio: stesso dominio, cookie di sessione, JSON. */
-export async function api<T>(
+export function api<T>(
   path: string,
   options: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown } = {},
+): Promise<T> {
+  return tracked(() => call<T>(path, options));
+}
+
+async function call<T>(
+  path: string,
+  options: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown },
 ): Promise<T> {
   const res = await fetch(path, {
     method: options.method ?? 'GET',
@@ -61,7 +96,11 @@ export function query(params: Record<string, string | undefined | null>): string
  * File dal servizio (PDF delle anteprime e delle prove di stampa, CSV): lo stesso errore in chiaro
  * di `api` se qualcosa non va, altrimenti il file da aprire o da salvare.
  */
-export async function apiFile(path: string, body?: unknown): Promise<Blob> {
+export function apiFile(path: string, body?: unknown): Promise<Blob> {
+  return tracked(() => callFile(path, body));
+}
+
+async function callFile(path: string, body?: unknown): Promise<Blob> {
   const res = await fetch(path, {
     method: body === undefined ? 'GET' : 'POST',
     credentials: 'same-origin',

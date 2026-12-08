@@ -1424,8 +1424,13 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await freshPrescription(id!, 'ricetta');
     // L'ultima ricetta, con la data, nella riga del farmaco prescritto (D245, D249).
     await f.locator('.farmaco-ultima-data').first().waitFor();
-    // Un farmaco di classe A che le 13 confezioni d'esempio non avevano.
-    await f.getByLabel('Farmaco, principio attivo, codice AIC o ATC').fill('ramipril');
+    // Un farmaco di classe A che le 13 confezioni d'esempio non avevano. Con Chromium la ricerca
+    // scritta mentre la ricetta finiva di caricarsi non aveva dato risultati (giro 966
+    // dell'8/12/2026): si aspetta la pagina ferma e si controlla il campo.
+    await settled();
+    const search = f.getByLabel('Farmaco, principio attivo, codice AIC o ATC');
+    await search.fill('ramipril');
+    expect(await search.inputValue()).toBe('ramipril');
     await f
       .locator('.risultato')
       .filter({ hasText: /RAMIPRIL/i })
@@ -2237,12 +2242,20 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await login('amministratore');
     await go('/strumenti?sezione=studio');
     await f.getByRole('heading', { level: 2, name: 'Dati e impostazioni dello studio' }).waitFor();
+    await settled();
     await f.getByLabel('Telefono').fill('000 0000009');
     await f.getByRole('button', { name: 'Salva i dati dello studio' }).click();
     await f.getByText('Dati e impostazioni dello studio salvati.').waitFor();
 
     await go('/strumenti?sezione=stampa');
-    await f.getByLabel('Nome della postazione').fill('Ambulatorio della dimostrazione');
+    // La sezione si carica dopo il cambio di pagina: con WebKit la postazione scritta durante il
+    // caricamento non era stata aggiunta (giro 968 dell'8/12/2026). Si aspetta la pagina ferma e si
+    // controlla il campo prima del clic.
+    const station = f.getByLabel('Nome della postazione');
+    await station.waitFor();
+    await settled();
+    await station.fill('Ambulatorio della dimostrazione');
+    expect(await station.inputValue()).toBe('Ambulatorio della dimostrazione');
     await f.getByRole('button', { name: 'Aggiungi la postazione' }).click();
     await f
       .getByRole('table', { name: 'Postazioni attive' })

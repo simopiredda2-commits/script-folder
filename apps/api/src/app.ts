@@ -36,6 +36,7 @@ import { createRegistryService, type RegistryRuntime } from './regional-registry
 import { ReferenceUpdateScheduler } from './reference/scheduler';
 import { registerIdentitySimulatorRoutes } from './http/identity-simulator-routes';
 import { registerLockRoutes } from './http/lock-routes';
+import { registerServiceRoutes } from './http/service-routes';
 import { registerCertificateRoutes } from './http/certificate-routes';
 import { registerWorkInjuryRoutes } from './http/work-injury-routes';
 import { registerOccupationalDiseaseRoutes } from './http/occupational-disease-routes';
@@ -134,6 +135,11 @@ declare module 'fastify' {
   interface FastifyContextConfig {
     /** Rotta raggiungibile senza sessione. */
     public?: boolean;
+    /**
+     * Rotta che la pagina chiama da sola (versione e avvisi, D406): vuole la sessione ma non conta
+     * come attività, così non tiene aperta una sessione lasciata senza nessuno.
+     */
+    passive?: boolean;
     /** Rotta sui dati di un paziente: deve passare dalla guardia e scrivere il registro. */
     patientScoped?: boolean;
   }
@@ -392,7 +398,7 @@ export function buildApp({
     if (req.routeOptions.config?.public) return;
     const token = req.cookies[SESSION_COOKIE];
     if (!token) throw new HttpError(401, 'Accesso necessario');
-    const r = await auth.authenticate(token);
+    const r = await auth.authenticate(token, { passive: !!req.routeOptions.config?.passive });
     if (r.status === 'invalid') throw new HttpError(401, 'Sessione non valida o scaduta');
     if (r.status === 'locked') {
       throw new HttpError(423, 'Sessione bloccata per inattività: inserisci il codice a 6 cifre');
@@ -417,6 +423,7 @@ export function buildApp({
     now: now ?? (() => new Date()),
   });
   registerLockRoutes(app, db, now ?? (() => new Date()));
+  registerServiceRoutes(app, db, now ?? (() => new Date()));
   // Le credenziali dei servizi (D100, D301): il secondo fattore del Sistema TS e, per ogni regione
   // con un pacchetto che le ha, i servizi del pacchetto (oggi i simulatori), con il codice che la
   // regione assegna al programma dalla configurazione.

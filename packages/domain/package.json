@@ -14,7 +14,8 @@
     "./occupational-disease": "./src/occupational-disease.ts",
     "./prescribed": "./src/prescribed.ts",
     "./supplies": "./src/supplies.ts",
-    "./source-table": "./src/source-table.ts"
+    "./source-table": "./src/source-table.ts",
+    "./release": "./src/release.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p .",

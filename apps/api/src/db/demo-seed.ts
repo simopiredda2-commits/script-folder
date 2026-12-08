@@ -202,7 +202,14 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
     passwords.set(u.username, password);
     const [row] = await db
       .insert(appUser)
-      .values({ studioId: st!.id, ...u, passwordHash: await hashPassword(password) })
+      .values({
+        studioId: st!.id,
+        ...u,
+        passwordHash: await hashPassword(password),
+        // Il sostituto ha letto solo le novità di prima delle «Novità»: nella dimostrazione le
+        // vede al primo accesso (D406). Gli altri cominciano dalla versione di oggi.
+        ...(u.username === 'sostituto' ? { releaseNotesSeen: '0.27.0' } : {}),
+      })
       .returning();
     users.set(u.username, row!.id);
   }

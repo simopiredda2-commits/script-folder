@@ -12,6 +12,7 @@
     "db:seed": "tsx src/db/seed.ts",
     "studio:crea": "tsx src/db/first-studio-cli.ts",
     "utente:ripristina": "tsx src/db/user-restore-cli.ts",
+    "avvisi": "tsx src/service-info/announcements-cli.ts",
     "banche-dati:importa": "tsx src/reference/cli.ts",
     "banche-dati:aggiorna": "tsx src/reference/update-cli.ts",
     "accreditamento:casi": "tsx src/fse/accreditation/cases-cli.ts",

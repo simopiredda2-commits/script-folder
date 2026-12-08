@@ -26,3 +26,4 @@ export * from './work-injury';
 export * from './occupational-disease';
 export * from './lab-readings';
 export * from './searches';
+export * from './service';
