@@ -259,10 +259,18 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     // (rifiutate) sono un problema. Le ultime chiamate restano scritte, con l'esito e il tempo:
     // dicono che cosa è successo quando un'attesa scade (giro 737).
     await f.evaluate(() => {
-      const w = window as Window & { __errori?: string[]; __chiamate?: Call[] };
+      const w = window as Window & {
+        __errori?: string[];
+        __chiamate?: Call[];
+        __inCorso?: number;
+        __ultima?: number;
+      };
       type Call = { at: number; what: string };
       w.__errori = [];
       w.__chiamate = [];
+      // Le chiamate in corso e quando è finita l'ultima: la pagina ferma per il servizio (quiet).
+      w.__inCorso = 0;
+      w.__ultima = performance.now();
       const original = window.fetch.bind(window);
       window.fetch = async (...args: Parameters<typeof fetch>) => {
         const url = args[0] instanceof Request ? args[0].url : String(args[0]);
@@ -270,11 +278,14 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
         const path = new URL(url, location.href).pathname;
         const at = performance.now();
         const note = (outcome: string) => {
+          w.__inCorso = (w.__inCorso ?? 1) - 1;
+          w.__ultima = performance.now();
           const ms = Math.round(performance.now() - at);
           w.__chiamate!.push({ at, what: `${method} ${path}: ${outcome} in ${ms} ms` });
           if (w.__chiamate!.length > 60) w.__chiamate!.shift();
         };
         let res: Response;
+        w.__inCorso = (w.__inCorso ?? 0) + 1;
         try {
           res = await original(...args);
         } catch (err) {
@@ -335,6 +346,30 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       .first()
       .waitFor({ state: 'detached', timeout: 30_000 });
     if (item) await item.locator('.elenco-semplice li').first().waitFor({ timeout: 30_000 });
+  }
+
+  /**
+   * La pagina ferma anche per il servizio (giro 985): nessuna chiamata in corso, nessuna finita
+   * negli ultimi 300 ms, poi due fotogrammi. Ogni risposta fa ridisegnare la pagina: con WebKit
+   * «amlodipina», scritto nella ricerca 1 ms dopo l'arrivo delle posologie dello studio, è stato
+   * rimesso vuoto dal codice della pagina 2 ms dopo (nella traccia, «valore messo … = »), quando
+   * l'attesa degli stati di caricamento era già finita.
+   */
+  async function quiet() {
+    await f.waitForFunction(
+      () => {
+        const w = window as Window & { __inCorso?: number; __ultima?: number };
+        return w.__inCorso === 0 && performance.now() - (w.__ultima ?? 0) >= 300;
+      },
+      undefined,
+      { timeout: 30_000, polling: 50 },
+    );
+    await f.evaluate(
+      () =>
+        new Promise<void>((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => done())),
+        ),
+    );
   }
 
   /**
@@ -407,8 +442,10 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     const restart = f.getByRole('button', { name: /Nuova ricetta da capo|Ricomincia/ });
     if (await restart.count()) await restart.click();
     await restart.waitFor({ state: 'detached' });
-    // La ricerca si scrive a pagina ferma, con gli elenchi della ricetta letti (giro 977).
+    // La ricerca si scrive a pagina ferma, con gli elenchi della ricetta letti (giro 977) e senza
+    // chiamate al servizio in corso o appena finite (giro 985).
     await settled();
+    await quiet();
   }
 
   /**

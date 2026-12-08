@@ -26,7 +26,7 @@ Sono dati che oggi non esistono; nei testi sono fra parentesi quadre.
 
 - I dati di SCRIPT: ragione sociale, sede, partita IVA, PEC, indirizzo e telefono dell'assistenza, referente per la protezione dei dati.
 - Il prezzo: il listino di SCRIPT, nel modulo d'ordine.
-- Il contratto con Aruba: regione del Virtual Data Center e dell'Object Storage scelte all'attivazione; l'elenco dei sub-fornitori di Aruba, che Aruba dà su richiesta (art. 21.4 delle sue condizioni); il testo italiano delle condizioni, che fa fede (art. 2.3).
+- Il contratto con Aruba: regione del Virtual Data Center e dell'Object Storage scelte all'attivazione; l'elenco dei sub-fornitori di Aruba, che Aruba dà su richiesta (art. 21.4 delle sue condizioni).
 - L'allegato III dell'accordo confrontato con la produzione vera: le misure segnate «esercizio» si preparano con la messa in produzione (D393) e si controllano una per una prima di firmare.
 - L'elenco interno degli amministratori di sistema di SCRIPT, con le funzioni di ognuno (provvedimento del Garante del 27/11/2008, lettere b–d).
 
@@ -38,4 +38,4 @@ Lette l'8/12/2026; impronte in `docs/provenienze.md`, «Contratti di SCRIPT».
 - Regolamento (UE) 2016/679, artt. 28, 32, 33 e 34.
 - Garante per la protezione dei dati personali, «Misure e accorgimenti prescritti ai titolari dei trattamenti effettuati con strumenti elettronici relativamente alle attribuzioni delle funzioni di amministratore di sistema», 27/11/2008 (GU n. 300 del 24/12/2008), come modificato il 25/6/2009.
 - Codice civile, artt. 1229, 1341 e 1342, testo vigente su Normattiva (servizio dei dati aperti).
-- Aruba S.p.A.: condizioni di fornitura dei servizi Aruba Cloud e Data Center, versione 1.4 del 14/10/2026 (testo inglese; fa fede l'italiano, che da qui non si raggiunge: il sito arubacloud.it chiude la connessione, e la rete di questo ambiente non lo raggiunge); livelli di servizio (SLA), versione 1.4 del 2/11/2026.
+- Aruba S.p.A.: condizioni di fornitura dei servizi Aruba Cloud e Data Center, versione 1.4 del 14/10/2026 (testo italiano, che fa fede, mandato da Simone l'8/12/2026; negli articoli usati dice lo stesso del testo inglese); livelli di servizio (SLA), versione 1.4 del 2/11/2026.
