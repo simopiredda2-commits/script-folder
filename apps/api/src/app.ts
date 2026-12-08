@@ -43,6 +43,7 @@ import { registerWorkInjuryRoutes } from './http/work-injury-routes';
 import { registerOccupationalDiseaseRoutes } from './http/occupational-disease-routes';
 import { registerClinicalRoutes } from './http/clinical-routes';
 import { registerAttachmentRoutes } from './http/attachment-routes';
+import { registerPhoneScanRoutes } from './http/phone-scan-routes';
 import { registerFollowUpRoutes } from './http/followup-routes';
 import { registerLabReadingRoutes } from './http/lab-reading-routes';
 import { registerFseRoutes } from './http/fse-routes';
@@ -684,6 +685,7 @@ export function buildApp({
   registerImportRoutes(app, adminDeps);
   registerFollowUpRoutes(app, db, now ?? (() => new Date()));
   registerAttachmentRoutes(app, db, now ?? (() => new Date()));
+  registerPhoneScanRoutes(app, db, now ?? (() => new Date()));
   registerLabReadingRoutes(app, db, now ?? (() => new Date()));
   registerReferenceRoutes(app, reference, now ?? (() => new Date()));
   registerScaleRoutes(app, { db });

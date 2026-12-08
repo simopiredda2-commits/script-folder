@@ -70,6 +70,16 @@ export const addBody = z
     path: ['nomeVoce'],
   });
 
+/** La voce con il nome che si vede, senza il file: il codice della scansione dal telefono (D418). */
+export const itemBody = z
+  .object({ ...ownerFields, nomeVoce: z.string().trim().min(1).max(300).optional() })
+  .strict()
+  .refine(wellFormed, ownerMessage)
+  .refine((b) => !byKey(b) || !!b.nomeVoce, {
+    message: 'Manca il nome della voce',
+    path: ['nomeVoce'],
+  });
+
 export const renameBody = z
   .object({
     nomi: z

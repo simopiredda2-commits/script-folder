@@ -112,6 +112,14 @@ export type AccessAction =
   | 'stampa_ricerca_pazienti'
   /** «Sposta in un'altra cartella» (D397): una riga per cartella, con l'allegato e la traccia. */
   | 'allegato_spostato'
+  /**
+   * Scansione dal telefono (D418): il codice del QR per una voce, la lettura del documento
+   * arrivato prima della conferma, la conferma che lo fa allegato e lo scarto.
+   */
+  | 'scansione_telefono'
+  | 'lettura_scansione_telefono'
+  | 'scansione_confermata'
+  | 'scansione_scartata'
   /** La segreteria segnala che un allegato è di un altro paziente (D397). */
   | 'allegato_segnalato'
   /** Il medico chiude la segnalazione: l'allegato è di questo paziente (D397). */
