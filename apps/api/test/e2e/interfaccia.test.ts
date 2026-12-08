@@ -4063,9 +4063,10 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await gotoNewPage(page, `${base}/pazienti/${s.richPatient}/voci`);
     await page.getByRole('heading', { level: 1, name: 'Voci cliniche' }).waitFor();
     await page.getByRole('button', { name: 'Vaccinazioni' }).click();
-    // Con WebKit il vaccino scritto mentre la scheda finiva di caricarsi non era stato registrato
-    // (giro 971 dell'8/12/2026, dopo l'unione della #121): si aspetta la pagina ferma, come per le
-    // altre vaccinazioni, e si controlla il campo prima di registrare.
+    // Il vaccino scritto si perdeva se in quel momento arrivava la risposta dell'elenco (giri 971 e
+    // 990 dell'8/12/2026): la causa era il controllo della versione (`update.ts`), che cambiava il
+    // suo stato durante l'evento. Si aspetta comunque la pagina ferma, come per le altre
+    // vaccinazioni, e si controlla il campo prima di registrare.
     await settle(page);
     const vaccine = page.getByLabel('Vaccino', { exact: true });
     await vaccine.fill('Vaccino antinfluenzale di prova nel browser');

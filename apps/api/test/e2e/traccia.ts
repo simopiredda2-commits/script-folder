@@ -5,7 +5,9 @@
  * browser. Si leggono solo quando una prova cade, e la prova li stampa. Certe cadute delle prove su
  * GitHub non si rifanno qui, nemmeno con la macchina carica: il testo scritto in un campo che non
  * arriva alla pagina (giri 974, 976 e 977 dell'8/12/2026), o che la pagina non ricorda (giro 980).
- * La traccia dice che cosa è successo nella pagina in quel momento.
+ * La traccia dice che cosa è successo nella pagina in quel momento. Con quella del giro 990 si è
+ * trovata la causa del testo perso: il controllo della versione (`apps/web/src/lib/update.ts`)
+ * cambiava il suo stato durante l'evento, prima che React leggesse il campo.
  */
 import type { Frame, Page } from 'playwright';
 

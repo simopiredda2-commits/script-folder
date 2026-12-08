@@ -38,14 +38,16 @@ Nel programma, intanto, la tariffa del catalogo resta indicativa e il ticket non
 
 ## 2. Al Ministero della Salute: tre voci dell'allegato 8, terza parte (D338)
 
-- **A**: Ministero della Salute, Commissione nazionale per l'aggiornamento dei LEA e la promozione dell'appropriatezza nel Servizio sanitario nazionale. La sua segreteria tecnico-scientifica opera presso la Direzione generale della programmazione e dell'edilizia sanitaria: PEC dgprog@postacert.sanita.it (pagine «Commissione nazionale aggiornamento LEA» e «Richiesta di aggiornamento dei LEA» del Ministero). Le richieste di modifica dei LEA si fanno con i moduli in rete 2.1–2.3; questa lettera non chiede una modifica, segnala tre punti del testo, e va per PEC.
+- **A**: Ministero della Salute, Commissione nazionale per l'aggiornamento dei LEA e la promozione dell'appropriatezza nel Servizio sanitario nazionale. La sua segreteria tecnico-scientifica opera presso la Direzione generale della programmazione e dell'edilizia sanitaria: PEC dgprog@postacert.sanita.it (pagine «Commissione nazionale aggiornamento LEA» e «Richiesta di aggiornamento dei LEA» del Ministero). Le richieste di modifica dei LEA si fanno con i moduli in rete 2.1–2.3; questa lettera non chiede una modifica, segnala tre punti del testo, e va per PEC. Le istruzioni del Ministero per quelle richieste (2 pagine, aggiornate il 16/3/2020, mandate da Simone l'8/12/2026) confermano la PEC e dicono che le mail senza i moduli non si considerano «ai fini della presente procedura»: per questo l'oggetto e la prima riga dicono che non è una richiesta di aggiornamento.
 - **Firma**: la Dr.ssa Rocca o Simone. Si manda subito (D395).
-- **Oggetto**: DPCM 12/1/2017, allegato 8, terza parte, nel testo del DPCM 7/8/2026: codice 92.12.3 nell'esenzione 009 e due voci dell'esenzione 024.
-- **Ricontrollo dell'8/12/2026**: le tre voci sono nella nostra trascrizione dell'allegato D (D338), e la Gazzetta fino al n. 285 del 7/12/2026 non ha rettifiche sui LEA. Il sito del Ministero rifiuta questo ambiente (errore 403, Gcore): Simone scarica il DPCM con gli allegati dalla pagina «Il DPCM e gli allegati» e lo mette su Google Drive; la lettera parte se il file è uguale alla nostra copia.
+- **Oggetto**: Segnalazione di tre voci da chiarire, non richiesta di aggiornamento dei LEA: DPCM 12/1/2017, allegato 8, terza parte, nel testo del DPCM 7/8/2026 (codice 92.12.3 nell'esenzione 009 e due voci dell'esenzione 024).
+- **Ricontrollo dell'8/12/2026**: le tre voci sono nella nostra trascrizione dell'allegato D (D338), e la Gazzetta fino al n. 285 del 7/12/2026 non ha rettifiche sui LEA. Il sito del Ministero rifiuta questo ambiente (errore 403, Gcore): l'8/12/2026 Simone ha scaricato dalla pagina «Il DPCM e gli allegati» il DPCM del 7/8/2026, il testo aggiornato e l'allegato 8, uguali alle nostre copie (dimensione e impronta, `docs/provenienze.md`). Si può mandare.
 
+> C/A Commissione nazionale per l'aggiornamento dei LEA e la promozione dell'appropriatezza nel Servizio sanitario nazionale – segreteria tecnico-scientifica, presso la Direzione generale della programmazione e dell'edilizia sanitaria
+>
 > Gentili,
 >
-> nell'elenco delle prestazioni per le malattie croniche e invalidanti (DPCM 12/1/2017, allegato 8, terza parte, nel testo del DPCM 7/8/2026, allegato D, foglio D3) abbiamo notato tre voci che vi segnaliamo.
+> nell'elenco delle prestazioni per le malattie croniche e invalidanti (DPCM 12/1/2017, allegato 8, terza parte, nel testo del DPCM 7/8/2026, allegato D, foglio D3) abbiamo notato tre voci che vi segnaliamo. Non è una richiesta di aggiornamento dei LEA: vi chiediamo solo come vanno lette.
 >
 > 1. Esenzione 009 (colite ulcerosa e malattia di Crohn), per i pazienti in trattamento con farmaci biologici: il codice indicato è 92.12.3, che non compare nel nomenclatore dell'allegato 4. La descrizione e la condizione sono quelle di 99.12.3 (somministrazione di farmaci per malattie autoimmuni o immunomediate), che le esenzioni 006 e 028 riportano con la stessa condizione. Il codice da intendere è 99.12.3?
 > 2. Esenzione 024 (insufficienza respiratoria cronica): la voce 88.72.3 porta la nota «non associabile a 88.72.3», cioè a sé stessa. Quale codice indica la nota?
@@ -62,6 +64,8 @@ Nel programma, intanto: 99.12.3 nella 009, con 92.12.3 annotato come stampato; l
 - **Oggetto**: Nota AIFA 97 (allegato alla determina del Presidente n. 821/2026), tabella 2: valore del punteggio 5.
 - **Ricontrollo dell'8/12/2026**: il file della Nota 97 sul sito dell'AIFA è identico alla nostra copia (544.336 byte, stessa impronta); la tabella 2 dice ancora «12.56 (14.35-16.24)» al punteggio 5; la pagina della Nota 97 non ha determine dopo quella del 17/6/2026. Si può mandare.
 
+> Alla cortese attenzione dell'ufficio che cura le Note AIFA.
+>
 > Gentili,
 >
 > nella tabella 2 della Nota 97, allegata alla determina del Presidente n. 821/2026 del 17/6/2026, la riga del punteggio CHA₂DS₂-VASc 5 riporta «12.56 (14.35-16.24)»: il valore è fuori dal suo intervallo. Potrebbe trattarsi di 15.26, con due cifre invertite, ma non abbiamo modo di verificarlo. Vi chiediamo il valore corretto.
