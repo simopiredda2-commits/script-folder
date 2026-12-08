@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createServer, request, type Server } from 'node:http';
 import { extname, join, resolve } from 'node:path';
 
@@ -83,5 +83,14 @@ export function buildWeb(outDir: string): string {
       env: { ...process.env, NODE_ENV: 'production' },
     },
   );
+  // Il controllo: React di sviluppo ha i suoi avvisi nel codice, quello di produzione no.
+  const assets = join(outDir, 'assets');
+  const dev = readdirSync(assets).filter(
+    (f) => f.endsWith('.js') && readFileSync(join(assets, f), 'utf8').includes('unique "key" prop'),
+  );
+  if (dev.length > 0)
+    throw new Error(
+      `Interfaccia costruita in modalità di sviluppo, non come in produzione: ${dev.join(', ')}`,
+    );
   return outDir;
 }
