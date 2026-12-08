@@ -489,10 +489,17 @@ class ProvaGiri(unittest.TestCase):
         # che sync dà ai file: se un nome cambiasse, l'importazione non troverebbe più l'origine (D327).
         lea = Path(__file__).resolve().parent.parent / "packages/reference/data/trascrizioni/lea"
         usate = set()
+        senza_origine = []
         for scheda in lea.glob("*.json"):
             dati = json.loads(scheda.read_text("utf-8"))
+            if scheda.name != "letti-senza-dati.json" and dati["fonte"] is None:
+                # un atto che sync non scarica: l'allegato F del DM 3/8/2026, che dal 30/10/2026
+                # sostituisce l'allegato 9 (D415)
+                senza_origine.append(scheda.name)
+                continue
             voci = dati["documenti"] if scheda.name == "letti-senza-dati.json" else [dati, *dati.get("altre_origini", [])]
             usate |= {(v["fonte"], v["chiave"]) for v in voci}
+        self.assertEqual(senza_origine, ["allegato-9-assistenza-termale-2026.json"])
         self.assertEqual({f for f, _ in usate}, {"salute_lea_allegati"})
         self.assertEqual({c for _, c in usate} - set(primo), set())
         self.assertEqual(len(usate), 19)  # 9 trascritti (con 4A, 9 e 10, D350) e 10 letti senza dati: tutti
