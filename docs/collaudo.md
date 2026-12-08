@@ -303,6 +303,12 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Dove**: nella dimostrazione su claude.ai, «Archivio» → «Riepiloghi», «Scarica in CSV»; un promemoria o un certificato aperto nel visore, «Scarica»; `docs/decisioni.md`, D409
 - **Che cosa guardare**: claude.ai chiede di salvare il file e lo salva sul computer, con un nome che si capisce (per esempio «promemoria.pdf»); il CSV si apre con il foglio di calcolo, il PDF con il lettore. Chi risponde di no resta dov’era. Dove claude.ai non salva i file (per esempio in un’app che non lo permette) il file si apre nel visore, come prima, senza «Scarica». Il file per l’INAIL e gli altri XML restano nel visore. (D409)
 
+### G48 · Scheda dei pazienti in gestione integrata
+
+- **Chi**: Dr.ssa Rocca, come titolare; poi la segreteria
+- **Dove**: dopo G29, con il diabetico nella rete «Gestione integrata del diabete»: «Archivio › Governo clinico», la scheda «Gestione integrata del diabete», «Scheda dei pazienti in gestione integrata (allegato A1)», poi la scheda del paziente; `docs/governo-clinico.md`, D410, D411, D416
+- **Che cosa guardare**: la scheda del paziente in due tabelle, «Dati del paziente» ed «Esami», nell'ordine di ECWMED: i nomi dei campi e le unità sono quelli del portale? Quello che viene dalla cartella è giusto: epoca di insorgenza, fumo, terapia in corso, problemi aperti, esami, peso e altezza. Si scrivono a mano le date, «Sì» o «No», «NORMALE» o «PATOLOGICO» con le note, e il giorno degli esami. In «Da guardare» compaiono un esame scritto con un'unità diversa da quella del portale e un esame di prima dell'anno della scheda. Con valori da guardare l'invio al simulatore chiede la conferma. La segreteria prepara e non manda. E che cosa vuol dire, nel portale, la colonna «diabetologia» della pagina «Esami»? (D410, D411, D416)
+
 ## Parte 2 · Contenuti da controllare
 
 Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).

@@ -4392,3 +4392,11 @@ Scelte:
 - **Prove**: catalogo, servizio e pagina; 25 sabotaggi nel registro di `docs/avanzamento.md` (7 del catalogo, 15 del servizio, 3 della pagina).
 - **Per la fermata**: che cosa vuol dire la colonna «diabetologia» della pagina «Esami» del portale, che il programma non usa.
 - Lavoro fatto dalla sessione, senza workflow né agenti.
+
+**D417 · La descrizione per la ricerca nella dimostrazione e nel collaudo; la cornice del servizio tolta (8/12/2026).** La guida delle pagine di claude.ai chiede, a ogni modifica di una pagina, la descrizione per la ricerca (`<meta name="claude:search">`) subito dopo il titolo. Le scelte:
+
+- **Dimostrazione**: la descrizione sta in `apps/demo/index.html`, dopo il titolo; la costruzione la porta nella pagina e si ferma se manca, come per il titolo. Dice che cos'è la pagina e che cosa ci si fa, senza nomi di persone né di luoghi.
+- **Collaudo**: la descrizione è nella testata della pagina, aggiunta con la voce G48.
+- **La cornice del servizio**: alla prima pubblicazione dell'8/12/2026 il servizio ha messo la pagina della dimostrazione dentro un'altra, con uno stile di base (carattere di sistema a 14 px, testo nero e fondo bianco sul `body`, margini di sicurezza sulla radice), con l'avviso che la pagina pubblicata prima aveva quello stile. I nostri stili mettono carattere, dimensione e colore del testo su `html`, e lo stile della cornice sul `body` li avrebbe coperti. Tolto lo stile, come dice l'avviso, e ripubblicata la pagina: le impronte di tutti i file sono uguali alla costruzione locale. Se l'avviso torna, si fa lo stesso. La pagina del collaudo ha anch'essa quello stile, e lì è rimasto: le modifiche dell'8/12/2026 sono state solo la G48, la descrizione per la ricerca e la G47 doppia.
+- **G47 una volta sola**: nella pagina del collaudo la voce G47 c'era due volte, con «Chi» diverso; tolta la copia diversa da `docs/collaudo.md`.
+- Un sabotaggio nel registro di `docs/avanzamento.md`. Lavoro fatto dalla sessione, senza workflow né agenti.
