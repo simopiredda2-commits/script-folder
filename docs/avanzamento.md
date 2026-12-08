@@ -383,6 +383,7 @@ Stato del lavoro, tappa per tappa. Una sessione nuova riparte da qui e da `CLAUD
   - **Le PEC già mandate non c'entrano**: parlano di tariffe della Regione, di tre voci dell'allegato 8 (confrontato con i decreti, D338) e della Nota 97.
   - **Prossimo passo**: per primi l'allegato 9 dall'allegato F e la data dell'allegato 10; poi i campi di ECWMED (D411), come al punto qui sopra.
 - **8/12/2026, unione della #126** (`256b970`) con le prove su GitHub verdi; la dimostrazione con WebKit era caduta al tempo massimo nell'installazione del browser, ed è passata al rilancio. Dopo l'unione, le prove su `main` e sul ramo si sono fermate negli stessi passi, perché apt aspettava 30 secondi per ogni pacchetto un server di Ubuntu che non rispondeva: causa e correzione in D412, con `scripts/server-ubuntu.sh` prima di ogni installazione da Ubuntu.
+- **8/12/2026, sera: Ready! e le richieste dei pazienti** (D413, D414). L'interfaccia di Ready! resta com'è, al più con i caratteri di SCRIPT. Proposta di Simone: le richieste dei pazienti lette con l'intelligenza artificiale; Folder prepara come la segreteria (ripetizioni della terapia in corso, mai antibiotici, contatore rispettato) e allega i referti sulla voce della prestazione prescritta, o su una voce nuova per quelle fatte senza la nostra ricetta. Si fa con il collegamento di Ready!; le scelte da confermare sono in D414, per la fermata.
 
 **Che cosa resta aperto (20/11/2026).** Tutto quello che si poteva fare da qui è fatto o è una domanda della fermata. Resta, per chi lo sblocca:
 
