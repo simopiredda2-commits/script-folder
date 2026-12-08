@@ -245,18 +245,20 @@ function ServiceCard({ s, onChange }: { s: ServiceStatus; onChange: () => void }
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
-          <div className="campo">
-            <label htmlFor={id('pin')}>PIN</label>
-            <input
-              id={id('pin')}
-              type="password"
-              inputMode="numeric"
-              autoComplete="off"
-              required={!s.impostate}
-              value={pin}
-              onChange={(e) => setPin(e.target.value)}
-            />
-          </div>
+          {s.pin !== false && (
+            <div className="campo">
+              <label htmlFor={id('pin')}>PIN</label>
+              <input
+                id={id('pin')}
+                type="password"
+                inputMode="numeric"
+                autoComplete="off"
+                required={!s.impostate}
+                value={pin}
+                onChange={(e) => setPin(e.target.value)}
+              />
+            </div>
+          )}
           <div className="campo">
             <label htmlFor={id('cambio')}>Data del cambio della password</label>
             <input

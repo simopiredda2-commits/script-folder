@@ -70,6 +70,8 @@ interface Report {
       fonte: string;
     } | null;
     punteggio: Score | null;
+    /** La scheda per paziente dell'area (D410): l'anno in corso e quando si manda. */
+    scheda: { titolo: string; periodo: string; entroIl: string } | null;
   }[];
   scadenze: {
     id: string;
@@ -496,6 +498,16 @@ export function ClinicalGovernancePage() {
                 )}
                 {area.punteggio && (
                   <ScoreBox p={area.punteggio} mediaAft={area.periodo?.mediaAft ?? false} />
+                )}
+                {area.scheda && (
+                  <p className="governo-fatti">
+                    <Link
+                      to={`/archivio/governo-clinico/scheda/${area.id}${list.length > 1 ? `?archivio=${own.id}` : ''}`}
+                    >
+                      {area.scheda.titolo}
+                    </Link>
+                    : anno {area.scheda.periodo}, da mandare entro il {date(area.scheda.entroIl)}.
+                  </p>
                 )}
                 {area.indicatori.length ? (
                   area.indicatori.map((i) => <IndicatorRow key={i.id} i={i} catalog={x.catalogo} />)

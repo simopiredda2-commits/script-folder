@@ -3402,6 +3402,18 @@ mark.evidenza {
   font-size: 0.9rem;
   color: var(--color-text-muted);
 }
+/* Scheda per paziente del governo clinico (D410): quello che manca con il simbolo e la parola. */
+.scheda-manca {
+  color: var(--color-warning);
+  white-space: nowrap;
+}
+.tabella-scheda td,
+.tabella-scheda th {
+  vertical-align: top;
+}
+.tabella-scheda input:not([type='checkbox']) {
+  min-width: 8rem;
+}
 .governo-nota {
   margin: 0.75rem 0 0;
   padding-top: 0.75rem;
