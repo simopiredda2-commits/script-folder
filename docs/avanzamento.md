@@ -412,6 +412,8 @@ Stato del lavoro, tappa per tappa. Una sessione nuova riparte da qui e da `CLAUD
     - i comandi di .NET partivano dalla radice del repository e non leggevano `scanner/global.json`: l'SDK preinstallato portava il runtime 10.0.15. Ora partono da `scanner/`.
     - Su Windows e sul Mac l'SDK non scarica il pacchetto dell'avvio per il proprio sistema: lo ha nella sua cartella. Le prove lo riconoscono e ne controllano la versione; il pacchetto lo controllano le prove su Linux.
     - Su Windows l'SDK scaricava anche il runtime di Windows Desktop. Ora si scaricano solo i runtime che il programma usa (`DisableTransitiveFrameworkReferenceDownloads`).
+    - Su Windows la prova del programma costruito riceveva la cartella con le barre rovesciate, che nei modelli dei nomi di file di bash sono caratteri di escape: nessuna licenza trovata. Ora la cartella passa da `cygpath`.
+    - Sul Mac la firma dell'applicazione si fermava: in `Contents/MacOS`, dove sta il codice, le cartelle delle licenze con il punto nel nome (nome-versione) sembrano pacchetti di codice. Le licenze ora stanno fra le risorse (`Contents/Resources/LICENZE`), e la prova del programma costruito le cerca lì.
   - **Sabotaggi**: 21 nel registro. Il ripristino di `scripts/sabotaggio.sh` rimette la data vecchia ai file, e .NET non ricostruisce: per le prove di .NET i sorgenti si toccano prima di ogni prova.
   - **Verificato anche**: la segnalazione delle reazioni avverse. La pagina dell'AIFA e il modulo online, letti l'8/12/2026 con Firecrawl, aprono il modulo ufficiale («Sono un operatore sanitario», «Sono un cittadino»). Chiude il dubbio di D202 e il punto di D385.
   - **Non provato**: scanner veri, la firma, i PC dello studio; il collegamento dal menu «Allegati», che è la seconda parte.
