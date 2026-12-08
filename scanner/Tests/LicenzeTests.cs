@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -43,6 +44,19 @@ public class LicenzeTests
 
     private static string PackageDir(string name, string version) => Path.Combine(PackagesDir(), name.ToLowerInvariant(), version);
 
+    /// <summary>La cartella di .NET che fa girare le prove: è quella dell'SDK che costruisce il programma.</summary>
+    private static string DotnetRoot() => Path.GetFullPath(Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(), "..", "..", ".."));
+
+    /// <summary>
+    /// Il pacchetto dell'avvio (apphost) per il sistema di questo computer non si scarica: l'SDK lo porta con
+    /// sé, nella cartella «packs», senza i dati del pacchetto. Qui se ne controlla la versione; il pacchetto
+    /// (licenza, titolari, impronta) lo controllano le prove sugli altri sistemi, come quelle su Linux.
+    /// </summary>
+    private static bool FromSdk(string name, string version) =>
+        name == $"Microsoft.NETCore.App.Host.{RuntimeInformation.RuntimeIdentifier}"
+        && !Directory.Exists(PackageDir(name, version))
+        && Directory.Exists(Path.Combine(DotnetRoot(), "packs", name, version));
+
     private static XElement Nuspec(string name, string version) =>
         XDocument.Load(Directory.GetFiles(PackageDir(name, version), "*.nuspec").Single()).Root!
             .Elements().First(x => x.Name.LocalName == "metadata");
@@ -81,6 +95,7 @@ public class LicenzeTests
         {
             var name = Text(e, "nome");
             var version = Text(e, "versione");
+            if (FromSdk(name, version)) continue;
             var metadata = Nuspec(name, version);
             var license = Meta(metadata, "license");
             switch (Text(e, "verifica"))
@@ -122,7 +137,8 @@ public class LicenzeTests
             .Where(d => !d.Contains(".linux-", StringComparison.Ordinal) && !Downloads().Contains(d))
             .Order(StringComparer.Ordinal).ToArray();
         var registered = Platform.Where(p => !Flag(p, "solo-nel-worker")).Select(Key).Order(StringComparer.Ordinal).ToArray();
-        Assert.Equal(downloaded, registered);
+        var fromSdk = Platform.Where(p => FromSdk(Text(p, "nome"), Text(p, "versione")) && !downloaded.Contains(Key(p))).Select(Key);
+        Assert.Equal(downloaded.Concat(fromSdk).Order(StringComparer.Ordinal), registered);
         Assert.Equal(9, registered.Length);
         foreach (var p in Platform)
         {
@@ -135,6 +151,7 @@ public class LicenzeTests
                     Assert.Equal(Text(same, field), Text(p, field));
                 continue;
             }
+            if (FromSdk(Text(p, "nome"), Text(p, "versione"))) continue;
             var dir = PackageDir(Text(p, "nome"), Text(p, "versione"));
             var sha512 = File.ReadAllText(Path.Combine(dir, $"{Text(p, "nome").ToLowerInvariant()}.{Text(p, "versione")}.nupkg.sha512")).Trim();
             Assert.Equal(sha512, Text(p, "sha512"));

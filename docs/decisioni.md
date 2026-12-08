@@ -4414,3 +4414,34 @@ Scelte:
 - **Prove**: il servizio, con le guardie del database e l'esportazione; il PDF fatto di foto JPEG; l'interfaccia, sul computer e sul telefono; il browser vero con Chromium, WebKit e Firefox (il telefono è un secondo browser, con l'immagine inventata del referto); la dimostrazione. 31 sabotaggi nel registro di `docs/avanzamento.md`.
 - **Non provato**: telefoni veri, con la fotocamera vera (nelle prove le foto si scelgono da file); i lettori di schermo. Li prova lo studio al collaudo (G49).
 - Lavoro fatto dalla sessione, senza workflow né agenti.
+
+**D419 · Il programma per lo scanner sul PC, prima parte: il programma (8/12/2026).** Che cosa si fa è in D378; qui come è fatto, le scelte prese e che cosa aspetta la fermata. Il collegamento dal menu «Allegati» è la seconda parte: aspetta la risposta sul canale (più sotto).
+
+- **Dove.** `scanner/`, in .NET 10, come `sync/` è in Python (D378): `Core` comanda gli scanner con NAPS2 SDK 1.6.1 e fa il PDF, con uno scanner simulato per le prove (regola 7); `App` è il programma, con il servizio sul PC e la sua pagina; `Tests` sono le prove (xUnit). L'SDK è fissato in `scanner/global.json` (10.0.116, con il runtime 10.0.16, l'uscita di sicurezza dell'8/12/2026), e i comandi di .NET partono da `scanner/`: dalla radice del repository si userebbe un altro SDK, con un altro runtime (le prove su GitHub se ne sono accorte). I pacchetti hanno versioni fisse nei lockfile (`packages.lock.json`), e GitHub ripristina senza cambiarli.
+- **Il programma.** All'avvio ascolta solo sul PC stesso (127.0.0.1), sulla porta 53790 (`--porta` la cambia), e apre nel browser la sua pagina: gli scanner trovati, una scansione di prova con lato, colori e risoluzione, l'avvio con il computer, le licenze, la chiusura. Una seconda copia trova la porta occupata e apre la pagina della prima; se la porta è di un altro programma, lo dice ed esce. Con l'avvio insieme al computer (`--avvio`) non apre la pagina.
+- **Sicurezza del servizio sul PC.**
+  - Risponde solo agli indirizzi 127.0.0.1 e localhost con la sua porta (421 altrimenti): una pagina che si fa passare per un altro nome (DNS rebinding) non passa.
+  - Ogni chiamata a `/api/`, tranne quella che dice chi è, vuole il codice della pagina, nell'intestazione `X-Token`: 32 byte casuali, nuovi a ogni avvio, confrontati a tempo costante. Senza il codice risponde 403.
+  - Le richieste che cambiano qualcosa vengono solo dalla sua pagina (controlli su Origin e Sec-Fetch-Site) e solo in JSON: un modulo di un altro sito non passa (403, 415). Corpo delle richieste al massimo 16 KB.
+  - La pagina non carica niente da fuori e non si mette in una cornice: politica della pagina chiusa, `nosniff`, `no-store`, nessun referrer.
+- **Scanner per sistema.** Su Windows WIA, TWAIN (con il programma a 32 bit di NAPS2, `NAPS2.Worker.exe`) e gli scanner di rete (eSCL). Sul Mac gli scanner di rete (eSCL): il driver di Apple per gli scanner USB vuole il programma costruito per macOS (`net10.0-macos`), che si fa se lo scanner dello studio è USB (domanda per la fermata). Su Linux SANE ed eSCL, per le prove.
+- **La scansione.** A4, 300 dpi per difetto (anche 150, 200 e 600), a colori, in grigi o in bianco e nero; dal vetro, dall'alimentatore, o fronte e retro dall'alimentatore, secondo lo scanner. Le pagine diventano un PDF. NAPS2 scrive le pagine in grigi come JPEG a colori: il PDF è giusto, solo un po' più grande.
+- **Avvio con il computer**, scelto dall'utente nella pagina, senza permessi di amministratore: su Windows la chiave «Run» dell'utente nel registro, sul Mac un agente in `~/Library/LaunchAgents`, su Linux un file `.desktop`.
+- **Licenze** (D142, D324).
+  - NAPS2 SDK è LGPL 2.1 o successiva. Il programma tiene le librerie in file separati (niente file unico, niente riduzione), così chi lo usa può sostituirle. Il codice sorgente di NAPS2, alla revisione dei pacchetti, si distribuisce insieme al programma: GitHub ne fa l'archivio `sorgente-naps2-c6c762214293.tar.gz`, con l'impronta.
+  - Il registro è `scanner/licenze.json`: i pacchetti, i runtime di .NET per sistema e il contenuto di `NAPS2.Worker.exe` (25 librerie, lette dal file stesso), con licenza, copyright e come è stata verificata. Le prove lo confrontano con i lockfile, con i dati dei pacchetti, con quello che l'SDK scarica per costruire il programma e con il file del worker.
+  - Il programma ha la cartella «LICENZE»: i testi delle licenze, gli avvisi dei pacchetti e dei runtime, e `TERZE-PARTI.txt`. La pagina mostra i componenti del sistema per cui è costruito.
+  - Solo licenze permissive, tranne la LGPL per i pacchetti di NAPS2: una prova. L'inventario in CycloneDX 1.7 è `docs/procedure/inventario-componenti-scanner.cdx.json`.
+- **Il worker di NAPS2 a 32 bit** porta dentro il suo runtime .NET, 10.0.15, costruito da NAPS2. Si aggiorna solo con una versione nuova di NAPS2 SDK; serve solo agli scanner TWAIN su Windows. Annotato in `docs/procedure/vulnerabilita.md`.
+- **Marchio.** Nome, colori e caratteri vengono dal pacchetto del marchio: `pnpm --filter @mmg/brand scanner:marchio` scrive `scanner/App/marchio/`, che non entra nel repository. La prova del nome del prodotto guarda anche `scanner/`.
+- **Controlli su GitHub** (`.github/workflows/scanner.yml`).
+  - Le prove su Linux (con SANE e il suo scanner di prova), Windows e Mac.
+  - Il programma costruito per Windows a 64 bit, per i Mac con processore Apple e con processore Intel, e provato acceso con lo scanner simulato (`scripts/scanner-pubblicato.sh`); per il Mac anche l'applicazione, con la firma «ad hoc» (`scripts/scanner-mac.sh`).
+  - L'archivio del codice di NAPS2.
+  - A ogni invio e ogni lunedì, i pacchetti con avvisi di sicurezza e le uscite di sicurezza di .NET (`scripts/scanner-dotnet.py`).
+- **Non provato**: scanner veri (WIA, TWAIN, eSCL), la firma vera, i PC dello studio. Windows e Mac li prova solo GitHub, con lo scanner simulato.
+- **Domande per la fermata.**
+  - **Canale.** D378 dice che la pagina del nostro dominio chiama il programma sul PC (strada A). Safari blocca le richieste da una pagina https verso `http://127.0.0.1`, come contenuto misto (WebKit, bug 171934, ancora aperto nelle segnalazioni lette l'8/12/2026), e Chrome chiede il permesso per la rete locale (D378). Strada B: il programma, abbinato con un codice, riceve le richieste attraverso il nostro servizio e gli manda il PDF, come fa il telefono (D418); la pagina parla solo con il nostro servizio, con ogni browser. B cambia una decisione approvata: si chiede.
+  - **Lo scanner dello studio**: modello, e se è collegato con il cavo USB o in rete. Decide se sul Mac serve il driver di Apple.
+  - **La firma** resta un atto di SCRIPT (D378).
+- Lavoro fatto dalla sessione, senza workflow né agenti.
