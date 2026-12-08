@@ -41,9 +41,15 @@ I requisiti chiedono la revisione di un avvocato prima del lancio. Qui le domand
 - **Fatto.** La licenza del programma che la Dr.ssa Rocca usa oggi vieta il reverse engineering e ogni analisi per riprodurne i contenuti (art. 7). Nel repository non c'è nessun profilo per altri programmi: il profilo d'importazione lo costruisce la Dr.ssa Rocca, nello studio, sul suo file.
 - **Domanda.** Leggere con il nostro programma i dati che il medico esporta o stampa dal programma di oggi (dati suoi e dei suoi pazienti, art. 20 GDPR) urta l'art. 7 di quella licenza?
 
-## 8. Contratti e informative
+## 8. Contratti e informative (D393, D395, D404, D405, `docs/contratti/`)
 
-- SCRIPT è responsabile del trattamento per gli studi (art. 28 GDPR): il contratto con lo studio, i sub-responsabili (chi ospita il servizio, l'invio di SMS e di posta), il luogo dei dati (D393).
+- **Fatto.** Le bozze dei contratti con gli studi: condizioni del servizio con il modulo d'ordine, accordo sul trattamento dei dati sulle clausole tipo della Commissione (decisione di esecuzione (UE) 2021/915), livelli di servizio. Sub-responsabile: Aruba, con il servizio e i salvataggi in Italia; SMS e posta, quando serviranno, si aggiungono con il preavviso di 30 giorni.
+- **Domande.**
+  - Le bozze, nel loro insieme, vanno bene per un servizio di cartella clinica ai medici di medicina generale?
+  - In medicina di gruppo basta che firmi ogni medico per i dati dei suoi assistiti, o lo studio è contitolare (art. 26 GDPR) per i dati in comune, per esempio la condivisione nell'AFT?
+  - Il limite di responsabilità ai canoni di 12 mesi per colpa lieve (condizioni, 15.1) e l'elenco delle clausole da approvare per iscritto (condizioni, articolo 21) sono validi e completi?
+  - Le condizioni di Aruba non hanno la clausola del terzo beneficiario che la clausola 7.7, lettera e), chiede nel contratto con il sub-responsabile, e limitano la responsabilità di Aruba ai crediti dello SLA e a 12 mesi di canone: come si copre la differenza verso gli studi (un accordo integrativo con Aruba, un'assicurazione di SCRIPT per la responsabilità civile e i rischi informatici)?
+  - La conservazione della cartella nei tempi di legge dopo la fine del contratto resta al medico, che riceve l'esportazione (condizioni, 13.3): basta così?
 - Le informative dello studio per i pazienti (D317) e i testi del sito di SCRIPT.
 
 ## 9. Confine con il dispositivo medico (`docs/dispositivo-medico.md`)
