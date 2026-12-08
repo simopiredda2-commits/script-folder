@@ -4310,6 +4310,7 @@ Con questo la fermata del 7/12/2026 è chiusa: ogni domanda ha una risposta. A S
 - **Ogni uso nel registro**: `--elenco` e `--mostra` scrivono una riga di amministrazione «tramite: comando del server» senza studio, che resta anche dopo la cancellazione; `--conferma` scrive l'evento.
 
 **D409 · File da scaricare nella dimostrazione, con la capacità «downloads» di claude.ai (8/12/2026).** Nell'artifact la dimostrazione gira in una cornice senza `allow-downloads`: finora ogni file (CSV, PDF, rapporti) si apriva nel visore, e un CSV non si poteva tenere. Il contratto 0.2.107 delle pagine di claude.ai dà la capacità «downloads»: la pagina chiede di salvare un file, chi guarda conferma (per un file piccolo la conferma può mancare) e il file va sul suo computer. Riguarda solo la dimostrazione (`apps/demo/src/viewer.ts`): nel programma vero i file si scaricano dal browser, come prima. Le scelte:
+
 - **Dove**: un collegamento «Scarica …» (con l'attributo `download`, per esempio «Scarica in CSV» dei riepiloghi) salva il file invece di aprirlo nel visore; un documento aperto nel visore (PDF, testo) ha il pulsante «Scarica» accanto a «Chiudi», e la nota del visore lo dice.
 - **Nome del file**: quello che dà il servizio (`content-disposition`); se manca, quello del collegamento; se manca anche quello, il titolo con l'estensione presa dal tipo («Promemoria (PDF)» diventa «promemoria.pdf»).
 - **Che cosa resta nel visore**: i tipi che claude.ai non salva (XML e ODT: il file per l'INAIL, il Profilo in CDA2), come prima.
