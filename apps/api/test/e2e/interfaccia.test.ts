@@ -161,6 +161,22 @@ function diagTrace() {
         ),
       true,
     );
+  const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!;
+  Object.defineProperty(HTMLInputElement.prototype, 'value', {
+    configurable: true,
+    enumerable: desc.enumerable,
+    get(this: HTMLInputElement) {
+      return desc.get!.call(this);
+    },
+    set(this: HTMLInputElement, v: string) {
+      if (this.id === 'nuova-vaccino' || this.id === 'nuova-sostanza')
+        push(
+          `value= ${this.id} «${String(v)}» da «${desc.get!.call(this)}» ${(new Error().stack ?? '').split('\n').slice(1, 9).join(' | ')}`,
+        );
+      desc.set!.call(this, v);
+    },
+  });
+  document.addEventListener('reset', (e) => push(`reset ${name(e.target)}`), true);
   const f = window.fetch.bind(window);
   window.fetch = async (...a: Parameters<typeof fetch>) => {
     const url = String(a[0] instanceof Request ? a[0].url : a[0]);
@@ -868,9 +884,14 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     ctx.onTestFailed(async () => {
       if (!page || page.isClosed()) return;
       const t = await page
-        .evaluate(() => (window as unknown as { traccia?: string[] }).traccia ?? [])
+        .evaluate(() => [
+          ...((window as unknown as { traccia?: string[] }).traccia ?? []),
+          ...Object.keys(sessionStorage)
+            .filter((k) => k.startsWith('bozza-voce-'))
+            .map((k) => `bozza ${k} = ${sessionStorage.getItem(k)?.slice(0, 300)}`),
+        ])
         .catch(() => ['(nessuna traccia)']);
-      console.log(`DIAG TRACCIA ${ctx.task.name}\n${t.slice(-150).join('\n')}`);
+      console.log(`DIAG TRACCIA ${ctx.task.name}\n${t.slice(-200).join('\n')}`);
     });
   });
   it('accesso: password, attivazione del secondo fattore, poi «Oggi»', async () => {
