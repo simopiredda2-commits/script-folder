@@ -1424,8 +1424,13 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await freshPrescription(id!, 'ricetta');
     // L'ultima ricetta, con la data, nella riga del farmaco prescritto (D245, D249).
     await f.locator('.farmaco-ultima-data').first().waitFor();
-    // Un farmaco di classe A che le 13 confezioni d'esempio non avevano.
-    await f.getByLabel('Farmaco, principio attivo, codice AIC o ATC').fill('ramipril');
+    // Un farmaco di classe A che le 13 confezioni d'esempio non avevano. Con Chromium la ricerca
+    // scritta mentre la ricetta finiva di caricarsi non aveva dato risultati (giro 966
+    // dell'8/12/2026): si aspetta la pagina ferma e si controlla il campo.
+    await settled();
+    const search = f.getByLabel('Farmaco, principio attivo, codice AIC o ATC');
+    await search.fill('ramipril');
+    expect(await search.inputValue()).toBe('ramipril');
     await f
       .locator('.risultato')
       .filter({ hasText: /RAMIPRIL/i })
