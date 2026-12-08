@@ -390,7 +390,8 @@ Stato del lavoro, tappa per tappa. Una sessione nuova riparte da qui e da `CLAUD
   - **Come provarlo**: `pnpm --filter @mmg/reference test` (le due versioni del 9, le quattro descrizioni cambiate e le pagine dell'allegato F, la data del 10, le impronte del DM nella nota) e, nell'API, `test/allegati-lea.test.ts` (il 9 e il 10 al 29/10/2026 e all'8/12/2026). Nella scheda «Allegati dei LEA» si vede la versione in uso alla data.
   - **Non provato**: il controllo di una persona sulle schede (A8), come per le altre trascrizioni. La descrizione del 691 nell'allegato F è una domanda per la fermata (C.13).
   - **Su GitHub una caduta, corretta**: la prova di `sync/` sulle chiavi delle schede dei LEA voleva un'origine in sync in ogni scheda; ora mette da parte le schede senza origine e controlla che sia solo quella dell'allegato F. In locale erano state lanciate le prove del pacchetto e della rotta, non quelle di `sync/`: prima di una pull request si lancia `pnpm test` intero.
-  - **Prossimo passo**: la pull request con le prove su GitHub e l'unione; poi i campi di ECWMED nella scheda della gestione integrata (D411); poi dimostrazione e pagina del collaudo, una volta sola per D410 e D411; poi il resto del punto 4.
+  - **Unione**: la #129 è unita (`9ffa9e8`) con le prove su GitHub verdi, dopo la caduta qui sopra. Su `main` le prove sono partite da sole e sono verdi: «CI» in 16 minuti e «Vulnerabilità»; verdi anche sul ramo, ripartito da `main`.
+  - **Prossimo passo**, in una sessione nuova: i campi di ECWMED nella scheda della gestione integrata (D411); poi dimostrazione e pagina del collaudo, una volta sola per D410 e D411; poi il resto del punto 4.
 
 **Che cosa resta aperto (20/11/2026).** Tutto quello che si poteva fare da qui è fatto o è una domanda della fermata. Resta, per chi lo sblocca:
 
