@@ -24,7 +24,7 @@ export function pageTrace() {
   const name = (e: EventTarget | null) =>
     e instanceof HTMLElement
       ? `${e.tagName}#${e.id}:${(e.textContent ?? '').trim().slice(0, 24)}`
-      : String(e);
+      : (e?.constructor.name ?? 'nessuno');
   const value = (e: EventTarget | null) =>
     e instanceof HTMLInputElement || e instanceof HTMLTextAreaElement ? ` v=${e.value}` : '';
   for (const type of ['focusin', 'focusout', 'beforeinput', 'input', 'change', 'click', 'submit'])
