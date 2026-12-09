@@ -154,7 +154,7 @@ export function AnticoagulationPage() {
                   onChanged={refresh}
                   extra={
                     e.stato === 'attiva' && (
-                      <p>
+                      <p className="collegamento-solo">
                         <a href={sheet(e.id)} target="_blank" rel="noreferrer">
                           Scheda per il paziente (PDF)
                         </a>
@@ -630,10 +630,12 @@ function ControlForm({
       <ErrorMessage error={error} />
       {savedId && (
         <Notice kind="fatto">
-          Controllo registrato.{' '}
-          <a href={sheet(savedId)} target="_blank" rel="noreferrer">
-            Scheda per il paziente (PDF)
-          </a>
+          <p>Controllo registrato.</p>
+          <p className="collegamento-solo">
+            <a href={sheet(savedId)} target="_blank" rel="noreferrer">
+              Scheda per il paziente (PDF)
+            </a>
+          </p>
         </Notice>
       )}
     </form>

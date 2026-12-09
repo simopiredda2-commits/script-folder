@@ -448,7 +448,18 @@ Stato del lavoro, tappa per tappa. Una sessione nuova riparte da qui e da `CLAUD
     - «Allega» spento senza file non aveva una prova: l'ha mostrato il sabotaggio, ora c'è.
     - togliendo due volte lo stesso documento nella stessa richiesta, il servizio lo contava due volte: trovato nella revisione prima della pull request; ora si conta una volta, con la prova.
   - **Non provato**: i lettori di schermo; una copia delle DAT o un consenso firmato veri; le parole e i campi come li usa lo studio, che si guardano al collaudo (G51).
-  - **Prossimo passo**: unione della #134, prove su `main`, dimostrazione e collaudo; poi gli altri gruppi di D385.
+  - **Unione e pubblicazione** (9/12/2026): la #134 è unita (`60723c8`) con le prove su GitHub verdi; su `main` verdi «CI» (giro 1045) e «Vulnerabilità» (giro 307). Dimostrazione ripubblicata (versione `1796783109-de0e`): le 16 impronte dei file pubblicati uguali a quelle costruite qui, 56 prove nel browser verdi con Chromium. Pagina del collaudo con la G51 (versione `1796782720-9c9a`).
+  - **Prossimo passo**: il diario della terapia anticoagulante (D422), poi le misurazioni della glicemia portate dal paziente (D423), le prestazioni dell'allegato 10 alla ricetta e i moduli.
+- **9/12/2026: Diario della terapia anticoagulante orale (TAO)** (D385, D422), terzo gruppo dei dati nuovi, la prima parte del punto 3 di D385. Pull request #135.
+  - **Fatto**: un tipo di voce nuovo, un controllo per voce, con la tabella `anticoagulation_detail` (migrazione 0100).
+    - Il controllo: farmaco (la terapia del paziente o il nome scritto), INR con da dove viene (referto, studio, autocontrollo), intervallo facoltativo, dosi di ogni giorno fino al prossimo controllo in compresse o milligrammi, prossimo controllo, indicazioni per il paziente nelle note.
+    - Il programma non propone la dose (regola 3): niente scritto per difetto, nessuna somma, nessun giudizio dell'INR, né colori né avvisi. «Copia dall'ultimo controllo» e «Ripeti lo schema della settimana» partono solo dai pulsanti del medico; il promemoria del prossimo controllo è una casella vuota per difetto.
+    - L'INR da un esame dell'INR fra i risultati del paziente, riconosciuto dal codice LOINC del dizionario del Ministero o dal nome; il servizio controlla che l'INR sia quello del referto.
+    - Pagina «Terapia anticoagulante (TAO)» nel menu della cartella, con l'andamento dell'INR in grafico, senza bande; scheda per il paziente in PDF, nuovo documento nelle impostazioni di stampa; nella fascia l'ultimo INR e il prossimo controllo, con il collegamento.
+    - Esportazione, importazione (anche dalla cartella stampata, con le dosi in una riga separate da «;»), cartella stampata, linea del tempo, dimostrazione (tre controlli del primo paziente delle schermate), collaudo (G52).
+  - **Come provarlo**: in `packages/domain` `test/tao.test.ts`; nell'API `test/tao.test.ts`; nell'interfaccia `test/tao.test.tsx`; nel browser «terapia anticoagulante (D422)» in `test/e2e/interfaccia.test.ts`. Nella dimostrazione, il primo paziente delle schermate, menu «Terapia anticoagulante (TAO)».
+  - **Non provato**: i lettori di schermo; i dati veri di uno studio; le parole, i campi e la scheda come li usa lo studio, che si guardano al collaudo (G52).
+  - **Prossimo passo**: unione della #135, prove su `main`, dimostrazione e collaudo; poi le misurazioni della glicemia portate dal paziente (D423).
 
 **Che cosa resta aperto (20/11/2026).** Tutto quello che si poteva fare da qui è fatto o è una domanda della fermata. Resta, per chi lo sblocca:
 

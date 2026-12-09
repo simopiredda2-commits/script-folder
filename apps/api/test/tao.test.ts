@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   accessLog,
   anticoagulationDetail,
+  archive,
   clinicalEntry,
   patient,
   therapy,
@@ -38,12 +39,19 @@ describe('Diario della terapia anticoagulante orale (D422)', () => {
   let t: TestDatabase;
   let s: Scenario;
   let doctor: string;
+  let secretary: string;
   let day: (offset: number) => string;
 
   beforeAll(async () => {
     t = await createTestDatabase();
     s = await createScenario(t.db);
     doctor = await login(s, 'titolare');
+    secretary = await login(s, 'segreteria');
+    // Il titolare lascia leggere il riepilogo alla segreteria (D30): le voci riservate no.
+    await t.db
+      .update(archive)
+      .set({ secretaryCanReadSummary: true })
+      .where(eq(archive.id, s.archives.titolare));
     day = (offset: number) => studioDate(new Date(s.clock.now().getTime() + offset * 86_400_000));
   });
   afterAll(async () => {
@@ -84,8 +92,8 @@ describe('Diario della terapia anticoagulante orale (D422)', () => {
     expect(res.statusCode, res.body).toBe(200);
     return res.json<{ voci: { id: string; data: string; dettaglio: Control }[] }>().voci;
   };
-  const summary = async () => {
-    const res = await req('GET', base());
+  const summary = async (cookie = doctor) => {
+    const res = await s.app.inject({ method: 'GET', url: base(), headers: { cookie } });
     expect(res.statusCode, res.body).toBe(200);
     return res.json<{ riepilogo: { tao: Record<string, unknown> | null } }>().riepilogo.tao;
   };
@@ -298,6 +306,17 @@ describe('Diario della terapia anticoagulante orale (D422)', () => {
     expect(out.statusCode, out.body).toBe(200);
     expect((await req('GET', `${base()}/voci/${latest}/scheda-tao`)).statusCode).toBe(404);
     expect(await summary()).toEqual(before);
+
+    // Un controllo riservato più nuovo: il medico lo vede nella fascia; la segreteria niente,
+    // perché il controllo di prima sarebbe sbagliato. Annullato, torna il controllo di prima.
+    expect(before).toMatchObject({ inr: expect.any(String) });
+    expect(await summary(secretary)).toEqual(before);
+    const reserved = await write(control(-1, 7, { inr: '3,1', riservata: true }));
+    expect(await summary()).toMatchObject({ data: day(-1), inr: '3.1' });
+    expect(await summary(secretary)).toBeNull();
+    const undo = await req('POST', `${base()}/voci/${reserved}/annulla`, { motivo: 'Prova' });
+    expect(undo.statusCode, undo.body).toBe(200);
+    expect(await summary(secretary)).toEqual(before);
   });
 
   it('cartella stampata: la sezione della TAO, con le dosi in una riga', async () => {
