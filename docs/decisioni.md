@@ -4719,3 +4719,32 @@ Scelte:
 - **Versione 0.33.1**, con le «Novità». I moduli del CDA2 e del Gateway non cambiano (stessa impronta).
 - **Non provato**: con la Dr.ssa Rocca, che i colori sulla riga aperta, con i campi del farmaco, si leggano bene; il controllo di accessibilità della prova nel browser li trova leggibili.
 - Lavoro fatto dalla sessione, senza workflow né agenti.
+
+**D430 · Scheda di morte dell'ISTAT, modelli D4 e D4bis (9/12/2026).** Il quarto modulo del punto 1 di D385: la scheda di morte dell'ISTAT, con cui il medico che ha assistito la persona denuncia al comune la causa di morte «entro 24 ore dall'accertamento del decesso» (DPR 285/1990, art. 1), sui modelli D4 e D4bis dell'edizione 2026. Il modello è ancora di carta: la circolare dell'ISTAT per il 2026 conferma l'obbligo e la trasmissione al Sistema TS del DM 1/4/2025 non è partita. Fonti, impronte e che cosa si è letto in `docs/provenienze.md`, «Scheda di morte (ISTAT)»; il funzionamento in `docs/scheda-di-morte.md`.
+
+- **La scheda** è una tabella nuova, `death_certificate`, con il ciclo: da consegnare, consegnata, scartata. I dati della parte A sono quelli del modello, nel suo ordine e con i codici delle sue caselle; con la scheda si registrano la consegna al comune, con giorno, ora e a chi, e le comunicazioni all'ASL dopo la consegna. Non si cancella; dopo la consegna non si cambia. Solo medici (`certificate.sign_send`), ed è del medico che la scrive; ogni azione va nel registro degli accessi, perché la scheda ha le cause di morte.
+- **Scelte**:
+  - **nel nucleo**: la scheda è nazionale (DPR 285/1990, ISTAT); nessuna parte nei pacchetti regionali. Il codice dell'ASL del decesso si scrive, proposto dal profilo del medico;
+  - **il modello resta dell'ISTAT**: il programma non lo stampa (è su carta copiativa, con la parte B del comune), ma stampa i dati della parte A da ricopiare, nell'ordine del modello; la consegna si registra, non dopo adesso e non prima dell'accertamento;
+  - **la persona dalla cartella**: cognome, nome, sesso e data di nascita non si cambiano nella scheda, si corregge l'anagrafica; la data del decesso è proposta dall'anagrafica, con un avviso se poi è diversa;
+  - **il modello dalle date**: D4bis se nel giorno del decesso la persona non aveva compiuto un anno, come dicono i titoli dei modelli; se le date cambiano il modello, al salvataggio si svuotano le risposte che quel modello non ha;
+  - **l'età nel D4bis** la scrive il medico, con l'unità del modello (ore, giorni, mesi): il programma non sa le ore della nascita e del decesso, e dalle date dà solo un avviso largo;
+  - **la gravidanza** (quesito 3 del D4) facoltativa e solo per le decedute: il modello la chiede per quelle «in età fertile» senza dire gli anni, e il programma non lo decide;
+  - **il termine di 24 ore** si conta dall'accertamento, che si scrive con l'ora; passato il termine c'è un avviso e la scheda si consegna lo stesso: la denuncia resta dovuta;
+  - **problemi e avvisi**: si correggono prima della consegna i campi che il modello e le istruzioni chiedono (il tempo in ogni riga della parte I, «NON LASCIARE IN BIANCO»; le righe di seguito dalla prima; i quesiti da 5 a 9 per un traumatismo o un avvelenamento); sono avvisi le durate fuori ordine, perché sono approssimative, l'età del D4bis che non torna con le date, il telefono, che l'ISTAT chiede per i chiarimenti, e l'orario dell'evento, che può non essere noto;
+  - **le cause le scrive il medico**: il programma non le propone e non le giudica (regola 3); i suoi controlli sono di forma;
+  - **chi compila**: la qualifica proposta «MMG o PLS»; il telefono dal profilo del medico o, se manca, dello studio;
+  - **dopo la consegna** le informazioni nuove, per esempio da un riscontro necroscopico, si comunicano all'ASL (retro del modello D4): il programma registra il giorno e il testo, non dopo oggi e non prima della consegna;
+  - **una scheda per persona**: un'altra si fa solo dopo aver scartato, con il motivo, quella sbagliata;
+  - **il canale elettronico** (DM 1/4/2025, Sistema TS) resta da completare: le specifiche dell'art. 9 non sono pubblicate; quando ci saranno, l'invio si fa con un simulatore (regola 7) e il canale si sceglie alla fermata;
+  - **in Oggi** le bozze del medico con il termine, senza le cause.
+- **Versione 0.34.0**, con le «Novità». I moduli del CDA2 e del Gateway non cambiano (stessa impronta).
+- **Il nome del modello nei testi**: «D4» è anche la forma dei codici delle decisioni, che nei testi dell'interfaccia non si citano (D239). La prova li cerca ancora tutti, e lascia stare «D4» solo dove è il modello: il valore fra apici, la chiave di una tabella per modello, il nome dopo «modello» o «ISTAT»; nei testi si scrive «modello D4 o D4bis», non «(D4 o D4bis)», che si leggerebbe come una decisione.
+- **Non provato**: il modello di carta e la consegna vera, il canale elettronico, i dati veri di uno studio.
+- Lavoro fatto dalla sessione, senza workflow né agenti.
+
+**D431 · I giorni che non esistono non sono date (9/12/2026).** Nel certificato di infortunio (D318), in quello di malattia professionale (D320) e nei campi data dei «Modelli» il controllo guardava la forma AAAA-MM-GG e che `Date.parse` desse un numero. Ma `Date.parse` accetta il 30 febbraio, il 29 febbraio degli anni non bisestili e il 31 dei mesi di trenta giorni, e li sposta al mese dopo: un 30 febbraio passava come data buona. Trovato scrivendo la scheda di morte (D430).
+
+- **Che cosa cambia**: anche questi tre controlli guardano che il giorno esista; un giorno che non esiste è una data non valida, con il messaggio di prima. Fra i controlli delle date del dominio erano gli unici senza: la segnalazione delle malattie infettive (D426), i certificati dell'INPS (D427, D428), la scheda di morte (D430) e le glicemie del glucometro (D424) lo guardano già.
+- **Versione 0.34.0**, insieme alla scheda di morte, con una riga nelle «Novità».
+- Lavoro fatto dalla sessione, senza workflow né agenti.

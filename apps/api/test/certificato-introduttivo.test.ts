@@ -471,7 +471,9 @@ describe('certificato medico introduttivo per l’INPS (D427)', () => {
     expect(oggi.bozze.find((b: { id: string }) => b.id === draftId)).toMatchObject({
       pazienteId: s.richPatient,
     });
-    expect(JSON.stringify(oggi)).not.toMatch(/250\.0|340|Diabete|Sclerosi/);
+    // I codici come parole a sé: un identificativo casuale può contenere «340» (la prova cadeva
+    // una volta ogni tanto), mai come parola a sé; nemmeno l'ora, che finisce con «Z».
+    expect(JSON.stringify(oggi)).not.toMatch(/\b250\.0|\b340\b|Diabete|Sclerosi/);
     // Le bozze di un altro medico dello studio no.
     const altro = (await req(sostituto, 'GET', '/api/oggi')).json().code.certificatiIntroduttivi;
     expect(altro.bozze.map((b: { id: string }) => b.id)).not.toContain(draftId);

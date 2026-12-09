@@ -211,6 +211,12 @@ export interface OccupationalDiseaseInput {
 
 const blank = (s: string | null | undefined) => !s || !s.trim();
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Il giorno esiste: Date.parse accetta il 30 febbraio e lo sposta al 2 marzo. */
+function realDay(value: string): boolean {
+  const ms = Date.parse(`${value}T12:00:00Z`);
+  return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === value;
+}
 const isoMonth = /^\d{4}-(0[1-9]|1[0-2])$/;
 /** Lunghezza dei testi liberi: il servizio non la scrive; un limite contro i testi incollati per errore. */
 export const OCCUPATIONAL_DISEASE_TEXT_MAX = 2000;
@@ -238,7 +244,7 @@ function checkDate(
   add: IssueSink,
 ): boolean {
   if (blank(value)) return false;
-  if (!isoDate.test(value!) || Number.isNaN(Date.parse(`${value}T12:00:00Z`))) {
+  if (!isoDate.test(value!) || !realDay(value!)) {
     add(field, `${label}: data non valida`);
     return false;
   }

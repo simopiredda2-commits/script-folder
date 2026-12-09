@@ -704,6 +704,8 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     'disability_certificate',
     // Certificati medici mod. SS3 (D428).
     'ss3_certificate',
+    // Schede di morte dell'ISTAT (D430).
+    'death_certificate',
   ])
     if (rows(t).length)
       notes.push(`Tabella «${t}» (${rows(t).length} righe): non si importa ancora da qui`);

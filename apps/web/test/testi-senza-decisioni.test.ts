@@ -54,8 +54,17 @@ const withoutComments = (text: string) =>
  */
 const DECISION_CODE = /\bD\d{1,3}\b/;
 
+/**
+ * I modelli della scheda di morte dell'ISTAT, «D4» e «D4bis», non sono decisioni: «D4» si toglie
+ * prima della ricerca, ma solo dove è il modello: il valore fra apici ('D4'), la chiave di una
+ * tabella per modello (D4: …) e il nome dopo «modello» o «ISTAT». «D4bis» non è una parola «D4».
+ * Una decisione D4 citata altrove, «(D4)» o «la regola di D4», si trova lo stesso.
+ */
+const ISTAT_FORM = /(['"`])D4\1|^\s*D4:|\b(?:[Mm]odello|ISTAT) D4\b/gm;
+
 export const decisionCodes = (text: string) =>
   withoutComments(text)
+    .replace(ISTAT_FORM, '')
     .split('\n')
     .filter((line) => DECISION_CODE.test(line));
 
@@ -81,5 +90,26 @@ describe('testi senza i codici delle decisioni', () => {
       decisionCodes("what: 'Validità della ricetta (D.D. n. 710 del 2026, punto 4)',"),
     ).toEqual([]);
     expect(decisionCodes("what: 'Fonte (D.Lgs. 502/1992)',")).toEqual([]);
+  });
+
+  it('i modelli dell’ISTAT D4 e D4bis non sono decisioni; una decisione D4 sì', () => {
+    for (const line of [
+      "export const DEATH_FORMS = ['D4', 'D4bis'] as const;",
+      '{f === "D4" && (',
+      "  D4: ['anni', 'mesi', 'giorni'],",
+      "  D4: 'ISTAT modello D4: scheda di morte oltre il 1° anno di vita',",
+      "'Il modello D4 o D4bis si sceglie con la data di nascita e quella del decesso.'",
+      "'Modelli dell’ISTAT D4 e D4bis, edizione 2026'",
+      '`modello ${f === `D4` ? `D4` : `D4bis`}`',
+    ])
+      expect(decisionCodes(line), line).toEqual([]);
+    for (const line of [
+      "what: 'Scheda di morte (D4)',",
+      "'Il modello D4 (D4) o D4bis'",
+      "'la regola di D4'",
+      "  label: 'D4: la regola',",
+      "'D4 o D4bis'",
+    ])
+      expect(decisionCodes(line), line).toHaveLength(1);
   });
 });

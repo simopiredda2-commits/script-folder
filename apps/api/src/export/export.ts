@@ -55,6 +55,8 @@ export const PATIENT_TABLES = [
   'disability_certificate',
   // Certificati medici mod. SS3 per l'INPS, anche scartati (D428).
   'ss3_certificate',
+  // Schede di morte dell'ISTAT, anche scartate, con la consegna e le comunicazioni all'ASL (D430).
+  'death_certificate',
   // Le letture dei referti preparate per il medico, in attesa, confermate o scartate (D371).
   'lab_reading',
   // Gli allegati di tutte le voci (D376, D389): referti, terapie, farmaci, visite ed esami, anche i
