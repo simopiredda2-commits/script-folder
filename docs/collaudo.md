@@ -679,7 +679,7 @@ Quando arrivano le risposte, ogni voce diventa lavoro da fare qui, con le sue pr
 
 - **Chi**: Dr.ssa Rocca, con Simone
 - **Dove**: il servizio online dell'INPS per i medici certificatori; `docs/invalidita-civile.md`, «Da completare, non provato»
-- **Che cosa guardare**: un certificato vero compilato dalla scheda del programma: i campi e le voci dei menu sono gli stessi («in qualità di», tipo di documento, «già invalido per cause di»)? Il numero dato dall'INPS si registra com'è? Nell'«Area download» del servizio, le specifiche del file XML per il caricamento dei dati: con quelle il programma può preparare il file (D427).
+- **Che cosa guardare**: un certificato vero compilato dalla scheda del programma: i campi e le voci dei menu sono gli stessi («in qualità di», tipo di documento, «già invalido per cause di»)? Il numero dato dall'INPS si registra com'è? Nell'«Area download» del servizio, le specifiche del file XML per il caricamento dei dati: con quelle il programma può preparare il file (D427); lo ZIP non si scarica e l'INPS non trova le istruzioni, Simone lo manda appena l'INPS lo rimette a disposizione. Le schermate del servizio del 9/12/2026 confermano che con le due condizioni dei 70 anni il servizio passa al certificato di prima, e ne danno i campi (`docs/invalidita-civile.md`, «Il certificato di prima»): restano da vedere, nel certificato della riforma, «in qualità di», il tipo di documento e «già invalido per cause di».
 
 ## Parte 5 · Prove tecniche che restano
 
