@@ -67,6 +67,8 @@ export const PATIENT_TABLES = [
   'attachment_flag',
   // Le scansioni dal telefono chieste per una voce, con com'è finita ciascuna (D418).
   'phone_scan',
+  // E quelle con lo scanner di un PC dello studio (D433), con il PC, lo scanner e le scelte.
+  'scanner_scan',
   // I campi della scheda per paziente scritti a mano, come il CAD della gestione integrata (D410).
   'integrated_care_value',
 ] as const;
@@ -472,6 +474,17 @@ export async function buildExport(
     () => ({ nome: 'scansione.pdf', tipo: 'application/pdf' }),
   );
 
+  // I PDF arrivati dallo scanner di un PC e non ancora confermati né scartati (D433), come quelli
+  // dal telefono.
+  const desktopScanFiles = await fileSection(
+    db,
+    tables.scanner_scan!,
+    withFiles,
+    'scanner_scan_content',
+    'scan_id',
+    () => ({ nome: 'scansione.pdf', tipo: 'application/pdf' }),
+  );
+
   const exportedIds = Object.values(tables).flatMap((list) =>
     list.map((r) => String(r.id ?? r.entry_id)),
   );
@@ -536,15 +549,16 @@ export async function buildExport(
     storico_modifiche: history,
     registro_accessi: accessLog,
     /**
-     * Con i file degli allegati, delle letture dei referti e delle scansioni dal telefono (D380,
-     * D418). Se è falso, le sezioni allegati, letture_referti e scansioni_telefono hanno l'elenco
-     * con le impronte e il contenuto vuoto.
+     * Con i file degli allegati, delle letture dei referti e delle scansioni dal telefono e dallo
+     * scanner (D380, D418, D433). Se è falso, le sezioni allegati, letture_referti,
+     * scansioni_telefono e scansioni_scanner hanno l'elenco con le impronte e il contenuto vuoto.
      */
     allegati_con_i_file: withFiles,
     allegati: files,
     documenti_profilo: pssFiles,
     letture_referti: readingFiles,
     scansioni_telefono: scanFiles,
+    scansioni_scanner: desktopScanFiles,
     conteggi: {
       ...counts,
       storico_modifiche: history.length,
@@ -553,6 +567,7 @@ export async function buildExport(
       documenti_profilo: pssFiles.length,
       letture_referti: readingFiles.length,
       scansioni_telefono: scanFiles.length,
+      scansioni_scanner: desktopScanFiles.length,
     },
     impronte: Object.fromEntries(
       (

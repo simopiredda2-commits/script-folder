@@ -123,6 +123,11 @@ export const ACTIONS = [
   'admin.studio',
   'admin.users',
   'admin.printers',
+  /**
+   * Abbinare allo studio il programma per lo scanner di un PC e togliere l'abbinamento (D432,
+   * D433): come le stampanti, lo fa l'amministratore.
+   */
+  'admin.scanners',
   'admin.headers',
   'admin.templates',
   /** Avviare subito l'aggiornamento delle banche dati, senza aspettare la notte (D156). */
@@ -196,6 +201,7 @@ export const ACTION_LABELS: Record<Action, string> = {
   'admin.studio': 'Modificare i dati e le impostazioni dello studio',
   'admin.users': 'Gestire gli utenti dello studio',
   'admin.printers': 'Gestire le stampanti',
+  'admin.scanners': 'Abbinare gli scanner dei PC dello studio e togliere l’abbinamento',
   'admin.headers': 'Gestire le intestazioni',
   'admin.templates': 'Gestire i modelli',
   'admin.reference_data': 'Avviare subito l’aggiornamento delle banche dati',
@@ -323,6 +329,7 @@ const ADMINISTRATOR: Action[] = [
   'admin.studio',
   'admin.users',
   'admin.printers',
+  'admin.scanners',
   'admin.headers',
   'admin.templates',
   'admin.reference_data',

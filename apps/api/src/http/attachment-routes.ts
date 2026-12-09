@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { decodeFile, FILE_BODY_LIMIT, storeAttachment } from '../clinical/followup';
 import { logAccess } from '../audit/access-log';
 import { openScansForItem } from '../clinical/phone-scan';
+import { openDesktopScansForItem } from '../clinical/desktop-scanner';
 import {
   addBody,
   closeItemFlag,
@@ -55,6 +56,10 @@ export function registerAttachmentRoutes(app: FastifyInstance, db: Database, now
       // Le scansioni dal telefono di chi guarda, aperte sulla voce (D418): dopo un'altra pagina
       // o un altro giorno, il documento arrivato si ritrova qui da confermare.
       scansioni: canAdd ? await openScansForItem(db, id, item, actor.userId, at.now) : [],
+      // E quelle con lo scanner di un PC (D433): da prendere, in corso o arrivate.
+      scansioniScanner: canAdd
+        ? await openDesktopScansForItem(db, id, item, actor.userId, at.now)
+        : [],
       // I documenti tolti perché di un altro paziente: solo la traccia (D397).
       tracce: await listItemTraces(db, id, item),
       puoAllegare: canAdd,

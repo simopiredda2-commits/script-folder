@@ -743,6 +743,13 @@
       "when": 1796809229705,
       "tag": "0105_scheda_di_morte",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1796821512737,
+      "tag": "0106_scanner_del_pc",
+      "breakpoints": true
     }
   ]
 }
