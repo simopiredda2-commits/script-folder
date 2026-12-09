@@ -135,9 +135,7 @@ function ScanCard({
   onDone: (message: string) => void;
   onNew: (() => void) | null;
 }) {
-  const ids = useId();
   const [view, setView] = useState(scan);
-  const [name, setName] = useState('Scansione dal telefono.pdf');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   // Durante un'azione, e dopo che l'ha chiusa, le risposte dell'attesa non contano: una domanda
@@ -180,54 +178,18 @@ function ScanCard({
     }
   }
 
-  function confirm(e: FormEvent) {
-    e.preventDefault();
-    const nome = name.trim();
-    void act('conferma', `Allegato aggiunto: ${nome}`, { nome });
-  }
-
   if (view.stato === 'arrivata')
     return (
-      <form className="scansione scansione-arrivata" onSubmit={confirm}>
-        <p>
-          <strong>Documento arrivato dal telefono</strong> alle{' '}
-          {view.arrivataIl ? time(view.arrivataIl) : ''}: {pagesText(view.pagine)},{' '}
-          {fileSize(view.dimensione ?? 0)}. Guardalo, poi allegalo alla voce o scartalo.
-        </p>
-        <div className="azioni">
-          <button
-            type="button"
-            className="pulsante"
-            onClick={() => window.open(`${base}/telefono/${view.id}`, '_blank', 'noopener')}
-          >
-            <Icon name="apri" /> <span>Apri il documento</span>
-          </button>
-        </div>
-        <div className="campo">
-          <label htmlFor={`${ids}-nome`}>Nome dell’allegato</label>
-          <input
-            id={`${ids}-nome`}
-            value={name}
-            maxLength={ATTACHMENT_NAME_MAX}
-            required
-            onChange={(e) => setName(e.target.value)}
-          />
-        </div>
-        <div className="azioni">
-          <button type="submit" className="pulsante pulsante-primario" disabled={busy}>
-            Allega alla voce
-          </button>
-          <button
-            type="button"
-            className="pulsante"
-            disabled={busy}
-            onClick={() => void act('scarta', 'Documento scartato: non è stato allegato')}
-          >
-            <Icon name="annulla" /> <span>Scarta</span>
-          </button>
-        </div>
-        <ErrorMessage error={error} />
-      </form>
+      <ArrivedScan
+        from="dal telefono"
+        fileUrl={`${base}/telefono/${view.id}`}
+        view={view}
+        defaultName="Scansione dal telefono.pdf"
+        busy={busy}
+        error={error}
+        onConfirm={(nome) => void act('conferma', `Allegato aggiunto: ${nome}`, { nome })}
+        onDiscard={() => void act('scarta', 'Documento scartato: non è stato allegato')}
+      />
     );
 
   if (view.stato === 'scaduta')
@@ -283,5 +245,76 @@ function ScanCard({
       </div>
       <ErrorMessage error={error} />
     </div>
+  );
+}
+
+/**
+ * Il documento arrivato, dal telefono (D418) o dallo scanner di un PC (D433): si apre, si allega
+ * alla voce con un nome, o si scarta.
+ */
+export function ArrivedScan({
+  from,
+  fileUrl,
+  view,
+  defaultName,
+  busy,
+  error,
+  onConfirm,
+  onDiscard,
+}: {
+  /** Da dove arriva: «dal telefono», «dallo scanner». */
+  from: string;
+  fileUrl: string;
+  view: { arrivataIl: string | null; pagine: number | null; dimensione: number | null };
+  defaultName: string;
+  busy: boolean;
+  error: ApiError | null;
+  onConfirm: (nome: string) => void;
+  onDiscard: () => void;
+}) {
+  const ids = useId();
+  const [name, setName] = useState(defaultName);
+
+  function confirm(e: FormEvent) {
+    e.preventDefault();
+    onConfirm(name.trim());
+  }
+
+  return (
+    <form className="scansione scansione-arrivata" onSubmit={confirm}>
+      <p>
+        <strong>{`Documento arrivato ${from}`}</strong> alle{' '}
+        {view.arrivataIl ? time(view.arrivataIl) : ''}: {pagesText(view.pagine)},{' '}
+        {fileSize(view.dimensione ?? 0)}. Guardalo, poi allegalo alla voce o scartalo.
+      </p>
+      <div className="azioni">
+        <button
+          type="button"
+          className="pulsante"
+          onClick={() => window.open(fileUrl, '_blank', 'noopener')}
+        >
+          <Icon name="apri" /> <span>Apri il documento</span>
+        </button>
+      </div>
+      <div className="campo">
+        <label htmlFor={`${ids}-nome`}>Nome dell’allegato</label>
+        <input
+          id={`${ids}-nome`}
+          value={name}
+          maxLength={ATTACHMENT_NAME_MAX}
+          required
+          onChange={(e) => setName(e.target.value)}
+        />
+      </div>
+      <div className="azioni">
+        <button type="submit" className="pulsante pulsante-primario" disabled={busy}>
+          Allega alla voce
+        </button>
+        <button type="button" className="pulsante" disabled={busy} onClick={onDiscard}>
+          <Icon name="annulla" /> <span>Scarta</span>
+        </button>
+      </div>
+      <ErrorMessage error={error} />
+    </form>
   );
 }

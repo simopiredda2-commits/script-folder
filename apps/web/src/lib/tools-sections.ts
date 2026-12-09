@@ -14,6 +14,8 @@ export const TOOLS_SECTIONS: readonly { key: string; label: string; roles: Tools
   // Chi l'amministratore crea con i dati dei pazienti lo conferma un titolare (D179).
   { key: 'conferme', label: 'Utenti da confermare', roles: ['owner_doctor'] },
   { key: 'stampa', label: 'Postazioni e stampa', roles: ALL },
+  // Il programma per lo scanner dei PC si abbina allo studio con un codice (D433).
+  { key: 'scanner', label: 'Scanner dei PC', roles: ['administrator'] },
   // La segreteria legge gli elenchi (contatti, pacchetti, posologie) per preparare (D175).
   { key: 'elenchi', label: 'Elenchi dello studio', roles: [...ALL, 'secretary'] },
   { key: 'modelli', label: 'Modelli dei certificati', roles: ALL },

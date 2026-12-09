@@ -3737,7 +3737,8 @@ mark.evidenza {
 
 /* Scansione dal telefono (D418): sul computer il QR e il documento arrivato; sul telefono le pagine
    fotografate, in ordine, con l'immagine piccola. */
-.scansioni-telefono {
+.scansioni-telefono,
+.scansioni-scanner {
   margin-top: 0.75rem;
 }
 
