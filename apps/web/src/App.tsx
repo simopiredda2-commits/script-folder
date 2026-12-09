@@ -10,6 +10,7 @@ import { FollowUpPage } from './pages/FollowUpPage';
 import { AccessLogPage } from './pages/AccessLogPage';
 import { ArchivePage } from './pages/ArchivePage';
 import { ReportsPage } from './pages/ReportsPage';
+import { CertificatesModulesPage } from './pages/CertificatesModulesPage';
 import { CertificatesPage } from './pages/CertificatesPage';
 import { ClinicalEntriesPage } from './pages/ClinicalEntriesPage';
 import { DrugHistoryPage, ServiceHistoryPage, TherapyPage } from './pages/HistoryPages';
@@ -99,6 +100,7 @@ function Screens() {
             <Route path="profilo-sanitario" element={<HealthProfilePage />} />
             <Route path="fascicolo-regionale" element={<FseAccessPage />} />
             <Route path="registro" element={<AccessLogPage />} />
+            <Route path="certificati-e-moduli" element={<CertificatesModulesPage />} />
             <Route path="certificati-modelli" element={<TemplateCertificatesPage />} />
             <Route path="infortuni" element={<WorkInjuryPage />} />
             <Route path="malattie-professionali" element={<OccupationalDiseasePage />} />

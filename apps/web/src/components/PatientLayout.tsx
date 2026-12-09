@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useParams } from 'react-router';
+import { MODULE_PAGES } from '../lib/recordModules';
 import { useSession } from '../lib/session';
 import { useMoreBelow } from '../lib/useMoreBelow';
 import type { Patient, Summary } from '../pages/RecordPage';
@@ -45,70 +46,100 @@ interface Section {
   also?: readonly string[];
 }
 
+/** Un gruppo del menu (D434): il titolo e le sue voci; senza titolo le scorciatoie in testa. */
+interface SectionGroup {
+  title?: string;
+  sections: readonly Section[];
+}
+
 /**
- * Il menu della cartella: prima le scorciatoie per prescrivere (erano nel riepilogo), poi il
- * riepilogo e le voci, nell'ordine di prima; «Risultati degli esami» (i referti) accanto ai
- * parametri. I nomi dicono che cosa si fa: i risultati da una parte, le visite e gli esami da
- * prescrivere dall'altra (D282).
+ * Il menu della cartella: prima le scorciatoie per prescrivere (erano nel riepilogo) e il
+ * riepilogo, poi le voci in sei gruppi con il titolo (D434). I nomi dicono che cosa si fa: i
+ * risultati da una parte, le visite e gli esami da prescrivere dall'altra (D282). I certificati
+ * e i moduli hanno una voce sola, con la loro pagina divisa per ente.
  */
-export const RECORD_SECTIONS: readonly Section[] = [
-  // I farmaci prescritti stanno nella ricetta (D246): la loro pagina completa resta sotto questa voce.
+export const RECORD_GROUPS: readonly SectionGroup[] = [
   {
-    to: 'ricetta',
-    label: 'Nuova ricetta',
-    icon: 'ricette',
-    prescribe: 'primary',
-    also: ['farmaci'],
+    sections: [
+      // I farmaci prescritti stanno nella ricetta (D246): la loro pagina completa resta sotto questa voce.
+      {
+        to: 'ricetta',
+        label: 'Nuova ricetta',
+        icon: 'ricette',
+        prescribe: 'primary',
+        also: ['farmaci'],
+      },
+      {
+        to: 'specialistica',
+        label: 'Visite ed esami da prescrivere',
+        icon: 'specialistica',
+        prescribe: true,
+      },
+      { to: 'certificati', label: 'Certificati', icon: 'firma', prescribe: true, doctorOnly: true },
+      { to: '', label: 'Riepilogo', icon: 'info', end: true },
+    ],
   },
   {
-    to: 'specialistica',
-    label: 'Visite ed esami da prescrivere',
-    icon: 'specialistica',
-    prescribe: true,
+    title: 'Clinica',
+    sections: [
+      { to: 'voci', label: 'Voci cliniche', icon: 'storico' },
+      { to: 'scale', label: 'Scale e punteggi', icon: 'esami' },
+    ],
   },
-  { to: 'certificati', label: 'Certificati', icon: 'firma', prescribe: true, doctorOnly: true },
-  { to: '', label: 'Riepilogo', icon: 'info', end: true },
-  { to: 'amministrazione', label: 'Dati amministrativi', icon: 'pazienti' },
-  { to: 'visite-ed-esami', label: 'Visite ed esami prescritti', icon: 'specialistica' },
-  { to: 'voci', label: 'Voci cliniche', icon: 'storico' },
-  { to: 'parametri', label: 'Parametri', icon: 'esami' },
-  // I valori del glucometro del paziente (D424).
-  { to: 'glicemie', label: 'Glicemie del paziente', icon: 'esami' },
-  { to: 'scale', label: 'Scale e punteggi', icon: 'esami' },
-  { to: 'esami', label: 'Risultati degli esami', icon: 'esami' },
-  { to: 'piani', label: 'Piani terapeutici', icon: 'terapia' },
-  // Il diario della terapia anticoagulante orale (D422).
-  { to: 'tao', label: 'Terapia anticoagulante (TAO)', icon: 'terapia' },
-  { to: 'presidi', label: 'Presidi', icon: 'terapia' },
-  { to: 'prestazioni-aggiuntive', label: 'Prestazioni aggiuntive', icon: 'firma' },
-  { to: 'seguito', label: 'Seguito delle prestazioni', icon: 'specialistica' },
-  { to: 'privacy', label: 'Privacy', icon: 'lucchetto' },
-  { to: 'certificati-modelli', label: 'Altri certificati', icon: 'ricette' },
-  // Il certificato di infortunio all'INAIL contiene la diagnosi: solo il medico (D318).
-  { to: 'infortuni', label: 'Infortunio sul lavoro', icon: 'firma', doctorOnly: true },
-  // Anche il certificato di malattia professionale contiene la diagnosi (D320).
   {
-    to: 'malattie-professionali',
-    label: 'Malattia professionale',
-    icon: 'firma',
-    doctorOnly: true,
+    title: 'Misure ed esami',
+    sections: [
+      { to: 'parametri', label: 'Parametri', icon: 'esami' },
+      // I valori del glucometro del paziente (D424).
+      { to: 'glicemie', label: 'Glicemie del paziente', icon: 'esami' },
+      { to: 'esami', label: 'Risultati degli esami', icon: 'esami' },
+    ],
   },
-  // La segnalazione di malattia infettiva all'ASL contiene la diagnosi: solo il medico (D426).
-  { to: 'malattie-infettive', label: 'Malattia infettiva', icon: 'firma', doctorOnly: true },
-  // Il certificato medico introduttivo per l'INPS contiene la diagnosi: solo il medico (D427).
   {
-    to: 'certificati-introduttivi',
-    label: 'Certificato introduttivo',
-    icon: 'firma',
-    doctorOnly: true,
+    title: 'Terapie',
+    sections: [
+      { to: 'piani', label: 'Piani terapeutici', icon: 'terapia' },
+      // Il diario della terapia anticoagulante orale (D422).
+      { to: 'tao', label: 'Terapia anticoagulante (TAO)', icon: 'terapia' },
+      { to: 'presidi', label: 'Presidi', icon: 'terapia' },
+    ],
   },
-  // Il certificato mod. SS3 per l'INPS contiene la diagnosi: solo il medico (D428).
-  { to: 'certificati-ss3', label: 'Certificato SS3', icon: 'firma', doctorOnly: true },
-  { to: 'schede-morte', label: 'Scheda di morte', icon: 'firma', doctorOnly: true },
-  { to: 'profilo-sanitario', label: 'Profilo sanitario sintetico', icon: 'archivio' },
-  { to: 'fascicolo-regionale', label: 'Fascicolo regionale', icon: 'archivio', doctorOnly: true },
-  // Lo legge il titolare dell'archivio (audit D259); agli altri la pagina lo dice.
-  { to: 'registro', label: 'Registro degli accessi', icon: 'lucchetto', doctorOnly: true },
+  {
+    title: 'Prestazioni',
+    sections: [
+      { to: 'visite-ed-esami', label: 'Visite ed esami prescritti', icon: 'specialistica' },
+      { to: 'seguito', label: 'Seguito delle prestazioni', icon: 'specialistica' },
+      { to: 'prestazioni-aggiuntive', label: 'Prestazioni aggiuntive', icon: 'firma' },
+    ],
+  },
+  {
+    title: 'Documenti',
+    sections: [
+      // Una voce sola per i certificati e i moduli, evidenziata anche nelle loro pagine (D434).
+      {
+        to: 'certificati-e-moduli',
+        label: 'Certificati e moduli',
+        icon: 'elenco',
+        also: MODULE_PAGES,
+      },
+      { to: 'profilo-sanitario', label: 'Profilo sanitario sintetico', icon: 'archivio' },
+      {
+        to: 'fascicolo-regionale',
+        label: 'Fascicolo regionale',
+        icon: 'archivio',
+        doctorOnly: true,
+      },
+    ],
+  },
+  {
+    title: 'Paziente',
+    sections: [
+      { to: 'amministrazione', label: 'Dati amministrativi', icon: 'pazienti' },
+      { to: 'privacy', label: 'Privacy', icon: 'lucchetto' },
+      // Lo legge il titolare dell'archivio (audit D259); agli altri la pagina lo dice.
+      { to: 'registro', label: 'Registro degli accessi', icon: 'lucchetto', doctorOnly: true },
+    ],
+  },
 ];
 
 /**
@@ -180,11 +211,15 @@ export function PatientLayout() {
   );
 }
 
-/** Il menu delle voci, sempre in vista; la voce aperta è evidenziata e, nella striscia, in vista. */
+/**
+ * Il menu delle voci, sempre in vista; la voce aperta è evidenziata e, nella striscia, in vista.
+ * Ogni gruppo è un elenco con il nome del suo titolo (D434).
+ */
 function RecordMenu({ base, doctor }: { base: string; doctor: boolean }) {
   const list = useRef<HTMLUListElement>(null);
   const markMenu = useMoreBelow();
   const { pathname } = useLocation();
+  const ids = useId();
   useEffect(() => {
     // Nella striscia orizzontale (schermi stretti) la voce aperta entra nel riquadro, senza
     // spostare la pagina in verticale.
@@ -195,6 +230,32 @@ function RecordMenu({ base, doctor }: { base: string; doctor: boolean }) {
     if (left < ul.scrollLeft || left + current.offsetWidth > ul.scrollLeft + ul.clientWidth)
       ul.scrollLeft = Math.max(0, left - 16);
   }, [pathname]);
+  const item = (s: Section) => {
+    const path = s.to ? `${base}/${s.to}` : base;
+    // La voce aperta: la sua pagina (e quelle sotto, se non è «end»), o una di `also`.
+    const here =
+      pathname === path ||
+      (!s.end && pathname.startsWith(`${path}/`)) ||
+      (s.also ?? []).some(
+        (x) => pathname === `${base}/${x}` || pathname.startsWith(`${base}/${x}/`),
+      );
+    return (
+      <li key={s.label} className={s.prescribe ? 'menu-cartella-prescrivi' : undefined}>
+        <Link
+          to={path}
+          aria-current={here ? 'page' : undefined}
+          className={
+            s.prescribe === 'primary'
+              ? 'menu-cartella-voce menu-cartella-primaria'
+              : 'menu-cartella-voce'
+          }
+        >
+          <Icon name={s.icon} />
+          <span>{s.label}</span>
+        </Link>
+      </li>
+    );
+  };
   return (
     <nav
       className="menu-cartella ombre-scorrimento"
@@ -202,29 +263,17 @@ function RecordMenu({ base, doctor }: { base: string; doctor: boolean }) {
       ref={markMenu}
     >
       <ul ref={list}>
-        {RECORD_SECTIONS.filter((s) => doctor || !s.doctorOnly).map((s) => {
-          const path = s.to ? `${base}/${s.to}` : base;
-          // La voce aperta: la sua pagina (e quelle sotto, se non è «end»), o una di `also`.
-          const here =
-            pathname === path ||
-            (!s.end && pathname.startsWith(`${path}/`)) ||
-            (s.also ?? []).some(
-              (x) => pathname === `${base}/${x}` || pathname.startsWith(`${base}/${x}/`),
-            );
+        {RECORD_GROUPS.map((g, i) => {
+          const shown = g.sections.filter((s) => doctor || !s.doctorOnly);
+          if (!g.title) return shown.map(item);
+          if (shown.length === 0) return null;
+          const title = `${ids}-gruppo-${i}`;
           return (
-            <li key={s.label} className={s.prescribe ? 'menu-cartella-prescrivi' : undefined}>
-              <Link
-                to={path}
-                aria-current={here ? 'page' : undefined}
-                className={
-                  s.prescribe === 'primary'
-                    ? 'menu-cartella-voce menu-cartella-primaria'
-                    : 'menu-cartella-voce'
-                }
-              >
-                <Icon name={s.icon} />
-                <span>{s.label}</span>
-              </Link>
+            <li key={g.title} className="menu-cartella-gruppo">
+              <span className="menu-cartella-titolo" id={title}>
+                {g.title}
+              </span>
+              <ul aria-labelledby={title}>{shown.map(item)}</ul>
             </li>
           );
         })}
