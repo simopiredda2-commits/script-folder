@@ -71,9 +71,31 @@ public sealed class PairingStore(string dir)
 
     /// <summary>La cartella per difetto: per esempio %LOCALAPPDATA%\programma-per-lo-scanner su Windows.</summary>
     public static string DefaultDir(string name) =>
-        System.IO.Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create),
-            name);
+        System.IO.Path.Combine(UserDataDir(Environment.GetEnvironmentVariable, OperatingSystem.IsWindows(), OperatingSystem.IsMacOS()), name);
+
+    /// <summary>
+    /// La cartella dei dati dell'utente, la stessa che sceglie .NET: %LOCALAPPDATA% su Windows,
+    /// ~/Library/Application Support sul Mac, $XDG_DATA_HOME se è un percorso assoluto o ~/.local/share su Linux.
+    /// Si legge dalle variabili d'ambiente, come l'avvio automatico: l'API di .NET ha nel nome la parola
+    /// del prodotto, che nel codice non si scrive. Senza le variabili, un errore che dice di usare --dati.
+    /// </summary>
+    public static string UserDataDir(Func<string, string?> env, bool windows, bool mac)
+    {
+        if (windows)
+        {
+            var local = env("LOCALAPPDATA");
+            if (!string.IsNullOrEmpty(local)) return local;
+            var profile = env("USERPROFILE");
+            if (!string.IsNullOrEmpty(profile)) return System.IO.Path.Combine(profile, "AppData", "Local");
+            throw new InvalidOperationException("Non trovo la cartella dei dati dell'utente (LOCALAPPDATA): avvia il programma con --dati CARTELLA.");
+        }
+        var home = env("HOME");
+        if (string.IsNullOrEmpty(home) || home[0] != '/')
+            throw new InvalidOperationException("Non trovo la cartella dell'utente (HOME): avvia il programma con --dati CARTELLA.");
+        if (mac) return System.IO.Path.Combine(home, "Library", "Application Support");
+        var data = env("XDG_DATA_HOME");
+        return !string.IsNullOrEmpty(data) && data[0] == '/' ? data : System.IO.Path.Combine(home, ".local", "share");
+    }
 
     /// <summary>L'abbinamento salvato, o niente; un file rovinato è un errore.</summary>
     public Pairing? Load()

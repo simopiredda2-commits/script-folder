@@ -22,8 +22,18 @@ var url = $"http://127.0.0.1:{options.Port}/";
 IScanBackend backend = options.Simulator ? new SimulatedBackend() : new Naps2Backend();
 var autostart = Autostart.ForThisComputer(brand.DisplayName, Environment.ProcessPath ?? "");
 var scans = new ScanService(backend);
+string dataDir;
+try
+{
+    dataDir = options.DataDir ?? PairingStore.DefaultDir(LocalServer.Identity);
+}
+catch (InvalidOperationException e)
+{
+    Console.Error.WriteLine(e.Message);
+    return 4;
+}
 // Il collegamento con lo studio (D433): parte solo se il programma non era già aperto.
-var link = new StudioLink(scans, new PairingStore(options.DataDir ?? PairingStore.DefaultDir(LocalServer.Identity)), new StudioLinkOptions
+var link = new StudioLink(scans, new PairingStore(dataDir), new StudioLinkOptions
 {
     AllowedHosts = Brand.AllowedServices,
     UserAgent = $"{LocalServer.Identity}/{Brand.Version}",

@@ -430,4 +430,51 @@ public class AbbinamentoTests
         Assert.Equal(43, FakeStudio.GoodCode.Length);
         Assert.Equal(43, FakeStudio.Credential.Length);
     }
+
+    private static Func<string, string?> Env(params string[] vars)
+    {
+        var map = vars.Select(v => v.Split('=', 2)).ToDictionary(p => p[0], p => p[1]);
+        return name => map.GetValueOrDefault(name);
+    }
+
+    [Fact]
+    public void La_cartella_dei_dati_su_Windows()
+    {
+        Assert.Equal(@"C:\Utenti\prova\AppData\Local",
+            PairingStore.UserDataDir(Env(@"LOCALAPPDATA=C:\Utenti\prova\AppData\Local", @"USERPROFILE=C:\Utenti\altro"), windows: true, mac: false));
+        Assert.Equal(Path.Combine(@"C:\Utenti\prova", "AppData", "Local"),
+            PairingStore.UserDataDir(Env(@"USERPROFILE=C:\Utenti\prova", "HOME=/home/prova"), windows: true, mac: false));
+        var e = Assert.Throws<InvalidOperationException>(() => PairingStore.UserDataDir(Env("HOME=/home/prova"), windows: true, mac: false));
+        Assert.Contains("--dati", e.Message);
+    }
+
+    [Fact]
+    public void La_cartella_dei_dati_sul_Mac()
+    {
+        Assert.Equal(Path.Combine("/Users/prova", "Library", "Application Support"),
+            PairingStore.UserDataDir(Env("HOME=/Users/prova", "XDG_DATA_HOME=/srv/dati"), windows: false, mac: true));
+        Assert.Throws<InvalidOperationException>(() => PairingStore.UserDataDir(Env("XDG_DATA_HOME=/srv/dati"), windows: false, mac: true));
+    }
+
+    [Theory]
+    [InlineData("/srv/dati", true)]
+    [InlineData("relativo/dati", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void La_cartella_dei_dati_su_Linux(string? xdg, bool fromXdg)
+    {
+        var env = xdg is null ? Env("HOME=/home/prova") : Env("HOME=/home/prova", $"XDG_DATA_HOME={xdg}");
+        Assert.Equal(fromXdg ? xdg : Path.Combine("/home/prova", ".local", "share"), PairingStore.UserDataDir(env, windows: false, mac: false));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("relativo")]
+    public void Senza_la_cartella_dell_utente_si_chiede_dove_salvare(string? home)
+    {
+        var env = home is null ? Env() : Env($"HOME={home}");
+        var e = Assert.Throws<InvalidOperationException>(() => PairingStore.UserDataDir(env, windows: false, mac: false));
+        Assert.Contains("--dati", e.Message);
+    }
 }

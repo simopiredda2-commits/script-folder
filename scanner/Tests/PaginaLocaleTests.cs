@@ -62,7 +62,7 @@ public class PaginaLocaleTests
         Assert.Equal(HttpStatusCode.Forbidden, (await p.Send(HttpMethod.Post, "/api/prova", "{}", code: false)).StatusCode);
         var stato = await (await p.Send(HttpMethod.Get, "/api/stato")).Content.ReadFromJsonAsync<JsonElement>();
         Assert.True(stato.GetProperty("simulato").GetBoolean());
-        Assert.Equal("0.1.0", stato.GetProperty("versione").GetString());
+        Assert.Equal("0.2.0", stato.GetProperty("versione").GetString());
     }
 
     [Fact]

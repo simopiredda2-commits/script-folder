@@ -23,7 +23,7 @@ Il programma che si installa sul PC dello studio, per Windows e per Mac, e coman
 3. Sul PC, nella pagina del programma, sezione «Abbinamento allo studio», incolla il testo. Il programma controlla il codice e mostra lo studio, il nome del PC, il servizio e fino a che ora vale il codice; con «Abbina» si abbina.
 4. Da lì il programma è «Collegato»: manda al servizio gli scanner trovati e aspetta le richieste. Negli «Allegati» di una voce, «Scansiona con lo scanner» sceglie il PC, lo scanner, il lato, i colori e la risoluzione.
 
-La credenziale sta nella cartella dei dati dell'utente (`abbinamento.json`), leggibile solo dall'utente. L'abbinamento si toglie dalla pagina del programma o da Strumenti; se lo toglie lo studio, il programma lo cancella anche dal PC alla domanda successiva.
+La credenziale sta nella cartella dei dati dell'utente (`abbinamento.json`), leggibile solo dall'utente: `%LOCALAPPDATA%` su Windows, `~/Library/Application Support` sul Mac, `$XDG_DATA_HOME` o `~/.local/share` su Linux, nella cartella `programma-per-lo-scanner`. Se il sistema non dice dov'è, il programma si ferma (codice 4) e chiede `--dati CARTELLA`. L'abbinamento si toglie dalla pagina del programma o da Strumenti; se lo toglie lo studio, il programma lo cancella anche dal PC alla domanda successiva.
 
 Il programma si abbina solo al computer stesso (per le prove) e ai servizi scritti nella costruzione, nella proprietà `ServiziConsentiti` di `scanner/Directory.Build.props`, separati da «;». Oggi è vuota: **da completare** alla messa in produzione con il dominio del servizio (D407), costruendo con `-p:ServiziConsentiti=DOMINIO` o scrivendolo nel file. Un testo che porta a un altro indirizzo si rifiuta. Il servizio si chiama solo con https, tranne il computer stesso.
 
