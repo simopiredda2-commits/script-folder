@@ -7,6 +7,7 @@ import {
   type RhFactor,
 } from '@mmg/domain/clinical';
 import { plainText } from '@mmg/domain/emphasis';
+import { GLUCOSE_SOURCE_LABELS } from '@mmg/domain/glucose';
 import { AGE_OF_MAJORITY, ageAt } from '@mmg/domain/sick-leave';
 import { ATTACHMENT_MAX_MB } from '@mmg/domain/supplies';
 import { Fragment, useState, type FormEvent, type ReactNode } from 'react';
@@ -35,6 +36,7 @@ import { ProblemChoice } from '../components/ProblemChoice';
 import { api, ApiError, query } from '../lib/api';
 import {
   entryDocuments,
+  glucoseOf,
   homeVisitOf,
   influenzaSeasonOf,
   nameOf,
@@ -103,6 +105,7 @@ const PLURAL: Record<EntryType, string> = {
   dat: 'Disposizioni anticipate (DAT)',
   consenso_informato: 'Consensi informati',
   tao: 'Terapia anticoagulante (TAO)',
+  glicemie: 'Glicemie del paziente',
 };
 
 /** Un periodo in parole: «dal … al …», o il giorno solo. */
@@ -385,6 +388,20 @@ export function entrySummary(e: Entry, catalog: Catalog | null, positionInWords 
       ]
         .filter(Boolean)
         .join(' · ');
+    case 'glicemie': {
+      // Le glicemie del paziente (D424): da dove vengono, quante e di quali giorni; nessun giudizio.
+      const g = glucoseOf(e);
+      if (!g) return '';
+      const days = g.valori.map((v) => v.giorno).sort();
+      return [
+        GLUCOSE_SOURCE_LABELS[g.fonte] ?? g.fonte,
+        g.glucometro ? `glucometro: ${g.glucometro}` : '',
+        `${g.valori.length} ${g.valori.length === 1 ? 'valore' : 'valori'}`,
+        span(days[0], days[days.length - 1]),
+      ]
+        .filter(Boolean)
+        .join(' · ');
+    }
     case 'consenso_informato':
       return [
         `${nameOf(catalog?.esitiConsenso, text(d.esito))}: ${text(d.trattamento)}`,

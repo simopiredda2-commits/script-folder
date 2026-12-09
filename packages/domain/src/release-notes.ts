@@ -40,6 +40,20 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Aggiornamenti: una pagina aperta durante un aggiornamento avvisa che c’è una versione nuova e si aggiorna da sola quando non c’è lavoro in corso; al primo accesso dopo un aggiornamento queste «Novità» compaiono in «Oggi» e restano nella pagina «Novità»; manutenzioni e cambiamenti in arrivo sono annunciati nel programma.',
     ],
   },
+  {
+    version: '0.29.0',
+    date: '2026-12-09',
+    items: [
+      'Cartella: si registrano gli screening oncologici, il lavoro con le esposizioni e il gruppo sanguigno.',
+      'Cartella: le disposizioni anticipate di trattamento (DAT), con il fiduciario, e il consenso informato; fra i familiari, chi assiste il paziente e chi è incaricato di ricevere le informazioni. Le DAT si registrano solo per il paziente maggiorenne, come vuole la legge.',
+      'Terapia anticoagulante orale: il diario dei controlli, con l’INR e da dove viene, le dosi di ogni giorno e il prossimo controllo scritti dal medico. Il programma non propone la dose.',
+      'Glicemie del paziente: i valori del suo diario o del glucometro, scritti in una griglia per giorno e momento della giornata o letti dal file del glucometro, con il grafico e la tabella. Il programma non giudica i valori e non calcola medie.',
+      'Allegati della voce: con «Scansiona con il telefono» il computer mostra un codice QR; il telefono fotografa le pagine e il documento arriva sul computer, da allegare con un nome o da scartare.',
+      'Gestione integrata del diabete: nel cruscotto del governo clinico, la scheda dei pazienti con i campi del portale della Regione; i dati della cartella si riportano da soli, gli altri si scrivono a mano, con i controlli formali prima dell’invio. Il titolare sceglie i pazienti da mandare; restano l’elenco degli invii e il CSV. L’invio al portale si attiva quando la Regione ne dà le specifiche.',
+      'Banche dati dei LEA: le prestazioni di assistenza termale e quelle per la tutela della maternità nelle versioni in vigore dal 30 ottobre 2026.',
+      'Corretto: il primo testo scritto in una pagina poteva sparire se in quel momento arrivava una risposta del servizio.',
+    ],
+  },
 ];
 
 /**

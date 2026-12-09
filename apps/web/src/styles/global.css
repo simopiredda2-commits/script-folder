@@ -3431,6 +3431,10 @@ mark.evidenza {
 .tabella-scheda input:not([type='checkbox']) {
   min-width: 8rem;
 }
+/* La griglia del diario delle glicemie (D424): una casella stretta per valore. */
+.tabella-glicemie input {
+  width: 4.5rem;
+}
 .governo-nota {
   margin: 0.75rem 0 0;
   padding-top: 0.75rem;

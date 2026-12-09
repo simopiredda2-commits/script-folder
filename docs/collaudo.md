@@ -295,7 +295,7 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 
 - **Chi**: Dr.ssa Rocca, con Simone
 - **Dove**: utente `sostituto` (le «Novità» in «Oggi» al primo accesso); poi chiunque: dal nome in alto, «Novità»; il numero della versione in fondo alla pagina; `docs/decisioni.md`, D406
-- **Che cosa guardare**: le «Novità della versione 0.28.0» in cima a «Oggi», e solo lì: si capiscono senza spiegazioni? «Ho letto» le toglie, e al prossimo accesso non tornano; la pagina «Novità» le tiene tutte. L’avviso di una versione nuova e gli avvisi di SCRIPT (manutenzioni e cambiamenti in arrivo) nella dimostrazione non si vedono, perché il programma non cambia versione: si guardano sul servizio vero (T6). (D406)
+- **Che cosa guardare**: le «Novità» delle ultime versioni (0.29.0 e 0.28.0) in cima a «Oggi», dalla più nuova, e solo lì: si capiscono senza spiegazioni? «Ho letto» le toglie, e al prossimo accesso non tornano; la pagina «Novità» le tiene tutte. L’avviso di una versione nuova e gli avvisi di SCRIPT (manutenzioni e cambiamenti in arrivo) nella dimostrazione non si vedono, perché il programma non cambia versione: si guardano sul servizio vero (T6). (D406)
 
 ### G47 · File salvati dalla dimostrazione
 
@@ -332,6 +332,18 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Chi**: Dr.ssa Rocca
 - **Dove**: nella cartella di un paziente di prova, anche nella dimostrazione, nel menu «Terapia anticoagulante (TAO)»; nella fascia della cartella; nelle impostazioni di stampa; D422
 - **Che cosa guardare**: nel controllo nuovo il farmaco (la terapia del paziente o il nome scritto), l'INR con da dove viene (referto, studio, autocontrollo), l'intervallo, le unità delle dosi, il prossimo controllo e la dose di ogni giorno: niente è scritto dal programma. Con un esame dell'INR fra i risultati del paziente, sceglierlo dal referto: l'INR è quello del referto. Provare «Ripeti lo schema della settimana» e «Copia dall'ultimo controllo» (porta farmaco, intervallo, unità e schema, non l'INR né il prossimo controllo), e la casella del promemoria, vuota per difetto. Aprire la scheda per il paziente in PDF, in A4 e in A5 dalle impostazioni di stampa. Con due controlli compare l'andamento dell'INR, senza bande. Nella fascia l'ultimo INR e il prossimo controllo: si apre e porta alla pagina. Dire se le parole, i campi, le dosi come si scrivono («1/2», «3/4») e la scheda sono quelli che servono in studio.
+
+### G53 · DAT solo dal paziente maggiorenne
+
+- **Chi**: Dr.ssa Rocca
+- **Dove**: nelle voci cliniche, scheda «DAT», di un paziente di prova minorenne e di uno maggiorenne; D423
+- **Che cosa guardare**: per il paziente minorenne il modulo delle DAT non si apre: al suo posto l'avviso con la legge 219/2017, art. 4, comma 1. Per il paziente maggiorenne, una data delle DAT di prima dei suoi diciotto anni non si registra, con il motivo. Dire se l'avviso e il motivo sono chiari.
+
+### G54 · Glicemie del glucometro del paziente
+
+- **Chi**: Dr.ssa Rocca
+- **Dove**: nella cartella di un paziente di prova, anche nella dimostrazione, nel menu «Glicemie del paziente»; fra le voci cliniche; D424
+- **Che cosa guardare**: nelle glicemie nuove da dove vengono (diario del paziente, letti sul glucometro, file del glucometro), l'unità (mg/dL o mmol/L) e il glucometro. Nella griglia del diario scrivere qualche valore per giorno e momento: si registrano solo le caselle scritte, e un valore che non è nella forma della sua unità (per esempio 1200 in mg/dL) si vede prima dell'invio. Con un file d'esempio esportato dal programma di un glucometro, in CSV o in XLSX, senza dati di pazienti veri: le colonne del giorno, dell'ora e del valore e il formato del giorno proposti, i valori letti, le righe saltate e ripetute, il periodo. Nei valori registrati il momento della giornata e il periodo, il grafico e la tabella dei giorni per momento: nessun colore, nessuna soglia, nessuna media. Dire se le parole, i momenti della giornata e la griglia sono quelli che servono in studio, e con quali glucometri lavorano i pazienti, per provare i file dei loro programmi.
 
 ## Parte 2 · Contenuti da controllare
 

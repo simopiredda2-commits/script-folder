@@ -1,4 +1,5 @@
 /** Voci cliniche, parametri, privacy e piani terapeutici della cartella (tappa 9). */
+import type { GlucoseMoment, GlucoseSource, GlucoseUnit } from '@mmg/domain/glucose';
 import { useApi } from './useApi';
 
 export interface Named {
@@ -91,7 +92,8 @@ export type EntryType =
   | 'lavoro'
   | 'dat'
   | 'consenso_informato'
-  | 'tao';
+  | 'tao'
+  | 'glicemie';
 
 export interface Entry {
   id: string;
@@ -129,6 +131,23 @@ export interface AnticoagulationDetail {
 /** Il controllo della TAO di una voce, se lo è. */
 export const anticoagulationOf = (e: Entry): AnticoagulationDetail | null =>
   e.tipo === 'tao' && e.dettaglio ? (e.dettaglio as unknown as AnticoagulationDetail) : null;
+
+/** Un gruppo di glicemie come lo dà il servizio (D424): i valori del glucometro del paziente. */
+export interface GlucoseDiaryDetail {
+  fonte: GlucoseSource;
+  glucometro: string | null;
+  valori: {
+    giorno: string;
+    ora: string | null;
+    momento: GlucoseMoment;
+    valore: string;
+    unita: GlucoseUnit;
+  }[];
+}
+
+/** Il gruppo di glicemie di una voce, se lo è. */
+export const glucoseOf = (e: Entry): GlucoseDiaryDetail | null =>
+  e.tipo === 'glicemie' && e.dettaglio ? (e.dettaglio as unknown as GlucoseDiaryDetail) : null;
 
 /** Un numero con la virgola, come si legge in studio. */
 export const comma = (n: string | null | undefined) => (n ?? '').replace('.', ',');

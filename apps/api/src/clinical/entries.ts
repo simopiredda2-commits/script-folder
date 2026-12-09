@@ -84,6 +84,17 @@ import {
   checkAnticoagulation,
   isInrResult,
   parseInr,
+  GLUCOSE_DEVICE_MAX,
+  GLUCOSE_MAX_READINGS,
+  GLUCOSE_MOMENT_DB,
+  GLUCOSE_MOMENTS,
+  GLUCOSE_SOURCE_DB,
+  GLUCOSE_SOURCES,
+  GLUCOSE_UNITS,
+  checkGlucoseDiary,
+  parseGlucose,
+  sortGlucoseReadings,
+  type GlucoseReading,
 } from '@mmg/domain';
 import {
   FSE_DICTIONARIES,
@@ -124,6 +135,7 @@ import {
   attachment,
   informedConsentDetail,
   anticoagulationDetail,
+  glucoseDiaryDetail,
   patient,
   therapy,
 } from '../db/schema';
@@ -574,6 +586,48 @@ const anticoagulation = z
   })
   .strict();
 
+/* Glicemie del glucometro del paziente (D385, D424) ----------------------------------------- */
+
+/**
+ * Un gruppo di glicemie che il paziente porta: la data della voce è quella in cui il medico le
+ * registra; ogni valore con il giorno, l'ora o il momento della giornata, il valore e l'unità; da
+ * dove vengono e il glucometro, se il medico lo scrive. Solo controlli di forma: il programma non
+ * giudica i valori (regola 3).
+ */
+const glucoseDiary = z
+  .object({
+    tipo: z.literal('glicemie'),
+    ...common,
+    fonte: z.enum(GLUCOSE_SOURCES),
+    glucometro: optionalText(GLUCOSE_DEVICE_MAX),
+    // Il limite dei valori lo controlla checkGlucoseDiary, con il suo messaggio: qui un tetto.
+    valori: z
+      .array(
+        z
+          .object({
+            giorno: isoDate,
+            ora: z.string().trim().max(5).nullable().optional(),
+            momento: z.enum(GLUCOSE_MOMENTS),
+            valore: z.string().trim().max(10),
+            unita: z.enum(GLUCOSE_UNITS),
+          })
+          .strict(),
+      )
+      .max(2 * GLUCOSE_MAX_READINGS),
+  })
+  .strict();
+type GlucoseDiaryBody = z.infer<typeof glucoseDiary>;
+
+/** I valori della voce come li legge il dominio. */
+const glucoseReadingsOf = (e: GlucoseDiaryBody): GlucoseReading[] =>
+  e.valori.map((v) => ({
+    on: v.giorno,
+    at: v.ora || null,
+    moment: v.momento,
+    value: v.valore,
+    unit: v.unita,
+  }));
+
 export const newEntryBody = z.discriminatedUnion('tipo', [
   problem,
   diary,
@@ -596,6 +650,7 @@ export const newEntryBody = z.discriminatedUnion('tipo', [
   advanceDirective,
   informedConsent,
   anticoagulation,
+  glucoseDiary,
 ]);
 export type NewEntry = z.infer<typeof newEntryBody>;
 
@@ -872,6 +927,8 @@ export function entryIssues(
       }),
     );
   }
+  if (e.tipo === 'glicemie')
+    out.push(...checkGlucoseDiary({ on: e.data, readings: glucoseReadingsOf(e) }));
   return out;
 }
 
@@ -1268,6 +1325,29 @@ export async function insertEntry(
       });
       break;
     }
+    case 'glicemie': {
+      // I controlli di forma anche qui, per ogni strada che scrive: la voce nuova, l'importazione e
+      // i dati dimostrativi. I valori si salvano in ordine, con il numero letto dal controllo.
+      const readings = glucoseReadingsOf(e);
+      assertNoIssues(checkGlucoseDiary({ on: e.data, readings }));
+      await tx.insert(glucoseDiaryDetail).values({
+        entryId,
+        source: GLUCOSE_SOURCE_DB[e.fonte],
+        device: e.glucometro || null,
+        readings: sortGlucoseReadings(readings).map((r) => {
+          const v = parseGlucose(r.value, r.unit);
+          if ('error' in v) throw new HttpError(400, v.error);
+          return {
+            on: r.on,
+            at: r.at,
+            moment: GLUCOSE_MOMENT_DB[r.moment],
+            value: v.value,
+            unit: r.unit,
+          };
+        }),
+      });
+      break;
+    }
     case 'rete_di_patologia':
       await tx.insert(diseaseNetworkDetail).values({
         entryId,
@@ -1448,6 +1528,17 @@ export type EntryDetail =
       unitaDose: string | undefined;
       dosi: { giorno: string; dose: string }[];
       prossimoControllo: string;
+    }
+  | {
+      fonte: string | undefined;
+      glucometro: string | null;
+      valori: {
+        giorno: string;
+        ora: string | null;
+        momento: string | undefined;
+        valore: string;
+        unita: string;
+      }[];
     };
 
 /** Un documento allegato a una voce (D421): la copia delle DAT, il consenso firmato. */
@@ -1712,6 +1803,21 @@ async function loadDetails(db: Database | Tx, ids: string[]) {
       unitaDose: keyOf(ANTICOAGULANT_DOSE_UNIT_DB, r.doseUnit),
       dosi: r.doses.map((d) => ({ giorno: d.on, dose: d.dose })),
       prossimoControllo: r.nextControlOn,
+    });
+  for (const r of await db
+    .select()
+    .from(glucoseDiaryDetail)
+    .where(inArray(glucoseDiaryDetail.entryId, ids)))
+    out.set(r.entryId, {
+      fonte: keyOf(GLUCOSE_SOURCE_DB, r.source),
+      glucometro: r.device,
+      valori: r.readings.map((v) => ({
+        giorno: v.on,
+        ora: v.at,
+        momento: keyOf(GLUCOSE_MOMENT_DB, v.moment),
+        valore: v.value,
+        unita: v.unit,
+      })),
     });
   return out;
 }

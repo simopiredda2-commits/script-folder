@@ -14,6 +14,7 @@ import {
   patientIdentitySchema,
   PREGNANCY_COUNTS,
   anticoagulantDosesFromText,
+  glucoseReadingsFromText,
   pregnancyCountField,
   REMINDER_CHANNELS,
   surnameCode,
@@ -256,6 +257,8 @@ const ENTRY_FIELDS = {
       'prossimoControllo',
     ],
   },
+  // Glicemie del paziente (D385, D424): i valori in una cella, separati da «;».
+  glicemie: { tipo: 'glicemie', keys: ['fonte', 'glucometro', 'valori'] },
 } as const;
 type EntryDestination = keyof typeof ENTRY_FIELDS;
 const renameOf = (dest: EntryDestination): Record<string, string> => {
@@ -326,6 +329,19 @@ function entryHandler(
           giorno: d.on,
           dose: d.dose,
         }));
+      // I valori delle glicemie in una cella (D424): un pezzo che non si legge scarta la riga, con
+      // il motivo; nessun valore si perde in silenzio.
+      if (dest === 'glicemie' && typeof raw.valori === 'string') {
+        const read = glucoseReadingsFromText(raw.valori);
+        if ('error' in read) return { ok: false, errors: [read.error] };
+        raw.valori = read.readings.map((x) => ({
+          giorno: x.on,
+          ora: x.at,
+          momento: x.moment,
+          valore: x.value,
+          unita: x.unit,
+        }));
+      }
       const r = validateEntry(dest, raw, today, rename);
       if (!r.ok) return r;
       // Stagione e categoria sul catalogo dello studio (D354): la riga si scarta qui, con il
@@ -1019,6 +1035,7 @@ export function entryHandlers(
     dat: entryHandler('dat'),
     consenso_informato: entryHandler('consenso_informato'),
     tao: entryHandler('tao'),
+    glicemie: entryHandler('glicemie'),
     prestazioni_aggiuntive: ppipHandler(ppip),
   };
 }

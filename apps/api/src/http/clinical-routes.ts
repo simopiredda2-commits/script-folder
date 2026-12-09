@@ -84,6 +84,11 @@ import {
   type NewEntry,
 } from '../clinical/entries';
 import { anticoagulationSheetPdf, anticoagulationSources } from '../clinical/anticoagulation';
+import {
+  GLUCOSE_FILE_BODY_LIMIT,
+  glucoseFileBody,
+  readGlucoseFile,
+} from '../clinical/glucose-file';
 import { documentEntry, removeEntryDocuments } from '../clinical/entry-documents';
 import { printSettingsFor } from '../admin/print-service';
 import { doctorPrintLayout } from '../templates/service';
@@ -516,6 +521,20 @@ export function registerClinicalRoutes(
       puoScrivere: can(actor, 'clinical.write', at).allowed,
     };
   });
+
+  // Il file che esporta il glucometro (D424): si legge e se ne restituiscono le righe, senza
+  // scrivere niente; le colonne le sceglie il medico, e i valori entrano con la voce delle
+  // glicemie. Lo legge chi scrive le voci.
+  app.post(
+    '/api/pazienti/:id/glicemie/file',
+    { ...scoped, bodyLimit: GLUCOSE_FILE_BODY_LIMIT },
+    async (req) => {
+      const actor = req.actor!;
+      const { id } = params.parse(req.params);
+      await guardPatient(db, actor, id, 'clinical.write', 'lettura_file_glicemie');
+      return readGlucoseFile(glucoseFileBody.parse(req.body));
+    },
+  );
 
   // La scheda della terapia per il paziente, con l'impaginazione del medico (D422).
   app.get('/api/pazienti/:id/voci/:voceId/scheda-tao', scoped, async (req, reply) => {

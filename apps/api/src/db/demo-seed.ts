@@ -946,6 +946,53 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
           ...('note' in c ? { note: c.note } : {}),
         });
       }
+      // Le glicemie del paziente (D424): una settimana dal suo diario, tre momenti al giorno, e una
+      // settimana dal file del glucometro, con l'ora. Valori inventati, come li porterebbe il
+      // paziente: il programma non li giudica.
+      const diaryDays = [-21, -20, -19, -18, -17, -16, -15];
+      await insertEntry(tx, first.patientId, doctorId, {
+        tipo: 'glicemie',
+        data: dayFrom(-15),
+        fonte: 'diario',
+        valori: diaryDays.flatMap((d, i) =>
+          (
+            [
+              ['prima_colazione', 104],
+              ['dopo_pranzo', 146],
+              ['prima_di_dormire', 121],
+            ] as const
+          ).map(([momento, base], k) => ({
+            giorno: dayFrom(d),
+            momento,
+            valore: String(base + ((i * 7 + k * 5) % 13) - 6),
+            unita: 'mg/dL' as const,
+          })),
+        ),
+        note: 'Il paziente porta il diario della settimana.',
+      });
+      const fileDays = [-7, -6, -5, -4, -3, -2, -1];
+      await insertEntry(tx, first.patientId, doctorId, {
+        tipo: 'glicemie',
+        data: dayFrom(-1),
+        fonte: 'file',
+        glucometro: 'Glucometro dimostrativo',
+        valori: fileDays.flatMap((d, i) =>
+          (
+            [
+              ['07:10', 99],
+              ['12:45', 151],
+              ['19:30', 128],
+              ['22:50', 117],
+            ] as const
+          ).map(([ora, base], k) => ({
+            giorno: dayFrom(d),
+            ora,
+            momento: 'non_indicato' as const,
+            valore: String(base + ((i * 5 + k * 3) % 11) - 5),
+            unita: 'mg/dL' as const,
+          })),
+        ),
+      });
       // Il primo problema del paziente, per la telefonata che lo riguarda (D315).
       const [firstProblem] = await tx
         .select({ id: clinicalEntry.id })

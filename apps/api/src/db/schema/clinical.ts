@@ -46,6 +46,8 @@ export const clinicalEntryKind = pgEnum('clinical_entry_kind', [
   'informed_consent',
   // Diario della terapia anticoagulante orale (D422).
   'anticoagulation',
+  // Glicemie del glucometro del paziente (D424).
+  'glucose_diary',
 ]);
 export const entryStatus = pgEnum('entry_status', ['active', 'annulled']);
 
@@ -588,6 +590,46 @@ export const informedConsentDetail = pgTable('informed_consent_detail', {
   informationWaived: boolean().notNull().default(false),
   procedureEntryId: uuid().references(() => clinicalEntry.id),
 });
+
+/** Da dove vengono le glicemie del paziente (D424): il suo diario, il glucometro, il file. */
+export const glucoseSource = pgEnum('glucose_source', ['diary', 'device', 'file']);
+
+/** Un valore delle glicemie del paziente come sta nella voce (D424): il momento con il codice. */
+export interface GlucoseDiaryReading {
+  /** Il giorno, AAAA-MM-GG. */
+  on: string;
+  /** L'ora, hh:mm, se c'è. */
+  at: string | null;
+  /** Il momento della giornata: before_breakfast, …, unspecified. */
+  moment: string;
+  /** Il valore con il punto, come l'ha letto il controllo di forma. */
+  value: string;
+  unit: string;
+}
+
+/**
+ * Glicemie del glucometro del paziente (D385, D424): un gruppo di valori che il paziente porta,
+ * scritti sul suo diario, letti sul glucometro o dal file che il glucometro esporta, con il nome del
+ * glucometro se il medico lo scrive. Il programma li registra come sono: nessun giudizio sui
+ * valori (regola 3). Da 1 a 1000 valori per voce.
+ */
+export const glucoseDiaryDetail = pgTable(
+  'glucose_diary_detail',
+  {
+    entryId: entryRef(),
+    source: glucoseSource().notNull(),
+    device: text(),
+    readings: jsonb().$type<GlucoseDiaryReading[]>().notNull(),
+  },
+  (t) => [
+    check(
+      'glucose_diary_detail_readings',
+      // Con CASE: jsonb_array_length di un valore che non è un elenco è un errore, e l'ordine dei
+      // termini di AND non è garantito.
+      sql`CASE WHEN jsonb_typeof(${t.readings}) = 'array' THEN jsonb_array_length(${t.readings}) BETWEEN 1 AND 1000 ELSE false END`,
+    ),
+  ],
+);
 
 /** Referto (esami strumentali, specialistica): il file è un allegato. */
 export const reportDetail = pgTable('report_detail', {

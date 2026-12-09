@@ -6,7 +6,15 @@ import { strToU8, zipSync } from 'fflate';
  */
 
 export type TestCell =
-  string | number | boolean | null | { date: number } | { inline: string } | { raw: string };
+  | string
+  | number
+  | boolean
+  | null
+  | { date: number }
+  /** Un orario con lo stile 3 (formato predefinito 20, «h:mm»), D424. */
+  | { time: number }
+  | { inline: string }
+  | { raw: string };
 
 const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
 const RNS = 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
@@ -33,7 +41,8 @@ export interface TestSheet {
 
 /**
  * Cartella di lavoro con testi condivisi, numeri, sì/no, date con lo stile 1 (formato predefinito
- * 14) e con lo stile 2 (formato personalizzato «dd/mm/yyyy»).
+ * 14) e con lo stile 2 (formato personalizzato «dd/mm/yyyy»), orari con lo stile 3 (formato
+ * predefinito 20).
  */
 export function buildXlsx(sheets: TestSheet[], options: { date1904?: boolean } = {}): Uint8Array {
   const shared: string[] = [];
@@ -54,6 +63,7 @@ export function buildXlsx(sheets: TestSheet[], options: { date1904?: boolean } =
             if (typeof c === 'number') return `<c r="${ref}"><v>${c}</v></c>`;
             if (typeof c === 'boolean') return `<c r="${ref}" t="b"><v>${c ? 1 : 0}</v></c>`;
             if ('date' in c) return `<c r="${ref}" s="1"><v>${c.date}</v></c>`;
+            if ('time' in c) return `<c r="${ref}" s="3"><v>${c.time}</v></c>`;
             if ('inline' in c)
               return `<c r="${ref}" t="inlineStr"><is><t>${esc(c.inline)}</t></is></c>`;
             return c.raw;
@@ -86,7 +96,7 @@ export function buildXlsx(sheets: TestSheet[], options: { date1904?: boolean } =
       )}<Relationship Id="rIdS" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/><Relationship Id="rIdT" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
   );
   files['xl/styles.xml'] = strToU8(
-    `<?xml version="1.0" encoding="UTF-8"?><styleSheet ${NS}><numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts><cellStyleXfs count="1"><xf numFmtId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0"/><xf numFmtId="14" applyNumberFormat="1"/><xf numFmtId="164" applyNumberFormat="1"/></cellXfs></styleSheet>`,
+    `<?xml version="1.0" encoding="UTF-8"?><styleSheet ${NS}><numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts><cellStyleXfs count="1"><xf numFmtId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0"/><xf numFmtId="14" applyNumberFormat="1"/><xf numFmtId="164" applyNumberFormat="1"/><xf numFmtId="20" applyNumberFormat="1"/></cellXfs></styleSheet>`,
   );
   files['xl/sharedStrings.xml'] = strToU8(
     `<?xml version="1.0" encoding="UTF-8"?><sst ${NS} count="${shared.length}" uniqueCount="${shared.length}">${shared

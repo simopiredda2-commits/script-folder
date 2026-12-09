@@ -4563,3 +4563,41 @@ Scelte:
 - **La capacità di intendere e di volere** non si controlla: è una valutazione del medico, non un dato formale.
 - **Non provato**: i dati veri di uno studio; il fiduciario, per quanto detto.
 - Lavoro fatto dalla sessione, senza workflow né agenti.
+
+**D424 · Glicemie del glucometro del paziente (9/12/2026).** Il quarto gruppo dei dati nuovi di D385, l'altra parte del punto 3: le misurazioni della glicemia che il paziente porta dal suo glucometro, scritte nel suo diario, lette sul glucometro o nel file che esporta il programma del glucometro. Pull request a parte, dopo la TAO (D422) e le DAT solo dal paziente maggiorenne (D423).
+
+- **Una voce per gruppo di valori**, del tipo nuovo «Glicemie del paziente» (`glucose_diary`, tabella `glucose_diary_detail`, migrazione 0101):
+  - da dove vengono: diario del paziente, letti sul glucometro, file del glucometro;
+  - il glucometro, facoltativo, al più 200 caratteri;
+  - i valori, da 1 a 1000, ognuno con il giorno, l'ora se c'è, il momento della giornata, il valore e l'unità (mg/dL o mmol/L), in un elenco in JSON in ordine di giorno, ora e momento. Il vincolo del database vuole un elenco da 1 a 1000 anche fuori dal servizio. Come le altre voci, il gruppo non si cancella: si annulla con il motivo.
+- **I momenti della giornata**: prima e dopo colazione, prima e dopo pranzo, prima e dopo cena, prima di dormire, notte, e «Non indicato». Il momento non si ricava dall'ora, perché sarebbe un'interpretazione: i valori del file hanno l'ora e il momento «Non indicato».
+- **Nessun giudizio** (regola 3, `docs/dispositivo-medico.md`): nessun valore è alto o basso (30 e 600 mg/dL passano come 100, perché li ha misurati il paziente); né colori, né soglie, né medie, né tempo nell'intervallo, né avvisi. Il grafico non ha bande.
+- **Controlli formali**, nel dominio (`checkGlucoseDiary`), per ogni strada che scrive (la voce nuova, l'importazione, i dati dimostrativi):
+  - almeno un valore, al più 1000 per voce;
+  - nessun valore dopo la data della voce né più vecchio di 366 giorni da quella;
+  - l'ora hh:mm;
+  - il valore nella forma della sua unità: in mg/dL un intero positivo di al più tre cifre, in mmol/L un numero positivo di al più due cifre e un decimale;
+  - nessun valore ripetuto uguale (stesso giorno, ora, momento, valore e unità: una riga copiata due volte).
+    I 366 giorni e i 1000 valori sono limiti del programma (un anno di diario, il file di qualche mese), non clinici.
+- **Il file del glucometro**, in CSV o in XLSX, come lo esporta il programma del glucometro:
+  - il servizio lo legge con il lettore dell'importazione, al più 16 MB come un file dell'importazione, e restituisce le righe come sono, con il loro numero nel file; non salva niente;
+  - un PDF, un'immagine, un JSON o un XML hanno il messaggio del glucometro: i valori si esportano in CSV o in XLSX;
+  - nel XLSX, solo per il glucometro, la cella con il giorno e l'ora tiene l'ora, e la cella dell'orario diventa hh:mm;
+  - lo legge chi scrive le voci, e la lettura va nel registro degli accessi («lettura_file_glicemie»).
+- **Le colonne le sceglie il medico.** Il programma propone, dal contenuto, le colonne del giorno, dell'ora (anche nella cella del giorno) e del valore, e il formato del giorno: gg/mm/aaaa, gg/mm/aa, aaaa-mm-gg o mm/gg/aaaa, con quello italiano a parità. Il medico le vede, le cambia e può tenere solo un periodo. Poi:
+  - le righe che non sono valori si saltano e si contano;
+  - quelle che sembravano valori (un giorno e un numero) si segnalano, la prima con il numero della riga e il motivo; «HI» e «LO» dei glucometri si saltano senza segnalarli;
+  - le righe ripetute uguali (stesso giorno, ora e valore) si contano e non si registrano;
+  - i valori letti passano i controlli della voce, che il medico vede prima dell'invio.
+- **Pagina** «Glicemie del paziente» nel menu della cartella, dopo «Parametri»:
+  - i valori registrati, con il momento della giornata e il periodo (2 settimane, 1 mese, 3 mesi, tutti), contato all'indietro dall'ultimo valore registrato e non da oggi: il diario arriva quando arriva;
+  - il grafico per unità, senza bande; quando un giorno ha più valori, solo i punti, senza la linea che salirebbe e scenderebbe dentro il giorno (opzione nuova del grafico);
+  - la tabella dei giorni, dal più recente, per momento, solo con i momenti che hanno valori, con l'ora quando c'è;
+  - le glicemie nuove, dalla griglia del diario (fino a 31 giorni per otto momenti: si registrano solo le caselle scritte) o dal file;
+  - i gruppi registrati, che sono anche fra le voci cliniche e nella linea del tempo, con la sintesi: da dove vengono, il glucometro, quanti valori e di quali giorni.
+- **Esportazione, importazione e cartella stampata.** La tabella nuova è nell'esportazione e torna con l'importazione. La cartella stampata ha la sezione «Glicemie del paziente», con i valori in una riga separati da «;» (per esempio «01/12/2026 07:30 prima di colazione 112 mg/dL»), che l'importazione della cartella stampata rilegge; una cella «Valori» scritta così si importa anche da un foglio di calcolo.
+- **Correzione della TAO (D422)**, trovata dalla prova della cartella stampata riletta: le etichette con una virgola («Dosi, dal giorno del controllo») o con l'apostrofo tipografico («Da dove viene l’INR») non si rileggevano, e i controlli della TAO non tornavano dalla cartella stampata. Ora il lettore dei documenti accetta l'apostrofo tipografico nelle etichette, e quelle della TAO nella cartella stampata non hanno virgole («Intervallo terapeutico da», «Intervallo terapeutico a», «Dosi dal controllo»), con il sinonimo nell'importazione.
+- **Dimostrazione**: due gruppi per il primo paziente delle schermate, il diario di una settimana e il file del glucometro con le ore.
+- **Versione 0.29.0**: questa pull request cambia il numero, con la Y perché ci sono funzioni nuove (D306), e raccoglie i blocchi uniti dopo la 0.28.0 senza una versione loro, dalla #122 alla #136, come la 0.25.0 (D357) e la 0.28.0 (D406). Le «Novità» dicono in parole semplici che cosa cambia per chi lavora; restano fuori le parti che nel programma non si vedono (server, prove su GitHub, dimostrazione, proposte di Ready!) e il programma per lo scanner, che dagli «Allegati» non si apre ancora. Nelle «Novità», che sono le stesse per tutti gli studi, il portale della gestione integrata è «il portale della Regione», senza nomi regionali. I moduli del CDA2 e del Gateway non cambiano (stessa impronta): il rilascio resta equivalente per il Fascicolo. Da qui in poi, come dice D357, ogni pull request con funzioni nuove cambia il numero.
+- **Non provato**: i file veri dei programmi dei glucometri, che da qui non si hanno: il lettore è generico, CSV e XLSX con le colonne scelte dal medico, e si prova al collaudo (G54) con un file d'esempio, senza dati di pazienti veri; i dati veri di uno studio; i lettori di schermo.
+- Lavoro fatto dalla sessione, senza workflow né agenti.

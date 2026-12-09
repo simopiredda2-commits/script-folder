@@ -751,6 +751,58 @@ describe('cartella stampata: esportazione e reimportazione (D388)', () => {
         esito: 'accettato',
         modo: 'scritto',
       },
+      // Un controllo della TAO (D422): le dosi in una riga fanno il giro.
+      {
+        tipo: 'tao',
+        data: '2026-11-02',
+        farmaco: 'Anticoagulante di prova',
+        inr: '2,3',
+        fonteInr: 'studio',
+        intervalloDa: '2',
+        intervalloA: '3',
+        unitaDose: 'compresse',
+        dosi: [
+          { giorno: '2026-11-02', dose: '1' },
+          { giorno: '2026-11-03', dose: '1/2' },
+          { giorno: '2026-11-04', dose: '1' },
+        ],
+        prossimoControllo: '2026-11-05',
+        note: 'Indicazioni di prova',
+      },
+      // Glicemie del paziente (D424): i valori in una riga fanno il giro, con l'ora e senza.
+      {
+        tipo: 'glicemie',
+        data: '2026-11-03',
+        fonte: 'diario',
+        valori: [
+          { giorno: '2026-11-01', momento: 'prima_colazione', valore: '104', unita: 'mg/dL' },
+          { giorno: '2026-11-01', momento: 'dopo_pranzo', valore: '152', unita: 'mg/dL' },
+          { giorno: '2026-11-02', momento: 'notte', valore: '6,4', unita: 'mmol/L' },
+        ],
+      },
+      {
+        tipo: 'glicemie',
+        data: '2026-11-04',
+        fonte: 'file',
+        glucometro: 'Glucometro di prova',
+        valori: [
+          {
+            giorno: '2026-11-03',
+            ora: '07:15',
+            momento: 'non_indicato',
+            valore: '99',
+            unita: 'mg/dL',
+          },
+          {
+            giorno: '2026-11-03',
+            ora: '21:40',
+            momento: 'non_indicato',
+            valore: '131',
+            unita: 'mg/dL',
+          },
+        ],
+        note: 'Scaricati dal glucometro in studio',
+      },
     ]) {
       const r = await post(a, doctorA, `/api/pazienti/${a.richPatient}/voci`, body);
       expect(r.statusCode, r.body).toBe(201);

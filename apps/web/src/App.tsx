@@ -21,6 +21,7 @@ import { LockScreen, LoginPage } from './pages/LoginPage';
 import { MeasurementsPage } from './pages/MeasurementsPage';
 import { ScalesPage } from './pages/ScalesPage';
 import { AnticoagulationPage } from './pages/AnticoagulationPage';
+import { GlucosePage } from './pages/GlucosePage';
 import { PasswordPage } from './pages/PasswordPage';
 import { PatientsPage } from './pages/PatientsPage';
 import { PlansPage } from './pages/PlansPage';
@@ -85,6 +86,7 @@ function Screens() {
             <Route path="parametri" element={<MeasurementsPage />} />
             <Route path="scale" element={<ScalesPage />} />
             <Route path="tao" element={<AnticoagulationPage />} />
+            <Route path="glicemie" element={<GlucosePage />} />
             <Route path="privacy" element={<PrivacyPage />} />
             <Route path="piani" element={<PlansPage />} />
             <Route path="seguito" element={<FollowUpPage />} />

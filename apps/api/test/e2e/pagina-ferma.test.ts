@@ -168,6 +168,27 @@ describe('pagina ferma nelle prove nel browser', { timeout: 30_000 }, () => {
     await p.close();
   });
 
+  it('dopo un cambio di misura della finestra aspetta la pagina ferma (caduta della #137)', async () => {
+    // La pagina ridisegnata chiede dati: un clic subito dopo premeva su un pulsante e rilasciava
+    // su un altro, e la riga della ricetta non arrivava (WebKit).
+    const p = await loaded();
+    await p.setViewportSize({ width: 800, height: 600 });
+    await p.evaluate(() => {
+      matchMedia('(min-width: 1000px)').addEventListener('change', (e) => {
+        if (!e.matches) return;
+        void fetch('/risposta?ms=300&misura=1')
+          .then((r) => r.text())
+          .then(() => document.body.setAttribute('data-misura', 'arrivata'));
+      });
+    });
+    await p.setViewportSize({ width: 1280, height: 900 });
+    const ended = answered.get('/risposta?ms=300&misura=1');
+    expect(ended).toBeDefined();
+    expect(Date.now() - ended!).toBeGreaterThanOrEqual(500);
+    await expect(p.locator('body').getAttribute('data-misura')).resolves.toBe('arrivata');
+    await p.close();
+  });
+
   it('vuole una pagina preparata', async () => {
     const p = await browser.newPage();
     await expect(settle(p)).rejects.toThrow(/non è stata preparata con settling/);

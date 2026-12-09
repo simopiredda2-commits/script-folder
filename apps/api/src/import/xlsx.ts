@@ -35,6 +35,17 @@ const EPOCH_1904 = Date.UTC(1904, 0, 1);
  * Data di un numero seriale di foglio di calcolo, o null se non è una data. Nel sistema 1900 il
  * giorno 60 è il 29/2/1900, che non esiste: non è una data.
  */
+/**
+ * L'ora di un numero seriale, hh:mm, dalla parte decimale: 0,3125 è 07:30. I secondi si
+ * arrotondano e poi si lasciano: 23:59:59,9 resta 23:59 e non diventa il giorno dopo.
+ */
+export function serialToTime(serial: number): string | null {
+  if (!Number.isFinite(serial) || serial < 0) return null;
+  const seconds = Math.min(Math.round((serial - Math.floor(serial)) * 86_400), 86_399);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor((seconds % 3600) / 60))}`;
+}
+
 export function serialToDate(serial: number, date1904 = false): string | null {
   if (!Number.isFinite(serial)) return null;
   const day = Math.floor(serial);
@@ -129,7 +140,11 @@ export interface XlsxRead {
   notes: string[];
 }
 
-export function readXlsxStrict(bytes: Uint8Array, deadline: Deadline): XlsxRead {
+export function readXlsxStrict(
+  bytes: Uint8Array,
+  deadline: Deadline,
+  options: { times?: boolean } = {},
+): XlsxRead {
   const entries = listZip(bytes);
   const names = new Set(entries.map((e) => e.name));
   if (!names.has('xl/workbook.xml')) {
@@ -211,7 +226,12 @@ export function readXlsxStrict(bytes: Uint8Array, deadline: Deadline): XlsxRead 
     const content = parts.get(s.path);
     if (!content) throw new FileRejected(`Il foglio «${s.name}» manca nell’archivio.`);
     if (s.hidden) notes.push(`Il foglio «${s.name}» è nascosto nel file`);
-    return readSheet(s.name, content, { shared, styleKinds, date1904, budget }, deadline);
+    return readSheet(
+      s.name,
+      content,
+      { shared, styleKinds, date1904, budget, times: !!options.times },
+      deadline,
+    );
   });
   return { tables, date1904, notes };
 }
@@ -286,6 +306,12 @@ interface SheetContext {
   styleKinds: ('d' | 'o' | null)[];
   date1904: boolean;
   budget: { cells: number };
+  /**
+   * Con le ore (il file del glucometro, D424): la data con l'ora resta «AAAA-MM-GG hh:mm» se l'ora
+   * c'è, e l'orario si scrive hh:mm. Senza, come per l'importazione: solo il giorno, e l'orario
+   * resta il numero del foglio.
+   */
+  times: boolean;
 }
 
 function readSheet(
@@ -341,8 +367,9 @@ function readSheet(
         k = 'e';
         break;
       case 'd': {
-        const d = /^\d{4}-\d{2}-\d{2}/.exec(value.trim())?.[0];
-        v = d ?? value;
+        const m = /^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}))?/.exec(value.trim());
+        const d = m?.[1];
+        v = d ? (ctx.times && m[2] && m[2] !== '00:00' ? `${d} ${m[2]}` : d) : value;
         k = d ? 'd' : 't';
         break;
       }
@@ -357,10 +384,11 @@ function readSheet(
         const style = ctx.styleKinds[c.s] ?? null;
         if (style === 'd') {
           const d = serialToDate(n, ctx.date1904);
-          v = d ?? raw;
+          const t = ctx.times && n !== Math.floor(n) ? serialToTime(n) : null;
+          v = d ? (t && t !== '00:00' ? `${d} ${t}` : d) : raw;
           k = d ? 'd' : 'e';
         } else if (style === 'o') {
-          v = raw;
+          v = ctx.times ? (serialToTime(n) ?? raw) : raw;
           k = 'o';
         } else {
           v = normalizeNumber(raw);

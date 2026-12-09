@@ -13,6 +13,10 @@ import {
   ANTICOAGULANT_DOSE_UNIT_LABELS,
   INR_SOURCE_LABELS,
   anticoagulantDosesText,
+  GLUCOSE_SOURCE_LABELS,
+  glucoseReadingsText,
+  type GlucoseMoment,
+  type GlucoseUnit,
   SMOKING_STATUS_LABELS,
   WORK_SECTOR_LABELS,
   importDestination,
@@ -207,7 +211,9 @@ type Detail<T extends EntryType> = T extends 'problema'
                                       ? Extract<EntryDetail, { rinunciaInformazioni: boolean }>
                                       : T extends 'tao'
                                         ? Extract<EntryDetail, { prossimoControllo: string }>
-                                        : Extract<EntryDetail, { rete: string }>;
+                                        : T extends 'glicemie'
+                                          ? Extract<EntryDetail, { glucometro: string | null }>
+                                          : Extract<EntryDetail, { rete: string }>;
 
 interface EntrySection<T extends EntryType> {
   type: T;
@@ -571,7 +577,8 @@ const ENTRY_SECTIONS = {
     }),
   }),
   // Diario della terapia anticoagulante (D422): le dosi in una riga, dal giorno del controllo,
-  // come le legge l'importazione; il legame con la terapia e con il referto resta fuori.
+  // come le legge l'importazione; il legame con la terapia e con il referto resta fuori. Le
+  // etichette senza virgole e di al più quattro parole, perché la rilettura le riconosca (D424).
   tao: entrySection({
     type: 'tao',
     title: 'Terapia anticoagulante orale (TAO)',
@@ -581,11 +588,38 @@ const ENTRY_SECTIONS = {
         f('Data', day(e.data)),
         f('INR', d.inr.replace('.', ',')),
         f('Da dove viene l’INR', label(INR_SOURCE_LABELS, d.fonteInr)),
-        f('Intervallo terapeutico, da', text(d.intervalloDa?.replace('.', ','))),
-        f('Intervallo terapeutico, a', text(d.intervalloA?.replace('.', ','))),
+        f('Intervallo terapeutico da', text(d.intervalloDa?.replace('.', ','))),
+        f('Intervallo terapeutico a', text(d.intervalloA?.replace('.', ','))),
         f('Dosi in', label(ANTICOAGULANT_DOSE_UNIT_LABELS, d.unitaDose)),
-        f('Dosi, dal giorno del controllo', anticoagulantDosesText(d.dosi)),
+        f('Dosi dal controllo', anticoagulantDosesText(d.dosi)),
         f('Prossimo controllo', day(d.prossimoControllo)),
+        ...flags(e),
+      ],
+      note: e.note,
+    }),
+  }),
+  // Glicemie del paziente (D424): da dove vengono come testo della voce, i valori in una riga,
+  // come li legge l'importazione.
+  glicemie: entrySection({
+    type: 'glicemie',
+    title: 'Glicemie del paziente',
+    entry: (e, d) => ({
+      text: label(GLUCOSE_SOURCE_LABELS, d.fonte) ?? '',
+      fields: [
+        f('Data', day(e.data)),
+        f('Glucometro', text(d.glucometro)),
+        f(
+          'Valori',
+          glucoseReadingsText(
+            d.valori.map((v) => ({
+              on: v.giorno,
+              at: v.ora,
+              moment: (v.momento ?? 'non_indicato') as GlucoseMoment,
+              value: v.valore,
+              unit: v.unita as GlucoseUnit,
+            })),
+          ),
+        ),
         ...flags(e),
       ],
       note: e.note,
@@ -608,6 +642,7 @@ const ORDER = [
   'Esame obiettivo e valutazioni',
   'Capacità motoria',
   'Parametri e misure',
+  'Glicemie del paziente',
   'Esami di laboratorio',
   'Terapia anticoagulante orale (TAO)',
   'Screening oncologici',
