@@ -86,7 +86,7 @@ Requisiti, «Utenti e ruoli»: l'amministratore non ha accesso clinico, a meno c
 
 ## Dati e impostazioni dello studio (D166)
 
-Nome, tipo, regione (obbligatoria: senza, nessuna ricetta SSN parte), indirizzo completo, telefono, email, PEC, intestazione dello studio, sicurezza dell'accesso, tempo di attesa degli invii, soglie degli avvisi sugli accessi anomali, giorni di preavviso delle scadenze in Oggi.
+Nome, tipo, regione (obbligatoria: senza, nessuna ricetta SSN parte), indirizzo completo, telefono, email, PEC, intestazione dello studio, sicurezza dell'accesso, tempo di attesa degli invii, soglie degli avvisi sugli accessi anomali, giorni di preavviso delle scadenze in Oggi, moduli che lo studio compila.
 
 - **Intestazione dello studio:** vale nei certificati dai modelli quando il medico non ha la sua.
 - **Indirizzo completo:** è il luogo della visita in studio sulla copia INPS.
@@ -96,6 +96,7 @@ Nome, tipo, regione (obbligatoria: senza, nessuna ricetta SSN parte), indirizzo 
 - **Tempo di attesa degli invii:** 8 secondi per difetto, quelli che la Regione indica nelle specifiche del SAR V06 (3.5.2; la V05 diceva 6–8, D94, D265). Si legge a ogni invio di ricette e certificati.
 - **Soglie degli avvisi sugli accessi anomali** (Garante, linee guida sul dossier sanitario, par. 7, lett. c): vuote, quindi avvisi spenti, finché qualcuno non dà i valori (da completare).
 - **Scadenze in Oggi** (D314): i giorni di preavviso dei presidi e delle esenzioni in scadenza, da 1 a 365. Vuoti per difetto (da completare): senza, in Oggi ci sono solo i presidi già finiti, da rinnovare, e nessuna esenzione.
+- **Moduli dello studio** (D434): se lo studio compila la scheda di morte dell'ISTAT, che compilano solo alcuni medici. Spenta per difetto: la scheda non è fra i «Certificati e moduli» della cartella, le sue scadenze non sono in Oggi e il servizio rifiuta le schede nuove. Non si spegne finché ci sono schede da consegnare al comune; quelle consegnate restano nell'archivio e nell'esportazione. Si legge quante schede ci sono, da consegnare e consegnate.
 
 ## Segreteria per archivio (D181, D185)
 

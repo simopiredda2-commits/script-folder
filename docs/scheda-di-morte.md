@@ -57,7 +57,8 @@ Il DM 1/4/2025 prevede che la denuncia arrivi al Sistema TS, anche tramite il si
 
 ## Dove si vede e chi
 
-- **Cartella › Scheda di morte**: la scheda del paziente con lo stato, il modulo, la stampa, la consegna, le comunicazioni all'ASL e lo scarto. Solo medici (`certificate.sign_send`), con il registro degli accessi per ogni azione: la scheda ha le cause di morte. La scheda è del medico che la scrive: gli altri medici dell'archivio la leggono e la stampano, non la cambiano; il tentativo va nel registro come negato.
+- **Solo se lo studio la compila** (D434): la scheda di morte la compilano solo alcuni medici, in alcune ASL e nella continuità assistenziale (Simone, 9/12/2026: «Chiara non fa la scheda di morte, la fanno solo in alcune ASL e in guardia medica»). In Strumenti › Studio, «Moduli dello studio», l'amministratore dice se lo studio la compila: spenta per difetto. Spenta, la scheda non è fra i «Certificati e moduli», le sue scadenze non sono in «Oggi» e il servizio rifiuta le schede nuove; non si spegne finché ci sono schede da consegnare, e quelle consegnate restano nell'archivio e nell'esportazione e tornano in vista quando si riaccende.
+- **Cartella › Certificati e moduli › Scheda di morte**: la scheda del paziente con lo stato, il modulo, la stampa, la consegna, le comunicazioni all'ASL e lo scarto. Solo medici (`certificate.sign_send`), con il registro degli accessi per ogni azione: la scheda ha le cause di morte. La scheda è del medico che la scrive: gli altri medici dell'archivio la leggono e la stampano, non la cambiano; il tentativo va nel registro come negato.
 - **Oggi**: «Schede di morte da consegnare al comune», con il paziente e il termine, o «termine passato», senza le cause. Solo al medico, solo le sue.
 - **Esportazione**: la tabella `death_certificate` (`docs/esportazione.md`).
 

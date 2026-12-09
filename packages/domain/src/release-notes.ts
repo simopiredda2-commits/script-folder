@@ -110,6 +110,15 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Negli allegati di una voce, «Scansiona con lo scanner» sceglie il PC, lo scanner, il lato, i colori e la risoluzione; il documento arrivato si guarda e si allega alla voce, come quello dal telefono.',
     ],
   },
+  {
+    version: '0.36.0',
+    date: '2026-12-09',
+    items: [
+      'Il menu della cartella ha le voci in sei gruppi, ognuno con il suo titolo: Clinica, Misure ed esami, Terapie, Prestazioni, Documenti e Paziente. In testa restano le scorciatoie per prescrivere e il riepilogo.',
+      '«Certificati e moduli» raccoglie in una pagina i certificati e i moduli, divisi per ente: INPS, INAIL, ASL, Comune e modelli; ognuno dice a che cosa serve.',
+      'La scheda di morte c’è solo se lo studio la compila: la accende l’amministratore in «Strumenti», nei dati dello studio, sotto «Moduli dello studio».',
+    ],
+  },
 ];
 
 /**

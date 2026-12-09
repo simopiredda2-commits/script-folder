@@ -354,25 +354,25 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 ### G56 · Segnalazione di malattia infettiva all'ASL
 
 - **Chi**: Dr.ssa Rocca
-- **Dove**: nella cartella di un paziente di prova, anche nella dimostrazione, nel menu «Malattia infettiva»; «Oggi»; `docs/malattie-infettive.md`; D426
+- **Dove**: nella cartella di un paziente di prova, anche nella dimostrazione, in «Certificati e moduli», «Malattia infettiva»; «Oggi»; `docs/malattie-infettive.md`; D426
 - **Che cosa guardare**: «Nuova segnalazione»: la ricerca nell'elenco dell'allegato A per nome, codice ICD-9-CM o codice PREMAL (vuota, tutto l'elenco); la malattia scelta, con l'allerta e il termine (12 o 48 ore); una malattia fuori elenco, con l'allerta scelta dal medico. I dati del paziente presi dalla cartella, quelli sanitari, la classificazione del caso, l'informativa data o non data, con il motivo. Dopo «Salva e controlla», i problemi e gli avvisi si capiscono? La scheda di segnalazione e l'informativa in PDF sono quelle che servono all'ASL e al paziente? In «Oggi» la bozza con il termine, senza la malattia. «Registra l'invio» con il mezzo e il destinatario proposto (in Piemonte il SISP dell'ASL del medico): dopo, la segnalazione non si modifica. Vanno bene le scelte di D426?
 
 ### G57 · Certificato medico introduttivo per l'INPS
 
 - **Chi**: Dr.ssa Rocca
-- **Dove**: nella cartella di un paziente di prova, anche nella dimostrazione, nel menu «Certificato introduttivo»; «Oggi»; `docs/invalidita-civile.md`; D427
+- **Dove**: nella cartella di un paziente di prova, anche nella dimostrazione, in «Certificati e moduli», «Certificato introduttivo»; «Oggi»; `docs/invalidita-civile.md`; D427
 - **Che cosa guardare**: «Nuovo certificato»: i dati proposti dalla cartella (anagrafica, recapiti, residenza, rappresentante legale dai familiari, numero di iscrizione all'ordine dall'ultimo certificato); i passaggi del modulo sono quelli del servizio dell'INPS, nello stesso ordine? Con un paziente di almeno 70 anni le due condizioni della legge 50/2026 e, con tutte e due, l'avviso della procedura di prima; con un minore il rappresentante legale e i suoi recapiti. I codici ICD-9-CM dal catalogo; con 250.00, 299.00 o 340 la documentazione da allegare del DM 94/2025. La documentazione sanitaria fra i PDF allegati al paziente. Dopo «Salva e controlla», i problemi e gli avvisi si capiscono? La scheda in PDF aiuta a compilare il servizio dell'INPS? In «Oggi» la bozza, senza la diagnosi. «Registra l'invio» con il numero dell'INPS: dopo, il certificato non si modifica. Vanno bene le scelte di D427?
 
 ### G58 · Certificato medico mod. SS3 per l'INPS
 
 - **Chi**: Dr.ssa Rocca
-- **Dove**: nella cartella di un paziente di prova, anche nella dimostrazione, nel menu «Certificato SS3»; «Oggi»; `docs/invalidita-previdenziale.md`; D428
+- **Dove**: nella cartella di un paziente di prova, anche nella dimostrazione, in «Certificati e moduli», «Certificato SS3»; «Oggi»; `docs/invalidita-previdenziale.md`; D428
 - **Che cosa guardare**: «Nuovo certificato»: i dati proposti dalla cartella (cognome, nome, codice fiscale, sesso, data e luogo di nascita; il medico con il luogo e il numero di iscrizione all'ordine dall'ultimo certificato); le sezioni del modulo sono quelle del servizio dell'INPS, nello stesso ordine? I cinque campi del certificato hanno le parole del modello SS3? Dopo «Salva e controlla», i problemi si capiscono? Nella scheda in PDF i dati per compilare il servizio; dopo l'invio registrato, il numero e il giorno entro cui il paziente presenta la domanda (90 giorni). In «Oggi» le bozze, senza la diagnosi.
 
 ### G59 · Scheda di morte dell'ISTAT
 
-- **Chi**: Dr.ssa Rocca
-- **Dove**: nella cartella di un paziente di prova, anche nella dimostrazione, nel menu «Scheda di morte»; «Oggi»; `docs/scheda-di-morte.md`; D430
+- **Chi**: un medico che compila la scheda di morte (la compilano alcune ASL e la continuità assistenziale; la Dr.ssa Rocca non la compila, D434)
+- **Dove**: nella cartella di un paziente di prova, anche nella dimostrazione, in «Certificati e moduli», «Scheda di morte», con la scheda accesa in Strumenti › Studio (nella dimostrazione è accesa); «Oggi»; `docs/scheda-di-morte.md`; D430
 - **Che cosa guardare**: «Nuova scheda»: la persona dalla cartella, la data del decesso dall'anagrafica se il paziente è segnato deceduto, il codice dell'ASL dal profilo, il telefono del medico o, se manca, dello studio, la qualifica «MMG o PLS». Il modulo segue la parte A del modello D4 (o del D4bis, per un paziente di prova sotto l'anno), con le stesse parole e gli stessi codici delle caselle? Dopo «Salva e controlla», i problemi e gli avvisi si capiscono (il tempo in ogni riga della parte I, le durate dalla più remota alla più recente, i quesiti da 5 a 9)? Nel PDF i dati da ricopiare sul modello di carta, nel suo ordine; il termine di 24 ore dall'accertamento; la consegna al comune registrata, poi una comunicazione all'ASL. In «Oggi» le schede da consegnare, con il termine e senza le cause.
 
 ### G60 · Scanner del PC dagli allegati
@@ -380,6 +380,12 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Chi**: l'amministratore dello studio, la Dr.ssa Rocca e la segreteria, con lo scanner dello studio
 - **Dove**: nel programma vero, con il programma per lo scanner installato sul PC dello studio (Windows, poi il MacBook); nella dimostrazione con il PC simulato, che si abbina dal riquadro; Strumenti, sezione «Scanner dei PC»; gli allegati della scheda di una terapia, o di un farmaco o di una visita prescritti; `docs/scanner.md`; D433
 - **Che cosa guardare**: l'amministratore scrive il nome del PC e crea il codice; il testo copiato si incolla nella pagina del programma, che mostra lo studio e il nome del PC prima di abbinarsi. In Strumenti il PC risulta collegato, con lo scanner dello studio e le scelte che offre. Negli allegati, «Scansiona con lo scanner»: il PC, lo scanner, il lato (vetro, alimentatore, fronte e retro), i colori e la risoluzione sono quelli che lo scanner ha davvero? Il documento arriva da solo; si legge bene con «Apri il documento», con le pagine nell'ordine giusto? Si allega con il nome scelto. Poi: lo scanner spento o senza carta (il messaggio si capisce?), il programma chiuso (il PC risulta non collegato), l'abbinamento tolto in Strumenti (il programma lo dice e non riceve più niente). La scelta del PC e dello scanner si ricorda la volta dopo.
+
+### G61 · Menu della cartella a gruppi e «Certificati e moduli»
+
+- **Chi**: Dr.ssa Rocca e la segreteria; l'amministratore dello studio per la scheda di morte
+- **Dove**: nella cartella di un paziente di prova, anche nella dimostrazione, sul computer e sul tablet in verticale; «Certificati e moduli»; Strumenti › Studio, «Moduli dello studio»; D434
+- **Che cosa guardare**: in testa le scorciatoie per prescrivere e il riepilogo, poi i sei gruppi con il titolo: Clinica, Misure ed esami, Terapie, Prestazioni, Documenti, Paziente. Ogni voce è nel gruppo dove la cercate? Sul tablet in verticale la striscia con i titoli si legge? In «Certificati e moduli» i moduli divisi per ente, ognuno con la riga che dice a che cosa serve: le righe sono giuste, e la voce resta evidenziata nelle pagine dei moduli? La segreteria vede solo «Altri certificati». In Strumenti l'amministratore spegne «Lo studio compila la scheda di morte»: la scheda sparisce dalla pagina dei moduli e da «Oggi». Con una scheda da consegnare non si spegne, e il messaggio dice perché?
 
 ## Parte 2 · Contenuti da controllare
 
@@ -693,7 +699,7 @@ Le fa Claude quando c'è il materiale, o insieme allo studio.
 
 ### E18 · Scheda di morte vera e invio elettronico
 
-- **Chi**: Dr.ssa Rocca, con Simone
+- **Chi**: un medico che compila la scheda di morte, con Simone: la Dr.ssa Rocca non la compila (D434)
 - **Dove**: il modello di carta dell'ISTAT, il comune e l'ASL; il sito del Sistema TS; `docs/scheda-di-morte.md`, «Il canale elettronico» e «Da completare, non provato»
 - **Che cosa guardare**: una scheda vera ricopiata dalla stampa del programma sul modello di carta: i dati sono tutti e nell'ordine giusto? Quando l'ISTAT e il Sistema TS pubblicano le specifiche della certificazione elettronica (DM 1/4/2025, art. 9), l'invio dal programma si prepara con un simulatore e il canale si sceglie alla fermata (D430).
 
