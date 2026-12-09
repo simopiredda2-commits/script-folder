@@ -1,0 +1,46 @@
+patologia;categoria_icd9cm;quinta_cifra_esclusa;parte;livello;voce;ordine;pagina_gazzetta;pagina_pdf;nota
+Diabete mellito di tipo 2;250;1 3;2.1;0;La documentazione da allegare al certificato medico introduttivo prevede per il diabete mellito di tipo 2:;1;16;18;
+Diabete mellito di tipo 2;250;1 3;2.1;1;Emoglobina glicata (A1c) recente;2;16;18;
+Diabete mellito di tipo 2;250;1 3;2.1;1;Relazione sullo stato della condizione diabetica redatta da medici dipendenti o convenzionati con il SSN o operanti presso strutture pubbliche o private accreditate, completa della terapia antidiabetica in atto, del grado di controllo glicemico e delle eventuali complicanze, con datazione non superiore ai dodici mesi dalla presentazione del certificato medico introduttivo;3;16;18;Stampata con le virgolette di chiusura alla fine e senza quelle di apertura: tolte.
+Diabete mellito di tipo 2;250;1 3;2.1;1;Documentazione clinica riguardante ricoveri e/o accessi al PS correlate al diabete;4;16;18;
+Diabete mellito di tipo 2;250;1 3;2.1;1;Documentazione relativa alle complicanze;5;16;18;
+Diabete mellito di tipo 2;250;1 3;2.1;0;La diagnosi di diabete mellito di tipo 2, riportata nel Certificato medico introduttivo, deve essere codificata con la versione di ICD vigente così come le eventuali comorbilità.;6;16;18;«versione di ICD vigente» in grassetto nella Gazzetta.
+Diabete mellito di tipo 2;250;1 3;2.2;0;Riguardo alle complicanze del diabete, i principali accertamenti che possono essere allegati sono i seguenti:;7;16;18;
+Diabete mellito di tipo 2;250;1 3;2.2;1;Retinopatia diabetica:;8;16;18;
+Diabete mellito di tipo 2;250;1 3;2.2;2;Valutazione oculistica, con valutazione dell’acuità visiva corretta e del campo visivo;9;16;18;
+Diabete mellito di tipo 2;250;1 3;2.2;2;Fundus oculi;10;16;18;
+Diabete mellito di tipo 2;250;1 3;2.2;2;OCT o Fluorangiografia;11;16;18;
+Diabete mellito di tipo 2;250;1 3;2.2;1;Nefropatia diabetica:;12;16;18;
+Diabete mellito di tipo 2;250;1 3;2.2;2;Valutazione del filtrato glomerulare (VGF);13;16;18;
+Diabete mellito di tipo 2;250;1 3;2.2;2;Valutazione della proteinuria e dell’albuminuria;14;16;18;
+Diabete mellito di tipo 2;250;1 3;2.2;1;Neuropatia diabetica:;15;16;18;
+Diabete mellito di tipo 2;250;1 3;2.2;2;Valutazione neurologica completa preferibilmente accompagnata da:;16;16;18;
+Diabete mellito di tipo 2;250;1 3;2.2;3;Elettroneuromiogramma;17;16;18;Voce numerata 1.
+Diabete mellito di tipo 2;250;1 3;2.2;3;Tests per la valutazione della neuropatia autonomica;18;16;18;Voce numerata 2.
+Diabete mellito di tipo 2;250;1 3;2.2;1;Arteriopatia diabetica:;19;16;18;
+Diabete mellito di tipo 2;250;1 3;2.2;2;Valutazione angiologica preferibilmente accompagnata da:;20;17;19;
+Diabete mellito di tipo 2;250;1 3;2.2;3;Ecocolordoppler arterioso arti inferiori;21;17;19;Voce numerata 1.
+Diabete mellito di tipo 2;250;1 3;2.2;3;AngioTAC o RM vasi periferici;22;17;19;Voce numerata 2.
+Disturbo dello spettro autistico;299;;2.1;0;La documentazione da allegare al certificato medico introduttivo quando si pone diagnosi di “Disturbo dello spettro autistico” prevede:;23;35;37;
+Disturbo dello spettro autistico;299;;2.1;1;Certificazione specialistica;24;35;37;
+Disturbo dello spettro autistico;299;;2.1;1;Documentazione relativa allo Schema riassuntivo dei punteggi dello Score report delle Vineland-II Survey Interview Form (Punteggi v-scale e Punteggi QI di deviazione di scala e di scala composta) per la valutazione del profilo di funzionamento adattivo, con datazione non superiore ai dodici mesi dalla presentazione del certificato medico introduttivo.;25;35;37;«Schema riassuntivo dei punteggi dello Score report delle Vineland-II Survey Interview Form» in corsivo nella Gazzetta.
+Disturbo dello spettro autistico;299;;2.1;0;La certificazione specialistica:;26;35;37;
+Disturbo dello spettro autistico;299;;2.1;1;riporta la diagnosi e il livello di gravità in accordo al DSM5-TR e alla versione di ICD vigente, con datazione non superiore ai dodici mesi dalla presentazione del certificato medico introduttivo;27;35;37;
+Disturbo dello spettro autistico;299;;2.1;1;indica eventuali comorbilità mediche, psichiatriche e neurologiche presenti;28;35;37;
+Disturbo dello spettro autistico;299;;2.1;1;è rilasciata da medici in servizio presso strutture pubbliche o private accreditate;29;35;37;
+Disturbo dello spettro autistico;299;;2.2;0;Se disponibili, per il prosieguo del processo accertativo è utile allegare:;30;35;37;
+Disturbo dello spettro autistico;299;;2.2;1;eventuali ulteriori test/questionari e interviste strutturate/semi strutturate somministrati a supporto del quadro clinico.;31;35;37;
+Disturbo dello spettro autistico;299;;2.2;1;ogni altra eventuale certificazione medica già rilasciata, secondo disposizioni vigenti (patenti di guida, esenzioni ticket, progetti riabilitativi individualizzati).;32;35;37;
+Sclerosi multipla;340;;2.1;0;La documentazione da allegare al certificato medico introduttivo quando si pone diagnosi di “Sclerosi Multipla” prevede:;33;54;56;
+Sclerosi multipla;340;;2.1;1;Certificazione specialistica neurologica.;34;54;56;
+Sclerosi multipla;340;;2.1;1;RMN encefalo (risonanza magnetica nucleare dell’encefalo).;35;54;56;
+Sclerosi multipla;340;;2.1;1;Scala EDSS con punteggio aggregato e disaggregato per sistemi funzionali.;36;54;56;
+Sclerosi multipla;340;;2.1;0;La certificazione specialistica neurologica:;37;54;56;
+Sclerosi multipla;340;;2.1;1;"è rilasciata da medici in servizio presso strutture pubbliche o private accreditate o da medici in convenzione con il SSN;";38;54;56;
+Sclerosi multipla;340;;2.1;1;riporta la diagnosi, il decorso, la refertazione della risonanza magnetica dell’encefalo e la Scala EDSS con punteggio aggregato e disaggregato.;39;54;56;
+Sclerosi multipla;340;;2.1;0;La diagnosi di SM, riportata nel Certificato medico introduttivo, deve essere codificata con la versione di ICD vigente così come le eventuali comorbilità.;40;54;56;«versione di ICD vigente» in grassetto nella Gazzetta.
+Sclerosi multipla;340;;2.2;0;Se disponibili è utile per il prosieguo del processo accertativo allegare:;41;54;56;
+Sclerosi multipla;340;;2.2;1;Potenziali evocati visivi, uditivi, somato-sensoriali a supporto del quadro clinico.;42;54;56;
+Sclerosi multipla;340;;2.2;1;Esami di laboratorio e liquorali utili a supportare della diagnosi.;43;54;56;Come stampato («a supportare della diagnosi»).
+Sclerosi multipla;340;;2.2;1;Ulteriori prove documentali utili alla definizione del quadro clinico.;44;54;56;
+Sclerosi multipla;340;;2.2;1;Ogni altra eventuale certificazione medica già rilasciata, secondo disposizioni vigenti (patenti di guida, esenzioni ticket, progetti riabilitativi individualizzati).;45;54;56;

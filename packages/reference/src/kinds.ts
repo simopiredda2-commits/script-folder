@@ -615,6 +615,50 @@ export const KINDS = {
     },
   },
   /**
+   * Documentazione da allegare al certificato medico introduttivo per le patologie del DM 10
+   * aprile 2025, n. 94 (D427): diabete mellito di tipo 2, disturbo dello spettro autistico,
+   * sclerosi multipla. Una riga per voce, nell'ordine della Gazzetta, con la categoria ICD-9-CM
+   * che riconosce la diagnosi del certificato. Il programma la mostra come stampata: non decide.
+   */
+  documentazione_disabilita: {
+    label: 'Documentazione del certificato introduttivo (DM 94/2025)',
+    /** Campi che identificano una voce negli atti che aggiungono e tolgono voci (D157). */
+    changeKey: ['pathology', 'part', 'item'],
+    fields: {
+      /** Il titolo della parte dell'allegato. */
+      pathology: { type: 'text', required: true },
+      /** La categoria ICD-9-CM della patologia: non è del decreto, che chiede l'ICD vigente. */
+      category: {
+        type: 'text',
+        required: true,
+        pattern: /^\d{3}$/,
+        patternLabel: 'tre cifre (per esempio 250)',
+      },
+      /** Le quinte cifre che escludono un codice dalla patologia, separate da spazi. */
+      excludedFifthDigits: {
+        type: 'text',
+        pattern: /^\d(?: \d)*$/,
+        patternLabel: 'cifre separate da spazi (per esempio 1 3)',
+      },
+      /** Il punto dell'allegato: 2.1 da allegare, 2.2 da allegare se disponibile. */
+      part: {
+        type: 'text',
+        required: true,
+        pattern: /^2\.[12]$/,
+        patternLabel: '2.1 o 2.2',
+      },
+      /** 0 paragrafo, 1 voce, 2 voce sotto la precedente, 3 voce numerata sotto la precedente. */
+      level: { type: 'number', required: true },
+      item: { type: 'text', required: true },
+      /** Posizione della riga nella Gazzetta: l'ordine delle voci. */
+      position: { type: 'number', required: true },
+      gazettePage: { type: 'number' },
+      pdfPage: { type: 'number' },
+      /** Che cosa la trascrizione dice della riga (corsivo, grassetto, refusi…). */
+      transcriptionNote: { type: 'text' },
+    },
+  },
+  /**
    * Elenchi degli allegati 4A, 9 e 10 del DPCM LEA (D350): i fattori di rischio per la
    * densitometria ossea, a cui rimanda la nota 29 del nomenclatore; le patologie con il codice
    * ICD-9-CM e le prestazioni dell'assistenza termale; le prestazioni per la tutela della maternità

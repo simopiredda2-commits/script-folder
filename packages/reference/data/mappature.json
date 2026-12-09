@@ -453,6 +453,26 @@
       "nota": "Formato della trascrizione definito in docs/banche-dati.md, «Malattie infettive sottoposte a sorveglianza (PREMAL)» (D426). Nessuna soglia di vecchiaia: l'elenco cambia con un decreto del Ministro della salute, l'allerta con le specifiche PREMAL."
     },
     {
+      "id": "trascrizione-documentazione-disabilita",
+      "titolo": "Documentazione da allegare al certificato medico introduttivo per le patologie del DM 94/2025 (trascrizione)",
+      "tipo": "documentazione_disabilita",
+      "origine": "trascrizione",
+      "colonne": {
+        "pathology": "patologia",
+        "category": "categoria_icd9cm",
+        "excludedFifthDigits": "quinta_cifra_esclusa",
+        "part": "parte",
+        "level": "livello",
+        "item": "voce",
+        "position": "ordine",
+        "gazettePage": "pagina_gazzetta",
+        "pdfPage": "pagina_pdf",
+        "transcriptionNote": "nota"
+      },
+      "vecchiaDopoGiorni": null,
+      "nota": "Formato della trascrizione definito in docs/banche-dati.md, «Documentazione del certificato introduttivo (DM 94/2025)» (D427). Nessuna soglia di vecchiaia: l'elenco cambia con un regolamento del Ministro della salute."
+    },
+    {
       "id": "trascrizione-lea-elenchi",
       "titolo": "Allegati 4A, 9 e 10 del DPCM LEA (trascrizione)",
       "tipo": "lea_elenchi",

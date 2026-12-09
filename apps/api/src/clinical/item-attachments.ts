@@ -15,6 +15,7 @@ import {
   attachmentContent,
   attachmentFlag,
   attachmentTrace,
+  clinicalEntry,
   historicalPrescription,
   prescription,
   prescriptionLine,
@@ -419,6 +420,29 @@ const visibleTo = (
   (a.therapyId
     ? items.therapies.some((t) => t.id === a.therapyId)
     : !items.blocked.has(`${a.itemKind}|${a.itemKey}`));
+
+/**
+ * Gli allegati non tolti del paziente che chi guarda vede, dal più recente (D427): quelli dei
+ * referti con la loro voce clinica, quelli delle voci con la loro voce; i riservati solo a chi li
+ * legge.
+ */
+export async function visiblePatientAttachments(
+  db: Database | Tx,
+  patientId: string,
+  reservedAllowed: boolean,
+): Promise<Row[]> {
+  const rows = await db
+    .select({ a: attachment, reserved: clinicalEntry.reserved })
+    .from(attachment)
+    .leftJoin(clinicalEntry, eq(clinicalEntry.id, attachment.entryId))
+    .where(and(eq(attachment.patientId, patientId), isNull(attachment.removedAt)))
+    .orderBy(desc(attachment.createdAt));
+  if (reservedAllowed) return rows.map((r) => r.a);
+  const items = await patientItems(db, patientId, false);
+  return rows
+    .filter((r) => (r.a.entryId ? r.reserved === false : visibleTo(items, r.a)))
+    .map((r) => r.a);
+}
 
 /**
  * Un allegato di una voce del paziente (non di una voce clinica: quelli si aprono dal referto),

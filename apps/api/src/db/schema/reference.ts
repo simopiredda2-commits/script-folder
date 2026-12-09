@@ -526,6 +526,35 @@ export const refInfectiousDisease = pgTable(
 );
 
 /**
+ * Documentazione da allegare al certificato medico introduttivo (D427): i punti 2.1 e 2.2
+ * dell'allegato del DM 10 aprile 2025, n. 94, per diabete di tipo 2, disturbo dello spettro
+ * autistico e sclerosi multipla. Una riga per voce, nell'ordine della Gazzetta, con la categoria
+ * ICD-9-CM che lega la patologia ai codici del certificato.
+ */
+export const refDisabilityDocumentation = pgTable(
+  'ref_disability_documentation',
+  {
+    id: rowId(),
+    datasetId: datasetId(),
+    pathology: text().notNull(),
+    /** Categoria ICD-9-CM a tre cifre. */
+    category: text().notNull(),
+    /** Quinte cifre escluse, separate da spazi (il diabete di tipo 1 nella categoria 250). */
+    excludedFifthDigits: text(),
+    /** «2.1» da allegare, «2.2» se disponibile. */
+    part: text().notNull(),
+    /** 0 paragrafo, 1 voce, 2 sottovoce, 3 voce numerata. */
+    level: integer().notNull(),
+    item: text().notNull(),
+    position: integer().notNull(),
+    gazettePage: integer(),
+    pdfPage: integer(),
+    transcriptionNote: text(),
+  },
+  (t) => [index().on(t.datasetId, t.category), index().on(t.datasetId, t.position)],
+);
+
+/**
  * Allegati 4A, 9 e 10 del DPCM LEA (D350): una riga per voce, nell'ordine del PDF, con i titoli
  * che valgono per le voci che seguono.
  */
@@ -574,6 +603,7 @@ export const REFERENCE_TABLES = {
   inail_nazioni: refInailNation,
   malattie_professionali: refOccupationalDisease,
   malattie_infettive: refInfectiousDisease,
+  documentazione_disabilita: refDisabilityDocumentation,
   lea_elenchi: refLeaList,
 } as const;
 
