@@ -2900,6 +2900,40 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await page.getByRole('heading', { level: 1, name: 'Terapia anticoagulante (TAO)' }).waitFor();
   });
 
+  it('glicemie del paziente (D424): griglia del diario, file del glucometro, valori registrati; accessibili', async () => {
+    const today = studioDate(s.clock.now());
+    const shift = (days: number) =>
+      new Date(Date.parse(`${today}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+    const slash = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+    await page.goto(`${base}/pazienti/${s.richPatient}/glicemie`);
+    await page.getByRole('heading', { level: 1, name: 'Glicemie del paziente' }).waitFor();
+    const form = page.getByRole('form', { name: 'Nuove glicemie del paziente' });
+    // La griglia del diario: si registrano solo le caselle scritte.
+    await form.getByLabel('Diario del paziente').check();
+    await form.getByLabel(`${slash(shift(-6))}, prima di colazione`).fill('112');
+    await form.getByLabel(`${slash(today)}, dopo cena`).fill('148');
+    await check(page, 'griglia delle glicemie');
+    await form.getByRole('button', { name: 'Registra i 2 valori' }).click();
+    await form.getByText('2 glicemie registrate.').waitFor();
+    // Il file del glucometro: le colonne proposte, i valori letti con l'ora.
+    await form.getByLabel('File del glucometro').check();
+    await form.getByLabel('File da leggere').setInputFiles({
+      name: 'glucometro.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(
+        `Data;Ora;Glicemia\n${slash(shift(-2))};07:30;109\n${slash(shift(-1))};21:15;137\n`,
+      ),
+    });
+    await form.getByRole('status').filter({ hasText: 'Valori letti: 2' }).waitFor();
+    await check(page, 'file del glucometro');
+    await form.getByRole('button', { name: 'Registra i 2 valori' }).click();
+    await form.getByText('2 glicemie registrate.').waitFor();
+    // I valori registrati: la tabella per giorno e momento e il grafico, senza giudizi.
+    await page.getByRole('cell', { name: '21:15 137' }).waitFor();
+    await page.getByRole('figure', { name: 'Glicemie (mg/dL)' }).waitFor();
+    await check(page, 'valori delle glicemie', true);
+  });
+
   it('dati in codice del Profilo (D310): vaccino dalla banca dati, numeri della storia ostetrica, esame con LOINC e UCUM, esame da fare; accessibili', async () => {
     const today = studioDate(s.clock.now());
     const shift = (days: number) =>

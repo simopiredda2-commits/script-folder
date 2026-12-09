@@ -47,10 +47,16 @@ export function TrendChart({
   title,
   unit,
   series,
+  lines = true,
 }: {
   title: string;
   unit: string;
   series: TrendSeries[];
+  /**
+   * La linea fra i punti; senza, solo i punti: per più valori nello stesso giorno, come le
+   * glicemie del paziente (D424), dove una linea salirebbe e scenderebbe dentro il giorno.
+   */
+  lines?: boolean;
 }) {
   const uid = useId();
   const dates = [...new Set(series.flatMap((s) => s.points.map((p) => p.data)))].sort();
@@ -175,7 +181,7 @@ export function TrendChart({
             const last = pts[pts.length - 1]!;
             return (
               <g key={s.name}>
-                {pts.length > 1 && (
+                {lines && pts.length > 1 && (
                   <polyline
                     points={pts.map((p) => `${x(p.data)},${y(p.valore)}`).join(' ')}
                     className={`linea ${s.tone}`}

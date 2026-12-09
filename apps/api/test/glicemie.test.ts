@@ -1,5 +1,5 @@
 import { glucoseFromTable, guessGlucoseColumns, guessGlucoseDayFormat } from '@mmg/domain';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql, type SQL } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { accessLog, clinicalEntry, glucoseDiaryDetail, patient } from '../src/db/schema';
 import { studioDate } from '../src/prescriptions/rules-check';
@@ -109,6 +109,33 @@ describe('Glicemie del glucometro del paziente (D424)', () => {
     });
   });
 
+  it('nel database i valori sono un elenco da 1 a 1000, anche fuori dal servizio', async () => {
+    const id = await write({
+      data: day(-1),
+      fonte: 'diario',
+      valori: [value(day(-2), 'notte', '99')],
+    });
+    const set = (readings: SQL) =>
+      t.db.execute(
+        sql`update glucose_diary_detail set readings = ${readings} where entry_id = ${id}`,
+      );
+    const rejected = async (readings: SQL) => {
+      try {
+        await set(readings);
+      } catch (err) {
+        const e = err as { message: string; cause?: { message: string } };
+        expect(e.cause?.message ?? e.message).toMatch(/glucose_diary_detail_readings/);
+        return;
+      }
+      throw new Error('Il vincolo doveva rifiutare i valori');
+    };
+    await rejected(sql`'[]'::jsonb`);
+    await rejected(sql`'{"on": "2026-01-01"}'::jsonb`);
+    await rejected(
+      sql`(select jsonb_agg(jsonb_build_object('on', '2026-01-01')) from generate_series(1, 1001))`,
+    );
+  });
+
   it('controlli di forma: almeno un valore, i giorni, la forma del valore, nessuna riga ripetuta', async () => {
     await refused(
       { data: day(-1), fonte: 'diario', valori: [] },
@@ -148,9 +175,9 @@ describe('Glicemie del glucometro del paziente (D424)', () => {
       secretary,
     );
     expect(bySecretary.statusCode).toBe(403);
-    expect((await file('glicemie.csv', 'Data;Valore\n01/12/2026;112\n', secretary)).statusCode).toBe(
-      403,
-    );
+    expect(
+      (await file('glicemie.csv', 'Data;Valore\n01/12/2026;112\n', secretary)).statusCode,
+    ).toBe(403);
   });
 
   it('il file del glucometro in CSV: le righe come sono, con il loro numero; nel registro degli accessi', async () => {
@@ -207,10 +234,7 @@ describe('Glicemie del glucometro del paziente (D424)', () => {
       .select({ id: accessLog.id })
       .from(accessLog)
       .where(
-        and(
-          eq(accessLog.patientId, s.richPatient),
-          eq(accessLog.action, 'lettura_file_glicemie'),
-        ),
+        and(eq(accessLog.patientId, s.richPatient), eq(accessLog.action, 'lettura_file_glicemie')),
       );
     expect(logged.length).toBeGreaterThan(0);
   });
@@ -246,7 +270,9 @@ describe('Glicemie del glucometro del paziente (D424)', () => {
     );
     const json = await file('glicemie.json', '{"valori": [112, 131]}');
     expect(json.statusCode).toBe(400);
-    expect(json.json<{ errore: string }>().errore).toMatch(/^Il file del glucometro si legge in CSV/);
+    expect(json.json<{ errore: string }>().errore).toMatch(
+      /^Il file del glucometro si legge in CSV/,
+    );
     const empty = await file('vuoto.csv', '');
     expect(empty.statusCode).toBe(400);
   });
