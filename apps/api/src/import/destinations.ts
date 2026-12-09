@@ -196,6 +196,26 @@ const ENTRY_FIELDS = {
     keys: ['descrizione', 'codice', 'stato', 'al', 'codiceDiagnosi', 'diagnosi', 'struttura'],
   },
   visite_ricoveri: { tipo: 'ricovero', keys: ['tipoIncontro', 'struttura', 'al', 'motivo'] },
+  // Dati nuovi fuori dal dispositivo medico (D385, D420).
+  screening: { tipo: 'screening', keys: ['programma', 'test', 'nomeTest', 'esito'] },
+  lavoro: {
+    tipo: 'lavoro',
+    keys: [
+      'datore',
+      'dal',
+      'al',
+      'assicurato',
+      'assicuratoAltro',
+      'via',
+      'civico',
+      'cap',
+      'comune',
+      'settore',
+      'sottosettore',
+      'mansione',
+      'esposizioni',
+    ],
+  },
 } as const;
 type EntryDestination = keyof typeof ENTRY_FIELDS;
 const renameOf = (dest: EntryDestination): Record<string, string> => {
@@ -940,6 +960,8 @@ export function entryHandlers(
     protesi: entryHandler('protesi'),
     interventi: entryHandler('interventi'),
     visite_ricoveri: entryHandler('visite_ricoveri'),
+    screening: entryHandler('screening'),
+    lavoro: entryHandler('lavoro'),
     prestazioni_aggiuntive: ppipHandler(ppip),
   };
 }

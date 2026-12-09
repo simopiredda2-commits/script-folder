@@ -82,6 +82,9 @@ export const ENTRY_TABLES = [
   'care_plan_detail',
   'organ_donation_detail',
   'disease_network_detail',
+  // Dati nuovi fuori dal dispositivo medico (D385, D420).
+  'screening_detail',
+  'work_detail',
   // I numeri della storia ostetrica di un'anamnesi (D310).
   'anamnesis_count',
   // Gli accessi a domicilio delle note del diario (D353).

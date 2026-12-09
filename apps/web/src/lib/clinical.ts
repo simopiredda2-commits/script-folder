@@ -38,6 +38,15 @@ export interface Catalog {
   conteggiGravidanze: Named[];
   /** Da quel giorno il problema si codifica per difetto in ICD-10-IM, se l'elenco è in uso (D311). */
   icd10imDal: string;
+  /** Gli screening oncologici dei LEA con i loro test, e gli esiti (D420). */
+  programmiScreening: (Named & { test: Named[] })[];
+  esitiScreening: Named[];
+  /** Il lavoro: tipo di assicurato e settore, come nei certificati dell'INAIL (D420). */
+  assicurati: Named[];
+  settoriLavoro: Named[];
+  /** Il gruppo sanguigno: gruppo AB0 e fattore Rh (D) (D420). */
+  gruppiSanguigni: Named[];
+  fattoriRh: Named[];
 }
 
 /** Voce di un dizionario ufficiale: codice e descrizione. */
@@ -69,7 +78,9 @@ export type EntryType =
   | 'ricovero'
   | 'piano_di_cura'
   | 'donazione_organi'
-  | 'rete_di_patologia';
+  | 'rete_di_patologia'
+  | 'screening'
+  | 'lavoro';
 
 export interface Entry {
   id: string;

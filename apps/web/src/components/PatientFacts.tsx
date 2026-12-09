@@ -18,7 +18,8 @@ export const FACT_PROBLEMS = 6;
  * I dati del paziente sempre in vista: età, sesso, nascita, codice fiscale (mascherato), stato; poi
  * allergie, esenzioni e problemi attivi. Le esenzioni sono quelle in corso, con la descrizione del
  * catalogo e la scadenza (D244); se il servizio non le distingue, tutte, come prima. I problemi
- * sono quelli in corso, con lo stato se non è «attivo» (D313, F1.3 della Lombardia). In fondo chi
+ * sono quelli in corso, con lo stato se non è «attivo» (D313, F1.3 della Lombardia). Il gruppo
+ * sanguigno è l'ultimo registrato fra gli esami (D420). In fondo chi
  * rappresenta il paziente oggi, con il telefono (D316): anche per chi non legge il riepilogo
  * clinico, perché è un dato dell'anagrafica.
  */
@@ -64,6 +65,11 @@ export function PatientFacts({
         >
           {showCf ? 'Nascondi il codice fiscale' : 'Mostra il codice fiscale'}
         </button>
+        {summary?.gruppoSanguigno && (
+          <span title={`Esame del ${date(summary.gruppoSanguigno.data)}`}>
+            Gruppo {summary.gruppoSanguigno.valore}
+          </span>
+        )}
         {patient.status !== 'active' && (
           <span className="etichetta">
             {PATIENT_STATUS[patient.status] ?? patient.status}

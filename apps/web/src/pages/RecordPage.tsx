@@ -70,6 +70,8 @@ export interface Summary {
   /** Le esenzioni in corso oggi, con la descrizione del catalogo, per la testata (D244). */
   esenzioniInCorso?: { codice: string; descrizione: string | null; al: string | null }[];
   parametri: { data: string; parametro: string; valore: string; unita: string }[];
+  /** L'ultimo gruppo sanguigno registrato, con il giorno dell'esame (D420). */
+  gruppoSanguigno?: { valore: string; data: string } | null;
 }
 
 /** Un codice della motivazione di non sostituibilità della regola R13, come lo dà la cartella (D273). */

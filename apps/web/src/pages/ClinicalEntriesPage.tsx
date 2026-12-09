@@ -1,4 +1,11 @@
-import { labPosition } from '@mmg/domain/clinical';
+import {
+  BLOOD_GROUP_EXAM,
+  BLOOD_GROUP_LOINC,
+  bloodGroupValue,
+  labPosition,
+  type AboGroup,
+  type RhFactor,
+} from '@mmg/domain/clinical';
 import { plainText } from '@mmg/domain/emphasis';
 import { Fragment, useState, type FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
@@ -19,6 +26,7 @@ import {
 import { EmphasisArea, EmphasisText } from '../components/Emphasis';
 import { Icon } from '../components/Icon';
 import { LAB_POSITION_WORDS, LabFlag } from '../components/LabFlag';
+import { TownPicker } from '../components/InailPlaces';
 import { ProblemChoice } from '../components/ProblemChoice';
 import { api, ApiError, query } from '../lib/api';
 import {
@@ -59,6 +67,9 @@ const TYPES: EntryType[] = [
   'piano_di_cura',
   'donazione_organi',
   'rete_di_patologia',
+  // Dati nuovi fuori dal dispositivo medico (D385, D420).
+  'screening',
+  'lavoro',
 ];
 
 const PLURAL: Record<EntryType, string> = {
@@ -78,6 +89,8 @@ const PLURAL: Record<EntryType, string> = {
   piano_di_cura: 'Piano di cura',
   donazione_organi: 'Donazione degli organi',
   rete_di_patologia: 'Reti di patologia',
+  screening: 'Screening oncologici',
+  lavoro: 'Lavoro ed esposizioni',
 };
 
 /** Un periodo in parole: «dal … al …», o il giorno solo. */
@@ -304,6 +317,28 @@ export function entrySummary(e: Entry, catalog: Catalog | null, positionInWords 
       ]
         .filter(Boolean)
         .join(' · ');
+    case 'screening': {
+      const program = catalog?.programmiScreening.find((p) => p.chiave === text(d.programma));
+      return [
+        `${nameOf(program?.test, text(d.test))}${d.nomeTest ? `: ${text(d.nomeTest)}` : ''}`,
+        program ? `screening del ${program.nome.toLowerCase()}` : text(d.programma),
+        d.esito ? `esito ${nameOf(catalog?.esitiScreening, text(d.esito)).toLowerCase()}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+    }
+    case 'lavoro':
+      return [
+        text(d.datore),
+        text(d.mansione),
+        d.dal || d.al
+          ? `${d.dal ? `dal ${date(text(d.dal))}` : 'inizio non noto'}${d.al ? ` al ${date(text(d.al))}` : ', in corso'}`
+          : '',
+        nameOf(catalog?.settoriLavoro, text(d.settore)),
+        d.esposizioni ? `esposizioni: ${text(d.esposizioni)}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
   }
 }
 
@@ -480,6 +515,11 @@ function NewEntryForm({
         ? 'ICD-10-IM'
         : 'ICD-9-CM';
   const value = (k: string) => str(k).trim() || undefined;
+  // Il gruppo sanguigno si sceglie da due elenchi (D420).
+  const bloodGroup = tipo === 'esame_laboratorio' && f.gruppoSanguigno === true;
+  // I test dello screening scelto (D420).
+  const screeningTests =
+    catalog.programmiScreening.find((p) => p.chiave === str('programma'))?.test ?? [];
   // Accessi a domicilio (D353): con il contatto «A domicilio» le ore, l'assistenza e le voci.
   const homeVisit = tipo === 'diario' && str('contatto') === 'domicilio';
   const homeCare = useApi<HomeCareCatalog>(homeVisit ? '/api/cure-domiciliari/catalogo' : null);
@@ -611,6 +651,14 @@ function NewEntryForm({
         };
       }
       case 'esame_laboratorio':
+        // Il gruppo sanguigno (D420): un esame con il codice LOINC 882-1 e il valore in parole.
+        if (bloodGroup)
+          return {
+            ...common,
+            esame: BLOOD_GROUP_EXAM,
+            valore: bloodGroupValue(str('abo') as AboGroup, str('rh') as RhFactor),
+            codiceLoinc: BLOOD_GROUP_LOINC,
+          };
         return {
           ...common,
           esame: str('esame'),
@@ -671,6 +719,33 @@ function NewEntryForm({
           dal: value('dal'),
           stato: str('statoRete'),
           al: closed ? value('al') : undefined,
+        };
+      }
+      case 'screening':
+        return {
+          ...common,
+          programma: str('programma'),
+          test: str('test'),
+          nomeTest: str('test') === 'approfondimento' ? value('nomeTest') : undefined,
+          esito: value('esito'),
+        };
+      case 'lavoro': {
+        const other = str('assicurato') === 'altro';
+        return {
+          ...common,
+          datore: str('datore'),
+          dal: value('dal'),
+          al: value('al'),
+          assicurato: str('assicurato'),
+          assicuratoAltro: other ? value('assicuratoAltro') : undefined,
+          via: value('via'),
+          civico: value('civico'),
+          cap: value('cap'),
+          comune: value('comune'),
+          settore: value('settore'),
+          sottosettore: value('sottosettore'),
+          mansione: value('mansione'),
+          esposizioni: value('esposizioni'),
         };
       }
       default:
@@ -770,7 +845,11 @@ function NewEntryForm({
               ? 'Dal'
               : tipo === 'donazione_organi'
                 ? 'Data della dichiarazione'
-                : 'Data',
+                : tipo === 'screening'
+                  ? 'Data del test'
+                  : tipo === 'lavoro'
+                    ? 'Registrato il'
+                    : 'Data',
             { type: 'date', required: true, max: today, stretto: true },
           )}
           {tipo === 'diario' && select('contatto', 'Tipo di contatto', catalog.contatti)}
@@ -1216,7 +1295,23 @@ function NewEntryForm({
             )}
           </>
         )}
-        {tipo === 'esame_laboratorio' && (
+        {tipo === 'esame_laboratorio' && check('gruppoSanguigno', 'È il gruppo sanguigno')}
+        {bloodGroup && (
+          <>
+            <div className="campi-in-riga">
+              {select('abo', 'Gruppo AB0', catalog.gruppiSanguigni, {
+                empty: 'Scegli',
+                required: true,
+              })}
+              {select('rh', 'Fattore Rh (D)', catalog.fattoriRh, { empty: 'Scegli', required: true })}
+            </div>
+            <p className="aiuto">
+              Si registra come esame, con il codice LOINC {BLOOD_GROUP_LOINC}: l’ultimo compare
+              nell’intestazione della cartella e va nel Profilo sanitario sintetico.
+            </p>
+          </>
+        )}
+        {tipo === 'esame_laboratorio' && !bloodGroup && (
           <>
             <div className="campi-in-riga">
               {input('esame', 'Esame', { required: true, maxLength: 200 })}
@@ -1547,6 +1642,87 @@ function NewEntryForm({
             {networks.data && networks.data.reti.length === 0 && (
               <p className="aiuto">{networks.data.nota}</p>
             )}
+          </>
+        )}
+        {tipo === 'screening' && (
+          <>
+            <div className="campi-in-riga">
+              {select('programma', 'Screening', catalog.programmiScreening, {
+                empty: 'Scegli lo screening',
+                required: true,
+                // Un test che non è dello screening scelto si toglie.
+                onPick: (key) => {
+                  const tests = catalog.programmiScreening.find((p) => p.chiave === key)?.test;
+                  if (!tests?.some((t) => t.chiave === str('test'))) set('test', '');
+                },
+              })}
+              {select('test', 'Test', screeningTests, {
+                empty: str('programma') ? 'Scegli il test' : 'Prima lo screening',
+                required: true,
+              })}
+              {select('esito', 'Esito', catalog.esitiScreening, { empty: 'Non ancora noto' })}
+            </div>
+            {str('test') === 'approfondimento' && (
+              <div className="campi-in-riga">
+                {input('nomeTest', 'Esame dell’approfondimento', { required: true, maxLength: 200 })}
+              </div>
+            )}
+            <p className="aiuto">
+              I tre programmi di screening oncologico dei LEA, con i loro test. L’esito è quello
+              della lettera del centro screening.
+            </p>
+          </>
+        )}
+        {tipo === 'lavoro' && (
+          <>
+            <div className="campi-in-riga">
+              {input('datore', 'Datore di lavoro', { required: true, maxLength: 70 })}
+              {input('dal', 'Dal', { type: 'date', max: today, stretto: true })}
+              {input('al', 'Al', { type: 'date', min: str('dal'), max: today, stretto: true })}
+            </div>
+            <div className="campi-in-riga">
+              {select('assicurato', 'Tipo di assicurato', catalog.assicurati, {
+                empty: 'Scegli',
+                required: true,
+              })}
+              {str('assicurato') === 'altro' &&
+                input('assicuratoAltro', 'Quale', { required: true, maxLength: 100 })}
+              {input('mansione', 'Mansione', { maxLength: 70 })}
+            </div>
+            <div className="campi-in-riga">
+              {select('settore', 'Settore', catalog.settoriLavoro, { empty: 'Non indicato' })}
+              {input('sottosettore', 'Sotto-settore', { maxLength: 200 })}
+            </div>
+            <fieldset>
+              <legend>Sede di lavoro</legend>
+              <div className="campi-in-riga">
+                {input('via', 'Via o piazza', { maxLength: 50 })}
+                {input('civico', 'Numero civico', {
+                  maxLength: 5,
+                  pattern: '[a-zA-Z0-9\\/.\\-]{1,5}',
+                  stretto: true,
+                })}
+                {input('cap', 'CAP', {
+                  inputMode: 'numeric',
+                  pattern: '\\d{5}',
+                  maxLength: 5,
+                  stretto: true,
+                })}
+              </div>
+              <TownPicker
+                id={fid('comune')}
+                label="Comune"
+                istat={value('comune')}
+                at={value('al') ?? today}
+                onPick={(istat) => set('comune', istat)}
+              />
+            </fieldset>
+            {area('esposizioni', 'Esposizioni: agenti, sostanze, lavorazioni (facoltativo)', false)}
+            <p className="aiuto">
+              Lasciate vuoto «Al» se il paziente lavora ancora lì. Le bozze dei certificati di
+              infortunio e di malattia professionale propongono datore, sede, mansione ed
+              esposizioni da queste voci.
+            </p>
           </>
         )}
         {tipo !== 'problema' && problems.length > 0 && (

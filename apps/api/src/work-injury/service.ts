@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import {
+  can as allowed,
   checkWorkInjury,
   checkWorkInjuryTables,
   fiscalCodeFacts,
@@ -57,6 +58,7 @@ import { HttpError } from '../http/errors';
 import { guardPatient } from '../patients/access';
 import { studioDate } from '../prescriptions/rules-check';
 import type { ReferenceData } from '../reference/lookup';
+import { recordedWork } from '../clinical/work';
 import { renderTemplatePdf } from '../templates/pdf';
 import { doctorPrintLayout } from '../templates/service';
 import {
@@ -505,10 +507,21 @@ export function createWorkInjuryService(deps: WorkInjuryDeps) {
   /**
    * La bozza proposta dalla cartella: lavoratore dall'anagrafica, luogo di nascita valido alla data
    * di nascita e comuni di residenza e dello studio dalle tabelle dell'INAIL, ASL quando il comune
-   * ne ha una sola, mansione dalla professione. Il resto lo scrive il medico.
+   * ne ha una sola. Il datore di lavoro dall'attività in corso, o dalla più recente, delle voci
+   * «Lavoro ed esposizioni» (D420), con l'ASL della sede quando il comune ne ha una sola; senza
+   * voci, la mansione dalla professione. Il resto lo scrive il medico.
    */
-  async function proposal(p: PatientRow, studioId: string): Promise<Content> {
+  async function proposal(
+    p: PatientRow,
+    studioId: string,
+    reservedAllowed: boolean,
+  ): Promise<Content> {
     const t = today();
+    const [work] = await recordedWork(db, p.id, reservedAllowed);
+    const codes =
+      work?.istatCode && deps.reference
+        ? await deps.reference.inailMunicipalityCodes(work.istatCode, t)
+        : undefined;
     return {
       visitIstat: await inailStudioTown(db, deps.reference, studioId, t),
       infectiousDisease: false,
@@ -520,7 +533,17 @@ export function createWorkInjuryService(deps: WorkInjuryDeps) {
         location: { nation: INAIL_ITALY, istatCode: null },
         causes: '',
       },
-      employer: { task: orNull(p.occupation) },
+      employer: work
+        ? {
+            name: work.employer,
+            street: work.street,
+            number: work.number,
+            postalCode: work.postalCode,
+            istatCode: work.istatCode,
+            asl: codes?.asl.length === 1 ? codes.asl[0]!.code : null,
+            task: work.task ?? orNull(p.occupation),
+          }
+        : { task: orNull(p.occupation) },
       doctor: { fiscalCode: '', lastName: '', firstName: '' },
       worker: await inailWorkerProposal(p, deps.reference, t),
     };
@@ -546,7 +569,7 @@ export function createWorkInjuryService(deps: WorkInjuryDeps) {
   }
 
   async function create(actor: Actor, patientId: string, body: unknown) {
-    const { patient: p } = await guard(actor, patientId, 'bozza_certificato_infortunio');
+    const { patient: p, context } = await guard(actor, patientId, 'bozza_certificato_infortunio');
     const b = createBody.parse(body ?? undefined) ?? {};
     let content: Content;
     let type: WorkInjuryType = b.tipo ?? 'P';
@@ -561,7 +584,12 @@ export function createWorkInjuryService(deps: WorkInjuryDeps) {
       content = { ...(prev.content as Content), prognosis: { kind: 'none' } };
       type = b.tipo ?? 'C';
       firstId = prev.firstId ?? prev.id;
-    } else content = await proposal(p, actor.studioId);
+    } else
+      content = await proposal(
+        p,
+        actor.studioId,
+        allowed(actor, 'reserved.read', { ...context, now: now() }).allowed,
+      );
     const row = await withActor(db, actor.userId, async (tx) => {
       const identifier = await nextIdentifier(tx, actor.userId);
       const [r] = await tx

@@ -53,6 +53,19 @@ import {
   checkPeriod,
   checkPregnancyCounts,
   PREGNANCY_COUNTS,
+  INSURED_KINDS,
+  SCREENING_PROGRAMS,
+  SCREENING_PROGRAM_DB,
+  SCREENING_RESULTS,
+  SCREENING_RESULT_DB,
+  SCREENING_TESTS,
+  SCREENING_TEST_DB,
+  WORK_INJURY_LIMITS,
+  WORK_INJURY_PATTERNS,
+  WORK_INSURED_KIND_DB,
+  WORK_SECTOR_DB,
+  WORK_SECTORS,
+  checkScreening,
 } from '@mmg/domain';
 import {
   FSE_DICTIONARIES,
@@ -86,7 +99,9 @@ import {
   problemDetail,
   procedureDetail,
   riskFactorDetail,
+  screeningDetail,
   vaccinationDetail,
+  workDetail,
 } from '../db/schema';
 import type { Tx } from '../db/tx';
 import { fileBody } from './followup';
@@ -418,6 +433,49 @@ const diseaseNetwork = z
   })
   .strict();
 
+/* Dati nuovi fuori dal dispositivo medico (D385, D420) ------------------------------------ */
+
+/**
+ * Screening oncologico fatto: la data della voce è quella del test. L'esito si scrive quando c'è
+ * il referto; per l'approfondimento, il nome dell'esame.
+ */
+const screening = z
+  .object({
+    tipo: z.literal('screening'),
+    ...common,
+    programma: z.enum(SCREENING_PROGRAMS),
+    test: z.enum(SCREENING_TESTS),
+    nomeTest: optionalText(200),
+    esito: z.enum(SCREENING_RESULTS).optional(),
+  })
+  .strict();
+
+/**
+ * Un'attività lavorativa del paziente: la data della voce è quella in cui si registra; dal e al
+ * sono il periodo. I limiti dei testi sono quelli del certificato di infortunio dell'INAIL, che
+ * le bozze dei certificati ricevono dalla cartella.
+ */
+const work = z
+  .object({
+    tipo: z.literal('lavoro'),
+    ...common,
+    datore: longText(WORK_INJURY_LIMITS.employer),
+    dal: isoDate.optional(),
+    al: isoDate.optional(),
+    assicurato: z.enum(INSURED_KINDS),
+    assicuratoAltro: optionalText(100),
+    via: optionalText(WORK_INJURY_LIMITS.street),
+    civico: z.string().trim().regex(WORK_INJURY_PATTERNS.houseNumber).optional(),
+    cap: z.string().trim().regex(WORK_INJURY_PATTERNS.postalCode).optional(),
+    /** Comune della sede: codice ISTAT delle tabelle dell'INAIL. */
+    comune: z.string().trim().regex(WORK_INJURY_PATTERNS.istat).optional(),
+    settore: z.enum(WORK_SECTORS).optional(),
+    sottosettore: optionalText(200),
+    mansione: optionalText(WORK_INJURY_LIMITS.task),
+    esposizioni: optionalText(1000),
+  })
+  .strict();
+
 export const newEntryBody = z.discriminatedUnion('tipo', [
   problem,
   diary,
@@ -435,6 +493,8 @@ export const newEntryBody = z.discriminatedUnion('tipo', [
   carePlan,
   organDonation,
   diseaseNetwork,
+  screening,
+  work,
 ]);
 export type NewEntry = z.infer<typeof newEntryBody>;
 
@@ -676,6 +736,12 @@ export function entryIssues(
       out.push('Rete di patologia: il codice va con il suo sistema di codifica');
     out.push(...checkPeriod('Rete di patologia', e.dal, e.al, today));
     out.push(...checkActEnd('Rete di patologia', e.stato, e.al));
+  }
+  if (e.tipo === 'screening') out.push(...checkScreening(e.programma, e.test, e.nomeTest));
+  if (e.tipo === 'lavoro') {
+    if (e.assicurato === 'altro' && !e.assicuratoAltro)
+      out.push('Lavoro: con «Altro» si scrive che tipo di assicurato');
+    out.push(...checkPeriod('Lavoro', e.dal, e.al, today));
   }
   return out;
 }
@@ -938,6 +1004,33 @@ export async function insertEntry(
         declaredWhere: e.dove || null,
       });
       break;
+    case 'screening':
+      await tx.insert(screeningDetail).values({
+        entryId,
+        program: SCREENING_PROGRAM_DB[e.programma],
+        test: SCREENING_TEST_DB[e.test],
+        testName: e.nomeTest || null,
+        result: e.esito ? SCREENING_RESULT_DB[e.esito] : null,
+      });
+      break;
+    case 'lavoro':
+      await tx.insert(workDetail).values({
+        entryId,
+        employer: e.datore,
+        startedOn: e.dal ?? null,
+        endedOn: e.al ?? null,
+        insuredKind: WORK_INSURED_KIND_DB[e.assicurato],
+        insuredOther: e.assicurato === 'altro' ? e.assicuratoAltro || null : null,
+        street: e.via || null,
+        streetNumber: e.civico || null,
+        postalCode: e.cap || null,
+        istatCode: e.comune || null,
+        sector: e.settore ? WORK_SECTOR_DB[e.settore] : null,
+        subsector: e.sottosettore || null,
+        task: e.mansione || null,
+        exposures: e.esposizioni || null,
+      });
+      break;
     case 'rete_di_patologia':
       await tx.insert(diseaseNetworkDetail).values({
         entryId,
@@ -1065,6 +1158,27 @@ export type EntryDetail =
       dal: string | null;
       stato: string | undefined;
       al: string | null;
+    }
+  | {
+      programma: string | undefined;
+      test: string | undefined;
+      nomeTest: string | null;
+      esito: string | undefined;
+    }
+  | {
+      datore: string;
+      dal: string | null;
+      al: string | null;
+      assicurato: string | undefined;
+      assicuratoAltro: string | null;
+      via: string | null;
+      civico: string | null;
+      cap: string | null;
+      comune: string | null;
+      settore: string | undefined;
+      sottosettore: string | null;
+      mansione: string | null;
+      esposizioni: string | null;
     };
 
 /** I dettagli delle voci, per id. */
@@ -1251,6 +1365,32 @@ async function loadDetails(db: Database | Tx, ids: string[]) {
       dal: r.joinedOn,
       stato: keyOf(ACT_STATE_DB, r.state),
       al: r.leftOn,
+    });
+  for (const r of await db
+    .select()
+    .from(screeningDetail)
+    .where(inArray(screeningDetail.entryId, ids)))
+    out.set(r.entryId, {
+      programma: keyOf(SCREENING_PROGRAM_DB, r.program),
+      test: keyOf(SCREENING_TEST_DB, r.test),
+      nomeTest: r.testName,
+      esito: r.result ? keyOf(SCREENING_RESULT_DB, r.result) : undefined,
+    });
+  for (const r of await db.select().from(workDetail).where(inArray(workDetail.entryId, ids)))
+    out.set(r.entryId, {
+      datore: r.employer,
+      dal: r.startedOn,
+      al: r.endedOn,
+      assicurato: keyOf(WORK_INSURED_KIND_DB, r.insuredKind),
+      assicuratoAltro: r.insuredOther,
+      via: r.street,
+      civico: r.streetNumber,
+      cap: r.postalCode,
+      comune: r.istatCode,
+      settore: r.sector ? keyOf(WORK_SECTOR_DB, r.sector) : undefined,
+      sottosettore: r.subsector,
+      mansione: r.task,
+      esposizioni: r.exposures,
     });
   return out;
 }

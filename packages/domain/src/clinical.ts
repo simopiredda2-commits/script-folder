@@ -8,6 +8,8 @@
  * Le voci non si cancellano: si annullano con un motivo, e lo storico resta.
  */
 
+import type { InsuredKind, WorkSector } from './occupational-disease';
+
 /** Tipi di voce che si scrivono dalla cartella, con il nome usato dall'interfaccia. */
 export const ENTRY_TYPES = [
   'problema',
@@ -27,6 +29,9 @@ export const ENTRY_TYPES = [
   'piano_di_cura',
   'donazione_organi',
   'rete_di_patologia',
+  // Dati nuovi fuori dal dispositivo medico (D385, D420).
+  'screening',
+  'lavoro',
 ] as const;
 export type EntryType = (typeof ENTRY_TYPES)[number];
 
@@ -48,6 +53,8 @@ export const ENTRY_KIND = {
   piano_di_cura: 'care_plan',
   donazione_organi: 'organ_donation',
   rete_di_patologia: 'disease_network',
+  screening: 'screening',
+  lavoro: 'work',
 } as const satisfies Record<EntryType, string>;
 export type EntryKind = (typeof ENTRY_KIND)[EntryType];
 
@@ -73,6 +80,8 @@ export const ENTRY_TYPE_LABELS: Record<EntryType, string> = {
   piano_di_cura: 'Attività del piano di cura',
   donazione_organi: 'Dichiarazione sulla donazione degli organi',
   rete_di_patologia: 'Rete di patologia',
+  screening: 'Screening oncologico',
+  lavoro: 'Lavoro ed esposizioni',
 };
 
 /** Tipo di contatto del diario: studio, domicilio, telefono, televisita. */
@@ -581,6 +590,112 @@ export const ORGAN_DONATION_LABELS: Record<OrganDonationChoice, string> = {
 };
 
 /**
+ * Screening oncologici (D385, D420): i tre programmi dell'allegato 1 dei LEA (DPCM 12/1/2017,
+ * F8). I test di primo livello vengono dagli atti che i LEA citano: le raccomandazioni del
+ * Ministero del 2006 (mammografia, Pap test, ricerca del sangue occulto nelle feci,
+ * rettosigmoidoscopia) e il documento di indirizzo del 2013 sul test HPV-DNA come test primario,
+ * con il Pap test come triage. Il secondo livello è l'approfondimento, con il nome dell'esame
+ * scritto dal medico (colposcopia, colonscopia, ecografia…).
+ */
+export const SCREENING_PROGRAMS = ['mammella', 'cervice_uterina', 'colon_retto'] as const;
+export type ScreeningProgram = (typeof SCREENING_PROGRAMS)[number];
+export const SCREENING_PROGRAM_DB = {
+  mammella: 'breast',
+  cervice_uterina: 'cervix',
+  colon_retto: 'colorectal',
+} as const satisfies Record<ScreeningProgram, string>;
+export const SCREENING_PROGRAM_LABELS: Record<ScreeningProgram, string> = {
+  mammella: 'Cancro della mammella',
+  cervice_uterina: 'Cancro della cervice uterina',
+  colon_retto: 'Cancro del colon-retto',
+};
+
+export const SCREENING_TESTS = [
+  'mammografia',
+  'test_hpv',
+  'pap_test',
+  'sangue_occulto',
+  'rettosigmoidoscopia',
+  'approfondimento',
+] as const;
+export type ScreeningTest = (typeof SCREENING_TESTS)[number];
+export const SCREENING_TEST_DB = {
+  mammografia: 'mammography',
+  test_hpv: 'hpv_test',
+  pap_test: 'pap_test',
+  sangue_occulto: 'fecal_occult_blood',
+  rettosigmoidoscopia: 'sigmoidoscopy',
+  approfondimento: 'follow_up',
+} as const satisfies Record<ScreeningTest, string>;
+export const SCREENING_TEST_LABELS: Record<ScreeningTest, string> = {
+  mammografia: 'Mammografia',
+  test_hpv: 'Test HPV-DNA',
+  pap_test: 'Pap test',
+  sangue_occulto: 'Ricerca del sangue occulto nelle feci',
+  rettosigmoidoscopia: 'Rettosigmoidoscopia',
+  approfondimento: 'Approfondimento (secondo livello)',
+};
+/** I test di ogni programma: quelli di primo livello e l'approfondimento. */
+export const SCREENING_PROGRAM_TESTS: Record<ScreeningProgram, readonly ScreeningTest[]> = {
+  mammella: ['mammografia', 'approfondimento'],
+  cervice_uterina: ['test_hpv', 'pap_test', 'approfondimento'],
+  colon_retto: ['sangue_occulto', 'rettosigmoidoscopia', 'approfondimento'],
+};
+
+/** L'esito come lo scrive il medico dal referto: il programma non lo giudica. */
+export const SCREENING_RESULTS = ['negativo', 'positivo', 'inadeguato'] as const;
+export type ScreeningResult = (typeof SCREENING_RESULTS)[number];
+export const SCREENING_RESULT_DB = {
+  negativo: 'negative',
+  positivo: 'positive',
+  inadeguato: 'inadequate',
+} as const satisfies Record<ScreeningResult, string>;
+export const SCREENING_RESULT_LABELS: Record<ScreeningResult, string> = {
+  negativo: 'Negativo',
+  positivo: 'Positivo',
+  inadeguato: 'Inadeguato, da ripetere',
+};
+
+/** Controlli formali sullo screening: il test è del programma; l'approfondimento ha un nome. */
+export function checkScreening(
+  program: ScreeningProgram,
+  test: ScreeningTest,
+  testName: string | null | undefined,
+): string[] {
+  const out: string[] = [];
+  if (!SCREENING_PROGRAM_TESTS[program].includes(test))
+    out.push(
+      `${SCREENING_TEST_LABELS[test]}: non è un test dello screening scelto (${SCREENING_PROGRAM_LABELS[program].toLowerCase()})`,
+    );
+  if (test === 'approfondimento' && !testName?.trim())
+    out.push('Approfondimento: manca il nome dell’esame');
+  return out;
+}
+
+/**
+ * Il gruppo sanguigno è un esame (D420): LOINC 882-1 «ABO and Rh group (Bld)» del dizionario del
+ * Ministero, con il nome della prestazione del catalogo e il valore scritto sempre allo stesso
+ * modo, «A Rh (D) positivo», perché la testata della cartella lo legga.
+ */
+export const BLOOD_GROUP_LOINC = '882-1';
+export const BLOOD_GROUP_EXAM = 'Gruppo sanguigno ABO e Rh (D)';
+export const ABO_GROUPS = ['O', 'A', 'B', 'AB'] as const;
+export type AboGroup = (typeof ABO_GROUPS)[number];
+export const RH_FACTORS = ['positivo', 'negativo'] as const;
+export type RhFactor = (typeof RH_FACTORS)[number];
+
+/** Il valore dell'esame: «A Rh (D) positivo». */
+export function bloodGroupValue(abo: AboGroup, rh: RhFactor): string {
+  return `${abo} Rh (D) ${rh}`;
+}
+
+/** Il gruppo e il fattore da un valore scritto come `bloodGroupValue`; null per gli altri. */
+export function parseBloodGroup(value: string): { abo: AboGroup; rh: RhFactor } | null {
+  const m = /^(O|A|B|AB) Rh \(D\) (positivo|negativo)$/.exec(value.trim());
+  return m ? { abo: m[1] as AboGroup, rh: m[2] as RhFactor } : null;
+}
+
+/**
  * Controlli formali su un periodo (dal, al): il secondo non viene prima del primo. Per ciò che è
  * già avvenuto (interventi, visite e ricoveri, appartenenza a una rete) nessuna data è nel futuro.
  */
@@ -613,3 +728,23 @@ export function checkActEnd(
     return [`${label}: la data di fine va solo con lo stato «Conclusa» o «Interrotta»`];
   return [];
 }
+
+/**
+ * Lavoro ed esposizioni (D385, D420): un'attività lavorativa del paziente, con i campi che
+ * chiedono i certificati dell'INAIL (Mod. 5 SS bis e certificato di infortunio): datore, periodo,
+ * sede, settore, sotto-settore, mansione e tipo di assicurato. Le esposizioni (agenti,
+ * lavorazioni) sono il «rischio» del certificato di malattia professionale. Le bozze dei
+ * certificati le propongono dalla cartella; il medico le controlla.
+ */
+export const WORK_INSURED_KIND_DB = {
+  dipendente: 'employee',
+  autonomo: 'self_employed',
+  altro: 'other',
+} as const satisfies Record<InsuredKind, string>;
+export const WORK_SECTOR_DB = {
+  agricoltura: 'agriculture',
+  industria: 'industry',
+  artigianato: 'crafts',
+  servizi: 'services',
+  pubblica_amministrazione: 'public_administration',
+} as const satisfies Record<WorkSector, string>;

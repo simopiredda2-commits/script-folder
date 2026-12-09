@@ -6,7 +6,12 @@ import {
   PREGNANCY_COUNTS,
   PRINTED_SECTIONS_WITHOUT_DESTINATION,
   REMINDER_CHANNELS,
+  INSURED_KIND_LABELS,
+  SCREENING_PROGRAM_LABELS,
+  SCREENING_RESULT_LABELS,
+  SCREENING_TEST_LABELS,
   SMOKING_STATUS_LABELS,
+  WORK_SECTOR_LABELS,
   importDestination,
   keyOf,
   type EntryType,
@@ -189,7 +194,11 @@ type Detail<T extends EntryType> = T extends 'problema'
                             ? Extract<EntryDetail, { fattaIl: string | null }>
                             : T extends 'donazione_organi'
                               ? Extract<EntryDetail, { dove: string | null }>
-                              : Extract<EntryDetail, { rete: string }>;
+                              : T extends 'screening'
+                                ? Extract<EntryDetail, { nomeTest: string | null }>
+                                : T extends 'lavoro'
+                                  ? Extract<EntryDetail, { datore: string }>
+                                  : Extract<EntryDetail, { rete: string }>;
 
 interface EntrySection<T extends EntryType> {
   type: T;
@@ -199,6 +208,9 @@ interface EntrySection<T extends EntryType> {
 
 const entrySection = <T extends EntryType>(s: EntrySection<T>) => s;
 const [carePlans, organDonation, diseaseNetworks] = PRINTED_SECTIONS_WITHOUT_DESTINATION;
+/** Il nome di una chiave dei dati, se c'è. */
+const label = <K extends string>(names: Record<K, string>, key: string | undefined) =>
+  key && key in names ? names[key as K] : null;
 const capitalized = (s: string | null | undefined) =>
   s ? `${s.charAt(0).toUpperCase()}${s.slice(1).replace(/_/g, ' ')}` : null;
 
@@ -471,6 +483,47 @@ const ENTRY_SECTIONS = {
       note: e.note,
     }),
   }),
+  // Dati nuovi fuori dal dispositivo medico (D420): i titoli sono quelli delle destinazioni
+  // dell'importazione, così la cartella stampata si rilegge.
+  screening: entrySection({
+    type: 'screening',
+    title: 'Screening oncologici',
+    entry: (e, d) => ({
+      text: label(SCREENING_TEST_LABELS, d.test) ?? 'Screening',
+      fields: [
+        f('Data', day(e.data)),
+        f('Programma', label(SCREENING_PROGRAM_LABELS, d.programma)),
+        f('Esame dell’approfondimento', text(d.nomeTest)),
+        f('Esito', label(SCREENING_RESULT_LABELS, d.esito)),
+        ...flags(e),
+      ],
+      note: e.note,
+    }),
+  }),
+  lavoro: entrySection({
+    type: 'lavoro',
+    title: 'Lavoro ed esposizioni',
+    entry: (e, d) => ({
+      text: d.datore,
+      fields: [
+        f('Data', day(e.data)),
+        f('Dal', day(d.dal)),
+        f('Al', day(d.al)),
+        f('Assicurato', label(INSURED_KIND_LABELS, d.assicurato)),
+        f('Altro tipo di assicurato', text(d.assicuratoAltro)),
+        f('Indirizzo della sede', text(d.via)),
+        f('Numero civico', text(d.civico)),
+        f('CAP', text(d.cap)),
+        f('Comune (codice ISTAT)', text(d.comune)),
+        f('Settore', label(WORK_SECTOR_LABELS, d.settore)),
+        f('Sotto-settore', text(d.sottosettore)),
+        f('Mansione', text(d.mansione)),
+        f('Esposizioni', text(d.esposizioni)),
+        ...flags(e),
+      ],
+      note: e.note,
+    }),
+  }),
 } satisfies { [T in EntryType]: EntrySection<T> };
 
 /** L'ordine delle sezioni nella cartella. */
@@ -483,11 +536,13 @@ const ORDER = [
   'Piani terapeutici',
   'Diario clinico',
   'Anamnesi',
+  'Lavoro ed esposizioni',
   'Stili di vita e fattori di rischio',
   'Esame obiettivo e valutazioni',
   'Capacità motoria',
   'Parametri e misure',
   'Esami di laboratorio',
+  'Screening oncologici',
   'Vaccinazioni',
   'Protesi, impianti e ausili',
   'Interventi e procedure',
