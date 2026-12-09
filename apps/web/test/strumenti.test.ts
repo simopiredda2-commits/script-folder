@@ -13,12 +13,13 @@ describe('Strumenti: chi vede quale sezione', () => {
     const k = keys(['owner_doctor']);
     for (const x of ['aft', 'importazione', 'registro', 'impaginazione', 'elenchi'])
       expect(k).toContain(x);
-    for (const x of ['utenti', 'servizio']) expect(k).not.toContain(x);
+    for (const x of ['utenti', 'servizio', 'scanner']) expect(k).not.toContain(x);
   });
 
   it('l’amministratore ha utenti e stato del servizio; non AFT, importazione né impaginazione', () => {
     const k = keys(['administrator']);
-    for (const x of ['utenti', 'servizio', 'registro', 'studio']) expect(k).toContain(x);
+    // Gli scanner dei PC li abbina l'amministratore (D433).
+    for (const x of ['utenti', 'servizio', 'registro', 'studio', 'scanner']) expect(k).toContain(x);
     for (const x of ['aft', 'importazione', 'impaginazione']) expect(k).not.toContain(x);
   });
 

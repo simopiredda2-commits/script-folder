@@ -58,7 +58,10 @@ if [[ -e $dir/Scanner.exe ]]; then
 fi
 [[ -x $exe ]] || fail "manca il programma $exe"
 
-"$exe" --simulatore --senza-browser --porta "$port" &
+# L'abbinamento allo studio in una cartella della prova, non in quella dell'utente (D433).
+data="$work/dati"
+if command -v cygpath >/dev/null 2>&1; then data=$(cygpath -w "$data"); fi
+"$exe" --simulatore --senza-browser --porta "$port" --dati "$data" &
 pid=$!
 for _ in $(seq 1 60); do
   curl -fs "$base/api/identita" -o "$work/identita.json" 2>/dev/null && break
@@ -74,6 +77,9 @@ code=$(curl -fs "$base/" | sed -n 's/.*<meta name="codice" content="\([^"]*\)".*
 [[ -n $code ]] || fail "la pagina non ha il codice"
 curl -fs -H "X-Token: $code" "$base/api/scanner" -o "$work/scanner.json" || fail "elenco degli scanner"
 grep -q '"id":"simulato-alimentatore"' "$work/scanner.json" || fail "manca lo scanner simulato"
+# Senza abbinamento allo studio il programma non chiama nessuno (D433).
+curl -fs -H "X-Token: $code" "$base/api/stato" -o "$work/stato.json" || fail "stato del programma"
+grep -q '"abbinato":false' "$work/stato.json" || fail "il programma risulta abbinato"
 
 # Una prova fronte e retro, in bianco e nero: tre fogli, sei pagine, in un PDF.
 curl -fs -X POST -H "X-Token: $code" -H 'Content-Type: application/json' \
@@ -93,4 +99,4 @@ done
 kill -0 "$pid" 2>/dev/null && fail "il programma non si è chiuso"
 wait "$pid" || true
 pid=
-echo "✓ Fatto: licenze complete, scansione di prova di 6 pagine, programma chiuso."
+echo "✓ Fatto: licenze complete, programma non abbinato, scansione di prova di 6 pagine, programma chiuso."

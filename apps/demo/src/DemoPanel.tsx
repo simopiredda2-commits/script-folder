@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ACCESS_CHANGED, PHONE_SCAN, secondFactorCode, stopService, type Ready } from './bridge';
 import { openProgramPage } from './navigation';
 import { autoReduce } from './panel-state';
+import { pairSimulatedPc, simulatedPcState, watchSimulatedPc } from './scanner-pc';
 
 type Code = Awaited<ReturnType<typeof secondFactorCode>>['code'];
 
@@ -22,6 +23,24 @@ export function DemoPanel({ ready, seconds }: { ready: Ready; seconds: number })
   const pill = useRef<HTMLButtonElement>(null);
   /** La scansione dal telefono (D418): il codice chiesto e, sulla pagina del telefono, il ritorno. */
   const [phone, setPhone] = useState<{ code: string; back: string | null } | null>(null);
+
+  /** Il PC simulato per lo scanner (D433), e il codice per cui il riquadro si è già aperto. */
+  const [pc, setPc] = useState(simulatedPcState);
+  const pcOpenedFor = useRef<number | undefined>(undefined);
+
+  // Creato il codice in Strumenti, il riquadro si apre: il PC simulato si abbina da qui.
+  useEffect(
+    () =>
+      watchSimulatedPc((s) => {
+        setPc(s);
+        if (s.codiceDel !== undefined && s.codiceDel !== pcOpenedFor.current) {
+          pcOpenedFor.current = s.codiceDel;
+          openedByHand.current = Date.now();
+          setOpen(true);
+        }
+      }),
+    [],
+  );
 
   // Chiesto il codice, il riquadro si apre: nella dimostrazione la pagina del telefono si prova qui.
   useEffect(() => {
@@ -152,6 +171,45 @@ export function DemoPanel({ ready, seconds }: { ready: Ready; seconds: number })
           )}
         </section>
       )}
+      {(pc.stato !== 'non-abbinato' || pc.codice || pc.problema) && (
+        <section aria-labelledby="dimo-scanner">
+          <h3 id="dimo-scanner">Scanner sul PC</h3>
+          {pc.stato === 'abbinato' && (
+            <>
+              <p>
+                PC simulato abbinato allo studio «{pc.studio}» come «{pc.nome}»: aspetta le
+                richieste. Entra come <code>medico</code>, apri una voce con gli allegati, per
+                esempio una terapia, e scegli <strong>Scansiona con lo scanner</strong>.
+              </p>
+              {pc.ultima && <p>Ultima richiesta: {pc.ultima}</p>}
+              {pc.codice && (
+                <p>
+                  Il PC simulato è già abbinato: per abbinarlo di nuovo, togli prima l’abbinamento
+                  in Strumenti.
+                </p>
+              )}
+            </>
+          )}
+          {pc.stato === 'abbinamento' && <p>Abbinamento in corso…</p>}
+          {pc.stato !== 'abbinato' && pc.stato !== 'abbinamento' && pc.codice && (
+            <>
+              <p>
+                Qui il programma per lo scanner non c’è: fa la sua parte un PC simulato, con uno
+                scanner simulato. Nel programma vero il testo copiato da Strumenti si incolla nella
+                sua pagina; qui basta il pulsante.
+              </p>
+              <button
+                type="button"
+                className="dimo-ricomincia"
+                onClick={() => void pairSimulatedPc()}
+              >
+                Abbina il PC simulato
+              </button>
+            </>
+          )}
+          {pc.problema && <p>{pc.problema}</p>}
+        </section>
+      )}
       <section aria-labelledby="dimo-utenti">
         <h3 id="dimo-utenti">Per entrare</h3>
         <table>
@@ -187,6 +245,11 @@ export function DemoPanel({ ready, seconds }: { ready: Ready; seconds: number })
           serve prima l’accesso regionale: dal nome in alto, <strong>Credenziali</strong>,{' '}
           <strong>Entra con SPID o CIE</strong>, poi <strong>Entra con SPID (simulato)</strong>.
           L’amministratore dello studio non apre le cartelle.
+        </p>
+        <p>
+          Per lo scanner sul PC entra come <code>amministratore</code>: <strong>Strumenti</strong>,{' '}
+          <strong>Scanner dei PC</strong>, crea il codice; il PC simulato si abbina da questo
+          riquadro.
         </p>
       </section>
       <section aria-labelledby="dimo-anagrafe">

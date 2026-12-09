@@ -62,7 +62,7 @@ public class PaginaLocaleTests
         Assert.Equal(HttpStatusCode.Forbidden, (await p.Send(HttpMethod.Post, "/api/prova", "{}", code: false)).StatusCode);
         var stato = await (await p.Send(HttpMethod.Get, "/api/stato")).Content.ReadFromJsonAsync<JsonElement>();
         Assert.True(stato.GetProperty("simulato").GetBoolean());
-        Assert.Equal("0.1.0", stato.GetProperty("versione").GetString());
+        Assert.Equal("0.2.0", stato.GetProperty("versione").GetString());
     }
 
     [Fact]
@@ -202,7 +202,9 @@ public class PaginaLocaleTests
     public async Task La_porta_occupata_si_riconosce()
     {
         await using var first = await Running.StartAsync();
-        var second = LocalServer.Build(new ServerSettings(first.Port, new ScanService(new SimulatedBackend()), new FakeAutostart(), new Brand(null, null)));
+        var scans = new ScanService(new SimulatedBackend());
+        await using var link = Running.NewLink(scans, new PairingStore(first.Store.Dir));
+        var second = LocalServer.Build(new ServerSettings(first.Port, scans, new FakeAutostart(), new Brand(null, null), link));
         var e = await Assert.ThrowsAnyAsync<Exception>(() => second.StartAsync());
         Assert.True(LocalServer.IsAddressInUse(e));
         await second.DisposeAsync();

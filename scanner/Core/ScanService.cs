@@ -14,6 +14,9 @@ public sealed class ScanService(IScanBackend backend)
 
     public string Kind => backend.Kind;
 
+    /// <summary>Vero mentre una scansione è in corso.</summary>
+    public bool Busy => _busy.CurrentCount == 0;
+
     public async Task<IReadOnlyList<DeviceInfo>> ListAsync(CancellationToken ct)
     {
         IReadOnlyList<DeviceInfo> list;

@@ -43,6 +43,7 @@ Gli esempi della configurazione sono in `deploy/esempi/`, con proprietario e per
 10. **Primo rilascio.** `sudo deploy/rilascio COMMIT` da una copia del repository (dopo, sempre `/opt/mmg/attuale/deploy/rilascio`): prende il commit, installa le dipendenze bloccate, costruisce l'interfaccia, applica le migrazioni, installa le unità di systemd, accende i timer e avvia il servizio. Poi `pnpm studio:crea` con i dati dello studio ([Strumenti e amministrazione](../amministrazione.md)).
 11. **nginx e certificato.** Con il sito di nginx del pacchetto ancora acceso: `certbot certonly --webroot -w /var/www/html -d NOME_DEL_SERVER`. Poi `deploy/nginx/mmg.conf` in `/etc/nginx/sites-available/`, con il nome al posto di `NOME_DEL_SERVER`, collegato in `sites-enabled`; il sito del pacchetto si toglie; `nginx -t` e `systemctl reload nginx`. Il rinnovo lo fa il timer di certbot, con la stessa cartella.
 12. **La macchina del controllo da fuori.** Ubuntu 24.04 con la stessa configurazione di SSH; un utente di sistema `mmg-controllo`; la cartella `deploy` del repository in `/opt/mmg-controllo/deploy` (`git archive COMMIT deploy`); `deploy/esempi/controllo.conf` in `/etc/mmg-controllo/controllo.conf`; le unità di `deploy/controllo-esterno/` in `/etc/systemd/system/`, poi `systemctl enable --now mmg-controllo-esterno.timer`.
+13. **Programma per lo scanner.** Si costruisce con il nome del server fra i servizi a cui si abbina: in `scanner/`, `dotnet publish App -c Release -r RID -o CARTELLA -p:ServiziConsentiti=NOME_DEL_SERVER`, per `win-x64`, `osx-arm64` e `osx-x64`, oppure con il nome scritto in `ServiziConsentiti` di `scanner/Directory.Build.props` e costruito da GitHub. Poi la firma e la distribuzione con il codice sorgente di NAPS2 ([Programma per lo scanner](../scanner.md), D433). Senza il nome, il programma si abbina solo al computer su cui gira.
 
 ## Prove prima del primo studio
 
@@ -54,6 +55,7 @@ Si fanno sul server vero, si scrivono nel registro in fondo e si rifanno dopo og
 4. **Allarmi**: `systemctl stop mmg-servizio` → dopo due minuti l'allarme del controllo da fuori e, entro cinque, quello del controllo sul server; riavviato il servizio, i due messaggi di ritorno.
 5. **Riavvio**: dopo `reboot` servizio e database restano fermi e arriva l'allarme «disco non aperto»; `apri-disco` riporta tutto.
 6. **Registro**: il giorno dopo, nel contenitore del registro c'è il giorno prima; `verifica-catena`, sulla macchina con la chiave privata, dice zero errori.
+7. **Scanner**: sul PC dello studio, il programma costruito con il nome del server si abbina con il codice di Strumenti, sezione «Scanner dei PC», e una scansione chiesta dagli «Allegati» arriva nella cartella; un testo con un altro indirizzo si rifiuta.
 
 ## Esercizio
 

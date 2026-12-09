@@ -5819,6 +5819,96 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     expect(await attachments.getByText('Documento arrivato dal telefono').count()).toBe(0);
   });
 
+  it('scanner del PC (D433): il codice in Strumenti, il programma abbinato, la scansione dagli allegati della terapia', async () => {
+    // L'amministratore crea il codice in Strumenti › Scanner dei PC.
+    const ctx = await browser.newContext({
+      viewport: { width: 1280, height: 900 },
+      locale: 'it-IT',
+    });
+    await ctx.clock.setFixedTime(s.clock.now());
+    const admin = settling(await ctx.newPage());
+    let pairing: string;
+    try {
+      await loginInBrowser(admin, 'amministratore');
+      await admin.goto(`${base}/strumenti?sezione=scanner`);
+      await admin.getByRole('heading', { level: 2, name: 'Scanner dei PC' }).waitFor();
+      await admin.getByLabel('Nome del PC').fill('PC della segreteria');
+      await admin.getByRole('button', { name: 'Crea il codice di abbinamento' }).click();
+      pairing = await admin.getByLabel('Testo da incollare nel programma').inputValue();
+      await check(admin, 'codice di abbinamento dello scanner', true);
+    } finally {
+      await ctx.close();
+    }
+
+    // Il programma sul PC, qui simulato: il testo incollato porta il servizio e il codice; si
+    // abbina e dice quali scanner ha trovato.
+    const target = new URL(pairing);
+    expect(target.origin).toBe(new URL(base).origin);
+    expect(target.pathname).toBe('/abbina-scanner');
+    const program = async (path: string, body: object, credential?: string) => {
+      const r = await fetch(`${target.origin}/api/programma-scanner/${path}`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          ...(credential ? { authorization: `Bearer ${credential}` } : {}),
+        },
+        body: JSON.stringify(body),
+      });
+      return { status: r.status, json: (await r.json()) as Record<string, unknown> };
+    };
+    const paired = await program('abbinamento', {
+      codice: target.hash.slice(1),
+      computer: 'PC-SEGRETERIA',
+      sistema: 'Windows 11',
+      versione: '1.0.0',
+    });
+    expect(paired.status).toBe(201);
+    const credential = paired.json.credenziale as string;
+    const scanners = [
+      {
+        id: 'wia:1',
+        nome: 'Scanner piano',
+        driver: 'wia',
+        lati: ['vetro', 'alimentatore'],
+        colori: ['colori', 'grigi'],
+        dpi: [150, 300],
+        note: true,
+      },
+    ];
+    expect((await program('attesa', { secondi: 0, scanner: scanners }, credential)).status).toBe(
+      200,
+    );
+
+    // Il medico chiede la scansione negli allegati della terapia.
+    await gotoNewPage(page, `${base}/pazienti/${s.richPatient}/terapie/${therapyId}`);
+    const attachments = page.getByRole('region', { name: 'Allegati', exact: true });
+    await attachments.getByRole('button', { name: 'Scansiona con lo scanner' }).click();
+    await attachments.getByLabel('PC', { exact: true }).waitFor();
+    await check(page, 'scelta dello scanner del PC');
+    await attachments.getByRole('button', { name: 'Scansiona', exact: true }).click();
+    await attachments.getByText('In attesa del programma per lo scanner…').waitFor();
+
+    // Il programma prende la richiesta, con lo scanner e le scelte, e manda il PDF.
+    const taken = await program('attesa', { secondi: 5 }, credential);
+    const request = taken.json.richiesta as { id: string };
+    expect(request).toMatchObject({ scanner: 'wia:1', lato: 'vetro', colori: 'colori', dpi: 300 });
+    const doc = await PDFDocument.create();
+    doc.addPage([595, 842]);
+    const sent = await program(
+      `richieste/${request.id}/documento`,
+      { contenuto: Buffer.from(await doc.save()).toString('base64') },
+      credential,
+    );
+    expect(sent.status).toBe(201);
+
+    await attachments.getByText('Documento arrivato dallo scanner').waitFor({ timeout: 15_000 });
+    await check(page, 'documento arrivato dallo scanner');
+    await attachments.getByLabel('Nome dell’allegato').fill('Referto dallo scanner.pdf');
+    await attachments.getByRole('button', { name: 'Allega alla voce' }).click();
+    await attachments.getByText('Allegato aggiunto: Referto dallo scanner.pdf').waitFor();
+    await attachments.getByRole('checkbox', { name: 'Referto dallo scanner.pdf' }).waitFor();
+  });
+
   it('segnalazione di malattia infettiva (D426): elenco dell’allegato A, modulo, informativa, scheda, Oggi e invio registrato', async () => {
     const today = studioDate(s.clock.now());
     // L'elenco dell'allegato A del DM 7/8/2026, copiato con chi lo ha controllato (A8).

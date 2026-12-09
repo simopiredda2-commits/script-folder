@@ -92,6 +92,18 @@ label {
   display: grid;
   gap: 4px;
 }
+.campo.largo {
+  margin-bottom: 12px;
+}
+.campo.largo input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-surface);
+  font-family: 'IBM Plex Mono', monospace;
+}
 label.scelta {
   display: flex;
   gap: 8px;

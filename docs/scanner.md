@@ -1,6 +1,6 @@
 # Programma per lo scanner
 
-Il programma che si installa sul PC dello studio, per Windows e per Mac, e comanda lo scanner (D378). Come è fatto, le scelte e che cosa resta sono in D419. Il collegamento dal menu «Allegati» non c'è ancora. Alla fermata del 9/12/2026 è scelto il canale (D432): il programma si abbina allo studio una volta con un codice, come il telefono (D377, D418), e le scansioni passano dal nostro servizio, con ogni browser.
+Il programma che si installa sul PC dello studio, per Windows e per Mac, e comanda lo scanner (D378). Come è fatto, le scelte e che cosa resta sono in D419. Alla fermata del 9/12/2026 è scelto il canale (D432): il programma si abbina allo studio una volta con un codice, come il telefono (D377, D418), e le scansioni passano dal nostro servizio, con ogni browser. Il collegamento dal menu «Allegati», con l'abbinamento, è in D433.
 
 ## Che cosa fa
 
@@ -10,9 +10,22 @@ Il programma che si installa sul PC dello studio, per Windows e per Mac, e coman
   - una scansione di prova, con il lato (vetro, alimentatore, fronte e retro), i colori (a colori, in grigi, in bianco e nero) e la risoluzione (150, 200, 300 o 600 dpi; 300 per difetto);
   - l'avvio insieme al computer;
   - i componenti e le loro licenze;
+  - l'abbinamento allo studio (D433), con lo stato del collegamento e l'ultima richiesta;
   - la chiusura del programma.
+- Abbinato allo studio, aspetta le richieste dagli «Allegati» della cartella: scansiona con lo scanner e le scelte chieste e manda il PDF, oppure dice perché non è riuscita.
 - Le pagine diventano un PDF in formato A4.
-- Parametri: `--avvio` (avvio con il computer, senza aprire la pagina), `--porta N`, `--senza-browser`, `--simulatore` (scanner simulato, per le prove), `--aiuto`.
+- Parametri: `--avvio` (avvio con il computer, senza aprire la pagina), `--porta N`, `--senza-browser`, `--simulatore` (scanner simulato, per le prove), `--dati CARTELLA` (dove sta l'abbinamento, per le prove), `--aiuto`.
+
+## Abbinamento allo studio (D433)
+
+1. In Strumenti, sezione «Scanner dei PC», l'amministratore dello studio scrive il nome del PC e crea il codice. Il codice vale 10 minuti, per un PC solo.
+2. Copia il testo («Testo da incollare nel programma»): è l'indirizzo del servizio con `/abbina-scanner` e, dopo il «#», il codice.
+3. Sul PC, nella pagina del programma, sezione «Abbinamento allo studio», incolla il testo. Il programma controlla il codice e mostra lo studio, il nome del PC, il servizio e fino a che ora vale il codice; con «Abbina» si abbina.
+4. Da lì il programma è «Collegato»: manda al servizio gli scanner trovati e aspetta le richieste. Negli «Allegati» di una voce, «Scansiona con lo scanner» sceglie il PC, lo scanner, il lato, i colori e la risoluzione.
+
+La credenziale sta nella cartella dei dati dell'utente (`abbinamento.json`), leggibile solo dall'utente: `%LOCALAPPDATA%` su Windows, `~/Library/Application Support` sul Mac, `$XDG_DATA_HOME` o `~/.local/share` su Linux, nella cartella `programma-per-lo-scanner`. Se il sistema non dice dov'è, il programma si ferma (codice 4) e chiede `--dati CARTELLA`. L'abbinamento si toglie dalla pagina del programma o da Strumenti; se lo toglie lo studio, il programma lo cancella anche dal PC alla domanda successiva.
+
+Il programma si abbina solo al computer stesso (per le prove) e ai servizi scritti nella costruzione, nella proprietà `ServiziConsentiti` di `scanner/Directory.Build.props`, separati da «;». Oggi è vuota: **da completare** alla messa in produzione con il dominio del servizio (D407), costruendo con `-p:ServiziConsentiti=DOMINIO` o scrivendolo nel file. Un testo che porta a un altro indirizzo si rifiuta. Il servizio si chiama solo con https, tranne il computer stesso.
 
 ## Come si costruisce e si prova
 
@@ -23,8 +36,9 @@ Prima volta in una sessione in cloud: `scripts/scanner-locale.sh` installa l'SDK
    - `dotnet test Tests`: le prove. Su Windows e sul Mac `dotnet test Tests --filter 'Richiede!=SANE'`, perché SANE c'è solo su Linux.
    - `dotnet run --project App -- --simulatore`: il programma con lo scanner simulato.
    - `dotnet publish App -c Release -r RID -o CARTELLA`: il programma costruito, con RID `win-x64`, `osx-arm64` (Mac con processore Apple), `osx-x64` (Mac con processore Intel) o `linux-x64` (solo per le prove).
-3. `scripts/scanner-pubblicato.sh CARTELLA [PORTA]` prova il programma costruito: le licenze nella cartella «LICENZE», le librerie di NAPS2 in file separati, il worker su Windows; poi lo accende con lo scanner simulato, fa una scansione fronte e retro e lo chiude.
-4. `scripts/scanner-mac.sh CARTELLA USCITA RID` fa l'applicazione per il Mac, con la firma «ad hoc», e il suo archivio ZIP.
+3. `scripts/scanner-pubblicato.sh CARTELLA [PORTA]` prova il programma costruito: le licenze nella cartella «LICENZE», le librerie di NAPS2 in file separati, il worker su Windows; poi lo accende con lo scanner simulato e una cartella dei dati vuota, controlla che non sia abbinato, fa una scansione fronte e retro e lo chiude.
+4. Con il servizio vero, su Linux: `cd scanner && dotnet build App`, poi dalla radice `pnpm --filter @mmg/api exec tsx test/e2e/scanner-programma.ts [PROGRAMMA]`. Avvia il servizio con un database temporaneo, crea il codice come l'amministratore, accende il programma costruito con lo scanner simulato, lo abbina dalla sua pagina, chiede una scansione dagli allegati di una voce, controlla il PDF arrivato, toglie l'abbinamento da Strumenti e guarda che il programma lo cancelli. Si lancia a mano dopo un cambio del protocollo fra programma e servizio.
+5. `scripts/scanner-mac.sh CARTELLA USCITA RID` fa l'applicazione per il Mac, con la firma «ad hoc», e il suo archivio ZIP.
 
 Dopo un cambio dei pacchetti: `scanner/licenze.json` si aggiorna (le prove dicono che cosa manca o non torna), poi `pnpm --filter @mmg/brand inventario:componenti` rigenera anche l'inventario del programma (`docs/procedure/inventario-componenti-scanner.cdx.json`).
 
@@ -72,3 +86,5 @@ La pagina del programma mostra i componenti del sistema per cui è costruito.
 - Scanner veri (WIA, TWAIN, eSCL): li prova lo studio, prima su Windows con il suo scanner, poi sul MacBook.
 - La firma vera.
 - I PC dello studio. Windows e Mac li prova solo GitHub, con lo scanner simulato.
+- L'abbinamento e le richieste dagli «Allegati» con il servizio vero sono provati su Linux (`scanner-programma.ts`); su Windows e sul Mac li prova lo studio, con il programma costruito da GitHub e il dominio scritto in `ServiziConsentiti`.
+- I proxy e i firewall degli studi: le domande restano aperte 25 secondi, sotto i tempi soliti dei proxy, e il programma riprova da solo se la connessione cade.

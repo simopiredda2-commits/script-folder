@@ -60,3 +60,28 @@ public static class Choices
     public static readonly IReadOnlyList<int> Dpi = [150, 200, 300, 600];
     public const int DefaultDpi = 300;
 }
+
+/// <summary>
+/// I nomi delle scelte nella pagina del programma e nel nostro servizio, gli stessi della cartella
+/// (D433): una prova del servizio li confronta con i suoi.
+/// </summary>
+public static class Names
+{
+    public static readonly IReadOnlyDictionary<string, Source> Sides = new Dictionary<string, Source>
+    {
+        ["vetro"] = Source.Flatbed,
+        ["alimentatore"] = Source.Feeder,
+        ["fronte-retro"] = Source.Duplex,
+    };
+
+    public static readonly IReadOnlyDictionary<string, ColorMode> Colors = new Dictionary<string, ColorMode>
+    {
+        ["colori"] = ColorMode.Color,
+        ["grigi"] = ColorMode.Gray,
+        ["bianco-e-nero"] = ColorMode.BlackWhite,
+    };
+
+    public static string Side(Source s) => Sides.First(p => p.Value == s).Key;
+
+    public static string Color(ColorMode c) => Colors.First(p => p.Value == c).Key;
+}

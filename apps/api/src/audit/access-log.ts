@@ -128,6 +128,12 @@ export type AccessAction =
   | 'lettura_scansione_telefono'
   | 'scansione_confermata'
   | 'scansione_scartata'
+  /**
+   * Scansione con lo scanner di un PC dello studio (D433): la richiesta per una voce e la lettura
+   * del documento arrivato; la conferma e lo scarto sono quelli del telefono.
+   */
+  | 'scansione_scanner'
+  | 'lettura_scansione_scanner'
   /** La segreteria segnala che un allegato è di un altro paziente (D397). */
   | 'allegato_segnalato'
   /** Il medico chiude la segnalazione: l'allegato è di questo paziente (D397). */

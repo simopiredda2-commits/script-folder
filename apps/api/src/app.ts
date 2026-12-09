@@ -52,6 +52,7 @@ import { createDeathCertificateService } from './death-certificate/service';
 import { registerClinicalRoutes } from './http/clinical-routes';
 import { registerAttachmentRoutes } from './http/attachment-routes';
 import { registerPhoneScanRoutes } from './http/phone-scan-routes';
+import { registerDesktopScannerRoutes } from './http/desktop-scanner-routes';
 import { registerFollowUpRoutes } from './http/followup-routes';
 import { registerLabReadingRoutes } from './http/lab-reading-routes';
 import { registerFseRoutes } from './http/fse-routes';
@@ -694,6 +695,7 @@ export function buildApp({
   registerFollowUpRoutes(app, db, now ?? (() => new Date()));
   registerAttachmentRoutes(app, db, now ?? (() => new Date()));
   registerPhoneScanRoutes(app, db, now ?? (() => new Date()));
+  registerDesktopScannerRoutes(app, db, now ?? (() => new Date()));
   registerLabReadingRoutes(app, db, now ?? (() => new Date()));
   registerReferenceRoutes(app, reference, now ?? (() => new Date()));
   registerScaleRoutes(app, { db });

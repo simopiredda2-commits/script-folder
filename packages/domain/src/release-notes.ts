@@ -102,6 +102,14 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Certificati di infortunio e di malattia professionale e «Modelli»: un giorno che non esiste, come il 30 febbraio, ora è segnalato come data non valida.',
     ],
   },
+  {
+    version: '0.35.0',
+    date: '2026-12-09',
+    items: [
+      'Scanner del PC: il programma per lo scanner si abbina allo studio una volta, con il codice che l’amministratore crea in «Strumenti», sezione «Scanner dei PC», e incolla nella pagina del programma.',
+      'Negli allegati di una voce, «Scansiona con lo scanner» sceglie il PC, lo scanner, il lato, i colori e la risoluzione; il documento arrivato si guarda e si allega alla voce, come quello dal telefono.',
+    ],
+  },
 ];
 
 /**

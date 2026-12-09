@@ -12,6 +12,7 @@ Tutto sta in **Strumenti**, una scheda per area. Ognuno vede le schede del suo r
 | Utenti e ruoli              | Modifica          | —                 | —                            | —          |
 | Utenti da confermare        | —                 | Conferma          | —                            | —          |
 | Postazioni e stampa         | Modifica          | La sua postazione | La sua postazione            | —          |
+| Scanner dei PC              | Modifica          | —                 | —                            | —          |
 | Elenchi dello studio        | Modifica          | Modifica          | Modifica, mentre sostituisce | Legge      |
 | Modelli dei certificati     | Modifica          | Modifica          | Modifica                     | —          |
 | Informative per i pazienti  | Modifica          | Modifica          | Legge                        | Legge      |
@@ -150,6 +151,12 @@ In **Strumenti › Registro di amministrazione**, per i titolari e l'amministrat
 - **Preferenze di stampa** per sei documenti: promemoria SSN, ricetta bianca, certificato INPS, certificati dai modelli, schema orario, Profilo sanitario. Per ognuno: stampante consigliata, copie (da 1 a 5), carta (A5 o A4 per il promemoria SSN, A5 per difetto, D222; A4 o A5 per i certificati dai modelli e lo schema orario), e per il promemoria che cosa proporre per primo (completo o solo NRE). Vale la postazione, poi lo studio, poi la predefinita, campo per campo.
 - **Chi:** le imposta l'amministratore, per lo studio o per una postazione; medici e segreteria vedono che cosa vale sulla loro postazione e un suggerimento accanto a ogni pulsante di stampa.
 - **Che cosa fa davvero il programma**, che sta nel browser: stampante e copie si suggeriscono e si confermano nella finestra di stampa; la carta del promemoria SSN e dei certificati dai modelli cambia il PDF, anche quello allegato all'email. Il promemoria è grande metà foglio A4 come vogliono le specifiche del 05/12/2024 (D217): su A5 riempie la pagina, su A4 ne occupa la metà alta. Gli altri formati ufficiali non si scelgono: INPS A4, Profilo A4, ricetta bianca il PDF del Sistema TS.
+
+## Scanner dei PC (D433)
+
+- **Che cosa:** i PC dello studio con il programma per lo scanner ([Programma per lo scanner](scanner.md)). L'amministratore scrive il nome del PC e crea il codice di abbinamento, che vale 10 minuti per un PC solo; il testo da incollare nel programma porta l'indirizzo del servizio e il codice. Si copia con «Copia il testo» e si incolla nella pagina del programma, sul PC.
+- **Elenco:** per ogni PC il nome, il codice in attesa con la scadenza o l'abbinamento con il computer, il sistema, la versione del programma, se è collegato e gli scanner trovati con le loro scelte. «Togli l'abbinamento» chiude il PC: il programma non riceve più richieste e cancella l'abbinamento alla domanda successiva.
+- **Chi:** solo l'amministratore dello studio (`admin.scanners`). Chi può allegare usa i PC abbinati negli «Allegati» di una voce, con «Scansiona con lo scanner»; il codice creato e l'abbinamento tolto da Strumenti si scrivono nel registro di amministrazione, con i tentativi negati; l'abbinamento fatto dal programma resta nella scheda del PC, con lo storico delle modifiche.
 
 ## Stato del servizio e ambiente (D170)
 

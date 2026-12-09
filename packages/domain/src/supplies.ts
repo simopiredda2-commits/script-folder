@@ -195,6 +195,30 @@ export const ATTACHMENT_MAX_BYTES = ATTACHMENT_MAX_MB * 1024 * 1024;
  */
 export const PHONE_SCAN_MINUTES = 10;
 export const PHONE_SCAN_MAX_PAGES = 30;
+/**
+ * Lo scanner del PC (D378, D419, D432, D433): il programma sul PC si abbina allo studio con un
+ * codice, che vale pochi minuti per un abbinamento solo; poi aspetta le richieste dal nostro
+ * servizio. Una richiesta si prende entro pochi secondi o scade; presa, il PDF arriva entro un
+ * tempo che basta anche a un alimentatore pieno. Il PC è collegato se si è fatto sentire da poco.
+ */
+export const SCANNER_PAIRING_MINUTES = 10;
+export const SCANNER_TAKE_SECONDS = 120;
+export const SCANNER_SCAN_MINUTES = 10;
+export const SCANNER_MAX_PAGES = 100;
+export const SCANNER_ONLINE_SECONDS = 70;
+/** L'attesa più lunga di una domanda del programma, sotto i tempi dei proxy davanti al servizio. */
+export const SCANNER_WAIT_SECONDS = 25;
+export const SCANNER_NAME_MAX = 60;
+/**
+ * Le scelte della scansione, con i nomi del programma sul PC (`scanner/Core/Model.cs`; una
+ * prova li confronta): il lato, i colori e la risoluzione in punti per pollice.
+ */
+export const SCANNER_SIDES = ['vetro', 'alimentatore', 'fronte-retro'] as const;
+export const SCANNER_COLORS = ['colori', 'grigi', 'bianco-e-nero'] as const;
+export const SCANNER_DPI = [150, 200, 300, 600] as const;
+export const SCANNER_DEFAULT_DPI = 300;
+export type ScannerSide = (typeof SCANNER_SIDES)[number];
+export type ScannerColors = (typeof SCANNER_COLORS)[number];
 /** Nome di un allegato e motivo per toglierlo: lunghezze massime (D376). */
 export const ATTACHMENT_NAME_MAX = 200;
 export const ATTACHMENT_REASON_MAX = 500;

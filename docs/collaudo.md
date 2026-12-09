@@ -295,7 +295,7 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 
 - **Chi**: Dr.ssa Rocca, con Simone
 - **Dove**: utente `sostituto` (le «Novità» in «Oggi» al primo accesso); poi chiunque: dal nome in alto, «Novità»; il numero della versione in fondo alla pagina; `docs/decisioni.md`, D406
-- **Che cosa guardare**: le «Novità» delle ultime versioni (0.34.0, 0.33.1, 0.33.0, 0.32.0, 0.31.0, 0.30.0, 0.29.0 e 0.28.0) in cima a «Oggi», dalla più nuova, e solo lì: si capiscono senza spiegazioni? «Ho letto» le toglie, e al prossimo accesso non tornano; la pagina «Novità» le tiene tutte. L’avviso di una versione nuova e gli avvisi di SCRIPT (manutenzioni e cambiamenti in arrivo) nella dimostrazione non si vedono, perché il programma non cambia versione: si guardano sul servizio vero (T6). (D406)
+- **Che cosa guardare**: le «Novità» delle ultime versioni (0.35.0, 0.34.0, 0.33.1, 0.33.0, 0.32.0, 0.31.0, 0.30.0, 0.29.0 e 0.28.0) in cima a «Oggi», dalla più nuova, e solo lì: si capiscono senza spiegazioni? «Ho letto» le toglie, e al prossimo accesso non tornano; la pagina «Novità» le tiene tutte. L’avviso di una versione nuova e gli avvisi di SCRIPT (manutenzioni e cambiamenti in arrivo) nella dimostrazione non si vedono, perché il programma non cambia versione: si guardano sul servizio vero (T6). (D406)
 
 ### G47 · File salvati dalla dimostrazione
 
@@ -374,6 +374,12 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Chi**: Dr.ssa Rocca
 - **Dove**: nella cartella di un paziente di prova, anche nella dimostrazione, nel menu «Scheda di morte»; «Oggi»; `docs/scheda-di-morte.md`; D430
 - **Che cosa guardare**: «Nuova scheda»: la persona dalla cartella, la data del decesso dall'anagrafica se il paziente è segnato deceduto, il codice dell'ASL dal profilo, il telefono del medico o, se manca, dello studio, la qualifica «MMG o PLS». Il modulo segue la parte A del modello D4 (o del D4bis, per un paziente di prova sotto l'anno), con le stesse parole e gli stessi codici delle caselle? Dopo «Salva e controlla», i problemi e gli avvisi si capiscono (il tempo in ogni riga della parte I, le durate dalla più remota alla più recente, i quesiti da 5 a 9)? Nel PDF i dati da ricopiare sul modello di carta, nel suo ordine; il termine di 24 ore dall'accertamento; la consegna al comune registrata, poi una comunicazione all'ASL. In «Oggi» le schede da consegnare, con il termine e senza le cause.
+
+### G60 · Scanner del PC dagli allegati
+
+- **Chi**: l'amministratore dello studio, la Dr.ssa Rocca e la segreteria, con lo scanner dello studio
+- **Dove**: nel programma vero, con il programma per lo scanner installato sul PC dello studio (Windows, poi il MacBook); nella dimostrazione con il PC simulato, che si abbina dal riquadro; Strumenti, sezione «Scanner dei PC»; gli allegati della scheda di una terapia, o di un farmaco o di una visita prescritti; `docs/scanner.md`; D433
+- **Che cosa guardare**: l'amministratore scrive il nome del PC e crea il codice; il testo copiato si incolla nella pagina del programma, che mostra lo studio e il nome del PC prima di abbinarsi. In Strumenti il PC risulta collegato, con lo scanner dello studio e le scelte che offre. Negli allegati, «Scansiona con lo scanner»: il PC, lo scanner, il lato (vetro, alimentatore, fronte e retro), i colori e la risoluzione sono quelli che lo scanner ha davvero? Il documento arriva da solo; si legge bene con «Apri il documento», con le pagine nell'ordine giusto? Si allega con il nome scelto. Poi: lo scanner spento o senza carta (il messaggio si capisce?), il programma chiuso (il PC risulta non collegato), l'abbinamento tolto in Strumenti (il programma lo dice e non riceve più niente). La scelta del PC e dello scanner si ricorda la volta dopo.
 
 ## Parte 2 · Contenuti da controllare
 

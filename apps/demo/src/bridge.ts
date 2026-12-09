@@ -13,6 +13,7 @@ import type {
   WireResponse,
 } from './protocol';
 import { DATABASE_START } from './protocol';
+import { pairingCodeCreated, scanRequested } from './scanner-pc';
 
 export interface Ready {
   users: DemoUser[];
@@ -153,6 +154,9 @@ export const ACCESS_CHANGED = 'dimostrazione-accesso';
 /** L'evento della scansione dal telefono (D418), con il codice appena chiesto. */
 export const PHONE_SCAN = 'dimostrazione-scansione-telefono';
 const PHONE_SCAN_PATH = /^\/api\/pazienti\/[^/]+\/allegati-voce\/telefono$/;
+/** Lo scanner del PC (D433): il codice creato in Strumenti e la richiesta dagli «Allegati». */
+const PC_PAIRING_PATH = '/api/amministrazione/scanner';
+const PC_SCAN_PATH = /^\/api\/pazienti\/[^/]+\/allegati-voce\/scanner$/;
 
 /**
  * Il codice del secondo fattore di chi sta entrando, se si conosce. Dopo «Ricomincia da capo» il
@@ -210,6 +214,14 @@ export async function callService(request: Request): Promise<Response> {
     const { codice } = JSON.parse(new TextDecoder().decode(response.body)) as { codice: string };
     queueMicrotask(() => window.dispatchEvent(new CustomEvent(PHONE_SCAN, { detail: codice })));
   }
+  // Lo scanner del PC (D433): il PC simulato riceve il codice appena creato, per il pulsante del
+  // riquadro, e prende subito la richiesta partita dagli «Allegati».
+  if (request.method === 'POST' && response.status === 201 && url.pathname === PC_PAIRING_PATH) {
+    const { codice } = JSON.parse(new TextDecoder().decode(response.body)) as { codice: string };
+    queueMicrotask(() => pairingCodeCreated(codice));
+  }
+  if (request.method === 'POST' && response.status === 201 && PC_SCAN_PATH.test(url.pathname))
+    queueMicrotask(scanRequested);
   const nullBody = [101, 204, 205, 304].includes(response.status);
   return new Response(nullBody ? null : response.body, {
     status: response.status,

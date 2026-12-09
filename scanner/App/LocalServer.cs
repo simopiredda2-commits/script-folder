@@ -8,7 +8,7 @@ using Scanner.Core;
 namespace Scanner.App;
 
 /// <summary>Che cosa serve alla pagina locale.</summary>
-public sealed record ServerSettings(int Port, ScanService Scans, IAutostart Autostart, Brand Brand);
+public sealed record ServerSettings(int Port, ScanService Scans, IAutostart Autostart, Brand Brand, StudioLink Link);
 
 /// <summary>Gli ultimi errori, solo in memoria: la pagina li mostra per chi deve capire che cosa non va.</summary>
 public sealed class RecentErrors
@@ -42,22 +42,8 @@ public static class LocalServer
     public const string TokenHeader = "X-Token";
     public const string Identity = "programma-per-lo-scanner";
 
-    private static readonly Dictionary<string, Source> Sides = new()
-    {
-        ["vetro"] = Source.Flatbed,
-        ["alimentatore"] = Source.Feeder,
-        ["fronte-retro"] = Source.Duplex,
-    };
-
-    private static readonly Dictionary<string, ColorMode> Colors = new()
-    {
-        ["colori"] = ColorMode.Color,
-        ["grigi"] = ColorMode.Gray,
-        ["bianco-e-nero"] = ColorMode.BlackWhite,
-    };
-
-    public static string SideName(Source s) => Sides.First(p => p.Value == s).Key;
-    public static string ColorName(ColorMode c) => Colors.First(p => p.Value == c).Key;
+    public static string SideName(Source s) => Names.Side(s);
+    public static string ColorName(ColorMode c) => Names.Color(c);
 
     public static bool IsAddressInUse(Exception e) =>
         e is AddressInUseException || (e.InnerException is { } inner && IsAddressInUse(inner));
@@ -79,6 +65,7 @@ public static class LocalServer
         var app = builder.Build();
         var secret = token ?? Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
         var errors = new RecentErrors();
+        settings.Link.Reported += errors.Add;
         app.Use((context, next) => Guard(context, next, secret));
 
         app.MapGet("/", () => Results.Text(Page(secret, settings.Brand), "text/html; charset=utf-8"));
@@ -94,11 +81,14 @@ public static class LocalServer
             simulato = settings.Scans.Kind == "simulato",
             avvioAutomatico = new { disponibile = settings.Autostart.Available, attivo = settings.Autostart.Enabled },
             errori = errors.List().Select(e => new { quando = e.When.ToString("dd/MM/yyyy HH:mm:ss"), messaggio = e.Message }),
+            abbinamento = LinkView(settings.Link.Status),
         }));
         app.MapGet("/api/scanner", async (HttpContext context, CancellationToken aborted) =>
             await Answer(errors, async () =>
             {
                 var list = await settings.Scans.ListAsync(aborted);
+                // Chi aggiorna l'elenco qui lo vuole anche nella cartella.
+                settings.Link.ListChanged();
                 return Results.Json(list.Select(d => new { id = d.Id, nome = d.Name, driver = d.Driver }));
             }));
         app.MapGet("/api/scanner/{id}", async (string id, CancellationToken aborted) =>
@@ -152,6 +142,28 @@ public static class LocalServer
             return Results.Json(new { chiuso = true }, statusCode: StatusCodes.Status202Accepted);
         });
         app.MapGet("/api/licenze", () => Results.Json(new { voci = Licences.ForThisComputer() }));
+
+        // L'abbinamento allo studio (D433): il testo copiato da Strumenti, controllato prima di usarlo.
+        app.MapPost("/api/abbinamento/verifica", async (HttpContext context, CancellationToken aborted) =>
+            await Answer(errors, async () =>
+            {
+                var (service, check) = await settings.Link.CheckAsync(await ReadPairingText(context), aborted);
+                return Results.Json(new
+                {
+                    servizio = service.Authority,
+                    studio = check.Studio,
+                    nome = check.Name,
+                    scade = check.Expires.ToLocalTime().ToString("HH:mm"),
+                });
+            }));
+        app.MapPost("/api/abbinamento", async (HttpContext context, CancellationToken aborted) =>
+            await Answer(errors, async () => Results.Json(LinkView(await settings.Link.PairAsync(await ReadPairingText(context))))));
+        app.MapPost("/api/abbinamento/togli", async (HttpContext context, CancellationToken aborted) =>
+            await Answer(errors, async () =>
+            {
+                var informed = await settings.Link.UnpairAsync();
+                return Results.Json(new { informato = informed, abbinamento = LinkView(settings.Link.Status) });
+            }));
         return app;
     }
 
@@ -215,10 +227,10 @@ public static class LocalServer
         }
         catch (ScanError e)
         {
-            if (e.Code != "scelta") errors.Add(e.Message);
+            if (e.Code is not ("scelta" or "abbinamento")) errors.Add(e.Message);
             var status = e.Code switch
             {
-                "scelta" => StatusCodes.Status400BadRequest,
+                "scelta" or "abbinamento" => StatusCodes.Status400BadRequest,
                 "scanner" => StatusCodes.Status404NotFound,
                 "occupato" => StatusCodes.Status409Conflict,
                 _ => StatusCodes.Status503ServiceUnavailable,
@@ -236,13 +248,43 @@ public static class LocalServer
         using var body = await JsonDocument.ParseAsync(context.Request.Body, cancellationToken: context.RequestAborted);
         var root = body.RootElement;
         string Text(string name) => root.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
-        if (!Sides.TryGetValue(Text("lato"), out var side))
+        if (!Names.Sides.TryGetValue(Text("lato"), out var side))
             throw new ScanError("scelta", "Il lato dev'essere «vetro», «alimentatore» o «fronte-retro».");
-        if (!Colors.TryGetValue(Text("colori"), out var color))
+        if (!Names.Colors.TryGetValue(Text("colori"), out var color))
             throw new ScanError("scelta", "I colori devono essere «colori», «grigi» o «bianco-e-nero».");
         var dpi = root.TryGetProperty("dpi", out var d) && d.ValueKind == JsonValueKind.Number && d.TryGetInt32(out var n) ? n : Choices.DefaultDpi;
         return new ScanSettings(Text("scanner"), side, color, dpi);
     }
+
+    /// <summary>Il testo dell'abbinamento, come l'ha incollato chi usa la pagina.</summary>
+    private static async Task<string> ReadPairingText(HttpContext context)
+    {
+        using var body = await JsonDocument.ParseAsync(context.Request.Body, cancellationToken: context.RequestAborted);
+        return body.RootElement.TryGetProperty("testo", out var t) && t.ValueKind == JsonValueKind.String && t.GetString() is { Length: > 0 and <= 2000 } text
+            ? text
+            : throw new ScanError("scelta", "Manca il testo dell'abbinamento: lo incolli da Strumenti, sezione «Scanner».");
+    }
+
+    /// <summary>Il collegamento con lo studio per la pagina: senza la credenziale.</summary>
+    private static object LinkView(LinkStatus s) => new
+    {
+        abbinato = s.Paired,
+        servizio = s.Service is null ? null : new Uri(s.Service).Authority,
+        studio = s.Studio,
+        nome = s.Name,
+        abbinatoIl = s.PairedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm"),
+        collegato = s.Connected,
+        ultimoContatto = s.LastContact?.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss"),
+        problema = s.Problem,
+        problemaDal = s.ProblemSince?.ToLocalTime().ToString("dd/MM/yyyy HH:mm"),
+        ultima = s.Last is null ? null : new
+        {
+            quando = s.Last.When.ToLocalTime().ToString("dd/MM/yyyy HH:mm"),
+            scanner = s.Last.Scanner,
+            riuscita = s.Last.Done,
+            esito = s.Last.Outcome,
+        },
+    };
 
     private static IResult Embedded(string name)
     {

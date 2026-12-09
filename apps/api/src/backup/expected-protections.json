@@ -279,6 +279,16 @@
     "CREATE TRIGGER risk_factor_detail_history AFTER INSERT OR UPDATE ON public.risk_factor_detail FOR EACH ROW EXECUTE FUNCTION mmg_record_change()",
     "CREATE TRIGGER risk_factor_detail_no_delete BEFORE DELETE ON public.risk_factor_detail FOR EACH ROW EXECUTE FUNCTION mmg_forbid_change('I dati dei pazienti non si cancellano: si annullano con un motivo')",
     "CREATE TRIGGER risk_factor_detail_no_truncate BEFORE TRUNCATE ON public.risk_factor_detail FOR EACH STATEMENT EXECUTE FUNCTION mmg_forbid_change('I dati dei pazienti non si cancellano')",
+    "CREATE TRIGGER scanner_device_guard BEFORE UPDATE ON public.scanner_device FOR EACH ROW EXECUTE FUNCTION mmg_scanner_device_guard()",
+    "CREATE TRIGGER scanner_device_history AFTER INSERT OR UPDATE ON public.scanner_device FOR EACH ROW EXECUTE FUNCTION mmg_record_change()",
+    "CREATE TRIGGER scanner_device_no_delete BEFORE DELETE ON public.scanner_device FOR EACH ROW EXECUTE FUNCTION mmg_forbid_change('Un abbinamento dello scanner non si cancella: si toglie')",
+    "CREATE TRIGGER scanner_device_no_truncate BEFORE TRUNCATE ON public.scanner_device FOR EACH STATEMENT EXECUTE FUNCTION mmg_forbid_change('Gli abbinamenti degli scanner non si cancellano')",
+    "CREATE TRIGGER scanner_scan_content_guard BEFORE INSERT OR DELETE OR UPDATE ON public.scanner_scan_content FOR EACH ROW EXECUTE FUNCTION mmg_scanner_scan_content_guard()",
+    "CREATE TRIGGER scanner_scan_content_no_truncate BEFORE TRUNCATE ON public.scanner_scan_content FOR EACH STATEMENT EXECUTE FUNCTION mmg_forbid_change('I dati dei pazienti non si cancellano')",
+    "CREATE TRIGGER scanner_scan_guard BEFORE UPDATE ON public.scanner_scan FOR EACH ROW EXECUTE FUNCTION mmg_scanner_scan_guard()",
+    "CREATE TRIGGER scanner_scan_history AFTER INSERT OR UPDATE ON public.scanner_scan FOR EACH ROW EXECUTE FUNCTION mmg_record_change()",
+    "CREATE TRIGGER scanner_scan_no_delete BEFORE DELETE ON public.scanner_scan FOR EACH ROW EXECUTE FUNCTION mmg_forbid_change('I dati dei pazienti non si cancellano: una scansione si scarta')",
+    "CREATE TRIGGER scanner_scan_no_truncate BEFORE TRUNCATE ON public.scanner_scan FOR EACH STATEMENT EXECUTE FUNCTION mmg_forbid_change('I dati dei pazienti non si cancellano')",
     "CREATE TRIGGER screening_detail_history AFTER INSERT OR UPDATE ON public.screening_detail FOR EACH ROW EXECUTE FUNCTION mmg_record_change()",
     "CREATE TRIGGER screening_detail_no_delete BEFORE DELETE ON public.screening_detail FOR EACH ROW EXECUTE FUNCTION mmg_forbid_change('I dati dei pazienti non si cancellano: si annullano con un motivo')",
     "CREATE TRIGGER screening_detail_no_truncate BEFORE TRUNCATE ON public.screening_detail FOR EACH STATEMENT EXECUTE FUNCTION mmg_forbid_change('I dati dei pazienti non si cancellano')",
@@ -358,6 +368,9 @@
     "mmg_ppip_record_guard() b65be9f99a05fd10",
     "mmg_pss_document_guard() a92ab700960340a4",
     "mmg_record_change() 1d7515421ed3575f",
+    "mmg_scanner_device_guard() d73f6e1b23b77592",
+    "mmg_scanner_scan_content_guard() 1520604e55a74b73",
+    "mmg_scanner_scan_guard() 5e2a5ebc002be070",
     "mmg_template_certificate_guard() 409407013b97b912"
   ]
 }

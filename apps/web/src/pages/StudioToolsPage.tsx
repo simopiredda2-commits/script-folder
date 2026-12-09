@@ -14,6 +14,7 @@ import { ImportSection } from './admin/ImportSection';
 import { ListsSection } from './admin/ListsSection';
 import { NoticesSection } from './admin/NoticesSection';
 import { PrintSection } from './admin/PrintSection';
+import { ScannersSection } from './admin/ScannersSection';
 import { ServiceSection } from './admin/ServiceSection';
 import { StudioSection } from './admin/StudioSection';
 import { UsersSection } from './admin/UsersSection';
@@ -119,6 +120,7 @@ export function StudioToolsPage() {
       {current.key === 'utenti' && <UsersSection />}
       {current.key === 'conferme' && <ConfirmUsersSection />}
       {current.key === 'stampa' && <PrintSection />}
+      {current.key === 'scanner' && <ScannersSection />}
       {current.key === 'elenchi' && <ListsSection />}
       {current.key === 'registro' && <AdminLogSection />}
       {current.key === 'servizio' && <ServiceSection />}

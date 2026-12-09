@@ -31,7 +31,9 @@ restore() {
   for i in "${!files[@]}"; do
     f="${files[$i]}"
     if [ -e "$backup/$i" ]; then
-      cp -p "$backup/$i" "$f"
+      # La data di modifica si rinnova: chi costruisce a pezzi (dotnet, MSBuild) vede il file
+      # cambiato e non riusa quello costruito col guasto.
+      cp -p "$backup/$i" "$f" && touch "$f"
     else
       rm -rf "$f"
     fi

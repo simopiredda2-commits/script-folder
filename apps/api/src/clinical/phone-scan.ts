@@ -30,16 +30,14 @@ const hashCode = (c: string) => createHash('sha256').update(c).digest('hex');
 
 export const phoneCodeBody = z.object({ codice: code }).strict();
 
+/** Il PDF in base64 nel corpo della richiesta: al più 20 MB, come gli allegati (D376). */
+export const pdfContent = z
+  .string()
+  .max(Math.ceil((ATTACHMENT_MAX_BYTES * 4) / 3) + 4)
+  .regex(/^[A-Za-z0-9+/]*={0,2}$/, 'Il file non è in base64');
+
 /** Il PDF fatto dal telefono, in base64: al più 20 MB, come gli allegati (D376). */
-export const phoneUploadBody = z
-  .object({
-    codice: code,
-    contenuto: z
-      .string()
-      .max(Math.ceil((ATTACHMENT_MAX_BYTES * 4) / 3) + 4)
-      .regex(/^[A-Za-z0-9+/]*={0,2}$/, 'Il file non è in base64'),
-  })
-  .strict();
+export const phoneUploadBody = z.object({ codice: code, contenuto: pdfContent }).strict();
 
 export const confirmScanBody = z
   .object({ nome: z.string().trim().min(1).max(ATTACHMENT_NAME_MAX) })
@@ -76,15 +74,38 @@ export const scanView = (row: ScanRow, now: Date): ScanView => ({
   dimensione: row.sizeBytes,
 });
 
-/** La voce della scansione, come quella di un allegato: la terapia, o il farmaco o la prestazione. */
-function ownerColumns(item: ResolvedItem) {
+/**
+ * La voce della scansione, come quella di un allegato: la terapia, o il farmaco o la prestazione.
+ * Vale anche per lo scanner del PC (D433).
+ */
+export function ownerColumns(item: ResolvedItem, from = 'Dal telefono') {
   const o = item.owner;
   if ('therapyId' in o) return { therapyId: o.therapyId };
   if ('itemKind' in o) return { itemKind: o.itemKind, itemKey: o.itemKey, itemLabel: o.itemLabel };
-  throw new HttpError(
-    400,
-    'Dal telefono si allega a una terapia, a un farmaco o a una prestazione',
-  );
+  throw new HttpError(400, `${from} si allega a una terapia, a un farmaco o a una prestazione`);
+}
+
+/**
+ * Il PDF di una scansione, in base64: dimensione, firma, PDF che si legge e numero di pagine.
+ * Per il telefono (D418) e per lo scanner del PC (D433), con il messaggio della provenienza.
+ */
+export async function checkScannedPdf(contenuto: string, maxPages: number, from: string) {
+  if (contenuto.length % 4 !== 0) throw new HttpError(400, 'Il file non è in base64');
+  const bytes = Buffer.from(contenuto, 'base64');
+  if (bytes.length === 0) throw new HttpError(400, 'Il file è vuoto');
+  if (bytes.length > ATTACHMENT_MAX_BYTES)
+    throw new HttpError(400, `Il documento supera ${ATTACHMENT_MAX_MB} MB: meno pagine per volta`);
+  if (sniffAttachmentType(bytes) !== 'application/pdf')
+    throw new HttpError(400, `${from} arriva solo un PDF`);
+  let pages: number;
+  try {
+    pages = (await PDFDocument.load(bytes, { updateMetadata: false })).getPageCount();
+  } catch {
+    throw new HttpError(400, 'Il PDF non si legge');
+  }
+  if (pages < 1) throw new HttpError(400, 'Il PDF non ha pagine');
+  if (pages > maxPages) throw new HttpError(400, `Al più ${maxPages} pagine per volta`);
+  return { bytes, pages, sha256: createHash('sha256').update(bytes).digest('hex') };
 }
 
 /** Il codice nuovo per una voce: vale per chi l'ha chiesto, per un invio e per pochi minuti. */
@@ -190,23 +211,11 @@ export async function receivePhoneScan(
   now: Date,
 ) {
   await phoneScanStatus(db, body.codice, now);
-  if (body.contenuto.length % 4 !== 0) throw new HttpError(400, 'Il file non è in base64');
-  const bytes = Buffer.from(body.contenuto, 'base64');
-  if (bytes.length === 0) throw new HttpError(400, 'Il file è vuoto');
-  if (bytes.length > ATTACHMENT_MAX_BYTES)
-    throw new HttpError(400, `Il documento supera ${ATTACHMENT_MAX_MB} MB: meno pagine per volta`);
-  if (sniffAttachmentType(bytes) !== 'application/pdf')
-    throw new HttpError(400, 'Dal telefono arriva solo un PDF');
-  let pages: number;
-  try {
-    pages = (await PDFDocument.load(bytes, { updateMetadata: false })).getPageCount();
-  } catch {
-    throw new HttpError(400, 'Il PDF non si legge');
-  }
-  if (pages < 1) throw new HttpError(400, 'Il PDF non ha pagine');
-  if (pages > PHONE_SCAN_MAX_PAGES)
-    throw new HttpError(400, `Al più ${PHONE_SCAN_MAX_PAGES} pagine per volta`);
-  const sha256 = createHash('sha256').update(bytes).digest('hex');
+  const { bytes, pages, sha256 } = await checkScannedPdf(
+    body.contenuto,
+    PHONE_SCAN_MAX_PAGES,
+    'Dal telefono',
+  );
   // Senza utente: arriva dal telefono, con il codice di chi l'ha chiesto (lo storico lo dice).
   await withActor(db, null, async (tx) => {
     const [row] = await tx
