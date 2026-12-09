@@ -1822,6 +1822,14 @@ a.coda:hover {
   border-radius: var(--radius);
 }
 
+/* Con il tipo di terapia scelto (D283) la riga prende sfondo, barra e tratto della legenda, come
+   i farmaci prescritti (D248, D429). */
+.riga-ricetta.farmaco {
+  background: var(--farmaco-sfondo);
+  border-left: 6px var(--farmaco-tratto) var(--farmaco-barra);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
 /*
  * La riga chiusa (D242): nome e sintesi in un pulsante che apre i dettagli. Si apre solo col clic,
  * così la ricetta con più farmaci sta in una schermata.

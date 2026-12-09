@@ -6,19 +6,13 @@ import { useApi } from '../lib/useApi';
 import { Attachments } from './Attachments';
 import { ErrorMessage, Loading } from './common';
 import { dayHref } from './DayPrescriptions';
-import { drugRowClass, type TherapyOrigin } from './DrugColours';
+import { drugRowClass, OriginShortTag } from './DrugColours';
 import { Icon } from './Icon';
 import { countsText, historyHref, type PrescribedDrug } from './Prescribed';
 
 const THERAPY_STATUS: Record<string, string> = {
   suspended: 'Sospesa',
   ended: 'Conclusa',
-};
-
-/** S e H in breve sulla riga chiusa: la legenda e i dettagli le dicono per intero. */
-const ORIGIN_SHORT: Record<TherapyOrigin, { text: string; label: string }> = {
-  S: { text: 'S', label: 'Suggerita dallo specialista' },
-  H: { text: 'H', label: 'Da ricovero' },
 };
 
 /** «1 confezione», «2 confezioni»; una ricetta passata può non dirlo. */
@@ -172,7 +166,6 @@ export function PrescribedDrugItem({
   const [attached, setAttached] = useState(d.allegati ?? 0);
   const t = d.terapia;
   const last = d.ultimaPrescrizione;
-  const origin = t?.tipologia ? ORIGIN_SHORT[t.tipologia] : null;
   return (
     <li className={`${drugRowClass(t)} farmaco-voce`}>
       <button
@@ -193,12 +186,7 @@ export function PrescribedDrugItem({
         ) : (
           <span className="etichetta">Senza terapia</span>
         )}
-        {origin && (
-          <span className="etichetta etichetta-tipologia" title={origin.label}>
-            <span aria-hidden="true">{origin.text}</span>
-            <span className="visivamente-nascosto">{origin.label}</span>
-          </span>
-        )}
+        <OriginShortTag origin={t?.tipologia ?? null} />
         {t && THERAPY_STATUS[t.stato] && (
           <span className="etichetta">{THERAPY_STATUS[t.stato]}</span>
         )}

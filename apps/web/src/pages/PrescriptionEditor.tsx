@@ -12,7 +12,7 @@ import {
 import { LineAttachments } from '../components/Attachments';
 import { Icon } from '../components/Icon';
 import type { PrescribedDrug } from '../components/Prescribed';
-import { ColourLegend } from '../components/DrugColours';
+import { ColourLegend, lineRowClass, OriginShortTag } from '../components/DrugColours';
 import {
   AddDrugButton,
   DRUG_ORDERS,
@@ -55,7 +55,7 @@ import {
   type ChoiceDraft,
 } from '../components/TherapyChoiceFields';
 import { api, ApiError, asApiError, query } from '../lib/api';
-import { ACCESS_TYPE, date, money, PRIORITY, REMINDER_CHANNEL } from '../lib/format';
+import { ACCESS_TYPE, date, money, PRIORITY, REMINDER_CHANNEL, THERAPY_KIND } from '../lib/format';
 import { readStored, removeStored, usePersistentState, writeStored } from '../lib/storage';
 import { useMoreBelow } from '../lib/useMoreBelow';
 import {
@@ -1362,8 +1362,18 @@ export function PrescriptionEditor({ mode }: { mode: 'farmaci' | 'specialistica'
             {lines.map((l, n) => {
               const name = l.drugName ?? l.serviceDescription;
               const open = openLines.has(l.key);
+              // Il tipo di terapia scelto sulla riga, o quello della terapia collegata: colori, barra
+              // e S o H come nella legenda (D429).
+              const choice =
+                mode === 'farmaci' ? (l.therapyChoice ?? baseOf(l.therapyId)) : undefined;
+              const lineKind = choice?.kind || null;
               return (
-                <li key={l.key} className={`riga-ricetta${open ? ' aperta' : ''}`}>
+                <li
+                  key={l.key}
+                  className={['riga-ricetta', lineRowClass(lineKind), open ? 'aperta' : null]
+                    .filter(Boolean)
+                    .join(' ')}
+                >
                   <div className="riga-ricetta-testa">
                     <button
                       type="button"
@@ -1388,6 +1398,13 @@ export function PrescriptionEditor({ mode }: { mode: 'farmaci' | 'specialistica'
                         </span>
                       </span>
                     </button>
+                    {/* Il tipo lo dicono sfondo e barra: la parola per i lettori di schermo (D248). */}
+                    {lineKind && (
+                      <span className="visivamente-nascosto">
+                        Tipo di terapia: {THERAPY_KIND[lineKind]}
+                      </span>
+                    )}
+                    <OriginShortTag origin={choice?.typology || null} />
                     {l.aifaNote && <span className="etichetta">Nota {l.aifaNote}</span>}
                     {mode === 'specialistica' && l.serviceNote && (
                       <span className="etichetta">Nota {l.serviceNote}</span>

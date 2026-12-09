@@ -21,6 +21,14 @@ export function drugRowClass(t: { tipo: TherapyKind; stato: string } | null): st
   return `farmaco farmaco-${KIND_CLASS[t.tipo]}`;
 }
 
+/**
+ * La classe di una riga della ricetta che si scrive (D429): il colore del tipo di terapia scelto
+ * sulla riga (D283), cioè quello che la terapia sarà alla firma; senza terapia nessun colore.
+ */
+export function lineRowClass(kind: TherapyKind | null): string | null {
+  return kind ? `farmaco farmaco-${KIND_CLASS[kind]}` : null;
+}
+
 export const ORIGIN_LABEL: Record<TherapyOrigin, string> = {
   S: 'S · suggerita dallo specialista',
   H: 'H · da ricovero',
@@ -33,6 +41,24 @@ export const originOf = (t: { suggestedS: boolean; hospitalH: boolean }): Therap
 export function OriginTag({ origin }: { origin: TherapyOrigin | null }) {
   if (!origin) return null;
   return <span className="etichetta etichetta-tipologia">{ORIGIN_LABEL[origin]}</span>;
+}
+
+/** S e H in breve sulla riga chiusa: la legenda e i dettagli le dicono per intero. */
+const ORIGIN_SHORT: Record<TherapyOrigin, { text: string; label: string }> = {
+  S: { text: 'S', label: 'Suggerita dallo specialista' },
+  H: { text: 'H', label: 'Da ricovero' },
+};
+
+/** L'etichetta S o H in breve, con la parola per intero per i lettori di schermo. */
+export function OriginShortTag({ origin }: { origin: TherapyOrigin | null }) {
+  if (!origin) return null;
+  const o = ORIGIN_SHORT[origin];
+  return (
+    <span className="etichetta etichetta-tipologia" title={o.label}>
+      <span aria-hidden="true">{o.text}</span>
+      <span className="visivamente-nascosto">{o.label}</span>
+    </span>
+  );
 }
 
 /**

@@ -35,7 +35,7 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 
 - **Chi**: Dr.ssa Rocca
 - **Dove**: cartella › «Nuova ricetta»
-- **Che cosa guardare**: ripetere una terapia cronica; cercare un farmaco (amlodipina) e aggiungerlo con le confezioni; sulla riga aperta il tipo di terapia (cronica, ciclo, al bisogno), la S o la H e «Non rimborsabile SSN», con la terapia creata o aggiornata alla firma (D283); i controlli delle regole; il passo unico «Firma e invia» e quando si ferma; l'anteprima del promemoria prima della firma; il promemoria su A5 e su A4; la consegna per email al paziente o al delegato. I messaggi dei controlli sono comprensibili?
+- **Che cosa guardare**: ripetere una terapia cronica; cercare un farmaco (amlodipina) e aggiungerlo con le confezioni; sulla riga aperta il tipo di terapia (cronica, ciclo, al bisogno), la S o la H e «Non rimborsabile SSN», con la terapia creata o aggiornata alla firma (D283), e la riga che prende i colori e la S o la H della legenda (D429); i controlli delle regole; il passo unico «Firma e invia» e quando si ferma; l'anteprima del promemoria prima della firma; il promemoria su A5 e su A4; la consegna per email al paziente o al delegato. I messaggi dei controlli sono comprensibili?
 - **Quando**: adesso, tranne l'invio al SAR: quello si rifà con il SAR vero (D262)
 
 ### G5 · Farmaci fuori dalle classi A e H
@@ -295,7 +295,7 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 
 - **Chi**: Dr.ssa Rocca, con Simone
 - **Dove**: utente `sostituto` (le «Novità» in «Oggi» al primo accesso); poi chiunque: dal nome in alto, «Novità»; il numero della versione in fondo alla pagina; `docs/decisioni.md`, D406
-- **Che cosa guardare**: le «Novità» delle ultime versioni (0.33.0, 0.32.0, 0.31.0, 0.30.0, 0.29.0 e 0.28.0) in cima a «Oggi», dalla più nuova, e solo lì: si capiscono senza spiegazioni? «Ho letto» le toglie, e al prossimo accesso non tornano; la pagina «Novità» le tiene tutte. L’avviso di una versione nuova e gli avvisi di SCRIPT (manutenzioni e cambiamenti in arrivo) nella dimostrazione non si vedono, perché il programma non cambia versione: si guardano sul servizio vero (T6). (D406)
+- **Che cosa guardare**: le «Novità» delle ultime versioni (0.33.1, 0.33.0, 0.32.0, 0.31.0, 0.30.0, 0.29.0 e 0.28.0) in cima a «Oggi», dalla più nuova, e solo lì: si capiscono senza spiegazioni? «Ho letto» le toglie, e al prossimo accesso non tornano; la pagina «Novità» le tiene tutte. L’avviso di una versione nuova e gli avvisi di SCRIPT (manutenzioni e cambiamenti in arrivo) nella dimostrazione non si vedono, perché il programma non cambia versione: si guardano sul servizio vero (T6). (D406)
 
 ### G47 · File salvati dalla dimostrazione
 
@@ -363,15 +363,15 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Dove**: nella cartella di un paziente di prova, anche nella dimostrazione, nel menu «Certificato introduttivo»; «Oggi»; `docs/invalidita-civile.md`; D427
 - **Che cosa guardare**: «Nuovo certificato»: i dati proposti dalla cartella (anagrafica, recapiti, residenza, rappresentante legale dai familiari, numero di iscrizione all'ordine dall'ultimo certificato); i passaggi del modulo sono quelli del servizio dell'INPS, nello stesso ordine? Con un paziente di almeno 70 anni le due condizioni della legge 50/2026 e, con tutte e due, l'avviso della procedura di prima; con un minore il rappresentante legale e i suoi recapiti. I codici ICD-9-CM dal catalogo; con 250.00, 299.00 o 340 la documentazione da allegare del DM 94/2025. La documentazione sanitaria fra i PDF allegati al paziente. Dopo «Salva e controlla», i problemi e gli avvisi si capiscono? La scheda in PDF aiuta a compilare il servizio dell'INPS? In «Oggi» la bozza, senza la diagnosi. «Registra l'invio» con il numero dell'INPS: dopo, il certificato non si modifica. Vanno bene le scelte di D427?
 
-## Parte 2 · Contenuti da controllare
-
-Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).
-
 ### G58 · Certificato medico mod. SS3 per l'INPS
 
 - **Chi**: Dr.ssa Rocca
 - **Dove**: nella cartella di un paziente di prova, anche nella dimostrazione, nel menu «Certificato SS3»; «Oggi»; `docs/invalidita-previdenziale.md`; D428
 - **Che cosa guardare**: «Nuovo certificato»: i dati proposti dalla cartella (cognome, nome, codice fiscale, sesso, data e luogo di nascita; il medico con il luogo e il numero di iscrizione all'ordine dall'ultimo certificato); le sezioni del modulo sono quelle del servizio dell'INPS, nello stesso ordine? I cinque campi del certificato hanno le parole del modello SS3? Dopo «Salva e controlla», i problemi si capiscono? Nella scheda in PDF i dati per compilare il servizio; dopo l'invio registrato, il numero e il giorno entro cui il paziente presenta la domanda (90 giorni). In «Oggi» le bozze, senza la diagnosi.
+
+## Parte 2 · Contenuti da controllare
+
+Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).
 
 ### K1 · Regole di prescrizione
 

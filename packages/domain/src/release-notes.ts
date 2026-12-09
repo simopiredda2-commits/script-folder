@@ -86,6 +86,13 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Il certificato si invia dal servizio dell’INPS; nel programma si registra il numero, e la scheda dice il giorno entro cui il paziente presenta la domanda, 90 giorni dopo l’invio. In «Oggi» si ricordano i certificati da inviare.',
     ],
   },
+  {
+    version: '0.33.1',
+    date: '2026-12-09',
+    items: [
+      'Ricetta: i farmaci della ricetta che si scrive prendono i colori della legenda, come i farmaci prescritti: il tipo di terapia scelto sulla riga (cronica, ciclo con data di fine, al bisogno) e l’etichetta S o H.',
+    ],
+  },
 ];
 
 /**
