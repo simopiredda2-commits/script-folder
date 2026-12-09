@@ -689,7 +689,7 @@ Le fa Claude quando c'è il materiale, o insieme allo studio.
 
 - **Chi**: Dr.ssa Rocca, con Simone
 - **Dove**: il servizio online dell'INPS «Certificato SS3 - Istanza di invalidità»; `docs/invalidita-previdenziale.md`, «Da completare, non provato»
-- **Che cosa guardare**: la Dr.ssa Rocca è abilitata al servizio? Un certificato vero compilato dalla scheda del programma: i campi sono gli stessi, e quali sono le voci del menu «Documento»? Il numero dato dall'INPS si registra com'è (D428)?
+- **Che cosa guardare**: un certificato vero compilato dalla scheda del programma: i campi sono gli stessi, e quali sono le voci del menu «Documento»? Il numero dato dall'INPS si registra com'è (D428)?
 
 ### E18 · Scheda di morte vera e invio elettronico
 
