@@ -78,6 +78,14 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Con i codici del diabete di tipo 2, dell’autismo o della sclerosi multipla il programma mostra la documentazione da allegare del decreto 10 aprile 2025, n. 94. Il certificato si invia dal servizio dell’INPS; nel programma si registra il numero, e in «Oggi» si ricordano i certificati da inviare.',
     ],
   },
+  {
+    version: '0.33.0',
+    date: '2026-12-09',
+    items: [
+      'Certificato medico mod. SS3 per l’INPS (invalidità e inabilità in ambito previdenziale): nella cartella, «Certificato SS3», il modulo con le sezioni del servizio dell’INPS e i dati proposti dalla cartella; i controlli dei campi obbligatori e la scheda in PDF per compilare il servizio.',
+      'Il certificato si invia dal servizio dell’INPS; nel programma si registra il numero, e la scheda dice il giorno entro cui il paziente presenta la domanda, 90 giorni dopo l’invio. In «Oggi» si ricordano i certificati da inviare.',
+    ],
+  },
 ];
 
 /**

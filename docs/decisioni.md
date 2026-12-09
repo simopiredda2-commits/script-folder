@@ -4685,10 +4685,26 @@ Scelte:
   - **dai 70 anni** le due condizioni della legge 50/2026 sono obbligatorie; con tutte e due un avviso, non un problema: il servizio dell'INPS porta allora al certificato di prima, e dopo l'invio il programma mostra il giorno entro cui presentare la domanda amministrativa, 90 giorni dopo l'invio;
   - **minori**: i dati del rappresentante legale sono obbligatori, il cellulare e l'email sono i suoi (FAQ n. 5); con la valutazione agli atti un avviso ricorda il questionario WHODAS 2.0, che si compila nel servizio, tranne per i minori;
   - **in Oggi** le bozze del medico con il paziente e il giorno, senza la diagnosi.
-- **Mod. SS3**: dopo questo certificato, su indicazione di Simone del 9/12/2026, il certificato medico mod. SS3 dell'INPS (invalidità e inabilità in ambito previdenziale), con lo stesso schema; poi la scheda di morte dell'ISTAT.
+- **Mod. SS3**: dopo questo certificato, su indicazione di Simone del 9/12/2026, il certificato medico mod. SS3 dell'INPS (invalidità e inabilità in ambito previdenziale), con lo stesso schema (D428); poi la scheda di morte dell'ISTAT.
 - **Versione 0.32.0**, con le «Novità». I moduli del CDA2 e del Gateway non cambiano (stessa impronta).
 - **Non provato**:
   - il servizio dell'INPS, i dati veri di uno studio e la stampa su carta;
   - la trascrizione del DM 94/2025, non ancora controllata (K21): finché non lo è, il programma non mostra la documentazione. Nella dimostrazione è in uso come copia da controllare;
   - le voci dei menu del servizio non mostrate nei tutorial.
+- Lavoro fatto dalla sessione, senza workflow né agenti.
+
+**D428 · Certificato medico mod. SS3 per l'INPS (9/12/2026).** Il terzo modulo del punto 1 di D385, chiesto da Simone il 9/12/2026: il certificato medico mod. SS3, «propedeutico alla domanda di invalidità o di inabilità in ambito previdenziale», che il medico certificatore compila e invia con il servizio online dell'INPS (circolare n. 91 del 2/7/2012; scheda e manuale del servizio del 22/10/2026). Fonti, impronte e che cosa si è letto in `docs/provenienze.md`, «Certificato medico mod. SS3 (INPS)»; il funzionamento in `docs/invalidita-previdenziale.md`.
+
+- **Il certificato** è una tabella nuova, `ss3_certificate`, con gli stati e il ciclo del certificato introduttivo (D427): da inviare, inviato all'INPS, scartato. I dati sono quelli delle sezioni del servizio (manuale utente): paziente, documento di riconoscimento, i cinque campi del modello SS3 (anamnesi lavorativa, anamnesi remota e prossima, obiettività, terapia, diagnosi), il medico con il numero di iscrizione all'ordine, il luogo e la data. Non si cancella; dopo l'invio non si modifica, come nel servizio. Solo medici, ed è del medico che lo scrive.
+- **Scelte**:
+  - **nel nucleo**: il certificato è nazionale (servizio dell'INPS); nessuna parte nei pacchetti regionali;
+  - **l'invio non parte dal programma**: si trasmette con il servizio dell'INPS e le credenziali del medico (regola 7); nel programma si registrano il giorno e l'ora (non dopo adesso, non prima della data del certificato) e il numero dell'INPS, come testo libero, perché il formato non è descritto;
+  - **il giorno della domanda**: 90 giorni dopo l'invio (circolare n. 91: «entro 90 gg dall'emissione del certificato medico, pena la scadenza di validità»); si conta dal giorno dell'invio, perché nel servizio la data del certificato è quella del giorno e non si cambia;
+  - **i campi obbligatori**: quelli segnati sul modello AP42 e chiesti dal servizio, tranne il telefono, che il servizio non chiede; sesso e luogo di nascita facoltativi, perché il servizio li prende dall'archivio dell'INPS; la data di nascita obbligatoria, perché riconosce il paziente sulla scheda;
+  - **dalla cartella**: cognome, nome, codice fiscale, sesso, data e luogo di nascita; il medico dal profilo, con il luogo; il numero di iscrizione all'ordine dall'ultimo certificato mod. SS3 del medico, o dal suo ultimo certificato introduttivo (D427), perché il profilo non lo tiene; la data di oggi. Anamnesi, obiettività, terapia e diagnosi le scrive il medico: il programma non le propone (regola 3);
+  - **testo libero** per il tipo di documento: il manuale mostra solo «Carta d'identità» (fermata);
+  - **la scheda non è il certificato**: è il promemoria per compilare il servizio;
+  - **in Oggi** le bozze del medico con il paziente e il giorno, senza la diagnosi.
+- **Versione 0.33.0**, con le «Novità». I moduli del CDA2 e del Gateway non cambiano (stessa impronta).
+- **Non provato**: il servizio dell'INPS, i dati veri di uno studio e la stampa su carta; le voci del menu «Documento»; l'abilitazione della Dr.ssa Rocca al servizio.
 - Lavoro fatto dalla sessione, senza workflow né agenti.

@@ -45,6 +45,8 @@ import { registerWorkInjuryRoutes } from './http/work-injury-routes';
 import { registerOccupationalDiseaseRoutes } from './http/occupational-disease-routes';
 import { registerInfectiousDiseaseRoutes } from './http/infectious-disease-routes';
 import { registerDisabilityCertificateRoutes } from './http/disability-certificate-routes';
+import { registerSs3CertificateRoutes } from './http/ss3-certificate-routes';
+import { createSs3CertificateService } from './ss3-certificate/service';
 import { registerClinicalRoutes } from './http/clinical-routes';
 import { registerAttachmentRoutes } from './http/attachment-routes';
 import { registerPhoneScanRoutes } from './http/phone-scan-routes';
@@ -829,6 +831,7 @@ export function buildApp({
   registerInfectiousDiseaseRoutes(app, infectiousDiseases);
   const disabilityCertificates = createDisabilityCertificateService({ db, reference, now });
   registerDisabilityCertificateRoutes(app, disabilityCertificates);
+  registerSs3CertificateRoutes(app, createSs3CertificateService({ db, now }));
   // Chiamate di contesto, come il Fascicolo regionale aperto dalla cartella (D220): le pagine dei
   // servizi della regione dello studio, oggi i simulatori del pacchetto (D297).
   registerContextCallRoutes(app, {

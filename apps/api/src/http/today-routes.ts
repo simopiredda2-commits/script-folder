@@ -51,6 +51,7 @@ import {
   disabilityCertificate,
   infectiousDiseaseReport,
   sickLeaveCertificate,
+  ss3Certificate,
 } from '../db/schema';
 import { visibleArchives } from '../patients/access';
 import { countRedToFollow } from '../prescriptions/dpcm';
@@ -578,6 +579,30 @@ export function registerTodayRoutes(
           .orderBy(asc(dc.createdAt), asc(patient.lastName), asc(patient.firstName))
       : null;
 
+    // Certificati medici mod. SS3 del medico ancora da inviare dal servizio dell'INPS (D428).
+    // Nomi e date, senza la diagnosi.
+    const s3 = ss3Certificate;
+    const ss3Drafts = doctor
+      ? await db
+          .select({
+            id: s3.id,
+            pazienteId: s3.patientId,
+            nome: patient.firstName,
+            cognome: patient.lastName,
+            creatoIl: s3.createdAt,
+          })
+          .from(s3)
+          .innerJoin(patient, eq(patient.id, s3.patientId))
+          .where(
+            and(
+              eq(patient.studioId, actor.studioId),
+              eq(s3.doctorUserId, actor.userId),
+              eq(s3.status, 'draft'),
+            ),
+          )
+          .orderBy(asc(s3.createdAt), asc(patient.lastName), asc(patient.firstName))
+      : null;
+
     // Certificati di malattia non arrivati all'INPS (D324, procedura delle emergenze): in errore, o
     // «in invio» da più di INTERRUPTED_SEND_AFTER_MINUTES, quando il medico ne segna l'esito.
     // Dopo un guasto si ritrovano qui, non solo nella cartella di ogni paziente. Null a chi non
@@ -711,6 +736,15 @@ export function registerTodayRoutes(
         certificatiIntroduttivi: introductory
           ? {
               bozze: introductory.map(({ creatoIl, ...c }) => ({
+                ...c,
+                creatoIl: creatoIl.toISOString(),
+              })),
+            }
+          : null,
+        // Null a chi non è medico, come per il certificato introduttivo (D428).
+        certificatiSs3: ss3Drafts
+          ? {
+              bozze: ss3Drafts.map(({ creatoIl, ...c }) => ({
                 ...c,
                 creatoIl: creatoIl.toISOString(),
               })),

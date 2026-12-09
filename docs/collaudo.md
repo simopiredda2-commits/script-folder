@@ -295,7 +295,7 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 
 - **Chi**: Dr.ssa Rocca, con Simone
 - **Dove**: utente `sostituto` (le «Novità» in «Oggi» al primo accesso); poi chiunque: dal nome in alto, «Novità»; il numero della versione in fondo alla pagina; `docs/decisioni.md`, D406
-- **Che cosa guardare**: le «Novità» delle ultime versioni (0.32.0, 0.31.0, 0.30.0, 0.29.0 e 0.28.0) in cima a «Oggi», dalla più nuova, e solo lì: si capiscono senza spiegazioni? «Ho letto» le toglie, e al prossimo accesso non tornano; la pagina «Novità» le tiene tutte. L’avviso di una versione nuova e gli avvisi di SCRIPT (manutenzioni e cambiamenti in arrivo) nella dimostrazione non si vedono, perché il programma non cambia versione: si guardano sul servizio vero (T6). (D406)
+- **Che cosa guardare**: le «Novità» delle ultime versioni (0.33.0, 0.32.0, 0.31.0, 0.30.0, 0.29.0 e 0.28.0) in cima a «Oggi», dalla più nuova, e solo lì: si capiscono senza spiegazioni? «Ho letto» le toglie, e al prossimo accesso non tornano; la pagina «Novità» le tiene tutte. L’avviso di una versione nuova e gli avvisi di SCRIPT (manutenzioni e cambiamenti in arrivo) nella dimostrazione non si vedono, perché il programma non cambia versione: si guardano sul servizio vero (T6). (D406)
 
 ### G47 · File salvati dalla dimostrazione
 
@@ -366,6 +366,12 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 ## Parte 2 · Contenuti da controllare
 
 Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).
+
+### G58 · Certificato medico mod. SS3 per l'INPS
+
+- **Chi**: Dr.ssa Rocca
+- **Dove**: nella cartella di un paziente di prova, anche nella dimostrazione, nel menu «Certificato SS3»; «Oggi»; `docs/invalidita-previdenziale.md`; D428
+- **Che cosa guardare**: «Nuovo certificato»: i dati proposti dalla cartella (cognome, nome, codice fiscale, sesso, data e luogo di nascita; il medico con il luogo e il numero di iscrizione all'ordine dall'ultimo certificato); le sezioni del modulo sono quelle del servizio dell'INPS, nello stesso ordine? I cinque campi del certificato hanno le parole del modello SS3? Dopo «Salva e controlla», i problemi si capiscono? Nella scheda in PDF i dati per compilare il servizio; dopo l'invio registrato, il numero e il giorno entro cui il paziente presenta la domanda (90 giorni). In «Oggi» le bozze, senza la diagnosi.
 
 ### K1 · Regole di prescrizione
 
@@ -666,6 +672,12 @@ Quando arrivano le risposte, ogni voce diventa lavoro da fare qui, con le sue pr
 ## Parte 5 · Prove tecniche che restano
 
 Le fa Claude quando c'è il materiale, o insieme allo studio.
+
+### E17 · Certificato mod. SS3 vero all'INPS
+
+- **Chi**: Dr.ssa Rocca, con Simone
+- **Dove**: il servizio online dell'INPS «Certificato SS3 - Istanza di invalidità»; `docs/invalidita-previdenziale.md`, «Da completare, non provato»
+- **Che cosa guardare**: la Dr.ssa Rocca è abilitata al servizio? Un certificato vero compilato dalla scheda del programma: i campi sono gli stessi, e quali sono le voci del menu «Documento»? Il numero dato dall'INPS si registra com'è (D428)?
 
 ### T1 · Banche dati dal computer dello studio
 

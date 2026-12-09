@@ -42,6 +42,7 @@ import {
   occupationalDiseaseCertificate,
   infectiousDiseaseReport,
   disabilityCertificate,
+  ss3Certificate,
   prescriptionLine,
   problemDetail,
   studio,
@@ -112,6 +113,8 @@ export interface Scenario {
   draftInfectiousDisease: string;
   /** Una bozza vuota di certificato medico introduttivo del titolare sul paziente ricco (D427). */
   draftDisabilityCertificate: string;
+  /** Una bozza vuota di certificato medico mod. SS3 del titolare sul paziente ricco (D428). */
+  draftSs3Certificate: string;
   /** Codici TOTP: il segreto di ogni utente dopo l'attivazione. */
   secrets: Map<string, Buffer>;
   /** Chiave dell'applicazione delle prove (credenziali cifrate). */
@@ -541,6 +544,20 @@ export async function createScenario(
       .returning({ id: disabilityCertificate.id }),
   );
 
+  // Una bozza di certificato medico mod. SS3 (D428).
+  const [ss3] = await withActor(db, users.titolare.id, (tx) =>
+    tx
+      .insert(ss3Certificate)
+      .values({
+        patientId: rich,
+        archiveId: a1!.id,
+        doctorUserId: users.titolare.id,
+        content: {},
+        preparedBy: users.titolare.id,
+      })
+      .returning({ id: ss3Certificate.id }),
+  );
+
   // L'ora di partenza è già nell'orologio: al servizio vanno le altre opzioni.
   const { referenceUpdates, inail, clockAt, environment, dpcm, fseQueue, webDir, ...deps } =
     appOptions;
@@ -579,6 +596,7 @@ export async function createScenario(
     draftOccupationalDisease: occupational!.id,
     draftInfectiousDisease: infectious!.id,
     draftDisabilityCertificate: introductory!.id,
+    draftSs3Certificate: ss3!.id,
     secrets: new Map(),
     encryptionKey,
     secondFactor,

@@ -49,6 +49,7 @@ import { TemplateCertificatesPage } from './pages/TemplateCertificatesPage';
 import { WorkInjuryFilesPage } from './pages/WorkInjuryFilesPage';
 import { WorkInjuryPage } from './pages/WorkInjuryPage';
 import { DisabilityCertificatePage } from './pages/DisabilityCertificatePage';
+import { Ss3CertificatePage } from './pages/Ss3CertificatePage';
 import { InfectiousDiseasePage } from './pages/InfectiousDiseasePage';
 import { OccupationalDiseasePage } from './pages/OccupationalDiseasePage';
 import { TherapyForm } from './pages/TherapyForm';
@@ -102,6 +103,7 @@ function Screens() {
             <Route path="malattie-professionali" element={<OccupationalDiseasePage />} />
             <Route path="malattie-infettive" element={<InfectiousDiseasePage />} />
             <Route path="certificati-introduttivi" element={<DisabilityCertificatePage />} />
+            <Route path="certificati-ss3" element={<Ss3CertificatePage />} />
             <Route path="terapie/nuova" element={<TherapyForm />} />
             <Route path="terapie/:therapyId" element={<TherapyPage />} />
             <Route path="terapie/:therapyId/modifica" element={<TherapyForm />} />

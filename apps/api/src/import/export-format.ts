@@ -702,6 +702,8 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     'infectious_disease_report',
     // Certificati medici introduttivi (D427).
     'disability_certificate',
+    // Certificati medici mod. SS3 (D428).
+    'ss3_certificate',
   ])
     if (rows(t).length)
       notes.push(`Tabella «${t}» (${rows(t).length} righe): non si importa ancora da qui`);
