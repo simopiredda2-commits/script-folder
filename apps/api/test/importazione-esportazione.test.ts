@@ -2,6 +2,7 @@ import { FSE_DICTIONARIES, fseDictionaryEntry } from '@mmg/integrations';
 import { and, eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  advanceDirectiveDetail,
   allergyDetail,
   anamnesisCount,
   anamnesisDetail,
@@ -11,6 +12,7 @@ import {
   encounterDetail,
   exemption,
   historicalPrescription,
+  informedConsentDetail,
   labResultDetail,
   measurementDetail,
   patient,
@@ -113,6 +115,19 @@ describe('importazione della nostra esportazione in un altro studio', () => {
         task: 'Mansione di prova',
         exposures: 'Esposizione di prova',
       });
+      // DAT e consenso informato (D421): tornano con tutti i loro campi; il legame del consenso
+      // con la procedura no, e lo dice una nota (il consenso è più sotto, dopo l'intervento).
+      await tx.insert(advanceDirectiveDetail).values({
+        entryId: await entry('advance_directive'),
+        act: 'expressed',
+        form: 'health_facility',
+        whereKept: 'Copia nella struttura di prova',
+        fiduciaryLastName: 'Fida',
+        fiduciaryFirstName: 'Anna',
+        fiduciaryPhone: '000 0000102',
+        fiduciaryEmail: 'anna.fida@example.org',
+        fiduciaryAccepted: true,
+      });
       await tx.insert(measurementDetail).values({
         entryId: await entry('measurement'),
         measure: 'Peso',
@@ -172,8 +187,9 @@ describe('importazione della nostra esportazione in un altro studio', () => {
         reason: 'Ricovero di prova',
       });
       // L'intervento durante il ricovero: il legame resta nell'esportazione.
+      const implant = await entry('procedure');
       await tx.insert(procedureDetail).values({
-        entryId: await entry('procedure'),
+        entryId: implant,
         code: '37.80',
         description: 'Impianto di pacemaker di prova',
         state: 'completed',
@@ -182,6 +198,15 @@ describe('importazione della nostra esportazione in un altro studio', () => {
         reasonDescription: 'Diagnosi di prova',
         encounterEntryId: stay,
         facility: 'Ospedale di prova',
+      });
+      await tx.insert(informedConsentDetail).values({
+        entryId: await entry('informed_consent'),
+        treatment: 'Trattamento di prova',
+        outcome: 'revoked',
+        mode: 'device',
+        expressedBy: 'Anna Fida (figlia)',
+        informationWaived: true,
+        procedureEntryId: implant,
       });
       const [p] = await tx
         .insert(prescription)
@@ -265,6 +290,9 @@ describe('importazione della nostra esportazione in un altro studio', () => {
     const { analysis, result } = await importAll(exported);
     expect(result.conteggi).toMatchObject({ scartate: 0, pazientiNuovi: 5 });
     expect(analysis.note).toContain(
+      '1 consensi informati legati a un intervento o a una procedura: il legame non si importa da qui (resta nell’esportazione)',
+    );
+    expect(analysis.note).toContain(
       '1 interventi legati a una visita o a un ricovero: il legame non si importa da qui (resta nell’esportazione)',
     );
     const sourcePatients = await t.db
@@ -319,6 +347,8 @@ describe('importazione della nostra esportazione in un altro studio', () => {
         'screening',
         'vaccination',
         'work',
+        'advance_directive',
+        'informed_consent',
       ].sort(),
     );
     for (const e of entries) expect(e.authorUserId).toBe(target.users.titolare.id);
@@ -351,6 +381,39 @@ describe('importazione della nostra esportazione in un altro studio', () => {
         subsector: 'Sotto-settore di prova',
         task: 'Mansione di prova',
         exposures: 'Esposizione di prova',
+      },
+    ]);
+    // DAT e consenso informato (D421), campo per campo; il consenso senza il legame.
+    expect(
+      await t.db
+        .select()
+        .from(advanceDirectiveDetail)
+        .where(inArray(advanceDirectiveDetail.entryId, ids)),
+    ).toMatchObject([
+      {
+        act: 'expressed',
+        form: 'health_facility',
+        whereKept: 'Copia nella struttura di prova',
+        fiduciaryLastName: 'Fida',
+        fiduciaryFirstName: 'Anna',
+        fiduciaryPhone: '000 0000102',
+        fiduciaryEmail: 'anna.fida@example.org',
+        fiduciaryAccepted: true,
+      },
+    ]);
+    expect(
+      await t.db
+        .select()
+        .from(informedConsentDetail)
+        .where(inArray(informedConsentDetail.entryId, ids)),
+    ).toMatchObject([
+      {
+        treatment: 'Trattamento di prova',
+        outcome: 'revoked',
+        mode: 'device',
+        expressedBy: 'Anna Fida (figlia)',
+        informationWaived: true,
+        procedureEntryId: null,
       },
     ]);
     const diary = await t.db.select().from(diaryDetail).where(inArray(diaryDetail.entryId, ids));

@@ -308,6 +308,8 @@ describe('DAT e consenso informato nelle voci cliniche (D421)', () => {
       '/api/pazienti/p1/allegati/a1',
     );
     await user.click(screen.getByRole('button', { name: /Aggiungi un documento/ }));
+    // Senza file non si allega niente.
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Allega' }).disabled).toBe(true);
     await user.upload(
       screen.getByLabelText('Documento da allegare (PDF, JPEG o PNG)'),
       new File(['%PDF-1.4 tre'], 'pagina tre.pdf', { type: 'application/pdf' }),

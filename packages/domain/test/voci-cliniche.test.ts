@@ -35,6 +35,15 @@ import {
   SCREENING_TEST_DB,
   WORK_INSURED_KIND_DB,
   WORK_SECTOR_DB,
+  ADVANCE_DIRECTIVE_ACT_DB,
+  ADVANCE_DIRECTIVE_ACTS,
+  ADVANCE_DIRECTIVE_FORM_DB,
+  ADVANCE_DIRECTIVE_FORMS,
+  INFORMED_CONSENT_MODE_DB,
+  INFORMED_CONSENT_MODES,
+  INFORMED_CONSENT_OUTCOME_DB,
+  INFORMED_CONSENT_OUTCOMES,
+  checkAdvanceDirective,
   compareWithLimit,
   keyOf,
   measureByKey,
@@ -402,5 +411,45 @@ describe('screening oncologici, lavoro e gruppo sanguigno (D420)', () => {
       'AB Rh (D) positivo',
       'AB Rh (D) negativo',
     ]);
+  });
+});
+
+describe('DAT e consenso informato (D421)', () => {
+  it('ogni atto, forma, esito e modo ha il suo valore nel database, senza doppioni', () => {
+    const pairs: [readonly string[], Record<string, string>][] = [
+      [ADVANCE_DIRECTIVE_ACTS, ADVANCE_DIRECTIVE_ACT_DB],
+      [ADVANCE_DIRECTIVE_FORMS, ADVANCE_DIRECTIVE_FORM_DB],
+      [INFORMED_CONSENT_OUTCOMES, INFORMED_CONSENT_OUTCOME_DB],
+      [INFORMED_CONSENT_MODES, INFORMED_CONSENT_MODE_DB],
+    ];
+    for (const [keys, db] of pairs) {
+      expect(Object.keys(db).sort()).toEqual([...keys].sort());
+      expect(new Set(Object.values(db)).size).toBe(keys.length);
+    }
+  });
+
+  it('la dichiarazione verbale vale solo per la revoca (art. 4, c. 6)', () => {
+    expect(checkAdvanceDirective('revocate', 'revoca_verbale', {})).toEqual([]);
+    expect(checkAdvanceDirective('espresse', 'revoca_verbale', {})).toEqual([
+      'DAT: la dichiarazione verbale vale solo per la revoca (art. 4, c. 6)',
+    ]);
+    expect(checkAdvanceDirective('espresse', 'atto_pubblico', {})).toEqual([]);
+  });
+
+  it('il fiduciario ha cognome e nome; con la revoca non si indica', () => {
+    const named = { lastName: 'Fida', firstName: 'Anna', phone: '000 0000001', accepted: true };
+    expect(checkAdvanceDirective('espresse', 'atto_pubblico', named)).toEqual([]);
+    for (const partial of [{ lastName: 'Fida' }, { phone: '000 0000001' }, { accepted: true }])
+      expect(checkAdvanceDirective('espresse', 'stato_civile', partial)).toEqual([
+        'DAT: del fiduciario servono cognome e nome',
+      ]);
+    // Gli spazi non sono un nome.
+    expect(
+      checkAdvanceDirective('espresse', 'stato_civile', { lastName: ' ', firstName: 'Anna' }),
+    ).toEqual(['DAT: del fiduciario servono cognome e nome']);
+    expect(checkAdvanceDirective('revocate', 'atto_pubblico', named)).toEqual([
+      'DAT: con la revoca non si indica il fiduciario',
+    ]);
+    expect(checkAdvanceDirective('revocate', 'atto_pubblico', { accepted: false })).toEqual([]);
   });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   AGE_OF_MAJORITY,
+  INFORMATION_DELEGATE_REASON,
   relativeIssues,
   relativeLabel,
   relativeSchema,
@@ -115,5 +116,55 @@ describe('Controlli del familiare (D316)', () => {
     expect(relativeLabel({ ...who, role: 'relative' })).toBe(
       'Ada Anziana (familiare o persona di riferimento)',
     );
+  });
+});
+
+describe('Incaricato dal paziente (D421)', () => {
+  // L. 219/2017, art. 1, c. 3, letto su Normattiva il 9/12/2026.
+  const born = '2008-12-01';
+  it('da maggiorenne il paziente incarica un familiare, che lo rappresenta', () => {
+    expect(
+      representationOn(facts({ role: 'relative', informationDelegate: true }), born, '2026-12-01'),
+    ).toEqual({ represents: true, reason: INFORMATION_DELEGATE_REASON });
+  });
+
+  it('per un minorenne l’incarico non vale: restano i genitori', () => {
+    const minor = representationOn(
+      facts({ role: 'relative', informationDelegate: true }),
+      born,
+      '2026-11-30',
+    );
+    expect(minor.represents).toBe(false);
+    expect(minor.reason).toMatch(/minorenne.*genitori o il tutore/);
+    // Il genitore incaricato rappresenta il figlio minorenne per il ruolo.
+    const parent = representationOn(facts({ informationDelegate: true }), born, '2026-11-30');
+    expect(parent.represents).toBe(true);
+    expect(parent.reason).toMatch(/^Genitore/);
+  });
+
+  it('il ruolo viene prima; il periodo e il familiare tolto valgono anche per l’incaricato', () => {
+    const guardian = representationOn(
+      facts({ role: 'guardian', informationDelegate: true }),
+      '1950-01-01',
+      '2026-12-01',
+    );
+    expect(guardian.represents).toBe(true);
+    expect(guardian.reason).not.toBe(INFORMATION_DELEGATE_REASON);
+    const period = facts({
+      role: 'relative',
+      informationDelegate: true,
+      validFrom: '2026-01-01',
+      validTo: '2026-06-30',
+    });
+    expect(representationOn(period, '1950-01-01', '2025-12-31').represents).toBe(false);
+    expect(representationOn(period, '1950-01-01', '2026-03-01').represents).toBe(true);
+    expect(representationOn(period, '1950-01-01', '2026-07-01').represents).toBe(false);
+    expect(
+      representationOn(
+        facts({ role: 'relative', informationDelegate: true, removed: true }),
+        '1950-01-01',
+        '2026-03-01',
+      ),
+    ).toEqual({ represents: false, reason: 'Tolto dai familiari' });
   });
 });
