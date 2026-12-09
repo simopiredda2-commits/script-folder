@@ -248,6 +248,43 @@ describe('Strumenti › Dati dello studio, postazioni e stato del servizio (tapp
     expect(calls.filter((c) => c.method === 'GET')).toHaveLength(2);
   });
 
+  it('la scheda di morte la accende l’amministratore; spenta per difetto (D434)', async () => {
+    const saved: unknown[] = [];
+    const moduli = { schedaDiMorte: false, schede: { daConsegnare: 0, consegnate: 2 } };
+    stubFetch({
+      '/api/studio': (method, body) => {
+        if (method === 'PUT') saved.push(body);
+        return { status: 200, body: studio({ puoModificare: true, moduli }) };
+      },
+    });
+    const user = userEvent.setup();
+    render(<StudioSection />);
+    const box = await screen.findByRole('checkbox', {
+      name: 'Lo studio compila la scheda di morte dell’ISTAT',
+    });
+    expect((box as HTMLInputElement).checked).toBe(false);
+    expect(document.getElementById('studio-scheda-di-morte-aiuto')!.textContent).toMatch(
+      /non si spegne finché ci sono schede da consegnare\. Nello studio: 0 da consegnare, 2 consegnate\.$/,
+    );
+    await user.click(box);
+    // La regione è obbligatoria per salvare i dati dello studio.
+    await user.type(screen.getByLabelText('Regione'), 'ISOLA DI PROVA');
+    await user.click(screen.getByRole('button', { name: 'Salva i dati dello studio' }));
+    await screen.findByText('Dati e impostazioni dello studio salvati.');
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({ moduli: { schedaDiMorte: true } });
+    cleanup();
+    vi.unstubAllGlobals();
+
+    // Chi non è amministratore la vede, non la cambia.
+    stubFetch({ '/api/studio': () => ({ status: 200, body: studio({ moduli }) }) });
+    render(<StudioSection />);
+    const readOnly = await screen.findByRole('checkbox', {
+      name: 'Lo studio compila la scheda di morte dell’ISTAT',
+    });
+    expect((readOnly as HTMLInputElement).disabled).toBe(true);
+  });
+
   it('i problemi trovati dal servizio si vedono tutti, in un elenco', async () => {
     const calls = stubFetch({
       '/api/studio': (method) =>

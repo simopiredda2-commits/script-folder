@@ -185,6 +185,8 @@ export async function createScenario(
       name: 'Studio associato di prova',
       kind: 'group',
       regionName: SCENARIO_REGION,
+      // Lo studio di prova compila la scheda di morte (D434): ne ha già una bozza qui sotto.
+      deathCertificates: true,
       ...settings,
     })
     .returning();

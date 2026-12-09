@@ -64,9 +64,13 @@ export function DeathCertificatePage() {
   const { id = '' } = useParams();
   const { isDoctor, state } = useSession();
   const me = state.status === 'ready' ? state.me.id : null;
+  // Lo studio compila la scheda di morte (D434): spenta, la pagina non legge le schede.
+  const enabled = state.status === 'ready' && state.me.schedaDiMorte === true;
   const record = useApi<{ paziente: Patient; riepilogo?: Summary | null }>(`/api/pazienti/${id}`);
   useBand(record.data?.paziente, record.data?.riepilogo);
-  const list = useApi<DeathCertificateList>(isDoctor ? `/api/pazienti/${id}/schede-morte` : null);
+  const list = useApi<DeathCertificateList>(
+    isDoctor && enabled ? `/api/pazienti/${id}/schede-morte` : null,
+  );
   const [openId, setOpenId] = usePersistentState<string | null>(`scheda-morte-aperta-${id}`, null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
@@ -92,6 +96,16 @@ export function DeathCertificatePage() {
         {header}
         <Notice kind="info">
           La scheda di morte contiene le cause di morte: la scrive e la consegna il medico.
+        </Notice>
+      </>
+    );
+  if (!enabled)
+    return (
+      <>
+        {header}
+        <Notice kind="info">
+          Lo studio non compila la scheda di morte: la accende l’amministratore in Strumenti ›
+          Studio. Le schede già consegnate restano nell’archivio e nell’esportazione.
         </Notice>
       </>
     );

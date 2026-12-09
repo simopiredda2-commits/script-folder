@@ -62,6 +62,11 @@ interface StudioView {
     giorniEsenzioni: number | null;
     daCompletare: string[];
   };
+  /** I moduli che lo studio compila (D434); assente da un servizio di prima. */
+  moduli?: {
+    schedaDiMorte: boolean;
+    schede: { daConsegnare: number; consegnate: number };
+  };
   daCompletare: string[];
   limiti: {
     idleLockMinutes: Range;
@@ -104,7 +109,11 @@ type Fields = {
   consultazioniAftAlGiorno: string;
   giorniPresidi: string;
   giorniEsenzioni: string;
+  schedaDiMorte: boolean;
 };
+
+/** I campi scritti: tutti tranne le caselle. */
+type TextField = Exclude<keyof Fields, 'schedaDiMorte'>;
 
 const str = (v: string | number | null) => (v == null ? '' : String(v));
 
@@ -134,6 +143,7 @@ function initial(d: StudioView): Fields {
     consultazioniAftAlGiorno: str(d.avvisi.consultazioniAftAlGiorno),
     giorniPresidi: str(d.scadenze?.giorniPresidi ?? null),
     giorniEsenzioni: str(d.scadenze?.giorniEsenzioni ?? null),
+    schedaDiMorte: d.moduli?.schedaDiMorte ?? false,
   };
 }
 
@@ -209,7 +219,7 @@ function StudioForm({
   const readOnly = !data.puoModificare;
   const headerReadOnly = !data.puoModificareIntestazione;
   const canSave = data.puoModificare || data.puoModificareIntestazione;
-  const set = (k: keyof Fields, v: string) => setF((x) => ({ ...x, [k]: v }));
+  const set = (k: TextField, v: string) => setF((x) => ({ ...x, [k]: v }));
   const l = data.limiti;
   const otherGaps = data.daCompletare.filter((g) => !g.startsWith('Regione'));
 
@@ -261,6 +271,7 @@ function StudioForm({
                       },
                     }
                   : {}),
+                ...(data.moduli ? { moduli: { schedaDiMorte: f.schedaDiMorte } } : {}),
               }
             : {}),
           ...(data.puoModificareIntestazione
@@ -283,7 +294,7 @@ function StudioForm({
 
   /** Un campo di testo con etichetta e, se serve, l'aiuto collegato. */
   const input = (
-    k: keyof Fields,
+    k: TextField,
     label: string,
     props: {
       help?: ReactNode;
@@ -602,6 +613,33 @@ function StudioForm({
               help: `In Oggi le esenzioni che finiscono entro questi giorni, se non sono già rinnovate. Da ${l.warningDays.min} a ${l.warningDays.max}; vuoto: nessuna.`,
             })}
           </div>
+        </fieldset>
+      )}
+
+      {data.moduli && (
+        <fieldset disabled={busy}>
+          <legend>Moduli dello studio</legend>
+          <div className="casella">
+            <input
+              id="studio-scheda-di-morte"
+              type="checkbox"
+              checked={f.schedaDiMorte}
+              disabled={readOnly}
+              onChange={(e) => setF((x) => ({ ...x, schedaDiMorte: e.target.checked }))}
+              aria-describedby="studio-scheda-di-morte-aiuto"
+            />
+            <label htmlFor="studio-scheda-di-morte">
+              Lo studio compila la scheda di morte dell’ISTAT
+            </label>
+          </div>
+          <p className="aiuto" id="studio-scheda-di-morte-aiuto">
+            La compilano solo alcuni medici. Accesa, la scheda è fra i «Certificati e moduli» della
+            cartella e in Oggi ci sono le schede da consegnare al comune. Spenta, le schede già
+            consegnate restano nell’archivio e nell’esportazione; non si spegne finché ci sono
+            schede da consegnare.
+            {(data.moduli.schede.daConsegnare > 0 || data.moduli.schede.consegnate > 0) &&
+              ` Nello studio: ${data.moduli.schede.daConsegnare} da consegnare, ${data.moduli.schede.consegnate} consegnate.`}
+          </p>
         </fieldset>
       )}
 

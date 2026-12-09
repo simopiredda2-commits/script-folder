@@ -17,6 +17,7 @@ import type { Database } from '../db/client';
 import {
   appUser,
   certificateSubmission,
+  deathCertificate,
   externalSubmission,
   patient,
   prescription,
@@ -286,6 +287,16 @@ const deadlinesBody = z
   })
   .strict();
 
+/**
+ * Moduli che lo studio compila (D434): la scheda di morte dell'ISTAT la compilano solo alcuni
+ * medici, ed è spenta per difetto.
+ */
+const modulesBody = z
+  .object({
+    schedaDiMorte: z.boolean({ error: 'Scheda di morte: sì o no' }),
+  })
+  .strict();
+
 const updateBody = z
   .object({
     dati: dataBody.optional(),
@@ -300,6 +311,7 @@ const updateBody = z
     invii: sendingBody.optional(),
     avvisi: alertsBody.optional(),
     scadenze: deadlinesBody.optional(),
+    moduli: modulesBody.optional(),
   })
   .strict()
   .refine((b) => Object.values(b).some((v) => v !== undefined), 'Niente da salvare');
@@ -371,6 +383,7 @@ interface StudioValues {
   consultazioniAftAlGiorno: number | null;
   giorniPresidi: number | null;
   giorniEsenzioni: number | null;
+  schedaDiMorte: boolean;
 }
 
 function valuesOf(s: StudioRow): StudioValues {
@@ -399,6 +412,7 @@ function valuesOf(s: StudioRow): StudioValues {
     consultazioniAftAlGiorno: s.alertAftDaily,
     giorniPresidi: s.supplyWarningDays,
     giorniEsenzioni: s.exemptionWarningDays,
+    schedaDiMorte: s.deathCertificates,
   };
 }
 
@@ -428,6 +442,7 @@ const COLUMNS = {
   consultazioniAftAlGiorno: 'alertAftDaily',
   giorniPresidi: 'supplyWarningDays',
   giorniEsenzioni: 'exemptionWarningDays',
+  schedaDiMorte: 'deathCertificates',
 } as const satisfies Record<keyof StudioValues, keyof typeof studio.$inferInsert>;
 
 /**
@@ -645,6 +660,18 @@ export function createStudioAdminService(deps: AdminDeps) {
     });
   }
 
+  /** Le schede di morte dello studio, da consegnare e consegnate (D434). */
+  async function deathCertificateCounts(q: Database | Tx, studioId: string) {
+    const rows = await q
+      .select({ status: deathCertificate.status, n: count() })
+      .from(deathCertificate)
+      .innerJoin(patient, eq(patient.id, deathCertificate.patientId))
+      .where(eq(patient.studioId, studioId))
+      .groupBy(deathCertificate.status);
+    const of = (status: string) => rows.find((r) => r.status === status)?.n ?? 0;
+    return { daConsegnare: of('draft'), consegnate: of('delivered') };
+  }
+
   async function view(s: StudioRow, actor: Actor) {
     const v = valuesOf(s);
     const indicated = (await deps.regionalSendTimeout?.(s.id)) ?? null;
@@ -698,6 +725,10 @@ export function createStudioAdminService(deps: AdminDeps) {
         giorniPresidi: v.giorniPresidi,
         giorniEsenzioni: v.giorniEsenzioni,
         daCompletare: deadlineGaps(v),
+      },
+      moduli: {
+        schedaDiMorte: v.schedaDiMorte,
+        schede: await deathCertificateCounts(db, s.id),
       },
       daCompletare: studioGaps(v),
       limiti: STUDIO_LIMITS,
@@ -810,11 +841,26 @@ export function createStudioAdminService(deps: AdminDeps) {
         ...(b.invii ?? {}),
         ...(b.avvisi ?? {}),
         ...(b.scadenze ?? {}),
+        ...(b.moduli ?? {}),
       };
       await crossChecks(s, next, b);
       const changes = diff(before, next);
       if (!changes.campi.length) return view(s, actor);
       const [saved] = await withActor(db, actor.userId, async (tx) => {
+        // Spegnere la scheda di morte (D434): non con schede ancora da consegnare al comune, che
+        // sparirebbero da Oggi e dalla cartella. La riga dello studio resta bloccata fino alla fine:
+        // una scheda nuova scritta intanto aspetta, poi trova l'impostazione spenta.
+        if (before.schedaDiMorte && !next.schedaDiMorte) {
+          await tx.select({ id: studio.id }).from(studio).where(eq(studio.id, s.id)).for('update');
+          const { daConsegnare } = await deathCertificateCounts(tx, s.id);
+          if (daConsegnare > 0)
+            throw new HttpError(
+              409,
+              daConsegnare === 1
+                ? 'Scheda di morte: c’è una scheda da consegnare al comune. Si consegna o si scarta, poi si spegne'
+                : `Scheda di morte: ci sono ${daConsegnare} schede da consegnare al comune. Si consegnano o si scartano, poi si spegne`,
+            );
+        }
         const rows = await tx
           .update(studio)
           .set(columnsOf(next, changes.campi))

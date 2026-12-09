@@ -750,6 +750,13 @@
       "when": 1796821512737,
       "tag": "0106_scanner_del_pc",
       "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1796835694552,
+      "tag": "0107_scheda_di_morte_dello_studio",
+      "breakpoints": true
     }
   ]
 }

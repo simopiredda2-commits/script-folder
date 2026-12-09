@@ -7,10 +7,12 @@ type Handler = () => { status: number; body: unknown };
 
 /** Servizio simulato: per ogni indirizzo una risposta; gli altri rispondono 404. */
 function stubFetch(routes: Record<string, Handler>) {
+  const calls: string[] = [];
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string) => {
       const [path = ''] = url.split('?');
+      calls.push(path);
       const handler = routes[path];
       const r = handler ? handler() : { status: 404, body: { errore: 'Non trovato' } };
       return Promise.resolve(
@@ -21,6 +23,7 @@ function stubFetch(routes: Record<string, Handler>) {
       );
     }),
   );
+  return calls;
 }
 
 const ok = (body: unknown) => () => ({ status: 200, body });
@@ -56,7 +59,7 @@ const PATIENT = {
 
 /** Apre una pagina della cartella del paziente inventato, con il ruolo e l'impostazione dati. */
 function open(path: string, role: Role, schedaDiMorte = false) {
-  stubFetch({
+  const calls = stubFetch({
     '/api/io': ok(me(role, schedaDiMorte)),
     '/api/pazienti/p1': ok(PATIENT),
     '/api/pazienti/p1/terapie': ok({ terapie: [] }),
@@ -65,6 +68,7 @@ function open(path: string, role: Role, schedaDiMorte = false) {
   });
   window.history.pushState({}, '', path);
   render(<App />);
+  return calls;
 }
 
 const texts = (links: HTMLElement[]) => links.map((a) => a.textContent?.trim());
@@ -203,6 +207,15 @@ describe('pagina «Certificati e moduli» (D434)', () => {
     expect(screen.getByRole('link', { name: 'Scheda di morte' }).getAttribute('href')).toBe(
       '/pazienti/p1/schede-morte',
     );
+  });
+
+  it('la scheda di morte, se lo studio non la compila, dice dove si accende e non legge le schede', async () => {
+    const calls = open('/pazienti/p1/schede-morte', 'owner_doctor');
+    await screen.findByText(
+      /Lo studio non compila la scheda di morte: la accende l’amministratore/,
+    );
+    expect(calls).toContain('/api/pazienti/p1');
+    expect(calls).not.toContain('/api/pazienti/p1/schede-morte');
   });
 
   it('la segreteria vede solo «Altri certificati», anche con la scheda di morte attivata', async () => {
