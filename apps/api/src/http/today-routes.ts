@@ -8,6 +8,9 @@ import {
   OCCUPATIONAL_DISEASE_TYPE_LABELS,
   type OccupationalDiseaseInput,
   type OccupationalDiseaseType,
+  infectiousDeadline,
+  infectiousDeadlineState,
+  type InfectiousDiseaseInput,
 } from '@mmg/domain';
 import { rulesetAt, value } from '@mmg/rules';
 import {
@@ -45,6 +48,7 @@ import {
   therapy,
   workInjuryCertificate,
   occupationalDiseaseCertificate,
+  infectiousDiseaseReport,
   sickLeaveCertificate,
 } from '../db/schema';
 import { visibleArchives } from '../patients/access';
@@ -524,6 +528,31 @@ export function registerTodayRoutes(
           .orderBy(asc(od.issueDate), asc(patient.lastName), asc(patient.firstName))
       : null;
 
+    // Segnalazioni delle malattie infettive del medico ancora da mandare all'ASL (D426), con il
+    // termine di 12 o 48 ore da quando il caso è stato rilevato. Nomi e ore, senza la malattia.
+    const idr = infectiousDiseaseReport;
+    const infectious = doctor
+      ? await db
+          .select({
+            id: idr.id,
+            pazienteId: idr.patientId,
+            nome: patient.firstName,
+            cognome: patient.lastName,
+            rilevatoIl: idr.detectedAt,
+            content: idr.content,
+          })
+          .from(idr)
+          .innerJoin(patient, eq(patient.id, idr.patientId))
+          .where(
+            and(
+              eq(patient.studioId, actor.studioId),
+              eq(idr.doctorUserId, actor.userId),
+              eq(idr.status, 'draft'),
+            ),
+          )
+          .orderBy(asc(idr.detectedAt), asc(patient.lastName), asc(patient.firstName))
+      : null;
+
     // Certificati di malattia non arrivati all'INPS (D324, procedura delle emergenze): in errore, o
     // «in invio» da più di INTERRUPTED_SEND_AFTER_MINUTES, quando il medico ne segna l'esito.
     // Dopo un guasto si ritrovano qui, non solo nella cartella di ogni paziente. Null a chi non
@@ -634,6 +663,23 @@ export function registerTodayRoutes(
                     art139Due(c.content as Pick<OccupationalDiseaseInput, 'diseases'>),
                 )
                 .map(({ content: _c, ...c }) => c),
+            }
+          : null,
+        // Null a chi non è medico, come per gli altri certificati con la diagnosi (D426).
+        malattieInfettive: infectious
+          ? {
+              bozze: infectious.map(({ content, rilevatoIl, ...c }) => {
+                const termine = infectiousDeadline(
+                  rilevatoIl.toISOString(),
+                  (content as Pick<InfectiousDiseaseInput, 'disease'>).disease?.alert,
+                );
+                return {
+                  ...c,
+                  rilevatoIl: rilevatoIl.toISOString(),
+                  termine: { ore: termine.hours, entro: termine.by },
+                  statoTermine: infectiousDeadlineState(termine, now()),
+                };
+              }),
             }
           : null,
         farmaciCarenti: [...shortDrugs.values()].sort((a, b) =>

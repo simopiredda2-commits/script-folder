@@ -93,6 +93,8 @@ export const RECORD_SECTIONS: readonly Section[] = [
     icon: 'firma',
     doctorOnly: true,
   },
+  // La segnalazione di malattia infettiva all'ASL contiene la diagnosi: solo il medico (D426).
+  { to: 'malattie-infettive', label: 'Malattia infettiva', icon: 'firma', doctorOnly: true },
   { to: 'profilo-sanitario', label: 'Profilo sanitario sintetico', icon: 'archivio' },
   { to: 'fascicolo-regionale', label: 'Fascicolo regionale', icon: 'archivio', doctorOnly: true },
   // Lo legge il titolare dell'archivio (audit D259); agli altri la pagina lo dice.

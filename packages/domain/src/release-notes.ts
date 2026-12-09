@@ -62,6 +62,14 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Il programma controlla che le prestazioni siano fra quelle previste per la fase della gravidanza o, con il codice preconcezionale, fra quelle in funzione preconcezionale; quello che non può verificare lo dice, o chiede un motivo.',
     ],
   },
+  {
+    version: '0.31.0',
+    date: '2026-12-09',
+    items: [
+      'Segnalazione delle malattie infettive all’ASL: nella cartella, «Malattia infettiva», il modulo con l’elenco delle malattie del decreto del 7 agosto 2026; la scheda di segnalazione da mandare all’ASL e l’informativa per il paziente si stampano in PDF.',
+      'Il programma calcola il termine, 12 ore per le malattie che generano allerta e 48 per le altre, e in «Oggi» ricorda le segnalazioni da inviare. L’invio si registra con il mezzo e il destinatario; dopo, la segnalazione non si modifica.',
+    ],
+  },
 ];
 
 /**

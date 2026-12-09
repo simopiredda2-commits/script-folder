@@ -432,6 +432,27 @@
       "nota": "Formato della trascrizione definito in docs/banche-dati.md, «Elenco delle malattie professionali (art. 139)» (D320). Nessuna soglia di vecchiaia: l'elenco cambia solo con un decreto del Ministro del lavoro."
     },
     {
+      "id": "trascrizione-malattie-infettive",
+      "titolo": "Elenco delle malattie infettive sottoposte a sorveglianza, con il codice PREMAL e l'allerta (trascrizione)",
+      "tipo": "malattie_infettive",
+      "origine": "trascrizione",
+      "colonne": {
+        "code": "codice",
+        "disease": "malattia",
+        "printedText": "testo_stampato",
+        "premalCode": "codice_premal",
+        "premalDisease": "malattia_premal",
+        "alert": "allerta",
+        "position": "ordine",
+        "pdfPage": "pagina_pdf",
+        "specsPage": "pagina_specifiche",
+        "transcriptionNote": "nota",
+        "decreeNote": "nota_del_decreto"
+      },
+      "vecchiaDopoGiorni": null,
+      "nota": "Formato della trascrizione definito in docs/banche-dati.md, «Malattie infettive sottoposte a sorveglianza (PREMAL)» (D426). Nessuna soglia di vecchiaia: l'elenco cambia con un decreto del Ministro della salute, l'allerta con le specifiche PREMAL."
+    },
+    {
       "id": "trascrizione-lea-elenchi",
       "titolo": "Allegati 4A, 9 e 10 del DPCM LEA (trascrizione)",
       "tipo": "lea_elenchi",

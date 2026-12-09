@@ -213,6 +213,34 @@ export function registerReferenceRoutes(
     };
   });
 
+  // Elenco delle malattie infettive dell'allegato A del DM 7 marzo 2022 (D426), per la segnalazione
+  // all'ASL: per parole, codice ICD-9-CM o codice PREMAL; senza parole tutto l'elenco, nell'ordine
+  // del decreto. Disponibile false: l'elenco non è importato (la trascrizione entra in uso quando
+  // una persona l'ha controllata).
+  app.get('/api/malattie-infettive', async (req) => {
+    const q = dateQuery.extend({ q: z.string().trim().max(100).optional() }).parse(req.query);
+    const date = dateOf(q);
+    const found = await reference.searchInfectiousDiseases(q.q ?? '', date);
+    return {
+      data: date,
+      malattie: found.hits.map((r) => ({
+        codice: r.code,
+        malattia: r.disease,
+        testoStampato: r.printedText,
+        codicePremal: r.premalCode,
+        malattiaPremal: r.premalDisease,
+        allerta: r.alert,
+        notaTrascrizione: r.transcriptionNote,
+        notaDecreto: r.decreeNote,
+      })),
+      totale: found.total,
+      disponibile: found.available,
+      atto: found.act,
+      controllatoDa: found.checkedBy,
+      versioni: await reference.versions(date, ['malattie_infettive']),
+    };
+  });
+
   // Tabelle di decodifica dell'INAIL (D318), per il modulo del certificato di infortunio: i comuni
   // validi alla data `al` (la data di nascita per il luogo di nascita, oggi per gli indirizzi), le
   // nazioni con le cittadinanze, e di un comune i nomi nei suoi periodi, le ASL e i CAP con la sede

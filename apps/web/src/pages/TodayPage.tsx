@@ -14,6 +14,7 @@ import {
   RegistryNewPatientsToday,
 } from './RegionalRegistrySection';
 import type { PendingWorkInjury } from './WorkInjuryFilesPage';
+import { InfectiousDeadline } from './InfectiousDiseasePage';
 import { Deadline } from './WorkInjuryPage';
 
 /** Una lettura di un referto preparata per il medico (D371). */
@@ -123,6 +124,21 @@ interface Today {
         nome: string;
         cognome: string;
         inviatoIl: string | null;
+      }[];
+    } | null;
+    /**
+     * Segnalazioni di malattia infettiva del medico ancora da inviare all'ASL, con il termine di 12
+     * o 48 ore, senza la malattia; null agli altri (D426).
+     */
+    malattieInfettive?: {
+      bozze: {
+        id: string;
+        pazienteId: string;
+        nome: string;
+        cognome: string;
+        rilevatoIl: string;
+        termine: { ore: number | null; entro: string | null };
+        statoTermine: 'in_time' | 'late' | 'unknown';
       }[];
     } | null;
     /** Farmaci delle terapie in corso nell'elenco AIFA dei carenti, con i pazienti (A7, D202). */
@@ -411,6 +427,30 @@ export function TodayPage() {
                       {c.nome} {c.cognome}
                     </Link>
                     {c.inviatoIl ? `: certificato inviato all’INAIL il ${date(c.inviatoIl)}` : ''}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {(code.malattieInfettive?.bozze ?? []).length > 0 && (
+            <>
+              <h3>Segnalazioni di malattia infettiva da inviare</h3>
+              <p className="tenue">
+                All’ASL competente per territorio: entro 12 ore dal rilevamento per le malattie che
+                generano allerta, entro 48 ore per le altre.
+              </p>
+              <ul className="elenco-semplice">
+                {code.malattieInfettive!.bozze.map((c) => (
+                  <li key={c.id}>
+                    <Link to={`/pazienti/${c.pazienteId}/malattie-infettive`}>
+                      {c.nome} {c.cognome}
+                    </Link>
+                    : caso rilevato il {dateTime(c.rilevatoIl)}.{' '}
+                    <InfectiousDeadline
+                      hours={c.termine.ore}
+                      by={c.termine.entro}
+                      state={c.statoTermine}
+                    />
                   </li>
                 ))}
               </ul>

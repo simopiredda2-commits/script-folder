@@ -10,6 +10,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildFiscalCode } from '@mmg/domain';
+import { romeInput } from '@mmg/domain/infectious-disease';
 import { generatePatients } from '@mmg/fixtures';
 import { buildPssCda, EMPTY_DEMOGRAPHICS } from '@mmg/integrations';
 import { loadMappings } from '@mmg/reference';
@@ -33,6 +34,7 @@ import {
   registryLink,
   clinicalEntry,
   doctorProfile,
+  infectiousDiseaseReport,
   labReading,
   labResultDetail,
   measurementDetail,
@@ -63,6 +65,7 @@ import { importReferenceData } from '../../src/reference/importer';
 import { ReferenceUpdates, sourceNamesOf } from '../../src/reference/updates-service';
 import { base32Decode } from '../../src/security/base32';
 import { totp } from '../../src/security/totp';
+import { importInfectiousDiseaseList } from '../helpers/infectious-list';
 import { importOccupationalDiseaseList } from '../helpers/occupational-list';
 import { sampleInput } from '../../../../packages/integrations/test/helpers/pss-esempio';
 import { regionalCredentials, regionalRegistry } from '../helpers/regional-gateway';
@@ -5794,6 +5797,116 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await attachments.getByText('Allegato aggiunto: Referto dal telefono.pdf').waitFor();
     await attachments.getByRole('checkbox', { name: 'Referto dal telefono.pdf' }).waitFor();
     expect(await attachments.getByText('Documento arrivato dal telefono').count()).toBe(0);
+  });
+
+  it('segnalazione di malattia infettiva (D426): elenco dell’allegato A, modulo, informativa, scheda, Oggi e invio registrato', async () => {
+    const today = studioDate(s.clock.now());
+    // L'elenco dell'allegato A del DM 7/8/2026, copiato con chi lo ha controllato (A8).
+    expect(await importInfectiousDiseaseList(t.db, work)).toEqual(['importato']);
+    // La bozza vuota dello scenario: si scarta, così in pagina e in Oggi c'è solo questa prova.
+    await withActor(t.db, s.users.titolare.id, (tx) =>
+      tx
+        .update(infectiousDiseaseReport)
+        .set({
+          status: 'discarded',
+          discardReason: 'Bozza dello scenario, non serve a questa prova',
+          discardedAt: s.clock.now(),
+          discardedBy: s.users.titolare.id,
+        })
+        .where(eq(infectiousDiseaseReport.id, s.draftInfectiousDisease)),
+    );
+
+    await gotoNewPage(page, `${base}/pazienti/${s.richPatient}`);
+    await page
+      .getByRole('navigation', { name: 'Sezioni della cartella' })
+      .getByRole('link', { name: 'Malattia infettiva' })
+      .click();
+    await page
+      .getByRole('heading', { level: 1, name: 'Segnalazioni di malattia infettiva' })
+      .waitFor();
+    await page.getByRole('button', { name: 'Nuova segnalazione' }).click();
+    const form = page.getByRole('form', { name: 'Segnalazione di malattia infettiva' });
+    await form.waitFor();
+
+    // La malattia dall'elenco: codici e allerta del decreto, e il termine di 12 ore.
+    const disease = form.getByRole('group', { name: 'Malattia e caso' });
+    await disease.getByLabel('Cerca nell’elenco delle malattie (allegato A)').fill('epatite');
+    await disease.getByRole('button', { name: 'Cerca' }).click();
+    await disease.getByText('5 malattie. Elenco controllato da: Persona di prova.').waitFor();
+    await disease
+      .getByRole('listitem')
+      .filter({ hasText: 'EPATITE VIRALE A' })
+      .getByRole('button', { name: 'Scegli' })
+      .click();
+    await disease.getByText('· genera allerta', { exact: false }).waitFor();
+    await disease.getByText(/12 ore: entro il \d\d\/\d\d\/\d{4} alle \d\d:\d\d\./).waitFor();
+    await disease.getByLabel('Probabile').check();
+    // Il paziente proposto dalla cartella.
+    const who = form.getByRole('group', { name: 'Paziente', exact: true });
+    expect(await who.getByLabel('Cognome').inputValue()).toBe(lastName);
+    expect(await who.getByLabel('Nome', { exact: true }).inputValue()).toBe(firstName);
+    // Senza il recapito del paziente la segnalazione parte lo stesso, con l'avviso.
+    await who.getByLabel('Recapito telefonico').fill('');
+    // L'informativa, prima della segnalazione.
+    const notice = form.getByRole('group', { name: 'Informativa al paziente (art. 4, c. 3)' });
+    await notice.getByLabel('Data', { exact: true }).check();
+    await notice.getByLabel('Data il').fill(today);
+    await notice.getByLabel('A chi').fill('Al paziente');
+    await check(page, 'segnalazione di malattia infettiva, modulo', true);
+    await form.getByRole('button', { name: 'Salva e controlla' }).click();
+    await form
+      .getByText(
+        'Salvato. Nessun problema nei controlli: la scheda si stampa e si manda all’ASL, poi si registra l’invio.',
+      )
+      .waitFor();
+    await form
+      .getByText('Paziente: manca il recapito telefonico, che serve all’indagine dell’ASL')
+      .waitFor();
+    await form.getByRole('button', { name: 'Salva e chiudi' }).click();
+    await form.waitFor({ state: 'detached' });
+
+    const card = page.getByRole('listitem').filter({
+      has: page.getByRole('heading', { name: /^EPATITE VIRALE A · caso rilevato il / }),
+    });
+    await card.getByText('Bozza', { exact: true }).waitFor();
+    await card.getByText(/^Da inviare: 12 ore, entro il /).waitFor();
+    for (const name of ['Informativa (PDF)', 'Scheda di segnalazione (PDF)']) {
+      const href = await card.getByRole('link', { name }).getAttribute('href');
+      const pdf = await page.request.get(`${base}${href}`);
+      expect(pdf.status(), name).toBe(200);
+      expect(pdf.headers()['content-type']).toBe('application/pdf');
+    }
+
+    // In Oggi finché l'invio non è registrato: il paziente e il termine, non la malattia.
+    await gotoNewPage(page, base);
+    await page
+      .getByRole('heading', { name: 'Segnalazioni di malattia infettiva da inviare' })
+      .waitFor();
+    const pending = page.getByRole('listitem').filter({ hasText: /: caso rilevato il / });
+    await pending.getByRole('link', { name: `${firstName} ${lastName}` }).waitFor();
+    expect(await pending.innerText()).not.toMatch(/epatite/i);
+
+    // L'invio, fatto fuori dal programma con il mezzo che l'ASL indica, si registra.
+    await gotoNewPage(page, `${base}/pazienti/${s.richPatient}/malattie-infettive`);
+    const sending = card.getByRole('group', { name: 'Invio all’ASL' });
+    expect(await sending.getByLabel('Destinatario').inputValue()).toBe(
+      'Servizio di Igiene e Sanità Pubblica (SISP) – ASL di prova',
+    );
+    // L'ora dell'orologio del servizio di prova, non quella del computer che fa la prova.
+    await sending.getByLabel('Inviata il (data e ora)').fill(romeInput(s.clock.now()));
+    await sending.getByLabel('Mezzo').selectOption('pec');
+    await sending.getByLabel('Nota (facoltativa)').fill('Ricevuta di consegna 1');
+    await sending.getByRole('button', { name: 'Registra l’invio' }).click();
+    await card.getByText('Invio registrato: la segnalazione non si modifica più.').waitFor();
+    await card.getByText('Inviata', { exact: true }).waitFor();
+    await card.getByText(/^Inviata nel termine: 12 ore/).waitFor();
+    await card
+      .getByText(
+        /^Inviata il .+ con posta elettronica certificata a Servizio di Igiene e Sanità Pubblica \(SISP\) – ASL di prova · Ricevuta di consegna 1$/,
+      )
+      .waitFor();
+    expect(await card.getByRole('button', { name: 'Modifica' }).count()).toBe(0);
+    await check(page, 'segnalazione di malattia infettiva inviata', true);
   });
 
   it('nessuna violazione delle regole di sicurezza della pagina in tutte le prove (D407)', () => {
