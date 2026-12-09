@@ -729,6 +729,13 @@
       "when": 1796801209550,
       "tag": "0103_certificato_introduttivo",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1796806314479,
+      "tag": "0104_certificato_ss3",
+      "breakpoints": true
     }
   ]
 }

@@ -42,6 +42,7 @@ import {
   occupationalDiseaseCertificate,
   infectiousDiseaseReport,
   disabilityCertificate,
+  ss3Certificate,
   prescriptionLine,
   problemDetail,
   studio,
@@ -112,6 +113,8 @@ export interface Scenario {
   draftInfectiousDisease: string;
   /** Una bozza vuota di certificato medico introduttivo del titolare sul paziente ricco (D427). */
   draftDisabilityCertificate: string;
+  /** Una bozza vuota di certificato medico mod. SS3 del titolare sul paziente ricco (D428). */
+  draftSs3Certificate: string;
   /** Codici TOTP: il segreto di ogni utente dopo l'attivazione. */
   secrets: Map<string, Buffer>;
   /** Chiave dell'applicazione delle prove (credenziali cifrate). */
@@ -335,10 +338,15 @@ export async function createScenario(
   // Il primo paziente, quello con la cartella piena, è sempre maggiorenne: le DAT, il fiduciario e
   // chi assiste il paziente (D421) lo vogliono adulto. L'anno di nascita viene dal caso, e circa una
   // volta su cinque il primo paziente era minorenne: la prova delle DAT cadeva a caso (D422). Se
-  // capita, si rigenera con un seme vicino, finché il primo è maggiorenne nel giorno dello scenario.
+  // capita, si rigenera con un seme vicino, finché il primo è maggiorenne. Maggiorenne già
+  // dall'1/1/2025, non solo nel giorno dello scenario: le prove datano le sue DAT anche nel passato
+  // (la più vecchia il 20/06/2025, nella cartella stampata), e da D423 la DAT di chi nel giorno
+  // della voce era minorenne si rifiuta. Il paziente diventato maggiorenne dopo il 20/06/2025
+  // faceva cadere a caso la prova della cartella stampata (giro 1070 di «CI»).
   const today = studioDate(clock.now());
+  const adultFrom = today < '2025-01-01' ? today : '2025-01-01';
   let generated = generatePatients({ seed: `scenario-${suffix}`, count: 8 });
-  for (let n = 1; ageAt(generated[0]!.birthDate, today) < AGE_OF_MAJORITY; n++) {
+  for (let n = 1; ageAt(generated[0]!.birthDate, adultFrom) < AGE_OF_MAJORITY; n++) {
     generated = generatePatients({ seed: `scenario-${suffix}-${n}`, count: 8 });
   }
   const people = generated.map((p) => ({
@@ -541,6 +549,20 @@ export async function createScenario(
       .returning({ id: disabilityCertificate.id }),
   );
 
+  // Una bozza di certificato medico mod. SS3 (D428).
+  const [ss3] = await withActor(db, users.titolare.id, (tx) =>
+    tx
+      .insert(ss3Certificate)
+      .values({
+        patientId: rich,
+        archiveId: a1!.id,
+        doctorUserId: users.titolare.id,
+        content: {},
+        preparedBy: users.titolare.id,
+      })
+      .returning({ id: ss3Certificate.id }),
+  );
+
   // L'ora di partenza è già nell'orologio: al servizio vanno le altre opzioni.
   const { referenceUpdates, inail, clockAt, environment, dpcm, fseQueue, webDir, ...deps } =
     appOptions;
@@ -579,6 +601,7 @@ export async function createScenario(
     draftOccupationalDisease: occupational!.id,
     draftInfectiousDisease: infectious!.id,
     draftDisabilityCertificate: introductory!.id,
+    draftSs3Certificate: ss3!.id,
     secrets: new Map(),
     encryptionKey,
     secondFactor,

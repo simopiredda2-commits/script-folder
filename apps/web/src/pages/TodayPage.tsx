@@ -148,6 +148,13 @@ interface Today {
     certificatiIntroduttivi?: {
       bozze: { id: string; pazienteId: string; nome: string; cognome: string; creatoIl: string }[];
     } | null;
+    /**
+     * Certificati medici mod. SS3 del medico ancora da inviare all'INPS, senza la diagnosi;
+     * null agli altri (D428).
+     */
+    certificatiSs3?: {
+      bozze: { id: string; pazienteId: string; nome: string; cognome: string; creatoIl: string }[];
+    } | null;
     /** Farmaci delle terapie in corso nell'elenco AIFA dei carenti, con i pazienti (A7, D202). */
     farmaciCarenti?: {
       aic: string;
@@ -473,6 +480,24 @@ export function TodayPage() {
                 {code.certificatiIntroduttivi!.bozze.map((c) => (
                   <li key={c.id}>
                     <Link to={`/pazienti/${c.pazienteId}/certificati-introduttivi`}>
+                      {c.nome} {c.cognome}
+                    </Link>
+                    : bozza del {date(c.creatoIl)}.
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {(code.certificatiSs3?.bozze ?? []).length > 0 && (
+            <>
+              <h3>Certificati mod. SS3 da inviare all’INPS</h3>
+              <p className="tenue">
+                Si inviano dal servizio online dell’INPS; poi nella cartella si registra il numero.
+              </p>
+              <ul className="elenco-semplice">
+                {code.certificatiSs3!.bozze.map((c) => (
+                  <li key={c.id}>
+                    <Link to={`/pazienti/${c.pazienteId}/certificati-ss3`}>
                       {c.nome} {c.cognome}
                     </Link>
                     : bozza del {date(c.creatoIl)}.

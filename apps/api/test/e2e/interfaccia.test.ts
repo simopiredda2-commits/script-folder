@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildFiscalCode } from '@mmg/domain';
+import { buildFiscalCode, italianDate, romeDay, ss3Deadline } from '@mmg/domain';
 import { romeInput } from '@mmg/domain/infectious-disease';
 import { generatePatients } from '@mmg/fixtures';
 import { buildPssCda, EMPTY_DEMOGRAPHICS } from '@mmg/integrations';
@@ -34,6 +34,7 @@ import {
   registryLink,
   clinicalEntry,
   disabilityCertificate,
+  ss3Certificate,
   doctorProfile,
   infectiousDiseaseReport,
   labReading,
@@ -6048,7 +6049,14 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await page
       .getByRole('heading', { name: 'Certificati introduttivi da inviare all’INPS' })
       .waitFor();
-    const pending = page.getByRole('listitem').filter({ hasText: /: bozza del / });
+    // La riga del certificato introduttivo: lo stesso paziente ha anche la bozza del mod. SS3.
+    const pending = page
+      .getByRole('listitem')
+      .filter({
+        has: page.locator(`a[href="/pazienti/${s.richPatient}/certificati-introduttivi"]`),
+      })
+      // La riga di «Oggi», non la linguetta delle cartelle aperte che porta alla stessa pagina.
+      .filter({ hasText: /: bozza del / });
     await pending.getByRole('link', { name: `${firstName} ${lastName}` }).waitFor();
     expect(await pending.innerText()).not.toMatch(/diabete|250/i);
 
@@ -6064,6 +6072,113 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await card.getByText(/^Inviato all’INPS il .+ · numero INPS-PROVA-1$/).waitFor();
     expect(await card.getByRole('button', { name: 'Modifica' }).count()).toBe(0);
     await check(page, 'certificato introduttivo inviato', true);
+  });
+
+  it('certificato medico mod. SS3 per l’INPS (D428): modulo, scheda, Oggi e invio registrato con il termine della domanda', async () => {
+    const titolareId = s.users.titolare.id;
+    // La bozza vuota dello scenario si scarta: in pagina e in Oggi c'è solo questa prova.
+    await withActor(t.db, titolareId, (tx) =>
+      tx
+        .update(ss3Certificate)
+        .set({
+          status: 'discarded',
+          discardReason: 'Bozza dello scenario, non serve a questa prova',
+          discardedAt: s.clock.now(),
+          discardedBy: titolareId,
+        })
+        .where(eq(ss3Certificate.id, s.draftSs3Certificate)),
+    );
+
+    await gotoNewPage(page, `${base}/pazienti/${s.richPatient}`);
+    await page
+      .getByRole('navigation', { name: 'Sezioni della cartella' })
+      .getByRole('link', { name: 'Certificato SS3' })
+      .click();
+    await page.getByRole('heading', { level: 1, name: 'Certificati medici mod. SS3' }).waitFor();
+    await page.getByRole('button', { name: 'Nuovo certificato' }).click();
+    const form = page.getByRole('form', { name: 'Certificato medico mod. SS3' });
+    await form.waitFor();
+
+    // Il paziente proposto dalla cartella; il documento e il certificato li scrive il medico.
+    const who = form.getByRole('group', { name: 'Dati del paziente' });
+    expect(await who.getByLabel('Cognome').inputValue()).toBe(lastName);
+    expect(await who.getByLabel('Nome', { exact: true }).inputValue()).toBe(firstName);
+    // Senza il documento e i dati del certificato, i controlli dicono che cosa manca.
+    await form.getByRole('button', { name: 'Salva e controlla' }).click();
+    const missing = form.getByRole('alert').filter({ hasText: 'Da completare prima dell’invio:' });
+    await missing
+      .getByText('Documento di riconoscimento: manca il tipo', { exact: true })
+      .waitFor();
+    await missing.getByText('Manca il campo «Diagnosi»', { exact: true }).waitFor();
+    const doc = form.getByRole('group', { name: 'Documento di riconoscimento' });
+    await doc.getByLabel('Documento', { exact: true }).fill('Carta d’identità');
+    await doc.getByLabel('Numero', { exact: true }).fill('CA00000XX');
+    await doc.getByLabel('Rilasciato da').fill('Comune di prova');
+    await doc.getByLabel('Data di rilascio').fill('2022-03-01');
+    const data = form.getByRole('group', { name: 'Dati del certificato' });
+    await data
+      .getByLabel('Anamnesi lavorativa pregressa e occupazione attuale')
+      .fill('Impiegata dal 1995.');
+    await data.getByLabel(/^Anamnesi remota e prossima/).fill('Anamnesi di prova.');
+    await data.getByLabel('Obiettività').fill('Obiettività di prova.');
+    await data.getByLabel('Terapia').fill('Terapia di prova.');
+    await data.getByLabel('Diagnosi', { exact: true }).fill('Diagnosi di prova.');
+    const doctor = form.getByRole('group', { name: 'Medico certificatore' });
+    await doctor.getByLabel('Numero di iscrizione all’ordine provinciale dei medici').fill('12345');
+    await doctor.getByLabel('Luogo', { exact: true }).fill('Comune di prova');
+    await check(page, 'certificato mod. SS3, modulo', true);
+    await form.getByRole('button', { name: 'Salva e controlla' }).click();
+    await form
+      .getByText(
+        'Salvato. Nessun problema nei controlli: il certificato si invia dal servizio dell’INPS, poi qui si registra il numero.',
+      )
+      .waitFor();
+    await form.getByRole('button', { name: 'Salva e chiudi' }).click();
+    await form.waitFor({ state: 'detached' });
+
+    const card = page
+      .getByRole('listitem')
+      .filter({ has: page.getByRole('heading', { name: /^Certificato mod\. SS3 del / }) })
+      .filter({ hasNotText: 'Scartato' });
+    await card.getByText('Da inviare', { exact: true }).waitFor();
+    const href = await card
+      .getByRole('link', { name: 'Scheda per il servizio dell’INPS (PDF)' })
+      .getAttribute('href');
+    const pdf = await page.request.get(`${base}${href}`);
+    expect(pdf.status()).toBe(200);
+    expect(pdf.headers()['content-type']).toBe('application/pdf');
+
+    // In Oggi finché l'invio non è registrato: il paziente, non la diagnosi.
+    await gotoNewPage(page, base);
+    await page.getByRole('heading', { name: 'Certificati mod. SS3 da inviare all’INPS' }).waitFor();
+    const pending = page
+      .getByRole('listitem')
+      .filter({ has: page.locator(`a[href="/pazienti/${s.richPatient}/certificati-ss3"]`) })
+      // La riga di «Oggi», non la linguetta delle cartelle aperte che porta alla stessa pagina.
+      .filter({ hasText: /: bozza del / });
+    await pending.getByRole('link', { name: `${firstName} ${lastName}` }).waitFor();
+    expect(await pending.innerText()).not.toMatch(/Diagnosi di prova|Terapia di prova/);
+
+    // L'invio, fatto dal medico nel servizio dell'INPS, si registra con il numero.
+    await gotoNewPage(page, `${base}/pazienti/${s.richPatient}/certificati-ss3`);
+    const sending = card.getByRole('group', { name: 'Invio all’INPS' });
+    // L'ora dell'orologio del servizio di prova, non quella del computer che fa la prova.
+    await sending.getByLabel('Inviato il (data e ora)').fill(romeInput(s.clock.now()));
+    await sending.getByLabel('Numero del certificato dato dall’INPS').fill('20260000080');
+    await sending.getByRole('button', { name: 'Registra l’invio' }).click();
+    await card.getByText('Invio registrato: il certificato non si modifica più.').waitFor();
+    await card.getByText('Inviato all’INPS', { exact: true }).waitFor();
+    // La domanda del paziente entro 90 giorni dall'invio.
+    const entro = italianDate(ss3Deadline(romeDay(s.clock.now())));
+    await card
+      .getByText(
+        new RegExp(
+          `^Inviato all’INPS il .+ · numero 20260000080 · domanda del paziente entro il ${entro}$`,
+        ),
+      )
+      .waitFor();
+    expect(await card.getByRole('button', { name: 'Modifica' }).count()).toBe(0);
+    await check(page, 'certificato mod. SS3 inviato', true);
   });
 
   it('nessuna violazione delle regole di sicurezza della pagina in tutte le prove (D407)', () => {

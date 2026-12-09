@@ -48,7 +48,8 @@ describe('registro degli accessi', () => {
         r.url.startsWith('/api/infortuni/:id') ||
         r.url.startsWith('/api/malattie-professionali-certificati/:id') ||
         r.url.startsWith('/api/segnalazioni-malattie-infettive/:id') ||
-        r.url.startsWith('/api/certificati-introduttivi/:id'),
+        r.url.startsWith('/api/certificati-introduttivi/:id') ||
+        r.url.startsWith('/api/certificati-ss3/:id'),
     );
     expect(patientRoutes.length).toBeGreaterThanOrEqual(5);
     for (const r of patientRoutes)
@@ -76,7 +77,9 @@ describe('registro degli accessi', () => {
                       ? s.draftInfectiousDisease
                       : route.url.startsWith('/api/certificati-introduttivi/')
                         ? s.draftDisabilityCertificate
-                        : id,
+                        : route.url.startsWith('/api/certificati-ss3/')
+                          ? s.draftSs3Certificate
+                          : id,
           ),
           headers: { cookie },
           payload:

@@ -53,6 +53,8 @@ export const PATIENT_TABLES = [
   'infectious_disease_report',
   // Certificati medici introduttivi per l'INPS, anche scartati (D427).
   'disability_certificate',
+  // Certificati medici mod. SS3 per l'INPS, anche scartati (D428).
+  'ss3_certificate',
   // Le letture dei referti preparate per il medico, in attesa, confermate o scartate (D371).
   'lab_reading',
   // Gli allegati di tutte le voci (D376, D389): referti, terapie, farmaci, visite ed esami, anche i

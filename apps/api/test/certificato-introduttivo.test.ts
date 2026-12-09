@@ -472,6 +472,9 @@ describe('certificato medico introduttivo per l’INPS (D427)', () => {
       pazienteId: s.richPatient,
     });
     expect(JSON.stringify(oggi)).not.toMatch(/250\.0|340|Diabete|Sclerosi/);
+    // Le bozze di un altro medico dello studio no.
+    const altro = (await req(sostituto, 'GET', '/api/oggi')).json().code.certificatiIntroduttivi;
+    expect(altro.bozze.map((b: { id: string }) => b.id)).not.toContain(draftId);
     expect(
       (await req(segreteria, 'GET', '/api/oggi')).json().code.certificatiIntroduttivi,
     ).toBeNull();
