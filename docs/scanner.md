@@ -1,6 +1,6 @@
 # Programma per lo scanner
 
-Il programma che si installa sul PC dello studio, per Windows e per Mac, e comanda lo scanner (D378). Come è fatto, le scelte e che cosa resta sono in D419. Il collegamento dal menu «Allegati» non c'è ancora: aspetta la risposta alla fermata sul canale (D419).
+Il programma che si installa sul PC dello studio, per Windows e per Mac, e comanda lo scanner (D378). Come è fatto, le scelte e che cosa resta sono in D419. Il collegamento dal menu «Allegati» non c'è ancora. Alla fermata del 9/12/2026 è scelto il canale (D432): il programma si abbina allo studio una volta con un codice, come il telefono (D377, D418), e le scansioni passano dal nostro servizio, con ogni browser.
 
 ## Che cosa fa
 
