@@ -1908,10 +1908,13 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     );
     await go(`/pazienti/${id}`);
     // La pagina ferma prima del clic (D242, D295): la cartella carica le sue sezioni per conto
-    // loro, e un clic su «Ripeti» mentre la pagina si sposta può finire nel vuoto.
+    // loro, e un clic su «Ripeti» mentre la pagina si sposta può finire nel vuoto. Ferma anche per
+    // il servizio (giro 1108): con Firefox, dopo la sola attesa degli stati di caricamento, il clic
+    // è finito fuori dal pulsante, senza chiamate e con il fuoco sul corpo della pagina.
     await settled();
     const pick = f.getByLabel(/^Seleziona .+ da ripetere$/).first();
     await pick.check();
+    await quiet();
     const clickedAt = await f.evaluate(() => performance.now());
     await f.getByRole('button', { name: /Ripeti 1 terapia/ }).click();
     // Il servizio che rifiuta la ripetizione ferma subito la prova, con il suo errore; un clic
