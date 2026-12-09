@@ -200,6 +200,9 @@ const addDays = (iso: string, n: number) =>
   new Date(toTime(iso) + n * DAY).toISOString().slice(0, 10);
 const blank = (s: string | null | undefined) => !s || !s.trim();
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
+/** Il giorno esiste: Date.parse accetta il 30 febbraio e lo sposta al 2 marzo. */
+const realDay = (iso: string) =>
+  !Number.isNaN(toTime(iso)) && new Date(toTime(iso)).toISOString().slice(0, 10) === iso;
 
 /**
  * Termine di invio: le 24 del giorno dopo la visita («contestualmente alla sua compilazione,
@@ -325,7 +328,7 @@ function checkDate(
   add: (field: string, message: string) => void,
 ): boolean {
   if (blank(value)) return false;
-  if (!isoDate.test(value!) || Number.isNaN(toTime(value!))) {
+  if (!isoDate.test(value!) || !realDay(value!)) {
     add(field, `${label}: data non valida`);
     return false;
   }

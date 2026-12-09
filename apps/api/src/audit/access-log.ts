@@ -295,6 +295,18 @@ export type AccessAction =
   | 'scheda_certificato_ss3'
   | 'invio_certificato_ss3'
   | 'scarto_certificato_ss3'
+  /**
+   * Scheda di morte dell'ISTAT (D430): lettura, bozza, modifica, controllo, stampa dei dati della
+   * parte A, consegna, comunicazione all'ASL dopo la consegna, scarto.
+   */
+  | 'lettura_schede_morte'
+  | 'bozza_scheda_morte'
+  | 'modifica_scheda_morte'
+  | 'controllo_scheda_morte'
+  | 'stampa_scheda_morte'
+  | 'consegna_scheda_morte'
+  | 'comunicazione_asl_scheda_morte'
+  | 'scarto_scheda_morte'
   | 'lettura_referto_preparata'
   | 'lettura_letture_referti'
   | 'lettura_referto_confermata'

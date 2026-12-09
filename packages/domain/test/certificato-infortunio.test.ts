@@ -129,6 +129,15 @@ describe('Certificato di infortunio INAIL (D318)', () => {
     expect(fields(c)).toContain('PrognosiNormale.DataFinePrognosi');
   });
 
+  it('un giorno che non esiste non è una data (D431)', () => {
+    const c = valid();
+    c.prognosis = { kind: 'normal', start: TODAY, end: '2027-02-29' };
+    expect(checkWorkInjury(c, { today: TODAY })).toContainEqual({
+      field: 'PrognosiNormale.DataFinePrognosi',
+      message: expect.stringMatching(/: data non valida$/),
+    });
+  });
+
   it('con il decesso: niente assenza né prognosi riservata, la fine del periodo è il decesso', () => {
     const c = valid();
     c.deathDate = TODAY;

@@ -17,6 +17,7 @@
     "./infectious-disease": "./src/infectious-disease.ts",
     "./disability-certificate": "./src/disability-certificate.ts",
     "./ss3-certificate": "./src/ss3-certificate.ts",
+    "./death-certificate": "./src/death-certificate.ts",
     "./prescribed": "./src/prescribed.ts",
     "./supplies": "./src/supplies.ts",
     "./source-table": "./src/source-table.ts",

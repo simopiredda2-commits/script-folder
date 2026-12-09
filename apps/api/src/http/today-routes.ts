@@ -11,6 +11,8 @@ import {
   infectiousDeadline,
   infectiousDeadlineState,
   type InfectiousDiseaseInput,
+  deathDeclarationDeadline,
+  deathDeclarationState,
 } from '@mmg/domain';
 import { rulesetAt, value } from '@mmg/rules';
 import {
@@ -52,6 +54,7 @@ import {
   infectiousDiseaseReport,
   sickLeaveCertificate,
   ss3Certificate,
+  deathCertificate,
 } from '../db/schema';
 import { visibleArchives } from '../patients/access';
 import { countRedToFollow } from '../prescriptions/dpcm';
@@ -603,6 +606,31 @@ export function registerTodayRoutes(
           .orderBy(asc(s3.createdAt), asc(patient.lastName), asc(patient.firstName))
       : null;
 
+    // Schede di morte del medico ancora da consegnare al comune (D430), con il termine di 24 ore
+    // dall'accertamento del decesso. Nomi e ore, senza le cause.
+    const dth = deathCertificate;
+    const deathDrafts = doctor
+      ? await db
+          .select({
+            id: dth.id,
+            pazienteId: dth.patientId,
+            nome: patient.firstName,
+            cognome: patient.lastName,
+            accertatoIl: dth.ascertainedAt,
+            creatoIl: dth.createdAt,
+          })
+          .from(dth)
+          .innerJoin(patient, eq(patient.id, dth.patientId))
+          .where(
+            and(
+              eq(patient.studioId, actor.studioId),
+              eq(dth.doctorUserId, actor.userId),
+              eq(dth.status, 'draft'),
+            ),
+          )
+          .orderBy(asc(dth.createdAt), asc(patient.lastName), asc(patient.firstName))
+      : null;
+
     // Certificati di malattia non arrivati all'INPS (D324, procedura delle emergenze): in errore, o
     // «in invio» da più di INTERRUPTED_SEND_AFTER_MINUTES, quando il medico ne segna l'esito.
     // Dopo un guasto si ritrovano qui, non solo nella cartella di ogni paziente. Null a chi non
@@ -748,6 +776,21 @@ export function registerTodayRoutes(
                 ...c,
                 creatoIl: creatoIl.toISOString(),
               })),
+            }
+          : null,
+        // Null a chi non è medico, come per gli altri certificati con le cause (D430). Il termine
+        // si sa quando la bozza dice quando è stato accertato il decesso.
+        schedeMorte: deathDrafts
+          ? {
+              bozze: deathDrafts.map(({ creatoIl, accertatoIl, ...c }) => {
+                const entro = deathDeclarationDeadline(accertatoIl?.toISOString() ?? null);
+                return {
+                  ...c,
+                  creatoIl: creatoIl.toISOString(),
+                  accertatoIl: accertatoIl?.toISOString() ?? null,
+                  termine: { entro, stato: deathDeclarationState(entro, now()) },
+                };
+              }),
             }
           : null,
         farmaciCarenti: [...shortDrugs.values()].sort((a, b) =>

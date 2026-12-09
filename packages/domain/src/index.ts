@@ -8,6 +8,7 @@ export * from './occupational-disease';
 export * from './infectious-disease';
 export * from './disability-certificate';
 export * from './ss3-certificate';
+export * from './death-certificate';
 export * from './service-credentials';
 export * from './clinical';
 export * from './glucose';

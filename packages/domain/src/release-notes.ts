@@ -93,6 +93,15 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Ricetta: i farmaci della ricetta che si scrive prendono i colori della legenda, come i farmaci prescritti: il tipo di terapia scelto sulla riga (cronica, ciclo con data di fine, al bisogno) e l’etichetta S o H.',
     ],
   },
+  {
+    version: '0.34.0',
+    date: '2026-12-09',
+    items: [
+      'Scheda di morte dell’ISTAT: nella cartella, «Scheda di morte», la parte A del modello D4, o del D4bis nel primo anno di vita, con la persona presa dalla cartella; i controlli con le istruzioni dell’ISTAT e i dati da ricopiare sul modello di carta, in PDF.',
+      'La scheda si consegna al comune entro 24 ore dall’accertamento del decesso: nel programma si registrano la consegna e, dopo, le comunicazioni all’ASL. In «Oggi» si ricordano le schede da consegnare, con il termine.',
+      'Certificati di infortunio e di malattia professionale e «Modelli»: un giorno che non esiste, come il 30 febbraio, ora è segnalato come data non valida.',
+    ],
+  },
 ];
 
 /**

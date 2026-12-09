@@ -187,6 +187,10 @@ describe('modelli dei certificati (tappa 13)', () => {
     ]);
     // Un modello dello studio non ha una fonte.
     expect(templateIssues({ ...sample(), official: false, source: null })).toEqual([]);
+    // Un giorno che non esiste non è una data (D431).
+    expect(templateIssues({ ...sample(), version: '2026-02-30' })).toContain(
+      'Versione del modello: serve la data AAAA-MM-GG',
+    );
   });
 
   it('modello proposto (D160): testo nostro con la base di legge e che cosa resta da verificare', () => {
@@ -205,6 +209,9 @@ describe('modelli dei certificati (tappa 13)', () => {
 
   it('i valori dei campi: obbligatori, date, scelte, lunghezza, campi sconosciuti', () => {
     expect(fieldIssues(sample(), { data_esame: '2026-11-10', esito: 'primo esito' })).toEqual([]);
+    expect(fieldIssues(sample(), { data_esame: '2026-02-30', esito: 'primo esito' })).toEqual([
+      'Data dell’esame: non è una data',
+    ]);
     expect(
       fieldIssues(sample(), {
         data_esame: '10/11/2026',

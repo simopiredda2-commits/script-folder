@@ -174,6 +174,14 @@ describe('Certificato di malattia professionale INAIL (D320)', () => {
     expect(fields(c)).toContain('diagnosi[0].dataDiagnosi');
   });
 
+  it('un giorno che non esiste non è una data (D431)', () => {
+    const c = valid();
+    c.diseases[0]!.firstDiagnosisDate = '2026-02-30';
+    expect(fields(c)).toContain('diagnosi[0].dataDiagnosi');
+    c.diseases[0]!.firstDiagnosisDate = '2026-11-31';
+    expect(fields(c)).toContain('diagnosi[0].dataDiagnosi');
+  });
+
   it('prognosi e abbandono del lavoro come nel manuale (§ 4.3.1)', () => {
     const withPrognosis = valid();
     withPrognosis.prognosis = { kind: 'normal', start: TODAY, end: '2026-12-20' };

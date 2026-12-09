@@ -188,6 +188,12 @@ export function placeholdersOf(text: string): { group: string; key: string }[] {
 }
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** Una data AAAA-MM-GG di un giorno che esiste: Date.parse accetta il 30 febbraio. */
+const realDate = (v: string) => {
+  if (!ISO_DATE.test(v)) return false;
+  const ms = Date.parse(`${v}T12:00:00Z`);
+  return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === v;
+};
 const KEY = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const FIELD_KEY = /^[a-z][a-z0-9_]*$/;
 
@@ -198,7 +204,7 @@ export function templateIssues(t: CertificateTemplate): string[] {
   if ((t.official || t.proposal) && !KEY.test(t.key))
     out.push(`Chiave del modello non valida: «${t.key}»`);
   if (!t.title.trim()) out.push('Il modello non ha un titolo');
-  if (!ISO_DATE.test(t.version)) out.push('Versione del modello: serve la data AAAA-MM-GG');
+  if (!realDate(t.version)) out.push('Versione del modello: serve la data AAAA-MM-GG');
   if (t.officialForm) {
     // Sul modulo dell'ente il testo è quello del modulo: il modello non ne ha uno suo (D321).
     if (t.body.length) out.push('Un modello sul modulo ufficiale non ha un testo suo');
@@ -219,7 +225,7 @@ export function templateIssues(t: CertificateTemplate): string[] {
     else {
       if (!t.source.act.trim()) out.push('Fonte: manca l’atto');
       if (!/^https:\/\//.test(t.source.url)) out.push('Fonte: serve l’indirizzo https dell’atto');
-      if (!ISO_DATE.test(t.source.checkedOn))
+      if (!realDate(t.source.checkedOn))
         out.push('Fonte: manca la data del confronto con il testo');
     }
   }
@@ -375,15 +381,15 @@ export function fieldIssues(
       continue;
     }
     if (f.max && v.length > f.max) out.push(`${f.label}: al massimo ${f.max} caratteri`);
-    if (f.type === 'data' && !ISO_DATE.test(v)) out.push(`${f.label}: non è una data`);
+    if (f.type === 'data' && !realDate(v)) out.push(`${f.label}: non è una data`);
     if (f.type === 'numero' && !/^\d+([.,]\d+)?$/.test(v)) out.push(`${f.label}: non è un numero`);
     if (f.type === 'scelta' && !f.options?.includes(v))
       out.push(`${f.label}: scegli uno dei valori proposti`);
-    if (f.type === 'data' && ISO_DATE.test(v)) {
+    if (f.type === 'data' && realDate(v)) {
       if (f.notAfterIssue && issuedOn && v > issuedOn)
         out.push(`${f.label}: non può essere dopo la data del rilascio`);
       const before = f.notBefore ? value(f.notBefore) : '';
-      if (ISO_DATE.test(before) && v < before)
+      if (realDate(before) && v < before)
         out.push(`${f.label}: non può essere prima di «${labelOf(f.notBefore!)}»`);
     }
   }

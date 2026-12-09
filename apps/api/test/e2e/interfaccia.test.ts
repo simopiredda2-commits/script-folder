@@ -35,6 +35,7 @@ import {
   clinicalEntry,
   disabilityCertificate,
   ss3Certificate,
+  deathCertificate,
   doctorProfile,
   infectiousDiseaseReport,
   labReading,
@@ -6195,6 +6196,137 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       .waitFor();
     expect(await card.getByRole('button', { name: 'Modifica' }).count()).toBe(0);
     await check(page, 'certificato mod. SS3 inviato', true);
+  });
+
+  it('scheda di morte dell’ISTAT (D430): modulo, controlli, stampa, Oggi, consegna e comunicazione all’ASL', async () => {
+    const titolareId = s.users.titolare.id;
+    // La bozza vuota dello scenario si scarta: una scheda per persona, e in Oggi c'è solo questa.
+    await withActor(t.db, titolareId, (tx) =>
+      tx
+        .update(deathCertificate)
+        .set({
+          status: 'discarded',
+          discardReason: 'Bozza dello scenario, non serve a questa prova',
+          discardedAt: s.clock.now(),
+          discardedBy: titolareId,
+        })
+        .where(eq(deathCertificate.id, s.draftDeathCertificate)),
+    );
+
+    await gotoNewPage(page, `${base}/pazienti/${s.richPatient}`);
+    await page
+      .getByRole('navigation', { name: 'Sezioni della cartella' })
+      .getByRole('link', { name: 'Scheda di morte' })
+      .click();
+    await page.getByRole('heading', { level: 1, name: 'Scheda di morte dell’ISTAT' }).waitFor();
+    await page.getByRole('button', { name: 'Nuova scheda' }).click();
+    const form = page.getByRole('form', { name: 'Scheda di morte, parte A' });
+    await form.waitFor();
+
+    // Vuota, i controlli dicono che cosa manca, con le parole del modello.
+    await form.getByRole('button', { name: 'Salva e controlla' }).click();
+    const missing = form
+      .getByRole('alert')
+      .filter({ hasText: 'Da completare prima della consegna:' });
+    await missing.getByText('Manca quando è stato accertato il decesso', { exact: true }).waitFor();
+    await missing.getByText('Quesito 1: manca il luogo del decesso', { exact: true }).waitFor();
+    await missing
+      .getByText('Quesito 4, parte I: manca la causa iniziale (riga 1)', { exact: true })
+      .waitFor();
+
+    // Il decesso tre ore fa, accertato due ore fa, con l'orologio del servizio di prova.
+    const now = s.clock.now().getTime();
+    const person = form.getByRole('group', { name: 'Persona deceduta e decesso' });
+    await person.getByLabel('Data del decesso').fill(romeDay(new Date(now - 3 * 3_600_000)));
+    await person
+      .getByLabel('Accertamento del decesso (data e ora)')
+      .fill(romeInput(new Date(now - 2 * 3_600_000)));
+    await form
+      .getByText(
+        'Modello: ISTAT modello D4: scheda di morte oltre il 1° anno di vita, edizione 2026.',
+      )
+      .waitFor();
+    const place = form.getByRole('group', { name: '1. Luogo del decesso' });
+    await place.getByLabel('Luogo', { exact: true }).selectOption('1');
+    await place.getByLabel('Comune', { exact: true }).fill('Comune di prova');
+    await place.getByLabel('Provincia (sigla)').fill('TO');
+    // Il codice dell'ASL è proposto dal profilo del medico.
+    expect(await place.getByLabel('Codice ASL').inputValue()).toMatch(/^\d{3}$/);
+    await form
+      .getByRole('group', { name: 'È stato richiesto il riscontro diagnostico?' })
+      .getByLabel('No', { exact: true })
+      .check();
+    const first = form
+      .getByRole('group', { name: '4. Cause di morte' })
+      .locator('.campi-in-riga')
+      .filter({ has: page.getByLabel('Riga 1 (causa iniziale)') });
+    await first.getByLabel('Riga 1 (causa iniziale)').fill('Malattia di prova');
+    await first.getByLabel('Tempo fra insorgenza e morte').fill('3');
+    await first.getByLabel('Unità').selectOption('anni');
+    await form
+      .getByRole('group', { name: 'Nella parte I c’è un traumatismo o un avvelenamento?' })
+      .getByLabel('No', { exact: true })
+      .check();
+    // Chi compila: qualifica e telefono proposti dal profilo.
+    const who = form.getByRole('group', { name: 'Chi compila' });
+    expect(await who.getByLabel('Qualifica').inputValue()).toBe('1');
+    expect(await who.getByLabel('Telefono').inputValue()).not.toBe('');
+    await check(page, 'scheda di morte, modulo', true);
+    await form.getByRole('button', { name: 'Salva e controlla' }).click();
+    await form
+      .getByText(
+        'Salvata. Nessun problema nei controlli: si ricopiano i dati sul modello di carta, che si firma, si timbra e si consegna al comune; poi qui si registra la consegna.',
+      )
+      .waitFor();
+    await form.getByRole('button', { name: 'Salva e chiudi' }).click();
+    await form.waitFor({ state: 'detached' });
+
+    const card = page
+      .getByRole('listitem')
+      .filter({ has: page.getByRole('heading', { name: /^Scheda di morte, modello D4, del / }) })
+      .filter({ hasNotText: 'Scartata' });
+    await card.getByText('Da consegnare', { exact: true }).waitFor();
+    await card.getByText(/^Da consegnare al comune entro il /).waitFor();
+    const href = await card
+      .getByRole('link', { name: 'Dati della parte A da ricopiare (PDF)' })
+      .getAttribute('href');
+    const pdf = await page.request.get(`${base}${href}`);
+    expect(pdf.status()).toBe(200);
+    expect(pdf.headers()['content-type']).toBe('application/pdf');
+
+    // In Oggi finché la consegna non è registrata: il paziente e il termine, non le cause.
+    await gotoNewPage(page, base);
+    await page.getByRole('heading', { name: 'Schede di morte da consegnare al comune' }).waitFor();
+    const pending = page
+      .getByRole('listitem')
+      .filter({ has: page.locator(`a[href="/pazienti/${s.richPatient}/schede-morte"]`) })
+      // La riga di «Oggi», non la linguetta delle cartelle aperte che porta alla stessa pagina.
+      .filter({ hasText: /: entro il / });
+    await pending.getByRole('link', { name: `${firstName} ${lastName}` }).waitFor();
+    expect(await pending.innerText()).not.toMatch(/Malattia di prova/);
+
+    // La consegna del modello di carta al comune: giorno, ora e a chi.
+    await gotoNewPage(page, `${base}/pazienti/${s.richPatient}/schede-morte`);
+    const delivery = card.getByRole('group', { name: 'Consegna al comune' });
+    // L'ora dell'orologio del servizio di prova, non quella del computer che fa la prova.
+    await delivery.getByLabel('Consegnata il (data e ora)').fill(romeInput(s.clock.now()));
+    await delivery.getByLabel('A chi').fill('Ufficio di stato civile del Comune di prova');
+    await delivery.getByRole('button', { name: 'Registra la consegna' }).click();
+    await card.getByText('Consegna registrata: la scheda non si modifica più.').waitFor();
+    await card.getByText('Consegnata', { exact: true }).waitFor();
+    await card
+      .getByText(/^Consegnata il .+ a Ufficio di stato civile del Comune di prova\.$/)
+      .waitFor();
+    expect(await card.getByRole('button', { name: 'Modifica' }).count()).toBe(0);
+
+    // Dopo la consegna le informazioni nuove si comunicano all'ASL, e qui si registrano.
+    const notice = card.getByRole('group', { name: 'Comunicazione all’ASL' });
+    await notice.getByLabel('Comunicata il').fill(romeDay(s.clock.now()));
+    await notice.getByLabel('Che cosa').fill('Esito del riscontro di prova, senza cambiamenti.');
+    await notice.getByRole('button', { name: 'Registra la comunicazione' }).click();
+    await card.getByText('Comunicazione all’ASL registrata.').waitFor();
+    await card.getByText(/: Esito del riscontro di prova, senza cambiamenti\.$/).waitFor();
+    await check(page, 'scheda di morte consegnata', true);
   });
 
   it('nessuna violazione delle regole di sicurezza della pagina in tutte le prove (D407)', () => {

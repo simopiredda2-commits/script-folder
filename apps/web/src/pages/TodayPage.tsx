@@ -155,6 +155,20 @@ interface Today {
     certificatiSs3?: {
       bozze: { id: string; pazienteId: string; nome: string; cognome: string; creatoIl: string }[];
     } | null;
+    /**
+     * Schede di morte del medico ancora da consegnare al comune, con il termine delle 24 ore
+     * dall'accertamento, senza le cause; null agli altri (D430).
+     */
+    schedeMorte?: {
+      bozze: {
+        id: string;
+        pazienteId: string;
+        nome: string;
+        cognome: string;
+        creatoIl: string;
+        termine: { entro: string | null; stato: 'in_time' | 'late' | 'unknown' };
+      }[];
+    } | null;
     /** Farmaci delle terapie in corso nell'elenco AIFA dei carenti, con i pazienti (A7, D202). */
     farmaciCarenti?: {
       aic: string;
@@ -501,6 +515,35 @@ export function TodayPage() {
                       {c.nome} {c.cognome}
                     </Link>
                     : bozza del {date(c.creatoIl)}.
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {(code.schedeMorte?.bozze ?? []).length > 0 && (
+            <>
+              <h3>Schede di morte da consegnare al comune</h3>
+              <p className="tenue">
+                Entro 24 ore dall’accertamento del decesso (DPR 285/1990, art. 1).
+              </p>
+              <ul className="elenco-semplice">
+                {code.schedeMorte!.bozze.map((c) => (
+                  <li key={c.id}>
+                    <Link to={`/pazienti/${c.pazienteId}/schede-morte`}>
+                      {c.nome} {c.cognome}
+                    </Link>
+                    {c.termine.entro ? (
+                      c.termine.stato === 'late' ? (
+                        <>
+                          : <Icon name="avviso" /> <strong>termine passato</strong> il{' '}
+                          {dateTime(c.termine.entro)}, da consegnare subito.
+                        </>
+                      ) : (
+                        <>: entro il {dateTime(c.termine.entro)}.</>
+                      )
+                    ) : (
+                      <>: bozza del {date(c.creatoIl)}, senza l’ora dell’accertamento.</>
+                    )}
                   </li>
                 ))}
               </ul>

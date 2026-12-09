@@ -295,7 +295,7 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 
 - **Chi**: Dr.ssa Rocca, con Simone
 - **Dove**: utente `sostituto` (le «Novità» in «Oggi» al primo accesso); poi chiunque: dal nome in alto, «Novità»; il numero della versione in fondo alla pagina; `docs/decisioni.md`, D406
-- **Che cosa guardare**: le «Novità» delle ultime versioni (0.33.1, 0.33.0, 0.32.0, 0.31.0, 0.30.0, 0.29.0 e 0.28.0) in cima a «Oggi», dalla più nuova, e solo lì: si capiscono senza spiegazioni? «Ho letto» le toglie, e al prossimo accesso non tornano; la pagina «Novità» le tiene tutte. L’avviso di una versione nuova e gli avvisi di SCRIPT (manutenzioni e cambiamenti in arrivo) nella dimostrazione non si vedono, perché il programma non cambia versione: si guardano sul servizio vero (T6). (D406)
+- **Che cosa guardare**: le «Novità» delle ultime versioni (0.34.0, 0.33.1, 0.33.0, 0.32.0, 0.31.0, 0.30.0, 0.29.0 e 0.28.0) in cima a «Oggi», dalla più nuova, e solo lì: si capiscono senza spiegazioni? «Ho letto» le toglie, e al prossimo accesso non tornano; la pagina «Novità» le tiene tutte. L’avviso di una versione nuova e gli avvisi di SCRIPT (manutenzioni e cambiamenti in arrivo) nella dimostrazione non si vedono, perché il programma non cambia versione: si guardano sul servizio vero (T6). (D406)
 
 ### G47 · File salvati dalla dimostrazione
 
@@ -368,6 +368,12 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Chi**: Dr.ssa Rocca
 - **Dove**: nella cartella di un paziente di prova, anche nella dimostrazione, nel menu «Certificato SS3»; «Oggi»; `docs/invalidita-previdenziale.md`; D428
 - **Che cosa guardare**: «Nuovo certificato»: i dati proposti dalla cartella (cognome, nome, codice fiscale, sesso, data e luogo di nascita; il medico con il luogo e il numero di iscrizione all'ordine dall'ultimo certificato); le sezioni del modulo sono quelle del servizio dell'INPS, nello stesso ordine? I cinque campi del certificato hanno le parole del modello SS3? Dopo «Salva e controlla», i problemi si capiscono? Nella scheda in PDF i dati per compilare il servizio; dopo l'invio registrato, il numero e il giorno entro cui il paziente presenta la domanda (90 giorni). In «Oggi» le bozze, senza la diagnosi.
+
+### G59 · Scheda di morte dell'ISTAT
+
+- **Chi**: Dr.ssa Rocca
+- **Dove**: nella cartella di un paziente di prova, anche nella dimostrazione, nel menu «Scheda di morte»; «Oggi»; `docs/scheda-di-morte.md`; D430
+- **Che cosa guardare**: «Nuova scheda»: la persona dalla cartella, la data del decesso dall'anagrafica se il paziente è segnato deceduto, il codice dell'ASL dal profilo, il telefono del medico o, se manca, dello studio, la qualifica «MMG o PLS». Il modulo segue la parte A del modello D4 (o del D4bis, per un paziente di prova sotto l'anno), con le stesse parole e gli stessi codici delle caselle? Dopo «Salva e controlla», i problemi e gli avvisi si capiscono (il tempo in ogni riga della parte I, le durate dalla più remota alla più recente, i quesiti da 5 a 9)? Nel PDF i dati da ricopiare sul modello di carta, nel suo ordine; il termine di 24 ore dall'accertamento; la consegna al comune registrata, poi una comunicazione all'ASL. In «Oggi» le schede da consegnare, con il termine e senza le cause.
 
 ## Parte 2 · Contenuti da controllare
 
@@ -678,6 +684,12 @@ Le fa Claude quando c'è il materiale, o insieme allo studio.
 - **Chi**: Dr.ssa Rocca, con Simone
 - **Dove**: il servizio online dell'INPS «Certificato SS3 - Istanza di invalidità»; `docs/invalidita-previdenziale.md`, «Da completare, non provato»
 - **Che cosa guardare**: la Dr.ssa Rocca è abilitata al servizio? Un certificato vero compilato dalla scheda del programma: i campi sono gli stessi, e quali sono le voci del menu «Documento»? Il numero dato dall'INPS si registra com'è (D428)?
+
+### E18 · Scheda di morte vera e invio elettronico
+
+- **Chi**: Dr.ssa Rocca, con Simone
+- **Dove**: il modello di carta dell'ISTAT, il comune e l'ASL; il sito del Sistema TS; `docs/scheda-di-morte.md`, «Il canale elettronico» e «Da completare, non provato»
+- **Che cosa guardare**: una scheda vera ricopiata dalla stampa del programma sul modello di carta: i dati sono tutti e nell'ordine giusto? Quando l'ISTAT e il Sistema TS pubblicano le specifiche della certificazione elettronica (DM 1/4/2025, art. 9), l'invio dal programma si prepara con un simulatore e il canale si sceglie alla fermata (D430).
 
 ### T1 · Banche dati dal computer dello studio
 
