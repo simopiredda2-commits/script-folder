@@ -4708,3 +4708,14 @@ Scelte:
 - **Versione 0.33.0**, con le «Novità». I moduli del CDA2 e del Gateway non cambiano (stessa impronta).
 - **Non provato**: il servizio dell'INPS, i dati veri di uno studio e la stampa su carta; le voci del menu «Documento»; l'abilitazione della Dr.ssa Rocca al servizio.
 - Lavoro fatto dalla sessione, senza workflow né agenti.
+
+**D429 · Nella ricetta che si scrive le righe dei farmaci prendono i colori della legenda (9/12/2026).** Domanda di Simone del 9/12/2026: «se faccio una nuova ricetta e inserisco un farmaco (ad esempio, ma poi vale per tutta la legenda) in cronica, non me lo colora... dimenticanza o voluto?». Era una dimenticanza: la legenda in «Nuova ricetta» (D355) spiegava i colori dell'elenco dei farmaci prescritti, e le righe della ricetta, dove il medico sceglie il tipo di terapia (D283), restavano senza colore.
+
+- **Adesso**: la riga del farmaco prende sfondo, barra e tratto del tipo di terapia (D248): quello scelto sulla riga, o quello della terapia collegata se la riga non lo cambia, cioè quello che la terapia sarà alla firma. Accanto al nome c'è l'etichetta S o H, se la tipologia è scelta. Con «Nessuna: prescrizione occasionale» la riga resta senza colore, come i farmaci senza terapia nell'elenco.
+- **La parola resta** per i lettori di schermo («Tipo di terapia: Cronica»), come nell'elenco (D248); la sintesi della riga chiusa dice il tipo quando la riga cambia la terapia (D283).
+- **La proposta della segreteria** si colora com'è proposta: la decide il medico alla firma (D283).
+- **Le prestazioni** non hanno terapia: le loro righe restano senza colore.
+- **Una sola etichetta S o H in breve** per l'elenco dei farmaci prescritti e per la ricetta.
+- **Versione 0.33.1**, con le «Novità». I moduli del CDA2 e del Gateway non cambiano (stessa impronta).
+- **Non provato**: con la Dr.ssa Rocca, che i colori sulla riga aperta, con i campi del farmaco, si leggano bene; il controllo di accessibilità della prova nel browser li trova leggibili.
+- Lavoro fatto dalla sessione, senza workflow né agenti.

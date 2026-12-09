@@ -1782,6 +1782,12 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
         .getByRole('button', { name: 'Aggiungi Farmaco di prova 5 mg' })
         .click();
       const row = sec.locator('.riga-ricetta').filter({ hasText: 'Farmaco di prova 5 mg' });
+      // Il tipo di terapia della riga lo dicono i colori della legenda, come nei farmaci
+      // prescritti: la terapia collegata è cronica (D429).
+      await expect.poll(() => row.getAttribute('class')).toMatch(/\bfarmaco-cronica\b/);
+      await row
+        .getByText('Tipo di terapia: Cronica', { exact: true })
+        .waitFor({ state: 'attached' });
       await row.getByRole('button', { name: /Farmaco di prova 5 mg/ }).click();
       // La terapia collegata: il tipo parte dalla scheda, senza «prescrizione occasionale».
       await expect(row.getByLabel('Tipo di terapia').inputValue()).resolves.toBe('chronic');
@@ -1789,6 +1795,8 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       await row.getByLabel('Tipologia').selectOption('S');
       await row.getByLabel('Medico suggeritore').fill('Dr. Specialista di prova');
       await row.getByText(/È una proposta per il medico/).waitFor();
+      // La S della legenda accanto al nome del farmaco.
+      await row.locator('.riga-ricetta-testa').getByTitle('Suggerita dallo specialista').waitFor();
       await check(sec, 'tipo di terapia proposto dalla segreteria');
       await sec.getByRole('button', { name: 'Prepara la ricetta' }).click();
       await sec.getByRole('button', { name: 'Manda alla firma del medico' }).click();
@@ -1834,8 +1842,16 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     const line = page.locator('.riga-ricetta').filter({ hasText: 'TEVA ITALIA' });
     await line.getByRole('button', { name: /TEVA ITALIA/ }).click();
     await line.getByText(/la terapia in cartella non si crea/).waitFor();
-    await line.getByLabel('Tipo di terapia').selectOption('chronic');
+    // Prescrizione occasionale: nessun colore; con il tipo, il colore della legenda (D429).
+    await expect(line.getAttribute('class')).resolves.not.toMatch(/\bfarmaco\b/);
+    await line.getByLabel('Tipo di terapia').selectOption('as_needed');
     await line.getByText(/Alla firma si crea la terapia in cartella/).waitFor();
+    await expect.poll(() => line.getAttribute('class')).toMatch(/\bfarmaco-al-bisogno\b/);
+    await line.getByLabel('Tipo di terapia').selectOption('chronic');
+    await expect.poll(() => line.getAttribute('class')).toMatch(/\bfarmaco-cronica\b/);
+    await line
+      .getByText('Tipo di terapia: Cronica', { exact: true })
+      .waitFor({ state: 'attached' });
     await line.getByLabel('Posologia').fill('1 compressa al mattino');
     // In ricetta SSN «Non rimborsabile SSN» non si segna: va in ricetta bianca.
     await expect(line.getByLabel(/Non rimborsabile SSN/).isDisabled()).resolves.toBe(true);
