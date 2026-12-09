@@ -10,6 +10,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { clinicalEntry } from './clinical';
+import { disabilityCertificate } from './disability-certificate';
 import { patient } from './patients';
 import { therapy } from './therapy';
 import { appUser } from './users';
@@ -18,8 +19,10 @@ import { appUser } from './users';
  * Allegato della cartella: referti e documenti in PDF o immagine (D121). Appartiene a una voce
  * sola (D376, D389): una voce clinica (il referto), una terapia, oppure la voce di un farmaco
  * senza terapia o di una visita o di un esame prescritti, riconosciuta dalla sua chiave come la
- * raggruppano i farmaci e le prestazioni prescritti (D152). Il contenuto è in attachment_content e
- * non cambia; qui cambiano solo il nome che si vede e lo stato «tolto», e lo storico resta.
+ * raggruppano i farmaci e le prestazioni prescritti (D152), oppure un certificato medico
+ * introduttivo inviato, di cui è un documento dell'invio (D437). Il contenuto è in
+ * attachment_content e non cambia; qui cambiano solo il nome che si vede e lo stato «tolto», e lo
+ * storico resta.
  */
 export const attachment = pgTable(
   'attachment',
@@ -36,6 +39,13 @@ export const attachment = pgTable(
     itemKey: text(),
     /** Il nome della voce quando si è allegato il file: per la cronologia e l'esportazione. */
     itemLabel: text(),
+    /**
+     * Il certificato medico introduttivo inviato di cui il file è un documento dell'invio (D437):
+     * il certificato scaricato dal servizio dell'INPS o la ricevuta firmata dal paziente.
+     */
+    disabilityCertificateId: uuid().references(() => disabilityCertificate.id),
+    /** «inps_certificate» o «signed_receipt»: uno solo non tolto per certificato. */
+    disabilityCertificateRole: text(),
     filename: text().notNull(),
     mediaType: text().notNull(),
     sizeBytes: integer().notNull(),
@@ -60,12 +70,19 @@ export const attachment = pgTable(
     index().on(t.entryId),
     index().on(t.therapyId),
     index().on(t.patientId, t.itemKind, t.itemKey),
+    index().on(t.disabilityCertificateId),
+    uniqueIndex('attachment_sending_document_open')
+      .on(t.disabilityCertificateId, t.disabilityCertificateRole)
+      .where(sql`${t.disabilityCertificateId} is not null and ${t.removedAt} is null`),
     check(
       'attachment_one_owner',
-      sql`num_nonnulls(${t.entryId}, ${t.therapyId}, ${t.itemKey}) = 1
+      sql`num_nonnulls(${t.entryId}, ${t.therapyId}, ${t.itemKey}, ${t.disabilityCertificateId}) = 1
         and (${t.itemKey} is null) = (${t.itemKind} is null)
         and (${t.itemKey} is null) = (${t.itemLabel} is null)
-        and (${t.itemKind} is null or ${t.itemKind} in ('farmaco', 'prestazione'))`,
+        and (${t.itemKind} is null or ${t.itemKind} in ('farmaco', 'prestazione'))
+        and (${t.disabilityCertificateId} is null) = (${t.disabilityCertificateRole} is null)
+        and (${t.disabilityCertificateRole} is null
+          or ${t.disabilityCertificateRole} in ('inps_certificate', 'signed_receipt'))`,
     ),
     check(
       'attachment_removed',
