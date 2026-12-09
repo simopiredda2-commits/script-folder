@@ -532,6 +532,9 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     // «Esci» sta nel menu che si apre col clic sul nome, in alto a destra (D244).
     const userMenu = f.locator('.utente-apri');
     if (await userMenu.count()) {
+      // Il riquadro aperto da sé (telefono, scanner del PC) copre il nome: prima si riduce.
+      const reduce = f.getByRole('button', { name: 'Riduci il riquadro della dimostrazione' });
+      if (await reduce.count()) await reduce.click();
       await userMenu.click();
       await f.getByRole('button', { name: 'Esci', exact: true }).click();
       await f.getByLabel('Nome utente', { exact: true }).waitFor();
@@ -2565,6 +2568,49 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await attachments.getByRole('button', { name: 'Allega alla voce' }).click();
     await attachments.getByText('Allegato aggiunto: Scansione dimostrativa.pdf').waitFor();
     await expectAccessible('allegato dalla scansione nella dimostrazione');
+  });
+
+  it('scanner del PC (D433): il codice in Strumenti, il PC simulato abbinato dal riquadro, la scansione dagli allegati', async () => {
+    // L'amministratore crea il codice; il riquadro si apre da sé, con il pulsante del PC simulato.
+    await login('amministratore');
+    await go('/strumenti?sezione=scanner');
+    await f.getByRole('heading', { level: 2, name: 'Scanner dei PC' }).waitFor();
+    await settled();
+    await f.getByLabel('Nome del PC').fill('PC della segreteria');
+    await f.getByRole('button', { name: 'Crea il codice di abbinamento' }).click();
+    await f.getByLabel('Testo da incollare nel programma').waitFor();
+    const panel = f.locator('#dimostrazione');
+    await panel.getByRole('button', { name: 'Abbina il PC simulato' }).click();
+    await panel
+      .getByText(/PC simulato abbinato allo studio .* come «PC della segreteria»/)
+      .waitFor();
+
+    // Il medico chiede la scansione negli allegati di una terapia: due fogli nell'alimentatore.
+    await login('medico');
+    type Therapies = { terapie: { id: string; status: string }[] } | null;
+    const open = (body: unknown) => (body as Therapies)?.terapie.find((t) => t.status !== 'ended');
+    const id = await firstPatient(
+      (p) => `/api/pazienti/${p}/terapie`,
+      (b) => !!open(b),
+    );
+    const therapy = open(await read(`/api/pazienti/${id}/terapie`))!;
+    await go(`/pazienti/${id}/terapie/${therapy.id}`);
+    const attachments = f.getByRole('region', { name: 'Allegati', exact: true });
+    await attachments.getByRole('button', { name: 'Scansiona con lo scanner' }).click();
+    await attachments.getByLabel('PC', { exact: true }).waitFor();
+    await attachments.getByLabel('Lato').selectOption('alimentatore');
+    await attachments.getByLabel('Colori').selectOption('grigi');
+    await attachments.getByRole('button', { name: 'Scansiona', exact: true }).click();
+    await attachments.getByText('Documento arrivato dallo scanner').waitFor({ timeout: 30_000 });
+    await attachments.getByText(/: 2 pagine,/).waitFor();
+    // Nel riquadro, ridotto dopo l'accesso, il PC simulato dice com'è andata.
+    const reduced = f.locator('.dimo-apri');
+    if (await reduced.count()) await reduced.click();
+    await panel.getByText('Ultima richiesta: 2 pagine mandate alla cartella.').waitFor();
+    await attachments.getByLabel('Nome dell’allegato').fill('Scansione dallo scanner.pdf');
+    await attachments.getByRole('button', { name: 'Allega alla voce' }).click();
+    await attachments.getByText('Allegato aggiunto: Scansione dallo scanner.pdf').waitFor();
+    await expectAccessible('allegato dallo scanner del PC nella dimostrazione');
   });
 
   it('in tutto il giro nessun errore della pagina e del servizio', async () => {
