@@ -410,7 +410,8 @@ export function registerClinicalRoutes(
         reservedAllowed,
       ),
     );
-    return { allegati: allegati.length };
+    // Lo stesso documento due volte si toglie una volta sola, e si conta una volta.
+    return { allegati: new Set(allegati).size };
   });
 
   /** Parametri della stessa visita, scritti insieme: una voce per parametro. */

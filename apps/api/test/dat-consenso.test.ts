@@ -325,7 +325,8 @@ describe('DAT, consenso informato e chi assiste il paziente (D421)', () => {
       });
     expect((await remove(secretary, [copy])).statusCode).toBe(403);
 
-    const removed = await remove(doctor, [copy]);
+    // Lo stesso documento due volte: si toglie e si conta una volta.
+    const removed = await remove(doctor, [copy, copy]);
     expect(removed.statusCode, removed.body).toBe(200);
     expect(removed.json()).toEqual({ allegati: 1 });
     expect((await documentsOf('dat', dat!.id)).map((d) => d.id)).toEqual([second]);
