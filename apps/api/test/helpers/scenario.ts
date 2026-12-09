@@ -338,10 +338,15 @@ export async function createScenario(
   // Il primo paziente, quello con la cartella piena, è sempre maggiorenne: le DAT, il fiduciario e
   // chi assiste il paziente (D421) lo vogliono adulto. L'anno di nascita viene dal caso, e circa una
   // volta su cinque il primo paziente era minorenne: la prova delle DAT cadeva a caso (D422). Se
-  // capita, si rigenera con un seme vicino, finché il primo è maggiorenne nel giorno dello scenario.
+  // capita, si rigenera con un seme vicino, finché il primo è maggiorenne. Maggiorenne già
+  // dall'1/1/2025, non solo nel giorno dello scenario: le prove datano le sue DAT anche nel passato
+  // (la più vecchia il 20/06/2025, nella cartella stampata), e da D423 la DAT di chi nel giorno
+  // della voce era minorenne si rifiuta. Il paziente diventato maggiorenne dopo il 20/06/2025
+  // faceva cadere a caso la prova della cartella stampata (giro 1070 di «CI»).
   const today = studioDate(clock.now());
+  const adultFrom = today < '2025-01-01' ? today : '2025-01-01';
   let generated = generatePatients({ seed: `scenario-${suffix}`, count: 8 });
-  for (let n = 1; ageAt(generated[0]!.birthDate, today) < AGE_OF_MAJORITY; n++) {
+  for (let n = 1; ageAt(generated[0]!.birthDate, adultFrom) < AGE_OF_MAJORITY; n++) {
     generated = generatePatients({ seed: `scenario-${suffix}-${n}`, count: 8 });
   }
   const people = generated.map((p) => ({
