@@ -4817,3 +4817,11 @@ Le domande, con il pulsante, sono state tre.
 - **Lo specialista in commissione** è un campo libero senza controlli: il servizio lo chiede per i residenti di una sola regione, e una regola regionale andrebbe nel suo pacchetto (regola 9).
 - **Il certificato di prima per chi ha meno di 70 anni**, fuori dalle province della sperimentazione fino al 31/12/2026, non si prepara: tre settimane, e il programma non tiene l'elenco delle province (D427).
 - **La scheda e l'invio**: la scheda nell'ordine del modulo, con il riferimento alla legge 50/2026, al messaggio 1377 e alla circolare 42; dopo l'invio la domanda entro 90 giorni e la ricevuta da consegnare al paziente (circolare 42/2025, par. 1.3). Il certificato integrativo, anche quello di prima (messaggio n. 1263/2016), viene con le aggiunte A e B.
+
+**D438 · Agenda e Ready! prima della messa in produzione; lavoro più veloce.** Risposte di Simone del 10/12/2026, con il pulsante.
+
+- **Ordine**: dopo il blocco del certificato introduttivo (D435), l'Agenda e Ready!; poi gli archivi grandi (D398), i punti per la produzione (D324), gli strumenti con l'intelligenza artificiale e, alla fine, le istruzioni. Cambia D396, punto 3: l'unico vincolo era provare il collegamento con i servizi veri, e quella prova resta al primo studio; il collegamento si costruisce prima, con un simulatore di Ready!.
+- **Interfacce di Ready!**: le manda Simone (codice o documentazione).
+- **Ciò che non dipende da noi, ricontrollato il 10/12/2026**: si possono fare il modello della Regione per gli ausili per l'assorbenza (copia dell'ASL CN2 del 12/12/2019; la pagina della Regione che dice se è quello in uso da qui non si apre) e il modulo da far controfirmare all'assistito per le prestazioni aggiuntive soggette ad autorizzazione (schema dell'allegato S dei vecchi accordi nazionali, finché la Regione non dà il suo). Vanno con i punti per la produzione. Per il resto non c'è niente di pubblico.
+- **Velocità**: una pull request per blocco; dimostrazione e pagina del collaudo ripubblicate una volta per blocco; mentre GitHub prova un commit si lavora al pezzo dopo, e ogni caduta si lavora appena arriva (cambia D304; l'unione resta con le prove verdi, D275); note brevi: fatto, non provato, scelte.
+- **Agenti e workflow**: no, salvo indicazione di Simone.
