@@ -133,6 +133,7 @@ const ENTRY_KIND_LABELS: Record<(typeof clinicalEntryKind.enumValues)[number], s
   work: 'Lavoro ed esposizioni',
   advance_directive: 'DAT',
   informed_consent: 'Consenso informato',
+  anticoagulation: 'Controllo della TAO',
 };
 
 /** Le altre righe della cronologia: ricette e attività dei colleghi dell'AFT. */

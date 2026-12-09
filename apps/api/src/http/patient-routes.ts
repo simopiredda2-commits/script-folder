@@ -52,6 +52,7 @@ import { packsCoverages } from '../prescriptions/coverage';
 import { guardPatient, loadArchiveContext, visibleArchives } from '../patients/access';
 import { patientNoteBody, readPatientNote, savePatientNote } from '../patients/note';
 import { caregiversOf, representativesOf } from '../patients/relatives';
+import { latestAnticoagulation } from '../clinical/anticoagulation';
 import { labResults, latestMeasurements, timeline } from '../patients/timeline';
 import { studioDate } from '../prescriptions/rules-check';
 import {
@@ -324,6 +325,8 @@ export function registerPatientRoutes(
           // Le DAT (D421): vale l'ultima dichiarazione non annullata. Se è riservata e chi legge
           // non vede le voci riservate, niente: una dichiarazione più vecchia sarebbe sbagliata.
           dat: await latestAdvanceDirective(db, id, reservedAllowed),
+          // L'ultimo controllo della TAO (D422), con l'INR e il prossimo controllo.
+          tao: await latestAnticoagulation(db, id, reservedAllowed),
         }
       : null;
     return {

@@ -133,11 +133,11 @@ async function noticeAt(db: Reader, studioId: string, kind: NoticeKey, at: Date)
 type PatientRow = typeof patient.$inferSelect;
 
 /** Chi è il paziente, in una riga: per sapere di chi è il foglio firmato. */
-const patientLine = (p: PatientRow) =>
+export const patientLine = (p: PatientRow) =>
   `Paziente: ${p.lastName} ${p.firstName}, data di nascita ${italianDate(p.birthDate)}, codice fiscale ${p.fiscalCode}`;
 
 /** Luogo e data, sulla pagina delle firme; senza luogo nell'impaginazione, solo la data. */
-const placeDate = (layout: PrintLayout, on: string) =>
+export const placeDate = (layout: PrintLayout, on: string) =>
   layout.place ? `Luogo e data: ${layout.place}, ${italianDate(on)}` : `Data: ${italianDate(on)}`;
 
 export interface PrintSetup {

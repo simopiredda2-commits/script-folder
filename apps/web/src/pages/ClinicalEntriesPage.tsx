@@ -8,7 +8,7 @@ import {
 } from '@mmg/domain/clinical';
 import { plainText } from '@mmg/domain/emphasis';
 import { ATTACHMENT_MAX_MB } from '@mmg/domain/supplies';
-import { Fragment, useState, type FormEvent } from 'react';
+import { Fragment, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import {
   ErrorMessage,
@@ -43,6 +43,7 @@ import {
   type Entry,
   type EntryList,
   type EntryType,
+  comma,
 } from '../lib/clinical';
 import { date, money, studioToday } from '../lib/format';
 import { usePersistentState } from '../lib/storage';
@@ -99,6 +100,7 @@ const PLURAL: Record<EntryType, string> = {
   lavoro: 'Lavoro ed esposizioni',
   dat: 'Disposizioni anticipate (DAT)',
   consenso_informato: 'Consensi informati',
+  tao: 'Terapia anticoagulante (TAO)',
 };
 
 /** Un periodo in parole: «dal … al …», o il giorno solo. */
@@ -369,6 +371,18 @@ export function entrySummary(e: Entry, catalog: Catalog | null, positionInWords 
         .filter(Boolean)
         .join(' · ');
     }
+    case 'tao':
+      // Il controllo della TAO (D422): quello che il medico ha scritto, senza giudizi sull'INR.
+      return [
+        `${text(d.farmaco)}: INR ${comma(text(d.inr))}`,
+        nameOf(catalog?.fontiInr, text(d.fonteInr)).toLowerCase(),
+        d.intervalloDa && d.intervalloA
+          ? `intervallo da ${comma(text(d.intervalloDa))} a ${comma(text(d.intervalloA))}`
+          : '',
+        `prossimo controllo il ${date(text(d.prossimoControllo))}`,
+      ]
+        .filter(Boolean)
+        .join(' · ');
     case 'consenso_informato':
       return [
         `${nameOf(catalog?.esitiConsenso, text(d.esito))}: ${text(d.trattamento)}`,
@@ -2024,10 +2038,13 @@ export function EntryItem({
   procedures,
   canWrite,
   onChanged,
+  extra,
 }: {
   entry: Entry;
   patientId: string;
   catalog: Catalog | null;
+  /** Altro da mostrare nella voce, dalla pagina che la elenca (la scheda della TAO, D422). */
+  extra?: ReactNode;
   /** I problemi del paziente, per cambiare quelli collegati (D315). */
   problems?: Entry[];
   /** Le procedure del paziente, per dire a quale si riferisce un consenso (D421). */
@@ -2160,6 +2177,7 @@ export function EntryItem({
           Per: {date(linkedProcedure.data)}, {entrySummary(linkedProcedure, catalog)}
         </p>
       )}
+      {extra}
       {docs.length > 0 && (
         <p className="documenti-voce">
           <span className="tenue">{docs.length === 1 ? 'Documento:' : 'Documenti:'}</span>

@@ -90,6 +90,9 @@ export type AccessAction =
   // Informative per i pazienti e modulo del consenso (D317).
   | 'stampa_informativa'
   | 'stampa_modulo_consenso'
+  // Il diario della terapia anticoagulante e la scheda per il paziente (D422).
+  | 'lettura_tao'
+  | 'stampa_scheda_tao'
   | 'lettura_piani'
   | 'nuovo_piano'
   | 'modifica_piano'

@@ -75,6 +75,14 @@ import {
   INFORMED_CONSENT_OUTCOME_DB,
   INFORMED_CONSENT_OUTCOMES,
   checkAdvanceDirective,
+  ANTICOAGULANT_DOSE_MAX,
+  ANTICOAGULANT_DOSE_UNIT_DB,
+  ANTICOAGULANT_DOSE_UNITS,
+  INR_SOURCE_DB,
+  INR_SOURCES,
+  checkAnticoagulation,
+  isInrResult,
+  parseInr,
 } from '@mmg/domain';
 import {
   FSE_DICTIONARIES,
@@ -114,6 +122,8 @@ import {
   advanceDirectiveDetail,
   attachment,
   informedConsentDetail,
+  anticoagulationDetail,
+  therapy,
 } from '../db/schema';
 import type { Tx } from '../db/tx';
 import { fileBody } from './followup';
@@ -531,6 +541,37 @@ const informedConsent = z
   })
   .strict();
 
+/* Diario della terapia anticoagulante orale (D385, D422) ---------------------------------- */
+
+/**
+ * Un controllo della TAO: la data della voce è quella del controllo; l'INR con da dove viene; le
+ * dosi di ogni giorno fino al prossimo controllo e il prossimo controllo, scritti dal medico: il
+ * programma non propone la dose (regola 3). Le indicazioni per il paziente sono le note.
+ */
+const anticoagulation = z
+  .object({
+    tipo: z.literal('tao'),
+    ...common,
+    /** La terapia del paziente; senza, il nome del farmaco. */
+    terapia: z.uuid().optional(),
+    farmaco: optionalText(200),
+    inr: z.string().trim().max(10),
+    fonteInr: z.enum(INR_SOURCES),
+    /** L'esame del referto da cui viene l'INR. */
+    esame: z.uuid().optional(),
+    intervalloDa: z.string().trim().max(10).optional(),
+    intervalloA: z.string().trim().max(10).optional(),
+    unitaDose: z.enum(ANTICOAGULANT_DOSE_UNITS),
+    // Il limite dei giorni lo controlla checkAnticoagulation, con il suo messaggio: qui un tetto.
+    dosi: z
+      .array(
+        z.object({ giorno: isoDate, dose: z.string().trim().max(ANTICOAGULANT_DOSE_MAX) }).strict(),
+      )
+      .max(366),
+    prossimoControllo: isoDate,
+  })
+  .strict();
+
 export const newEntryBody = z.discriminatedUnion('tipo', [
   problem,
   diary,
@@ -552,6 +593,7 @@ export const newEntryBody = z.discriminatedUnion('tipo', [
   work,
   advanceDirective,
   informedConsent,
+  anticoagulation,
 ]);
 export type NewEntry = z.infer<typeof newEntryBody>;
 
@@ -810,6 +852,24 @@ export function entryIssues(
         accepted: e.fiduciarioAccetta,
       }),
     );
+  if (e.tipo === 'tao') {
+    const inr = parseInr(e.inr);
+    if ('error' in inr) out.push(inr.error);
+    if (!e.terapia && !e.farmaco)
+      out.push('TAO: serve il farmaco, dalla terapia del paziente o scritto');
+    if (e.terapia && e.farmaco) out.push('TAO: il farmaco è quello della terapia scelta');
+    out.push(
+      ...checkAnticoagulation({
+        on: e.data,
+        nextControlOn: e.prossimoControllo,
+        doses: e.dosi.map((d) => ({ on: d.giorno, dose: d.dose })),
+        targetLow: e.intervalloDa,
+        targetHigh: e.intervalloA,
+        source: e.fonteInr,
+        labResult: e.esame,
+      }),
+    );
+  }
   return out;
 }
 
@@ -1131,6 +1191,59 @@ export async function insertEntry(
       });
       break;
     }
+    case 'tao': {
+      const inr = parseInr(e.inr);
+      if ('error' in inr) throw new HttpError(400, inr.error);
+      let drugName = e.farmaco ?? '';
+      if (e.terapia) {
+        const [t] = await tx
+          .select({ name: therapy.drugName })
+          .from(therapy)
+          .where(and(eq(therapy.id, e.terapia), eq(therapy.patientId, patientId)));
+        if (!t) throw new HttpError(400, 'La terapia scelta non è fra quelle del paziente');
+        drugName = t.name;
+      }
+      if (!drugName) throw new HttpError(400, 'TAO: serve il farmaco');
+      if (e.esame) {
+        const [lab] = await tx
+          .select({
+            kind: clinicalEntry.kind,
+            status: clinicalEntry.status,
+            on: clinicalEntry.occurredOn,
+            analyte: labResultDetail.analyte,
+            loincCode: labResultDetail.loincCode,
+            value: labResultDetail.value,
+          })
+          .from(clinicalEntry)
+          .innerJoin(labResultDetail, eq(labResultDetail.entryId, clinicalEntry.id))
+          .where(and(eq(clinicalEntry.id, e.esame), eq(clinicalEntry.patientId, patientId)));
+        if (!lab || lab.kind !== 'lab_result' || lab.status !== 'active' || !isInrResult(lab))
+          throw new HttpError(400, 'L’esame scelto non è un INR fra quelli del paziente');
+        if (lab.on > e.data) throw new HttpError(400, 'TAO: il referto viene dopo il controllo');
+        const fromLab = parseInr(lab.value);
+        if ('error' in fromLab || fromLab.value !== inr.value)
+          throw new HttpError(400, 'TAO: l’INR è diverso da quello del referto');
+      }
+      // Gli estremi come numeri con il punto: i controlli formali li hanno già letti.
+      const bound = (t: string | undefined) => {
+        const v = t ? parseInr(t) : undefined;
+        return v && 'value' in v ? v.value : null;
+      };
+      await tx.insert(anticoagulationDetail).values({
+        entryId,
+        therapyId: e.terapia ?? null,
+        drugName,
+        inr: inr.value,
+        inrSource: INR_SOURCE_DB[e.fonteInr],
+        labResultEntryId: e.esame ?? null,
+        targetLow: bound(e.intervalloDa),
+        targetHigh: bound(e.intervalloA),
+        doseUnit: ANTICOAGULANT_DOSE_UNIT_DB[e.unitaDose],
+        doses: e.dosi.map((d) => ({ on: d.giorno, dose: d.dose })),
+        nextControlOn: e.prossimoControllo,
+      });
+      break;
+    }
     case 'rete_di_patologia':
       await tx.insert(diseaseNetworkDetail).values({
         entryId,
@@ -1299,6 +1412,18 @@ export type EntryDetail =
       rinunciaInformazioni: boolean;
       procedura: string | null;
       documenti: EntryDocument[];
+    }
+  | {
+      terapia: string | null;
+      farmaco: string;
+      inr: string;
+      fonteInr: string | undefined;
+      esame: string | null;
+      intervalloDa: string | null;
+      intervalloA: string | null;
+      unitaDose: string | undefined;
+      dosi: { giorno: string; dose: string }[];
+      prossimoControllo: string;
     };
 
 /** Un documento allegato a una voce (D421): la copia delle DAT, il consenso firmato. */
@@ -1547,6 +1672,22 @@ async function loadDetails(db: Database | Tx, ids: string[]) {
       rinunciaInformazioni: r.informationWaived,
       procedura: r.procedureEntryId,
       documenti: documents.get(r.entryId) ?? [],
+    });
+  for (const r of await db
+    .select()
+    .from(anticoagulationDetail)
+    .where(inArray(anticoagulationDetail.entryId, ids)))
+    out.set(r.entryId, {
+      terapia: r.therapyId,
+      farmaco: r.drugName,
+      inr: r.inr,
+      fonteInr: keyOf(INR_SOURCE_DB, r.inrSource),
+      esame: r.labResultEntryId,
+      intervalloDa: r.targetLow,
+      intervalloA: r.targetHigh,
+      unitaDose: keyOf(ANTICOAGULANT_DOSE_UNIT_DB, r.doseUnit),
+      dosi: r.doses.map((d) => ({ giorno: d.on, dose: d.dose })),
+      prossimoControllo: r.nextControlOn,
     });
   return out;
 }

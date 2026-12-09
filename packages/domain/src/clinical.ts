@@ -35,6 +35,8 @@ export const ENTRY_TYPES = [
   // Volontà del paziente e consenso informato (D385, D421).
   'dat',
   'consenso_informato',
+  // Diario della terapia anticoagulante orale (D385, D422).
+  'tao',
 ] as const;
 export type EntryType = (typeof ENTRY_TYPES)[number];
 
@@ -60,6 +62,7 @@ export const ENTRY_KIND = {
   lavoro: 'work',
   dat: 'advance_directive',
   consenso_informato: 'informed_consent',
+  tao: 'anticoagulation',
 } as const satisfies Record<EntryType, string>;
 export type EntryKind = (typeof ENTRY_KIND)[EntryType];
 
@@ -89,6 +92,7 @@ export const ENTRY_TYPE_LABELS: Record<EntryType, string> = {
   lavoro: 'Lavoro ed esposizioni',
   dat: 'Disposizioni anticipate di trattamento (DAT)',
   consenso_informato: 'Consenso informato',
+  tao: 'Terapia anticoagulante orale (TAO)',
 };
 
 /** Tipo di contatto del diario: studio, domicilio, telefono, televisita. */
@@ -861,3 +865,144 @@ export const INFORMED_CONSENT_MODE_LABELS: Record<InformedConsentMode, string> =
   videoregistrazione: 'Con una videoregistrazione',
   dispositivi: 'Con dispositivi che consentono alla persona con disabilità di comunicare',
 };
+
+/**
+ * Diario della terapia anticoagulante orale (D385, D422), che i requisiti mettono fra le terapie
+ * («terapia anticoagulante orale (TAO)»). Una voce per controllo: l'INR, da dove viene, l'intervallo
+ * scritto dal medico, le dosi di ogni giorno fino al prossimo controllo e la data del prossimo
+ * controllo. Tutto lo scrive il medico: il programma non propone la dose, non somma le dosi e non
+ * dice se l'INR è dentro o fuori dall'intervallo (regola 3, `docs/dispositivo-medico.md`).
+ */
+export const INR_SOURCES = ['referto', 'studio', 'paziente'] as const;
+export type InrSource = (typeof INR_SOURCES)[number];
+export const INR_SOURCE_DB = {
+  referto: 'lab',
+  studio: 'studio',
+  paziente: 'patient',
+} as const satisfies Record<InrSource, string>;
+export const INR_SOURCE_LABELS: Record<InrSource, string> = {
+  referto: 'Referto del laboratorio',
+  studio: 'Misurato in studio',
+  paziente: 'Autocontrollo del paziente',
+};
+
+/** In che cosa sono scritte le dosi: compresse (anche frazioni) o milligrammi. */
+export const ANTICOAGULANT_DOSE_UNITS = ['compresse', 'mg'] as const;
+export type AnticoagulantDoseUnit = (typeof ANTICOAGULANT_DOSE_UNITS)[number];
+export const ANTICOAGULANT_DOSE_UNIT_DB = {
+  compresse: 'tablet',
+  mg: 'mg',
+} as const satisfies Record<AnticoagulantDoseUnit, string>;
+export const ANTICOAGULANT_DOSE_UNIT_LABELS: Record<AnticoagulantDoseUnit, string> = {
+  compresse: 'compresse',
+  mg: 'mg',
+};
+
+/**
+ * I codici LOINC dell'INR nel dizionario del Ministero (versione 2.82, D310), per riconoscere fra
+ * gli esami del paziente quelli da cui prendere l'INR: plasma (6301-6), sangue (34714-6), plasma o
+ * sangue (38875-1), sangue capillare (46418-0) e il rapporto dei tempi (5895-7). Una prova controlla
+ * che ci siano nel dizionario con «INR» nella descrizione. Senza codice, vale il nome dell'esame.
+ */
+export const INR_LOINC_CODES = ['6301-6', '34714-6', '38875-1', '46418-0', '5895-7'] as const;
+
+/** L'esame è un INR: per codice LOINC o, senza codice, per la parola «INR» nel nome. */
+export function isInrResult(r: { analyte: string; loincCode?: string | null }): boolean {
+  if (r.loincCode) return (INR_LOINC_CODES as readonly string[]).includes(r.loincCode);
+  return /\bINR\b/i.test(r.analyte);
+}
+
+/**
+ * Al più 90 giorni di dosi fra un controllo e il prossimo: un limite tecnico, perché la scheda per
+ * il paziente resti leggibile, non un intervallo clinico (D422).
+ */
+export const ANTICOAGULATION_MAX_DAYS = 90;
+/** Una dose come la scrive il medico («1/2», «3/4», «5»): al più 20 caratteri. */
+export const ANTICOAGULANT_DOSE_MAX = 20;
+
+/**
+ * Valore dell'INR scritto a mano o dal referto: numero positivo con la virgola o il punto, al più
+ * due cifre prima e due dopo. È un controllo di forma, non un giudizio sul valore. Restituisce il
+ * numero con il punto, o un messaggio.
+ */
+export function parseInr(text: string): { value: string } | { error: string } {
+  const t = text.trim().replace(',', '.');
+  if (!/^\d{1,2}(\.\d{1,2})?$/.test(t) || Number(t) <= 0)
+    return { error: 'INR: un numero positivo, con al più due decimali' };
+  return { value: String(Number(t)) };
+}
+
+/** I giorni da `from` al giorno prima di `next`, come date ISO. */
+export function anticoagulationDays(from: string, next: string): string[] {
+  const out: string[] = [];
+  const day = (d: string) => Date.parse(`${d}T00:00:00Z`);
+  for (let t = day(from); t < day(next); t += 86_400_000)
+    out.push(new Date(t).toISOString().slice(0, 10));
+  return out;
+}
+
+/** Un controllo della TAO come lo scrive il medico, per i controlli formali. */
+export interface AnticoagulationCheck {
+  on: string;
+  nextControlOn: string;
+  doses: readonly { on: string; dose: string }[];
+  targetLow?: string | null;
+  targetHigh?: string | null;
+  source: InrSource;
+  labResult?: string | null;
+}
+
+/**
+ * Controlli formali di un controllo della TAO: il prossimo controllo dopo questo e non oltre il
+ * limite della scheda; una dose per ogni giorno, nell'ordine, scritta; l'intervallo con i due
+ * estremi, il primo minore; il referto solo con l'INR del referto.
+ */
+export function checkAnticoagulation(c: AnticoagulationCheck): string[] {
+  const out: string[] = [];
+  if (c.nextControlOn <= c.on) out.push('TAO: il prossimo controllo viene dopo questo');
+  const days = c.nextControlOn > c.on ? anticoagulationDays(c.on, c.nextControlOn) : [];
+  if (days.length > ANTICOAGULATION_MAX_DAYS)
+    out.push(`TAO: al più ${ANTICOAGULATION_MAX_DAYS} giorni di dosi fino al prossimo controllo`);
+  else if (
+    days.length &&
+    (c.doses.length !== days.length || c.doses.some((d, i) => d.on !== days[i]))
+  )
+    out.push('TAO: serve la dose di ogni giorno fino al prossimo controllo');
+  else if (c.doses.some((d) => !d.dose.trim()))
+    out.push('TAO: serve la dose di ogni giorno fino al prossimo controllo');
+  const low = c.targetLow?.trim() ? parseInr(c.targetLow) : null;
+  const high = c.targetHigh?.trim() ? parseInr(c.targetHigh) : null;
+  if (!!low !== !!high) out.push('TAO: dell’intervallo servono tutti e due gli estremi');
+  else if (low && high) {
+    if ('error' in low || 'error' in high)
+      out.push('TAO: gli estremi dell’intervallo sono numeri, con al più due decimali');
+    else if (Number(low.value) >= Number(high.value))
+      out.push('TAO: il primo estremo dell’intervallo è minore del secondo');
+  }
+  if (c.doses.some((d) => d.dose.includes(';')))
+    out.push('TAO: la dose non contiene «;», che separa i giorni');
+  if (c.labResult && c.source !== 'referto')
+    out.push('TAO: l’esame del referto va con l’INR del referto');
+  return out;
+}
+
+/**
+ * Le dosi in una riga, dal giorno del controllo in avanti, separate da «;»: come le scrive la
+ * cartella stampata e come le legge l'importazione (D422).
+ */
+export function anticoagulantDosesText(doses: readonly { dose: string }[]): string {
+  return doses.map((d) => d.dose).join('; ');
+}
+
+/** Le dosi di una riga, una per giorno dal giorno del controllo in avanti. */
+export function anticoagulantDosesFromText(
+  text: string,
+  from: string,
+): { on: string; dose: string }[] {
+  const start = Date.parse(`${from}T00:00:00Z`);
+  if (Number.isNaN(start)) return [];
+  return text.split(';').map((dose, i) => ({
+    on: new Date(start + i * 86_400_000).toISOString().slice(0, 10),
+    dose: dose.trim(),
+  }));
+}

@@ -52,6 +52,9 @@ export interface Catalog {
   formeDat: Named[];
   esitiConsenso: Named[];
   modiConsenso: Named[];
+  /** La TAO (D422): da dove viene l'INR, in che cosa sono scritte le dosi. */
+  fontiInr: Named[];
+  unitaDoseTao: Named[];
 }
 
 /** Voce di un dizionario ufficiale: codice e descrizione. */
@@ -87,7 +90,8 @@ export type EntryType =
   | 'screening'
   | 'lavoro'
   | 'dat'
-  | 'consenso_informato';
+  | 'consenso_informato'
+  | 'tao';
 
 export interface Entry {
   id: string;
@@ -107,6 +111,27 @@ export interface Entry {
   /** I problemi a cui la voce si riferisce (D315). */
   problemi?: LinkedProblem[];
 }
+
+/** Un controllo della TAO come lo dà il servizio (D422): le dosi le scrive il medico. */
+export interface AnticoagulationDetail {
+  terapia: string | null;
+  farmaco: string;
+  inr: string;
+  fonteInr: string;
+  esame: string | null;
+  intervalloDa: string | null;
+  intervalloA: string | null;
+  unitaDose: string;
+  dosi: { giorno: string; dose: string }[];
+  prossimoControllo: string;
+}
+
+/** Il controllo della TAO di una voce, se lo è. */
+export const anticoagulationOf = (e: Entry): AnticoagulationDetail | null =>
+  e.tipo === 'tao' && e.dettaglio ? (e.dettaglio as unknown as AnticoagulationDetail) : null;
+
+/** Un numero con la virgola, come si legge in studio. */
+export const comma = (n: string | null | undefined) => (n ?? '').replace('.', ',');
 
 /** Un documento allegato a una DAT o a un consenso informato (D421): si apre dalla voce. */
 export interface EntryDocument {

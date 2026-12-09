@@ -44,6 +44,8 @@ export const clinicalEntryKind = pgEnum('clinical_entry_kind', [
   // Volontà del paziente e consenso informato (D421).
   'advance_directive',
   'informed_consent',
+  // Diario della terapia anticoagulante orale (D422).
+  'anticoagulation',
 ]);
 export const entryStatus = pgEnum('entry_status', ['active', 'annulled']);
 

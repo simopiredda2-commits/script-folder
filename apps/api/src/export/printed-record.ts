@@ -10,6 +10,9 @@ import {
   SCREENING_PROGRAM_LABELS,
   SCREENING_RESULT_LABELS,
   SCREENING_TEST_LABELS,
+  ANTICOAGULANT_DOSE_UNIT_LABELS,
+  INR_SOURCE_LABELS,
+  anticoagulantDosesText,
   SMOKING_STATUS_LABELS,
   WORK_SECTOR_LABELS,
   importDestination,
@@ -202,7 +205,9 @@ type Detail<T extends EntryType> = T extends 'problema'
                                     ? Extract<EntryDetail, { fiduciarioAccetta: boolean }>
                                     : T extends 'consenso_informato'
                                       ? Extract<EntryDetail, { rinunciaInformazioni: boolean }>
-                                      : Extract<EntryDetail, { rete: string }>;
+                                      : T extends 'tao'
+                                        ? Extract<EntryDetail, { prossimoControllo: string }>
+                                        : Extract<EntryDetail, { rete: string }>;
 
 interface EntrySection<T extends EntryType> {
   type: T;
@@ -565,6 +570,27 @@ const ENTRY_SECTIONS = {
       note: e.note,
     }),
   }),
+  // Diario della terapia anticoagulante (D422): le dosi in una riga, dal giorno del controllo,
+  // come le legge l'importazione; il legame con la terapia e con il referto resta fuori.
+  tao: entrySection({
+    type: 'tao',
+    title: 'Terapia anticoagulante orale (TAO)',
+    entry: (e, d) => ({
+      text: d.farmaco,
+      fields: [
+        f('Data', day(e.data)),
+        f('INR', d.inr.replace('.', ',')),
+        f('Da dove viene l’INR', label(INR_SOURCE_LABELS, d.fonteInr)),
+        f('Intervallo terapeutico, da', text(d.intervalloDa?.replace('.', ','))),
+        f('Intervallo terapeutico, a', text(d.intervalloA?.replace('.', ','))),
+        f('Dosi in', label(ANTICOAGULANT_DOSE_UNIT_LABELS, d.unitaDose)),
+        f('Dosi, dal giorno del controllo', anticoagulantDosesText(d.dosi)),
+        f('Prossimo controllo', day(d.prossimoControllo)),
+        ...flags(e),
+      ],
+      note: e.note,
+    }),
+  }),
 } satisfies { [T in EntryType]: EntrySection<T> };
 
 /** L'ordine delle sezioni nella cartella. */
@@ -583,6 +609,7 @@ const ORDER = [
   'Capacità motoria',
   'Parametri e misure',
   'Esami di laboratorio',
+  'Terapia anticoagulante orale (TAO)',
   'Screening oncologici',
   'Vaccinazioni',
   'Protesi, impianti e ausili',

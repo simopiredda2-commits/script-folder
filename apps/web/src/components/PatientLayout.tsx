@@ -75,6 +75,8 @@ export const RECORD_SECTIONS: readonly Section[] = [
   { to: 'scale', label: 'Scale e punteggi', icon: 'esami' },
   { to: 'esami', label: 'Risultati degli esami', icon: 'esami' },
   { to: 'piani', label: 'Piani terapeutici', icon: 'terapia' },
+  // Il diario della terapia anticoagulante orale (D422).
+  { to: 'tao', label: 'Terapia anticoagulante (TAO)', icon: 'terapia' },
   { to: 'presidi', label: 'Presidi', icon: 'terapia' },
   { to: 'prestazioni-aggiuntive', label: 'Prestazioni aggiuntive', icon: 'firma' },
   { to: 'seguito', label: 'Seguito delle prestazioni', icon: 'specialistica' },
