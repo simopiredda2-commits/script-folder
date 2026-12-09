@@ -4,8 +4,10 @@ import {
   infectiousDeadline,
   infectiousDeadlineState,
   infectiousDiseaseTransition,
+  instantOfRomeInput,
   romeDateTime,
   romeDay,
+  romeInput,
   type InfectiousDiseaseInput,
 } from '../src/infectious-disease';
 
@@ -221,6 +223,24 @@ describe('termine della segnalazione (art. 5, c. 1)', () => {
     expect(romeDateTime(d.by!)).toBe('26/10/2026, 09:00');
     expect(romeDay(new Date('2026-12-08T23:30:00Z'))).toBe('2026-12-09');
     expect(romeDateTime('non è una data')).toBe('');
+  });
+
+  it('i campi data e ora della pagina con l’ora di Roma, qualunque sia il fuso del computer', () => {
+    expect(romeInput('2026-12-09T07:30:00.000Z')).toBe('2026-12-09T08:30');
+    expect(romeInput('2026-07-01T07:30:00.000Z')).toBe('2026-07-01T09:30');
+    expect(romeInput('2026-12-09T23:59:00.000Z')).toBe('2026-12-10T00:59');
+    expect(romeInput(null)).toBe('');
+    expect(romeInput('non è una data')).toBe('');
+    expect(instantOfRomeInput('2026-12-09T08:30')).toBe('2026-12-09T07:30:00.000Z');
+    expect(instantOfRomeInput('2026-07-01T09:30')).toBe('2026-07-01T07:30:00.000Z');
+    // Il 29/3/2026 le 2 diventano le 3: le 2:30 non ci sono, valgono le 3:30.
+    expect(instantOfRomeInput('2026-03-29T02:30')).toBe('2026-03-29T01:30:00.000Z');
+    // Il 25/10/2026 le 3 tornano le 2: le 2:30 sono due volte, vale la seconda.
+    expect(instantOfRomeInput('2026-10-25T02:30')).toBe('2026-10-25T01:30:00.000Z');
+    for (const iso of ['2026-01-15T23:59:00.000Z', '2026-06-30T22:00:00.000Z'])
+      expect(instantOfRomeInput(romeInput(iso))).toBe(iso);
+    for (const bad of ['2026-02-30T10:00', '2026-12-09T24:00', '2026-12-09', '', null])
+      expect(instantOfRomeInput(bad)).toBeNull();
   });
 });
 

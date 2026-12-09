@@ -225,6 +225,57 @@ export function romeDateTime(at: string | Date | number): string {
   return Number.isNaN(ms) ? '' : ROME_DATE_TIME.format(ms);
 }
 
+const ROME_PARTS = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/Rome',
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+});
+
+/** L'ora di Roma di un istante, nelle sue parti. */
+function romeParts(ms: number) {
+  const p = Object.fromEntries(ROME_PARTS.formatToParts(ms).map((x) => [x.type, Number(x.value)]));
+  return { y: p.year!, mo: p.month!, d: p.day!, h: p.hour!, mi: p.minute!, s: p.second! };
+}
+
+const two = (n: number) => String(n).padStart(2, '0');
+
+/**
+ * Il valore di un campo data e ora della pagina (AAAA-MM-GGThh:mm) con l'ora di Roma di un istante,
+ * qualunque sia il fuso del computer: la pagina mostra le ore come le stampa la scheda.
+ */
+export function romeInput(at: string | Date | number | null | undefined): string {
+  if (at === null || at === undefined) return '';
+  const ms = typeof at === 'string' ? instantOf(at) : +at;
+  if (Number.isNaN(ms)) return '';
+  const p = romeParts(ms);
+  return `${p.y}-${two(p.mo)}-${two(p.d)}T${two(p.h)}:${two(p.mi)}`;
+}
+
+/**
+ * L'istante ISO di un campo data e ora scritto con l'ora di Roma; null se il valore non è una data
+ * e un'ora vere. Nell'ora che il passaggio all'ora legale salta vale l'ora dopo il salto; nell'ora
+ * che il ritorno all'ora solare ripete, la seconda volta.
+ */
+export function instantOfRomeInput(value: string | null | undefined): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value?.trim() ?? '');
+  if (!m) return null;
+  const [y, mo, d, h, mi] = m.slice(1).map(Number) as [number, number, number, number, number];
+  const wall = Date.UTC(y, mo - 1, d, h, mi);
+  const check = new Date(wall);
+  if (check.getUTCMonth() !== mo - 1 || check.getUTCDate() !== d || h > 23 || mi > 59) return null;
+  const offset = (ms: number) => {
+    const p = romeParts(ms);
+    return Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi, p.s) - Math.floor(ms / 1000) * 1000;
+  };
+  const first = wall - offset(wall);
+  return new Date(wall - offset(first)).toISOString();
+}
+
 export interface InfectiousCheck {
   /** Da correggere prima di registrare l'invio. */
   problems: WorkInjuryIssue[];
