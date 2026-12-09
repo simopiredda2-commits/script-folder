@@ -246,9 +246,23 @@ describe('Glicemie del glucometro del paziente (D424)', () => {
       {
         name: 'Glicemie',
         rows: [
-          ['Data e ora', 'Valore', 'Data', 'Ora'],
-          [{ date: serial(day(-3)) + 0.3125 }, 112, { date: serial(day(-3)) }, { time: 0.3125 }],
-          [{ date: serial(day(-2)) + 0.9 }, 6.4, { date: serial(day(-2)) }, { time: 0.75 }],
+          ['Data e ora', 'Valore', 'Data', 'Ora', 'Data ISO'],
+          // Le celle di tipo «d» (data ISO 8601), che scrivono alcuni programmi: l'ora resta,
+          // la mezzanotte no.
+          [
+            { date: serial(day(-3)) + 0.3125 },
+            112,
+            { date: serial(day(-3)) },
+            { time: 0.3125 },
+            { raw: `<c r="E2" t="d"><v>${day(-3)}T07:30:00</v></c>` },
+          ],
+          [
+            { date: serial(day(-2)) + 0.9 },
+            6.4,
+            { date: serial(day(-2)) },
+            { time: 0.75 },
+            { raw: `<c r="E3" t="d"><v>${day(-2)}T00:00:00</v></c>` },
+          ],
         ],
       },
     ]);
@@ -256,8 +270,8 @@ describe('Glicemie del glucometro del paziente (D424)', () => {
     expect(res.statusCode, res.body).toBe(200);
     const [sheet] = res.json<{ fogli: { righe: string[][] }[] }>().fogli;
     expect(sheet!.righe.slice(1)).toEqual([
-      [`${day(-3)} 07:30`, '112', day(-3), '07:30'],
-      [`${day(-2)} 21:36`, '6.4', day(-2), '18:00'],
+      [`${day(-3)} 07:30`, '112', day(-3), '07:30', `${day(-3)} 07:30`],
+      [`${day(-2)} 21:36`, '6.4', day(-2), '18:00', day(-2)],
     ]);
     expect(guessGlucoseColumns(sheet!.righe)).toEqual({ day: 0, time: 'giorno', value: 1 });
   });
@@ -304,8 +318,9 @@ describe('Glicemie del glucometro del paziente (D424)', () => {
       device: r.d.device,
       readings: r.d.readings,
     });
-    const sort = (x: ReturnType<typeof shape>[]) =>
-      x.sort((m, n) => `${m.on}${m.source}`.localeCompare(`${n.on}${n.source}`));
+    // In ordine anche per i valori: due gruppi possono avere lo stesso giorno e la stessa fonte.
+    const key = (m: ReturnType<typeof shape>) => `${m.on}${m.source}${JSON.stringify(m.readings)}`;
+    const sort = (x: ReturnType<typeof shape>[]) => x.sort((m, n) => key(m).localeCompare(key(n)));
     const before = sort((await rows(s.richPatient)).map(shape));
     expect(before.length).toBeGreaterThanOrEqual(2);
 

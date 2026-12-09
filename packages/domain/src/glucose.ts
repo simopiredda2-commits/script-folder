@@ -107,7 +107,10 @@ function isoFrom(y: number, m: number, d: number): string | null {
  * di al più tre cifre, in mmol/L un numero positivo con al più due cifre e un decimale. Restituisce
  * il numero con il punto, senza zeri inutili, o un messaggio.
  */
-export function parseGlucose(text: string, unit: GlucoseUnit): { value: string } | { error: string } {
+export function parseGlucose(
+  text: string,
+  unit: GlucoseUnit,
+): { value: string } | { error: string } {
   const t = text.trim().replace(',', '.');
   if (unit === 'mg/dL') {
     if (!/^\d{1,3}$/.test(t) || Number(t) <= 0)
@@ -374,8 +377,7 @@ export function glucoseFromTable(
       );
     if (!valueCell) return skip(row, null);
     const v = parseGlucose(valueCell, c.unit);
-    if ('error' in v)
-      return skip(row, hasDigit(valueCell) ? `${v.error}: «${valueCell}»` : null);
+    if ('error' in v) return skip(row, hasDigit(valueCell) ? `${v.error}: «${valueCell}»` : null);
     let at: string | null = null;
     if (c.timeColumn !== null) {
       const timeCell = c.timeColumn === 'giorno' ? d.rest : (cells[c.timeColumn] ?? '');

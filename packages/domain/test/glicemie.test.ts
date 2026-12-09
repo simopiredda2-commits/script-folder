@@ -65,28 +65,36 @@ describe('valori delle glicemie (D424)', () => {
       'Glicemie: serve almeno un valore',
     ]);
     const many = Array.from({ length: GLUCOSE_MAX_READINGS + 1 }, (_, i) =>
-      reading({ on: plus('2026-01-01', i % 300), at: `0${i % 10}:${String(i % 60).padStart(2, '0')}` }),
+      reading({
+        on: plus('2026-01-01', i % 300),
+        at: `0${i % 10}:${String(i % 60).padStart(2, '0')}`,
+      }),
     );
     expect(checkGlucoseDiary({ on: '2026-12-01', readings: many })).toContain(
       `Glicemie: al più ${GLUCOSE_MAX_READINGS} valori per voce`,
     );
     expect(
       checkGlucoseDiary({ on: '2026-12-01', readings: [reading({ on: '2026-12-02' })] }),
-    ).toEqual(['Glicemie: il valore del 02/12/2026, prima di colazione viene dopo la data della voce']);
+    ).toEqual([
+      'Glicemie: il valore del 02/12/2026, prima di colazione viene dopo la data della voce',
+    ]);
     // Il giorno della voce e i 366 giorni prima vanno; il giorno prima ancora no.
     const first = plus('2026-12-01', -GLUCOSE_MAX_DAYS);
     expect(checkGlucoseDiary({ on: '2026-12-01', readings: [reading({ on: first })] })).toEqual([]);
     expect(
-      checkGlucoseDiary({ on: '2026-12-01', readings: [reading({ on: plus(first, -1), at: '07:30' })] }),
+      checkGlucoseDiary({
+        on: '2026-12-01',
+        readings: [reading({ on: plus(first, -1), at: '07:30' })],
+      }),
     ).toEqual([
       `Glicemie: i valori stanno nei ${GLUCOSE_MAX_DAYS} giorni fino alla data della voce, e quello del ${plus(first, -1).split('-').reverse().join('/')} alle 07:30 è più vecchio`,
     ]);
   });
 
   it('l’ora hh:mm, il valore nella forma della sua unità, nessuna riga ripetuta', () => {
-    expect(
-      checkGlucoseDiary({ on: '2026-12-01', readings: [reading({ at: '7:30' })] }),
-    ).toEqual(['Glicemie: l’ora si scrive hh:mm (il valore del 01/12/2026)']);
+    expect(checkGlucoseDiary({ on: '2026-12-01', readings: [reading({ at: '7:30' })] })).toEqual([
+      'Glicemie: l’ora si scrive hh:mm (il valore del 01/12/2026)',
+    ]);
     expect(
       checkGlucoseDiary({
         on: '2026-12-01',
@@ -99,7 +107,10 @@ describe('valori delle glicemie (D424)', () => {
     expect(
       checkGlucoseDiary({
         on: '2026-12-01',
-        readings: [reading({ value: '6,2', unit: 'mmol/L' }), reading({ value: '6.2', unit: 'mmol/L' })],
+        readings: [
+          reading({ value: '6,2', unit: 'mmol/L' }),
+          reading({ value: '6.2', unit: 'mmol/L' }),
+        ],
       }),
     ).toEqual(['Glicemie: il valore del 01/12/2026, prima di colazione, 6,2 mmol/L, è ripetuto']);
     // Stesso valore in un altro momento o con un'altra ora: due misure.
@@ -187,7 +198,8 @@ describe('il file del glucometro (D424)', () => {
     expect(glucoseTimeFrom('7:30 PM')).toEqual({ at: '19:30' });
     expect(glucoseTimeFrom('12:05 a.m.')).toEqual({ at: '00:05' });
     expect(glucoseTimeFrom('')).toEqual({ at: null });
-    for (const bad of ['24:00', '7:60', '13:00 PM', 'mattina']) expect(glucoseTimeFrom(bad)).toBeNull();
+    for (const bad of ['24:00', '7:60', '13:00 PM', 'mattina'])
+      expect(glucoseTimeFrom(bad)).toBeNull();
   });
 
   const csv = [
