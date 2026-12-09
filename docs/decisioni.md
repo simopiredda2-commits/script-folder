@@ -4780,3 +4780,28 @@ Scelte:
 - **Non provato**: lo spegnimento e una scheda nuova davvero nello stesso istante. Il blocco della riga dello studio è scritto, ma non è provato con due richieste insieme.
 - **Versione 0.36.0**, con tre righe nelle «Novità».
 - Lavoro fatto dalla sessione, senza workflow né agenti.
+
+**D435 · Certificato introduttivo: risposte della fermata del 9/12/2026.** Simone ha mandato il documento «Certificato medico introduttivo INPS: che cosa può fare la cartella» (9/12/2026, fuori dal repository), con questi punti fermi:
+
+- non ci sono specifiche pubbliche per inviare il certificato da una cartella: l'INPS ammette solo il suo servizio online;
+- dal 1/1/2027 il certificato nuovo vale in tutta Italia;
+- quindi niente esportazione in XML, niente chiamate ai servizi dell'INPS e niente automazioni del sito dell'INPS con le credenziali del medico.
+
+Le domande, con il pulsante, sono state tre.
+
+- **Aggiunte al certificato introduttivo della riforma** (D427): tutte e tre le opzioni del documento.
+  - A, registrazione: un pulsante che apre il servizio dell'INPS; il tipo, introduttivo o integrativo; il PDF del certificato e la ricevuta firmata dal paziente collegati al certificato.
+  - B, preparazione:
+    - un pulsante «Copia» per ogni dato da incollare nel servizio;
+    - i codici ICD-9-CM scelti dai problemi del paziente;
+    - il documento d'identità e la tessera sanitaria ripresi dall'ultimo certificato;
+    - il certificato integrativo preparato da quello inviato.
+
+    Nessun giudizio è precompilato.
+
+  - C, allegati: le immagini caricate a mano diventano PDF.
+- **Quando**: adesso, in un solo blocco, in una sessione nuova dopo l'unione della pull request #147.
+  - Prima il certificato di prima della riforma, che serve fino al 31/12/2027 a chi ha almeno 70 anni e tutte e due le condizioni (messaggio INPS n. 1377 del 23/4/2026).
+  - Poi A, B e C.
+  - Poi gli strumenti con l'intelligenza artificiale.
+- **File XML per l'INPS**. Simone: «Se avremo le specifiche poi ci comporteremo di conseguenza». Il file non è più in programma, nemmeno per l'SS3: cambia l'ordine di D432. Se arrivano le specifiche, si decide allora.
