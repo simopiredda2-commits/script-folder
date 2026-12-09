@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildFiscalCode } from '@mmg/domain';
+import { buildFiscalCode, italianDate, romeDay, ss3Deadline } from '@mmg/domain';
 import { romeInput } from '@mmg/domain/infectious-disease';
 import { generatePatients } from '@mmg/fixtures';
 import { buildPssCda, EMPTY_DEMOGRAPHICS } from '@mmg/integrations';
@@ -6168,8 +6168,14 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await sending.getByRole('button', { name: 'Registra l’invio' }).click();
     await card.getByText('Invio registrato: il certificato non si modifica più.').waitFor();
     await card.getByText('Inviato all’INPS', { exact: true }).waitFor();
+    // La domanda del paziente entro 90 giorni dall'invio.
+    const entro = italianDate(ss3Deadline(romeDay(s.clock.now())));
     await card
-      .getByText(/^Inviato all’INPS il .+ · numero 20260000080 · domanda del paziente entro il .+$/)
+      .getByText(
+        new RegExp(
+          `^Inviato all’INPS il .+ · numero 20260000080 · domanda del paziente entro il ${entro}$`,
+        ),
+      )
       .waitFor();
     expect(await card.getByRole('button', { name: 'Modifica' }).count()).toBe(0);
     await check(page, 'certificato mod. SS3 inviato', true);

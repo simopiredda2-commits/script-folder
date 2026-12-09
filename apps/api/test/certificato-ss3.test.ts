@@ -1,4 +1,10 @@
-import { buildFiscalCode, romeDay, ss3Deadline, type Ss3CertificateInput } from '@mmg/domain';
+import {
+  buildFiscalCode,
+  italianDate,
+  romeDay,
+  ss3Deadline,
+  type Ss3CertificateInput,
+} from '@mmg/domain';
 import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { accessLog, disabilityCertificate, doctorProfile, patient } from '../src/db/schema';
@@ -203,6 +209,8 @@ describe('certificato medico mod. SS3 per l’INPS (D428)', () => {
       'Anamnesi lavorativa pregressa e occupazione attuale',
       'Diagnosi di prova',
       '12345',
+      // Il giorno entro cui il paziente presenta la domanda all'INPS.
+      italianDate(ss3Deadline(today)),
     ])
       expect(text, part).toContain(part);
     expect(text).not.toContain('Da completare prima dell’invio');
@@ -238,6 +246,9 @@ describe('certificato medico mod. SS3 per l’INPS (D428)', () => {
       pazienteId: s.richPatient,
     });
     expect(JSON.stringify(oggi)).not.toMatch(/Diagnosi di prova|Terapia di prova/);
+    // Le bozze di un altro medico dello studio no.
+    const altro = (await req(sostituto, 'GET', '/api/oggi')).json().code.certificatiSs3;
+    expect(altro.bozze.map((b: { id: string }) => b.id)).not.toContain(draftId);
     expect((await req(segreteria, 'GET', '/api/oggi')).json().code.certificatiSs3).toBeNull();
   });
 
