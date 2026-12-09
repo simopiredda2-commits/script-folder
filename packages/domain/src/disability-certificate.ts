@@ -14,9 +14,14 @@ import { hasInvalidXmlCharacter, type IssueSink, type WorkInjuryIssue } from './
  *
  * Il programma prepara la scheda con i dati nell'ordine dei passaggi del servizio (tutorial
  * dell'INPS per i medici certificatori del 25/05/2026), la controlla e registra il numero che
- * l'INPS dà all'invio. L'invio resta del medico, nel servizio dell'INPS: per i programmi c'è il
- * caricamento di un file XML, le cui specifiche stanno dietro l'accesso al servizio. Sono
- * controlli di forma: la diagnosi, i codici e le attestazioni li sceglie il medico (regola 3).
+ * l'INPS dà all'invio. L'invio resta del medico, nel servizio dell'INPS: il programma non prepara
+ * il file XML del servizio (D435). Sono controlli di forma: la diagnosi, i codici e le
+ * attestazioni li sceglie il medico (regola 3).
+ *
+ * Fino al 31/12/2027, per chi ha almeno 70 anni con le due condizioni della legge 50/2026, il
+ * servizio porta al certificato di prima della riforma (messaggio INPS n. 1377/2026). Il programma
+ * lo prepara nello stesso certificato, con `procedure` «pre_reform»: i contenuti della circolare
+ * INPS n. 42 del 17/2/2025, par. 1.1, con le parole del fac-simile dell'INPS (D436).
  */
 
 /** «… e altresì l'eventuale accertamento relativo a:» (passaggio 3). */
@@ -56,6 +61,61 @@ export const DISABILITY_DECLARATION_LABELS: Record<DisabilityDeclaration, string
   anffas: 'La persona è affetta da patologia di competenza ANFFAS.',
   fatto_di_terzi:
     'Per gli effetti dell’art. 41 della legge 183/2010, una o più infermità per le quali si chiede il riconoscimento dello stato invalidante potrebbero dipendere da fatto illecito di terzi.',
+};
+
+/** Il certificato: quello della riforma (D.Lgs. 62/2024) o quello di prima (D436). */
+export const DISABILITY_PROCEDURES = ['reform', 'pre_reform'] as const;
+export type DisabilityProcedure = (typeof DISABILITY_PROCEDURES)[number];
+
+/**
+ * L'ultimo giorno del certificato di prima per chi ha almeno 70 anni con le due condizioni
+ * (messaggio INPS n. 1377/2026: «non oltre la data del 31 dicembre 2027»).
+ */
+export const PRE_REFORM_LAST_DAY = '2027-12-31';
+
+/** «Il presente certificato è rilasciato ai fini della domanda di:» (certificato di prima). */
+export const PRE_REFORM_PURPOSES = [
+  'invalidita',
+  'cecita',
+  'sordita',
+  'sordocecita',
+  'handicap',
+  'disabilita',
+] as const;
+export type PreReformPurpose = (typeof PRE_REFORM_PURPOSES)[number];
+export const PRE_REFORM_PURPOSE_LABELS: Record<PreReformPurpose, string> = {
+  invalidita: 'Invalidità civile',
+  cecita: 'Cecità',
+  sordita: 'Sordità',
+  sordocecita: 'Sordocecità (legge 24 giugno 2010, n. 107)',
+  handicap: 'Handicap',
+  disabilita: 'Disabilità',
+};
+
+/** La deambulazione e gli atti quotidiani: sì, no, «non mi esprimo». */
+export const PRE_REFORM_ANSWERS = ['si', 'no', 'non_mi_esprimo'] as const;
+export type PreReformAnswer = (typeof PRE_REFORM_ANSWERS)[number];
+export const PRE_REFORM_ANSWER_LABELS: Record<PreReformAnswer, string> = {
+  si: 'Sì',
+  no: 'No',
+  non_mi_esprimo: 'Non mi esprimo',
+};
+
+/** Le attestazioni del certificato di prima, con le parole del fac-simile dell'INPS. */
+export const PRE_REFORM_DECLARATIONS = [
+  'neoplasia',
+  'gravita',
+  'intrasportabilita',
+  'fatto_di_terzi',
+] as const satisfies readonly DisabilityDeclaration[];
+export type PreReformDeclaration = (typeof PRE_REFORM_DECLARATIONS)[number];
+export const PRE_REFORM_DECLARATION_LABELS: Record<PreReformDeclaration, string> = {
+  neoplasia: 'Affetta da malattia neoplastica in atto',
+  gravita: 'Affetta da patologia in situazione di gravità ai sensi del D.M. 2 agosto 2007',
+  intrasportabilita:
+    'Sussistono in atto controindicazioni mediche che rendono rischioso o pericoloso per sé o per gli altri lo spostamento del soggetto dal suo domicilio',
+  fatto_di_terzi:
+    'Per gli effetti di cui all’art. 41 della legge n. 183/2010, una o più infermità, per le quali si chiede il riconoscimento dello stato invalidante, potrebbero dipendere da fatto illecito di terzi',
 };
 
 /** «In qualità di» del rappresentante legale (passaggio 2). */
@@ -165,7 +225,47 @@ export interface DisabilityDocument {
   mimeType: string | null;
 }
 
+/** I campi del certificato di prima che quello della riforma non ha (D436). */
+export interface DisabilityPreReform {
+  sex: 'M' | 'F' | null;
+  /** L'ASL di appartenenza. */
+  asl: string | null;
+  /** «Obiettività». */
+  objectivity: string | null;
+  /** «Ulteriore specificazione della patologia». */
+  furtherSpecification: string | null;
+  /** «Terapia». */
+  therapy: string | null;
+  purposes: PreReformPurpose[];
+  /** «Impossibilitata a deambulare senza l'aiuto permanente di un accompagnatore». */
+  walking: PreReformAnswer | null;
+  /** «Non in grado di compiere gli atti quotidiani della vita senza assistenza continua». */
+  dailyLife: PreReformAnswer | null;
+  /** «Affetta da patologia di competenza ANFFAS»: sì o no. */
+  anffas: boolean | null;
+  /** «Sono presenti patologie di disabilità intellettiva e/o relazionale»: il codice ICD-9-CM. */
+  intellectualDisability: DisabilityIcd9 | null;
+  /** «Specialista in commissione»: il servizio lo chiede solo per i residenti di una regione. */
+  commissionSpecialist: string | null;
+}
+
+export const emptyPreReform = (): DisabilityPreReform => ({
+  sex: null,
+  asl: null,
+  objectivity: null,
+  furtherSpecification: null,
+  therapy: null,
+  purposes: [],
+  walking: null,
+  dailyLife: null,
+  anffas: null,
+  intellectualDisability: null,
+  commissionSpecialist: null,
+});
+
 export interface DisabilityCertificateInput {
+  /** Il certificato della riforma o quello di prima (D436). */
+  procedure: DisabilityProcedure;
   patient: DisabilityPatient;
   /** Per il minore, l'interdetto, l'inabilitato, chi ha l'amministratore di sostegno. */
   representative: DisabilityRepresentative | null;
@@ -198,6 +298,8 @@ export interface DisabilityCertificateInput {
     address: string | null;
   };
   documents: DisabilityDocument[];
+  /** Solo per il certificato di prima. */
+  preReform: DisabilityPreReform;
   doctor: {
     lastName: string | null;
     firstName: string | null;
@@ -281,12 +383,16 @@ export function isMinor(c: Pick<DisabilityCertificateInput, 'doctor' | 'patient'
 
 /**
  * La procedura previgente (legge 50/2026): il paziente ha almeno 70 anni e il medico segnala
- * tutte e due le condizioni. Il servizio dell'INPS porta allora al certificato di prima, che il
- * paziente abbina alla domanda amministrativa entro 90 giorni, con la visita all'ASL.
+ * tutte e due le condizioni, con il certificato non dopo il 31/12/2027. Il servizio dell'INPS
+ * porta allora al certificato di prima, che il paziente abbina alla domanda amministrativa entro
+ * 90 giorni, con la visita all'ASL.
  */
 export function oldProcedure(c: DisabilityCertificateInput, today: string): boolean {
   return (
-    isElderly(c, today) && c.elderly.chronicDisease === true && c.elderly.functionalDecline === true
+    isElderly(c, today) &&
+    c.elderly.chronicDisease === true &&
+    c.elderly.functionalDecline === true &&
+    certificateDay(c, today) <= PRE_REFORM_LAST_DAY
   );
 }
 
@@ -301,10 +407,10 @@ function checkText(
   field: string,
   label: string,
   add: IssueSink,
-  max: number,
+  max: number | null,
 ) {
   if (!value) return;
-  if (value.trim().length > max) add(field, `${label}: al più ${max} caratteri`);
+  if (max !== null && value.trim().length > max) add(field, `${label}: al più ${max} caratteri`);
   if (hasInvalidXmlCharacter(value)) add(field, `${label}: contiene un carattere non ammesso`);
 }
 
@@ -322,6 +428,75 @@ function checkAddress(a: DisabilityAddress, prefix: string, label: string, add: 
   if (blank(a.postalCode)) add(`${prefix}.cap`, `${label}: manca il CAP`);
   else if (!POSTAL_CODE.test(a.postalCode!.trim()))
     add(`${prefix}.cap`, `${label}: il CAP ha cinque cifre`);
+}
+
+/** Cognome, nome, codice fiscale e nascita del paziente: se la data di nascita è valida. */
+function checkIdentity(p: DisabilityPatient, day: string, add: IssueSink): boolean {
+  if (blank(p.lastName)) add('paziente.cognome', 'Paziente: manca il cognome');
+  if (blank(p.firstName)) add('paziente.nome', 'Paziente: manca il nome');
+  if (blank(p.fiscalCode)) add('paziente.codiceFiscale', 'Paziente: manca il codice fiscale');
+  else if (!checkFiscalCode(p.fiscalCode!).valid)
+    add('paziente.codiceFiscale', 'Paziente: codice fiscale non valido');
+  const birthOk = checkDay(p.birthDate, 'paziente.nascita', 'la data di nascita', add, true);
+  if (birthOk && p.birthDate! > day)
+    add('paziente.nascita', 'Data di nascita: non dopo la data del certificato');
+  if (blank(p.birthPlace)) add('paziente.luogoNascita', 'Paziente: manca il luogo di nascita');
+  return birthOk && p.birthDate! <= day;
+}
+
+/** Un codice ICD-9-CM: la forma e, con il catalogo, che ci sia. */
+function checkCode(
+  code: string,
+  field: string,
+  known: ReadonlySet<string> | null | undefined,
+  add: IssueSink,
+) {
+  const c = code.trim().toUpperCase();
+  if (!DISABILITY_ICD9_PATTERN.test(c)) add(field, `Codice ICD-9-CM non valido: ${code}`);
+  else if (known && !known.has(c))
+    add(field, `Codice ICD-9-CM che non è nel catalogo in uso: ${c}`);
+  return c;
+}
+
+/** Al più cinque codici, senza ripetizioni. */
+function checkCodes(
+  c: DisabilityCertificateInput,
+  known: ReadonlySet<string> | null | undefined,
+  add: IssueSink,
+) {
+  if (c.icd9.length > DISABILITY_ICD9_MAX)
+    add('icd9', `Codici ICD-9-CM: al più ${DISABILITY_ICD9_MAX}`);
+  const seen = new Set<string>();
+  for (const x of c.icd9) {
+    const code = checkCode(x.code, 'icd9', known, add);
+    if (seen.has(code)) add('icd9', `Codice ICD-9-CM ripetuto: ${code}`);
+    seen.add(code);
+  }
+}
+
+/** Il medico: cognome, nome, numero di iscrizione all'ordine e luogo. */
+function checkDoctor(d: DisabilityCertificateInput['doctor'], add: IssueSink) {
+  if (blank(d.lastName)) add('medico.cognome', 'Medico: manca il cognome');
+  if (blank(d.firstName)) add('medico.nome', 'Medico: manca il nome');
+  if (blank(d.orderNumber))
+    add('medico.iscrizione', 'Medico: manca il numero di iscrizione all’ordine');
+  else if (!/^[1-9]\d*$/.test(d.orderNumber!.trim()))
+    add(
+      'medico.iscrizione',
+      'Numero di iscrizione all’ordine: solo le cifre significative, senza zeri davanti',
+    );
+  if (blank(d.place)) add('medico.luogo', 'Manca il luogo del certificato');
+}
+
+/** Le due domande della legge 50/2026, senza risposta. */
+function checkElderlyAnswers(c: DisabilityCertificateInput, add: IssueSink) {
+  if (c.elderly.chronicDisease === null)
+    add('anziano.cronica', 'Paziente di almeno 70 anni: dire se ha almeno una patologia cronica');
+  if (c.elderly.functionalDecline === null)
+    add(
+      'anziano.autonomia',
+      'Paziente di almeno 70 anni: dire se le condizioni cliniche comportano la progressiva riduzione delle funzioni, con il rischio di perdere l’autonomia',
+    );
 }
 
 export interface DisabilityCheck {
@@ -345,6 +520,7 @@ export function checkDisabilityCertificate(
   const add: IssueSink = (field, message) => problems.push({ field, message });
   const warn: IssueSink = (field, message) => warnings.push({ field, message });
   const { today } = ctx;
+  if (c.procedure === 'pre_reform') return checkPreReformCertificate(c, ctx);
 
   // Passaggio 4, in fondo: il giorno del certificato conta per l'età e per il documento.
   const d = c.doctor;
@@ -354,15 +530,7 @@ export function checkDisabilityCertificate(
 
   // Passaggio 1: anagrafica.
   const p = c.patient;
-  if (blank(p.lastName)) add('paziente.cognome', 'Paziente: manca il cognome');
-  if (blank(p.firstName)) add('paziente.nome', 'Paziente: manca il nome');
-  if (blank(p.fiscalCode)) add('paziente.codiceFiscale', 'Paziente: manca il codice fiscale');
-  else if (!checkFiscalCode(p.fiscalCode!).valid)
-    add('paziente.codiceFiscale', 'Paziente: codice fiscale non valido');
-  const birthOk = checkDay(p.birthDate, 'paziente.nascita', 'la data di nascita', add, true);
-  if (birthOk && p.birthDate! > day)
-    add('paziente.nascita', 'Data di nascita: non dopo la data del certificato');
-  if (blank(p.birthPlace)) add('paziente.luogoNascita', 'Paziente: manca il luogo di nascita');
+  const birthOk = checkIdentity(p, day, add);
   const minor = birthOk && ageOn(p.birthDate!, day) < 18;
   const mobileOf = minor ? 'Cellulare del rappresentante legale' : 'Cellulare';
   if (blank(p.mobile)) add('paziente.cellulare', `Manca il ${mobileOf.toLowerCase()}`);
@@ -439,14 +607,13 @@ export function checkDisabilityCertificate(
       add('rappresentante.luogoNascita', 'Rappresentante legale: manca il luogo di nascita');
   }
 
-  // Dai 70 anni: le due condizioni della legge 50/2026.
+  // Dai 70 anni: le due condizioni della legge 50/2026; con tutte e due, il certificato di prima.
   if (birthOk && ageOn(p.birthDate!, day) >= DISABILITY_ELDERLY_AGE) {
-    if (c.elderly.chronicDisease === null)
-      add('anziano.cronica', 'Paziente di almeno 70 anni: dire se ha almeno una patologia cronica');
-    if (c.elderly.functionalDecline === null)
+    checkElderlyAnswers(c, add);
+    if (oldProcedure(c, today))
       add(
-        'anziano.autonomia',
-        'Paziente di almeno 70 anni: dire se le condizioni cliniche comportano la progressiva riduzione delle funzioni, con il rischio di perdere l’autonomia',
+        'procedura',
+        'Paziente di almeno 70 anni con le due condizioni: fino al 31/12/2027 vale il certificato di prima della riforma (messaggio INPS n. 1377/2026)',
       );
   }
 
@@ -472,17 +639,7 @@ export function checkDisabilityCertificate(
   }
 
   if (c.icd9.length === 0) add('icd9', 'Manca il codice ICD-9-CM della diagnosi: almeno uno');
-  if (c.icd9.length > DISABILITY_ICD9_MAX)
-    add('icd9', `Codici ICD-9-CM: al più ${DISABILITY_ICD9_MAX}`);
-  const seen = new Set<string>();
-  for (const x of c.icd9) {
-    const code = x.code.trim().toUpperCase();
-    if (!DISABILITY_ICD9_PATTERN.test(code)) add('icd9', `Codice ICD-9-CM non valido: ${x.code}`);
-    else if (ctx.knownCodes && !ctx.knownCodes.has(code))
-      add('icd9', `Codice ICD-9-CM che non è nel catalogo in uso: ${code}`);
-    if (seen.has(code)) add('icd9', `Codice ICD-9-CM ripetuto: ${code}`);
-    seen.add(code);
-  }
+  checkCodes(c, ctx.knownCodes, add);
   for (const x of c.declarations)
     if (!(DISABILITY_DECLARATIONS as readonly string[]).includes(x))
       add('certifica', `Attestazione non prevista: ${x}`);
@@ -533,18 +690,110 @@ export function checkDisabilityCertificate(
       );
   }
 
-  // Il medico.
-  if (blank(d.lastName)) add('medico.cognome', 'Medico: manca il cognome');
-  if (blank(d.firstName)) add('medico.nome', 'Medico: manca il nome');
-  if (blank(d.orderNumber))
-    add('medico.iscrizione', 'Medico: manca il numero di iscrizione all’ordine');
-  else if (!/^[1-9]\d*$/.test(d.orderNumber!.trim()))
-    add(
-      'medico.iscrizione',
-      'Numero di iscrizione all’ordine: solo le cifre significative, senza zeri davanti',
-    );
-  if (blank(d.place)) add('medico.luogo', 'Manca il luogo del certificato');
+  checkDoctor(d, add);
   return { problems, warnings };
+}
+
+/**
+ * I controlli del certificato di prima (D436): i contenuti della circolare INPS n. 42/2025, par.
+ * 1.1, e i campi obbligatori del servizio (le schermate del 9/12/2026). Vale per chi ha almeno 70
+ * anni con le due condizioni, fino al 31/12/2027. Niente documento, recapiti, rappresentante e
+ * allegati: nel certificato di prima non ci sono; i documenti si allegano con un altro servizio
+ * dell'INPS (circolare 42/2025, par. 1.15).
+ */
+function checkPreReformCertificate(
+  c: DisabilityCertificateInput,
+  ctx: { today: string; knownCodes?: ReadonlySet<string> | null },
+): DisabilityCheck {
+  const problems: WorkInjuryIssue[] = [];
+  const add: IssueSink = (field, message) => problems.push({ field, message });
+  const { today } = ctx;
+  const d = c.doctor;
+  const dayOk = checkDay(d.date, 'medico.data', 'la data del certificato', add, true);
+  if (dayOk && d.date! > today) add('medico.data', 'Data del certificato: non dopo oggi');
+  const day = certificateDay(c, today);
+  if (day > PRE_REFORM_LAST_DAY)
+    add(
+      'procedura',
+      'Il certificato di prima della riforma vale fino al 31/12/2027 (messaggio INPS n. 1377/2026)',
+    );
+
+  // La condizione di non autosufficienza: almeno 70 anni e le due condizioni.
+  const p = c.patient;
+  const birthOk = checkIdentity(p, day, add);
+  if (birthOk && ageOn(p.birthDate!, day) < DISABILITY_ELDERLY_AGE)
+    add(
+      'procedura',
+      'Il certificato di prima della riforma vale per chi ha almeno 70 anni alla data del certificato (legge 50/2026)',
+    );
+  checkElderlyAnswers(c, add);
+  if (c.elderly.chronicDisease === false || c.elderly.functionalDecline === false)
+    add(
+      'procedura',
+      'Senza tutte e due le condizioni vale il certificato della riforma (legge 50/2026)',
+    );
+
+  // Sezione 1: i dati del soggetto.
+  const pr = c.preReform;
+  if (!pr.sex) add('paziente.sesso', 'Paziente: manca il sesso');
+  else if (pr.sex !== 'M' && pr.sex !== 'F') add('paziente.sesso', 'Sesso: M o F');
+  checkAddress(p.residence, 'residenza', 'Residenza', add);
+  if (blank(pr.asl)) add('paziente.asl', 'Manca l’ASL di appartenenza');
+  else checkText(pr.asl, 'paziente.asl', 'ASL di appartenenza', add, null);
+  if (p.domicile) checkAddress(p.domicile, 'domicilio', 'Domicilio', add);
+
+  // Sezione 2: gli elementi clinici e gli ulteriori elementi di rilievo.
+  if (blank(c.diagnosis)) add('diagnosi', 'Manca la diagnosi');
+  const texts = [
+    [c.history, 'anamnesi', 'Anamnesi'],
+    [pr.objectivity, 'obiettivita', 'Obiettività'],
+    [c.diagnosis, 'diagnosi', 'Diagnosi'],
+    [pr.furtherSpecification, 'specificazione', 'Ulteriore specificazione della patologia'],
+    [pr.therapy, 'terapia', 'Terapia'],
+    [pr.commissionSpecialist, 'specialista', 'Specialista in commissione'],
+  ] as const;
+  for (const [value, field, label] of texts) checkText(value, field, label, add, null);
+  checkCodes(c, ctx.knownCodes, add);
+
+  // Il fine della domanda e le attestazioni.
+  if (pr.purposes.length === 0)
+    add('finalita', 'Manca il fine della domanda: invalidità civile, cecità, sordità o le altre');
+  for (const x of pr.purposes)
+    if (!(PRE_REFORM_PURPOSES as readonly string[]).includes(x))
+      add('finalita', `Fine della domanda non previsto: ${x}`);
+  for (const [key, field, label] of [
+    [
+      'walking',
+      'deambulazione',
+      'impossibilitata a deambulare senza l’aiuto permanente di un accompagnatore',
+    ],
+    [
+      'dailyLife',
+      'attiQuotidiani',
+      'non in grado di compiere gli atti quotidiani della vita senza assistenza continua',
+    ],
+  ] as const) {
+    const v = pr[key];
+    if (v === null) add(field, `Dire se la persona è ${label}`);
+    else if (!(PRE_REFORM_ANSWERS as readonly string[]).includes(v))
+      add(field, `Risposta non prevista: ${v}`);
+  }
+  if (pr.anffas === null)
+    add('anffas', 'Dire se la persona è affetta da patologia di competenza ANFFAS');
+  for (const x of c.declarations)
+    if (!(PRE_REFORM_DECLARATIONS as readonly string[]).includes(x))
+      add('certifica', `Attestazione non prevista nel certificato di prima: ${x}`);
+  if (pr.intellectualDisability) {
+    if (blank(pr.intellectualDisability.code))
+      add(
+        'disabilitaIntellettiva',
+        'Disabilità intellettiva e/o relazionale: manca il codice ICD-9-CM',
+      );
+    else checkCode(pr.intellectualDisability.code, 'disabilitaIntellettiva', ctx.knownCodes, add);
+  }
+
+  checkDoctor(d, add);
+  return { problems, warnings: [] };
 }
 
 /**

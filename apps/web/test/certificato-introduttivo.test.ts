@@ -1,5 +1,8 @@
 // @vitest-environment node
-import type { DisabilityCertificateInput } from '@mmg/domain/disability-certificate';
+import {
+  emptyPreReform,
+  type DisabilityCertificateInput,
+} from '@mmg/domain/disability-certificate';
 import { describe, expect, it } from 'vitest';
 import { bodyOf, isPdf } from '../src/lib/disability-certificate';
 
@@ -9,6 +12,7 @@ import { bodyOf, isPdf } from '../src/lib/disability-certificate';
  */
 function certificate(): DisabilityCertificateInput {
   return {
+    procedure: 'reform',
     patient: {
       lastName: 'Verdi',
       firstName: 'Marta',
@@ -52,6 +56,7 @@ function certificate(): DisabilityCertificateInput {
     documents: [
       { attachmentId: 'a1', name: 'relazione.pdf', size: 300_000, mimeType: 'application/pdf' },
     ],
+    preReform: emptyPreReform(),
     doctor: {
       lastName: 'Marchi',
       firstName: 'Elena',
@@ -75,6 +80,19 @@ describe('certificato medico introduttivo: il corpo per il servizio (D427)', () 
     expect(body.icd9).toEqual([{ code: '250.00', description: 'Dal catalogo' }]);
     const none = bodyOf({ ...certificate(), representative: null }).certificato;
     expect(none.representative).toBeNull();
+  });
+
+  it('il certificato di prima (D436): la procedura e i suoi campi vanno al servizio come sono', () => {
+    const preReform = {
+      ...emptyPreReform(),
+      sex: 'F' as const,
+      purposes: ['invalidita' as const],
+      walking: 'non_mi_esprimo' as const,
+      intellectualDisability: { code: '317', description: null },
+    };
+    const body = bodyOf({ ...certificate(), procedure: 'pre_reform', preReform }).certificato;
+    expect(body.procedure).toBe('pre_reform');
+    expect(body.preReform).toEqual(preReform);
   });
 
   it('solo PDF per il servizio dell’INPS', () => {

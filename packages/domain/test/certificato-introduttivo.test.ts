@@ -5,6 +5,7 @@ import {
   codeInCategory,
   disabilityCertificateTransition,
   documentationFor,
+  emptyPreReform,
   isElderly,
   isMinor,
   oldProcedure,
@@ -24,6 +25,7 @@ const cf = (surname: string, name: string, birthDate: string, sex: 'M' | 'F') =>
 
 function certificate(over: Partial<DisabilityCertificateInput> = {}): DisabilityCertificateInput {
   return {
+    procedure: 'reform',
     patient: {
       lastName: 'Verdi',
       firstName: 'Marta',
@@ -66,6 +68,7 @@ function certificate(over: Partial<DisabilityCertificateInput> = {}): Disability
     documents: [
       { attachmentId: 'a1', name: 'relazione.pdf', size: 300_000, mimeType: 'application/pdf' },
     ],
+    preReform: emptyPreReform(),
     doctor: {
       lastName: 'Rossi',
       firstName: 'Anna',
@@ -250,11 +253,101 @@ describe('certificato medico introduttivo (D427)', () => {
     expect(oldProcedure(c, TODAY)).toBe(false);
     c.elderly = { chronicDisease: true, functionalDecline: true };
     expect(oldProcedure(c, TODAY)).toBe(true);
+    // Con tutte e due vale il certificato di prima: quello della riforma non si manda.
+    expect(fields(check(c).problems)).toEqual(['procedura']);
     expect(oldProcedureDeadline('2026-12-09')).toBe('2027-03-09');
     // Il giorno prima dei 70 anni le condizioni non si chiedono.
     c.doctor = { ...c.doctor, date: '2026-12-08' };
     expect(isElderly(c, TODAY)).toBe(false);
     expect(oldProcedure(c, TODAY)).toBe(false);
+  });
+
+  it('il certificato di prima (D436): dai 70 anni, con le due condizioni, fino al 31/12/2027', () => {
+    const birth = '1950-03-01';
+    const c = certificate({
+      procedure: 'pre_reform',
+      elderly: { chronicDisease: true, functionalDecline: true },
+      preReform: {
+        ...emptyPreReform(),
+        sex: 'F',
+        asl: 'ASL di prova',
+        purposes: ['invalidita', 'handicap'],
+        walking: 'no',
+        dailyLife: 'non_mi_esprimo',
+        anffas: false,
+        intellectualDisability: { code: '317', description: null },
+      },
+      declarations: ['neoplasia', 'fatto_di_terzi'],
+      // Nel certificato di prima non ci sono: non si controllano.
+      informed: false,
+      course: null,
+      icd9: [],
+      documents: [],
+      domicileElection: { kind: 'patronato', association: null, name: null, address: null },
+    });
+    c.patient = {
+      ...c.patient,
+      birthDate: birth,
+      fiscalCode: cf('Verdi', 'Marta', birth, 'F'),
+      mobile: null,
+      healthCardNumber: null,
+      document: { kind: null, number: null, issuedBy: null, issuedOn: null, expiresOn: null },
+    };
+    expect(check(c)).toEqual({ problems: [], warnings: [] });
+    expect(oldProcedure(c, TODAY)).toBe(true);
+    // I campi obbligatori del servizio.
+    const empty = {
+      ...c,
+      diagnosis: ' ',
+      preReform: emptyPreReform(),
+      declarations: ['anffas' as const],
+      doctor: { ...c.doctor, place: null },
+    };
+    expect(fields(check(empty).problems)).toEqual([
+      'paziente.sesso',
+      'paziente.asl',
+      'diagnosi',
+      'finalita',
+      'deambulazione',
+      'attiQuotidiani',
+      'anffas',
+      'certifica',
+      'medico.luogo',
+    ]);
+    // Codici: al più cinque, validi, nel catalogo; anche quello della disabilità intellettiva.
+    const coded = {
+      ...c,
+      icd9: [{ code: '340', description: null }],
+      preReform: { ...c.preReform, intellectualDisability: { code: 'X9', description: null } },
+    };
+    expect(check(coded, new Set(['317'])).problems.map((i) => i.message)).toEqual([
+      'Codice ICD-9-CM che non è nel catalogo in uso: 340',
+      'Codice ICD-9-CM non valido: X9',
+    ]);
+    // Prima dei 70 anni, senza una delle condizioni, dopo il 31/12/2027: il certificato della riforma.
+    const young = { ...c, patient: { ...c.patient, birthDate: '1960-01-01' } };
+    young.patient.fiscalCode = cf('Verdi', 'Marta', '1960-01-01', 'F');
+    expect(fields(check(young).problems)).toEqual(['procedura']);
+    expect(
+      check({ ...c, elderly: { chronicDisease: true, functionalDecline: false } }).problems,
+    ).toEqual([
+      {
+        field: 'procedura',
+        message:
+          'Senza tutte e due le condizioni vale il certificato della riforma (legge 50/2026)',
+      },
+    ]);
+    expect(
+      fields(check({ ...c, elderly: { chronicDisease: null, functionalDecline: true } }).problems),
+    ).toEqual(['anziano.cronica']);
+    const late = { ...c, doctor: { ...c.doctor, date: '2028-01-02' } };
+    expect(fields(checkDisabilityCertificate(late, { today: '2028-01-03' }).problems)).toEqual([
+      'procedura',
+    ]);
+    expect(oldProcedure(late, '2028-01-03')).toBe(false);
+    expect(oldProcedure({ ...c, doctor: { ...c.doctor, date: '2027-12-31' } }, '2028-01-03')).toBe(
+      true,
+    );
   });
 
   it('codici ICD-9-CM: da uno a cinque, validi, senza ripetizioni, nel catalogo', () => {

@@ -7,22 +7,26 @@ import {
   DISABILITY_CERTIFICATE_STATUS_LABELS,
   DISABILITY_DECLARATIONS,
   DISABILITY_DOMICILE_KINDS,
+  DISABILITY_PROCEDURES,
   DISABILITY_REPRESENTATIVE_ROLES,
   DISABILITY_TEXT_MAX,
   disabilityCertificateTransition,
   documentationFor,
+  emptyPreReform,
   isElderly,
   isMinor,
   italianDate,
-  oldProcedure,
   oldProcedureDeadline,
   patientAge,
+  PRE_REFORM_ANSWERS,
+  PRE_REFORM_PURPOSES,
   romeDay,
   type DisabilityAddress,
   type DisabilityCertificateEvent,
   type DisabilityCertificateInput,
   type DisabilityCertificateStatus,
   type DisabilityDocument,
+  type DisabilityPreReform,
   type DisabilityRepresentative,
   type DisabilityRepresentativeRole,
   type WorkInjuryIssue,
@@ -41,7 +45,7 @@ import { studioDate } from '../prescriptions/rules-check';
 import type { ReferenceData } from '../reference/lookup';
 import { renderTemplatePdf } from '../templates/pdf';
 import { doctorPrintLayout } from '../templates/service';
-import { certificateParagraphs } from './printout';
+import { certificateParagraphs, preReformParagraphs } from './printout';
 
 /**
  * Certificato medico introduttivo per il riconoscimento della condizione di disabilità (D.Lgs.
@@ -70,8 +74,11 @@ const CLOCK_SLACK_MS = 60_000;
 
 // --------------------------------------------------------------------------- corpo delle richieste
 
-/** I testi si controllano nel dominio (al più 1000 caratteri): qui solo un tetto largo. */
-const LONG = 2 * DISABILITY_TEXT_MAX;
+/**
+ * I testi si controllano nel dominio (al più 1000 caratteri nel certificato della riforma): qui
+ * solo un tetto largo, anche per il certificato di prima, dove il servizio non dice il massimo.
+ */
+const LONG = 4 * DISABILITY_TEXT_MAX;
 const opt = (max: number) => z.string().max(max).nullish();
 const optDay = z.iso.date().nullish();
 const addressBody = z.strictObject({
@@ -114,7 +121,25 @@ const representativeBody = z.strictObject({
  * documenti come allegati del paziente e senza il nome del medico, che il programma prende dal suo
  * profilo. Una bozza può essere incompleta: i controlli dicono che cosa manca.
  */
+/** I campi del certificato di prima (D436). */
+const preReformBody = z.strictObject({
+  sex: z.enum(['M', 'F']).nullable(),
+  asl: opt(200),
+  objectivity: opt(LONG),
+  furtherSpecification: opt(LONG),
+  therapy: opt(LONG),
+  purposes: z.array(z.enum(PRE_REFORM_PURPOSES)).max(PRE_REFORM_PURPOSES.length),
+  walking: z.enum(PRE_REFORM_ANSWERS).nullable(),
+  dailyLife: z.enum(PRE_REFORM_ANSWERS).nullable(),
+  anffas: z.boolean().nullable(),
+  intellectualDisability: z
+    .strictObject({ code: z.string().max(10), description: opt(400) })
+    .nullable(),
+  commissionSpecialist: opt(300),
+});
 const contentBody = z.strictObject({
+  /** Assente nelle pagine di prima del certificato di prima: quello della riforma. */
+  procedure: z.enum(DISABILITY_PROCEDURES).optional(),
   patient: patientBody,
   representative: representativeBody.nullable(),
   elderly: z.strictObject({
@@ -138,6 +163,7 @@ const contentBody = z.strictObject({
     address: opt(300),
   }),
   documents: z.array(z.strictObject({ attachmentId: z.uuid() })).max(30),
+  preReform: preReformBody.optional(),
   doctor: z.strictObject({ orderNumber: opt(20), place: opt(200), date: optDay }),
 });
 const sendingBody = z.strictObject({
@@ -168,6 +194,7 @@ const emptyRepresentative = (): DisabilityRepresentative => ({
 /** Un certificato vuoto: la base della proposta e dei dati scritti a metà. */
 function emptyContent(): Content {
   return {
+    procedure: 'reform',
     patient: {
       lastName: null,
       firstName: null,
@@ -196,6 +223,7 @@ function emptyContent(): Content {
     proactiveServices: false,
     domicileElection: { kind: 'nessuna', association: null, name: null, address: null },
     documents: [],
+    preReform: emptyPreReform(),
     doctor: { lastName: null, firstName: null, orderNumber: null, place: null, date: null },
   };
 }
@@ -227,6 +255,7 @@ function contentOfRow(r: Row): Content {
     declarations: c.declarations ?? [],
     domicileElection: { ...e.domicileElection, ...c.domicileElection },
     documents: c.documents ?? [],
+    preReform: { ...e.preReform, ...c.preReform },
     doctor: { ...e.doctor, ...c.doctor },
   };
 }
@@ -239,6 +268,25 @@ const addressOf = (a: z.infer<typeof addressBody>): DisabilityAddress => ({
   postalCode: orNull(a.postalCode),
 });
 const filled = (a: DisabilityAddress) => Object.values(a).some((v) => v !== null);
+
+function preReformOf(pr: z.infer<typeof preReformBody> | undefined): DisabilityPreReform {
+  if (!pr) return emptyPreReform();
+  const id = pr.intellectualDisability;
+  const code = id?.code.trim().toUpperCase() ?? '';
+  return {
+    sex: pr.sex,
+    asl: orNull(pr.asl),
+    objectivity: orNull(pr.objectivity),
+    furtherSpecification: orNull(pr.furtherSpecification),
+    therapy: orNull(pr.therapy),
+    purposes: PRE_REFORM_PURPOSES.filter((x) => pr.purposes.includes(x)),
+    walking: pr.walking,
+    dailyLife: pr.dailyLife,
+    anffas: pr.anffas,
+    intellectualDisability: code ? { code, description: orNull(id!.description) } : null,
+    commissionSpecialist: orNull(pr.commissionSpecialist),
+  };
+}
 
 /** Il certificato come lo scrive la pagina: i campi assenti come null, le scelte in ordine. */
 function contentOf(
@@ -263,6 +311,7 @@ function contentOf(
     : null;
   const e = b.domicileElection;
   return {
+    procedure: b.procedure ?? 'reform',
     patient: {
       lastName: orNull(p.lastName),
       firstName: orNull(p.firstName),
@@ -310,6 +359,7 @@ function contentOf(
       address: e.kind === 'nessuna' ? null : orNull(e.address),
     },
     documents,
+    preReform: preReformOf(b.preReform),
     doctor: {
       lastName: doctor.lastName,
       firstName: doctor.firstName,
@@ -425,8 +475,12 @@ export function createDisabilityCertificateService(deps: DisabilityCertificateDe
     return { ...c, doctor: { ...c.doctor, ...(await doctorNames(r.doctorUserId)) } };
   }
 
-  /** La documentazione del DM 94/2025 in uso alla data per i codici scelti. */
-  async function documentationOf(codes: string[], day: string) {
+  /**
+   * La documentazione del DM 94/2025 in uso alla data per i codici scelti: solo per il certificato
+   * della riforma.
+   */
+  async function documentationOf(c: Content, day: string) {
+    const codes = c.procedure === 'pre_reform' ? [] : c.icd9.map((x) => x.code);
     const ref = deps.reference ? await deps.reference.disabilityDocumentation(day) : undefined;
     if (!ref) return { disponibile: false, atto: null, controllataDa: null, patologie: [] };
     return {
@@ -441,7 +495,7 @@ export function createDisabilityCertificateService(deps: DisabilityCertificateDe
     const c = await inputOf(r);
     const sentDay = r.status === 'sent' && r.sentAt ? romeDay(r.sentAt) : null;
     const day = sentDay ?? today();
-    const old = oldProcedure(c, day);
+    const old = c.procedure === 'pre_reform';
     return {
       id: r.id,
       pazienteId: r.patientId,
@@ -455,17 +509,14 @@ export function createDisabilityCertificateService(deps: DisabilityCertificateDe
       minorenne: isMinor(c, day),
       settantenne: isElderly(c, day),
       /**
-       * La procedura previgente (legge 50/2026): con almeno 70 anni e le due condizioni, dopo
-       * l'invio la domanda amministrativa entro 90 giorni.
+       * Il certificato di prima (legge 50/2026, D436): dopo l'invio, la domanda amministrativa
+       * entro 90 giorni.
        */
       procedura: {
         previgente: old,
         domandaEntro: old && sentDay ? oldProcedureDeadline(sentDay) : null,
       },
-      documentazione: await documentationOf(
-        c.icd9.map((x) => x.code),
-        day,
-      ),
+      documentazione: await documentationOf(c, day),
       invio: sentDay ? { numero: r.inpsNumber, il: r.sentAt!.toISOString() } : null,
       scarto: r.discardedAt ? { il: r.discardedAt.toISOString(), motivo: r.discardReason } : null,
       modificabile: can_(r, 'edit').ok,
@@ -556,6 +607,8 @@ export function createDisabilityCertificateService(deps: DisabilityCertificateDe
         },
       },
       representative: rep?.representative ?? null,
+      // Per il certificato di prima: il sesso e l'ASL di appartenenza.
+      preReform: { ...e.preReform, sex: p.sex, asl: orNull(p.asl) },
       doctor: {
         ...(await doctorNames(actor.userId)),
         orderNumber: last?.n ?? null,
@@ -606,13 +659,19 @@ export function createDisabilityCertificateService(deps: DisabilityCertificateDe
    * dalla pagina. Un codice che non c'è resta, e i controlli lo dicono.
    */
   async function withCatalog(c: Content): Promise<Content> {
-    if (!deps.reference || !c.icd9.length) return c;
+    const ref = deps.reference;
+    if (!ref) return c;
+    const lookup = async (x: { code: string; description: string | null }) => {
+      const hit = await ref.diagnosis(x.code, today());
+      return hit ? { code: hit.code, description: hit.description } : x;
+    };
     const icd9 = [];
-    for (const x of c.icd9) {
-      const hit = await deps.reference.diagnosis(x.code, today());
-      icd9.push(hit ? { code: hit.code, description: hit.description } : x);
-    }
-    return { ...c, icd9 };
+    for (const x of c.icd9) icd9.push(await lookup(x));
+    const id = c.preReform.intellectualDisability;
+    const preReform = id
+      ? { ...c.preReform, intellectualDisability: await lookup(id) }
+      : c.preReform;
+    return { ...c, icd9, preReform };
   }
 
   async function update(actor: Actor, id: string, body: unknown) {
@@ -639,8 +698,8 @@ export function createDisabilityCertificateService(deps: DisabilityCertificateDe
 
   /**
    * I controlli: quelli del servizio dell'INPS (packages/domain); con il catalogo ICD-9-CM in uso,
-   * che i codici ci siano; che i documenti scelti siano ancora fra gli allegati del paziente. La
-   * procedura previgente si dice: il certificato si manda lo stesso.
+   * che i codici ci siano; che i documenti scelti siano ancora fra gli allegati del paziente (nel
+   * certificato della riforma: quello di prima non ha i documenti).
    */
   async function issuesOf(
     c: Content,
@@ -648,23 +707,27 @@ export function createDisabilityCertificateService(deps: DisabilityCertificateDe
     reservedAllowed: boolean,
   ): Promise<{ problems: WorkInjuryIssue[]; warnings: WorkInjuryIssue[] }> {
     const day = today();
+    const old = c.procedure === 'pre_reform';
+    const codes = c.icd9.map((x) => x.code);
+    if (old && c.preReform.intellectualDisability?.code)
+      codes.push(c.preReform.intellectualDisability.code);
     let known: Set<string> | null = new Set();
-    for (const x of c.icd9) {
-      const hit = deps.reference ? await deps.reference.diagnosis(x.code, day) : undefined;
+    for (const code of codes) {
+      const hit = deps.reference ? await deps.reference.diagnosis(code, day) : undefined;
       if (hit === undefined) {
         known = null;
         break;
       }
-      if (hit) known.add(x.code.trim().toUpperCase());
+      if (hit) known.add(code.trim().toUpperCase());
     }
     const { problems, warnings } = checkDisabilityCertificate(c, { today: day, knownCodes: known });
-    if (known === null && c.icd9.length)
+    if (known === null && codes.length)
       warnings.push({
         field: 'icd9',
         message:
           'Il catalogo ICD-9-CM non è nelle banche dati: i codici non sono controllati con il catalogo',
       });
-    if (c.documents.length) {
+    if (!old && c.documents.length) {
       const visible = new Set(
         (await visiblePatientAttachments(db, r.patientId, reservedAllowed)).map((a) => a.id),
       );
@@ -675,12 +738,6 @@ export function createDisabilityCertificateService(deps: DisabilityCertificateDe
             message: `${f.name}: non è più fra gli allegati del paziente`,
           });
     }
-    if (oldProcedure(c, day))
-      warnings.push({
-        field: 'anziano',
-        message:
-          'Paziente di almeno 70 anni con le due condizioni: vale la procedura previgente (legge 50/2026), con la domanda amministrativa entro 90 giorni dall’invio',
-      });
     return { problems, warnings };
   }
 
@@ -773,34 +830,34 @@ export function createDisabilityCertificateService(deps: DisabilityCertificateDe
     const day = sentDay ?? today();
     const { problems, warnings } =
       r.status === 'draft' ? await issuesOf(c, r, reservedAllowed) : { problems: [], warnings: [] };
-    const documentation = await documentationOf(
-      c.icd9.map((x) => x.code),
-      day,
-    );
+    const documentation = await documentationOf(c, day);
     const layout = await doctorPrintLayout(db, r.doctorUserId, actor.studioId);
     // La data del documento: l'invio per un certificato inviato, la creazione per una bozza.
     const at = sentDay ? r.sentAt! : r.createdAt;
+    const old = c.procedure === 'pre_reform';
+    const state = {
+      status: r.status,
+      problems,
+      warnings,
+      sent: sentDay ? { at: r.sentAt!, number: r.inpsNumber ?? '' } : null,
+      oldProcedure: old ? { deadline: sentDay ? oldProcedureDeadline(sentDay) : null } : null,
+      documentation: documentation.patologie,
+      documentationSource: documentation.atto ?? '',
+      minor: isMinor(c, day),
+    };
     const pdf = await renderTemplatePdf({
-      title: 'Certificato medico introduttivo: dati per il servizio dell’INPS',
-      paragraphs: certificateParagraphs(c, {
-        status: r.status,
-        problems,
-        warnings,
-        sent: sentDay ? { at: r.sentAt!, number: r.inpsNumber ?? '' } : null,
-        oldProcedure: oldProcedure(c, day)
-          ? { deadline: sentDay ? oldProcedureDeadline(sentDay) : null }
-          : null,
-        documentation: documentation.patologie,
-        documentationSource: documentation.atto ?? '',
-        minor: isMinor(c, day),
-      }),
+      title: old
+        ? 'Certificato medico introduttivo di prima della riforma: dati per il servizio dell’INPS'
+        : 'Certificato medico introduttivo: dati per il servizio dell’INPS',
+      paragraphs: old ? preReformParagraphs(c, state) : certificateParagraphs(c, state),
       signature: null,
       layout,
       createdAt: at,
       paper: 'A4',
       parts: {
-        reference:
-          'D.Lgs. 3 maggio 2024, n. 62, art. 8; servizio online dell’INPS «Certificato medico introduttivo» (tutorial per i medici certificatori del 25/05/2026). Il certificato si invia dal servizio dell’INPS.',
+        reference: old
+          ? 'Legge 20 aprile 2026, n. 50, e messaggio INPS n. 1377/2026: per chi ha almeno 70 anni con le due condizioni, fino al 31/12/2027; circolare INPS n. 42 del 17/2/2025, par. 1.1 e 1.3. Il certificato si invia dal servizio dell’INPS; la ricevuta, con il numero del certificato, si consegna al paziente.'
+          : 'D.Lgs. 3 maggio 2024, n. 62, art. 8; servizio online dell’INPS «Certificato medico introduttivo» (tutorial per i medici certificatori del 25/05/2026). Il certificato si invia dal servizio dell’INPS.',
         notes: [],
         placeDate: [c.doctor.place ?? layout.place, italianDate(c.doctor.date ?? romeDay(at))]
           .filter(Boolean)

@@ -4,11 +4,17 @@ import {
   DISABILITY_DOMICILE_KIND_LABELS,
   DISABILITY_REPRESENTATIVE_ROLE_LABELS,
   italianDate,
+  PRE_REFORM_ANSWER_LABELS,
+  PRE_REFORM_DECLARATION_LABELS,
+  PRE_REFORM_PURPOSE_LABELS,
   romeDateTime,
   type DisabilityAddress,
   type DisabilityCertificateInput,
   type DisabilityCertificateStatus,
   type DisabilityDocumentationEntry,
+  type DisabilityIcd9,
+  type PreReformAnswer,
+  type PreReformDeclaration,
   type WorkInjuryIssue,
 } from '@mmg/domain';
 import { day, section, t, yesNo } from '../work-injury/printout';
@@ -34,7 +40,7 @@ export interface CertificateState {
   problems: WorkInjuryIssue[];
   warnings: WorkInjuryIssue[];
   sent: { at: Date; number: string } | null;
-  /** La procedura previgente (legge 50/2026), con il termine della domanda dopo l'invio. */
+  /** Il certificato di prima (legge 50/2026, D436), con il termine della domanda dopo l'invio. */
   oldProcedure: { deadline: string | null } | null;
   documentation: DocumentationGroup[];
   /** Il paziente è minorenne al giorno del certificato. */
@@ -92,11 +98,11 @@ function domicileElection(c: DisabilityCertificateInput): [string, string][] {
   ];
 }
 
-/** I paragrafi della scheda: lo stato in testa, poi i passaggi del servizio dell'INPS. */
-export function certificateParagraphs(
-  c: DisabilityCertificateInput,
-  s: CertificateState,
-): string[] {
+const codes = (list: DisabilityIcd9[]) =>
+  list.map((x) => [t(x.code), t(x.description)].filter(Boolean).join(' – ')).join('; ');
+
+/** In testa: per una bozza i problemi e gli avvisi, per un certificato inviato l'invio. */
+function headOf(s: CertificateState): string[] {
   const head: string[] = [];
   if (s.status === 'draft' && s.problems.length)
     head.push(
@@ -110,11 +116,26 @@ export function certificateParagraphs(
         ['Numero del certificato', s.sent.number],
         ['Inviato il', romeDateTime(s.sent.at)],
         [
-          'Domanda amministrativa (procedura previgente) entro',
+          'Domanda amministrativa (90 giorni dall’invio) entro',
           s.oldProcedure?.deadline ? italianDate(s.oldProcedure.deadline) : '',
+        ],
+        [
+          'Ricevuta',
+          s.oldProcedure
+            ? 'si stampa dal servizio dell’INPS e si consegna al paziente, con il numero del certificato da riportare nella domanda'
+            : '',
         ],
       ]),
     );
+  return head;
+}
+
+/** I paragrafi della scheda: lo stato in testa, poi i passaggi del servizio dell'INPS. */
+export function certificateParagraphs(
+  c: DisabilityCertificateInput,
+  s: CertificateState,
+): string[] {
+  const head = headOf(s);
   const p = c.patient;
   const doc = p.document;
   const r = c.representative;
@@ -159,12 +180,6 @@ export function certificateParagraphs(
           'Progressiva riduzione delle funzioni fisiologiche con il rischio di perdere l’autonomia (art. 27, c. 2, del D.Lgs. 29/2024)',
           yesNo(c.elderly.functionalDecline),
         ],
-        [
-          'Procedura',
-          s.oldProcedure
-            ? 'previgente: certificato e domanda amministrativa entro 90 giorni'
-            : 'valutazione di base (D.Lgs. 62/2024)',
-        ],
       ]),
     );
   out.push(
@@ -181,10 +196,7 @@ export function certificateParagraphs(
       ],
       ['Decorso e prognosi', t(c.course)],
       ['Diagnosi', t(c.diagnosis)],
-      [
-        'Codici ICD-9-CM',
-        c.icd9.map((x) => [t(x.code), t(x.description)].filter(Boolean).join(' – ')).join('; '),
-      ],
+      ['Codici ICD-9-CM', codes(c.icd9)],
       ['Il medico certifica che', declarations(c) || 'nessuna delle attestazioni'],
     ]),
     ...documentationParagraphs(s.documentation, s.documentationSource),
@@ -218,4 +230,81 @@ export function certificateParagraphs(
       ]),
     );
   return out;
+}
+
+/**
+ * La scheda del certificato di prima della riforma (D436): i dati nell'ordine del modulo del
+ * servizio dell'INPS (schermate del 9/12/2026), con le parole del fac-simile dell'INPS. Le
+ * attestazioni non scelte si scrivono con «no», perché il servizio le mostra tutte.
+ */
+export function preReformParagraphs(c: DisabilityCertificateInput, s: CertificateState): string[] {
+  const p = c.patient;
+  const pr = c.preReform;
+  const d = c.doctor;
+  const has = (k: PreReformDeclaration) => yesNo(c.declarations.includes(k));
+  const answer = (v: PreReformAnswer | null) => (v ? PRE_REFORM_ANSWER_LABELS[v] : '');
+  return [
+    ...headOf(s),
+    section('Condizione di non autosufficienza (legge 20 aprile 2026, n. 50)', [
+      ['Almeno una patologia cronica', yesNo(c.elderly.chronicDisease)],
+      [
+        'Condizioni cliniche con la progressiva riduzione delle funzioni fisiologiche e il rischio di perdita dell’autonomia (art. 27, c. 2, del D.Lgs. 29/2024)',
+        yesNo(c.elderly.functionalDecline),
+      ],
+      ['Tipo di certificato', 'introduttivo'],
+    ]),
+    section('Sezione 1 – Dati del soggetto', [
+      ['Codice fiscale', t(p.fiscalCode)],
+      ['Cognome', t(p.lastName)],
+      ['Nome', t(p.firstName)],
+      ['Sesso', t(pr.sex)],
+      ['Data di nascita', day(p.birthDate)],
+      ['Luogo di nascita', t(p.birthPlace)],
+      ['Residenza', address(p.residence)],
+      ['ASL di appartenenza', t(pr.asl)],
+      ['Domicilio, se diverso dalla residenza', address(p.domicile)],
+    ]),
+    section('Sezione 2 – Elementi clinici', [
+      ['Anamnesi', t(c.history)],
+      ['Obiettività', t(pr.objectivity)],
+      ['Diagnosi', t(c.diagnosis)],
+      ['Codici ICD-9-CM', codes(c.icd9)],
+    ]),
+    section('Ulteriori elementi di rilievo', [
+      ['Ulteriore specificazione della patologia', t(pr.furtherSpecification)],
+      ['Terapia', t(pr.therapy)],
+    ]),
+    section('Il certificato è rilasciato ai fini della domanda di', [
+      ['Fine della domanda', pr.purposes.map((x) => PRE_REFORM_PURPOSE_LABELS[x]).join('; ')],
+    ]),
+    section('Si certifica che la persona è', [
+      [
+        'Impossibilitata a deambulare senza l’aiuto permanente di un accompagnatore',
+        answer(pr.walking),
+      ],
+      [
+        'Non in grado di compiere gli atti quotidiani della vita senza assistenza continua',
+        answer(pr.dailyLife),
+      ],
+      [PRE_REFORM_DECLARATION_LABELS.neoplasia, has('neoplasia')],
+      [PRE_REFORM_DECLARATION_LABELS.gravita, has('gravita')],
+      [PRE_REFORM_DECLARATION_LABELS.intrasportabilita, has('intrasportabilita')],
+      ['Affetta da patologia di competenza ANFFAS', yesNo(pr.anffas)],
+    ]),
+    section('Segnalazioni', [
+      [
+        'Patologie di disabilità intellettiva e/o relazionale (codice ICD-9-CM)',
+        pr.intellectualDisability ? codes([pr.intellectualDisability]) : 'nessuna',
+      ],
+      [PRE_REFORM_DECLARATION_LABELS.fatto_di_terzi, has('fatto_di_terzi')],
+      ['Specialista in commissione', t(pr.commissionSpecialist)],
+    ]),
+    section('Medico curante', [
+      ['Cognome', t(d.lastName)],
+      ['Nome', t(d.firstName)],
+      ['Numero di iscrizione all’ordine provinciale dei medici', t(d.orderNumber)],
+      ['Luogo', t(d.place)],
+      ['Data', day(d.date)],
+    ]),
+  ];
 }

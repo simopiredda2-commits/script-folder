@@ -10,17 +10,21 @@ import {
   DISABILITY_REPRESENTATIVE_ROLE_LABELS,
   DISABILITY_REPRESENTATIVE_ROLES,
   DISABILITY_TEXT_MAX,
+  emptyPreReform,
   isElderly,
   isMinor,
+  oldProcedure,
+  PRE_REFORM_DECLARATIONS,
   type DisabilityAssociation,
   type DisabilityCertificateInput,
+  type DisabilityProcedure,
   type DisabilityRepresentativeRole,
 } from '@mmg/domain/disability-certificate';
 import { instantOfRomeInput, romeInput } from '@mmg/domain/infectious-disease';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
-import { DiagnosisSearch } from '../components/DiagnosisSearch';
+import { Icd9Codes } from '../components/Icd9Codes';
 import { Icon } from '../components/Icon';
 import { IssueList, Section, Text, YesNo } from '../components/InailForm';
 import { useBand } from '../components/PatientLayout';
@@ -40,6 +44,7 @@ import { date, dateTime, studioToday } from '../lib/format';
 import { useSession } from '../lib/session';
 import { usePersistentState } from '../lib/storage';
 import { useApi } from '../lib/useApi';
+import { PreReformSections } from './DisabilityCertificatePreReform';
 import type { WorkInjuryIssue } from '../lib/work-injury';
 import type { Patient, Summary } from './RecordPage';
 
@@ -230,17 +235,23 @@ function DisabilityCertificateForm({
   onSaved: () => void;
   onClose: () => void;
 }) {
-  const [c, setC, resetC] = usePersistentState<DisabilityCertificateInput>(
+  const [stored, setC, resetC] = usePersistentState<DisabilityCertificateInput>(
     `bozza-introduttivo-${certificate.id}`,
     certificate.certificato,
   );
+  // Una bozza tenuta nel browser prima del certificato di prima non ha le sue parti (D436).
+  const c: DisabilityCertificateInput = {
+    ...stored,
+    procedure: stored.procedure ?? 'reform',
+    preReform: { ...emptyPreReform(), ...stored.preReform },
+  };
+  const old = c.procedure === 'pre_reform';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [issues, setIssues] = useState<WorkInjuryIssue[]>([]);
   const [warnings, setWarnings] = useState<WorkInjuryIssue[]>([]);
   const [done, setDone] = useState<string | null>(null);
   const [documentation, setDocumentation] = useState(certificate.documentazione);
-  const [code, setCode] = useState('');
   const today = studioToday();
   const minor = isMinor(c, today);
   const elderly = isElderly(c, today);
@@ -264,12 +275,34 @@ function DisabilityCertificateForm({
   const pdfs = attachments.filter(isPdf);
   const others = attachments.length - pdfs.length;
   const gone = c.documents.filter((d) => !attachments.some((a) => a.id === d.attachmentId));
-  const full = c.icd9.length >= DISABILITY_ICD9_MAX;
 
-  function addCode(value: string, description: string | null) {
-    const v = value.trim().toUpperCase();
-    if (!v || full || c.icd9.some((x) => x.code === v)) return;
-    set({ icd9: [...c.icd9, { code: v, description }] });
+  /**
+   * Dal certificato della riforma a quello di prima e ritorno (D436): i dati in comune restano;
+   * l'attestazione ANFFAS è una casella in uno e un sì o no nell'altro.
+   */
+  function switchTo(procedure: DisabilityProcedure) {
+    setIssues([]);
+    setWarnings([]);
+    setDone(null);
+    if (procedure === 'pre_reform')
+      set({
+        procedure,
+        declarations: c.declarations.filter((d) =>
+          (PRE_REFORM_DECLARATIONS as readonly string[]).includes(d),
+        ),
+        preReform: {
+          ...c.preReform,
+          anffas: c.declarations.includes('anffas') ? true : c.preReform.anffas,
+        },
+      });
+    else
+      set({
+        procedure,
+        declarations:
+          c.preReform.anffas === true
+            ? toggled(c.declarations, 'anffas', true, DISABILITY_DECLARATIONS)
+            : c.declarations,
+      });
   }
 
   async function run(fn: () => Promise<void>) {
@@ -328,708 +361,697 @@ function DisabilityCertificateForm({
         void saveAndCheck();
       }}
     >
-      <h2 id="titolo-modulo-introduttivo">Certificato medico introduttivo</h2>
+      <h2 id="titolo-modulo-introduttivo">
+        {old
+          ? 'Certificato medico introduttivo di prima della riforma'
+          : 'Certificato medico introduttivo'}
+      </h2>
       <p className="tenue">
         Medico certificatore: {c.doctor.firstName} {c.doctor.lastName}
       </p>
+      {old && (
+        <div className="azioni">
+          <button
+            type="button"
+            className="pulsante"
+            disabled={busy}
+            onClick={() => switchTo('reform')}
+          >
+            <Icon name="indietro" /> <span>Torna al certificato della riforma</span>
+          </button>
+        </div>
+      )}
       <fieldset disabled={busy} className="senza-bordo">
-        <Section id={k('anagrafica')} title="Passaggio 1 – Anagrafica">
-          <p className="aiuto">
-            Proposti dalla cartella: si correggono qui, la cartella resta com’è.
-          </p>
-          <div className="campi-in-riga">
-            <Text
-              id={k('cognome')}
-              label="Cognome"
-              max={200}
-              value={p.lastName}
-              onChange={(v) => setPatient({ lastName: v })}
-            />
-            <Text
-              id={k('nome')}
-              label="Nome"
-              max={200}
-              value={p.firstName}
-              onChange={(v) => setPatient({ firstName: v })}
-            />
-          </div>
-          <div className="campi-in-riga">
-            <Text
-              id={k('codice-fiscale')}
-              label="Codice fiscale"
-              max={16}
-              narrow
-              value={p.fiscalCode}
-              onChange={(v) => setPatient({ fiscalCode: v })}
-            />
-            <Text
-              id={k('nascita')}
-              label="Data di nascita"
-              type="date"
-              narrow
-              value={p.birthDate}
-              onChange={(v) => setPatient({ birthDate: v })}
-            />
-            <Text
-              id={k('luogo-nascita')}
-              label="Luogo di nascita"
-              max={200}
-              value={p.birthPlace}
-              onChange={(v) => setPatient({ birthPlace: v })}
-            />
-          </div>
-          <div className="campi-in-riga">
-            <Text
-              id={k('cellulare')}
-              label={minor ? 'Cellulare del rappresentante legale' : 'Cellulare'}
-              max={40}
-              narrow
-              value={p.mobile}
-              onChange={(v) => setPatient({ mobile: v })}
-              help="Solo cifre, con il + davanti per un numero estero."
-            />
-            <Text
-              id={k('email')}
-              label={minor ? 'Email del rappresentante legale' : 'Email'}
-              type="email"
-              max={200}
-              value={p.email}
-              onChange={(v) => setPatient({ email: v })}
-            />
-            <Text
-              id={k('pec')}
-              label="PEC"
-              type="email"
-              max={200}
-              value={p.pec}
-              onChange={(v) => setPatient({ pec: v })}
-            />
-          </div>
-          <Text
-            id={k('tessera')}
-            label="Numero di identificazione della tessera sanitaria"
-            max={40}
-            value={p.healthCardNumber}
-            onChange={(v) => setPatient({ healthCardNumber: v })}
-            help="Sul retro della tessera: di solito 20 cifre."
-          />
-          <fieldset>
-            <legend>Documento d’identità</legend>
-            <div className="campi-in-riga">
-              <Text
-                id={k('documento-tipo')}
-                label="Tipo di documento"
-                max={100}
-                value={p.document.kind}
-                onChange={(v) => setIdDocument({ kind: v })}
-                help="Per esempio carta d’identità, patente, passaporto."
-              />
-              <Text
-                id={k('documento-numero')}
-                label="Numero del documento"
-                max={60}
-                value={p.document.number}
-                onChange={(v) => setIdDocument({ number: v })}
-              />
-              <Text
-                id={k('documento-ente')}
-                label="Rilasciato da"
-                max={200}
-                value={p.document.issuedBy}
-                onChange={(v) => setIdDocument({ issuedBy: v })}
-              />
-            </div>
-            <div className="campi-in-riga">
-              <Text
-                id={k('documento-emissione')}
-                label="Data di emissione"
-                type="date"
-                narrow
-                value={p.document.issuedOn}
-                onChange={(v) => setIdDocument({ issuedOn: v })}
-              />
-              <Text
-                id={k('documento-scadenza')}
-                label="Data di scadenza"
-                type="date"
-                narrow
-                value={p.document.expiresOn}
-                onChange={(v) => setIdDocument({ expiresOn: v })}
-              />
-            </div>
-          </fieldset>
-          <fieldset>
-            <legend>Residenza</legend>
-            <div className="campi-in-riga">
-              <Text
-                id={k('residenza-via')}
-                label="Indirizzo"
-                max={200}
-                value={p.residence.street}
-                onChange={(v) => setResidence({ street: v })}
-              />
-              <Text
-                id={k('residenza-civico')}
-                label="Numero civico"
-                max={20}
-                narrow
-                value={p.residence.number}
-                onChange={(v) => setResidence({ number: v })}
-              />
-            </div>
-            <div className="campi-in-riga">
-              <Text
-                id={k('residenza-comune')}
-                label="Comune"
-                max={200}
-                value={p.residence.town}
-                onChange={(v) => setResidence({ town: v })}
-              />
-              <Text
-                id={k('residenza-provincia')}
-                label="Provincia (sigla)"
-                max={60}
-                narrow
-                value={p.residence.province}
-                onChange={(v) => setResidence({ province: v })}
-              />
-              <Text
-                id={k('residenza-cap')}
-                label="CAP"
-                max={20}
-                narrow
-                value={p.residence.postalCode}
-                onChange={(v) => setResidence({ postalCode: v })}
-              />
-            </div>
-          </fieldset>
-          <div className="casella">
-            <input
-              type="checkbox"
-              id={k('domicilio-diverso')}
-              checked={p.domicile !== null}
-              onChange={(ev) =>
-                setPatient({
-                  domicile: ev.target.checked ? { ...emptyAddress(), facility: null } : null,
-                })
-              }
-            />
-            <label htmlFor={k('domicilio-diverso')}>
-              Domicilio diverso dalla residenza, o in una struttura residenziale
-            </label>
-          </div>
-          {p.domicile && (
-            <fieldset>
-              <legend>Domicilio</legend>
+        {old ? (
+          <PreReformSections c={c} set={set} k={k} />
+        ) : (
+          <>
+            <Section id={k('anagrafica')} title="Passaggio 1 – Anagrafica">
+              <p className="aiuto">
+                Proposti dalla cartella: si correggono qui, la cartella resta com’è.
+              </p>
               <div className="campi-in-riga">
                 <Text
-                  id={k('domicilio-via')}
-                  label="Indirizzo del domicilio"
+                  id={k('cognome')}
+                  label="Cognome"
                   max={200}
-                  value={domicile.street}
-                  onChange={(v) => setDomicile({ street: v })}
+                  value={p.lastName}
+                  onChange={(v) => setPatient({ lastName: v })}
                 />
                 <Text
-                  id={k('domicilio-civico')}
-                  label="Numero civico del domicilio"
-                  max={20}
-                  narrow
-                  value={domicile.number}
-                  onChange={(v) => setDomicile({ number: v })}
+                  id={k('nome')}
+                  label="Nome"
+                  max={200}
+                  value={p.firstName}
+                  onChange={(v) => setPatient({ firstName: v })}
                 />
               </div>
               <div className="campi-in-riga">
                 <Text
-                  id={k('domicilio-comune')}
-                  label="Comune del domicilio"
-                  max={200}
-                  value={domicile.town}
-                  onChange={(v) => setDomicile({ town: v })}
-                />
-                <Text
-                  id={k('domicilio-provincia')}
-                  label="Provincia del domicilio (sigla)"
-                  max={60}
-                  narrow
-                  value={domicile.province}
-                  onChange={(v) => setDomicile({ province: v })}
-                />
-                <Text
-                  id={k('domicilio-cap')}
-                  label="CAP del domicilio"
-                  max={20}
-                  narrow
-                  value={domicile.postalCode}
-                  onChange={(v) => setDomicile({ postalCode: v })}
-                />
-              </div>
-              <Text
-                id={k('domicilio-struttura')}
-                label="Struttura residenziale (facoltativa)"
-                max={200}
-                value={domicile.facility}
-                onChange={(v) => setDomicile({ facility: v })}
-              />
-            </fieldset>
-          )}
-        </Section>
-
-        <Section id={k('rappresentante')} title="Passaggio 2 – Rappresentante legale">
-          {minor && (
-            <p className="aiuto">
-              Paziente minorenne: servono i dati del rappresentante legale; cellulare ed email del
-              passaggio 1 sono i suoi.
-            </p>
-          )}
-          <div className="casella">
-            <input
-              type="checkbox"
-              id={k('ha-rappresentante')}
-              checked={r !== null}
-              onChange={(ev) =>
-                set({ representative: ev.target.checked ? emptyRepresentative() : null })
-              }
-            />
-            <label htmlFor={k('ha-rappresentante')}>Il paziente ha un rappresentante legale</label>
-          </div>
-          {r && (
-            <>
-              <div className="campo campo-stretto">
-                <label htmlFor={k('qualita')}>In qualità di</label>
-                <select
-                  id={k('qualita')}
-                  value={r.role ?? ''}
-                  onChange={(ev) =>
-                    setRepresentative({
-                      role: (ev.target.value || null) as DisabilityRepresentativeRole | null,
-                    })
-                  }
-                >
-                  <option value="">Da scegliere</option>
-                  {DISABILITY_REPRESENTATIVE_ROLES.map((role) => (
-                    <option key={role} value={role}>
-                      {DISABILITY_REPRESENTATIVE_ROLE_LABELS[role]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="campi-in-riga">
-                <Text
-                  id={k('rappresentante-cognome')}
-                  label="Cognome del rappresentante"
-                  max={200}
-                  value={r.lastName}
-                  onChange={(v) => setRepresentative({ lastName: v })}
-                />
-                <Text
-                  id={k('rappresentante-nome')}
-                  label="Nome del rappresentante"
-                  max={200}
-                  value={r.firstName}
-                  onChange={(v) => setRepresentative({ firstName: v })}
-                />
-              </div>
-              <div className="campi-in-riga">
-                <Text
-                  id={k('rappresentante-cf')}
-                  label="Codice fiscale del rappresentante"
+                  id={k('codice-fiscale')}
+                  label="Codice fiscale"
                   max={16}
                   narrow
-                  value={r.fiscalCode}
-                  onChange={(v) => setRepresentative({ fiscalCode: v })}
+                  value={p.fiscalCode}
+                  onChange={(v) => setPatient({ fiscalCode: v })}
                 />
                 <Text
-                  id={k('rappresentante-nascita')}
-                  label="Data di nascita del rappresentante"
+                  id={k('nascita')}
+                  label="Data di nascita"
                   type="date"
                   narrow
-                  value={r.birthDate}
-                  onChange={(v) => setRepresentative({ birthDate: v })}
+                  value={p.birthDate}
+                  onChange={(v) => setPatient({ birthDate: v })}
                 />
                 <Text
-                  id={k('rappresentante-luogo')}
-                  label="Luogo di nascita del rappresentante"
+                  id={k('luogo-nascita')}
+                  label="Luogo di nascita"
                   max={200}
-                  value={r.birthPlace}
-                  onChange={(v) => setRepresentative({ birthPlace: v })}
+                  value={p.birthPlace}
+                  onChange={(v) => setPatient({ birthPlace: v })}
                 />
               </div>
-            </>
-          )}
-        </Section>
-
-        {elderly && (
-          <Section
-            id={k('anziano')}
-            title="Paziente di almeno 70 anni (legge 20 aprile 2026, n. 50)"
-          >
-            <p className="aiuto">
-              Con entrambe le risposte «sì» vale la procedura previgente: dopo l’invio, la domanda
-              amministrativa entro 90 giorni.
-            </p>
-            <YesNo
-              id={k('cronica')}
-              label="Almeno una patologia cronica"
-              value={c.elderly.chronicDisease}
-              onChange={(v) => set({ elderly: { ...c.elderly, chronicDisease: v } })}
-            />
-            <YesNo
-              id={k('autonomia')}
-              label="Progressiva riduzione delle funzioni fisiologiche con il rischio di perdere l’autonomia (art. 27, c. 2, del D.Lgs. 29/2024)"
-              value={c.elderly.functionalDecline}
-              onChange={(v) => set({ elderly: { ...c.elderly, functionalDecline: v } })}
-            />
-          </Section>
-        )}
-
-        <Section id={k('diagnosi')} title="Passaggio 3 – Diagnosi">
-          <div className="casella">
-            <input
-              type="checkbox"
-              id={k('informato')}
-              checked={c.informed}
-              onChange={(ev) => set({ informed: ev.target.checked })}
-            />
-            <label htmlFor={k('informato')}>
-              Il paziente è stato informato che il certificato avvia il procedimento della
-              valutazione di base
-            </label>
-          </div>
-          <fieldset>
-            <legend>Accertamenti richiesti oltre alla valutazione di base (facoltativi)</legend>
-            {DISABILITY_ASSESSMENTS.map((a) => (
-              <div className="casella" key={a}>
+              <div className="campi-in-riga">
+                <Text
+                  id={k('cellulare')}
+                  label={minor ? 'Cellulare del rappresentante legale' : 'Cellulare'}
+                  max={40}
+                  narrow
+                  value={p.mobile}
+                  onChange={(v) => setPatient({ mobile: v })}
+                  help="Solo cifre, con il + davanti per un numero estero."
+                />
+                <Text
+                  id={k('email')}
+                  label={minor ? 'Email del rappresentante legale' : 'Email'}
+                  type="email"
+                  max={200}
+                  value={p.email}
+                  onChange={(v) => setPatient({ email: v })}
+                />
+                <Text
+                  id={k('pec')}
+                  label="PEC"
+                  type="email"
+                  max={200}
+                  value={p.pec}
+                  onChange={(v) => setPatient({ pec: v })}
+                />
+              </div>
+              <Text
+                id={k('tessera')}
+                label="Numero di identificazione della tessera sanitaria"
+                max={40}
+                value={p.healthCardNumber}
+                onChange={(v) => setPatient({ healthCardNumber: v })}
+                help="Sul retro della tessera: di solito 20 cifre."
+              />
+              <fieldset>
+                <legend>Documento d’identità</legend>
+                <div className="campi-in-riga">
+                  <Text
+                    id={k('documento-tipo')}
+                    label="Tipo di documento"
+                    max={100}
+                    value={p.document.kind}
+                    onChange={(v) => setIdDocument({ kind: v })}
+                    help="Per esempio carta d’identità, patente, passaporto."
+                  />
+                  <Text
+                    id={k('documento-numero')}
+                    label="Numero del documento"
+                    max={60}
+                    value={p.document.number}
+                    onChange={(v) => setIdDocument({ number: v })}
+                  />
+                  <Text
+                    id={k('documento-ente')}
+                    label="Rilasciato da"
+                    max={200}
+                    value={p.document.issuedBy}
+                    onChange={(v) => setIdDocument({ issuedBy: v })}
+                  />
+                </div>
+                <div className="campi-in-riga">
+                  <Text
+                    id={k('documento-emissione')}
+                    label="Data di emissione"
+                    type="date"
+                    narrow
+                    value={p.document.issuedOn}
+                    onChange={(v) => setIdDocument({ issuedOn: v })}
+                  />
+                  <Text
+                    id={k('documento-scadenza')}
+                    label="Data di scadenza"
+                    type="date"
+                    narrow
+                    value={p.document.expiresOn}
+                    onChange={(v) => setIdDocument({ expiresOn: v })}
+                  />
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Residenza</legend>
+                <div className="campi-in-riga">
+                  <Text
+                    id={k('residenza-via')}
+                    label="Indirizzo"
+                    max={200}
+                    value={p.residence.street}
+                    onChange={(v) => setResidence({ street: v })}
+                  />
+                  <Text
+                    id={k('residenza-civico')}
+                    label="Numero civico"
+                    max={20}
+                    narrow
+                    value={p.residence.number}
+                    onChange={(v) => setResidence({ number: v })}
+                  />
+                </div>
+                <div className="campi-in-riga">
+                  <Text
+                    id={k('residenza-comune')}
+                    label="Comune"
+                    max={200}
+                    value={p.residence.town}
+                    onChange={(v) => setResidence({ town: v })}
+                  />
+                  <Text
+                    id={k('residenza-provincia')}
+                    label="Provincia (sigla)"
+                    max={60}
+                    narrow
+                    value={p.residence.province}
+                    onChange={(v) => setResidence({ province: v })}
+                  />
+                  <Text
+                    id={k('residenza-cap')}
+                    label="CAP"
+                    max={20}
+                    narrow
+                    value={p.residence.postalCode}
+                    onChange={(v) => setResidence({ postalCode: v })}
+                  />
+                </div>
+              </fieldset>
+              <div className="casella">
                 <input
                   type="checkbox"
-                  id={k(`accertamento-${a}`)}
-                  checked={c.assessments.includes(a)}
+                  id={k('domicilio-diverso')}
+                  checked={p.domicile !== null}
                   onChange={(ev) =>
-                    set({
-                      assessments: toggled(
-                        c.assessments,
-                        a,
-                        ev.target.checked,
-                        DISABILITY_ASSESSMENTS,
-                      ),
+                    setPatient({
+                      domicile: ev.target.checked ? { ...emptyAddress(), facility: null } : null,
                     })
                   }
                 />
-                <label htmlFor={k(`accertamento-${a}`)}>{DISABILITY_ASSESSMENT_LABELS[a]}</label>
+                <label htmlFor={k('domicilio-diverso')}>
+                  Domicilio diverso dalla residenza, o in una struttura residenziale
+                </label>
               </div>
-            ))}
-          </fieldset>
-          <Text
-            id={k('gia-invalido')}
-            label="Il paziente dichiara di essere già invalido per cause di (facoltativo)"
-            max={200}
-            value={c.alreadyDisabledFor}
-            onChange={(v) => set({ alreadyDisabledFor: v })}
-          />
-          <Text
-            id={k('anamnesi')}
-            label="Anamnesi e catamnesi (con gli esiti delle terapie farmacologiche, chirurgiche e riabilitative)"
-            area
-            max={LONG}
-            value={c.history}
-            onChange={(v) => set({ history: v })}
-          />
-          <Text
-            id={k('decorso')}
-            label="Decorso e prognosi"
-            area
-            max={LONG}
-            value={c.course}
-            onChange={(v) => set({ course: v })}
-          />
-          <Text
-            id={k('testo-diagnosi')}
-            label="Diagnosi"
-            area
-            max={LONG}
-            value={c.diagnosis}
-            onChange={(v) => set({ diagnosis: v })}
-          />
-          <fieldset>
-            <legend>Codici ICD-9-CM (da 1 a {DISABILITY_ICD9_MAX})</legend>
-            {c.icd9.length === 0 ? (
-              <p className="tenue">Nessun codice.</p>
-            ) : (
-              <ul className="elenco-semplice">
-                {c.icd9.map((x) => (
-                  <li key={x.code}>
-                    <span className="codice">{x.code}</span> {x.description ?? ''}{' '}
-                    <button
-                      type="button"
-                      className="pulsante pulsante-piatto"
-                      aria-label={`Togli il codice ${x.code}`}
-                      onClick={() => set({ icd9: c.icd9.filter((y) => y.code !== x.code) })}
-                    >
-                      <Icon name="annulla" /> <span>Togli</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {!full && (
-              <>
-                <DiagnosisSearch
-                  label="Cerca il codice nel catalogo ICD-9-CM"
-                  onPick={(d) => addCode(d.code, d.description)}
-                />
-                <div className="campo campo-stretto">
-                  <label htmlFor={k('codice')}>Oppure scrivi il codice</label>
-                  <div className="campo-con-pulsante">
-                    <input
-                      id={k('codice')}
-                      value={code}
-                      maxLength={10}
-                      onChange={(ev) => setCode(ev.target.value)}
-                      onKeyDown={(ev) => {
-                        if (ev.key === 'Enter') {
-                          ev.preventDefault();
-                          addCode(code, null);
-                          setCode('');
-                        }
-                      }}
+              {p.domicile && (
+                <fieldset>
+                  <legend>Domicilio</legend>
+                  <div className="campi-in-riga">
+                    <Text
+                      id={k('domicilio-via')}
+                      label="Indirizzo del domicilio"
+                      max={200}
+                      value={domicile.street}
+                      onChange={(v) => setDomicile({ street: v })}
                     />
+                    <Text
+                      id={k('domicilio-civico')}
+                      label="Numero civico del domicilio"
+                      max={20}
+                      narrow
+                      value={domicile.number}
+                      onChange={(v) => setDomicile({ number: v })}
+                    />
+                  </div>
+                  <div className="campi-in-riga">
+                    <Text
+                      id={k('domicilio-comune')}
+                      label="Comune del domicilio"
+                      max={200}
+                      value={domicile.town}
+                      onChange={(v) => setDomicile({ town: v })}
+                    />
+                    <Text
+                      id={k('domicilio-provincia')}
+                      label="Provincia del domicilio (sigla)"
+                      max={60}
+                      narrow
+                      value={domicile.province}
+                      onChange={(v) => setDomicile({ province: v })}
+                    />
+                    <Text
+                      id={k('domicilio-cap')}
+                      label="CAP del domicilio"
+                      max={20}
+                      narrow
+                      value={domicile.postalCode}
+                      onChange={(v) => setDomicile({ postalCode: v })}
+                    />
+                  </div>
+                  <Text
+                    id={k('domicilio-struttura')}
+                    label="Struttura residenziale (facoltativa)"
+                    max={200}
+                    value={domicile.facility}
+                    onChange={(v) => setDomicile({ facility: v })}
+                  />
+                </fieldset>
+              )}
+            </Section>
+
+            <Section id={k('rappresentante')} title="Passaggio 2 – Rappresentante legale">
+              {minor && (
+                <p className="aiuto">
+                  Paziente minorenne: servono i dati del rappresentante legale; cellulare ed email
+                  del passaggio 1 sono i suoi.
+                </p>
+              )}
+              <div className="casella">
+                <input
+                  type="checkbox"
+                  id={k('ha-rappresentante')}
+                  checked={r !== null}
+                  onChange={(ev) =>
+                    set({ representative: ev.target.checked ? emptyRepresentative() : null })
+                  }
+                />
+                <label htmlFor={k('ha-rappresentante')}>
+                  Il paziente ha un rappresentante legale
+                </label>
+              </div>
+              {r && (
+                <>
+                  <div className="campo campo-stretto">
+                    <label htmlFor={k('qualita')}>In qualità di</label>
+                    <select
+                      id={k('qualita')}
+                      value={r.role ?? ''}
+                      onChange={(ev) =>
+                        setRepresentative({
+                          role: (ev.target.value || null) as DisabilityRepresentativeRole | null,
+                        })
+                      }
+                    >
+                      <option value="">Da scegliere</option>
+                      {DISABILITY_REPRESENTATIVE_ROLES.map((role) => (
+                        <option key={role} value={role}>
+                          {DISABILITY_REPRESENTATIVE_ROLE_LABELS[role]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="campi-in-riga">
+                    <Text
+                      id={k('rappresentante-cognome')}
+                      label="Cognome del rappresentante"
+                      max={200}
+                      value={r.lastName}
+                      onChange={(v) => setRepresentative({ lastName: v })}
+                    />
+                    <Text
+                      id={k('rappresentante-nome')}
+                      label="Nome del rappresentante"
+                      max={200}
+                      value={r.firstName}
+                      onChange={(v) => setRepresentative({ firstName: v })}
+                    />
+                  </div>
+                  <div className="campi-in-riga">
+                    <Text
+                      id={k('rappresentante-cf')}
+                      label="Codice fiscale del rappresentante"
+                      max={16}
+                      narrow
+                      value={r.fiscalCode}
+                      onChange={(v) => setRepresentative({ fiscalCode: v })}
+                    />
+                    <Text
+                      id={k('rappresentante-nascita')}
+                      label="Data di nascita del rappresentante"
+                      type="date"
+                      narrow
+                      value={r.birthDate}
+                      onChange={(v) => setRepresentative({ birthDate: v })}
+                    />
+                    <Text
+                      id={k('rappresentante-luogo')}
+                      label="Luogo di nascita del rappresentante"
+                      max={200}
+                      value={r.birthPlace}
+                      onChange={(v) => setRepresentative({ birthPlace: v })}
+                    />
+                  </div>
+                </>
+              )}
+            </Section>
+
+            {elderly && (
+              <Section
+                id={k('anziano')}
+                title="Paziente di almeno 70 anni (legge 20 aprile 2026, n. 50)"
+              >
+                <p className="aiuto">
+                  Con tutte e due le risposte «sì», fino al 31/12/2027, vale il certificato di prima
+                  della riforma (messaggio INPS n. 1377/2026): il servizio dell’INPS porta a quello.
+                </p>
+                <YesNo
+                  id={k('cronica')}
+                  label="Almeno una patologia cronica"
+                  value={c.elderly.chronicDisease}
+                  onChange={(v) => set({ elderly: { ...c.elderly, chronicDisease: v } })}
+                />
+                <YesNo
+                  id={k('autonomia')}
+                  label="Progressiva riduzione delle funzioni fisiologiche con il rischio di perdere l’autonomia (art. 27, c. 2, del D.Lgs. 29/2024)"
+                  value={c.elderly.functionalDecline}
+                  onChange={(v) => set({ elderly: { ...c.elderly, functionalDecline: v } })}
+                />
+                {oldProcedure(c, today) && (
+                  <div className="azioni">
                     <button
                       type="button"
-                      className="pulsante"
-                      disabled={!code.trim()}
-                      onClick={() => {
-                        addCode(code, null);
-                        setCode('');
-                      }}
+                      className="pulsante pulsante-primario"
+                      onClick={() => switchTo('pre_reform')}
                     >
-                      <Icon name="aggiungi" /> <span>Aggiungi il codice</span>
+                      <Icon name="apri" /> <span>Passa al certificato di prima della riforma</span>
                     </button>
                   </div>
-                </div>
-              </>
+                )}
+              </Section>
             )}
-          </fieldset>
-          {documentation.patologie.length > 0 && (
-            <div aria-labelledby={k('titolo-documentazione')}>
-              <h3 id={k('titolo-documentazione')}>
-                Documentazione da allegare (DM 10 aprile 2025, n. 94)
-              </h3>
-              <p className="aiuto">
-                Per i codici salvati. Banca dati controllata da: {documentation.controllataDa}.
-              </p>
-              <Documentation groups={documentation.patologie} />
-            </div>
-          )}
-          {!documentation.disponibile && c.icd9.length > 0 && (
-            <p className="tenue">
-              La documentazione del DM 94/2025 non è nelle banche dati: il programma non dice che
-              cosa allegare per diabete di tipo 2, disturbi dello spettro autistico e sclerosi
-              multipla.
-            </p>
-          )}
-          <fieldset>
-            <legend>Il medico certifica che (facoltativo)</legend>
-            {DISABILITY_DECLARATIONS.map((d) => (
-              <div className="casella" key={d}>
+
+            <Section id={k('diagnosi')} title="Passaggio 3 – Diagnosi">
+              <div className="casella">
                 <input
                   type="checkbox"
-                  id={k(`certifica-${d}`)}
-                  checked={c.declarations.includes(d)}
-                  onChange={(ev) =>
-                    set({
-                      declarations: toggled(
-                        c.declarations,
-                        d,
-                        ev.target.checked,
-                        DISABILITY_DECLARATIONS,
-                      ),
-                    })
-                  }
+                  id={k('informato')}
+                  checked={c.informed}
+                  onChange={(ev) => set({ informed: ev.target.checked })}
                 />
-                <label htmlFor={k(`certifica-${d}`)}>{DISABILITY_DECLARATION_LABELS[d]}</label>
-              </div>
-            ))}
-          </fieldset>
-        </Section>
-
-        <Section id={k('medico')} title="Passaggio 4 – Certificazione del medico">
-          <div className="casella">
-            <input
-              type="checkbox"
-              id={k('agli-atti')}
-              checked={c.recordsOnly}
-              onChange={(ev) => set({ recordsOnly: ev.target.checked })}
-            />
-            <label htmlFor={k('agli-atti')}>
-              Valutazione agli atti, senza la visita diretta (art. 12, c. 2, lett. m, del D.Lgs.
-              62/2024)
-            </label>
-          </div>
-          {c.recordsOnly && !minor && (
-            <p className="aiuto">
-              Il questionario WHODAS 2.0 si compila nel servizio dell’INPS, con le risposte del
-              paziente.
-            </p>
-          )}
-          <div className="casella">
-            <input
-              type="checkbox"
-              id={k('proattivi')}
-              checked={c.proactiveServices}
-              onChange={(ev) => set({ proactiveServices: ev.target.checked })}
-            />
-            <label htmlFor={k('proattivi')}>
-              Il paziente aderisce ai servizi proattivi dell’INPS
-            </label>
-          </div>
-          <fieldset className="scelta-in-riga">
-            <legend>Elezione di domicilio (art. 8, c. 4, del D.Lgs. 62/2024)</legend>
-            {DISABILITY_DOMICILE_KINDS.map((kind) => (
-              <div className="casella" key={kind}>
-                <input
-                  type="radio"
-                  id={k(`elezione-${kind}`)}
-                  name={k('elezione')}
-                  checked={e.kind === kind}
-                  onChange={() =>
-                    setElection({
-                      kind,
-                      association: kind === 'associazione' ? e.association : null,
-                    })
-                  }
-                />
-                <label htmlFor={k(`elezione-${kind}`)}>
-                  {DISABILITY_DOMICILE_KIND_LABELS[kind]}
+                <label htmlFor={k('informato')}>
+                  Il paziente è stato informato che il certificato avvia il procedimento della
+                  valutazione di base
                 </label>
               </div>
-            ))}
-          </fieldset>
-          {e.kind === 'associazione' && (
-            <div className="campo campo-stretto">
-              <label htmlFor={k('associazione')}>Associazione</label>
-              <select
-                id={k('associazione')}
-                value={e.association ?? ''}
-                onChange={(ev) =>
-                  setElection({
-                    association: (ev.target.value || null) as DisabilityAssociation | null,
-                  })
-                }
-              >
-                <option value="">Da scegliere</option>
-                {DISABILITY_ASSOCIATIONS.map((a) => (
-                  <option key={a} value={a}>
-                    {a}
-                  </option>
+              <fieldset>
+                <legend>Accertamenti richiesti oltre alla valutazione di base (facoltativi)</legend>
+                {DISABILITY_ASSESSMENTS.map((a) => (
+                  <div className="casella" key={a}>
+                    <input
+                      type="checkbox"
+                      id={k(`accertamento-${a}`)}
+                      checked={c.assessments.includes(a)}
+                      onChange={(ev) =>
+                        set({
+                          assessments: toggled(
+                            c.assessments,
+                            a,
+                            ev.target.checked,
+                            DISABILITY_ASSESSMENTS,
+                          ),
+                        })
+                      }
+                    />
+                    <label htmlFor={k(`accertamento-${a}`)}>
+                      {DISABILITY_ASSESSMENT_LABELS[a]}
+                    </label>
+                  </div>
                 ))}
-              </select>
-            </div>
-          )}
-          {e.kind !== 'nessuna' && (
-            <div className="campi-in-riga">
+              </fieldset>
               <Text
-                id={k('elezione-nome')}
-                label={e.kind === 'patronato' ? 'Patronato' : 'Denominazione dell’associazione'}
+                id={k('gia-invalido')}
+                label="Il paziente dichiara di essere già invalido per cause di (facoltativo)"
                 max={200}
-                value={e.name}
-                onChange={(v) => setElection({ name: v })}
+                value={c.alreadyDisabledFor}
+                onChange={(v) => set({ alreadyDisabledFor: v })}
               />
               <Text
-                id={k('elezione-indirizzo')}
-                label="Indirizzo dell’ufficio"
-                max={200}
-                value={e.address}
-                onChange={(v) => setElection({ address: v })}
+                id={k('anamnesi')}
+                label="Anamnesi e catamnesi (con gli esiti delle terapie farmacologiche, chirurgiche e riabilitative)"
+                area
+                max={LONG}
+                value={c.history}
+                onChange={(v) => set({ history: v })}
               />
-            </div>
-          )}
-          <div className="campi-in-riga">
-            <Text
-              id={k('iscrizione')}
-              label="Numero di iscrizione all’ordine provinciale"
-              max={20}
-              narrow
-              value={c.doctor.orderNumber}
-              onChange={(v) => set({ doctor: { ...c.doctor, orderNumber: v } })}
-              help="Solo le cifre significative, senza zeri davanti."
-            />
-            <Text
-              id={k('luogo')}
-              label="Luogo"
-              max={200}
-              value={c.doctor.place}
-              onChange={(v) => set({ doctor: { ...c.doctor, place: v } })}
-            />
-            <Text
-              id={k('data')}
-              label="Data"
-              type="date"
-              narrow
-              value={c.doctor.date}
-              onChange={(v) => set({ doctor: { ...c.doctor, date: v } })}
-            />
-          </div>
-        </Section>
+              <Text
+                id={k('decorso')}
+                label="Decorso e prognosi"
+                area
+                max={LONG}
+                value={c.course}
+                onChange={(v) => set({ course: v })}
+              />
+              <Text
+                id={k('testo-diagnosi')}
+                label="Diagnosi"
+                area
+                max={LONG}
+                value={c.diagnosis}
+                onChange={(v) => set({ diagnosis: v })}
+              />
+              <Icd9Codes
+                id={k('codice')}
+                legend={`Codici ICD-9-CM (da 1 a ${DISABILITY_ICD9_MAX})`}
+                codes={c.icd9}
+                onChange={(icd9) => set({ icd9 })}
+              />
+              {documentation.patologie.length > 0 && (
+                <div aria-labelledby={k('titolo-documentazione')}>
+                  <h3 id={k('titolo-documentazione')}>
+                    Documentazione da allegare (DM 10 aprile 2025, n. 94)
+                  </h3>
+                  <p className="aiuto">
+                    Per i codici salvati. Banca dati controllata da: {documentation.controllataDa}.
+                  </p>
+                  <Documentation groups={documentation.patologie} />
+                </div>
+              )}
+              {!documentation.disponibile && c.icd9.length > 0 && (
+                <p className="tenue">
+                  La documentazione del DM 94/2025 non è nelle banche dati: il programma non dice
+                  che cosa allegare per diabete di tipo 2, disturbi dello spettro autistico e
+                  sclerosi multipla.
+                </p>
+              )}
+              <fieldset>
+                <legend>Il medico certifica che (facoltativo)</legend>
+                {DISABILITY_DECLARATIONS.map((d) => (
+                  <div className="casella" key={d}>
+                    <input
+                      type="checkbox"
+                      id={k(`certifica-${d}`)}
+                      checked={c.declarations.includes(d)}
+                      onChange={(ev) =>
+                        set({
+                          declarations: toggled(
+                            c.declarations,
+                            d,
+                            ev.target.checked,
+                            DISABILITY_DECLARATIONS,
+                          ),
+                        })
+                      }
+                    />
+                    <label htmlFor={k(`certifica-${d}`)}>{DISABILITY_DECLARATION_LABELS[d]}</label>
+                  </div>
+                ))}
+              </fieldset>
+            </Section>
 
-        <Section id={k('documenti')} title="Passaggio 5 – Documentazione sanitaria">
-          <p className="aiuto">
-            Almeno un documento, scelto fra gli allegati del paziente: il servizio dell’INPS accetta
-            solo PDF, al più 2 MB ciascuno. I file si caricano nel servizio dell’INPS.
-          </p>
-          {pdfs.length === 0 ? (
-            <p className="tenue">
-              Nessun PDF fra gli allegati del paziente: si allega nella cartella, poi si sceglie
-              qui.
-            </p>
-          ) : (
-            pdfs.map((a) => (
-              <div className="casella" key={a.id}>
+            <Section id={k('medico')} title="Passaggio 4 – Certificazione del medico">
+              <div className="casella">
                 <input
                   type="checkbox"
-                  id={k(`documento-${a.id}`)}
-                  checked={c.documents.some((d) => d.attachmentId === a.id)}
-                  onChange={(ev) =>
-                    set({
-                      documents: ev.target.checked
-                        ? [
-                            ...c.documents,
-                            {
-                              attachmentId: a.id,
-                              name: a.nome,
-                              size: a.dimensione,
-                              mimeType: a.tipo,
-                            },
-                          ]
-                        : c.documents.filter((d) => d.attachmentId !== a.id),
-                    })
-                  }
+                  id={k('agli-atti')}
+                  checked={c.recordsOnly}
+                  onChange={(ev) => set({ recordsOnly: ev.target.checked })}
                 />
-                <label htmlFor={k(`documento-${a.id}`)}>
-                  {a.nome} · {kB(a.dimensione)} · allegato il {date(a.il)}
+                <label htmlFor={k('agli-atti')}>
+                  Valutazione agli atti, senza la visita diretta (art. 12, c. 2, lett. m, del D.Lgs.
+                  62/2024)
                 </label>
               </div>
-            ))
-          )}
-          {others > 0 && (
-            <p className="tenue">
-              {others === 1 ? 'Un allegato non è un PDF: ' : `${others} allegati non sono PDF: `}
-              il servizio dell’INPS non li accetta.
-            </p>
-          )}
-          {gone.map((d) => (
-            <p key={d.attachmentId}>
-              <Icon name="avviso" size={18} /> {d.name}: non è più fra gli allegati del paziente.{' '}
-              <button
-                type="button"
-                className="pulsante pulsante-piatto"
-                onClick={() =>
-                  set({ documents: c.documents.filter((x) => x.attachmentId !== d.attachmentId) })
-                }
-              >
-                <Icon name="annulla" /> <span>Togli</span>
-              </button>
-            </p>
-          ))}
-        </Section>
+              {c.recordsOnly && !minor && (
+                <p className="aiuto">
+                  Il questionario WHODAS 2.0 si compila nel servizio dell’INPS, con le risposte del
+                  paziente.
+                </p>
+              )}
+              <div className="casella">
+                <input
+                  type="checkbox"
+                  id={k('proattivi')}
+                  checked={c.proactiveServices}
+                  onChange={(ev) => set({ proactiveServices: ev.target.checked })}
+                />
+                <label htmlFor={k('proattivi')}>
+                  Il paziente aderisce ai servizi proattivi dell’INPS
+                </label>
+              </div>
+              <fieldset className="scelta-in-riga">
+                <legend>Elezione di domicilio (art. 8, c. 4, del D.Lgs. 62/2024)</legend>
+                {DISABILITY_DOMICILE_KINDS.map((kind) => (
+                  <div className="casella" key={kind}>
+                    <input
+                      type="radio"
+                      id={k(`elezione-${kind}`)}
+                      name={k('elezione')}
+                      checked={e.kind === kind}
+                      onChange={() =>
+                        setElection({
+                          kind,
+                          association: kind === 'associazione' ? e.association : null,
+                        })
+                      }
+                    />
+                    <label htmlFor={k(`elezione-${kind}`)}>
+                      {DISABILITY_DOMICILE_KIND_LABELS[kind]}
+                    </label>
+                  </div>
+                ))}
+              </fieldset>
+              {e.kind === 'associazione' && (
+                <div className="campo campo-stretto">
+                  <label htmlFor={k('associazione')}>Associazione</label>
+                  <select
+                    id={k('associazione')}
+                    value={e.association ?? ''}
+                    onChange={(ev) =>
+                      setElection({
+                        association: (ev.target.value || null) as DisabilityAssociation | null,
+                      })
+                    }
+                  >
+                    <option value="">Da scegliere</option>
+                    {DISABILITY_ASSOCIATIONS.map((a) => (
+                      <option key={a} value={a}>
+                        {a}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              {e.kind !== 'nessuna' && (
+                <div className="campi-in-riga">
+                  <Text
+                    id={k('elezione-nome')}
+                    label={e.kind === 'patronato' ? 'Patronato' : 'Denominazione dell’associazione'}
+                    max={200}
+                    value={e.name}
+                    onChange={(v) => setElection({ name: v })}
+                  />
+                  <Text
+                    id={k('elezione-indirizzo')}
+                    label="Indirizzo dell’ufficio"
+                    max={200}
+                    value={e.address}
+                    onChange={(v) => setElection({ address: v })}
+                  />
+                </div>
+              )}
+              <div className="campi-in-riga">
+                <Text
+                  id={k('iscrizione')}
+                  label="Numero di iscrizione all’ordine provinciale"
+                  max={20}
+                  narrow
+                  value={c.doctor.orderNumber}
+                  onChange={(v) => set({ doctor: { ...c.doctor, orderNumber: v } })}
+                  help="Solo le cifre significative, senza zeri davanti."
+                />
+                <Text
+                  id={k('luogo')}
+                  label="Luogo"
+                  max={200}
+                  value={c.doctor.place}
+                  onChange={(v) => set({ doctor: { ...c.doctor, place: v } })}
+                />
+                <Text
+                  id={k('data')}
+                  label="Data"
+                  type="date"
+                  narrow
+                  value={c.doctor.date}
+                  onChange={(v) => set({ doctor: { ...c.doctor, date: v } })}
+                />
+              </div>
+            </Section>
+
+            <Section id={k('documenti')} title="Passaggio 5 – Documentazione sanitaria">
+              <p className="aiuto">
+                Almeno un documento, scelto fra gli allegati del paziente: il servizio dell’INPS
+                accetta solo PDF, al più 2 MB ciascuno. I file si caricano nel servizio dell’INPS.
+              </p>
+              {pdfs.length === 0 ? (
+                <p className="tenue">
+                  Nessun PDF fra gli allegati del paziente: si allega nella cartella, poi si sceglie
+                  qui.
+                </p>
+              ) : (
+                pdfs.map((a) => (
+                  <div className="casella" key={a.id}>
+                    <input
+                      type="checkbox"
+                      id={k(`documento-${a.id}`)}
+                      checked={c.documents.some((d) => d.attachmentId === a.id)}
+                      onChange={(ev) =>
+                        set({
+                          documents: ev.target.checked
+                            ? [
+                                ...c.documents,
+                                {
+                                  attachmentId: a.id,
+                                  name: a.nome,
+                                  size: a.dimensione,
+                                  mimeType: a.tipo,
+                                },
+                              ]
+                            : c.documents.filter((d) => d.attachmentId !== a.id),
+                        })
+                      }
+                    />
+                    <label htmlFor={k(`documento-${a.id}`)}>
+                      {a.nome} · {kB(a.dimensione)} · allegato il {date(a.il)}
+                    </label>
+                  </div>
+                ))
+              )}
+              {others > 0 && (
+                <p className="tenue">
+                  {others === 1
+                    ? 'Un allegato non è un PDF: '
+                    : `${others} allegati non sono PDF: `}
+                  il servizio dell’INPS non li accetta.
+                </p>
+              )}
+              {gone.map((d) => (
+                <p key={d.attachmentId}>
+                  <Icon name="avviso" size={18} /> {d.name}: non è più fra gli allegati del
+                  paziente.{' '}
+                  <button
+                    type="button"
+                    className="pulsante pulsante-piatto"
+                    onClick={() =>
+                      set({
+                        documents: c.documents.filter((x) => x.attachmentId !== d.attachmentId),
+                      })
+                    }
+                  >
+                    <Icon name="annulla" /> <span>Togli</span>
+                  </button>
+                </p>
+              ))}
+            </Section>
+          </>
+        )}
       </fieldset>
 
       {warnings.map((w) => (
@@ -1121,7 +1143,10 @@ function DisabilityCertificateCard({
 
   return (
     <li className="scheda-certificato" aria-labelledby={k('titolo')}>
-      <h3 id={k('titolo')}>Certificato introduttivo del {date(c.doctor.date ?? r.creatoIl)}</h3>
+      <h3 id={k('titolo')}>
+        Certificato introduttivo{r.procedura.previgente ? ' di prima della riforma' : ''} del{' '}
+        {date(c.doctor.date ?? r.creatoIl)}
+      </h3>
       <p>
         <span className={`stato stato-${r.stato}`}>{r.etichettaStato}</span>
       </p>
@@ -1132,9 +1157,9 @@ function DisabilityCertificateCard({
       )}
       {r.procedura.previgente && (
         <p>
-          Procedura previgente (legge 50/2026):{' '}
+          Legge 50/2026:{' '}
           {r.procedura.domandaEntro
-            ? `domanda amministrativa entro il ${date(r.procedura.domandaEntro)}.`
+            ? `domanda amministrativa entro il ${date(r.procedura.domandaEntro)}; la ricevuta, con il numero del certificato, si consegna al paziente.`
             : 'dopo l’invio, la domanda amministrativa entro 90 giorni.'}
         </p>
       )}

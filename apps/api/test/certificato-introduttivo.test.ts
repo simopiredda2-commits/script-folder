@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   buildFiscalCode,
+  italianDate,
   oldProcedureDeadline,
   romeDay,
   type DisabilityCertificateInput,
@@ -120,6 +121,7 @@ describe('certificato medico introduttivo per l’INPS (D427)', () => {
           residencePostalCode: '10100',
           residenceTown: 'Comune di prova',
           residenceProvince: 'xx',
+          asl: 'ASL di prova',
         })
         .where(eq(patient.id, id));
     }
@@ -508,39 +510,117 @@ describe('certificato medico introduttivo per l’INPS (D427)', () => {
     );
   });
 
-  it('dai 70 anni con le due condizioni: la procedura previgente, con la domanda entro 90 giorni dall’invio', async () => {
+  it('dai 70 anni con le due condizioni: il certificato di prima (D436), con la domanda entro 90 giorni dall’invio', async () => {
     const v = await create(s.patients.titolare[2]!);
     expect(v).toMatchObject({ settantenne: true, procedura: { previgente: false } });
+    // Per il certificato di prima la bozza propone anche il sesso e l'ASL di appartenenza.
+    expect(v.certificato.procedure).toBe('reform');
+    expect(v.certificato.preReform).toMatchObject({
+      sex: expect.stringMatching(/^[MF]$/),
+      asl: 'ASL di prova',
+    });
     const unanswered = (await req(titolare, 'POST', `${base(v.id)}/controlla`)).json();
     expect(messages(unanswered.problemi)).toContain(
       'Paziente di almeno 70 anni: dire se ha almeno una patologia cronica',
     );
-    const put = (
+    // Con tutte e due le condizioni il certificato della riforma non si manda.
+    const both = { elderly: { chronicDisease: true, functionalDecline: true } };
+    const reform = (
       await req(
         titolare,
         'PUT',
         base(v.id),
         complete(v.certificato, [files.anziano], {
+          ...both,
           icd9: [{ code: '340', description: null }],
-          elderly: { chronicDisease: true, functionalDecline: true },
         }),
       )
     ).json();
-    expect(put.procedura).toEqual({ previgente: true, domandaEntro: null });
-    expect(put.documentazione.patologie.map((p: { pathology: string }) => p.pathology)).toEqual([
+    expect(reform.procedura).toEqual({ previgente: false, domandaEntro: null });
+    expect(reform.documentazione.patologie.map((p: { pathology: string }) => p.pathology)).toEqual([
       'Sclerosi multipla',
     ]);
-    const check = (await req(titolare, 'POST', `${base(v.id)}/controlla`)).json();
-    expect(check).toEqual({
-      problemi: [],
-      avvisi: [
-        {
-          field: 'anziano',
-          message:
-            'Paziente di almeno 70 anni con le due condizioni: vale la procedura previgente (legge 50/2026), con la domanda amministrativa entro 90 giorni dall’invio',
+    const refused = (await req(titolare, 'POST', `${base(v.id)}/controlla`)).json();
+    expect(refused.problemi).toEqual([
+      {
+        field: 'procedura',
+        message:
+          'Paziente di almeno 70 anni con le due condizioni: fino al 31/12/2027 vale il certificato di prima della riforma (messaggio INPS n. 1377/2026)',
+      },
+    ]);
+    // Il certificato di prima: i campi suoi, senza documenti né documentazione del DM 94/2025.
+    const put = await req(
+      titolare,
+      'PUT',
+      base(v.id),
+      complete(v.certificato, [], {
+        ...both,
+        procedure: 'pre_reform',
+        icd9: [{ code: '340', description: null }],
+        declarations: ['neoplasia', 'fatto_di_terzi'],
+        preReform: {
+          ...v.certificato.preReform,
+          objectivity: 'Obiettività di prova.',
+          therapy: 'Terapia di prova.',
+          purposes: ['handicap', 'invalidita'],
+          walking: 'no',
+          dailyLife: 'non_mi_esprimo',
+          anffas: false,
+          intellectualDisability: { code: ' 317 ', description: 'Scritta dalla pagina' },
+          commissionSpecialist: '',
         },
-      ],
+      }),
+    );
+    expect(put.statusCode, put.body).toBe(200);
+    const old = put.json();
+    expect(old.procedura).toEqual({ previgente: true, domandaEntro: null });
+    expect(old.documentazione.patologie).toEqual([]);
+    expect(old.certificato.preReform).toMatchObject({
+      purposes: ['invalidita', 'handicap'],
+      commissionSpecialist: null,
+      intellectualDisability: { code: '317' },
     });
+    expect(old.certificato.preReform.intellectualDisability.description).not.toBe(
+      'Scritta dalla pagina',
+    );
+    expect((await req(titolare, 'POST', `${base(v.id)}/controlla`)).json()).toEqual({
+      problemi: [],
+      avvisi: [],
+    });
+    // Un campo senza la scelta: il problema.
+    const missing = (
+      await req(
+        titolare,
+        'PUT',
+        base(v.id),
+        complete(old.certificato, [], {
+          preReform: { ...old.certificato.preReform, anffas: null },
+        }),
+      )
+    ).json();
+    expect(missing.certificato.procedure).toBe('pre_reform');
+    expect(
+      messages((await req(titolare, 'POST', `${base(v.id)}/controlla`)).json().problemi),
+    ).toEqual(['Dire se la persona è affetta da patologia di competenza ANFFAS']);
+    await req(titolare, 'PUT', base(v.id), complete(old.certificato, []));
+    // La scheda nell'ordine del modulo del servizio, con le parole del fac-simile dell'INPS.
+    const draft = (
+      await pdfText((await req(titolare, 'GET', `${base(v.id)}/scheda`)).rawPayload)
+    ).replace(/\s+/g, ' ');
+    for (const piece of [
+      'Certificato medico introduttivo di prima della riforma',
+      'Condizione di non autosufficienza',
+      'Sezione 1 – Dati del soggetto',
+      'ASL di appartenenza: ASL di prova',
+      'Obiettività: Obiettività di prova.',
+      'Fine della domanda: Invalidità civile; Handicap',
+      'Non in grado di compiere gli atti quotidiani della vita senza assistenza continua: Non mi esprimo',
+      'Affetta da malattia neoplastica in atto: sì',
+      'Affetta da patologia di competenza ANFFAS: no',
+      'messaggio INPS n. 1377/2026',
+    ])
+      expect(draft).toContain(piece);
+    expect(draft).not.toContain('Passaggio 5');
     const sent = (
       await req(titolare, 'POST', `${base(v.id)}/invio`, {
         numero: 'INPS-0002',
@@ -551,6 +631,13 @@ describe('certificato medico introduttivo per l’INPS (D427)', () => {
       previgente: true,
       domandaEntro: oldProcedureDeadline(today),
     });
+    const done = (
+      await pdfText((await req(titolare, 'GET', `${base(v.id)}/scheda`)).rawPayload)
+    ).replace(/\s+/g, ' ');
+    expect(done).toContain(
+      `Domanda amministrativa (90 giorni dall’invio) entro: ${italianDate(oldProcedureDeadline(today))}`,
+    );
+    expect(done).toContain('si consegna al paziente, con il numero del certificato');
   });
 
   it('lo scarto con il motivo; il registro degli accessi e niente cancellazioni', async () => {
