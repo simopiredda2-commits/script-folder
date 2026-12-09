@@ -134,6 +134,7 @@ const ENTRY_KIND_LABELS: Record<(typeof clinicalEntryKind.enumValues)[number], s
   advance_directive: 'DAT',
   informed_consent: 'Consenso informato',
   anticoagulation: 'Controllo della TAO',
+  glucose_diary: 'Glicemie del paziente',
 };
 
 /** Le altre righe della cronologia: ricette e attività dei colleghi dell'AFT. */

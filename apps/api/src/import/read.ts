@@ -27,7 +27,11 @@ import { isZip, listZip } from './zip';
  */
 export function readImportFile(
   bytes: Uint8Array,
-  options: { separator?: string | null } = {},
+  options: {
+    separator?: string | null;
+    /** Le date con l'ora e gli orari come hh:mm nei fogli XLSX (il file del glucometro, D424). */
+    times?: boolean;
+  } = {},
   deadline = new Deadline(),
 ): ReadFile {
   if (bytes.length === 0) throw new FileRejected('Il file è vuoto.');
@@ -46,7 +50,7 @@ export function readImportFile(
     );
     if (!spreadsheet && entries.some((e) => isDocumentName(e.name)))
       return readPssArchive(bytes, entries, deadline);
-    const x = readXlsxStrict(bytes, deadline);
+    const x = readXlsxStrict(bytes, deadline, { times: options.times });
     return { format: 'xlsx', tables: x.tables, date1904: x.date1904, notes: x.notes };
   }
   const media = sniffAttachmentType(bytes);

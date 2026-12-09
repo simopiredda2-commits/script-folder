@@ -11,6 +11,7 @@
     "./jpeg-pdf": "./src/jpeg-pdf.ts",
     "./emphasis": "./src/emphasis.ts",
     "./sick-leave": "./src/sick-leave.ts",
+    "./glucose": "./src/glucose.ts",
     "./work-injury": "./src/work-injury.ts",
     "./occupational-disease": "./src/occupational-disease.ts",
     "./prescribed": "./src/prescribed.ts",

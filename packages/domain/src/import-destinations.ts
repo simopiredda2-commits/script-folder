@@ -27,6 +27,7 @@ import {
   INR_SOURCE_LABELS,
   INR_SOURCES,
 } from './clinical';
+import { GLUCOSE_DEVICE_MAX, GLUCOSE_SOURCE_LABELS, GLUCOSE_SOURCES } from './glucose';
 import {
   INSURED_KIND_LABELS,
   INSURED_KINDS,
@@ -117,6 +118,8 @@ export const IMPORT_DESTINATION_KEYS = [
   'consenso_informato',
   // Diario della terapia anticoagulante orale (D385, D422).
   'tao',
+  // Glicemie del glucometro del paziente (D385, D424).
+  'glicemie',
 ] as const;
 export type ImportDestinationKey = (typeof IMPORT_DESTINATION_KEYS)[number];
 
@@ -1908,6 +1911,65 @@ const DESTINATIONS: readonly ImportDestination[] = [
         kind: 'date',
         required: true,
         synonyms: ['prossimocontrollo', 'dataprossimocontrollo', 'prossimoinr'],
+      },
+      ...entryCommon,
+      sourceId,
+    ],
+  },
+  {
+    key: 'glicemie',
+    label: 'Glicemie del paziente',
+    menu: 'Glicemie del paziente',
+    order: 19.95,
+    mainField: 'fonte',
+    sheetNames: [
+      'glicemie',
+      'glicemiedelpaziente',
+      'diarioglicemico',
+      'diariodelleglicemie',
+      'autocontrolloglicemico',
+    ],
+    naturalKey: ['data', 'fonte', 'valori'],
+    notes:
+      'Le glicemie che il paziente porta: da dove vengono (il suo diario, il glucometro o il file del glucometro), il glucometro e i valori. I valori stanno in una cella, separati da «;», ognuno con il giorno, l’ora se c’è, il momento della giornata, il valore e l’unità: «01/12/2026 07:30 prima di colazione 112 mg/dL». Il file che esporta il glucometro si legge dalla pagina «Glicemie del paziente» della cartella.',
+    fields: [
+      patientKey,
+      {
+        ...entryDate,
+        hint: 'Il giorno in cui il medico ha registrato le glicemie; ogni valore ha il suo giorno.',
+      },
+      {
+        key: 'fonte',
+        label: 'Da dove vengono',
+        kind: 'choice',
+        required: true,
+        choices: GLUCOSE_SOURCES.map((key) => ({
+          key,
+          label: GLUCOSE_SOURCE_LABELS[key],
+          aliases:
+            key === 'diario'
+              ? ['diario', 'diariocartaceo', 'quaderno']
+              : key === 'glucometro'
+                ? ['glucometro', 'memoriadelglucometro', 'lettisulglucometro']
+                : ['file', 'filedelglucometro', 'esportazione'],
+        })),
+        synonyms: ['dadovevengono', 'fonte', 'provenienza', 'origine'],
+      },
+      {
+        key: 'glucometro',
+        label: 'Glucometro',
+        kind: 'text',
+        max: GLUCOSE_DEVICE_MAX,
+        synonyms: ['glucometro', 'strumento', 'apparecchio', 'modelloglucometro'],
+      },
+      {
+        key: 'valori',
+        label: 'Valori',
+        kind: 'text',
+        required: true,
+        max: 60000,
+        synonyms: ['valori', 'glicemie', 'misurazioni', 'letture'],
+        hint: 'Un valore per pezzo, separati da «;»: «gg/mm/aaaa hh:mm momento valore unità», con l’ora facoltativa.',
       },
       ...entryCommon,
       sourceId,

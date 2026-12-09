@@ -7,6 +7,7 @@ export * from './work-injury';
 export * from './occupational-disease';
 export * from './service-credentials';
 export * from './clinical';
+export * from './glucose';
 export * from './notices';
 export * from './privacy';
 export * from './supplies';

@@ -93,6 +93,8 @@ export type AccessAction =
   // Il diario della terapia anticoagulante e la scheda per il paziente (D422).
   | 'lettura_tao'
   | 'stampa_scheda_tao'
+  // Il file del glucometro del paziente, letto per le glicemie (D424).
+  | 'lettura_file_glicemie'
   | 'lettura_piani'
   | 'nuovo_piano'
   | 'modifica_piano'

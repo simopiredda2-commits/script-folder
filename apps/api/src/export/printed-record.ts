@@ -13,6 +13,10 @@ import {
   ANTICOAGULANT_DOSE_UNIT_LABELS,
   INR_SOURCE_LABELS,
   anticoagulantDosesText,
+  GLUCOSE_SOURCE_LABELS,
+  glucoseReadingsText,
+  type GlucoseMoment,
+  type GlucoseUnit,
   SMOKING_STATUS_LABELS,
   WORK_SECTOR_LABELS,
   importDestination,
@@ -207,7 +211,9 @@ type Detail<T extends EntryType> = T extends 'problema'
                                       ? Extract<EntryDetail, { rinunciaInformazioni: boolean }>
                                       : T extends 'tao'
                                         ? Extract<EntryDetail, { prossimoControllo: string }>
-                                        : Extract<EntryDetail, { rete: string }>;
+                                        : T extends 'glicemie'
+                                          ? Extract<EntryDetail, { glucometro: string | null }>
+                                          : Extract<EntryDetail, { rete: string }>;
 
 interface EntrySection<T extends EntryType> {
   type: T;
@@ -591,6 +597,33 @@ const ENTRY_SECTIONS = {
       note: e.note,
     }),
   }),
+  // Glicemie del paziente (D424): da dove vengono come testo della voce, i valori in una riga,
+  // come li legge l'importazione.
+  glicemie: entrySection({
+    type: 'glicemie',
+    title: 'Glicemie del paziente',
+    entry: (e, d) => ({
+      text: label(GLUCOSE_SOURCE_LABELS, d.fonte) ?? '',
+      fields: [
+        f('Data', day(e.data)),
+        f('Glucometro', text(d.glucometro)),
+        f(
+          'Valori',
+          glucoseReadingsText(
+            d.valori.map((v) => ({
+              on: v.giorno,
+              at: v.ora,
+              moment: (v.momento ?? 'non_indicato') as GlucoseMoment,
+              value: v.valore,
+              unit: v.unita as GlucoseUnit,
+            })),
+          ),
+        ),
+        ...flags(e),
+      ],
+      note: e.note,
+    }),
+  }),
 } satisfies { [T in EntryType]: EntrySection<T> };
 
 /** L'ordine delle sezioni nella cartella. */
@@ -608,6 +641,7 @@ const ORDER = [
   'Esame obiettivo e valutazioni',
   'Capacità motoria',
   'Parametri e misure',
+  'Glicemie del paziente',
   'Esami di laboratorio',
   'Terapia anticoagulante orale (TAO)',
   'Screening oncologici',

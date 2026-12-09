@@ -90,6 +90,8 @@ export const ENTRY_TABLES = [
   'informed_consent_detail',
   // Il diario della terapia anticoagulante (D422).
   'anticoagulation_detail',
+  // Le glicemie del glucometro del paziente (D424).
+  'glucose_diary_detail',
   // I numeri della storia ostetrica di un'anamnesi (D310).
   'anamnesis_count',
   // Gli accessi a domicilio delle note del diario (D353).

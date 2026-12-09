@@ -29,6 +29,11 @@ import {
   ANTICOAGULANT_DOSE_UNIT_DB,
   INR_SOURCE_DB,
   anticoagulantDosesText,
+  GLUCOSE_MOMENT_DB,
+  GLUCOSE_SOURCE_DB,
+  glucoseReadingsText,
+  type GlucoseMoment,
+  type GlucoseUnit,
   type ImportDestinationKey,
 } from '@mmg/domain';
 import type { ImportMapping } from './mapping';
@@ -292,6 +297,8 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     informed_consent: byEntry('informed_consent_detail'),
     // Il diario della terapia anticoagulante (D422).
     anticoagulation: byEntry('anticoagulation_detail'),
+    // Le glicemie del glucometro del paziente (D424).
+    glucose_diary: byEntry('glucose_diary_detail'),
   };
   const of = (kind: keyof typeof details) =>
     active
@@ -554,6 +561,22 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     notes.push(
       `${linkedAnticoagulations} controlli della TAO legati a una terapia o a un referto: il legame non si importa da qui (resta nell’esportazione)`,
     );
+  // Le glicemie del paziente: i valori in una riga, come nella cartella stampata (D424). Un momento
+  // o un'unità che non si riconosce resta scritto com'è: l'importazione lo ferma, non lo cambia.
+  const glucoseDiaries = of('glucose_diary').map(({ e, d }) => ({
+    ...common(e),
+    fonte: keyOf(GLUCOSE_SOURCE_DB, text(d.source)) ?? '',
+    glucometro: text(d.device),
+    valori: glucoseReadingsText(
+      (Array.isArray(d.readings) ? d.readings.filter(isObject) : []).map((x) => ({
+        on: text(x.on),
+        at: text(x.at) || null,
+        moment: keyOf(GLUCOSE_MOMENT_DB, text(x.moment)) ?? (text(x.moment) as GlucoseMoment),
+        value: text(x.value),
+        unit: text(x.unit) as GlucoseUnit,
+      })),
+    ),
+  }));
   const encounters = of('encounter').map(({ e, d }) => ({
     ...common(e),
     tipoIncontro: text(d.type_code),
@@ -702,6 +725,7 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     destinationTable('Disposizioni anticipate di trattamento (DAT)', 'dat', directives),
     destinationTable('Consenso informato', 'consenso_informato', consents),
     destinationTable('Terapia anticoagulante orale (TAO)', 'tao', anticoagulations),
+    destinationTable('Glicemie del paziente', 'glicemie', glucoseDiaries),
     destinationTable('Prestazioni aggiuntive', 'prestazioni_aggiuntive', services),
   ].flatMap((x) => (x ? [x] : []));
   if (!built.length) throw new FileRejected('L’esportazione non contiene dati da importare.');

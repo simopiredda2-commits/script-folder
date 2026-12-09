@@ -38,6 +38,8 @@ export const ENTRY_TYPES = [
   'consenso_informato',
   // Diario della terapia anticoagulante orale (D385, D422).
   'tao',
+  // Glicemie del glucometro del paziente (D385, D424).
+  'glicemie',
 ] as const;
 export type EntryType = (typeof ENTRY_TYPES)[number];
 
@@ -64,6 +66,7 @@ export const ENTRY_KIND = {
   dat: 'advance_directive',
   consenso_informato: 'informed_consent',
   tao: 'anticoagulation',
+  glicemie: 'glucose_diary',
 } as const satisfies Record<EntryType, string>;
 export type EntryKind = (typeof ENTRY_KIND)[EntryType];
 
@@ -94,6 +97,7 @@ export const ENTRY_TYPE_LABELS: Record<EntryType, string> = {
   dat: 'Disposizioni anticipate di trattamento (DAT)',
   consenso_informato: 'Consenso informato',
   tao: 'Terapia anticoagulante orale (TAO)',
+  glicemie: 'Glicemie del paziente',
 };
 
 /** Tipo di contatto del diario: studio, domicilio, telefono, televisita. */
