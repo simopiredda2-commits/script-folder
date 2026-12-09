@@ -618,7 +618,34 @@ Stato del lavoro, tappa per tappa. Una sessione nuova riparte da qui e da `CLAUD
   - **Sabotaggi**: 14 nel registro, tutti rossi e poi verdi.
   - **Prove intere**: `pnpm lint` verde, dopo un tipo superfluo tolto in `menu-cartella.test.tsx`. `pnpm test`: 398 file e 3811 prove, verdi tranne quella dell'inventario dei componenti, che porta la versione del rilascio: rigenerato con `pnpm --filter @mmg/brand inventario:componenti` (cambia solo «0.36.0») e riprovato da solo, verde. Dentro la serie anche la prova nel browser, con i moduli aperti da «Certificati e moduli». Le 14 di `sync/` verdi.
   - **Non provato**: lo spegnimento e una scheda nuova nello stesso istante: il blocco della riga dello studio è scritto, non provato con due richieste insieme.
+  - **Unione e pubblicazione** (9/12/2026): la #147 è unita (`6784a6a`).
+    - Prove su GitHub verdi sul commit `85435b4`, sul ramo e sulla pull request («CI» e «Vulnerabilità»).
+    - La «CI» sul ramo è caduta una volta per il mirror di Ubuntu lento: rclone (16,5 MB) ha richiesto più di 4 minuti, e il passo dei programmi per la prova dei salvataggi ha superato i 5 minuti. Rilanciata, è verde. Ora il passo ha 10 minuti e gli scaricamenti si ripetono (`.github/workflows/ci.yml`).
+    - Nessun'altra esecuzione rossa dall'unione della #145. Su `main`, «CI» e «Vulnerabilità» sono verdi sul commit `6784a6a`.
+    - La dimostrazione è ripubblicata con il rilascio 0.36.0, con i soli file cambiati.
+    - La pagina del collaudo è aggiornata: G61, G56–G59, E18 e l'elenco delle «Novità». La voce E16 è allineata a D435 (anche in `docs/collaudo.md`).
   - **Prossimo passo**: il certificato introduttivo di prima della riforma (`docs/invalidita-civile.md`, «Il certificato di prima (da fare)»); poi gli strumenti con l'intelligenza artificiale (D366, D372–D374), prima i valori dei referti. Quando Simone manda lo ZIP dell'INPS: il file XML del certificato introduttivo, e dell'SS3 se c'è. Alla fine le istruzioni del programma.
+- **9/12/2026: Fermata sul certificato introduttivo** (D435). Simone ha mandato il documento «Certificato medico introduttivo INPS: che cosa può fare la cartella» (9/12/2026, fuori dal repository). Ha chiesto, senza cambiare il codice, quattro cose: che cosa c'è già, dove si dà per scontato il file XML, la mappa dei campi del paragrafo 1, le opzioni A, B e C.
+  - **Che cosa c'è**: il certificato della riforma (D427) copre quasi tutto il paragrafo 1.
+    - Mancano il certificato integrativo e il collegamento fra il certificato e i suoi PDF (il certificato dell'INPS e la ricevuta firmata).
+    - Mancano anche la cittadinanza, i dati dell'altro genitore, la provincia dell'Ordine e la struttura del medico, ma il servizio non li chiede: lo dice il tutorial, riscaricato e identico alla nostra copia. La provincia e la struttura stanno nel profilo del medico dentro il servizio.
+    - Il servizio chiede codici ICD-9-CM, come il programma.
+    - In cartella il domicilio è testo libero, quindi la bozza non lo propone, al contrario di quanto dice `docs/invalidita-civile.md`.
+  - **Fonte nuova**: il messaggio INPS n. 1377 del 23/4/2026 (`docs/provenienze.md`). Per chi ha almeno 70 anni e tutte e due le condizioni restano le procedure di prima, «non oltre la data del 31 dicembre 2027». Il certificato di prima serve quindi per tutto il 2027.
+  - **File XML**: lo davano per scontato `CLAUDE.md`, le voci del 9/12/2026 e B16 di questo file, D427, D432, il collaudo E16, `docs/invalidita-civile.md` (righe 72 e 107) e il commento in `packages/domain/src/disability-certificate.ts` (righe 17–18). Dopo la fermata è tolto dai piani in `CLAUDE.md` e in B16; il resto si corregge con il blocco.
+  - **Risposte della fermata** (D435):
+    - si fanno tutte e tre le aggiunte, A, B e C;
+    - si fanno adesso, in un solo blocco;
+    - il file XML non è più in programma: se arrivano le specifiche, si decide allora.
+  - **Prossimo passo**, in una sessione nuova: il blocco del certificato introduttivo.
+    - Prima si leggono la circolare INPS n. 42 del 17/2/2025, a cui rimanda il messaggio 1377, e il messaggio n. 1980 del 23/6/2025 sul certificato integrativo.
+    - Poi il certificato di prima, quindi A, B e C.
+    - Con il blocco si correggono:
+      - `docs/invalidita-civile.md`: la scadenza del 31/12/2027, il domicilio e il file XML;
+      - il commento del dominio;
+      - la voce E16 del collaudo;
+      - la dimostrazione.
+    - Dopo vengono gli strumenti con l'intelligenza artificiale (D366, D372–D374).
 
 **Che cosa resta aperto (20/11/2026).** Tutto quello che si poteva fare da qui è fatto o è una domanda della fermata. Resta, per chi lo sblocca:
 
@@ -686,7 +713,7 @@ _B. Controlli reali, allo studio e con la Dr.ssa Rocca_
 13. **Allegati e scanner** (D376–D378): con la Dr.ssa Rocca, se la segreteria deve poter aprire gli allegati che prepara; il telefono come scanner su telefoni veri; il programma per lo scanner sul PC dello studio con il suo scanner, prima su Windows, poi sul MacBook. Con la Dr.ssa Rocca anche l'esportazione senza i file (D380).
 14. **Scale e punteggi** (D383): con la Dr.ssa Rocca, quali scale usa e se i moduli che compila lei, con il totale scritto a mano, le bastano; la licenza dell'MMSE.
 15. **Scheda del progetto Diabete** (D410): con la Dr.ssa Rocca, i campi della scheda (quelli dell'allegato A1) confrontati con quelli che il portale chiede oggi; se il CAD è il centro di diabetologia a cui il paziente fa riferimento e come lo scrive; se la scheda si manda una volta l'anno o anche durante l'anno. Risposte dell'8/12/2026 (D411): scrive il medico, non il diabetologo; la Dr.ssa Rocca scrive anche gli esami fuori dall'A1; il centro è in testata del portale; gli esami si scrivono durante l'anno, ognuno con la sua data. La pagina «Esami» e la testata di oggi sono arrivate lo stesso giorno e sono trascritte in `docs/governo-clinico.md`, con le scelte delle quattro tendine (vuota, «NORMALE», «PATOLOGICO»). Il confronto è fatto. I campi sono nella scheda (D416): al collaudo, sul portale, i nomi dei campi nuovi e le unità, e che cosa vuol dire la colonna «diabetologia» della pagina «Esami», che il programma non usa.
-16. **Moduli per l'ASL, l'INPS e il comune** (D426–D430, D432; collaudo E15–E18). Verifiche aperte dalla sessione del 9/12/2026, da non richiedere a Simone finché non arriva il collaudo: la Dr.ssa Rocca è già abilitata ai servizi dell'INPS (D432), la verifica è chiusa. E15: una segnalazione vera di malattia infettiva all'ASL, con il destinatario del pacchetto del Piemonte. E16: nel certificato introduttivo della riforma, le voci di «in qualità di», del tipo di documento e di «già invalido per cause di», e il numero che dà l'INPS; dai 70 anni, con le due condizioni della legge 50/2026, il servizio passa al certificato di prima, che il programma prepara dopo il menu della cartella (D434, D435). E17: nel certificato SS3, le voci del menu «Documento» e il numero che dà l'INPS. E18: la Dr.ssa Rocca non compila la scheda di morte (la fanno alcune ASL e la guardia medica): si vede con un medico che la compila, e il canale elettronico si sceglie quando ISTAT e Sistema TS pubblicano le specifiche. Il file XML per il caricamento dei certificati introduttivi aspetta lo ZIP dell'«Area download», che Simone manda appena l'INPS lo rimette a disposizione.
+16. **Moduli per l'ASL, l'INPS e il comune** (D426–D430, D432; collaudo E15–E18). Verifiche aperte dalla sessione del 9/12/2026, da non richiedere a Simone finché non arriva il collaudo: la Dr.ssa Rocca è già abilitata ai servizi dell'INPS (D432), la verifica è chiusa. E15: una segnalazione vera di malattia infettiva all'ASL, con il destinatario del pacchetto del Piemonte. E16: nel certificato introduttivo della riforma, le voci di «in qualità di», del tipo di documento e di «già invalido per cause di», e il numero che dà l'INPS; dai 70 anni, con le due condizioni della legge 50/2026, il servizio passa al certificato di prima, che il programma prepara dopo il menu della cartella (D434, D435). E17: nel certificato SS3, le voci del menu «Documento» e il numero che dà l'INPS. E18: la Dr.ssa Rocca non compila la scheda di morte (la fanno alcune ASL e la guardia medica): si vede con un medico che la compila, e il canale elettronico si sceglie quando ISTAT e Sistema TS pubblicano le specifiche. Il file XML per il caricamento dei certificati non è in programma: se arrivano le specifiche, si decide allora (D435).
 
 _C. Decisioni o materiali di Simone_
 
