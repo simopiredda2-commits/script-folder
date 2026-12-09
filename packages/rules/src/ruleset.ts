@@ -11,7 +11,8 @@ import { z } from 'zod';
  * branca, dal DPCM LEA (D276); R26 sulla nota AIFA abolita o fuori dall'elenco delle note AIFA (D326);
  * R27 sulle branche diverse su ricette distinte, R28 e R29 sui cicli di medicina fisica e
  * riabilitazione, dalla legge letta sulla fonte (D327); R30 sugli analgesici oppiacei della terapia
- * del dolore e R31 sui tre pezzi dei malati cronici e rari esenti, dalla legge (D402).
+ * del dolore e R31 sui tre pezzi dei malati cronici e rari esenti, dalla legge (D402); R32
+ * sull'esenzione per la tutela della maternità, dall'art. 59 e dall'allegato 10 del DPCM LEA (D425).
  */
 export const RULE_IDS = [
   'R1',
@@ -45,6 +46,7 @@ export const RULE_IDS = [
   'R29',
   'R30',
   'R31',
+  'R32',
 ] as const;
 export type RuleId = (typeof RULE_IDS)[number];
 

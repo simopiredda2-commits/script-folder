@@ -692,6 +692,11 @@ export function PrescriptionEditor({ mode }: { mode: 'farmaci' | 'specialistica'
     riepilogo: Summary | null;
     /** Codici della terapia del dolore (R23, D272): solo per la ricetta farmaceutica del SSN. */
     codiciTerapiaDolore?: string[];
+    /**
+     * Codici della tutela della maternità (R32, D425), dal pacchetto della regione dello studio:
+     * solo per la ricetta specialistica; `settimana` vuole la settimana di gravidanza in due cifre.
+     */
+    codiciMaternita?: MaternityCode[];
     /** Codici della motivazione di non sostituibilità di R13 in vigore oggi (D273). */
     motivazioniNonSostituibilita?: SubstitutionReason[];
   }>(`/api/pazienti/${id}`);
@@ -892,6 +897,11 @@ export function PrescriptionEditor({ mode }: { mode: 'farmaci' | 'specialistica'
   // Codici della motivazione di non sostituibilità di R13 in vigore oggi (D273); vuoto prima.
   const reasons = record.data.motivazioniNonSostituibilita ?? [];
   const exemptions = record.data.riepilogo?.esenzioni ?? [];
+  // I codici della tutela della maternità che il paziente non ha già fra le esenzioni (D425).
+  const maternity = (kind === 'specialist_ssn' ? (record.data.codiciMaternita ?? []) : []).filter(
+    (c) => !exemptions.some((e) => e.codice === c.codice),
+  );
+  const weekCode = pregnancyWeekCode(maternity, exemptions, exemption);
   const versionKinds =
     mode === 'farmaci' ? ['farmaci', 'farmaci_classe', 'farmaci_dpc'] : ['prestazioni'];
   const shownVersions = (search.data?.versioni ?? versions.data?.versioni)?.filter((v) =>
@@ -1659,7 +1669,7 @@ export function PrescriptionEditor({ mode }: { mode: 'farmaci' | 'specialistica'
               <label htmlFor="esenzione">Esenzione</label>
               <select
                 id="esenzione"
-                value={exemption}
+                value={weekCode ? weekCode.codice : exemption}
                 onChange={(e) => setExemption(e.target.value)}
               >
                 <option value="">Nessuna</option>
@@ -1678,8 +1688,40 @@ export function PrescriptionEditor({ mode }: { mode: 'farmaci' | 'specialistica'
                         {c} · terapia del dolore
                       </option>
                     ))}
+                {/* Tutela della maternità: i codici della regione dello studio (R32, D425). */}
+                {maternity.map((c) => (
+                  <option key={c.codice} value={c.codice}>
+                    {c.codice} · {c.descrizione}
+                  </option>
+                ))}
               </select>
             </div>
+            {weekCode && (
+              <div className="campo">
+                <label htmlFor="settimana-gravidanza">
+                  Settimana di gravidanza in cui si esegue la prestazione
+                </label>
+                <input
+                  id="settimana-gravidanza"
+                  inputMode="numeric"
+                  maxLength={2}
+                  size={3}
+                  aria-describedby="settimana-gravidanza-aiuto"
+                  value={exemption.slice(weekCode.codice.length)}
+                  onChange={(e) =>
+                    setExemption(weekCode.codice + e.target.value.replace(/\D/g, '').slice(0, 2))
+                  }
+                  onBlur={(e) => {
+                    const week = e.target.value.replace(/\D/g, '');
+                    if (week.length === 1) setExemption(`${weekCode.codice}0${week}`);
+                  }}
+                />
+                <p className="aiuto" id="settimana-gravidanza-aiuto">
+                  Il codice è {weekCode.codice} seguito dalla settimana in due cifre (allegato 10B
+                  del DPCM LEA).
+                </p>
+              </div>
+            )}
             {/*
               Promemoria e oscuramento, usati di rado: chiusi in una riga che dice la scelta in
               corso, si aprono col clic (D242).
@@ -2244,5 +2286,36 @@ function CatalogDetails({
         </div>
       )}
     </div>
+  );
+}
+
+/** Un codice della tutela della maternità per la ricetta specialistica (R32, D425). */
+interface MaternityCode {
+  codice: string;
+  descrizione: string;
+  settimana: boolean;
+}
+
+/**
+ * Il codice della gravidanza con la settimana scritta nell'esenzione, se l'esenzione è quel codice
+ * seguito da al più due cifre; un'esenzione del paziente o un altro codice uguale vince (M00, M50).
+ */
+export function pregnancyWeekCode(
+  maternity: readonly MaternityCode[],
+  exemptions: readonly { codice: string }[],
+  exemption: string,
+): MaternityCode | null {
+  const value = exemption.trim().toUpperCase();
+  if (!value) return null;
+  const exact = (c: string) => c.toUpperCase() === value;
+  if (exemptions.some((e) => exact(e.codice))) return null;
+  if (maternity.some((c) => !c.settimana && exact(c.codice))) return null;
+  return (
+    maternity.find(
+      (c) =>
+        c.settimana &&
+        value.startsWith(c.codice.toUpperCase()) &&
+        /^\d{0,2}$/.test(value.slice(c.codice.length)),
+    ) ?? null
   );
 }

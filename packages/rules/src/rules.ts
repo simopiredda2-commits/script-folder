@@ -1,6 +1,20 @@
-import { checkFiscalCode } from '@mmg/domain';
-import type { LineContext, RuleContext, SentLineContext, ShortageFacts } from './context';
+import { checkFiscalCode, fiscalCodeFacts } from '@mmg/domain';
+import type {
+  LineContext,
+  MaternityServiceEntry,
+  RuleContext,
+  SentLineContext,
+  ShortageFacts,
+} from './context';
 import { addDays, addMonths, daysBetween, italian } from './dates';
+import {
+  classifyMaternityCode,
+  maternityExemptionsOf,
+  maternityPeriodStart,
+  maternityRecipient,
+  maternitySpecialistOnly,
+  type MaternityCode,
+} from './maternity';
 import { codedItems, value, type Rule, type RuleId } from './ruleset';
 
 /**
@@ -8,7 +22,8 @@ import { codedItems, value, type Rule, type RuleId } from './ruleset';
  * i farmaci carenti R21 (D202), la confezione sospesa R22 (D210), gli stupefacenti R23 (D272), la nota
  * del nomenclatore R24 e le prestazioni della stessa branca R25 (D276), la nota AIFA abolita o fuori
  * dall'elenco delle note AIFA R26 (D326), le branche diverse su ricette distinte R27 e i cicli di
- * medicina fisica e riabilitazione R28 e R29 (D327), come controlli formali (regola 3: nessun
+ * medicina fisica e riabilitazione R28 e R29 (D327), l'esenzione per la tutela della maternità R32
+ * (D425), come controlli formali (regola 3: nessun
  * suggerimento diagnostico o terapeutico). Nessun numero è scritto qui: i valori vengono dal file dei
  * dati (packages/rules/data/), e una regola di lint lo controlla.
  */
@@ -682,6 +697,9 @@ const evaluators: Record<RuleId, Evaluator> = {
       )
     )
       return [];
+    // Neanche i codici della tutela della maternità: non si registrano fra le esenzioni del
+    // paziente, li controlla la R32 (DPCM LEA, art. 59; D425).
+    if (maternityCodeOf(all, ctx)) return [];
     if (ctx.exemptionExists?.(code) === false) {
       return [
         {
@@ -954,9 +972,11 @@ const evaluators: Record<RuleId, Evaluator> = {
       }));
   },
 
-  R17: (rule, ctx) => {
+  R17: (rule, ctx, all) => {
     const p = ctx.prescription;
     if (p.kind !== 'specialist_ssn' || !p.exemptionCode) return [];
+    // I codici della tutela della maternità li controlla la R32, con l'allegato 10 (D425).
+    if (maternityCodeOf(all, ctx)) return [];
     const code = p.exemptionCode.trim();
     // Dalla versione che lo dice (D338): le voci dell'allegato 8 del DPCM LEA senza codice e con le
     // condizioni, le malattie della condizione con le voci della condizione (013.250 → 013) e le
@@ -1405,7 +1425,250 @@ const evaluators: Record<RuleId, Evaluator> = {
         }));
     });
   },
+
+  R32: (rule, ctx) => {
+    const p = ctx.prescription;
+    if (p.kind !== 'specialist_ssn' || !p.exemptionCode) return [];
+    const found = classifyMaternityCode(maternityExemptionsOf(rule), p.exemptionCode);
+    if (!found) return [];
+    const issues: Issue[] = [];
+    const { code } = found;
+    const named = `${code} (${found.label})`;
+    const reason = ctx.reasons.R32?.trim();
+    const block = (message: string, lineId?: string, remedy?: string) =>
+      issues.push({
+        ruleId: 'R32',
+        severity: severityOf(rule),
+        ...(lineId ? { lineId } : {}),
+        message,
+        ...(remedy ? { remedy } : {}),
+      });
+    const info = (message: string, lineId?: string) =>
+      issues.push({ ruleId: 'R32', severity: 'info', ...(lineId ? { lineId } : {}), message });
+    // Quello che il programma non può decidere chiede un motivo, come R18; con il motivo resta
+    // l'informazione.
+    const ask = (message: string, lineId?: string) =>
+      issues.push({
+        ruleId: 'R32',
+        severity: reason ? 'info' : 'warn',
+        ...(lineId ? { lineId } : {}),
+        ...(reason ? {} : { needs: 'reason' as const }),
+        message: reason
+          ? `${message}; motivo registrato: ${reason}`
+          : `${message}. Serve un motivo per procedere`,
+      });
+    if (found.kind === 'week' && found.week === null) {
+      block(
+        `Esenzione ${code}: il codice della gravidanza fisiologica è ${found.prefix} seguito dalla settimana di gravidanza in due cifre`,
+        undefined,
+        `Scrivi la settimana in cui si esegue la prestazione, per esempio ${found.prefix}08`,
+      );
+      return issues;
+    }
+    const sex = fiscalCodeFacts(ctx.patient.fiscalCode)?.sex ?? null;
+    if ((found.kind === 'week' || found.kind === 'risk') && sex === 'M')
+      ask(`Esenzione ${named}: il codice fiscale del paziente è di un uomo`);
+    if (found.kind === 'partner' && sex === 'F')
+      ask(`Esenzione ${named}: il codice fiscale del paziente è di una donna`);
+    // Le indicazioni della regione per le prestazioni fatte dopo la loro fase (D425).
+    const late = codedItems(rule.lists?.earlierPhaseExemptions);
+    const lateNote = late.length
+      ? ` Nella regione: ${late.map((i) => `il codice ${i.code} ${i.label}`).join('; ')}`
+      : '';
+    if (found.kind === 'risk') {
+      info(
+        `Esenzione ${named}: comprende le prestazioni necessarie e appropriate per le condizioni patologiche con rischio materno o fetale e, con la minaccia d’aborto, quelle per il monitoraggio della gravidanza, con la diagnosi o il sospetto diagnostico nella ricetta; nelle condizioni dell’allegato 10C, quelle per la diagnosi prenatale prescritte dallo specialista (DPCM LEA, art. 59, commi 4–7). Il programma non può verificarlo.${late.some((i) => sameCode(i.code, code)) ? lateNote : ''}`,
+      );
+      return issues;
+    }
+    const keyOf = (l: LineContext) => {
+      const entry = l.serviceCode ? (ctx.serviceCatalog?.(l.serviceCode) ?? null) : null;
+      return l.serviceNationalCode?.trim() || entry?.nationalCode?.trim() || l.serviceCode;
+    };
+    const listed = (key: string, items: string[]) =>
+      codedItems(items).some((i) => sameCode(i.code, key));
+    if (found.kind === 'partner') {
+      // Le prestazioni del padre vengono dalle aggiunte della regione, scritte sul nomenclatore in
+      // uso: fuori elenco serve un motivo, perché il programma non può dire se la regione le esenta.
+      const services = codedItems(listOf(rule, 'partnerServices'));
+      if (services.length)
+        info(
+          `Esenzione ${named}: nella regione comprende ${services.map((s) => `${s.code} ${s.label}`).join('; ')}`,
+        );
+      for (const l of p.lines) {
+        const key = keyOf(l);
+        if (!services.length || (key && services.some((s) => sameCode(s.code, key)))) continue;
+        ask(`${lineLabel(l)}: non è fra le prestazioni dell’esenzione ${named}`, l.id);
+      }
+      return issues;
+    }
+    const entries = ctx.maternityServices;
+    if (!entries?.length) {
+      info(
+        `Esenzione ${named}: il programma non ha l’allegato 10 del DPCM LEA in uso, quindi non controlla le prestazioni`,
+      );
+      return issues;
+    }
+    const annex = found.kind === 'preconception' ? '10A' : '10B';
+    const services = entries.filter(
+      (e) => e.annex === annex && e.entryType === 'prestazione' && e.code,
+    );
+    const quoted = (texts: string[]) => `«${[...new Set(texts)].join('» o «')}»`;
+    const riskCodes = maternityExemptionsOf(rule).risk.map((r) => r.code);
+    // Gli inizi delle fasi dell'allegato 10B: la fase della settimana è l'ultima cominciata.
+    const starts = entries
+      .map((e) => maternityPeriodStart(e))
+      .filter((n): n is number => n !== null);
+    const lastStart = starts.length ? Math.max(...starts) : null;
+    const week = found.kind === 'week' ? found.week : null;
+    const phase = week === null ? null : Math.max(0, ...starts.filter((n) => n <= week));
+    if (week !== null && lastStart !== null && week > lastStart)
+      info(
+        `Esenzione ${named}: la settimana ${week} è dopo l’inizio dell’ultima fase dell’allegato 10B (${lastStart} settimane): controlla il codice`,
+      );
+    for (const l of p.lines) {
+      const key = keyOf(l);
+      if (!key) continue;
+      const same = services.filter((e) => sameCode(e.code!, key));
+      if (found.kind === 'preconception') {
+        preconceptionLine(l, same, sex, named, ask, info);
+        continue;
+      }
+      // Le visite periodiche ostetrico-ginecologiche e il training prenatale sono comunque esenti
+      // nella gravidanza (art. 59, comma 1).
+      if (listed(key, listOf(rule, 'alwaysExemptServices'))) continue;
+      if (listed(key, listOf(rule, 'psychologicalInterviewServices'))) {
+        info(
+          `${lineLabel(l)}: è esente un colloquio psicologico clinico con finalità diagnostiche, se dalle visite ostetrico-ginecologiche periodiche, dai corsi di accompagnamento alla nascita o nel puerperio emerge il sospetto di un disagio psicologico. Il programma non può verificarlo`,
+          l.id,
+        );
+        continue;
+      }
+      if (!same.length) {
+        block(
+          `${lineLabel(l)}: non è fra le prestazioni dell’allegato 10B per il controllo della gravidanza fisiologica`,
+          l.id,
+          riskCodes.length
+            ? `Per le condizioni patologiche con rischio materno o fetale e per la minaccia d’aborto l’esenzione è ${riskCodes.join(' o ')}, con la diagnosi o il sospetto diagnostico nel quesito; altrimenti sposta la prestazione su una ricetta senza esenzione`
+            : 'Sposta la prestazione su una ricetta senza esenzione o usa un’altra esenzione valida',
+        );
+        continue;
+      }
+      weekLine(l, same, found, phase ?? 0, lateNote, block, info, quoted);
+    }
+    return issues;
+  },
 };
+
+/** Il codice della tutela della maternità della ricetta specialistica, se la R32 è attiva (D425). */
+function maternityCodeOf(
+  all: Readonly<Record<RuleId, Rule>>,
+  ctx: RuleContext,
+): MaternityCode | null {
+  const r32 = all.R32 as Rule | undefined;
+  const code = ctx.prescription.exemptionCode;
+  if (!r32 || !code || ctx.prescription.kind !== 'specialist_ssn') return null;
+  return classifyMaternityCode(maternityExemptionsOf(r32), code);
+}
+
+/**
+ * Una riga della ricetta con il codice preconcezionale: le prestazioni dell'allegato 10A, per la
+ * donna, per l'uomo o per la coppia; quelle con un limite o «su prescrizione dello specialista».
+ */
+function preconceptionLine(
+  l: LineContext,
+  same: MaternityServiceEntry[],
+  sex: 'F' | 'M' | null,
+  named: string,
+  ask: (message: string, lineId?: string) => void,
+  info: (message: string, lineId?: string) => void,
+) {
+  if (!same.length) {
+    ask(
+      `${lineLabel(l)}: non è fra le prestazioni dell’allegato 10A; con ${named} sono esenti anche le prestazioni per i rischi procreativi da una condizione patologica o da un rischio genetico, prescritte dallo specialista`,
+      l.id,
+    );
+    return;
+  }
+  const forPatient = same.filter((e) => {
+    const recipient = maternityRecipient(e);
+    return !sex || !recipient || recipient === sex;
+  });
+  if (!forPatient.length) {
+    ask(
+      `${lineLabel(l)}: nell’allegato 10A è fra le prestazioni ${same.map((e) => (maternityRecipient(e) === 'F' ? 'per la donna' : 'per l’uomo')).join(' e ')}, e il codice fiscale del paziente è di ${sex === 'F' ? 'una donna' : 'un uomo'}`,
+      l.id,
+    );
+    return;
+  }
+  // I limiti della voce: la condizione, il gruppo che comincia con «In caso», la nota.
+  const limits = (e: MaternityServiceEntry) =>
+    [e.condition, /^in caso\b/i.test(e.group ?? '') ? e.group : null, e.note]
+      .map((t) => t?.trim())
+      .filter((t): t is string => !!t);
+  if (forPatient.some((e) => !limits(e).length && !maternitySpecialistOnly(e))) return;
+  const specialist = forPatient.map(maternitySpecialistOnly);
+  if (specialist.every(Boolean)) {
+    ask(
+      `${lineLabel(l)}: l’allegato 10A la prevede «${specialist[0]}»: in questi casi la prescrizione dello specialista è obbligatoria`,
+      l.id,
+    );
+    return;
+  }
+  info(
+    `${lineLabel(l)}: l’allegato 10A la comprende solo «${[...new Set(forPatient.flatMap(limits))].join('» o «')}». Il programma non può verificarlo`,
+    l.id,
+  );
+}
+
+/**
+ * Una riga della ricetta con il codice della settimana: le prestazioni delle fasi dell'allegato 10B
+ * che cominciano entro la settimana (chi si presenta dopo ha anche quelle delle fasi precedenti,
+ * quando appropriate); una fase che comincia dopo ferma la ricetta.
+ */
+function weekLine(
+  l: LineContext,
+  same: MaternityServiceEntry[],
+  found: Extract<MaternityCode, { kind: 'week' }>,
+  phase: number,
+  lateNote: string,
+  block: (message: string, lineId?: string, remedy?: string) => void,
+  info: (message: string, lineId?: string) => void,
+  quoted: (texts: string[]) => string,
+) {
+  const week = found.week!;
+  const starts = same.map((e) => ({ e, start: maternityPeriodStart(e) }));
+  const inTime = starts.filter((s) => s.start !== null && s.start <= week);
+  if (!inTime.length && starts.every((s) => s.start !== null)) {
+    const first = Math.min(...starts.map((s) => s.start!));
+    block(
+      `${lineLabel(l)}: nell’allegato 10B è prevista da ${first} settimane, e il codice ${found.code} dice la settimana ${week}`,
+      l.id,
+      `Scrivi nel codice la settimana di gravidanza in cui si esegue la prestazione (${found.prefix} e la settimana in due cifre), o toglila dalla ricetta`,
+    );
+    return;
+  }
+  if (!inTime.length) {
+    info(
+      `${lineLabel(l)}: il programma non legge la fase dell’allegato 10B di questa prestazione, quindi non la controlla`,
+      l.id,
+    );
+    return;
+  }
+  const notes: string[] = [];
+  const latest = Math.max(...inTime.map((s) => s.start!));
+  if (latest < phase)
+    notes.push(
+      `è prevista da ${latest} settimane, in una fase prima della settimana ${week}: per le donne che si presentano dopo sono esenti anche le prestazioni delle fasi precedenti, quando appropriate`,
+    );
+  if (inTime.every((s) => s.e.condition?.trim()))
+    notes.push(quoted(inTime.map((s) => s.e.condition!.trim())));
+  if (!notes.length) return;
+  info(
+    `${lineLabel(l)}: nell’allegato 10B ${notes.join('; ')}. Il programma non può verificarlo.${latest < phase ? lateNote : ''}`,
+    l.id,
+  );
+}
 
 /** Un elenco della regola, dai dati (D272): vuoto se la versione non lo ha. */
 const listOf = (rule: Rule, key: string): string[] => rule.lists?.[key] ?? [];

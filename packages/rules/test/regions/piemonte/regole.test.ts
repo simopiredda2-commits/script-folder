@@ -26,12 +26,13 @@ describe('aggiunte del Piemonte alle regole (D296)', () => {
   const rule = (id: string) => now.rules.find((r) => r.id === id);
   const old = (id: string) => before.rules.find((r) => r.id === id)!;
 
-  it('la prima versione vale dal 26/11/2026, sopra la versione nazionale 2026-11-26.1; la seconda dal 2/12/2026, la terza dal 3/12/2026, la quarta dal 7/12/2026', () => {
+  it('la prima versione vale dal 26/11/2026, sopra la versione nazionale 2026-11-26.1; la seconda dal 2/12/2026, la terza dal 3/12/2026, la quarta dal 7/12/2026, la quinta dal 9/12/2026', () => {
     expect(added.map((r) => [r.version, r.effectiveFrom])).toEqual([
       ['2026-11-26.1', '2026-11-26'],
       ['2026-12-02.1', '2026-12-02'],
       ['2026-12-03.1', '2026-12-03'],
       ['2026-12-07.1', '2026-12-07'],
+      ['2026-12-09.1', '2026-12-09'],
     ]);
     expect(now.version).toBe('2026-11-26.1+piemonte@2026-11-26.1');
     expect(rulesetAt('2026-11-26').version).toBe('2026-11-26.1');
@@ -124,6 +125,32 @@ describe('aggiunte del Piemonte alle regole (D296)', () => {
     );
     expect(rulesetAt('2026-12-07', undefined, PIEMONTE).version).toBe(
       '2026-12-07.1+piemonte@2026-12-07.1',
+    );
+  });
+
+  it('dalla 2026-12-09.1 R32 con i codici della tutela della maternità e le loro fonti; le altre aggiunte come nella 2026-12-07.1 (D425)', () => {
+    const fourth = added[3]!;
+    const fifth = added[4]!;
+    expect(fifth.rules.filter((r) => r.id !== 'R32')).toEqual(fourth.rules);
+    const r32 = fifth.rules.find((r) => r.id === 'R32')!;
+    expect(Object.keys(r32.lists!)).toEqual([
+      'preconceptionExemptions',
+      'pregnancyWeekExemptions',
+      'riskPregnancyExemptions',
+      'partnerExemptions',
+      'partnerServices',
+      'earlierPhaseExemptions',
+    ]);
+    expect(r32.sources!.map((s) => s.url)).toEqual([
+      'https://www.salute.gov.it/new/it/tema/esenzioni-dal-ticket/esenzioni-gravidanza/',
+      'https://www.regione.piemonte.it/web/media/13821/download',
+      'https://www.regione.piemonte.it/web/media/48271/download',
+    ]);
+    expect(fifth.valuesSource).toMatch(
+      /Dalla 2026-12-09\.1 R32 .*\(D425\); le altre parti come nella 2026-12-07\.1$/,
+    );
+    expect(rulesetAt('2026-12-09', undefined, PIEMONTE).version).toBe(
+      '2026-12-09.1+piemonte@2026-12-09.1',
     );
   });
 

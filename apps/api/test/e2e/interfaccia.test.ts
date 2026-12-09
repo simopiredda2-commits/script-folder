@@ -1260,6 +1260,25 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await page.getByText('Aggiungi una prestazione dalla ricerca.').waitFor();
   });
 
+  it('codici della tutela della maternità nella ricetta specialistica, con la settimana (D425)', async () => {
+    await page.goto(`${base}/pazienti/${s.richPatient}/specialistica`);
+    const exemption = page.getByLabel('Esenzione');
+    await exemption
+      .locator('option', { hasText: 'M · gravidanza fisiologica, con la settimana di gravidanza' })
+      .waitFor({ state: 'attached' });
+    await exemption.selectOption('M');
+    const week = page.getByLabel('Settimana di gravidanza in cui si esegue la prestazione');
+    await week.fill('8');
+    await week.blur();
+    expect(await week.inputValue()).toBe('08');
+    expect(await exemption.inputValue()).toBe('M');
+    await check(page, 'esenzione della gravidanza con la settimana');
+    // Un altro codice toglie il campo; «Nessuna» lascia la ricetta in corso come prima.
+    await exemption.selectOption('M50');
+    await week.waitFor({ state: 'detached' });
+    await exemption.selectOption('');
+  });
+
   it('un esame cercato fra i farmaci: il rimando a visite ed esami con la stessa ricerca (D279)', async () => {
     await page.goto(`${base}/pazienti/${s.richPatient}/ricetta`);
     await page.getByLabel('Farmaco, principio attivo, codice AIC o ATC').fill('esame di prova');
