@@ -41,8 +41,11 @@ const ITEM_MARK = /^[-–•·*▪◦]\s+/;
 const NOTE_MARK = /^note\s*:\s*/i;
 /** Separatore delle parti di una voce. */
 const PART_SEPARATOR = /\s+[-–]\s+/;
-/** «Etichetta: valore»: un'etichetta breve, di al più quattro parole, che comincia con una lettera. */
-const LABEL = /^([\p{L}][\p{L}.' ]{0,29}?)\s*:\s*([\s\S]*)$/u;
+/**
+ * «Etichetta: valore»: un'etichetta breve, di al più quattro parole, che comincia con una lettera;
+ * l'apostrofo diritto o tipografico («Da dove viene l’INR», D424).
+ */
+const LABEL = /^([\p{L}][\p{L}.'’ ]{0,29}?)\s*:\s*([\s\S]*)$/u;
 /** Un'etichetta di una o due parole minuscole dentro un valore («dal: … fino al: …»). */
 const INNER_LABEL = /\s([\p{Ll}][\p{Ll}]{0,8}(?: [\p{Ll}]{1,8})?)\s*:(?=\s|$)/gu;
 

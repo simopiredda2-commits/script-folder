@@ -449,9 +449,11 @@ describe('campi obbligatori del catalogo e controlli dell’inserimento a mano',
     return 'Testo di prova';
   };
   // Quello che il modulo vuole oltre ai campi obbligatori: un parametro, il nome del farmaco;
-  // per la TAO il prossimo controllo dopo il controllo e una dose per ogni giorno (D422).
+  // per la TAO il prossimo controllo dopo il controllo e una dose per ogni giorno (D422); per le
+  // glicemie un valore nella sua forma, non dopo la data della voce (D424).
   const extra: Record<string, Record<string, string>> = {
     tao: { prossimoControllo: '04/01/2024', dosi: '1; 1/2' },
+    glicemie: { valori: '01/01/2024 07:30 prima di colazione 112 mg/dL' },
     parametri: { parametro: 'peso', valore: '70' },
     ricette_passate: { farmaco: 'Farmaco di prova' },
     protesi: { codiceCnd: 'P0908' },

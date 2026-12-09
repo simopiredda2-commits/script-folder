@@ -1902,7 +1902,14 @@ const DESTINATIONS: readonly ImportDestination[] = [
         kind: 'text',
         required: true,
         max: 4000,
-        synonyms: ['dosidalgiornodelcontrollo', 'dosi', 'schemadosi', 'dosaggi'],
+        synonyms: [
+          'dosidalgiornodelcontrollo',
+          // L'etichetta della cartella stampata (D424).
+          'dosidalcontrollo',
+          'dosi',
+          'schemadosi',
+          'dosaggi',
+        ],
         hint: 'Una dose per giorno, separate da «;», dal giorno del controllo al giorno prima del prossimo.',
       },
       {

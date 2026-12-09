@@ -1,3 +1,4 @@
+import { sniffAttachmentType } from '@mmg/domain';
 import { z } from 'zod';
 import { HttpError } from '../http/errors';
 import { MAX_FILE_BYTES } from '../import/limits';
@@ -21,6 +22,9 @@ export const glucoseFileBody = z
 /** Corpo massimo della richiesta: il file in base64 e il resto. */
 export const GLUCOSE_FILE_BODY_LIMIT = Math.ceil((MAX_FILE_BYTES * 4) / 3) + 64 * 1024;
 
+const ONLY_TABLES =
+  'Il file del glucometro si legge in CSV o in XLSX: dal programma del glucometro si esportano i valori in uno di questi formati.';
+
 /** Un foglio del file: le righe con almeno una cella, come testi, e il loro numero nel file. */
 export interface GlucoseFileSheet {
   nome: string;
@@ -39,6 +43,11 @@ export function readGlucoseFile(body: z.infer<typeof glucoseFileBody>): {
 } {
   if (body.contenuto.length % 4 !== 0) throw new HttpError(400, 'Il file non è in base64');
   const bytes = Buffer.from(body.contenuto, 'base64');
+  // Un PDF, un'immagine, un JSON o un XML: il messaggio del glucometro, non quello
+  // dell'importazione, che parla delle sue strade.
+  const head = bytes.subarray(0, 64).toString('utf8').trim();
+  if (bytes.length > 0 && (sniffAttachmentType(bytes) || /^[{[<]/.test(head)))
+    throw new HttpError(400, ONLY_TABLES);
   let file;
   try {
     file = readImportFile(bytes, { times: true });
@@ -46,11 +55,7 @@ export function readGlucoseFile(body: z.infer<typeof glucoseFileBody>): {
     if (e instanceof FileRejected) throw new HttpError(e.statusCode, e.message);
     throw e;
   }
-  if (file.format !== 'csv' && file.format !== 'xlsx')
-    throw new HttpError(
-      400,
-      'Il file del glucometro si legge in CSV o in XLSX: dal programma del glucometro si esportano i valori in uno di questi formati.',
-    );
+  if (file.format !== 'csv' && file.format !== 'xlsx') throw new HttpError(400, ONLY_TABLES);
   const fogli = file.tables
     .map((t) => ({
       nome: t.name,

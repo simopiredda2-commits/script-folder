@@ -323,7 +323,7 @@ describe('Diario della terapia anticoagulante orale (D422)', () => {
     const res = await req('GET', `${base()}/cartella-stampata?formato=testo`);
     expect(res.statusCode, res.body).toBe(200);
     expect(res.body).toContain('Terapia anticoagulante orale (TAO)');
-    expect(res.body).toMatch(/Dosi, dal giorno del controllo: 1; 1\/2; 1; 1\/2; 1; 1\/2; 1/);
+    expect(res.body).toMatch(/Dosi dal controllo: 1; 1\/2; 1; 1\/2; 1; 1\/2; 1/);
     expect(res.body).toContain('Da dove viene l’INR: Misurato in studio');
   });
 

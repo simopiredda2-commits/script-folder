@@ -424,8 +424,8 @@ export const glucoseTableWidth = (rows: readonly (readonly string[])[]) =>
 
 /**
  * Le colonne da proporre, dal contenuto delle prime 200 righe: il giorno è la prima colonna con
- * giorni, l'ora una colonna con ore o la cella del giorno se ha anche l'ora, il valore la prima
- * colonna con numeri che non sia una di queste. Una proposta: il medico la cambia.
+ * giorni; l'ora è la cella del giorno se ha anche l'ora, se no una colonna con ore; il valore la
+ * prima colonna con numeri che non sia una di queste. Una proposta: il medico la cambia.
  */
 export function guessGlucoseColumns(rows: readonly (readonly string[])[]): {
   day: number | null;
@@ -441,16 +441,17 @@ export function guessGlucoseColumns(rows: readonly (readonly string[])[]): {
   const anyDay = (s: string) => GLUCOSE_DAY_FORMATS.some((f) => glucoseDayFrom(s, f));
   const columns = [...Array(width).keys()];
   const day = columns.find((k) => share(k, anyDay) >= 0.5) ?? null;
-  let time: number | 'giorno' | null =
-    columns.find((k) => k !== day && share(k, (s) => !!glucoseTimeFrom(s)?.at) >= 0.5) ?? null;
-  if (time === null && day !== null) {
-    const withTime = (s: string) =>
-      GLUCOSE_DAY_FORMATS.some((f) => {
-        const d = glucoseDayFrom(s, f);
-        return !!d?.rest && !!glucoseTimeFrom(d.rest)?.at;
-      });
-    if (share(day, withTime) >= 0.5) time = 'giorno';
-  }
+  // L'ora nella cella del giorno va con quel giorno: prima di un'altra colonna di ore.
+  const withTime = (s: string) =>
+    GLUCOSE_DAY_FORMATS.some((f) => {
+      const d = glucoseDayFrom(s, f);
+      return !!d?.rest && !!glucoseTimeFrom(d.rest)?.at;
+    });
+  const time: number | 'giorno' | null =
+    day !== null && share(day, withTime) >= 0.5
+      ? 'giorno'
+      : (columns.find((k) => k !== day && share(k, (s) => !!glucoseTimeFrom(s)?.at) >= 0.5) ??
+        null);
   const value =
     columns.find(
       (k) =>

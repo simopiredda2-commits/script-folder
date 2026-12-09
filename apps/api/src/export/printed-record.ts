@@ -577,7 +577,8 @@ const ENTRY_SECTIONS = {
     }),
   }),
   // Diario della terapia anticoagulante (D422): le dosi in una riga, dal giorno del controllo,
-  // come le legge l'importazione; il legame con la terapia e con il referto resta fuori.
+  // come le legge l'importazione; il legame con la terapia e con il referto resta fuori. Le
+  // etichette senza virgole e di al più quattro parole, perché la rilettura le riconosca (D424).
   tao: entrySection({
     type: 'tao',
     title: 'Terapia anticoagulante orale (TAO)',
@@ -587,10 +588,10 @@ const ENTRY_SECTIONS = {
         f('Data', day(e.data)),
         f('INR', d.inr.replace('.', ',')),
         f('Da dove viene l’INR', label(INR_SOURCE_LABELS, d.fonteInr)),
-        f('Intervallo terapeutico, da', text(d.intervalloDa?.replace('.', ','))),
-        f('Intervallo terapeutico, a', text(d.intervalloA?.replace('.', ','))),
+        f('Intervallo terapeutico da', text(d.intervalloDa?.replace('.', ','))),
+        f('Intervallo terapeutico a', text(d.intervalloA?.replace('.', ','))),
         f('Dosi in', label(ANTICOAGULANT_DOSE_UNIT_LABELS, d.unitaDose)),
-        f('Dosi, dal giorno del controllo', anticoagulantDosesText(d.dosi)),
+        f('Dosi dal controllo', anticoagulantDosesText(d.dosi)),
         f('Prossimo controllo', day(d.prossimoControllo)),
         ...flags(e),
       ],
