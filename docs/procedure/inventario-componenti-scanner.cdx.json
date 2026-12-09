@@ -7,7 +7,7 @@
     "component": {
       "type": "application",
       "name": "Folder – programma per lo scanner",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "bom-ref": "programma-per-lo-scanner",
       "supplier": {
         "name": "SCRIPT"

@@ -210,7 +210,7 @@ export const SCANNER_ONLINE_SECONDS = 70;
 export const SCANNER_WAIT_SECONDS = 25;
 export const SCANNER_NAME_MAX = 60;
 /**
- * Le scelte della scansione, con i nomi del programma sul PC (`scanner/App/LocalServer.cs`; una
+ * Le scelte della scansione, con i nomi del programma sul PC (`scanner/Core/Model.cs`; una
  * prova li confronta): il lato, i colori e la risoluzione in punti per pollice.
  */
 export const SCANNER_SIDES = ['vetro', 'alimentatore', 'fronte-retro'] as const;
