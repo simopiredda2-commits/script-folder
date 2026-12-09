@@ -435,7 +435,13 @@ export async function visiblePatientAttachments(
     .select({ a: attachment, reserved: clinicalEntry.reserved })
     .from(attachment)
     .leftJoin(clinicalEntry, eq(clinicalEntry.id, attachment.entryId))
-    .where(and(eq(attachment.patientId, patientId), isNull(attachment.removedAt)))
+    .where(
+      and(
+        eq(attachment.patientId, patientId),
+        isNull(attachment.removedAt),
+        isNull(attachment.disabilityCertificateId),
+      ),
+    )
     .orderBy(desc(attachment.createdAt));
   if (reservedAllowed) return rows.map((r) => r.a);
   const items = await patientItems(db, patientId, false);
@@ -458,7 +464,12 @@ async function loadItemRow(
     .select()
     .from(attachment)
     .where(
-      and(eq(attachment.id, id), eq(attachment.patientId, patientId), isNull(attachment.entryId)),
+      and(
+        eq(attachment.id, id),
+        eq(attachment.patientId, patientId),
+        isNull(attachment.entryId),
+        isNull(attachment.disabilityCertificateId),
+      ),
     );
   const items = a && !reservedAllowed ? await patientItems(db, patientId, false) : null;
   if (!a || !visibleTo(items, a)) throw new HttpError(404, 'Allegato non trovato');
@@ -679,6 +690,7 @@ export async function itemAttachmentCounts(
         eq(attachment.patientId, patientId),
         isNull(attachment.entryId),
         isNull(attachment.removedAt),
+        isNull(attachment.disabilityCertificateId),
       ),
     );
   const out = new Map<string, number>();
@@ -719,7 +731,13 @@ export async function itemAttachmentsForChronology(
     .select({ a: attachment, drug: therapy.drugName })
     .from(attachment)
     .leftJoin(therapy, eq(therapy.id, attachment.therapyId))
-    .where(and(eq(attachment.patientId, patientId), isNull(attachment.entryId)));
+    .where(
+      and(
+        eq(attachment.patientId, patientId),
+        isNull(attachment.entryId),
+        isNull(attachment.disabilityCertificateId),
+      ),
+    );
   const items = reservedAllowed ? null : await patientItems(db, patientId, false);
   return rows
     .filter(({ a }) => visibleTo(items, a))

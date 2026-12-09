@@ -4,11 +4,15 @@ import {
   checkDisabilityCertificate,
   DISABILITY_ASSESSMENTS,
   DISABILITY_ASSOCIATIONS,
+  DISABILITY_CERTIFICATE_KIND_LABELS,
+  DISABILITY_CERTIFICATE_KINDS,
   DISABILITY_CERTIFICATE_STATUS_LABELS,
   DISABILITY_DECLARATIONS,
   DISABILITY_DOMICILE_KINDS,
   DISABILITY_PROCEDURES,
   DISABILITY_REPRESENTATIVE_ROLES,
+  DISABILITY_SENDING_DOCUMENT_ROLES,
+  DISABILITY_SENDING_DOCUMENT_TYPES,
   DISABILITY_TEXT_MAX,
   disabilityCertificateTransition,
   documentationFor,
@@ -21,6 +25,7 @@ import {
   PRE_REFORM_ANSWERS,
   PRE_REFORM_PURPOSES,
   romeDay,
+  supplementaryFrom,
   type DisabilityAddress,
   type DisabilityCertificateEvent,
   type DisabilityCertificateInput,
@@ -29,15 +34,24 @@ import {
   type DisabilityPreReform,
   type DisabilityRepresentative,
   type DisabilityRepresentativeRole,
+  type DisabilitySendingDocumentRole,
   type WorkInjuryIssue,
 } from '@mmg/domain';
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { logAccess, type AccessAction } from '../audit/access-log';
 import type { Actor } from '../auth/service';
-import { visiblePatientAttachments } from '../clinical/item-attachments';
+import { decodeFile, fileBody, storeAttachment } from '../clinical/followup';
+import { servedName, visiblePatientAttachments } from '../clinical/item-attachments';
 import type { Database } from '../db/client';
-import { disabilityCertificate, doctorProfile, patient, patientRelative } from '../db/schema';
+import {
+  attachment,
+  attachmentContent,
+  disabilityCertificate,
+  doctorProfile,
+  patient,
+  patientRelative,
+} from '../db/schema';
 import { withActor } from '../db/tx';
 import { HttpError } from '../http/errors';
 import { guardPatient } from '../patients/access';
@@ -140,6 +154,9 @@ const preReformBody = z.strictObject({
 const contentBody = z.strictObject({
   /** Assente nelle pagine di prima del certificato di prima: quello della riforma. */
   procedure: z.enum(DISABILITY_PROCEDURES).optional(),
+  /** Assenti nelle pagine di prima del certificato integrativo (D437): un introduttivo. */
+  kind: z.enum(DISABILITY_CERTIFICATE_KINDS).optional(),
+  integrates: z.strictObject({ inpsNumber: opt(60) }).nullish(),
   patient: patientBody,
   representative: representativeBody.nullable(),
   elderly: z.strictObject({
@@ -171,6 +188,10 @@ const sendingBody = z.strictObject({
   inviatoIl: z.iso.datetime({ offset: true }),
 });
 const discardBody = z.strictObject({ motivo: z.string().trim().min(3).max(500) });
+const sendingDocumentBody = z.strictObject({
+  ruolo: z.enum(DISABILITY_SENDING_DOCUMENT_ROLES),
+  file: fileBody,
+});
 
 /** Un testo vuoto come null. */
 const orNull = (s: string | null | undefined) => (s?.trim() ? s.trim() : null);
@@ -195,6 +216,8 @@ const emptyRepresentative = (): DisabilityRepresentative => ({
 function emptyContent(): Content {
   return {
     procedure: 'reform',
+    kind: 'introductory',
+    integrates: null,
     patient: {
       lastName: null,
       firstName: null,
@@ -249,6 +272,13 @@ function contentOfRow(r: Row): Content {
         : null,
     },
     representative: c.representative ? { ...emptyRepresentative(), ...c.representative } : null,
+    kind: c.kind ?? 'introductory',
+    integrates: c.integrates
+      ? {
+          certificateId: c.integrates.certificateId ?? null,
+          inpsNumber: c.integrates.inpsNumber ?? null,
+        }
+      : null,
     elderly: { ...e.elderly, ...c.elderly },
     assessments: c.assessments ?? [],
     icd9: c.icd9 ?? [],
@@ -310,8 +340,15 @@ function contentOf(
       }
     : null;
   const e = b.domicileElection;
+  const kind = b.kind ?? 'introductory';
   return {
     procedure: b.procedure ?? 'reform',
+    kind,
+    // Il collegamento al certificato inviato lo fa solo «Prepara il certificato integrativo».
+    integrates:
+      kind === 'supplementary'
+        ? { certificateId: null, inpsNumber: orNull(b.integrates?.inpsNumber) }
+        : null,
     patient: {
       lastName: orNull(p.lastName),
       firstName: orNull(p.firstName),
@@ -517,12 +554,48 @@ export function createDisabilityCertificateService(deps: DisabilityCertificateDe
         domandaEntro: old && sentDay ? oldProcedureDeadline(sentDay) : null,
       },
       documentazione: await documentationOf(c, day),
+      tipo: c.kind,
+      etichettaTipo: DISABILITY_CERTIFICATE_KIND_LABELS[c.kind],
+      integra:
+        c.kind === 'supplementary'
+          ? {
+              certificatoId: c.integrates?.certificateId ?? null,
+              numero: c.integrates?.inpsNumber ?? null,
+            }
+          : null,
       invio: sentDay ? { numero: r.inpsNumber, il: r.sentAt!.toISOString() } : null,
+      /** Il certificato scaricato dal servizio dell'INPS e la ricevuta firmata (D437). */
+      documentiInvio: await sendingDocumentsOf(r.id),
       scarto: r.discardedAt ? { il: r.discardedAt.toISOString(), motivo: r.discardReason } : null,
       modificabile: can_(r, 'edit').ok,
       scartabile: can_(r, 'discard').ok,
       inviabile: can_(r, 'record_sending').ok,
+      documentiAllegabili: can_(r, 'sending_documents').ok,
+      integrativoPreparabile: can_(r, 'prepare_supplementary').ok,
     };
+  }
+
+  /** I documenti dell'invio in vigore, uno per ruolo. */
+  async function sendingDocumentsOf(certificateId: string) {
+    const rows = await db
+      .select()
+      .from(attachment)
+      .where(
+        and(eq(attachment.disabilityCertificateId, certificateId), isNull(attachment.removedAt)),
+      );
+    const out: Record<
+      DisabilitySendingDocumentRole,
+      { id: string; nome: string; tipo: string; dimensione: number; il: string } | null
+    > = { inps_certificate: null, signed_receipt: null };
+    for (const a of rows)
+      out[a.disabilityCertificateRole as DisabilitySendingDocumentRole] = {
+        id: a.id,
+        nome: a.filename,
+        tipo: a.mediaType,
+        dimensione: a.sizeBytes,
+        il: a.createdAt.toISOString(),
+      };
+    return out;
   }
 
   /**
@@ -684,7 +757,21 @@ export function createDisabilityCertificateService(deps: DisabilityCertificateDe
       b.documents.map((d) => d.attachmentId),
       reservedAllowed,
     );
-    const content = await withCatalog(contentOf(b, await doctorNames(r.doctorUserId), documents));
+    const edited = await withCatalog(contentOf(b, await doctorNames(r.doctorUserId), documents));
+    // L'integrativo preparato da un certificato inviato (D437): tipo, certificato integrato,
+    // procedura, anagrafica e rappresentante restano quelli del certificato inviato.
+    const stored = contentOfRow(r);
+    const content: Content =
+      stored.kind === 'supplementary' && stored.integrates?.certificateId
+        ? {
+            ...edited,
+            kind: 'supplementary',
+            integrates: stored.integrates,
+            procedure: stored.procedure,
+            patient: stored.patient,
+            representative: stored.representative,
+          }
+        : edited;
     const rows = await withActor(db, actor.userId, (tx) =>
       tx
         .update(disabilityCertificate)
@@ -817,6 +904,132 @@ export function createDisabilityCertificateService(deps: DisabilityCertificateDe
   }
 
   /**
+   * Il certificato integrativo preparato da un certificato inviato (D437): una bozza nuova dello
+   * stesso medico con i dati di quello inviato e il suo numero dell'INPS; i giudizi restano vuoti.
+   * L'integrativo di un integrativo integra lo stesso certificato introduttivo.
+   */
+  async function prepareSupplementary(actor: Actor, id: string) {
+    const r = await load(id, actor.studioId);
+    const { patient: p } = await guardOwn(actor, r, 'integrativo_certificato_introduttivo');
+    check(r, 'prepare_supplementary');
+    const sent = contentOfRow(r);
+    const content = supplementaryFrom(
+      sent,
+      { certificateId: r.id, inpsNumber: r.inpsNumber ?? '' },
+      { ...sent.doctor, ...(await doctorNames(actor.userId)), date: today() },
+    );
+    const [row] = await withActor(db, actor.userId, (tx) =>
+      tx
+        .insert(disabilityCertificate)
+        .values({
+          patientId: r.patientId,
+          archiveId: p.archiveId,
+          doctorUserId: actor.userId,
+          content,
+          preparedBy: actor.userId,
+        })
+        .returning(),
+    );
+    return view(row!);
+  }
+
+  /**
+   * Il certificato scaricato dal servizio dell'INPS (PDF) o la ricevuta firmata dal paziente (PDF o
+   * immagine), su un certificato inviato (D437). Un file nuovo prende il posto di quello di prima,
+   * che resta nello storico come tolto.
+   */
+  async function addSendingDocument(actor: Actor, id: string, body: unknown) {
+    const r = await load(id, actor.studioId);
+    await guardOwn(actor, r, 'documento_certificato_introduttivo');
+    check(r, 'sending_documents');
+    const b = sendingDocumentBody.parse(body ?? {});
+    const allowed: readonly string[] = DISABILITY_SENDING_DOCUMENT_TYPES[b.ruolo];
+    if (!allowed.includes(b.file.tipo))
+      throw new HttpError(
+        400,
+        b.ruolo === 'inps_certificate'
+          ? 'Il certificato dell’INPS si allega in PDF'
+          : 'La ricevuta si allega in PDF, JPEG o PNG',
+      );
+    const bytes = decodeFile(b.file);
+    await withActor(db, actor.userId, async (tx) => {
+      await tx
+        .update(attachment)
+        .set({
+          removedAt: now(),
+          removedBy: actor.userId,
+          removeReason: 'Sostituito da un file nuovo',
+        })
+        .where(
+          and(
+            eq(attachment.disabilityCertificateId, r.id),
+            eq(attachment.disabilityCertificateRole, b.ruolo),
+            isNull(attachment.removedAt),
+          ),
+        );
+      await storeAttachment(
+        tx,
+        r.patientId,
+        { disabilityCertificateId: r.id, disabilityCertificateRole: b.ruolo },
+        b.file,
+        bytes,
+        actor.userId,
+      );
+    });
+    return view(r);
+  }
+
+  /** Un documento dell'invio, com'è arrivato. */
+  async function readSendingDocument(actor: Actor, id: string, attachmentId: string) {
+    const r = await load(id, actor.studioId);
+    await guard(actor, r.patientId, 'lettura_documento_certificato_introduttivo');
+    const [row] = await db
+      .select({ a: attachment, c: attachmentContent })
+      .from(attachment)
+      .innerJoin(attachmentContent, eq(attachmentContent.attachmentId, attachment.id))
+      .where(
+        and(
+          eq(attachment.id, attachmentId),
+          eq(attachment.disabilityCertificateId, r.id),
+          isNull(attachment.removedAt),
+        ),
+      );
+    if (!row) throw new HttpError(404, 'Documento non trovato');
+    return {
+      name: servedName(row.a.filename, row.a.mediaType),
+      mediaType: row.a.mediaType,
+      content: row.c.content,
+    };
+  }
+
+  /** «Togli» con il motivo: il documento resta nello storico. */
+  async function removeSendingDocument(
+    actor: Actor,
+    id: string,
+    attachmentId: string,
+    body: unknown,
+  ) {
+    const r = await load(id, actor.studioId);
+    await guardOwn(actor, r, 'togli_documento_certificato_introduttivo');
+    const { motivo } = discardBody.parse(body ?? {});
+    const rows = await withActor(db, actor.userId, (tx) =>
+      tx
+        .update(attachment)
+        .set({ removedAt: now(), removedBy: actor.userId, removeReason: motivo })
+        .where(
+          and(
+            eq(attachment.id, attachmentId),
+            eq(attachment.disabilityCertificateId, r.id),
+            isNull(attachment.removedAt),
+          ),
+        )
+        .returning({ id: attachment.id }),
+    );
+    if (!rows.length) throw new HttpError(404, 'Documento non trovato');
+    return view(r);
+  }
+
+  /**
    * La scheda: i dati nell'ordine dei passaggi del servizio dell'INPS, con i problemi e gli avvisi
    * ancora aperti in testa per una bozza e il numero dell'INPS per un certificato inviato. Serve a
    * ricopiare i dati nel servizio, o a tenerne copia: non è il certificato.
@@ -868,5 +1081,18 @@ export function createDisabilityCertificateService(deps: DisabilityCertificateDe
     return { name: `certificato-introduttivo-${romeDay(at)}`, pdf };
   }
 
-  return { list, get, create, update, checkOnly, recordSending, discard, scheda };
+  return {
+    list,
+    get,
+    create,
+    update,
+    checkOnly,
+    recordSending,
+    discard,
+    scheda,
+    prepareSupplementary,
+    addSendingDocument,
+    readSendingDocument,
+    removeSendingDocument,
+  };
 }

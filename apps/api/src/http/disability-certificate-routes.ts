@@ -1,8 +1,10 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import { FILE_BODY_LIMIT } from '../clinical/followup';
 import type { createDisabilityCertificateService } from '../disability-certificate/service';
 
 const params = z.object({ id: z.uuid() });
+const docParams = z.object({ id: z.uuid(), allegatoId: z.uuid() });
 
 /**
  * Certificati medici introduttivi per l'INPS (D427). Tutte le rotte su un certificato passano dalla
@@ -37,6 +39,30 @@ export function registerDisabilityCertificateRoutes(
   app.post('/api/certificati-introduttivi/:id/scarta', scoped, async (req) =>
     service.discard(req.actor!, id(req.params), req.body),
   );
+  // Il certificato integrativo preparato da un certificato inviato (D437).
+  app.post('/api/certificati-introduttivi/:id/integrativo', scoped, async (req, reply) =>
+    reply.status(201).send(await service.prepareSupplementary(req.actor!, id(req.params))),
+  );
+  // Il certificato scaricato dal servizio dell'INPS e la ricevuta firmata (D437).
+  app.post(
+    '/api/certificati-introduttivi/:id/documenti',
+    { ...scoped, bodyLimit: FILE_BODY_LIMIT },
+    async (req) => service.addSendingDocument(req.actor!, id(req.params), req.body),
+  );
+  app.get('/api/certificati-introduttivi/:id/documenti/:allegatoId', scoped, async (req, reply) => {
+    const p = docParams.parse(req.params);
+    const out = await service.readSendingDocument(req.actor!, p.id, p.allegatoId);
+    return reply
+      .header('content-type', out.mediaType)
+      .header('content-disposition', `inline; filename*=UTF-8''${encodeURIComponent(out.name)}`)
+      .header('content-security-policy', 'sandbox')
+      .header('cache-control', 'no-store')
+      .send(out.content);
+  });
+  app.post('/api/certificati-introduttivi/:id/documenti/:allegatoId/togli', scoped, async (req) => {
+    const p = docParams.parse(req.params);
+    return service.removeSendingDocument(req.actor!, p.id, p.allegatoId, req.body);
+  });
   // I dati nell'ordine dei passaggi del servizio dell'INPS.
   app.get('/api/certificati-introduttivi/:id/scheda', scoped, async (req, reply) => {
     const out = await service.scheda(req.actor!, id(req.params));
