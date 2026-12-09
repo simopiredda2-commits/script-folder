@@ -158,6 +158,9 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
       // studio inventato ne ha scelti 30, per vedere presidi ed esenzioni in scadenza.
       supplyWarningDays: 30,
       exemptionWarningDays: 30,
+      // La scheda di morte (D434): nel programma spenta per difetto; lo studio inventato la
+      // compila, per vederla fra i «Certificati e moduli».
+      deathCertificates: true,
     })
     .returning();
   // Postazioni dello studio (tappa 14): servono alle preferenze di stampa.

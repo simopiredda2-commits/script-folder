@@ -2551,6 +2551,30 @@ textarea[aria-invalid='true'] {
   border-left: 1px solid var(--color-divider);
 }
 
+/* I gruppi del menu (D434): nella striscia il titolo piccolo davanti alle sue voci, con un filo
+   prima; nella colonna il titolo sopra le voci. */
+.menu-cartella-gruppo {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: 0.25rem;
+  padding-left: 0.5rem;
+  border-left: 1px solid var(--color-divider);
+}
+
+.menu-cartella .menu-cartella-gruppo > ul {
+  overflow: visible;
+}
+
+.menu-cartella-titolo {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
 @media (min-width: 1100px) {
   .cartella-corpo {
     grid-template-columns: 15rem minmax(0, 1fr);
@@ -2573,6 +2597,18 @@ textarea[aria-invalid='true'] {
   .menu-cartella-voce {
     white-space: normal;
     padding: 0.25rem 0.75rem;
+  }
+
+  .menu-cartella-gruppo {
+    display: block;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    border-left: 0;
+  }
+
+  .menu-cartella-titolo {
+    display: block;
+    padding: 0.25rem 0.75rem 0.125rem;
   }
 }
 
@@ -2897,6 +2933,43 @@ textarea[aria-invalid='true'] {
   align-self: flex-end;
   margin: 0 0 0.5rem;
   font-weight: 600;
+}
+
+/* Certificati e moduli (D434): un riquadro per ente; ogni modulo con la riga che dice a che cosa
+   serve. */
+.moduli-enti {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 0 1rem;
+  align-items: start;
+}
+
+.moduli-enti h2 {
+  font-size: 1.0625rem;
+  margin: 0 0 0.25rem;
+}
+
+.moduli-voci {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.moduli-voci li + li {
+  border-top: 1px solid var(--color-divider);
+}
+
+.moduli-voci a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-min-target);
+  font-weight: 600;
+}
+
+.moduli-voci p {
+  margin: 0 0 0.5rem;
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
 }
 
 /* Tappa 9: voci cliniche, parametri, privacy, piani terapeutici. */

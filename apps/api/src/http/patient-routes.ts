@@ -159,14 +159,15 @@ export function registerPatientRoutes(
       codiceFiscaleDaConfermare: !!me?.pending,
       // Blocchi del conto ancora da vedere: i propri e, per un titolare, dello studio (D188).
       blocchiDaVedere: await unseenLockCount(db, actor),
-      // I minuti di inattività dello studio: allo scadere la pagina si copre da sola (D259).
-      minutiInattivita:
-        (
-          await db
-            .select({ minutes: studio.idleLockMinutes })
-            .from(studio)
-            .where(eq(studio.id, actor.studioId))
-        )[0]?.minutes ?? null,
+      // Dallo studio: i minuti di inattività, allo scadere dei quali la pagina si copre da sola
+      // (D259), e se lo studio compila la scheda di morte (D434).
+      ...(await (async () => {
+        const [s] = await db
+          .select({ minutes: studio.idleLockMinutes, death: studio.deathCertificates })
+          .from(studio)
+          .where(eq(studio.id, actor.studioId));
+        return { minutiInattivita: s?.minutes ?? null, schedaDiMorte: s?.death ?? false };
+      })()),
       // Il servizio delle ricette SSN della regione dello studio, con le sue parole (D300).
       servizioRicette: await (async () => {
         const r = (await deps.prescriptionOf?.(actor.studioId)) ?? null;

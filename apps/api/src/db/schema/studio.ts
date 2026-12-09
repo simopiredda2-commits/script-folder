@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   integer,
   numeric,
@@ -111,6 +112,12 @@ export const studio = pgTable(
     structureCode: text(),
     /** Tipo di struttura per il SIAP: per difetto lo studio di medicina generale (D289). */
     structureType: structureType().notNull().default('gp_office'),
+    /**
+     * Lo studio compila la scheda di morte dell'ISTAT (D434): la compilano solo alcuni medici, in
+     * alcune ASL e nella continuità assistenziale. Spenta per difetto: la voce, le scadenze in Oggi
+     * e le schede nuove ci sono solo se l'amministratore la accende in Strumenti › Studio.
+     */
+    deathCertificates: boolean().notNull().default(false),
   },
   (t) => [check('studio_structure_code', sql`${t.structureCode} ~ '^[A-Z0-9]{6}$'`)],
 );

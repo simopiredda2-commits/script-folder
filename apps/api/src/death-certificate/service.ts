@@ -22,7 +22,7 @@ import { logAccess, type AccessAction } from '../audit/access-log';
 import type { Actor } from '../auth/service';
 import type { Database } from '../db/client';
 import { deathCertificate, doctorProfile, patient, studio } from '../db/schema';
-import { withActor } from '../db/tx';
+import { withActor, type Tx } from '../db/tx';
 import { HttpError } from '../http/errors';
 import { guardPatient } from '../patients/access';
 import { studioDate } from '../prescriptions/rules-check';
@@ -49,6 +49,9 @@ export interface DeathCertificateDeps {
   now?: () => Date;
 }
 
+/** Lo studio non compila la scheda di morte: lo dice l'impostazione di Strumenti › Studio (D434). */
+export const DEATH_CERTIFICATES_DISABLED =
+  'Lo studio non compila la scheda di morte: la accende l’amministratore in Strumenti › Studio';
 /** Un minuto di tolleranza fra l'orologio della postazione e quello del servizio. */
 const CLOCK_SLACK_MS = 60_000;
 
@@ -442,7 +445,23 @@ export function createDeathCertificateService(deps: DeathCertificateDeps) {
     };
   }
 
+  /**
+   * La scheda di morte la compila lo studio che l'ha accesa in Strumenti › Studio (D434): spenta
+   * per difetto. Nella transazione la riga dello studio resta letta fino alla fine: chi intanto la
+   * spegne aspetta, e poi trova la scheda nuova da consegnare.
+   */
+  async function requireEnabled(q: Database | Tx, studioId: string, lock = false) {
+    const query = q
+      .select({ on: studio.deathCertificates })
+      .from(studio)
+      .where(eq(studio.id, studioId));
+    const [s] = lock ? await query.for('share') : await query;
+    if (!s?.on) throw new HttpError(409, DEATH_CERTIFICATES_DISABLED);
+  }
+
   async function create(actor: Actor, patientId: string) {
+    // Prima dell'accesso alla cartella: con l'impostazione spenta non si legge niente.
+    await requireEnabled(db, actor.studioId);
     const p = await guard(actor, patientId, 'bozza_scheda_morte');
     const [open] = await db
       .select({ id: deathCertificate.id })
@@ -457,8 +476,9 @@ export function createDeathCertificateService(deps: DeathCertificateDeps) {
     if (open)
       throw new HttpError(409, 'C’è già una scheda di morte per questo paziente: si usa quella');
     const content = await proposal(actor, p);
-    const [row] = await withActor(db, actor.userId, (tx) =>
-      tx
+    const [row] = await withActor(db, actor.userId, async (tx) => {
+      await requireEnabled(tx, actor.studioId, true);
+      return tx
         .insert(deathCertificate)
         .values({
           patientId,
@@ -468,8 +488,8 @@ export function createDeathCertificateService(deps: DeathCertificateDeps) {
           ascertainedAt: null,
           preparedBy: actor.userId,
         })
-        .returning(),
-    );
+        .returning();
+    });
     return view(row!);
   }
 

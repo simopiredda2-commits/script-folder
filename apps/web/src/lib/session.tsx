@@ -32,6 +32,8 @@ export interface Me {
   servizioRicette?: RegionalServiceWords | null;
   /** L'anagrafe regionale degli assistiti della regione dello studio, con le sue parole (D302). */
   anagrafeRegionale?: RegistryWords | null;
+  /** Lo studio compila la scheda di morte (Strumenti › Studio, D434): spenta per difetto. */
+  schedaDiMorte?: boolean;
   /** Le «Novità» non ancora lette, al primo accesso dopo un aggiornamento (D406). */
   novita?: ReleaseNotesView[];
 }

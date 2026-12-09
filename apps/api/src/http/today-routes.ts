@@ -372,9 +372,14 @@ export function registerTodayRoutes(
     const reminders = await doctorReminders(db, actor, { upTo: date });
     const writeArchives = await visibleArchives(db, actor, 'clinical.write');
 
-    // I giorni di preavviso scelti dallo studio (D314): vuoti, valori da completare.
+    // Dallo studio: i giorni di preavviso (D314; vuoti, valori da completare) e se compila la
+    // scheda di morte (D434).
     const [warning] = await db
-      .select({ presidi: studio.supplyWarningDays, esenzioni: studio.exemptionWarningDays })
+      .select({
+        presidi: studio.supplyWarningDays,
+        esenzioni: studio.exemptionWarningDays,
+        schedaDiMorte: studio.deathCertificates,
+      })
       .from(studio)
       .where(eq(studio.id, actor.studioId));
     const supplyDays = warning?.presidi ?? null;
@@ -607,29 +612,31 @@ export function registerTodayRoutes(
       : null;
 
     // Schede di morte del medico ancora da consegnare al comune (D430), con il termine di 24 ore
-    // dall'accertamento del decesso. Nomi e ore, senza le cause.
+    // dall'accertamento del decesso. Nomi e ore, senza le cause. Solo se lo studio compila la
+    // scheda di morte (D434).
     const dth = deathCertificate;
-    const deathDrafts = doctor
-      ? await db
-          .select({
-            id: dth.id,
-            pazienteId: dth.patientId,
-            nome: patient.firstName,
-            cognome: patient.lastName,
-            accertatoIl: dth.ascertainedAt,
-            creatoIl: dth.createdAt,
-          })
-          .from(dth)
-          .innerJoin(patient, eq(patient.id, dth.patientId))
-          .where(
-            and(
-              eq(patient.studioId, actor.studioId),
-              eq(dth.doctorUserId, actor.userId),
-              eq(dth.status, 'draft'),
-            ),
-          )
-          .orderBy(asc(dth.createdAt), asc(patient.lastName), asc(patient.firstName))
-      : null;
+    const deathDrafts =
+      doctor && warning?.schedaDiMorte
+        ? await db
+            .select({
+              id: dth.id,
+              pazienteId: dth.patientId,
+              nome: patient.firstName,
+              cognome: patient.lastName,
+              accertatoIl: dth.ascertainedAt,
+              creatoIl: dth.createdAt,
+            })
+            .from(dth)
+            .innerJoin(patient, eq(patient.id, dth.patientId))
+            .where(
+              and(
+                eq(patient.studioId, actor.studioId),
+                eq(dth.doctorUserId, actor.userId),
+                eq(dth.status, 'draft'),
+              ),
+            )
+            .orderBy(asc(dth.createdAt), asc(patient.lastName), asc(patient.firstName))
+        : null;
 
     // Certificati di malattia non arrivati all'INPS (D324, procedura delle emergenze): in errore, o
     // «in invio» da più di INTERRUPTED_SEND_AFTER_MINUTES, quando il medico ne segna l'esito.

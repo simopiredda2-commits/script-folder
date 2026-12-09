@@ -540,6 +540,20 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await group.locator('[aria-pressed="true"]', { hasText: name }).waitFor();
   }
 
+  /**
+   * Apre un certificato o un modulo dalla pagina «Certificati e moduli» (D434): nel menu della
+   * cartella hanno una voce sola, che resta evidenziata nelle loro pagine.
+   */
+  async function openModule(p: Page, name: string) {
+    const menu = p.getByRole('navigation', { name: 'Sezioni della cartella' });
+    await menu.getByRole('link', { name: 'Certificati e moduli', exact: true }).click();
+    await p.getByRole('heading', { level: 1, name: 'Certificati e moduli' }).waitFor();
+    await p
+      .getByRole('region', { name: 'Contenuto della cartella' })
+      .getByRole('link', { name, exact: true })
+      .click();
+  }
+
   /** Apre una sezione dell'Archivio (D244): una alla volta, come in Strumenti. */
   async function archiveSection(p: Page, name: string) {
     const group = p.getByRole('group', { name: 'Sezioni dell’archivio' });
@@ -3354,10 +3368,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
 
     // Dalla cartella: anteprima, rilascio, PDF, annullamento.
     await page.goto(`${base}/pazienti/${s.richPatient}`);
-    await page
-      .getByRole('navigation', { name: 'Sezioni della cartella' })
-      .getByRole('link', { name: 'Altri certificati' })
-      .click();
+    await openModule(page, 'Altri certificati');
     await page.getByRole('heading', { level: 1, name: 'Altri certificati' }).waitFor();
     await page.getByLabel('Modello').selectOption({ label: 'Certificato di prova nel browser' });
     // Il luogo arriva con una richiesta a sé, che può finire dopo la cartella (caduta 746, WebKit).
@@ -5320,10 +5331,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       .where(eq(patient.id, s.richPatient));
 
     await gotoNewPage(page, `${base}/pazienti/${s.richPatient}`);
-    await page
-      .getByRole('navigation', { name: 'Sezioni della cartella' })
-      .getByRole('link', { name: 'Infortunio sul lavoro' })
-      .click();
+    await openModule(page, 'Infortunio sul lavoro');
     await page
       .getByRole('heading', { level: 1, name: 'Certificati di infortunio sul lavoro' })
       .waitFor();
@@ -5550,10 +5558,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     );
 
     await gotoNewPage(page, `${base}/pazienti/${s.richPatient}`);
-    await page
-      .getByRole('navigation', { name: 'Sezioni della cartella' })
-      .getByRole('link', { name: 'Malattia professionale' })
-      .click();
+    await openModule(page, 'Malattia professionale');
     await page
       .getByRole('heading', { level: 1, name: 'Certificati di malattia professionale' })
       .waitFor();
@@ -5927,10 +5932,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     );
 
     await gotoNewPage(page, `${base}/pazienti/${s.richPatient}`);
-    await page
-      .getByRole('navigation', { name: 'Sezioni della cartella' })
-      .getByRole('link', { name: 'Malattia infettiva' })
-      .click();
+    await openModule(page, 'Malattia infettiva');
     await page
       .getByRole('heading', { level: 1, name: 'Segnalazioni di malattia infettiva' })
       .waitFor();
@@ -6057,10 +6059,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     );
 
     await gotoNewPage(page, `${base}/pazienti/${s.richPatient}`);
-    await page
-      .getByRole('navigation', { name: 'Sezioni della cartella' })
-      .getByRole('link', { name: 'Certificato introduttivo' })
-      .click();
+    await openModule(page, 'Certificato introduttivo');
     await page
       .getByRole('heading', { level: 1, name: 'Certificati medici introduttivi' })
       .waitFor();
@@ -6197,10 +6196,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     );
 
     await gotoNewPage(page, `${base}/pazienti/${s.richPatient}`);
-    await page
-      .getByRole('navigation', { name: 'Sezioni della cartella' })
-      .getByRole('link', { name: 'Certificato SS3' })
-      .click();
+    await openModule(page, 'Certificato SS3');
     await page.getByRole('heading', { level: 1, name: 'Certificati medici mod. SS3' }).waitFor();
     await page.getByRole('button', { name: 'Nuovo certificato' }).click();
     const form = page.getByRole('form', { name: 'Certificato medico mod. SS3' });
@@ -6304,10 +6300,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     );
 
     await gotoNewPage(page, `${base}/pazienti/${s.richPatient}`);
-    await page
-      .getByRole('navigation', { name: 'Sezioni della cartella' })
-      .getByRole('link', { name: 'Scheda di morte' })
-      .click();
+    await openModule(page, 'Scheda di morte');
     await page.getByRole('heading', { level: 1, name: 'Scheda di morte dell’ISTAT' }).waitFor();
     await page.getByRole('button', { name: 'Nuova scheda' }).click();
     const form = page.getByRole('form', { name: 'Scheda di morte, parte A' });

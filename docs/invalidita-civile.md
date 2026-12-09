@@ -42,6 +42,27 @@ Per tre patologie il DM 94/2025 elenca la documentazione da allegare (punto 2.1)
 
 Dal 1° giugno 2026, nelle province della riforma, per chi ha almeno 70 anni alla data del certificato il medico dice sì o no alle due condizioni della legge 50/2026. Con tutte e due il servizio dell'INPS porta al certificato di prima, e il paziente presenta la domanda amministrativa entro 90 giorni: il programma lo dice con un avviso e, dopo l'invio, con il giorno entro cui presentarla. Senza risposta alle due domande il certificato non si invia.
 
+## Il certificato di prima (da fare)
+
+Con le due condizioni il servizio dell'INPS passa al certificato di prima della riforma, che il programma oggi non prepara: ricorda solo la domanda amministrativa. Le schermate del servizio mandate da Simone il 9/12/2026, con un paziente vero (non entrano nel repository), mostrano i passaggi e i campi:
+
+1. I dati del paziente presi dagli archivi dell'INPS, da controllare; il domicilio, se è diverso dalla residenza; la «condizione di non autosufficienza», con sì o no alle due condizioni dell'art. 27, c. 2, lettere a) e b), del D.Lgs. 29/2024.
+2. Il tipo di certificato: introduttivo, introduttivo oncologico (non attivo nella schermata), integrativo.
+3. Se il paziente ha già certificati introduttivi trasmessi, il servizio lo dice e offre di compilarne uno nuovo o di importare i dati di uno di quelli.
+4. Il modulo, in una pagina:
+   - sezione 1, dati del soggetto: codice fiscale, cognome, nome, sesso, nascita, residenza con il CAP e l'ASL di appartenenza (obbligatoria);
+   - sezione 2, elementi clinici: anamnesi, obiettività, diagnosi (obbligatoria); fino a cinque codici ICD-9-CM, scritti o scelti per ramo, sezione e patologia;
+   - ulteriori elementi di rilievo: ulteriore specificazione della patologia, terapia;
+   - il fine della domanda (obbligatorio, uno o più): invalidità civile, cecità, sordità, sordocecità (legge 107/2010), handicap, disabilità;
+   - «si certifica che la persona è»: impossibilitata a deambulare senza l'aiuto permanente di un accompagnatore, e non in grado di compiere gli atti quotidiani della vita senza assistenza continua (obbligatorie, sì o no; compare anche «non mi esprimo», in grigio nella schermata); affetta da malattia neoplastica in atto; affetta da patologia in situazione di gravità del DM 2 agosto 2007; con controindicazioni mediche allo spostamento dal domicilio; affetta da patologia di competenza ANFFAS (obbligatoria, sì o no, con l'elenco nel servizio);
+   - la segnalazione dell'art. 41 della legge 183/2010: una o più infermità potrebbero dipendere da fatto illecito di terzi;
+   - la patologia psichiatrica, scelta come i codici;
+   - la specializzazione del medico che fa parte della commissione, obbligatoria per chi risiede in Emilia-Romagna;
+   - luogo (obbligatorio) e data.
+5. Il certificato si salva o si trasmette.
+
+Il programma lo preparerà come quello della riforma: dati dalla cartella, controlli dei campi obbligatori, scheda nell'ordine del modulo, invio registrato. Si fa dopo il menu della cartella (D434).
+
 ## Minori e valutazione agli atti
 
 Per un minore servono i dati del rappresentante legale, e il cellulare e l'email sono i suoi. Con la valutazione agli atti, senza la visita diretta, il servizio dell'INPS chiede anche il questionario WHODAS 2.0 con le risposte del paziente, tranne per i minori: si compila nel servizio, e il programma lo ricorda con un avviso.
@@ -83,6 +104,6 @@ Il certificato è nazionale: nel nucleo, senza parti nei pacchetti regionali.
 
 - La trascrizione del DM 94/2025 va controllata da una persona diversa da chi l'ha fatta (A8); finché non lo è, il programma non mostra la documentazione. Nella dimostrazione è in uso come copia da controllare.
 - Le voci del menu «già invalido per cause di» non si vedono nei tutorial: la prima edizione del tutorial (marzo 2025) dice solo che il menu segnala «uno stato di invalidità per cause di guerra, servizio o altro». Il campo resta libero, e le voci vanno lette nel servizio (fermata).
-- Le specifiche del file XML dell'«Area download» (fermata): con quelle il programma può preparare il file da caricare nel servizio. Il 9/12/2026, con le credenziali della Dr.ssa Rocca, lo ZIP non si è scaricato; si riprova dal computer. La pagina del servizio dà per l'«Area download» l'«Ultimo aggiornamento: 10/07/2018» (tutorial, parte 1, p. 20): la documentazione è di prima della riforma e forse descrive solo il certificato di prima; lo dirà lo ZIP.
+- Le specifiche del file XML dell'«Area download»: con quelle il programma può preparare il file da caricare nel servizio. Il 9/12/2026, con le credenziali della Dr.ssa Rocca, che è già abilitata, lo ZIP non si è scaricato, e l'INPS, sentito da Simone, non ha trovato le istruzioni. Non sono nei documenti pubblici dell'INPS: messaggi, tutorial, scheda del servizio e sezione «Software» per i medici certificatori (`docs/provenienze.md`, 9/12/2026). Simone manda lo ZIP appena l'INPS lo rimette a disposizione. La pagina del servizio dà per l'«Area download» l'«Ultimo aggiornamento: 10/07/2018» (tutorial, parte 1, p. 20): la documentazione è di prima della riforma e forse descrive solo il certificato di prima; lo dirà lo ZIP.
 - I criteri per artrite reumatoide, cardiopatie, broncopatie e malattie oncologiche: il regolamento del Ministro della salute previsto dal DL 27/12/2024, n. 202, art. 19-quater, c. 3, non è ancora uscito: la brochure dell'INPS del 23/11/2026 dice che l'approccio «sarà esteso», e non c'è nei sommari della Gazzetta fino al n. 285 del 7/12/2026. Quando esce in Gazzetta, la sua documentazione si trascrive nella stessa banca dati, con la sua fonte.
 - Il servizio dell'INPS stesso, i dati veri di uno studio, la stampa su carta.

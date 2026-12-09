@@ -1,10 +1,19 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { ageAt, romeDay, type DeathCertificateInput } from '@mmg/domain';
 import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { accessLog, doctorProfile, patient, studio } from '../src/db/schema';
+import { DEATH_CERTIFICATES_DISABLED } from '../src/death-certificate/service';
+import { accessLog, deathCertificate, doctorProfile, patient, studio } from '../src/db/schema';
 import { middayOf } from './helpers/dates';
 import { pdfText } from './helpers/pdf-text';
-import { createScenario, login, SCENARIO_ASL, type Scenario } from './helpers/scenario';
+import {
+  createScenario,
+  login,
+  SCENARIO_ASL,
+  SCENARIO_REGION,
+  type Scenario,
+} from './helpers/scenario';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
 
 /**
@@ -515,5 +524,93 @@ describe('scheda di morte dell’ISTAT (D430)', () => {
         ),
       ),
     ).toBe('death_certificate_one_per_patient');
+  });
+
+  it('lo studio la accende e la spegne (D434): spenta, niente schede nuove né Oggi; non con schede da consegnare', async () => {
+    const amministratore = await login(s, 'amministratore');
+    const setting = (cookie: string, on: unknown) =>
+      req(cookie, 'PUT', '/api/studio', { moduli: { schedaDiMorte: on } });
+    const read = async () => (await req(amministratore, 'GET', '/api/studio')).json().moduli;
+    const drafts = () =>
+      t.db
+        .select({ id: deathCertificate.id })
+        .from(deathCertificate)
+        .where(eq(deathCertificate.status, 'draft'));
+    const open = (await drafts()).length;
+    expect(open).toBeGreaterThan(0);
+    expect(await read()).toMatchObject({
+      schedaDiMorte: true,
+      schede: { daConsegnare: open },
+    });
+    expect((await read()).schede.consegnate).toBeGreaterThan(0);
+
+    // Solo l'amministratore, con un sì o un no.
+    expect((await setting(segreteria, false)).statusCode).toBe(403);
+    expect((await setting(amministratore, 'no')).statusCode).toBe(400);
+    expect((await req(amministratore, 'PUT', '/api/studio', { moduli: {} })).statusCode).toBe(400);
+
+    // Non si spegne con schede da consegnare al comune: sparirebbero da Oggi.
+    const refused = await setting(amministratore, false);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().errore).toMatch(/da consegnare al comune.*poi si spegne/);
+    expect((await read()).schedaDiMorte).toBe(true);
+
+    for (const d of await drafts())
+      expect(
+        (await req(titolare, 'POST', `${base(d.id)}/scarta`, { motivo: 'Prova dello spegnimento' }))
+          .statusCode,
+      ).toBe(200);
+    const off = await setting(amministratore, false);
+    expect(off.statusCode, off.body).toBe(200);
+    expect(off.json().moduli).toMatchObject({ schedaDiMorte: false, schede: { daConsegnare: 0 } });
+    expect((await req(titolare, 'GET', '/api/io')).json().schedaDiMorte).toBe(false);
+
+    // Spenta: nessuna scheda nuova, e il tentativo non apre la cartella.
+    const bozze = async () =>
+      (
+        await t.db
+          .select({ action: accessLog.action })
+          .from(accessLog)
+          .where(
+            and(eq(accessLog.patientId, infantPatient), eq(accessLog.action, 'bozza_scheda_morte')),
+          )
+      ).length;
+    const before = await bozze();
+    const no = await req(titolare, 'POST', `/api/pazienti/${infantPatient}/schede-morte`);
+    expect(no.statusCode).toBe(409);
+    expect(no.json().errore).toBe(DEATH_CERTIFICATES_DISABLED);
+    expect(await bozze()).toBe(before);
+    expect((await req(titolare, 'GET', '/api/oggi')).json().code.schedeMorte).toBeNull();
+    // Le schede consegnate restano: nel database, nell'esportazione e nel registro.
+    const delivered = await t.db
+      .select({ id: deathCertificate.id })
+      .from(deathCertificate)
+      .where(eq(deathCertificate.status, 'delivered'));
+    expect(delivered.length).toBeGreaterThan(0);
+
+    // Riaccesa, si scrive di nuovo.
+    expect((await setting(amministratore, true)).statusCode).toBe(200);
+    expect((await req(titolare, 'GET', '/api/io')).json().schedaDiMorte).toBe(true);
+    expect((await create(infantPatient)).stato).toBe('draft');
+    expect((await req(titolare, 'GET', '/api/oggi')).json().code.schedeMorte.bozze.length).toBe(1);
+  });
+
+  it('la migrazione la accende solo agli studi che hanno già una scheda non scartata (D434)', async () => {
+    const file = readFileSync(
+      join(import.meta.dirname, '..', 'migrations', '0107_scheda_di_morte_dello_studio.sql'),
+      'utf8',
+    );
+    const update = file.slice(file.indexOf('UPDATE "studio"'));
+    const [other] = await t.db
+      .insert(studio)
+      .values({ name: 'Altro studio di prova', kind: 'single', regionName: SCENARIO_REGION })
+      .returning({ id: studio.id });
+    await t.db.update(studio).set({ deathCertificates: false });
+    await t.db.execute(sql.raw(update));
+    const on = async (id: string) =>
+      (await t.db.select({ on: studio.deathCertificates }).from(studio).where(eq(studio.id, id)))[0]
+        ?.on;
+    expect(await on(s.studioId)).toBe(true);
+    expect(await on(other!.id)).toBe(false);
   });
 });
