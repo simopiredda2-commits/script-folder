@@ -4646,3 +4646,25 @@ Scelte:
   - i codici di altre regioni;
   - la ricetta con questi codici verso il SAR vero.
 - Lavoro fatto dalla sessione, senza workflow né agenti.
+
+**D426 · Segnalazione delle malattie infettive all'ASL (9/12/2026).** Il primo modulo del punto 1 di D385: la segnalazione del medico all'ASL dei casi di malattia infettiva, anche sospetti, del DM 7 marzo 2022 (sistema PREMAL), con l'elenco dell'allegato A in vigore, quello del DM 7 agosto 2026 (Gazzetta Ufficiale n. 252 del 29/10/2026), e l'informativa dell'allegato C. Fonti, impronte e che cosa si è letto in `docs/provenienze.md`, «Malattie infettive (PREMAL)»; il funzionamento in `docs/malattie-infettive.md`.
+
+- **L'elenco** è una banca dati nuova, `malattie_infettive`, trascritta dalla Gazzetta (80 malattie). Il decreto non dice quali malattie generano allerta: lo definisce (art. 1, c. 1, lett. b) e le specifiche dei tracciati PREMAL v1.15 del Ministero le segnano nella colonna «Allerta sanitaria» (33). Dalle specifiche vengono anche il codice PREMAL e il nome nel sistema; il programma usa il nome del decreto e tiene l'altro accanto. Entra quando una persona l'ha controllata (A8).
+- **La segnalazione** è una tabella nuova, `infectious_disease_report`, con gli stati bozza, inviata e scartata, come il certificato di malattia professionale (D320): i dati dell'allegato B, § 4.1, il momento in cui il caso è stato rilevato, l'invio registrato. Non si cancella; dopo l'invio non si modifica (art. 4, c. 7: le informazioni nuove le raccoglie l'ASL con l'indagine). Solo medici, ed è del medico che la scrive.
+- **Il termine**: 12 ore dal rilevamento per le malattie che generano allerta, 48 per le altre (art. 5, c. 1). Per una malattia fuori elenco (art. 4, c. 2) l'allerta la sceglie il medico: finché non sceglie, il termine non si sa ed è un problema da correggere.
+- **Scelte**:
+  - **il destinatario è l'ASL del medico**: «competente per territorio» (art. 4, c. 3) è letto come il territorio dove il medico lavora; il SeREMI del Piemonte lo dice (il SISP competente per la sua area) e il punto 3 dell'informativa dell'allegato C dice che l'ASL che riceve la segnalazione la manda a quella di residenza del paziente quando è diversa. Il nome del servizio sta nel pacchetto della regione (in Piemonte il SISP, regola 9); senza, le parole del decreto, con l'ASL del medico. Il medico lo cambia all'invio;
+  - **l'invio non parte dal programma**: il decreto chiede misure che assicurino riservatezza, integrità e certezza del destinatario (art. 4, c. 4), non un canale, e l'ASL indica il suo. Il programma stampa la scheda e registra quando, come e a chi (posta elettronica certificata, portale, fax, posta elettronica, telefono, a mano, altro). Se una regione dà ai medici un servizio per segnalare, va nel suo pacchetto;
+  - **la malattia dell'elenco la decide l'elenco in uso**: con il codice PREMAL il servizio prende nome, codici e allerta dalla banca dati, qualunque cosa mandi la pagina. Un codice che l'elenco non ha è un problema; senza l'elenco in uso, un avviso;
+  - **l'informativa è il modello dell'allegato C com'è**, compreso «con le modalità di indicate», come stampato. I campi che il modello lascia da scrivere li scrive il programma (titolare: lo studio, contatti: la sua posta certificata o ordinaria) o li lascia in bianco, da scrivere a mano. La sua data non può essere dopo l'invio: si dà prima della segnalazione (art. 4, c. 3);
+  - **il rilevamento è una data con l'ora**, proposto quando si apre la bozza. Nelle pagine le date con l'ora si scrivono e si leggono con l'ora di Roma, qualunque sia il fuso del computer (`romeInput`, `instantOfRomeInput` nel dominio): nell'ora saltata dal passaggio all'ora legale vale l'ora dopo, in quella ripetuta dal ritorno all'ora solare la seconda;
+  - **dalla cartella**: un codice STP o ENI al posto del codice fiscale va nel codice dello straniero; la cittadinanza la cartella non la tiene e si scrive; l'ASL di residenza è quella della cartella;
+  - **in Oggi** le bozze del medico con il paziente, il rilevamento e il termine, senza la malattia, che non serve per ricordare la scadenza;
+  - **avvisi, non problemi**, per i dati che servono all'indagine ma che il decreto non rende indispensabili per la segnalazione: codice fiscale, residenza o domicilio, telefono del paziente e del medico.
+- **Versione 0.31.0**, con le «Novità». I moduli del CDA2 e del Gateway non cambiano (stessa impronta).
+- **Non provato**:
+  - i dati veri di uno studio e la stampa su carta;
+  - la trascrizione dell'allegato A, non ancora controllata (K20): finché non lo è, nel programma la malattia si scrive fuori elenco con l'allerta del medico. Nella dimostrazione l'elenco è in uso come copia da controllare;
+  - come ogni ASL vuole ricevere le segnalazioni;
+  - le altre regioni, che non nominano il servizio.
+- Lavoro fatto dalla sessione, senza workflow né agenti.

@@ -60,6 +60,7 @@ const UNCHECKED_TRANSCRIPTIONS: Record<string, string[]> = {
     'allegato-10-maternita',
   ],
   'malattie-professionali': ['dm-2023-11-15-elenco-art-139'],
+  'malattie-infettive': ['dm-2026-08-07-allegato-a'],
   ...regionalCatalogs(),
 };
 

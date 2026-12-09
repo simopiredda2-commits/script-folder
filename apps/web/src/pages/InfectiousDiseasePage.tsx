@@ -413,11 +413,11 @@ function InfectiousDiseaseFormView({
       // La malattia dell'elenco torna con il nome e i codici del decreto.
       setF({ ...f, segnalazione: saved.segnalazione });
       onSaved();
-      const r = await api<{ problemi: WorkInjuryIssue[]; avvisi: WorkInjuryIssue[] }>(
+      const r = await api<{ problemi: WorkInjuryIssue[]; avvisi: string[] }>(
         `/api/segnalazioni-malattie-infettive/${report.id}/controlla`,
         { method: 'POST' },
       );
-      setWarnings(r.avvisi.map((w) => w.message));
+      setWarnings(r.avvisi);
       if (r.problemi.length) setIssues(r.problemi);
       else
         setDone(

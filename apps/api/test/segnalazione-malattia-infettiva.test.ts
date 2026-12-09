@@ -70,10 +70,26 @@ describe('segnalazione di malattia infettiva all’ASL (D426)', () => {
     if (work) rmSync(work, { recursive: true, force: true });
   });
 
-  it('senza l’elenco importato la ricerca lo dice', async () => {
+  it('senza l’elenco importato la ricerca lo dice, e il controllo avvisa', async () => {
     const res = await req(titolare, 'GET', '/api/malattie-infettive');
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({ disponibile: false, malattie: [], totale: 0 });
+    const draft = await req(titolare, 'POST', `/api/pazienti/${s.richPatient}/malattie-infettive`);
+    const id = draft.json().id as string;
+    const put = await req(titolare, 'PUT', base(id), {
+      segnalazione: {
+        ...draft.json().segnalazione,
+        disease: { listed: true, premalCode: '0701', icd9: '070.1', name: 'Epatite', alert: true },
+      },
+    });
+    // Senza l'elenco la malattia resta come l'ha mandata la pagina.
+    expect(put.json().segnalazione.disease.name).toBe('Epatite');
+    const check = (await req(titolare, 'POST', `${base(id)}/controlla`)).json();
+    expect(check.avvisi).toContain(
+      'L’elenco delle malattie infettive non è nelle banche dati: la malattia non è controllata con l’elenco',
+    );
+    const discarded = await req(titolare, 'POST', `${base(id)}/scarta`, { motivo: 'Per prova' });
+    expect(discarded.statusCode).toBe(200);
   });
 
   it('l’elenco dell’allegato A: tutto senza parole, per nome, per codice ICD-9-CM o PREMAL', async () => {
@@ -277,6 +293,18 @@ describe('segnalazione di malattia infettiva all’ASL (D426)', () => {
     const check = (await req(titolare, 'POST', `${base(id)}/controlla`)).json();
     expect(check.problemi.map((p: { field: string }) => p.field)).toContain('allerta');
     expect((await put(false)).termine.ore).toBe(48);
+    // Un codice dell'elenco che l'elenco in uso non ha: da scegliere di nuovo.
+    await req(titolare, 'PUT', base(id), {
+      segnalazione: {
+        ...res.json().segnalazione,
+        disease: { listed: true, premalCode: '99999', icd9: null, name: 'Inventata', alert: false },
+      },
+    });
+    const unknown = (await req(titolare, 'POST', `${base(id)}/controlla`)).json();
+    expect(unknown.problemi.map((p: { message: string }) => p.message)).toContain(
+      'Il codice 99999 non è nell’elenco in uso: scegliere di nuovo la malattia',
+    );
+    expect((await put(false)).termine.ore).toBe(48);
     // In Oggi la bozza con il termine, senza la malattia.
     const oggi = (await req(titolare, 'GET', '/api/oggi')).json().code.malattieInfettive;
     expect(oggi.bozze).toHaveLength(2);
@@ -292,6 +320,38 @@ describe('segnalazione di malattia infettiva all’ASL (D426)', () => {
       scarto: { motivo: 'Scritta per errore' },
     });
     expect((await req(titolare, 'GET', `${base(id)}/scheda`)).statusCode).toBe(409);
+  });
+
+  it('l’informativa si dà prima della segnalazione: la sua data non dopo l’invio', async () => {
+    const res = await req(titolare, 'POST', `/api/pazienti/${s.richPatient}/malattie-infettive`);
+    const id = res.json().id as string;
+    const day = 86_400_000;
+    const at = (ms: number) => new Date(s.clock.now().getTime() + ms).toISOString();
+    const today = s.clock.now().toISOString().slice(0, 10);
+    const put = await req(titolare, 'PUT', base(id), {
+      rilevatoIl: at(-3 * day),
+      segnalazione: {
+        ...res.json().segnalazione,
+        disease: { listed: true, premalCode: '08881', icd9: null, name: '', alert: null },
+        caseClass: 'confermato',
+        notice: { ...res.json().segnalazione.notice, given: true, on: today, to: 'al paziente' },
+      },
+    });
+    expect(put.statusCode, put.body).toBe(200);
+    expect(put.json().termine.ore).toBe(48);
+    const sending = { mezzo: 'portale', destinatario: 'SISP – ASL di prova' };
+    const before = await req(titolare, 'POST', `${base(id)}/invio`, {
+      ...sending,
+      inviataIl: at(-2 * day),
+    });
+    expect(before.statusCode).toBe(400);
+    expect(before.json().errore).toBe(
+      'L’informativa si dà prima della segnalazione (art. 4, c. 3): la sua data è dopo l’invio',
+    );
+    // Inviata adesso, oltre le 48 ore dal rilevamento: si registra, con il termine superato.
+    const late = await req(titolare, 'POST', `${base(id)}/invio`, { ...sending, inviataIl: at(0) });
+    expect(late.statusCode, late.body).toBe(200);
+    expect(late.json().termine).toMatchObject({ ore: 48, stato: 'late' });
   });
 
   it('senza il nome del servizio nel pacchetto, il destinatario con le parole del decreto', async () => {
