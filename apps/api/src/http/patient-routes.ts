@@ -841,6 +841,12 @@ async function latestAdvanceDirective(db: Database, patientId: string, reservedA
     .orderBy(desc(clinicalEntry.occurredOn), desc(clinicalEntry.createdAt))
     .limit(1);
   if (!r || (r.riservata && !reservedAllowed)) return null;
-  const { riservata: _, ...rest } = r;
-  return { ...rest, atto: keyOf(ADVANCE_DIRECTIVE_ACT_DB, r.atto) ?? null };
+  return {
+    data: r.data,
+    atto: keyOf(ADVANCE_DIRECTIVE_ACT_DB, r.atto) ?? null,
+    reperibili: r.reperibili,
+    fiduciarioCognome: r.fiduciarioCognome,
+    fiduciarioNome: r.fiduciarioNome,
+    fiduciarioTelefono: r.fiduciarioTelefono,
+  };
 }
