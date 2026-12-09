@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { checkFiscalCode } from './codice-fiscale';
-import { ageAt } from './sick-leave';
+import { AGE_OF_MAJORITY, ageAt } from './sick-leave';
 
 /**
  * Genitori, tutori e familiari di riferimento del paziente (D316, requisito lombardo F1.5): le
@@ -19,9 +19,6 @@ import { ageAt } from './sick-leave';
 
 const isoDate = z.iso.date();
 const optionalText = (max: number) => z.string().trim().max(max).nullable().optional();
-
-/** La maggiore età (codice civile, art. 2). */
-export const AGE_OF_MAJORITY = 18;
 
 export const RELATIVE_ROLES = [
   { key: 'madre', db: 'mother', label: 'Madre', parent: true },

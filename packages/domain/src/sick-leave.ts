@@ -89,6 +89,9 @@ export function addMonths(iso: string, n: number): string {
   return target.toISOString().slice(0, 10);
 }
 
+/** La maggiore età (codice civile, art. 2): per i rappresentanti (D316) e per le DAT (D423). */
+export const AGE_OF_MAJORITY = 18;
+
 /** Anni compiuti alla data. */
 export function ageAt(birthDate: string, at: string): number {
   const [by, bm, bd] = birthDate.split('-').map(Number) as [number, number, number];

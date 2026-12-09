@@ -9,6 +9,7 @@
  */
 
 import type { InsuredKind, WorkSector } from './occupational-disease';
+import { AGE_OF_MAJORITY, ageAt } from './sick-leave';
 
 /** Tipi di voce che si scrivono dalla cartella, con il nome usato dall'interfaccia. */
 export const ENTRY_TYPES = [
@@ -831,6 +832,21 @@ export function checkAdvanceDirective(
   if (act === 'revocate' && any) out.push('DAT: con la revoca non si indica il fiduciario');
   else if (any && !named) out.push('DAT: del fiduciario servono cognome e nome');
   return out;
+}
+
+/** Il messaggio del controllo dell'età delle DAT (D423). */
+export const ADVANCE_DIRECTIVE_MINOR =
+  'DAT: le esprime la persona maggiorenne, e nel giorno della voce il paziente era minorenne (art. 4, c. 1)';
+
+/**
+ * Le DAT le esprime la persona maggiorenne (legge 219/2017, art. 4, c. 1, letta su Normattiva il
+ * 9/12/2026), e le rinnova, le cambia o le revoca chi le ha espresse (c. 6): nel giorno della voce
+ * il paziente ha almeno 18 anni (D423). La capacità di intendere e di volere non è un dato della
+ * cartella: la valuta il medico. Il fiduciario maggiorenne (c. 2) non si controlla: la cartella non
+ * ha la sua data di nascita.
+ */
+export function checkAdvanceDirectiveAge(birthDate: string, on: string): string[] {
+  return ageAt(birthDate, on) < AGE_OF_MAJORITY ? [ADVANCE_DIRECTIVE_MINOR] : [];
 }
 
 /**

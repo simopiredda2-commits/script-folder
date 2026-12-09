@@ -7,12 +7,14 @@ import {
   type RhFactor,
 } from '@mmg/domain/clinical';
 import { plainText } from '@mmg/domain/emphasis';
+import { AGE_OF_MAJORITY, ageAt } from '@mmg/domain/sick-leave';
 import { ATTACHMENT_MAX_MB } from '@mmg/domain/supplies';
 import { Fragment, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import {
   ErrorMessage,
   Loading,
+  Notice,
   PageHeader,
   ResultNotice,
   type DatasetVersion,
@@ -464,18 +466,33 @@ export function ClinicalEntriesPage() {
           </button>
         ))}
       </div>
-      {list.data?.puoScrivere && catalog.data && (
-        <NewEntryForm
-          key={tipo}
-          patientId={id!}
-          tipo={tipo}
-          catalog={catalog.data}
-          problems={problemList}
-          representatives={p.rappresentanti ?? []}
-          procedures={procedures.data?.voci ?? []}
-          onSaved={refresh}
-        />
-      )}
+      {list.data?.puoScrivere &&
+        catalog.data &&
+        (tipo === 'dat' && ageAt(p.birthDate, studioToday()) < AGE_OF_MAJORITY ? (
+          // Le DAT le esprime la persona maggiorenne (D423): per un minorenne il modulo non si apre.
+          <section className="riquadro" aria-labelledby="titolo-nuova">
+            <h2 id="titolo-nuova">
+              <Icon name="aggiungi" /> {nameOf(catalog.data.tipi, tipo)}: nuova voce
+            </h2>
+            <Notice kind="info">
+              <p>
+                Le DAT le esprime la persona maggiorenne (legge 219/2017, art. 4, comma 1): il
+                paziente è minorenne, e le DAT non si registrano.
+              </p>
+            </Notice>
+          </section>
+        ) : (
+          <NewEntryForm
+            key={tipo}
+            patientId={id!}
+            tipo={tipo}
+            catalog={catalog.data}
+            problems={problemList}
+            representatives={p.rappresentanti ?? []}
+            procedures={procedures.data?.voci ?? []}
+            onSaved={refresh}
+          />
+        ))}
       <section className="riquadro" aria-labelledby="titolo-voci">
         <h2 id="titolo-voci">{PLURAL[tipo]}</h2>
         {list.loading && !list.data && <Loading what="voci" />}

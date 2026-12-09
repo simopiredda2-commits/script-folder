@@ -4554,3 +4554,12 @@ Scelte:
 - **Esportazione, importazione e cartella stampata.** La tabella nuova è nell'esportazione. I controlli tornano con l'importazione, anche dalla cartella stampata, che li scrive in una sezione con le dosi in una riga, dal giorno del controllo, separate da «;». Il legame con la terapia e con il referto non si importa: il rapporto lo dice, e il legame resta nell'esportazione.
 - **Non provato**: i dati veri di uno studio; le parole e i campi come li usa lo studio, che si guardano al collaudo (G52); i lettori di schermo.
 - Lavoro fatto dalla sessione, senza workflow né agenti.
+
+**D423 · Le DAT solo dal paziente maggiorenne (9/12/2026).** La legge 219/2017, art. 4, c. 1, letta su Normattiva il 9/12/2026: «Ogni persona maggiorenne e capace di intendere e di volere [...] può, attraverso le DAT, esprimere le proprie volontà in materia di trattamenti sanitari». Il programma, con le DAT di D421, le accettava anche per un paziente minorenne: l'ha fatto vedere la prova delle DAT, caduta una volta con il primo paziente dello scenario minorenne (D422).
+
+- **Controllo formale**: nel giorno della voce il paziente ha almeno 18 anni, dalla data di nascita della cartella. Vale per ogni atto (espressione, rinnovo, modifica, revoca): le DAT le rinnova, le cambia e le revoca chi le ha espresse (c. 6), e un minorenne non le ha espresse. Il messaggio: «DAT: le esprime la persona maggiorenne, e nel giorno della voce il paziente era minorenne (art. 4, c. 1)».
+- **Dove**: nel dominio (`checkAdvanceDirectiveAge`), con la maggiore età (`AGE_OF_MAJORITY`, D316) spostata accanto all'età in anni compiuti, in un modulo senza zod che anche l'interfaccia legge. Nel servizio, dentro la scrittura della voce (`insertEntry`), come i controlli della TAO che dipendono dal paziente (D422): vale per ogni strada che scrive, la voce nuova, l'importazione e i dati dimostrativi. Nell'importazione la riga si scarta prima, con il motivo, quando il paziente è trovato (il gancio dei conflitti), e il resto del file va avanti. Nell'interfaccia, per un paziente minorenne il modulo delle DAT non si apre: al suo posto l'avviso con la legge; una data di prima dei 18 anni la rifiuta il servizio, con il motivo.
+- **Il fiduciario maggiorenne** (c. 2) non si controlla: la cartella non ha la sua data di nascita.
+- **La capacità di intendere e di volere** non si controlla: è una valutazione del medico, non un dato formale.
+- **Non provato**: i dati veri di uno studio; il fiduciario, per quanto detto.
+- Lavoro fatto dalla sessione, senza workflow né agenti.
