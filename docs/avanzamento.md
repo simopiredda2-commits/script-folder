@@ -492,6 +492,7 @@ Stato del lavoro, tappa per tappa. Una sessione nuova riparte da qui e da `CLAUD
     - la prova dei lettori dell'importazione vuole un esempio per ogni destinazione: aggiunto quello delle glicemie.
     - la prova dell'esportazione e reimportazione ordinava i gruppi per giorno e fonte: con due gruppi uguali in questo, l'ordine cambiava da un giro all'altro e la prova cadeva circa una volta su tre. L'hanno trovato i sabotaggi, che ripetono la prova; ora ordina anche per i valori;
     - il sabotaggio dell'ora nelle celle di tipo data del XLSX restava verde, perché la prova non aveva quelle celle: ora le ha.
+  - **Prove intere**: `pnpm lint` verde; `pnpm test` verde, 379 file e 3613 prove, e le 14 di `sync/`.
   - **Sabotaggi**: 18, tutti rossi con il guasto e verdi dopo il ripristino (registro qui sotto).
   - **Non provato**: i file veri dei programmi dei glucometri, che da qui non si hanno (il lettore è generico; si provano al collaudo con un file d'esempio, senza dati di pazienti veri); i dati veri di uno studio; i lettori di schermo; WebKit e Firefox in locale, che prova la CI.
   - **Prossimo passo**: unione della #137 e prove su `main`; dimostrazione e collaudo per la #135, la #136 e la #137; poi le prestazioni della gravidanza alla ricetta (D385, punto 5: allegato 10 del DPCM LEA).
