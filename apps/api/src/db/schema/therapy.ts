@@ -1,7 +1,11 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   date,
   integer,
+  jsonb,
+  numeric,
   pgEnum,
   pgTable,
   text,
@@ -111,3 +115,53 @@ export const therapy = pgTable('therapy', {
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Da dove viene l'INR di un controllo della TAO (D422). */
+export const inrSource = pgEnum('inr_source', ['lab', 'studio', 'patient']);
+/** In che cosa il medico scrive le dosi della TAO: compresse (anche frazioni) o milligrammi. */
+export const anticoagulantDoseUnit = pgEnum('anticoagulant_dose_unit', ['tablet', 'mg']);
+
+/** Una dose della TAO: il giorno e la dose come la scrive il medico («1/2», «3/4», «5»). */
+export interface AnticoagulantDose {
+  on: string;
+  dose: string;
+}
+
+/**
+ * Un controllo della terapia anticoagulante orale (D422), una voce clinica: il farmaco (la terapia
+ * del paziente, o il nome scritto dal medico), l'INR con da dove viene e l'esame del referto, se
+ * c'è, l'intervallo scritto dal medico, le dosi di ogni giorno fino al prossimo controllo e il
+ * giorno del prossimo controllo. Tutto lo scrive il medico: il programma non propone la dose. Sta
+ * qui, accanto alla terapia, perché la terapia sta in questo file e lo schema delle voci non la
+ * importa.
+ */
+export const anticoagulationDetail = pgTable(
+  'anticoagulation_detail',
+  {
+    entryId: uuid()
+      .primaryKey()
+      .references(() => clinicalEntry.id),
+    therapyId: uuid().references(() => therapy.id),
+    drugName: text().notNull(),
+    inr: numeric().notNull(),
+    inrSource: inrSource().notNull(),
+    /** L'esame del referto da cui viene l'INR: una voce «lab_result» dello stesso paziente. */
+    labResultEntryId: uuid().references(() => clinicalEntry.id),
+    targetLow: numeric(),
+    targetHigh: numeric(),
+    doseUnit: anticoagulantDoseUnit().notNull(),
+    doses: jsonb().$type<AnticoagulantDose[]>().notNull(),
+    nextControlOn: date().notNull(),
+  },
+  (t) => [
+    check('anticoagulation_detail_inr', sql`${t.inr} > 0`),
+    check(
+      'anticoagulation_detail_target',
+      sql`(${t.targetLow} IS NULL) = (${t.targetHigh} IS NULL) AND (${t.targetLow} IS NULL OR ${t.targetLow} < ${t.targetHigh})`,
+    ),
+    check(
+      'anticoagulation_detail_lab',
+      sql`${t.labResultEntryId} IS NULL OR ${t.inrSource} = 'lab'`,
+    ),
+  ],
+);

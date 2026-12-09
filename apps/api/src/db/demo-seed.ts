@@ -8,6 +8,7 @@
  */
 import { createHash, randomBytes } from 'node:crypto';
 import {
+  anticoagulationDays,
   ASL_LIST,
   BLOOD_GROUP_EXAM,
   BLOOD_GROUP_LOINC,
@@ -903,6 +904,48 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
         fiduciarioTelefono: '000 0000031',
         fiduciarioAccetta: true,
       });
+      // La terapia anticoagulante (D422): tre controlli scritti dal medico, con l'INR da un referto,
+      // misurato in studio e dall'autocontrollo, e le dosi giorno per giorno secondo lo stesso
+      // schema della settimana. I giorni delle dosi dai giorni dei controlli, senza l'ora: il
+      // cambio dell'ora non ne salta uno. Farmaco inventato.
+      const inrExam = await insertEntry(tx, first.patientId, doctorId, {
+        tipo: 'esame_laboratorio',
+        data: dayFrom(-29),
+        esame: 'INR',
+        valore: '1,9',
+        codiceLoinc: '6301-6',
+      });
+      const weekly = ['1', '1/2', '1', '1/2', '1', '1', '1/2'];
+      const weekday = (d: string) => (new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7;
+      for (const c of [
+        { on: -29, next: -15, inr: '1,9', fonteInr: 'referto', esame: inrExam },
+        { on: -15, next: -8, inr: '2,6', fonteInr: 'studio' },
+        {
+          on: -8,
+          next: 6,
+          inr: '2,4',
+          fonteInr: 'paziente',
+          note: 'Misurare l’INR a casa e portare il diario al controllo.',
+        },
+      ] as const) {
+        await insertEntry(tx, first.patientId, doctorId, {
+          tipo: 'tao',
+          data: dayFrom(c.on),
+          farmaco: 'Anticoagulante dimostrativo 5 mg',
+          inr: c.inr,
+          fonteInr: c.fonteInr,
+          ...('esame' in c ? { esame: c.esame } : {}),
+          intervalloDa: '2',
+          intervalloA: '3',
+          unitaDose: 'compresse',
+          dosi: anticoagulationDays(dayFrom(c.on), dayFrom(c.next)).map((giorno) => ({
+            giorno,
+            dose: weekly[weekday(giorno)]!,
+          })),
+          prossimoControllo: dayFrom(c.next),
+          ...('note' in c ? { note: c.note } : {}),
+        });
+      }
       // Il primo problema del paziente, per la telefonata che lo riguarda (D315).
       const [firstProblem] = await tx
         .select({ id: clinicalEntry.id })

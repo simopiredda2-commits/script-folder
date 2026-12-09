@@ -13,6 +13,7 @@ import {
   patientAdminSchema,
   patientIdentitySchema,
   PREGNANCY_COUNTS,
+  anticoagulantDosesFromText,
   pregnancyCountField,
   REMINDER_CHANNELS,
   surnameCode,
@@ -234,6 +235,21 @@ const ENTRY_FIELDS = {
     tipo: 'consenso_informato',
     keys: ['trattamento', 'esito', 'modo', 'espressoDa', 'rinunciaInformazioni'],
   },
+  // Diario della terapia anticoagulante (D385, D422): il legame con la terapia e con il referto
+  // non viene dal file.
+  tao: {
+    tipo: 'tao',
+    keys: [
+      'farmaco',
+      'inr',
+      'fonteInr',
+      'intervalloDa',
+      'intervalloA',
+      'unitaDose',
+      'dosi',
+      'prossimoControllo',
+    ],
+  },
 } as const;
 type EntryDestination = keyof typeof ENTRY_FIELDS;
 const renameOf = (dest: EntryDestination): Record<string, string> => {
@@ -298,6 +314,12 @@ function entryHandler(
         );
         if (Object.keys(counts).length) raw.conteggi = counts;
       }
+      // Le dosi della TAO in una cella, dal giorno del controllo in avanti (D422).
+      if (dest === 'tao' && typeof raw.dosi === 'string' && typeof raw.data === 'string')
+        raw.dosi = anticoagulantDosesFromText(raw.dosi, raw.data).map((d) => ({
+          giorno: d.on,
+          dose: d.dose,
+        }));
       const r = validateEntry(dest, raw, today, rename);
       if (!r.ok) return r;
       // Stagione e categoria sul catalogo dello studio (D354): la riga si scarta qui, con il
@@ -982,6 +1004,7 @@ export function entryHandlers(
     lavoro: entryHandler('lavoro'),
     dat: entryHandler('dat'),
     consenso_informato: entryHandler('consenso_informato'),
+    tao: entryHandler('tao'),
     prestazioni_aggiuntive: ppipHandler(ppip),
   };
 }

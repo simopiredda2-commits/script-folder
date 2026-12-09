@@ -73,6 +73,8 @@ const CATALOG: Catalog = {
   formeDat: named(ADVANCE_DIRECTIVE_FORMS, ADVANCE_DIRECTIVE_FORM_LABELS),
   esitiConsenso: named(INFORMED_CONSENT_OUTCOMES, INFORMED_CONSENT_OUTCOME_LABELS),
   modiConsenso: named(INFORMED_CONSENT_MODES, INFORMED_CONSENT_MODE_LABELS),
+  fontiInr: [],
+  unitaDoseTao: [],
 };
 
 const PATIENT: Patient = {

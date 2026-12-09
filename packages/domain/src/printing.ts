@@ -45,6 +45,7 @@ export const PRINT_DOCUMENT_KEYS = [
   'schema_orario',
   'profilo_sanitario',
   'informativa_consenso',
+  'scheda_tao',
 ] as const;
 export type PrintDocumentKey = (typeof PRINT_DOCUMENT_KEYS)[number];
 
@@ -161,6 +162,19 @@ export const PRINT_DOCUMENT_KINDS: readonly PrintDocumentKind[] = [
     defaultPaper: 'A4',
     paperBasis:
       'Nessun atto fissa il formato: sono testi dello studio e dati del consenso. A4 per difetto, oppure A5.',
+    reminderVariant: false,
+  },
+  {
+    key: 'scheda_tao',
+    label: 'Scheda della terapia anticoagulante',
+    // Il diario della terapia anticoagulante orale (D422).
+    description:
+      'Per il paziente: il farmaco, l’INR del controllo, le dosi giorno per giorno scritte dal medico e il prossimo controllo, con l’impaginazione del medico.',
+    output: 'pdf',
+    paperChoices: ['A4', 'A5'],
+    defaultPaper: 'A4',
+    paperBasis:
+      'Nessun atto fissa il formato: sono i dati del controllo scritti dal medico. A4 per difetto, oppure A5.',
     reminderVariant: false,
   },
 ];

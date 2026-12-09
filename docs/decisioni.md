@@ -4529,3 +4529,28 @@ Scelte:
   - una copia delle DAT o un consenso firmato veri;
   - la Banca dati nazionale delle DAT, che il programma non consulta (regola 7).
 - Lavoro fatto dalla sessione, senza workflow né agenti.
+
+**D422 · Diario della terapia anticoagulante orale (TAO) (9/12/2026).** Il terzo gruppo dei dati nuovi di D385, la prima parte del punto 3: «diario della terapia anticoagulante (INR dal referto, dose e prossimo controllo scritti dal medico: il programma non propone la dose)». I requisiti mettono la TAO fra le terapie. Le glicemie del glucometro del paziente, l'altra parte del punto, sono il gruppo dopo (D424), con una pull request a parte; prima, D423 (le DAT solo dal paziente maggiorenne), emerso dalle prove di questo gruppo.
+
+- **Una voce per controllo**, del tipo nuovo «Terapia anticoagulante (TAO)» (`anticoagulation`, tabella `anticoagulation_detail`, migrazione 0100):
+  - il giorno del controllo e il farmaco: la terapia del paziente, scelta dall'elenco, o il nome scritto;
+  - l'INR, con da dove viene: referto del laboratorio, misurato in studio, autocontrollo del paziente;
+  - l'intervallo terapeutico scritto dal medico, facoltativo;
+  - le dosi di ogni giorno fino al prossimo controllo, in compresse o in milligrammi, come le scrive il medico («1», «1/2», «3/4»);
+  - il giorno del prossimo controllo. Le indicazioni per il paziente sono le note della voce.
+- **Il programma non propone la dose** (regola 3, `docs/dispositivo-medico.md`): nessuna dose scritta per difetto; non somma le dosi della settimana; non dice se l'INR è dentro o fuori dall'intervallo; né colori né avvisi. Due aiuti per scrivere, che partono solo dai pulsanti del medico:
+  - «Copia dall'ultimo controllo» porta il farmaco, l'intervallo, le unità e lo schema della settimana, giorno della settimana per giorno della settimana, come il medico li aveva scritti; l'INR e il prossimo controllo no;
+  - «Ripeti lo schema della settimana» scrive lo schema, dal lunedì alla domenica, nei giorni del periodo; poi le dosi si cambiano giorno per giorno.
+- **L'INR dal referto.** Fra gli esami del paziente quelli dell'INR, riconosciuti dal codice LOINC del dizionario del Ministero (versione 2.82, D310: 6301-6, 34714-6, 38875-1, 46418-0, 5895-7; una prova controlla che ci siano, con «INR» nella descrizione) o, senza codice, dalla parola «INR» nel nome. Scelto l'esame, l'INR è quello del referto e non si cambia. Il servizio controlla che l'esame sia del paziente, in vigore, non dopo il controllo, e che l'INR sia lo stesso.
+- **Controlli formali**, mai sul valore:
+  - l'INR un numero positivo con al più due decimali, con la virgola o il punto;
+  - il prossimo controllo dopo questo; una dose scritta per ogni giorno, nell'ordine, senza «;», che separa i giorni nella cartella stampata e nell'importazione;
+  - l'intervallo con i due estremi, il primo minore; l'esame del referto solo con l'INR del referto;
+  - al più 90 giorni di dosi: un limite tecnico, perché la scheda resti leggibile, non un intervallo clinico.
+- **La scheda per il paziente**, in PDF con l'impaginazione del medico (come il modulo del consenso, D317): il farmaco, l'INR del controllo, l'intervallo, le dosi giorno per giorno, il prossimo controllo, le indicazioni e gli ultimi cinque controlli. Nuovo documento nelle impostazioni di stampa, «Scheda della terapia anticoagulante», A4 o A5, A4 per difetto. Nel registro degli accessi «lettura_tao» e «stampa_scheda_tao».
+- **Nella fascia della cartella** l'ultimo controllo non annullato, con l'INR e il prossimo controllo, e il collegamento alla pagina, per chi legge le voci; se è riservato, solo per chi legge le riservate.
+- **Il promemoria lo sceglie il medico**: la casella «Promemoria il giorno del prossimo controllo», vuota per difetto, mette il promemoria della voce a quel giorno, e il controllo compare nello scadenzario di Oggi (D314). Un promemoria proposto dal programma, che segnala un paziente da controllare, sarebbe dentro il dispositivo medico (`docs/dispositivo-medico.md`); quello scelto dal medico no (D383).
+- **Pagina** «Terapia anticoagulante (TAO)» nel menu della cartella, dopo i piani terapeutici: l'ultimo controllo con le dosi, l'andamento dell'INR in grafico (senza bande né intervallo), il controllo nuovo e i controlli registrati. I controlli sono anche fra le voci cliniche, nella linea del tempo, e si annullano come le altre voci.
+- **Esportazione, importazione e cartella stampata.** La tabella nuova è nell'esportazione. I controlli tornano con l'importazione, anche dalla cartella stampata, che li scrive in una sezione con le dosi in una riga, dal giorno del controllo, separate da «;». Il legame con la terapia e con il referto non si importa: il rapporto lo dice, e il legame resta nell'esportazione.
+- **Non provato**: i dati veri di uno studio; le parole e i campi come li usa lo studio, che si guardano al collaudo (G52); i lettori di schermo.
+- Lavoro fatto dalla sessione, senza workflow né agenti.

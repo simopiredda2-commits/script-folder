@@ -448,8 +448,10 @@ describe('campi obbligatori del catalogo e controlli dell’inserimento a mano',
     if (f.kind === 'code') return 'E01';
     return 'Testo di prova';
   };
-  // Quello che il modulo vuole oltre ai campi obbligatori: un parametro, il nome del farmaco.
+  // Quello che il modulo vuole oltre ai campi obbligatori: un parametro, il nome del farmaco;
+  // per la TAO il prossimo controllo dopo il controllo e una dose per ogni giorno (D422).
   const extra: Record<string, Record<string, string>> = {
+    tao: { prossimoControllo: '04/01/2024', dosi: '1; 1/2' },
     parametri: { parametro: 'peso', valore: '70' },
     ricette_passate: { farmaco: 'Farmaco di prova' },
     protesi: { codiceCnd: 'P0908' },

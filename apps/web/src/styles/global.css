@@ -2375,7 +2375,8 @@ textarea[aria-invalid='true'] {
    telefono, che è la parte che serve, sta in fondo; se non c'è spazio la pillola va a capo. */
 .pillola-rappresentante,
 .pillola-assistente,
-.pillola-dat {
+.pillola-dat,
+.pillola-tao {
   background: var(--color-surface);
   border: 1px dashed currentColor;
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { comma } from '../lib/clinical';
 import { ageText, date, maskedFiscalCode } from '../lib/format';
 import type { Patient, Summary } from '../pages/RecordPage';
 
@@ -20,7 +21,7 @@ export const FACT_PROBLEMS = 6;
  * catalogo e la scadenza (D244); se il servizio non le distingue, tutte, come prima. I problemi
  * sono quelli in corso, con lo stato se non è «attivo» (D313, F1.3 della Lombardia). Il gruppo
  * sanguigno è l'ultimo registrato fra gli esami (D420); le DAT sono l'ultima dichiarazione
- * registrata, con il fiduciario (D421). In fondo chi rappresenta il paziente oggi e chi lo assiste,
+ * registrata, con il fiduciario (D421); la TAO l'ultimo controllo, con il prossimo (D422). In fondo chi rappresenta il paziente oggi e chi lo assiste,
  * con il telefono (D316, D421): anche per chi non legge il riepilogo clinico, perché è un dato
  * dell'anagrafica.
  */
@@ -47,6 +48,7 @@ export function PatientFacts({
   const caregiverIds = new Set(caregivers.map((c) => c.id));
   const otherCaregivers = caregivers.filter((c) => !representatives.some((r) => r.id === c.id));
   const dat = summary?.dat;
+  const tao = summary?.tao;
   const fiduciary = [dat?.fiduciarioNome, dat?.fiduciarioCognome].filter(Boolean).join(' ');
   return (
     <div className="testata-paziente">
@@ -132,6 +134,21 @@ export function PatientFacts({
                   {dat.fiduciarioTelefono && ` · ${dat.fiduciarioTelefono}`}
                 </span>
               )}
+            </li>
+          )}
+          {tao && (
+            <li
+              className="pillola pillola-tao"
+              title={`${tao.farmaco}: controllo del ${date(tao.data)}`}
+            >
+              <Link to={`/pazienti/${patient.id}/tao`}>
+                <abbr title="Terapia anticoagulante orale">TAO</abbr> INR {comma(tao.inr)} del{' '}
+                {date(tao.data)}
+              </Link>
+              <span className="pillola-testo">
+                {' '}
+                · prossimo controllo il {date(tao.prossimoControllo)}
+              </span>
             </li>
           )}
           {representatives.map((r) => (

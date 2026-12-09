@@ -50,6 +50,10 @@ import {
   INFORMED_CONSENT_OUTCOME_LABELS,
   INFORMED_CONSENT_OUTCOMES,
   can,
+  ANTICOAGULANT_DOSE_UNIT_LABELS,
+  ANTICOAGULANT_DOSE_UNITS,
+  INR_SOURCE_LABELS,
+  INR_SOURCES,
 } from '@mmg/domain';
 import {
   FSE_DICTIONARIES,
@@ -79,7 +83,10 @@ import {
   patchEntry,
   type NewEntry,
 } from '../clinical/entries';
+import { anticoagulationSheetPdf, anticoagulationSources } from '../clinical/anticoagulation';
 import { documentEntry, removeEntryDocuments } from '../clinical/entry-documents';
+import { printSettingsFor } from '../admin/print-service';
+import { doctorPrintLayout } from '../templates/service';
 import {
   decodeFile,
   FILE_BODY_LIMIT,
@@ -319,6 +326,12 @@ export function registerClinicalRoutes(
       nome: INFORMED_CONSENT_MODE_LABELS[k],
     })),
     fattoriRh: RH_FACTORS.map((k) => ({ chiave: k, nome: `Rh (D) ${k}` })),
+    // La TAO (D422).
+    fontiInr: INR_SOURCES.map((k) => ({ chiave: k, nome: INR_SOURCE_LABELS[k] })),
+    unitaDoseTao: ANTICOAGULANT_DOSE_UNITS.map((k) => ({
+      chiave: k,
+      nome: ANTICOAGULANT_DOSE_UNIT_LABELS[k],
+    })),
   }));
 
   app.get('/api/pazienti/:id/voci', scoped, async (req) => {
@@ -489,6 +502,50 @@ export function registerClinicalRoutes(
       parametri: await measurementSeries(db, id, can(actor, 'reserved.read', at).allowed),
       puoScrivere: can(actor, 'clinical.write', at).allowed,
     };
+  });
+
+  // Il diario della terapia anticoagulante (D422): gli esami dell'INR e le terapie del paziente,
+  // da cui il medico sceglie; il programma non propone la dose.
+  app.get('/api/pazienti/:id/tao', scoped, async (req) => {
+    const actor = req.actor!;
+    const { id } = params.parse(req.params);
+    const { context } = await guardPatient(db, actor, id, 'clinical.diary.read', 'lettura_tao');
+    const at = { ...context, now: now() };
+    return {
+      ...(await anticoagulationSources(db, id, can(actor, 'reserved.read', at).allowed)),
+      puoScrivere: can(actor, 'clinical.write', at).allowed,
+    };
+  });
+
+  // La scheda della terapia per il paziente, con l'impaginazione del medico (D422).
+  app.get('/api/pazienti/:id/voci/:voceId/scheda-tao', scoped, async (req, reply) => {
+    const actor = req.actor!;
+    const { id } = params.parse(req.params);
+    const { patient, context } = await guardPatient(
+      db,
+      actor,
+      id,
+      'clinical.diary.read',
+      'stampa_scheda_tao',
+    );
+    const { voceId } = entryParams.parse(req.params);
+    const at = now();
+    const pdf = await anticoagulationSheetPdf(db, {
+      patient,
+      entryId: voceId,
+      reservedAllowed: can(actor, 'reserved.read', { ...context, now: at }).allowed,
+      layout: await doctorPrintLayout(db, context.archive.ownerUserId, actor.studioId),
+      paper: (await printSettingsFor(db, actor, 'scheda_tao')).paper ?? 'A4',
+      today: studioDate(at),
+      at,
+    });
+    return reply
+      .headers({
+        'content-type': 'application/pdf',
+        'content-disposition': 'inline; filename="scheda-della-terapia-anticoagulante.pdf"',
+        'cache-control': 'no-store',
+      })
+      .send(Buffer.from(pdf));
   });
 
   app.patch('/api/pazienti/:id/voci/:voceId', scoped, async (req) => {

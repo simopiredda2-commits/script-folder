@@ -26,6 +26,9 @@ import {
   ADVANCE_DIRECTIVE_FORM_DB,
   INFORMED_CONSENT_MODE_DB,
   INFORMED_CONSENT_OUTCOME_DB,
+  ANTICOAGULANT_DOSE_UNIT_DB,
+  INR_SOURCE_DB,
+  anticoagulantDosesText,
   type ImportDestinationKey,
 } from '@mmg/domain';
 import type { ImportMapping } from './mapping';
@@ -287,6 +290,8 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     // Volontà del paziente e consenso informato (D421).
     advance_directive: byEntry('advance_directive_detail'),
     informed_consent: byEntry('informed_consent_detail'),
+    // Il diario della terapia anticoagulante (D422).
+    anticoagulation: byEntry('anticoagulation_detail'),
   };
   const of = (kind: keyof typeof details) =>
     active
@@ -528,6 +533,27 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     notes.push(
       `${linkedConsents} consensi informati legati a un intervento o a una procedura: il legame non si importa da qui (resta nell’esportazione)`,
     );
+  // I controlli della TAO: le dosi in una riga, dal giorno del controllo (D422).
+  const anticoagulations = of('anticoagulation').map(({ e, d }) => ({
+    ...common(e),
+    farmaco: text(d.drug_name),
+    inr: text(d.inr),
+    fonteInr: keyOf(INR_SOURCE_DB, text(d.inr_source)) ?? '',
+    intervalloDa: text(d.target_low),
+    intervalloA: text(d.target_high),
+    unitaDose: keyOf(ANTICOAGULANT_DOSE_UNIT_DB, text(d.dose_unit)) ?? '',
+    dosi: anticoagulantDosesText(
+      (Array.isArray(d.doses) ? d.doses.filter(isObject) : []).map((x) => ({ dose: text(x.dose) })),
+    ),
+    prossimoControllo: day(d.next_control_on),
+  }));
+  const linkedAnticoagulations = of('anticoagulation').filter(
+    ({ d }) => text(d.therapy_id) || text(d.lab_result_entry_id),
+  ).length;
+  if (linkedAnticoagulations)
+    notes.push(
+      `${linkedAnticoagulations} controlli della TAO legati a una terapia o a un referto: il legame non si importa da qui (resta nell’esportazione)`,
+    );
   const encounters = of('encounter').map(({ e, d }) => ({
     ...common(e),
     tipoIncontro: text(d.type_code),
@@ -675,6 +701,7 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     destinationTable('Lavoro ed esposizioni', 'lavoro', works),
     destinationTable('Disposizioni anticipate di trattamento (DAT)', 'dat', directives),
     destinationTable('Consenso informato', 'consenso_informato', consents),
+    destinationTable('Terapia anticoagulante orale (TAO)', 'tao', anticoagulations),
     destinationTable('Prestazioni aggiuntive', 'prestazioni_aggiuntive', services),
   ].flatMap((x) => (x ? [x] : []));
   if (!built.length) throw new FileRejected('L’esportazione non contiene dati da importare.');

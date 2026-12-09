@@ -22,6 +22,10 @@ import {
   INFORMED_CONSENT_MODES,
   INFORMED_CONSENT_OUTCOME_LABELS,
   INFORMED_CONSENT_OUTCOMES,
+  ANTICOAGULANT_DOSE_UNIT_LABELS,
+  ANTICOAGULANT_DOSE_UNITS,
+  INR_SOURCE_LABELS,
+  INR_SOURCES,
 } from './clinical';
 import {
   INSURED_KIND_LABELS,
@@ -111,6 +115,8 @@ export const IMPORT_DESTINATION_KEYS = [
   // Volontà del paziente e consenso informato (D385, D421).
   'dat',
   'consenso_informato',
+  // Diario della terapia anticoagulante orale (D385, D422).
+  'tao',
 ] as const;
 export type ImportDestinationKey = (typeof IMPORT_DESTINATION_KEYS)[number];
 
@@ -1810,6 +1816,99 @@ const DESTINATIONS: readonly ImportDestination[] = [
         ['rinunciaalleinformazioni', 'rinunciainformazioni', 'rinuncia'],
         'Art. 1, c. 3: il paziente può rifiutare in tutto o in parte le informazioni.',
       ),
+      ...entryCommon,
+      sourceId,
+    ],
+  },
+  {
+    key: 'tao',
+    label: 'Terapia anticoagulante orale (TAO)',
+    menu: 'Terapia anticoagulante (TAO)',
+    order: 19.9,
+    mainField: 'farmaco',
+    sheetNames: ['diariodellatao', 'diariotao', 'tao', 'terapiaanticoagulante'],
+    naturalKey: ['data', 'farmaco'],
+    notes:
+      'I controlli della terapia anticoagulante orale: il farmaco, l’INR e da dove viene, l’intervallo scritto dal medico, le dosi di ogni giorno fino al prossimo controllo e il prossimo controllo. Le dosi stanno in una cella, separate da «;», dal giorno del controllo al giorno prima del prossimo. Il legame con la terapia e con il referto si fa dalla cartella.',
+    fields: [
+      patientKey,
+      {
+        ...entryDate,
+        label: 'Data del controllo',
+        synonyms: [...entryDate.synonyms, 'datacontrollo', 'datadelcontrollo'],
+      },
+      {
+        key: 'farmaco',
+        label: 'Farmaco',
+        kind: 'text',
+        required: true,
+        max: 200,
+        synonyms: ['farmaco', 'anticoagulante', 'medicinale', 'farmacoanticoagulante'],
+      },
+      {
+        key: 'inr',
+        label: 'INR',
+        kind: 'number',
+        required: true,
+        synonyms: ['inr', 'valoreinr', 'ptinr'],
+      },
+      {
+        key: 'fonteInr',
+        label: 'Da dove viene l’INR',
+        kind: 'choice',
+        required: true,
+        choices: INR_SOURCES.map((key) => ({
+          key,
+          label: INR_SOURCE_LABELS[key],
+          aliases:
+            key === 'referto'
+              ? ['laboratorio', 'lab', 'referto']
+              : key === 'studio'
+                ? ['studio', 'ambulatorio', 'coagulometro']
+                : ['autocontrollo', 'paziente', 'domicilio'],
+        })),
+        synonyms: ['dadovevienelinr', 'fonteinr', 'provenienzainr', 'origineinr'],
+      },
+      {
+        key: 'intervalloDa',
+        label: 'Intervallo terapeutico, da',
+        kind: 'number',
+        synonyms: ['intervalloterapeuticoda', 'intervalloda', 'inrminimo', 'rangeda'],
+      },
+      {
+        key: 'intervalloA',
+        label: 'Intervallo terapeutico, a',
+        kind: 'number',
+        synonyms: ['intervalloterapeuticoa', 'intervalloa', 'inrmassimo', 'rangea'],
+      },
+      {
+        key: 'unitaDose',
+        label: 'Dosi in',
+        kind: 'choice',
+        required: true,
+        choices: ANTICOAGULANT_DOSE_UNITS.map((key) => ({
+          key,
+          label: ANTICOAGULANT_DOSE_UNIT_LABELS[key],
+          aliases: key === 'compresse' ? ['cp', 'compressa', 'cpr'] : ['milligrammi'],
+        })),
+        synonyms: ['dosiin', 'unitadose', 'unitadelledosi'],
+      },
+      {
+        key: 'dosi',
+        label: 'Dosi, dal giorno del controllo',
+        kind: 'text',
+        required: true,
+        max: 4000,
+        synonyms: ['dosidalgiornodelcontrollo', 'dosi', 'schemadosi', 'dosaggi'],
+        hint: 'Una dose per giorno, separate da «;», dal giorno del controllo al giorno prima del prossimo.',
+      },
+      {
+        key: 'prossimoControllo',
+        label: 'Prossimo controllo',
+        kind: 'date',
+        required: true,
+        synonyms: ['prossimocontrollo', 'dataprossimocontrollo', 'prossimoinr'],
+      },
       ...entryCommon,
       sourceId,
     ],

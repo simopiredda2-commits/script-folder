@@ -2808,6 +2808,98 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await check(page, 'DAT nella fascia', true);
   });
 
+  it('terapia anticoagulante (D422): controlli scritti dal medico, schema della settimana, scheda in PDF, fascia; accessibili', async () => {
+    const today = studioDate(s.clock.now());
+    const shift = (days: number) =>
+      new Date(Date.parse(`${today}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+    await page.goto(`${base}/pazienti/${s.richPatient}/tao`);
+    await page.getByRole('heading', { level: 1, name: 'Terapia anticoagulante (TAO)' }).waitFor();
+    const form = page.getByRole('form', { name: 'Controllo nuovo' });
+    const doses = form
+      .getByRole('table', { name: 'Dose di ogni giorno fino al prossimo controllo' })
+      .getByRole('textbox');
+    const register = async () => {
+      await form.getByRole('button', { name: 'Registra il controllo' }).click();
+      await form.getByText('Controllo registrato.').waitFor();
+    };
+
+    // Il primo controllo: tutto scritto dal medico; le dosi dallo schema della settimana, con il
+    // pulsante, poi una cambiata a mano. Il programma non propone niente.
+    await form.getByLabel('Data del controllo').fill(shift(-7));
+    await form.getByLabel('Nome del farmaco').fill('Anticoagulante della prova 5 mg');
+    await form.getByLabel('Misurato in studio').check();
+    await form.getByLabel('INR', { exact: true }).fill('2,3');
+    await form.getByLabel('Da', { exact: true }).fill('2');
+    await form.getByLabel('A', { exact: true }).fill('3');
+    await form.getByLabel('compresse', { exact: true }).check();
+    await form.getByLabel('Prossimo controllo', { exact: true }).fill(today);
+    await expect(doses.count()).resolves.toBe(7);
+    await expect(
+      doses.evaluateAll((els) => els.map((el) => (el as HTMLInputElement).value)),
+    ).resolves.toEqual(['', '', '', '', '', '', '']);
+    const week = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'];
+    const scheme = week.map((_, i) => (i % 2 ? '1/2' : '1'));
+    const weekday = (d: string) => (new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7;
+    const values = () =>
+      doses.evaluateAll((els) => els.map((el) => (el as HTMLInputElement).value));
+    for (const [i, day] of week.entries())
+      await form.getByLabel(day, { exact: true }).fill(scheme[i]!);
+    await form.getByRole('button', { name: 'Ripeti lo schema della settimana' }).click();
+    await expect(values()).resolves.toEqual(
+      [0, 1, 2, 3, 4, 5, 6].map((i) => scheme[weekday(shift(i - 7))]),
+    );
+    await doses.first().fill('3/4');
+    await check(page, 'controllo della TAO');
+    await register();
+    const sheet = await form
+      .getByRole('link', { name: 'Scheda per il paziente (PDF)' })
+      .getAttribute('href');
+    const pdf = await page.request.get(`${base}${sheet}`);
+    expect(pdf.status()).toBe(200);
+    expect(pdf.headers()['content-type']).toContain('application/pdf');
+    expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
+    await page
+      .getByRole('heading', {
+        name: `Ultimo controllo, del ${shift(-7).split('-').reverse().join('/')}`,
+      })
+      .waitFor();
+
+    // Il secondo: la copia dall'ultimo controllo porta farmaco, intervallo, unità e schema; l'INR
+    // e il prossimo controllo li scrive il medico. Con due controlli, l'andamento dell'INR.
+    await form.getByRole('button', { name: 'Copia dall’ultimo controllo' }).click();
+    await expect(form.getByLabel('Nome del farmaco').inputValue()).resolves.toBe(
+      'Anticoagulante della prova 5 mg',
+    );
+    await expect(form.getByLabel('INR', { exact: true }).inputValue()).resolves.toBe('');
+    await form.getByLabel('Misurato in studio').check();
+    await form.getByLabel('INR', { exact: true }).fill('2,6');
+    await form.getByLabel('Prossimo controllo', { exact: true }).fill(shift(7));
+    await form.getByRole('button', { name: 'Ripeti lo schema della settimana' }).click();
+    // Lo schema è quello scritto nell'ultimo controllo, anche la dose cambiata a mano, che cade
+    // nello stesso giorno della settimana di oggi.
+    await expect(values()).resolves.toEqual(
+      [0, 1, 2, 3, 4, 5, 6].map((i) => (i ? scheme[weekday(shift(i))] : '3/4')),
+    );
+    await form.getByLabel('Promemoria il giorno del prossimo controllo').check();
+    await register();
+    await page.getByRole('heading', { name: 'Andamento dell’INR' }).waitFor();
+    await check(page, 'andamento dell’INR', true);
+
+    // Nella fascia della cartella: l'ultimo INR e il prossimo controllo, con il collegamento.
+    await page.goto(`${base}/pazienti/${s.richPatient}`);
+    const pill = page.locator('.pillola-tao');
+    await pill
+      .filter({ hasText: `prossimo controllo il ${shift(7).split('-').reverse().join('/')}` })
+      .waitFor();
+    await expect(pill.getByRole('link').textContent()).resolves.toContain('INR 2,6');
+    expect((await pill.boundingBox())!.height).toBeLessThan(MIN_TARGET);
+    expect((await pill.getByRole('link').boundingBox())!.height).toBeGreaterThanOrEqual(
+      MIN_TARGET - 0.5,
+    );
+    await pill.getByRole('link').click();
+    await page.getByRole('heading', { level: 1, name: 'Terapia anticoagulante (TAO)' }).waitFor();
+  });
+
   it('dati in codice del Profilo (D310): vaccino dalla banca dati, numeri della storia ostetrica, esame con LOINC e UCUM, esame da fare; accessibili', async () => {
     const today = studioDate(s.clock.now());
     const shift = (days: number) =>

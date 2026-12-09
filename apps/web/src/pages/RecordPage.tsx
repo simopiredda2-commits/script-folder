@@ -90,6 +90,8 @@ export interface Summary {
     fiduciarioNome: string | null;
     fiduciarioTelefono: string | null;
   } | null;
+  /** L'ultimo controllo della TAO non annullato, con l'INR e il prossimo controllo (D422). */
+  tao?: { data: string; farmaco: string; inr: string; prossimoControllo: string } | null;
 }
 
 /** Un codice della motivazione di non sostituibilità della regola R13, come lo dà la cartella (D273). */
