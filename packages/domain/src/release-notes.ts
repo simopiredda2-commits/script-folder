@@ -54,6 +54,14 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Corretto: il primo testo scritto in una pagina poteva sparire se in quel momento arrivava una risposta del servizio.',
     ],
   },
+  {
+    version: '0.30.0',
+    date: '2026-12-09',
+    items: [
+      'Ricetta specialistica: fra le esenzioni ci sono i codici per la tutela della maternità della regione dello studio; con quello della gravidanza si scrive la settimana in cui si esegue la prestazione.',
+      'Il programma controlla che le prestazioni siano fra quelle previste per la fase della gravidanza o, con il codice preconcezionale, fra quelle in funzione preconcezionale; quello che non può verificare lo dice, o chiede un motivo.',
+    ],
+  },
 ];
 
 /**

@@ -197,6 +197,21 @@ Mandati da Simone il 18/11/2026 con quelli qui sopra, dalla pagina LEA del Minis
 | DPCM 12/1/2017, allegato 9: assistenza termale (8 pagine)                                                      | Mandato da Simone il 18/11/2026 (file `Allegato_9_Assistenza_termale.pdf`)                                                        | 167.796   | `aeb31d402a9e47019b8459bda80a837d8c10c97e46cd8de47d8bb178b1f56d94` |
 | DPCM 12/1/2017, allegato 12: modalità di erogazione dell'assistenza protesica (4 pagine)                       | Mandato da Simone il 18/11/2026 (file `Allegato_12_Modalita__di_erogazione_delle_prestazioni_di_assistenza_protesica.pdf`)        | 88.768    | `9bbf9492b1e4e21af577d89de54f133982310005576df2c11c387a74af479440` |
 
+### Tutela della maternità (9/12/2026, D425)
+
+La regola R32 viene da questi documenti, letti il 9/12/2026, e dal testo del DPCM 12/1/2017 aggiornato e dall'allegato 4, registrati più sotto («Fonti dei LEA», D327); l'allegato 10 è una banca dati (D350, D415). Nel repository ci sono solo i codici e le frasi citate nelle fonti della regola (`packages/rules/data/regole-2026-12-09-1.json`, `packages/regions/piemonte/data/regole/regole-2026-12-09-1.json`).
+
+| Documento                                                                                                                    | Indirizzo                                                  | Byte      | SHA-256                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | --------- | ------------------------------------------------------------------ |
+| Regione Piemonte, Agenda di gravidanza (PDF creato il 7/8/2014 e modificato il 21/10/2019, come la data del file sul sito)   | `https://www.regione.piemonte.it/web/media/13821/download` | 5.890.255 | `1f4fe975ebd1d0ad69d233942bc2c5ae31c59694de2ed3eea44d067dc881e2d0` |
+| Regione Piemonte, Profilo assistenziale del Bilancio di salute preconcezionale, «10.02.2025» nella pagina «Percorso nascita» | `https://www.regione.piemonte.it/web/media/48271/download` | 908.863   | `a355b078b4b7eb240d55488bf6ca8f64f61915dd190b07f0e6efe9dfb7e8b61e` |
+
+Pagine senza impronta, lette il 9/12/2026:
+
+- Ministero della salute, «Esenzioni per la gravidanza» (`https://www.salute.gov.it/new/it/tema/esenzioni-dal-ticket/esenzioni-gravidanza/`), aggiornata il 05/10/2026: i codici M00, «M» con la settimana e M50, che «possono subire variazioni in ambito regionale»;
+- Regione Piemonte, «Esenzione dal ticket per visite ed esami in gravidanza» (`https://www.regione.piemonte.it/web/temi/sanita/sostegno-alle-cure/esenzione-dal-ticket-per-visite-esami-gravidanza`): senza codici; esenti anche alcuni esami preconcezionali, «compresi quelli a cui si devono sottoporre i futuri padri»;
+- Regione Piemonte, «Percorso nascita» (`https://www.regione.piemonte.it/web/temi/sanita/salute-materno-infantile/percorso-nascita`), con il collegamento al Profilo preconcezionale.
+
 ### Promemoria della ricetta (D217)
 
 Letto il 20/11/2026 per impaginare il promemoria; nel repository non entra niente, solo le diciture brevi delle specifiche nel codice e nelle prove, con la fonte accanto. Documento tecnico pubblicato sul portale del Sistema TS; il PDF resta fuori dal repository. La versione in vigore è quella del 05/12/2024, nella tabella «Sistema TS, AgID, Fascicolo nazionale e HL7 Italia, scaricati da qui», ripassata il 3/12/2026 sulla pagina «Documenti e specifiche tecniche» del prescrittore (D331): il testo italiano è identico a quello della versione del 28/02/2024 qui sotto; cambiano la tabella delle revisioni e le traduzioni in tedesco per la Provincia di Bolzano, che il programma non stampa. Il codice e le prove citano la versione del 05/12/2024.

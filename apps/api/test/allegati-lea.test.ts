@@ -171,6 +171,44 @@ describe('allegati 4A, 9 e 10 del DPCM LEA (D350)', () => {
     expect(a10.voci.find((v) => v.codice === '91.15.F')?.simbolo).toBe('R');
   });
 
+  it('R32 (D425): con l’allegato 10 in uso il controllo della specialistica guarda le fasi', async () => {
+    // Le trascrizioni controllate della prova precedente sono in uso: l'ecografia morfologica
+    // dell'allegato 10B è prevista da 19 settimane, e il codice M08 dice la settimana 8.
+    const draft = await s.app.inject({
+      method: 'POST',
+      url: `/api/pazienti/${s.richPatient}/ricette`,
+      headers: { cookie: doctor },
+      payload: {
+        kind: 'specialist_ssn',
+        accessType: 'first',
+        priority: 'P',
+        diagnosticQuestion: 'Controllo in gravidanza',
+        exemptionCode: 'M08',
+        lines: [
+          {
+            serviceCode: '88.78.3',
+            serviceDescription: 'ECOGRAFIA OSTETRICA MORFOLOGICA',
+            quantity: 1,
+          },
+        ],
+      },
+    });
+    expect(draft.statusCode, draft.body).toBe(201);
+    const res = await s.app.inject({
+      method: 'POST',
+      url: `/api/ricette/${draft.json<{ id: string }>().id}/controlla`,
+      headers: { cookie: doctor },
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    const r32 = res
+      .json<{ problemi: { ruleId: string; severity: string; message: string }[] }>()
+      .problemi.filter((p) => p.ruleId === 'R32');
+    expect(r32.map((p) => p.message)).not.toContainEqual(expect.stringMatching(/allegato 10 del/));
+    const early = r32.find((p) => /prevista da 19 settimane/.test(p.message));
+    expect(early?.severity).toBe('block');
+    expect(early?.message).toMatch(/il codice M08 dice la settimana 8/);
+  });
+
   it('accetta solo gli allegati che conosce', async () => {
     const res = await s.app.inject({
       method: 'GET',

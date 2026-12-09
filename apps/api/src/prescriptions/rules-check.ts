@@ -4,6 +4,7 @@ import {
   type DrugFacts,
   type ExemptionServiceEntry,
   type LineContext,
+  type MaternityServiceEntry,
   type RuleContext,
   type ServiceCatalogEntry,
   type ServiceNoteFacts,
@@ -44,6 +45,8 @@ export interface RulesCheckDeps {
   serviceCatalog?: (code: string) => ServiceCatalogEntry | null;
   /** Sostituisce le note del nomenclatore (R24, prove). */
   serviceNotes?: (nationalCode: string) => ServiceNoteFacts | null;
+  /** Sostituisce le voci dell'allegato 10 del DPCM LEA (R32, prove); null: nessuna in uso. */
+  maternityServices?: readonly MaternityServiceEntry[] | null;
 }
 
 /** Data di oggi nello studio (Europe/Rome), AAAA-MM-GG. */
@@ -135,6 +138,7 @@ export async function buildRuleContext(
   const date = studioDate((deps.now ?? (() => new Date()))());
   let drugFacts = deps.drugFacts;
   let { exemptionExists, exemptionServices, serviceCatalog, serviceNotes } = deps;
+  let maternityServices = deps.maternityServices ?? undefined;
   if (deps.reference) {
     if (!serviceCatalog && p.kind === 'specialist_ssn') {
       serviceCatalog = await deps.reference.serviceLookup(date);
@@ -148,6 +152,11 @@ export async function buildRuleContext(
         date,
       );
       drugFacts = (aic) => (aic ? known.get(aic)?.facts : undefined);
+    }
+    // L'allegato 10 serve solo alla ricetta specialistica con un'esenzione (R32, D425).
+    if (deps.maternityServices === undefined && p.kind === 'specialist_ssn' && p.exemptionCode) {
+      const found = await deps.reference.leaList('10', date);
+      if (found.available) maternityServices = found.entries;
     }
     if (!exemptionExists || !exemptionServices) {
       const lookups = await deps.reference.exemptionLookups(date);
@@ -210,6 +219,7 @@ export async function buildRuleContext(
       .where(and(eq(patientChoice.patientId, p.patientId), isNull(patientChoice.annulledAt))),
     ...(serviceCatalog ? { serviceCatalog } : {}),
     ...(serviceNotes ? { serviceNotes } : {}),
+    ...(maternityServices ? { maternityServices } : {}),
     exemptions: await db
       .select({ code: exemption.code, validFrom: exemption.validFrom, validTo: exemption.validTo })
       .from(exemption)

@@ -129,6 +129,24 @@ export interface ExemptionServiceEntry {
   condition: string | null;
 }
 
+/**
+ * Una voce dell'allegato 10 del DPCM LEA (tutela della maternità, R32, D425), come trascritta: 10A
+ * in funzione preconcezionale, 10B per periodo della gravidanza, 10C la diagnosi prenatale.
+ */
+export interface MaternityServiceEntry {
+  annex: string;
+  section: string;
+  subsection: string | null;
+  /** Nel 10B il periodo («da 14 settimane + 0gg. a 18 settimane + 6gg.»); nel 10A per chi è. */
+  group: string | null;
+  /** «prestazione», «testo» o «criterio». */
+  entryType: string;
+  code: string | null;
+  description: string;
+  condition: string | null;
+  note: string | null;
+}
+
 /** Una voce del catalogo regionale delle prestazioni in uso (R10, R18, R25; D154, D276). */
 export interface ServiceCatalogEntry {
   nationalCode: string | null;
@@ -216,6 +234,8 @@ export interface RuleContext {
   exemptionExists?: (code: string) => boolean | undefined;
   /** Le voci delle prestazioni di un'esenzione (R17, D338); undefined se l'elenco non è noto. */
   exemptionServices?: (code: string) => readonly ExemptionServiceEntry[] | undefined;
+  /** Le voci dell'allegato 10 del DPCM LEA in uso alla data (R32, D425); assente se non è in uso. */
+  maternityServices?: readonly MaternityServiceEntry[];
   /**
    * Catalogo regionale delle prestazioni in uso alla data (R10, R18): la voce del codice, o null se
    * il codice non c'è. Assente se nessun catalogo è importato.

@@ -4601,3 +4601,48 @@ Scelte:
 - **Versione 0.29.0**: questa pull request cambia il numero, con la Y perché ci sono funzioni nuove (D306), e raccoglie i blocchi uniti dopo la 0.28.0 senza una versione loro, dalla #122 alla #136, come la 0.25.0 (D357) e la 0.28.0 (D406). Le «Novità» dicono in parole semplici che cosa cambia per chi lavora; restano fuori le parti che nel programma non si vedono (server, prove su GitHub, dimostrazione, proposte di Ready!) e il programma per lo scanner, che dagli «Allegati» non si apre ancora. Nelle «Novità», che sono le stesse per tutti gli studi, il portale della gestione integrata è «il portale della Regione», senza nomi regionali. I moduli del CDA2 e del Gateway non cambiano (stessa impronta): il rilascio resta equivalente per il Fascicolo. Da qui in poi, come dice D357, ogni pull request con funzioni nuove cambia il numero.
 - **Non provato**: i file veri dei programmi dei glucometri, che da qui non si hanno: il lettore è generico, CSV e XLSX con le colonne scelte dal medico, e si prova al collaudo (G54) con un file d'esempio, senza dati di pazienti veri; i dati veri di uno studio; i lettori di schermo.
 - Lavoro fatto dalla sessione, senza workflow né agenti.
+
+**D425 · Esenzioni per la tutela della maternità alla ricetta specialistica (9/12/2026).** Il quinto gruppo dei dati nuovi di D385, il punto 5: le prestazioni della gravidanza alla ricetta, con l'allegato 10 del DPCM LEA. L'allegato 10 è una banca dati dal 4/12/2026 (D350), nella versione in vigore dal 30/10/2026 (D415); qui serve alla ricetta, con una regola nuova, R32, nella versione 2026-12-09.1 delle regole nazionali e del pacchetto del Piemonte.
+
+- **Le fonti lette il 9/12/2026** (`docs/provenienze.md`, «Tutela della maternità»):
+  - il DPCM 12/1/2017 nel testo aggiornato del Ministero, art. 59:
+    - esenti le prestazioni degli allegati 10A (in funzione preconcezionale) e 10B (controllo della gravidanza fisiologica), e «comunque» le visite periodiche ostetrico-ginecologiche, i corsi di accompagnamento alla nascita e l'assistenza in puerperio (comma 1);
+    - la prescrizione dello specialista è obbligatoria nei casi dei commi 3 e 5 e in quelli indicati negli allegati (comma 2);
+    - con le condizioni patologiche (comma 4), la diagnosi prenatale nelle condizioni dell'allegato 10C (comma 5) e la minaccia d'aborto (comma 6), la ricetta indica la diagnosi o il sospetto diagnostico (comma 7);
+    - un colloquio psicologico clinico (comma 8);
+  - l'allegato 10, con la frase finale sulle donne che si presentano dopo la 13ª settimana; l'allegato 4 per i codici delle visite di controllo, del training prenatale e del colloquio psicologico;
+  - la pagina del Ministero «Esenzioni per la gravidanza», aggiornata il 05/10/2026: M00 per le prestazioni preconcezionali, «M» con la settimana di gravidanza per il controllo della gravidanza, M50 per le condizioni patologiche, la minaccia d'aborto e la diagnosi prenatale. La pagina dice che «i codici di esenzione possono subire variazioni in ambito regionale»;
+  - in Piemonte, l'Agenda di gravidanza della Regione (ottobre 2019): «Codice esenzione M ___ aggiungere la settimana di gravidanza in cui viene eseguito l'esame», M50 per gli esami del primo controllo fatti dopo le 13 settimane e per l'ecografia morfologica dopo le 21, M99 per il padre biologico con i suoi esami. E il Profilo assistenziale del Bilancio di salute preconcezionale (10/2/2025): gli esami preconcezionali «LEA 2017 – esenzione M00».
+- **I codici stanno nel pacchetto della regione** (regola 9). Le aggiunte del Piemonte alla R32 danno:
+  - M00, «M» con la settimana, M50 e M99;
+  - le prestazioni del padre biologico;
+  - la nota su M50 per le prestazioni fatte dopo la loro fase.
+    Senza le aggiunte della regione la regola non riconosce nessun codice e non dice niente: una regione nuova scrive i suoi.
+- **Che cosa controlla R32**, solo sulla ricetta specialistica del SSN con uno di quei codici:
+  - **il codice della gravidanza** vuole la settimana in due cifre (M08, M20): senza, la ricetta si ferma, con il rimedio «per esempio M08». Una settimana dopo l'inizio dell'ultima fase dell'allegato 10B (41 settimane) è un'informazione;
+  - **con il codice della gravidanza, ogni prestazione** si cerca nell'allegato 10B:
+    - una prestazione che non c'è ferma la ricetta, e il rimedio dice M50 con la diagnosi o il sospetto diagnostico nel quesito;
+    - una prestazione prevista solo nelle fasi dopo la settimana scritta ferma la ricetta («è prevista da 19 settimane, e il codice M08 dice la settimana 8»);
+    - una prestazione di una fase precedente, o con una condizione («in caso di sieronegatività»), è un'informazione, perché il programma non può verificarlo (la frase finale dell'allegato), con la nota della regione su M50;
+    - le visite di controllo ostetriche e ginecologiche e il training prenatale passano sempre (comma 1); il colloquio psicologico clinico è un'informazione (comma 8: uno);
+  - **con il codice preconcezionale**, le prestazioni dell'allegato 10A. Serve un motivo, come per la R18, se una prestazione è fuori elenco, se è per la donna o per l'uomo e il paziente è dell'altro sesso, o se l'allegato la vuole «su prescrizione dello specialista». Con lo stesso codice sono esenti anche le prestazioni per i rischi procreativi prescritte dallo specialista (comma 3), e il programma non sa chi prescrive. Le condizioni sono un'informazione;
+  - **M50**: un'informazione con i commi 4–7. Il programma non controlla le prestazioni, che sono quelle «necessarie e appropriate»;
+  - **M99**, il padre biologico: un'informazione con le prestazioni della regione; fuori elenco serve un motivo;
+  - **il sesso dal codice fiscale**: il codice della gravidanza o M50 per un uomo, M99 per una donna chiedono un motivo.
+- **Senza l'allegato 10 in uso** (A8: la trascrizione entra solo controllata) la regola controlla il codice e lo dice: «il programma non ha l'allegato 10 del DPCM LEA in uso, quindi non controlla le prestazioni».
+- **R9 e R17 lasciano i codici della maternità alla R32**: non si registrano fra le esenzioni del paziente, e l'elenco delle prestazioni è l'allegato 10, non quello delle esenzioni.
+- **Nel servizio**: l'allegato 10 si legge solo per la ricetta specialistica con un'esenzione. La cartella dà alla ricetta i codici della regione dello studio (`codiciMaternita`), vuoti senza il pacchetto della regione.
+- **Nell'interfaccia**: i codici nella scelta dell'esenzione della ricetta specialistica, dopo quelli del paziente, con la descrizione. Con il codice della gravidanza compare il campo «Settimana di gravidanza in cui si esegue la prestazione»: solo cifre, al più due, con lo zero davanti quando è una.
+- **Scelte**:
+  - le visite di controllo e il training prenatale esenti «comunque» solo con il codice della gravidanza: la frase del comma 1 è sulla gravidanza;
+  - le prestazioni del padre (M99): l'Agenda del 2019 ha i codici del nomenclatore di allora. Quelli del nomenclatore in uso li ha scelti il produttore: 91.10.B, 91.23.F, 90.62.2 e 90.66.7, con il prelievo 91.49.2 come nell'allegato 10A. Sono da confermare con la Regione o con l'ASL: è una domanda per la fermata;
+  - la fase della settimana è l'ultima cominciata. Le prestazioni delle fasi precedenti passano con l'informazione e non si fermano, per la frase finale dell'allegato;
+  - l'assistenza in puerperio non ha una prestazione propria nel nomenclatore: la regola non la controlla («da completare» nei dati, con il motivo);
+  - la regola ferma solo quello che l'allegato dice; il resto chiede un motivo o informa.
+- **Versione 0.30.0**, con le «Novità». I moduli del CDA2 e del Gateway non cambiano (stessa impronta).
+- **Non provato**:
+  - i dati veri di uno studio;
+  - la trascrizione dell'allegato 10, non ancora controllata (K4): finché non lo è, nel programma la R32 controlla il codice e non le prestazioni. Nella dimostrazione l'allegato è in uso come copia da controllare;
+  - i codici di altre regioni;
+  - la ricetta con questi codici verso il SAR vero.
+- Lavoro fatto dalla sessione, senza workflow né agenti.

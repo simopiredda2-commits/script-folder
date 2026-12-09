@@ -10,7 +10,7 @@ import {
   problemStatusFromKind,
   ROLE_LABELS,
 } from '@mmg/domain';
-import { painTherapyCodes, substitutionReasons } from '@mmg/rules';
+import { maternityExemptions, painTherapyCodes, substitutionReasons } from '@mmg/rules';
 import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { RegionalPrescription, RegistryNames } from '@mmg/integrations';
 import type { FastifyInstance } from 'fastify';
@@ -55,6 +55,7 @@ import { caregiversOf, representativesOf } from '../patients/relatives';
 import { latestAnticoagulation } from '../clinical/anticoagulation';
 import { labResults, latestMeasurements, timeline } from '../patients/timeline';
 import { studioDate } from '../prescriptions/rules-check';
+import { archiveRegion } from '../regions/region';
 import {
   ReferenceData,
   type AifaChange,
@@ -348,6 +349,12 @@ export function registerPatientRoutes(
       // Codici della terapia del dolore della regola R23 in vigore oggi: la ricetta farmaceutica
       // del SSN li offre accanto alle esenzioni del paziente (D272).
       codiciTerapiaDolore: painTherapyCodes(studioDate(now())),
+      // Codici della tutela della maternità della regola R32 in vigore oggi, dal pacchetto della
+      // regione dello studio: la ricetta specialistica li offre accanto alle esenzioni del
+      // paziente; il codice della gravidanza vuole la settimana (D425).
+      codiciMaternita: maternityCodes(
+        maternityExemptions(studioDate(now()), await archiveRegion(db, p.archiveId)),
+      ),
       // Codici della motivazione di non sostituibilità della regola R13 in vigore oggi, con la
       // descrizione delle linee guida del Sistema TS: la ricetta e la scheda della terapia li
       // offrono quando il farmaco è non sostituibile (D273).
@@ -852,4 +859,19 @@ async function latestAdvanceDirective(db: Database, patientId: string, reservedA
     fiduciarioNome: r.fiduciarioNome,
     fiduciarioTelefono: r.fiduciarioTelefono,
   };
+}
+
+/**
+ * I codici della tutela della maternità per la ricetta specialistica (R32, D425): il codice e la
+ * descrizione; per il codice della gravidanza `settimana` vero, perché va scritta la settimana.
+ */
+function maternityCodes(
+  e: ReturnType<typeof maternityExemptions>,
+): { codice: string; descrizione: string; settimana: boolean }[] {
+  return [
+    ...e.preconception.map((i) => ({ codice: i.code, descrizione: i.label, settimana: false })),
+    ...e.pregnancyWeek.map((i) => ({ codice: i.code, descrizione: i.label, settimana: true })),
+    ...e.risk.map((i) => ({ codice: i.code, descrizione: i.label, settimana: false })),
+    ...e.partner.map((i) => ({ codice: i.code, descrizione: i.label, settimana: false })),
+  ];
 }

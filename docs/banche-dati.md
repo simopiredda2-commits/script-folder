@@ -168,7 +168,7 @@ Che cosa controllare: un campione di codici e descrizioni contro il PDF, in part
 
 Che cosa resta fuori, e perché:
 
-- **l'allegato 10** (tutela della maternità) come elenco delle esenzioni: elenca le prestazioni per periodo, senza i codici di esenzione da riportare in ricetta. Dal 4/12/2026 è una banca dati da consultare, con il 4A e il 9 (D350, «Allegati 4A, 9 e 10 dei LEA»).
+- **l'allegato 10** (tutela della maternità) come elenco delle esenzioni: elenca le prestazioni per periodo, senza i codici di esenzione da riportare in ricetta. Dal 4/12/2026 è una banca dati da consultare, con il 4A e il 9 (D350, «Allegati 4A, 9 e 10 dei LEA»); dal 9/12/2026 lo usa la regola R32, con i codici che dà il pacchetto della regione (D425).
 
 L'allegato 4D, che prima restava fuori, ora c'è, con l'allegato 4 che dice a quali prestazioni si applica ogni nota: «Note del nomenclatore», qui sotto (D276).
 
@@ -297,7 +297,7 @@ Trascritti il 4/12/2026 nella banca dati `lea_elenchi`, una riga per voce nell'o
 - **9** (174 voci): le malattie che danno diritto alle cure termali, per gruppo, con il codice ICD-9-CM (114) e le forme cliniche (23); le prestazioni (35) per tutti gli assistiti, per gli assicurati dell'INAIL e dell'INPS, con i cicli dell'INPS nel gruppo e le cure fondamentali e complementari nella condizione. Due versioni nella stessa serie (D415): quella del PDF della pagina, dal 19/3/2017 al 29/10/2026, e dal 30/10/2026 l'allegato F del DM 3/8/2026, che sostituisce l'allegato 9 (art. 9). L'allegato F ha le stesse voci e cambia quattro descrizioni, come stampate: 719.34 («interfalangeee»), 716.50 (senza la virgola), 89.93.4 («controllate») e 691, che diventa «Dermatite seborroica non specificata», mentre nell'ICD-9-CM il 691 è la dermatite atopica. Il DM non è fra i PDF della pagina: la scheda non ha un'origine in sync, e la prova del pacchetto controlla che la nota dica da quali PDF viene, con le impronte di `docs/provenienze.md`. La consultazione mostra la versione in uso alla data.
 - **10** (94 voci): 10A, prestazioni in funzione preconcezionale; 10B, per periodo della gravidanza (sottosezione: trimestre; gruppo: settimane); 10C, testo e criteri. 91.23.7, stampato con la descrizione del test combinato dell'HIV, è corretto in 91.23.F, il codice di quella prestazione nel nomenclatore (D350). Il PDF della pagina ha già gli aggiornamenti del 2026: l'88.78 da 28 a 32 settimane «Solo in caso di sospetta patologia fetale e/o annessiale o materna» (DM 3/8/2026, allegato T) e la R accanto a 91.15.F (DPCM 7/8/2026, allegato E). Per questo vale dal 30/10/2026 (D415); il testo del 2017 non è trascritto.
 
-Come sono verificati e che cosa resta fuori: D350. Si consultano in «Farmaci e prestazioni», scheda «Allegati dei LEA». Nessun controllo sulla ricetta.
+Come sono verificati e che cosa resta fuori: D350. Si consultano in «Farmaci e prestazioni», scheda «Allegati dei LEA». Dal 9/12/2026 l'allegato 10 serve anche alla ricetta specialistica, con i codici di esenzione della regione dello studio: la regola R32 controlla le prestazioni con il codice preconcezionale e con quello della gravidanza (D425, `docs/ricetta.md`); il 4A e il 9 restano da consultare.
 
 Che cosa controllare: un campione di voci contro i tre PDF, in particolare i gruppi dell'allegato 9 e i periodi dell'allegato 10; la correzione di 91.23.7.
 

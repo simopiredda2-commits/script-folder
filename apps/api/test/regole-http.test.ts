@@ -198,6 +198,83 @@ describe('regole di prescrizione prima dell’invio', () => {
     });
   });
 
+  describe('R32 · tutela della maternità (D425)', () => {
+    const visit = (exemptionCode: string) => ({
+      kind: 'specialist_ssn',
+      accessType: 'first',
+      priority: 'P',
+      diagnosticQuestion: 'Controllo in gravidanza',
+      exemptionCode,
+      lines: [
+        { serviceCode: '89.26.1', serviceDescription: 'PRIMA VISITA GINECOLOGICA', quantity: 1 },
+      ],
+    });
+    const record = async () => {
+      const res = await s.app.inject({
+        method: 'GET',
+        url: `/api/pazienti/${s.richPatient}`,
+        headers: { cookie },
+      });
+      expect(res.statusCode, res.body).toBe(200);
+      return res.json<{ codiciMaternita: unknown[] }>().codiciMaternita;
+    };
+
+    it('la cartella dà alla ricetta specialistica i codici del pacchetto della regione; senza pacchetto, nessuno', async () => {
+      expect(region).not.toBeNull();
+      expect(await record()).toEqual([
+        {
+          codice: 'M00',
+          descrizione: 'tutela della maternità in funzione preconcezionale',
+          settimana: false,
+        },
+        {
+          codice: 'M',
+          descrizione: 'gravidanza fisiologica, con la settimana di gravidanza',
+          settimana: true,
+        },
+        {
+          codice: 'M50',
+          descrizione: 'gravidanza: condizioni patologiche, minaccia d’aborto, diagnosi prenatale',
+          settimana: false,
+        },
+        { codice: 'M99', descrizione: 'padre biologico', settimana: false },
+      ]);
+      const [place] = await t.db.select().from(studio);
+      await t.db
+        .update(studio)
+        .set({ regionName: 'Regione inventata' })
+        .where(eq(studio.id, place!.id));
+      expect(await record()).toEqual([]);
+      await t.db
+        .update(studio)
+        .set({ regionName: place!.regionName })
+        .where(eq(studio.id, place!.id));
+    });
+
+    it('la settimana non in due cifre si ferma; il codice non va fra le esenzioni del paziente (R9)', async () => {
+      const id = await draft(visit('M8'));
+      const res = await post(`/api/ricette/${id}/firma-e-invia`);
+      expect(res.statusCode).toBe(422);
+      expect(res.json().errore).toMatch(
+        /R32: Esenzione M8: .*settimana di gravidanza in due cifre/,
+      );
+      expect(res.json().errore).not.toMatch(/R9/);
+    });
+
+    it('senza l’allegato 10 in uso le prestazioni non si controllano, e lo dice', async () => {
+      const id = await draft(visit('M08'));
+      const res = await post(`/api/ricette/${id}/controlla`);
+      expect(res.statusCode, res.body).toBe(200);
+      const problems = res.json<{ problemi: { ruleId: string; message: string }[] }>().problemi;
+      expect(problems.some((p) => p.ruleId === 'R9' || p.ruleId === 'R17')).toBe(false);
+      expect(
+        problems.some(
+          (p) => p.ruleId === 'R32' && /non ha l’allegato 10 del DPCM LEA in uso/.test(p.message),
+        ),
+      ).toBe(true);
+    });
+  });
+
   describe('R13 · codice della motivazione di non sostituibilità (D273)', () => {
     const named = {
       drugAic: '038092019',

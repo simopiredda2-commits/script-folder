@@ -174,6 +174,16 @@ Quando la ricetta SSN farmaceutica o specialistica non ha esito dal SAR, la Regi
 - Se le voci non stanno su una ricetta (più di otto della stessa branca, branche diverse, più di tre cicli di medicina fisica e riabilitazione), il servizio le divide con le regole in vigore, R25, R27 e R28 (`packages/rules/src/split.ts`). La prima va nella ricetta in corso; le altre sono le «Ricette che seguono», che il medico prepara una alla volta, finita quella in corso, con accesso, priorità, quesito ed esenzione di quella di prima da controllare.
 - Il servizio non crea ricette: prepara le righe (`POST /api/pazienti/:id/prestazioni-prescritte/di-nuovo`), solo per il medico.
 
+## Esenzioni per la tutela della maternità (R32, D425)
+
+- **I codici vengono dal pacchetto della regione dello studio**: in Piemonte M00 (in funzione preconcezionale), «M» con la settimana di gravidanza in due cifre (M08), M50 (condizioni patologiche, minaccia d'aborto, diagnosi prenatale) e M99 (padre biologico). Nella ricetta specialistica stanno nella scelta dell'esenzione, dopo quelle del paziente; con «M» si scrive la settimana in cui si esegue la prestazione.
+- **R32** li controlla con l'allegato 10 del DPCM LEA (`docs/regole.md`, `docs/decisioni.md`, D425):
+  - **la ricetta si ferma** con il codice della gravidanza senza la settimana in due cifre, con una prestazione che l'allegato 10B non ha, e con una prestazione prevista solo dopo la settimana scritta;
+  - **serve un motivo** per una prestazione fuori dall'allegato 10A con M00, per la donna o per l'uomo con il paziente dell'altro sesso, o «su prescrizione dello specialista»; per una prestazione di M99 fuori dall'elenco della regione; per un codice della gravidanza con il codice fiscale di un uomo, o per M99 con quello di una donna;
+  - **il resto è un'informazione**: le prestazioni delle fasi precedenti e quelle con una condizione, che il programma non può verificare; M50, con la diagnosi o il sospetto diagnostico nel quesito.
+- I codici della maternità non si registrano fra le esenzioni del paziente: R9 e R17 li lasciano alla R32.
+- Senza l'allegato 10 in uso (A8) R32 controlla il codice e dice che le prestazioni non le controlla.
+
 ## Da completare (servono le specifiche e le credenziali di collaudo)
 
 - Numeri del simulatore: gli NRE dei lotti simulati hanno la forma delle specifiche, con il raggruppamento «ZZ» (D269); NRBE e NRE dei simulatori senza lotti sono di fantasia e cominciano con `SIM`, non nella forma delle specifiche (che si controlla solo quando il medico scrive il numero a mano, D259). Formato del codice di autenticazione e del PIN-NRBE: da prendere dalle specifiche di collaudo.
