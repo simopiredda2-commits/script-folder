@@ -173,9 +173,7 @@ describe('pagina «Certificati e moduli» (D434)', () => {
       .getAllByRole('heading', { level: 2 })
       .map((h) => ({
         title: h.textContent,
-        links: texts(
-          within(h.closest('section') as HTMLElement).getAllByRole('link') as HTMLElement[],
-        ),
+        links: texts(within(h.closest('section') as HTMLElement).getAllByRole('link')),
       }));
   };
 
