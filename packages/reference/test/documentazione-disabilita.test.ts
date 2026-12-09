@@ -57,6 +57,25 @@ describe('documentazione del certificato introduttivo: la trascrizione del DM 94
     expect([count(DIABETES), count(AUTISM), count(MS)]).toEqual([22, 10, 13]);
   });
 
+  it('i controlli dei campi: categoria di tre cifre, parte 2.1 o 2.2', () => {
+    const header = table[0]!;
+    const broken = table.map((row) => [...row]);
+    broken[1]![header.indexOf('categoria_icd9cm')] = '250.0';
+    broken[2]![header.indexOf('parte')] = '2.3';
+    const out = extractRecords(
+      mappingForTranscription(loadMappings(), 'documentazione_disabilita')!,
+      broken,
+    );
+    expect(out.problems).toEqual([
+      {
+        line: 2,
+        field: 'category',
+        problem: '«250.0» non ha la forma attesa (tre cifre (per esempio 250))',
+      },
+      { line: 3, field: 'part', problem: '«2.3» non ha la forma attesa (2.1 o 2.2)' },
+    ]);
+  });
+
   it('categoria, quinte cifre escluse e pagine per patologia', () => {
     const facts = (p: string) => [
       ...new Set(rows.filter((r) => r.pathology === p).map((r) => `${r.category}|${r.excluded}`)),

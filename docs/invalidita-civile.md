@@ -10,7 +10,8 @@ In `docs/provenienze.md`, sezione «Certificato medico introduttivo (INPS)», co
 - **Scheda dell'INPS** «Certificato medico introduttivo - Invalidità civile» (aggiornata il 28/10/2026), con il servizio online e i tutorial per i medici certificatori: compilazione e invio (25/05/2026), allegazione della documentazione sanitaria e firma digitale (7/7/2025); le FAQ sulla riforma (7/4/2025) e il vademecum del questionario WHODAS 2.0 (5/8/2025).
 - **DM 10 aprile 2025, n. 94** (Gazzetta Ufficiale n. 147 del 27/6/2025): la documentazione da allegare al certificato per il diabete mellito di tipo 2, il disturbo dello spettro autistico e la sclerosi multipla.
 - **Legge 20 aprile 2026, n. 50**: per chi ha almeno 70 anni, nelle province della riforma, la procedura previgente quando il medico segnala le due condizioni.
-- **Messaggi dell'INPS** n. 4014 del 28/11/2024 (prime istruzioni) e n. 10578 del 19/4/2010 (il caricamento dei dati del certificato da file XML).
+- **Brochure dell'INPS** «INPS per la Disabilità» (aggiornata il 23/11/2026): le fasi della sperimentazione, la legge 50/2026, i criteri annunciati per altre quattro patologie.
+- **Messaggi dell'INPS** n. 639 del 23/2/2026 (la terza fase della sperimentazione e l'abilitazione dei medici certificatori), n. 4014 del 28/11/2024 (prime istruzioni) e n. 10578 del 19/4/2010 (il caricamento dei dati del certificato da file XML).
 
 ## Dove vale
 
@@ -47,7 +48,7 @@ Per un minore servono i dati del rappresentante legale, e il cellulare e l'email
 
 ## L'invio
 
-Il certificato si trasmette solo dal servizio online dell'INPS, con le credenziali del medico (SPID, CIE, CNS): il programma non lo manda (regola 7). Il servizio ha anche il caricamento dei dati da un file XML, con le specifiche nell'«Area download», dietro l'accesso: è una domanda della fermata. Dopo l'invio il servizio dà il numero del certificato, il certificato da scaricare e l'attestato di trasmissione, da consegnare al paziente (FAQ n. 2). Nel programma si registrano il giorno e l'ora dell'invio, non dopo adesso e non prima della data del certificato, e il numero dell'INPS, come lo scrive il servizio (per esempio «2025AA00059 C.I.»). Un certificato con problemi non si registra come inviato.
+Il certificato si trasmette solo dal servizio online dell'INPS, con le credenziali del medico (SPID, CIE, CNS): il programma non lo manda (regola 7). Il medico di famiglia deve essere abilitato come medico certificatore: chiede l'abilitazione alla struttura dell'INPS con il modulo AP110, per posta elettronica certificata, e al primo accesso dichiara il dossier formativo della FNOMCeO e la firma digitale (messaggio n. 639 del 23/2/2026). Il servizio ha anche il caricamento dei dati da un file XML, con le specifiche nell'«Area download», dietro l'accesso: è una domanda della fermata. Dopo l'invio il servizio dà il numero del certificato, il certificato da scaricare e l'attestato di trasmissione, da consegnare al paziente (FAQ n. 2). Nel programma si registrano il giorno e l'ora dell'invio, non dopo adesso e non prima della data del certificato, e il numero dell'INPS, come lo scrive il servizio (per esempio «2025AA00059 C.I.»). Un certificato con problemi non si registra come inviato.
 
 La scheda (PDF) ha i dati nell'ordine dei passaggi, la documentazione del DM 94/2025 per i codici scelti e, per una bozza, i problemi e gli avvisi: serve per compilare il servizio. Non è il certificato: quello è il PDF che il servizio fa scaricare dopo l'invio, e si allega nella cartella come gli altri documenti.
 
@@ -81,6 +82,7 @@ Il certificato è nazionale: nel nucleo, senza parti nei pacchetti regionali.
 ## Da completare, non provato
 
 - La trascrizione del DM 94/2025 va controllata da una persona diversa da chi l'ha fatta (A8); finché non lo è, il programma non mostra la documentazione. Nella dimostrazione è in uso come copia da controllare.
-- Le voci del menu «già invalido per cause di» non si vedono nei tutorial: il campo è libero, e le voci vanno lette nel servizio (fermata).
-- Le specifiche del file XML dell'«Area download» (fermata): con quelle il programma può preparare il file da caricare nel servizio.
+- Le voci del menu «già invalido per cause di» non si vedono nei tutorial: la prima edizione del tutorial (marzo 2025) dice solo che il menu segnala «uno stato di invalidità per cause di guerra, servizio o altro». Il campo resta libero, e le voci vanno lette nel servizio (fermata).
+- Le specifiche del file XML dell'«Area download» (fermata): con quelle il programma può preparare il file da caricare nel servizio. Il 9/12/2026, con le credenziali della Dr.ssa Rocca, lo ZIP non si è scaricato; si riprova dal computer. La pagina del servizio dà per l'«Area download» l'«Ultimo aggiornamento: 10/07/2018» (tutorial, parte 1, p. 20): la documentazione è di prima della riforma e forse descrive solo il certificato di prima; lo dirà lo ZIP.
+- I criteri per artrite reumatoide, cardiopatie, broncopatie e malattie oncologiche: il regolamento del Ministro della salute previsto dal DL 27/12/2024, n. 202, art. 19-quater, c. 3, non è ancora uscito: la brochure dell'INPS del 23/11/2026 dice che l'approccio «sarà esteso», e non c'è nei sommari della Gazzetta fino al n. 285 del 7/12/2026. Quando esce in Gazzetta, la sua documentazione si trascrive nella stessa banca dati, con la sua fonte.
 - Il servizio dell'INPS stesso, i dati veri di uno studio, la stampa su carta.

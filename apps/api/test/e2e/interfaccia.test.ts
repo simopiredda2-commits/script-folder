@@ -5927,6 +5927,11 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
         })
         .where(eq(disabilityCertificate.id, s.draftDisabilityCertificate)),
     );
+    // Il paziente dello scenario ha un'età a caso: qui ha almeno 70 anni, per le due domande della
+    // legge 50/2026 (il codice fiscale si controlla solo nella forma).
+    await withActor(t.db, titolareId, (tx) =>
+      tx.update(patient).set({ birthDate: '1950-06-15' }).where(eq(patient.id, s.richPatient)),
+    );
     // Una relazione in PDF fra gli allegati del paziente.
     await withActor(t.db, titolareId, (tx) =>
       tx.insert(attachment).values({
@@ -5975,8 +5980,8 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await home.getByLabel('Comune').fill('Comune di prova');
     await home.getByLabel('Provincia (sigla)').fill('XX');
     await home.getByLabel('CAP').fill('10100');
-    // Paziente maggiorenne: senza rappresentante legale. Le età dello scenario cambiano: dai 70
-    // anni le due domande della legge 50/2026.
+    // Paziente maggiorenne: senza rappresentante legale. Dai 70 anni le due domande della legge
+    // 50/2026: con due «no» resta il certificato della riforma.
     await form
       .getByRole('group', { name: 'Passaggio 2 – Rappresentante legale' })
       .getByLabel('Il paziente ha un rappresentante legale')
@@ -5984,9 +5989,11 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     const elderly = form.getByRole('group', {
       name: 'Paziente di almeno 70 anni (legge 20 aprile 2026, n. 50)',
     });
-    if (await elderly.count())
-      for (const question of ['Almeno una patologia cronica', /^Progressiva riduzione/])
-        await elderly.getByRole('group', { name: question }).getByLabel('No').check();
+    for (const question of ['Almeno una patologia cronica', /^Progressiva riduzione/])
+      await elderly
+        .getByRole('group', { name: question })
+        .getByLabel('No', { exact: true })
+        .check();
 
     // Passaggio 3: la diagnosi con il codice ICD-9-CM.
     const dx = form.getByRole('group', { name: 'Passaggio 3 – Diagnosi' });
