@@ -85,6 +85,9 @@ export const ENTRY_TABLES = [
   // Dati nuovi fuori dal dispositivo medico (D385, D420).
   'screening_detail',
   'work_detail',
+  // Volontà del paziente e consenso informato (D421).
+  'advance_directive_detail',
+  'informed_consent_detail',
   // I numeri della storia ostetrica di un'anamnesi (D310).
   'anamnesis_count',
   // Gli accessi a domicilio delle note del diario (D353).

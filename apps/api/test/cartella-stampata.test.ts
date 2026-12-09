@@ -721,6 +721,36 @@ describe('cartella stampata: esportazione e reimportazione (D388)', () => {
         datore: 'Altro datore di prova',
         assicurato: 'autonomo',
       },
+      // DAT e consenso informato (D421): tutti i campi fanno il giro; il documento no.
+      {
+        tipo: 'dat',
+        data: '2025-06-20',
+        atto: 'espresse',
+        forma: 'scrittura_autenticata',
+        reperibili: 'Dal notaio di prova',
+        fiduciarioCognome: 'Fida',
+        fiduciarioNome: 'Anna',
+        fiduciarioTelefono: '000 0000102',
+        fiduciarioEmail: 'anna.fida@example.org',
+        fiduciarioAccetta: true,
+      },
+      { tipo: 'dat', data: '2026-02-01', atto: 'revocate', forma: 'revoca_verbale' },
+      {
+        tipo: 'consenso_informato',
+        data: '2026-03-01',
+        trattamento: 'Colonscopia di prova con sedazione',
+        esito: 'rifiutato',
+        modo: 'videoregistrazione',
+        espressoDa: 'Anna Fida (figlia)',
+        rinunciaInformazioni: true,
+      },
+      {
+        tipo: 'consenso_informato',
+        data: '2026-03-02',
+        trattamento: 'Infiltrazione di prova',
+        esito: 'accettato',
+        modo: 'scritto',
+      },
     ]) {
       const r = await post(a, doctorA, `/api/pazienti/${a.richPatient}/voci`, body);
       expect(r.statusCode, r.body).toBe(201);

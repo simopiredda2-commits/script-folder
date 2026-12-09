@@ -729,7 +729,7 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
         al: '2024-05-13',
         motivo: 'Blocco atrioventricolare',
       });
-      await insertEntry(tx, r.patientId, doctorId, {
+      const implant = await insertEntry(tx, r.patientId, doctorId, {
         tipo: 'procedura',
         data: '2024-05-10',
         descrizione: 'Impianto di pacemaker',
@@ -799,6 +799,15 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
         esame: BLOOD_GROUP_EXAM,
         valore: bloodGroupValue('A', 'positivo'),
         codiceLoinc: BLOOD_GROUP_LOINC,
+      });
+      // Il consenso informato all'impianto, annotato in cartella e legato alla procedura (D421).
+      await insertEntry(tx, r.patientId, doctorId, {
+        tipo: 'consenso_informato',
+        data: '2024-05-08',
+        trattamento: 'Impianto di pacemaker',
+        esito: 'accettato',
+        modo: 'scritto',
+        procedura: implant,
       });
       for (const exam of [
         // Con il codice LOINC del Ministero e l'unità UCUM (D310).
@@ -881,6 +890,19 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
     // risulterebbe già rinnovata e non sarebbe in Oggi.
     const second = toSign.find((r) => r !== first && !withDemoExemption.has(r.patientId));
     if (first) {
+      // Le DAT con il fiduciario (D421): la figlia, che assiste il paziente ed è incaricata di
+      // ricevere le informazioni (vedi i familiari qui sotto). Persone inventate.
+      await insertEntry(tx, first.patientId, doctorId, {
+        tipo: 'dat',
+        data: '2025-06-20',
+        atto: 'espresse',
+        forma: 'atto_pubblico',
+        reperibili: 'Dal notaio e nella Banca dati nazionale delle DAT',
+        fiduciarioCognome: 'Esempio',
+        fiduciarioNome: 'Anna',
+        fiduciarioTelefono: '000 0000031',
+        fiduciarioAccetta: true,
+      });
       // Il primo problema del paziente, per la telefonata che lo riguarda (D315).
       const [firstProblem] = await tx
         .select({ id: clinicalEntry.id })
@@ -951,7 +973,8 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
       });
     }
     // Genitori, tutori e familiari (D316), senza estrazioni casuali in più. Nella dimostrazione
-    // solo maggiorenni (D149): la figlia come persona di riferimento del paziente delle schermate;
+    // solo maggiorenni (D149): la figlia come persona di riferimento del paziente delle schermate,
+    // che lo assiste ed è incaricata di ricevere le informazioni e di esprimere il consenso (D421);
     // un amministratore di sostegno con la rappresentanza in ambito sanitario al paziente con
     // l'esenzione che scade, che Oggi porta alla cartella; la madre del più giovane, che non lo
     // rappresenta perché è maggiorenne. Persone inventate, con i recapiti del D12 (prefisso 000,
@@ -969,6 +992,9 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
         lastName: 'Esempio',
         phone: '000 0000031',
         email: 'anna.esempio@example.org',
+        // Assiste il paziente ed è incaricata di ricevere le informazioni (D421).
+        assists: true,
+        informationDelegate: true,
       },
       second && {
         patientId: second.patientId,

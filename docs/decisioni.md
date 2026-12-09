@@ -4490,3 +4490,42 @@ Scelte:
   - lo screening con le lettere vere dei centri screening;
   - le bozze dell'INAIL con i servizi veri (D318–D320).
 - Lavoro fatto dalla sessione, senza workflow né agenti.
+
+**D421 · DAT con il fiduciario, chi assiste il paziente e l'incaricato, consenso informato (9/12/2026).** Il secondo gruppo dei dati nuovi di D385, il punto 2. Fonti lette su Normattiva il 9/12/2026: legge 219/2017, art. 1, c. 3–5 (consenso informato), e art. 4 (DAT), con le impronte in `docs/provenienze.md`. L'art. 3 (minori e incapaci) è quello di D316. Restano fuori dal dispositivo medico: il programma registra, non legge e non giudica le volontà (regola 3).
+
+- **DAT**, voce nuova: la scheda «Disposizioni anticipate (DAT)», con la tabella `advance_directive_detail` (migrazione 0099).
+  - L'atto: espresse (anche rinnovate o modificate) o revocate. La data della voce è quella delle DAT o della revoca.
+  - La forma, fra quelle dell'art. 4, c. 6 e 7: atto pubblico; scrittura privata autenticata; scrittura privata consegnata all'ufficio dello stato civile del comune di residenza, o a una struttura sanitaria; videoregistrazione o dispositivi che consentono alla persona con disabilità di comunicare; revoca verbale in emergenza, raccolta da un medico con due testimoni.
+  - Dove si trovano: dal notaio, all'ufficio dello stato civile, nella Banca dati nazionale delle DAT.
+  - Il fiduciario (art. 4, c. 1 e 2): cognome, nome, telefono, email, e se ha accettato la nomina.
+  - La copia, se il paziente la dà, come documento della voce.
+  - Controlli formali: la dichiarazione verbale vale solo per la revoca (art. 4, c. 6); con la revoca non si indica il fiduciario; del fiduciario servono cognome e nome. Nel modulo la revoca verbale si offre solo per revocare, e con la revoca i campi del fiduciario non ci sono.
+  - **Nella fascia della cartella** c'è l'ultima dichiarazione non annullata: «DAT del …» o «DAT revocate il …», con il fiduciario e il telefono. Il collegamento apre le DAT del paziente; il titolo dice dove si trovano. La vede chi legge il riepilogo clinico. Se l'ultima è riservata e chi legge non vede le voci riservate, la fascia non dice niente: una dichiarazione più vecchia sarebbe sbagliata.
+- **Consenso informato**, voce nuova: la scheda «Consensi informati», con la tabella `informed_consent_detail` (migrazione 0099).
+  - L'accertamento o il trattamento.
+  - L'esito: accettato, rifiutato o revocato (c. 5).
+  - Come è documentato: per iscritto, con una videoregistrazione, o con dispositivi che consentono alla persona con disabilità di comunicare (c. 4). Una videoregistrazione non si carica: si conserva fuori dal programma, e la nota dice dove.
+  - Chi l'ha espresso, se non il paziente, con le proposte fra chi lo rappresenta oggi (D316).
+  - La rinuncia del paziente a ricevere le informazioni (c. 3).
+  - L'intervento o la procedura della cartella a cui si riferisce: dev'essere una procedura attiva del paziente.
+  - Il documento firmato.
+- **Documenti delle voci**: la copia delle DAT e il consenso firmato sono allegati della voce (D376), in PDF, JPEG o PNG, entro il tetto degli allegati.
+  - Si allegano con la voce o dopo («Aggiungi un documento»). Il file si controlla prima di scrivere: con un file sbagliato la voce non si scrive.
+  - Si tolgono con il motivo («Togli un documento»), che resta, con chi e quando. Il documento tolto esce dall'elenco della voce e resta nello storico, come gli altri allegati.
+  - Aggiungere e togliere vogliono il permesso di scrivere in cartella: la segreteria non lo ha. La segreteria non apre i documenti; quelli di una voce riservata li apre solo chi legge le voci riservate.
+  - Nel registro degli accessi: «documento_voce» e «documento_tolto».
+- **Chi assiste il paziente e l'incaricato**, nei familiari: le colonne `assists` e `information_delegate` di `patient_relative` (migrazione 0099).
+  - «Assiste il paziente»: chi se ne prende cura ogni giorno. Compare nella fascia, con il telefono; se è anche il rappresentante, nella stessa pillola. La cartella dice chi lo assiste, senza dargli una qualifica.
+  - «Incaricato dal paziente» di ricevere le informazioni e di esprimere il consenso in sua vece (art. 1, c. 3). Rappresenta il paziente maggiorenne ed è fra le proposte di «Espresso da». Per un paziente minorenne l'incarico non vale: il consenso lo esprimono i genitori o il tutore (art. 3, c. 2).
+  - Il ruolo viene prima (genitore, tutore, amministratore di sostegno). Il periodo e il familiare tolto valgono come per gli altri.
+- **Esportazione, importazione e cartella stampata.**
+  - Le due tabelle e le colonne nuove sono nell'esportazione.
+  - DAT e consensi tornano con l'importazione della nostra esportazione, con tutti i campi tranne il legame con la procedura: il rapporto lo dice, e il legame resta nell'esportazione.
+  - I documenti delle voci tornano con gli allegati (D398), sulla voce importata. Quelli tolti e quelli delle voci annullate no.
+  - DAT e consenso sono due destinazioni dell'importazione. Nella cartella stampata sono due sezioni, che si reimportano.
+- **Il bersaglio nella fascia.** Il collegamento «DAT del …» era alto 19 px. Ora i collegamenti nelle pillole della fascia, anche «altri N problemi», hanno il bersaglio di 44 px, con margini negativi che non alzano la pillola. L'ha trovato la prova nel browser.
+- **Non provato**:
+  - i dati veri di uno studio;
+  - una copia delle DAT o un consenso firmato veri;
+  - la Banca dati nazionale delle DAT, che il programma non consulta (regola 7).
+- Lavoro fatto dalla sessione, senza workflow né agenti.

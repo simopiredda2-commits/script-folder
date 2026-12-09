@@ -1,9 +1,11 @@
 import { unseenLockCount } from '../auth/account-locks';
 import {
   ACTIVE_PROBLEM_KINDS,
+  ADVANCE_DIRECTIVE_ACT_DB,
   ADVANCED_DRESSING_CODE,
   BLOOD_GROUP_LOINC,
   can,
+  keyOf,
   problemStatusDef,
   problemStatusFromKind,
   ROLE_LABELS,
@@ -18,6 +20,7 @@ import type { Actor } from '../auth/service';
 import type { Database } from '../db/client';
 import {
   accessLog,
+  advanceDirectiveDetail,
   allergyDetail,
   appUser,
   archive,
@@ -48,7 +51,7 @@ import { therapyAttachmentCounts } from '../clinical/item-attachments';
 import { packsCoverages } from '../prescriptions/coverage';
 import { guardPatient, loadArchiveContext, visibleArchives } from '../patients/access';
 import { patientNoteBody, readPatientNote, savePatientNote } from '../patients/note';
-import { representativesOf } from '../patients/relatives';
+import { caregiversOf, representativesOf } from '../patients/relatives';
 import { labResults, latestMeasurements, timeline } from '../patients/timeline';
 import { studioDate } from '../prescriptions/rules-check';
 import {
@@ -318,6 +321,9 @@ export function registerPatientRoutes(
                 .orderBy(desc(clinicalEntry.occurredOn), desc(clinicalEntry.createdAt))
                 .limit(1)
             )[0] ?? null,
+          // Le DAT (D421): vale l'ultima dichiarazione non annullata. Se è riservata e chi legge
+          // non vede le voci riservate, niente: una dichiarazione più vecchia sarebbe sbagliata.
+          dat: await latestAdvanceDirective(db, id, reservedAllowed),
         }
       : null;
     return {
@@ -327,6 +333,8 @@ export function registerPatientRoutes(
         // amministratore di sostegno con la rappresentanza in ambito sanitario (D316). Con i dati
         // del paziente: ogni pagina che mostra la fascia li ha già.
         rappresentanti: await representativesOf(db, id, p.birthDate, studioDate(now())),
+        // Chi assiste il paziente (D421), con il telefono.
+        assistenti: await caregiversOf(db, id, p.birthDate, studioDate(now())),
       },
       riepilogo: summary && {
         ...summary,
@@ -813,4 +821,32 @@ export function registerPatientRoutes(
     );
     return reply.send(Buffer.from(await printedRecordsZip(records, format)));
   });
+}
+
+/** L'ultima dichiarazione di DAT non annullata del paziente (D421), per la fascia della cartella. */
+async function latestAdvanceDirective(db: Database, patientId: string, reservedAllowed: boolean) {
+  const [r] = await db
+    .select({
+      data: clinicalEntry.occurredOn,
+      riservata: clinicalEntry.reserved,
+      atto: advanceDirectiveDetail.act,
+      reperibili: advanceDirectiveDetail.whereKept,
+      fiduciarioCognome: advanceDirectiveDetail.fiduciaryLastName,
+      fiduciarioNome: advanceDirectiveDetail.fiduciaryFirstName,
+      fiduciarioTelefono: advanceDirectiveDetail.fiduciaryPhone,
+    })
+    .from(advanceDirectiveDetail)
+    .innerJoin(clinicalEntry, eq(clinicalEntry.id, advanceDirectiveDetail.entryId))
+    .where(and(eq(clinicalEntry.patientId, patientId), eq(clinicalEntry.status, 'active')))
+    .orderBy(desc(clinicalEntry.occurredOn), desc(clinicalEntry.createdAt))
+    .limit(1);
+  if (!r || (r.riservata && !reservedAllowed)) return null;
+  return {
+    data: r.data,
+    atto: keyOf(ADVANCE_DIRECTIVE_ACT_DB, r.atto) ?? null,
+    reperibili: r.reperibili,
+    fiduciarioCognome: r.fiduciarioCognome,
+    fiduciarioNome: r.fiduciarioNome,
+    fiduciarioTelefono: r.fiduciarioTelefono,
+  };
 }

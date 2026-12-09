@@ -2720,6 +2720,94 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await check(page, 'voci nuove fuori dal dispositivo medico', true);
   });
 
+  it('DAT con il fiduciario e la copia, consenso informato firmato, documenti della voce (D421); accessibili', async () => {
+    const today = studioDate(s.clock.now());
+    const shift = (days: number) =>
+      new Date(Date.parse(`${today}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+    const register = async (summary: string) => {
+      await page.getByRole('button', { name: 'Registra', exact: true }).click();
+      await page.getByText('Voce registrata.').waitFor();
+      await page.locator('.voce').filter({ hasText: summary }).first().waitFor();
+    };
+    const pdf = (text: string) => Buffer.from(`%PDF-1.4\n% ${text}\n%%EOF\n`);
+    await page.goto(`${base}/pazienti/${s.richPatient}/voci`);
+    await page.getByRole('heading', { level: 1, name: 'Voci cliniche' }).waitFor();
+
+    // Le DAT: la forma verbale c'è solo per la revoca; il fiduciario con il telefono; la copia.
+    await page.getByRole('button', { name: 'Disposizioni anticipate (DAT)' }).click();
+    await page.getByLabel('Data delle DAT o della revoca').fill(shift(-30));
+    await page.getByLabel('Espresse, rinnovate o modificate').check();
+    const forms = page.getByLabel('Forma', { exact: true }).locator('option');
+    await expect(forms.allTextContents()).resolves.not.toContain(
+      'Revoca verbale in emergenza, raccolta da un medico con due testimoni',
+    );
+    await page.getByLabel('Forma', { exact: true }).selectOption('atto_pubblico');
+    await page.getByLabel('Dove si trovano').fill('Dal notaio della prova');
+    await page.getByLabel('Cognome', { exact: true }).fill('Fidata');
+    await page.getByLabel('Nome', { exact: true }).fill('Anna');
+    await page.getByLabel('Telefono', { exact: true }).fill('000 0000041');
+    await page.getByLabel('Il fiduciario ha accettato la nomina').check();
+    await page.getByLabel('Copia delle DAT (facoltativa)').setInputFiles({
+      name: 'DAT della prova.pdf',
+      mimeType: 'application/pdf',
+      buffer: pdf('dat'),
+    });
+    await check(page, 'DAT');
+    await register('fiduciario Anna Fidata');
+    const dat = page.locator('.voce').filter({ hasText: 'fiduciario Anna Fidata' }).first();
+    await dat.getByRole('link', { name: 'DAT della prova.pdf' }).waitFor();
+
+    // Un documento in più, poi si toglie la prima copia con il motivo.
+    await dat.getByRole('button', { name: 'Aggiungi un documento' }).click();
+    await dat.getByLabel('Documento da allegare (PDF, JPEG o PNG)').setInputFiles({
+      name: 'DAT, pagina 2.pdf',
+      mimeType: 'application/pdf',
+      buffer: pdf('pagina 2'),
+    });
+    await dat.getByRole('button', { name: 'Allega', exact: true }).click();
+    await dat.getByRole('link', { name: 'DAT, pagina 2.pdf' }).waitFor();
+    await dat.getByRole('button', { name: 'Togli un documento' }).click();
+    await dat.getByLabel('DAT della prova.pdf').check();
+    await dat.getByLabel('Motivo', { exact: true }).fill('Copia illeggibile');
+    await check(page, 'documenti della voce');
+    await dat.getByRole('button', { name: 'Togli i documenti scelti' }).click();
+    await dat.getByRole('link', { name: 'DAT della prova.pdf' }).waitFor({ state: 'detached' });
+    await dat.getByRole('link', { name: 'DAT, pagina 2.pdf' }).waitFor();
+
+    // Il consenso informato, accettato per iscritto, con il documento firmato.
+    await page.getByRole('button', { name: 'Consensi informati' }).click();
+    await page.getByLabel('Data del consenso').fill(shift(-2));
+    await page.getByLabel('Accertamento o trattamento').fill('Infiltrazione della prova');
+    await page.getByLabel('Accettato', { exact: true }).check();
+    await page.getByLabel('Come è documentato').selectOption('scritto');
+    await page.getByLabel('Consenso firmato (facoltativo)').setInputFiles({
+      name: 'Consenso della prova.pdf',
+      mimeType: 'application/pdf',
+      buffer: pdf('consenso'),
+    });
+    await check(page, 'consenso informato');
+    await register('Infiltrazione della prova');
+    await page
+      .locator('.voce')
+      .filter({ hasText: 'Infiltrazione della prova' })
+      .getByRole('link', { name: 'Consenso della prova.pdf' })
+      .waitFor();
+
+    // Nella fascia della cartella: l'ultima dichiarazione, con il fiduciario e il telefono.
+    await page.reload();
+    await page
+      .locator('.pillola-dat')
+      .filter({ hasText: 'fiduciario Anna Fidata · 000 0000041' })
+      .waitFor();
+    // Il collegamento ha il bersaglio da 44 px, ma la pillola non si alza: la fascia resta com'era
+    // (le pillole di una riga hanno la stessa altezza, e si alzerebbero tutte).
+    const pill = await page.locator('.pillola-dat').boundingBox();
+    expect(pill!.height).toBeLessThan(MIN_TARGET);
+    const link = await page.locator('.pillola-dat a').boundingBox();
+    expect(link!.height).toBeGreaterThanOrEqual(MIN_TARGET - 0.5);
+    await check(page, 'DAT nella fascia', true);
+  });
+
   it('dati in codice del Profilo (D310): vaccino dalla banca dati, numeri della storia ostetrica, esame con LOINC e UCUM, esame da fare; accessibili', async () => {
     const today = studioDate(s.clock.now());
     const shift = (days: number) =>

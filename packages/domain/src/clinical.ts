@@ -32,6 +32,9 @@ export const ENTRY_TYPES = [
   // Dati nuovi fuori dal dispositivo medico (D385, D420).
   'screening',
   'lavoro',
+  // Volontà del paziente e consenso informato (D385, D421).
+  'dat',
+  'consenso_informato',
 ] as const;
 export type EntryType = (typeof ENTRY_TYPES)[number];
 
@@ -55,6 +58,8 @@ export const ENTRY_KIND = {
   rete_di_patologia: 'disease_network',
   screening: 'screening',
   lavoro: 'work',
+  dat: 'advance_directive',
+  consenso_informato: 'informed_consent',
 } as const satisfies Record<EntryType, string>;
 export type EntryKind = (typeof ENTRY_KIND)[EntryType];
 
@@ -82,6 +87,8 @@ export const ENTRY_TYPE_LABELS: Record<EntryType, string> = {
   rete_di_patologia: 'Rete di patologia',
   screening: 'Screening oncologico',
   lavoro: 'Lavoro ed esposizioni',
+  dat: 'Disposizioni anticipate di trattamento (DAT)',
+  consenso_informato: 'Consenso informato',
 };
 
 /** Tipo di contatto del diario: studio, domicilio, telefono, televisita. */
@@ -744,3 +751,113 @@ export const WORK_SECTOR_DB = {
   servizi: 'services',
   pubblica_amministrazione: 'public_administration',
 } as const satisfies Record<WorkSector, string>;
+
+/**
+ * Disposizioni anticipate di trattamento (D385, D421): legge 22 dicembre 2017, n. 219, art. 4,
+ * letto su Normattiva il 9/12/2026. La cartella registra che le DAT ci sono, in che forma, dove si
+ * trovano, il fiduciario e, se il paziente la dà, una copia (c. 7). Il programma non legge e non
+ * giudica le volontà. Vale l'ultima dichiarazione non annullata, come per la donazione degli
+ * organi.
+ */
+export const ADVANCE_DIRECTIVE_ACTS = ['espresse', 'revocate'] as const;
+export type AdvanceDirectiveAct = (typeof ADVANCE_DIRECTIVE_ACTS)[number];
+export const ADVANCE_DIRECTIVE_ACT_DB = {
+  espresse: 'expressed',
+  revocate: 'revoked',
+} as const satisfies Record<AdvanceDirectiveAct, string>;
+export const ADVANCE_DIRECTIVE_ACT_LABELS: Record<AdvanceDirectiveAct, string> = {
+  espresse: 'Espresse, rinnovate o modificate',
+  revocate: 'Revocate',
+};
+
+/** Le forme dell'art. 4, c. 6 e 7: per esprimere, rinnovare, modificare e revocare le DAT. */
+export const ADVANCE_DIRECTIVE_FORMS = [
+  'atto_pubblico',
+  'scrittura_autenticata',
+  'stato_civile',
+  'struttura_sanitaria',
+  'videoregistrazione',
+  'revoca_verbale',
+] as const;
+export type AdvanceDirectiveForm = (typeof ADVANCE_DIRECTIVE_FORMS)[number];
+export const ADVANCE_DIRECTIVE_FORM_DB = {
+  atto_pubblico: 'public_deed',
+  scrittura_autenticata: 'authenticated_private_deed',
+  stato_civile: 'civil_registry',
+  struttura_sanitaria: 'health_facility',
+  videoregistrazione: 'video',
+  revoca_verbale: 'verbal_revocation',
+} as const satisfies Record<AdvanceDirectiveForm, string>;
+export const ADVANCE_DIRECTIVE_FORM_LABELS: Record<AdvanceDirectiveForm, string> = {
+  atto_pubblico: 'Atto pubblico',
+  scrittura_autenticata: 'Scrittura privata autenticata',
+  stato_civile:
+    'Scrittura privata consegnata all’ufficio dello stato civile del comune di residenza',
+  struttura_sanitaria: 'Scrittura privata consegnata a una struttura sanitaria',
+  videoregistrazione:
+    'Videoregistrazione o dispositivi che consentono alla persona con disabilità di comunicare',
+  revoca_verbale: 'Revoca verbale in emergenza, raccolta da un medico con due testimoni',
+};
+
+/** Il fiduciario delle DAT (art. 4, c. 1 e 2), come lo scrive la cartella. */
+export interface Fiduciary {
+  lastName?: string | null;
+  firstName?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  accepted?: boolean | null;
+}
+
+/** Controlli formali sulle DAT: la revoca verbale vale per revocare; il fiduciario ha un nome. */
+export function checkAdvanceDirective(
+  act: AdvanceDirectiveAct,
+  form: AdvanceDirectiveForm,
+  fiduciary: Fiduciary,
+): string[] {
+  const out: string[] = [];
+  if (form === 'revoca_verbale' && act !== 'revocate')
+    out.push('DAT: la dichiarazione verbale vale solo per la revoca (art. 4, c. 6)');
+  const named = !!fiduciary.lastName?.trim() && !!fiduciary.firstName?.trim();
+  const any =
+    !!fiduciary.lastName?.trim() ||
+    !!fiduciary.firstName?.trim() ||
+    !!fiduciary.phone?.trim() ||
+    !!fiduciary.email?.trim() ||
+    !!fiduciary.accepted;
+  if (act === 'revocate' && any) out.push('DAT: con la revoca non si indica il fiduciario');
+  else if (any && !named) out.push('DAT: del fiduciario servono cognome e nome');
+  return out;
+}
+
+/**
+ * Consenso informato a un accertamento o a un trattamento (D385, D421): legge 219/2017, art. 1,
+ * c. 3, 4 e 5, letto su Normattiva il 9/12/2026. Accettazione, rifiuto e revoca si annotano nella
+ * cartella (c. 5), con il modo in cui sono documentati (c. 4); anche la rinuncia alle informazioni
+ * (c. 3). Il documento firmato si allega alla voce.
+ */
+export const INFORMED_CONSENT_OUTCOMES = ['accettato', 'rifiutato', 'revocato'] as const;
+export type InformedConsentOutcome = (typeof INFORMED_CONSENT_OUTCOMES)[number];
+export const INFORMED_CONSENT_OUTCOME_DB = {
+  accettato: 'accepted',
+  rifiutato: 'refused',
+  revocato: 'revoked',
+} as const satisfies Record<InformedConsentOutcome, string>;
+export const INFORMED_CONSENT_OUTCOME_LABELS: Record<InformedConsentOutcome, string> = {
+  accettato: 'Accettato',
+  rifiutato: 'Rifiutato',
+  revocato: 'Revocato',
+};
+
+/** Come è documentato (art. 1, c. 4). */
+export const INFORMED_CONSENT_MODES = ['scritto', 'videoregistrazione', 'dispositivi'] as const;
+export type InformedConsentMode = (typeof INFORMED_CONSENT_MODES)[number];
+export const INFORMED_CONSENT_MODE_DB = {
+  scritto: 'written',
+  videoregistrazione: 'video',
+  dispositivi: 'device',
+} as const satisfies Record<InformedConsentMode, string>;
+export const INFORMED_CONSENT_MODE_LABELS: Record<InformedConsentMode, string> = {
+  scritto: 'Per iscritto',
+  videoregistrazione: 'Con una videoregistrazione',
+  dispositivi: 'Con dispositivi che consentono alla persona con disabilità di comunicare',
+};

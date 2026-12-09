@@ -19,9 +19,10 @@ export const FACT_PROBLEMS = 6;
  * allergie, esenzioni e problemi attivi. Le esenzioni sono quelle in corso, con la descrizione del
  * catalogo e la scadenza (D244); se il servizio non le distingue, tutte, come prima. I problemi
  * sono quelli in corso, con lo stato se non è «attivo» (D313, F1.3 della Lombardia). Il gruppo
- * sanguigno è l'ultimo registrato fra gli esami (D420). In fondo chi
- * rappresenta il paziente oggi, con il telefono (D316): anche per chi non legge il riepilogo
- * clinico, perché è un dato dell'anagrafica.
+ * sanguigno è l'ultimo registrato fra gli esami (D420); le DAT sono l'ultima dichiarazione
+ * registrata, con il fiduciario (D421). In fondo chi rappresenta il paziente oggi e chi lo assiste,
+ * con il telefono (D316, D421): anche per chi non legge il riepilogo clinico, perché è un dato
+ * dell'anagrafica.
  */
 export function PatientFacts({
   patient,
@@ -41,6 +42,12 @@ export function PatientFacts({
   const problems = summary?.problemiAttivi ?? [];
   const otherProblems = problems.length - FACT_PROBLEMS;
   const representatives = patient.rappresentanti ?? [];
+  // Chi assiste (D421): chi rappresenta anche il paziente resta in una pillola sola.
+  const caregivers = patient.assistenti ?? [];
+  const caregiverIds = new Set(caregivers.map((c) => c.id));
+  const otherCaregivers = caregivers.filter((c) => !representatives.some((r) => r.id === c.id));
+  const dat = summary?.dat;
+  const fiduciary = [dat?.fiduciarioNome, dat?.fiduciarioCognome].filter(Boolean).join(' ');
   return (
     <div className="testata-paziente">
       <p className="testata-dati">
@@ -79,7 +86,7 @@ export function PatientFacts({
           </span>
         )}
       </p>
-      {(summary || representatives.length > 0) && (
+      {(summary || representatives.length > 0 || caregivers.length > 0) && (
         <ul className="testata-avvisi" aria-label="In evidenza">
           {summary?.allergie.map((a) => (
             <li key={a.sostanza} className="pillola pillola-pericolo">
@@ -107,10 +114,39 @@ export function PatientFacts({
               </Link>
             </li>
           )}
+          {dat && (
+            <li
+              className="pillola pillola-dat"
+              title={dat.reperibili ? `Si trovano: ${dat.reperibili}` : undefined}
+            >
+              <Link to={`/pazienti/${patient.id}/voci?tipo=dat`}>
+                <abbr title="Disposizioni anticipate di trattamento">DAT</abbr>{' '}
+                {dat.atto === 'revocate'
+                  ? `revocate il ${date(dat.data)}`
+                  : `del ${date(dat.data)}`}
+              </Link>
+              {dat.atto !== 'revocate' && fiduciary && (
+                <span className="pillola-testo">
+                  {' '}
+                  · fiduciario {fiduciary}
+                  {dat.fiduciarioTelefono && ` · ${dat.fiduciarioTelefono}`}
+                </span>
+              )}
+            </li>
+          )}
           {representatives.map((r) => (
             <li key={r.id} className="pillola pillola-rappresentante" title={r.perche}>
               Rappresentante: {r.etichetta}
+              {caregiverIds.has(r.id) && (
+                <span className="pillola-testo">, assiste il paziente</span>
+              )}
               {r.telefono && <span className="pillola-testo"> · {r.telefono}</span>}
+            </li>
+          ))}
+          {otherCaregivers.map((c) => (
+            <li key={`assiste-${c.id}`} className="pillola pillola-assistente">
+              Assiste il paziente: {c.etichetta}
+              {c.telefono && <span className="pillola-testo"> · {c.telefono}</span>}
             </li>
           ))}
         </ul>

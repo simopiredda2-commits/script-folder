@@ -21,10 +21,23 @@ import { z, ZodError } from 'zod';
 import type { AdminDeps } from '../admin/deps';
 import { logAccess, logAccessForPatients, type AccessAction } from '../audit/access-log';
 import type { Actor } from '../auth/service';
-import { FILE_BODY_LIMIT, storeAttachment, type FileMeta } from '../clinical/followup';
+import {
+  FILE_BODY_LIMIT,
+  storeAttachment,
+  type AttachmentOwner,
+  type FileMeta,
+} from '../clinical/followup';
 import { measureLimitsOf } from '../clinical/measure-settings';
-import { appUser, archive, importBatch, importOrigin, importProfile, patient } from '../db/schema';
-import { withActor } from '../db/tx';
+import {
+  appUser,
+  archive,
+  clinicalEntry,
+  importBatch,
+  importOrigin,
+  importProfile,
+  patient,
+} from '../db/schema';
+import { withActor, type Tx } from '../db/tx';
 import { HttpError } from '../http/errors';
 import { studioInfluenzaCatalog } from '../influenza/catalog';
 import { loadArchiveContext } from '../patients/access';
@@ -713,6 +726,39 @@ export function registerImportRoutes(app: FastifyInstance, deps: AdminDeps): voi
   }
 
   /**
+   * La voce dell'allegato: un farmaco o una prestazione, per chiave (D398); una DAT o un consenso
+   * informato (D421), la voce importata dalla stessa esportazione, del paziente e in vigore, trovata
+   * con la sua provenienza.
+   */
+  async function attachmentOwner(
+    tx: Tx,
+    archiveId: string,
+    a: PendingAttachment,
+  ): Promise<AttachmentOwner | null> {
+    const o = a.owner;
+    if ('itemKind' in o)
+      return { itemKind: o.itemKind, itemKey: o.itemKey, itemLabel: o.itemLabel };
+    const [found] = await tx
+      .select({ id: clinicalEntry.id })
+      .from(importOrigin)
+      .innerJoin(clinicalEntry, eq(clinicalEntry.id, importOrigin.rowId))
+      .where(
+        and(
+          eq(importOrigin.archiveId, archiveId),
+          eq(importOrigin.tableName, 'clinical_entry'),
+          eq(
+            importOrigin.sourceKey,
+            sourceKey(o.entryDestination, a.fiscalCode, o.entryOrigin, [], 0),
+          ),
+          eq(clinicalEntry.patientId, a.patientId),
+          eq(clinicalEntry.status, 'active'),
+        ),
+      )
+      .limit(1);
+    return found ? { entryId: found.id } : null;
+  }
+
+  /**
    * Un allegato con il suo file (D398): il file dev'essere quello dell'elenco (dimensione e
    * impronta) e un PDF, un JPEG o un PNG entro il tetto, come quelli allegati a mano (D376). Si
    * scrive con la provenienza, contro i doppioni, e con una riga nel registro per il paziente.
@@ -749,10 +795,12 @@ export function registerImportRoutes(app: FastifyInstance, deps: AdminDeps): voi
             .from(patient)
             .where(eq(patient.id, a.patientId));
           if (p?.archiveId !== archiveId) return { motivo: FOREIGN };
+          const owner = await attachmentOwner(tx, archiveId, a);
+          if (!owner) return { motivo: 'la voce a cui va non è stata importata' };
           const id = await storeAttachment(
             tx,
             a.patientId,
-            { itemKind: a.itemKind, itemKey: a.itemKey, itemLabel: a.itemLabel },
+            owner,
             { nome: a.name, tipo: a.mediaType as FileMeta['tipo'] },
             Buffer.from(bytes),
             actor.userId,

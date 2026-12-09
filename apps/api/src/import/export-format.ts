@@ -22,10 +22,26 @@ import {
   SCREENING_TEST_DB,
   WORK_INSURED_KIND_DB,
   WORK_SECTOR_DB,
+  ADVANCE_DIRECTIVE_ACT_DB,
+  ADVANCE_DIRECTIVE_FORM_DB,
+  INFORMED_CONSENT_MODE_DB,
+  INFORMED_CONSENT_OUTCOME_DB,
   type ImportDestinationKey,
 } from '@mmg/domain';
 import type { ImportMapping } from './mapping';
-import { columnLetter, type ExportAttachment, FileRejected, type ImportTable } from './table';
+import {
+  columnLetter,
+  type ExportAttachment,
+  type ExportAttachmentOwner,
+  FileRejected,
+  type ImportTable,
+} from './table';
+
+/** I tipi di voce che portano il loro documento nella voce importata (D421). */
+const ENTRY_ATTACHMENT_DESTINATIONS = {
+  advance_directive: 'dat',
+  informed_consent: 'consenso_informato',
+} as const;
 
 /**
  * La nostra esportazione completa (`mmg-esportazione`, versioni 1 e 2, docs/esportazione.md) come
@@ -115,34 +131,47 @@ function exportAttachments(
   const files = new Map(
     (Array.isArray(listed) ? listed.filter(isObject) : []).map((f) => [text(f.id), f]),
   );
+  // Le voci a cui vanno i documenti (D421): DAT e consensi in vigore, importati con i dati.
+  const entryDestinations = new Map(
+    rows('clinical_entry')
+      .filter((e) => e.status === 'active' && text(e.kind) in ENTRY_ATTACHMENT_DESTINATIONS)
+      .map((e) => [
+        text(e.id),
+        ENTRY_ATTACHMENT_DESTINATIONS[text(e.kind) as keyof typeof ENTRY_ATTACHMENT_DESTINATIONS],
+      ]),
+  );
   const out: ExportAttachment[] = [];
   for (const a of rows('attachment')) {
-    if (a.entry_id || a.removed_at) continue;
+    if (a.removed_at) continue;
+    const destination = a.entry_id ? entryDestinations.get(text(a.entry_id)) : undefined;
+    if (a.entry_id && !destination) continue;
     const t = a.therapy_id ? therapies.get(text(a.therapy_id)) : undefined;
     const kind = a.item_kind;
-    const owner: Pick<ExportAttachment, 'itemKind' | 'itemKey' | 'itemLabel'> | null = t
-      ? {
-          itemKind: 'farmaco',
-          itemKey: drugItemKey({
-            drugAic: text(t.drug_aic) || null,
-            activeIngredient: text(t.active_ingredient) || null,
-            drugName: text(t.drug_name) || null,
-          }),
-          itemLabel: text(t.drug_name),
-        }
-      : kind === 'farmaco' || kind === 'prestazione'
+    const owner: ExportAttachmentOwner | null = destination
+      ? { entryDestination: destination, entryOrigin: text(a.entry_id) }
+      : t
         ? {
-            itemKind: kind === 'farmaco' ? 'farmaco' : 'prestazione',
-            itemKey: text(a.item_key),
-            itemLabel: text(a.item_label),
+            itemKind: 'farmaco',
+            itemKey: drugItemKey({
+              drugAic: text(t.drug_aic) || null,
+              activeIngredient: text(t.active_ingredient) || null,
+              drugName: text(t.drug_name) || null,
+            }),
+            itemLabel: text(t.drug_name),
           }
-        : null;
-    if (!owner?.itemKey || !owner.itemLabel) continue;
+        : kind === 'farmaco' || kind === 'prestazione'
+          ? {
+              itemKind: kind === 'farmaco' ? 'farmaco' : 'prestazione',
+              itemKey: text(a.item_key),
+              itemLabel: text(a.item_label),
+            }
+          : null;
+    if (!owner || ('itemKind' in owner && (!owner.itemKey || !owner.itemLabel))) continue;
     const b64 = files.get(text(a.id))?.contenuto_base64;
     out.push({
       id: text(a.id),
       fiscalCode: cfOf.get(text(a.patient_id)) ?? '',
-      ...owner,
+      owner,
       name: text(a.filename),
       mediaType: text(a.media_type),
       size: Number(a.size_bytes),
@@ -255,6 +284,9 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     // Dati nuovi fuori dal dispositivo medico (D420).
     screening: byEntry('screening_detail'),
     work: byEntry('work_detail'),
+    // Volontà del paziente e consenso informato (D421).
+    advance_directive: byEntry('advance_directive_detail'),
+    informed_consent: byEntry('informed_consent_detail'),
   };
   const of = (kind: keyof typeof details) =>
     active
@@ -277,7 +309,7 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
   if (attachments.length) {
     const later = attachments.filter((a) => a.content === null).length;
     notes.push(
-      `${attachments.length} allegati di terapie, farmaci, visite ed esami: si scrivono dopo i dati, nella voce dello stesso paziente, ognuno con la sua impronta${later ? `; ${later} file arrivano dopo i dati, uno per uno` : ''}`,
+      `${attachments.length} allegati di terapie, farmaci, visite, esami, DAT e consensi informati: si scrivono dopo i dati, nella voce dello stesso paziente, ognuno con la sua impronta${later ? `; ${later} file arrivano dopo i dati, uno per uno` : ''}`,
     );
   }
   // Tracce e segnalazioni dei documenti del paziente sbagliato (D397) restano nell'esportazione.
@@ -468,6 +500,34 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     mansione: text(d.task),
     esposizioni: text(d.exposures),
   }));
+  const directives = of('advance_directive').map(({ e, d }) => ({
+    ...common(e),
+    atto: keyOf(ADVANCE_DIRECTIVE_ACT_DB, text(d.act)) ?? '',
+    forma: keyOf(ADVANCE_DIRECTIVE_FORM_DB, text(d.form)) ?? '',
+    reperibili: text(d.where_kept),
+    fiduciarioCognome: text(d.fiduciary_last_name),
+    fiduciarioNome: text(d.fiduciary_first_name),
+    fiduciarioTelefono: text(d.fiduciary_phone),
+    fiduciarioEmail: text(d.fiduciary_email),
+    fiduciarioAccetta: yes(d.fiduciary_accepted),
+  }));
+  const consents = of('informed_consent').map(({ e, d }) => ({
+    ...common(e),
+    trattamento: text(d.treatment),
+    esito: keyOf(INFORMED_CONSENT_OUTCOME_DB, text(d.outcome)) ?? '',
+    modo: keyOf(INFORMED_CONSENT_MODE_DB, text(d.mode)) ?? '',
+    espressoDa: text(d.expressed_by),
+    rinunciaInformazioni: yes(d.information_waived),
+  }));
+  // Il consenso legato a una procedura: il legame non si importa da qui, come quello degli
+  // interventi con le visite.
+  const linkedConsents = of('informed_consent').filter(({ d }) =>
+    text(d.procedure_entry_id),
+  ).length;
+  if (linkedConsents)
+    notes.push(
+      `${linkedConsents} consensi informati legati a un intervento o a una procedura: il legame non si importa da qui (resta nell’esportazione)`,
+    );
   const encounters = of('encounter').map(({ e, d }) => ({
     ...common(e),
     tipoIncontro: text(d.type_code),
@@ -613,6 +673,8 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     destinationTable('Visite e ricoveri', 'visite_ricoveri', encounters),
     destinationTable('Screening oncologici', 'screening', screenings),
     destinationTable('Lavoro ed esposizioni', 'lavoro', works),
+    destinationTable('Disposizioni anticipate di trattamento (DAT)', 'dat', directives),
+    destinationTable('Consenso informato', 'consenso_informato', consents),
     destinationTable('Prestazioni aggiuntive', 'prestazioni_aggiuntive', services),
   ].flatMap((x) => (x ? [x] : []));
   if (!built.length) throw new FileRejected('L’esportazione non contiene dati da importare.');

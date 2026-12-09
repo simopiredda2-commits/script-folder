@@ -321,6 +321,12 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Dove**: in Voci cliniche della cartella di un paziente di prova, anche nella dimostrazione; poi «Infortunio sul lavoro» e «Malattia professionale»; D420
 - **Che cosa guardare**: in «Screening oncologici» lo screening, il test (solo quelli dello screening scelto), l'esito e, per l'approfondimento, l'esame scritto per esteso. In «Lavoro ed esposizioni» datore di lavoro, periodo («Al» vuoto se il lavoro è in corso), tipo di assicurato, sede con il comune, settore, sottosettore, mansione ed esposizioni. Un certificato di infortunio nuovo propone datore, sede e mansione dell'attività in corso; uno di malattia professionale anche le attività precedenti, con le esposizioni come rischio, mentre il rischio per la patologia si prende dall'elenco con la malattia. Negli esami la casella «È il gruppo sanguigno», con gruppo ABO e fattore Rh (D): l'ultimo compare nell'intestazione della cartella. Se i campi bastano per come lavora lo studio, e se mancano screening o test che lo studio registra.
 
+### G51 · DAT con il fiduciario, chi assiste il paziente, consenso informato
+
+- **Chi**: Dr.ssa Rocca
+- **Dove**: in Voci cliniche della cartella di un paziente di prova, anche nella dimostrazione; nella fascia della cartella; in «Dati amministrativi», «Genitori, tutori e familiari»; D421
+- **Che cosa guardare**: in «Disposizioni anticipate (DAT)» l'atto (espresse o revocate), la forma (la revoca verbale solo per revocare), dove si trovano, il fiduciario con telefono ed email e se ha accettato la nomina, e la copia allegata. Nella fascia della cartella compare l'ultima dichiarazione, con il fiduciario e il telefono: si apre e porta alle DAT. In «Consensi informati» l'accertamento o il trattamento, l'esito, come è documentato, chi l'ha espresso (fra le proposte c'è chi rappresenta il paziente), la rinuncia alle informazioni, la procedura della cartella e il documento firmato. Su una voce già registrata «Aggiungi un documento» e «Togli un documento», con il motivo. Nei familiari «Assiste il paziente», che compare nella fascia con il telefono, e «Incaricato dal paziente», che lo rappresenta per il consenso se è maggiorenne. Dire se le parole, le forme e i campi sono quelli che servono in studio.
+
 ## Parte 2 · Contenuti da controllare
 
 Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).
