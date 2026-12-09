@@ -520,7 +520,7 @@ export function registerClinicalRoutes(
   // La scheda della terapia per il paziente, con l'impaginazione del medico (D422).
   app.get('/api/pazienti/:id/voci/:voceId/scheda-tao', scoped, async (req, reply) => {
     const actor = req.actor!;
-    const { id, voceId } = entryParams.parse(req.params);
+    const { id } = params.parse(req.params);
     const { patient, context } = await guardPatient(
       db,
       actor,
@@ -528,6 +528,7 @@ export function registerClinicalRoutes(
       'clinical.diary.read',
       'stampa_scheda_tao',
     );
+    const { voceId } = entryParams.parse(req.params);
     const at = now();
     const pdf = await anticoagulationSheetPdf(db, {
       patient,

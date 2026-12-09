@@ -45,6 +45,7 @@ describe('tipi di documento da stampare', () => {
       'certificato_modello',
       'schema_orario',
       'informativa_consenso',
+      'scheda_tao',
     ]);
     // Promemoria: metà A4 per le specifiche del 2024, A5 per difetto o A4 a metà (D222).
     expect(printDocumentKind('promemoria').defaultPaper).toBe('A5');

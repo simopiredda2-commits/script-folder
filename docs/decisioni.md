@@ -4530,7 +4530,7 @@ Scelte:
   - la Banca dati nazionale delle DAT, che il programma non consulta (regola 7).
 - Lavoro fatto dalla sessione, senza workflow né agenti.
 
-**D422 · Diario della terapia anticoagulante orale (TAO) (9/12/2026).** Il terzo gruppo dei dati nuovi di D385, la prima parte del punto 3: «diario della terapia anticoagulante (INR dal referto, dose e prossimo controllo scritti dal medico: il programma non propone la dose)». I requisiti mettono la TAO fra le terapie. Le glicemie del glucometro del paziente, l'altra parte del punto, sono il gruppo dopo (D423), con una pull request a parte.
+**D422 · Diario della terapia anticoagulante orale (TAO) (9/12/2026).** Il terzo gruppo dei dati nuovi di D385, la prima parte del punto 3: «diario della terapia anticoagulante (INR dal referto, dose e prossimo controllo scritti dal medico: il programma non propone la dose)». I requisiti mettono la TAO fra le terapie. Le glicemie del glucometro del paziente, l'altra parte del punto, sono il gruppo dopo (D424), con una pull request a parte; prima, D423 (le DAT solo dal paziente maggiorenne), emerso dalle prove di questo gruppo.
 
 - **Una voce per controllo**, del tipo nuovo «Terapia anticoagulante (TAO)» (`anticoagulation`, tabella `anticoagulation_detail`, migrazione 0100):
   - il giorno del controllo e il farmaco: la terapia del paziente, scelta dall'elenco, o il nome scritto;

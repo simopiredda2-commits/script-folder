@@ -1,5 +1,12 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { ASL_LIST, buildFiscalCode, healthUnitsOfRegion, type Role } from '@mmg/domain';
+import {
+  AGE_OF_MAJORITY,
+  ASL_LIST,
+  ageAt,
+  buildFiscalCode,
+  healthUnitsOfRegion,
+  type Role,
+} from '@mmg/domain';
 import { generatePatients } from '@mmg/fixtures';
 import { REGIONAL_PACKAGES } from '@mmg/regions';
 import { SimulatedSecondFactor } from '@mmg/integrations';
@@ -319,7 +326,16 @@ export async function createScenario(
   // (D199) lo stato conta alla ricetta, e un deceduto ha la data del decesso, che i controlli delle
   // date usano (giri 933 e 938 di «CI»). La prova che vuole un paziente revocato, deceduto o
   // temporaneo lo mette da sé, con la data del decesso come fa il programma.
-  const people = generatePatients({ seed: `scenario-${suffix}`, count: 8 }).map((p) => ({
+  // Il primo paziente, quello con la cartella piena, è sempre maggiorenne: le DAT, il fiduciario e
+  // chi assiste il paziente (D421) lo vogliono adulto. L'anno di nascita viene dal caso, e circa una
+  // volta su cinque il primo paziente era minorenne: la prova delle DAT cadeva a caso (D422). Se
+  // capita, si rigenera con un seme vicino, finché il primo è maggiorenne nel giorno dello scenario.
+  const today = studioDate(clock.now());
+  let generated = generatePatients({ seed: `scenario-${suffix}`, count: 8 });
+  for (let n = 1; ageAt(generated[0]!.birthDate, today) < AGE_OF_MAJORITY; n++) {
+    generated = generatePatients({ seed: `scenario-${suffix}-${n}`, count: 8 });
+  }
+  const people = generated.map((p) => ({
     ...p,
     status: 'active' as const,
   }));
