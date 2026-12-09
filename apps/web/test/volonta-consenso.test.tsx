@@ -127,7 +127,7 @@ const me = {
 };
 
 /** Il servizio finto della pagina delle voci: le chiamate restano nell'elenco. */
-function service() {
+function service(patient: Patient = PATIENT) {
   const calls: { method: string; path: string; body: unknown }[] = [];
   vi.stubGlobal(
     'fetch',
@@ -139,7 +139,7 @@ function service() {
         Promise.resolve(new Response(JSON.stringify(b), { status }));
       if (method === 'POST') return ok({ id: 'v-nuova' }, 201);
       if (url === '/api/io') return ok(me);
-      if (url === '/api/pazienti/p1') return ok({ paziente: PATIENT, riepilogo: null });
+      if (url === '/api/pazienti/p1') return ok({ paziente: patient, riepilogo: null });
       if (url === '/api/voci-cliniche/catalogo') return ok(CATALOG);
       if (url === '/api/pazienti/p1/voci?tipo=procedura&annullate=no')
         return ok({ voci: [PROCEDURE], puoScrivere: true });
@@ -213,6 +213,23 @@ describe('DAT e consenso informato nelle voci cliniche (D421)', () => {
       fiduciarioAccetta: true,
       copia: { nome: 'dat.pdf', tipo: 'application/pdf', contenuto: base64('%PDF-1.4 prova') },
     });
+  });
+
+  it('per un paziente minorenne il modulo delle DAT non si apre (D423)', async () => {
+    const year = Number(studioToday().slice(0, 4));
+    const calls = service({ ...PATIENT, birthDate: `${year - 10}-06-15`, rappresentanti: [] });
+    page('dat');
+    await screen.findByText(
+      'Le DAT le esprime la persona maggiorenne (legge 219/2017, art. 4, comma 1): il paziente è minorenne, e le DAT non si registrano.',
+    );
+    expect(
+      screen.getByRole('heading', {
+        name: /Disposizioni anticipate di trattamento \(DAT\): nuova voce/,
+      }),
+    ).toBeTruthy();
+    expect(screen.queryByLabelText('Data delle DAT o della revoca')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Registra' })).toBeNull();
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
   });
 
   it('il consenso: esito, modo, chi lo esprime fra i rappresentanti, procedura e documento', async () => {

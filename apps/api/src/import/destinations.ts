@@ -27,7 +27,13 @@ import {
 import type { InfluenzaCatalog } from '@mmg/reference';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { z, type ZodError } from 'zod';
-import { entryIssues, insertEntry, newEntryBody, type NewEntry } from '../clinical/entries';
+import {
+  advanceDirectiveAgeIssue,
+  entryIssues,
+  insertEntry,
+  newEntryBody,
+  type NewEntry,
+} from '../clinical/entries';
 import {
   allergyDetail,
   exemption,
@@ -340,6 +346,14 @@ function entryHandler(
         warnings: [],
       };
     },
+    // Le DAT di un paziente minorenne nel giorno della voce (D423): il paziente si conosce solo
+    // qui, dopo il codice fiscale; la riga si scarta con il motivo e il resto va avanti.
+    ...(dest === 'dat'
+      ? {
+          conflict: (tx: Tx, patientId: string, body: EntryBody) =>
+            advanceDirectiveAgeIssue(tx, patientId, body.entry.data),
+        }
+      : {}),
     async write(ctx, patientId, body) {
       const id = await insertEntry(ctx.tx, patientId, ctx.userId, body.entry);
       if (body.inactiveAllergy)

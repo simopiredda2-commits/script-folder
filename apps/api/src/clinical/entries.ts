@@ -75,6 +75,7 @@ import {
   INFORMED_CONSENT_OUTCOME_DB,
   INFORMED_CONSENT_OUTCOMES,
   checkAdvanceDirective,
+  checkAdvanceDirectiveAge,
   ANTICOAGULANT_DOSE_MAX,
   ANTICOAGULANT_DOSE_UNIT_DB,
   ANTICOAGULANT_DOSE_UNITS,
@@ -123,6 +124,7 @@ import {
   attachment,
   informedConsentDetail,
   anticoagulationDetail,
+  patient,
   therapy,
 } from '../db/schema';
 import type { Tx } from '../db/tx';
@@ -916,12 +918,34 @@ export async function linkedProblems(
 }
 
 /** Scrive la voce e il suo dettaglio, nella transazione dell'utente (storico). */
+/**
+ * Il motivo per cui le DAT di quel giorno non si scrivono, per l'età del paziente nella cartella
+ * (D423), o null. Lo usano la scrittura della voce e l'importazione, che scarta la riga.
+ */
+export async function advanceDirectiveAgeIssue(
+  tx: Tx,
+  patientId: string,
+  on: string,
+): Promise<string | null> {
+  const [p] = await tx
+    .select({ birthDate: patient.birthDate })
+    .from(patient)
+    .where(eq(patient.id, patientId));
+  return p ? (checkAdvanceDirectiveAge(p.birthDate, on)[0] ?? null) : null;
+}
+
 export async function insertEntry(
   tx: Tx,
   patientId: string,
   authorUserId: string,
   e: NewEntry,
 ): Promise<string> {
+  // Le DAT solo dal paziente maggiorenne nel giorno della voce (D423): qui vale per ogni strada
+  // che scrive, la voce nuova, l'importazione e i dati dimostrativi.
+  if (e.tipo === 'dat') {
+    const issue = await advanceDirectiveAgeIssue(tx, patientId, e.data);
+    if (issue) throw new HttpError(400, issue);
+  }
   const linkedProblemIds =
     e.tipo === 'problema' ? [] : await linkedProblems(tx, patientId, e.problemi);
   const [row] = await tx

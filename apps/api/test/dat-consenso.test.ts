@@ -1,4 +1,4 @@
-import { INFORMATION_DELEGATE_REASON } from '@mmg/domain';
+import { ADVANCE_DIRECTIVE_MINOR, INFORMATION_DELEGATE_REASON } from '@mmg/domain';
 import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -11,6 +11,7 @@ import {
   informedConsentDetail,
   patient,
 } from '../src/db/schema';
+import { withActor } from '../src/db/tx';
 import { studioDate } from '../src/prescriptions/rules-check';
 import { createScenario, login, type Scenario } from './helpers/scenario';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
@@ -520,6 +521,79 @@ describe('DAT, consenso informato e chi assiste il paziente (D421)', () => {
       // La stessa esportazione una seconda volta: nessun doppione.
       const second = await importInto();
       expect(second).toMatchObject({ scritti: 0, giaImportati: 2, scartati: [] });
+    } finally {
+      await target.app.close();
+    }
+  });
+
+  it('le DAT solo dal paziente maggiorenne nel giorno della voce; importate, la riga si scarta (D423)', async () => {
+    // Un altro paziente dello scenario, maggiorenne da una decina di giorni (paziente inventato).
+    // Niente 29 febbraio fra i giorni usati: diciotto anni prima potrebbe non esserci.
+    const young = s.patients.titolare[1]!;
+    const offset = [-10, -12].find((o) => ![day(o), day(o + 1)].some((d) => d.endsWith('-02-29')))!;
+    const eighteenOn = (d: string) => `${Number(d.slice(0, 4)) - 18}${d.slice(4)}`;
+    const setBirth = (birthDate: string) =>
+      withActor(t.db, s.users.titolare.id, (tx) =>
+        tx.update(patient).set({ birthDate }).where(eq(patient.id, young)),
+      );
+    await setBirth(eighteenOn(day(offset)));
+    const post = (body: object) =>
+      req(doctor, 'POST', `/api/pazienti/${young}/voci`, {
+        tipo: 'dat',
+        forma: 'atto_pubblico',
+        ...body,
+      });
+    const refusedForAge = async (body: object) => {
+      const res = await post(body);
+      expect(res.statusCode, res.body).toBe(400);
+      expect(res.json<{ errore: string }>().errore).toBe(ADVANCE_DIRECTIVE_MINOR);
+    };
+    // Il giorno prima dei diciotto anni no, anche per la revoca; il giorno dei diciotto anni sì.
+    for (const atto of ['espresse', 'revocate'])
+      await refusedForAge({ atto, data: day(offset - 1) });
+    const ok = await post({ atto: 'espresse', data: day(offset) });
+    expect(ok.statusCode, ok.body).toBe(201);
+
+    // La data di nascita corretta dopo, nella cartella: quelle DAT ora sono di un minorenne, come
+    // i dati di un altro programma. Una voce nuova di quel giorno non si scrive più; importate,
+    // la loro riga si scarta con il motivo, e le altre del file vanno avanti.
+    await setBirth(eighteenOn(day(offset + 1)));
+    await refusedForAge({ atto: 'espresse', data: day(offset) });
+    const exported = await req(doctor, 'GET', '/api/esportazione');
+    expect(exported.statusCode).toBe(200);
+    const target = await createScenario(t.db);
+    try {
+      const cookie = await login(target, 'titolare');
+      const up = await target.app.inject({
+        method: 'POST',
+        url: '/api/importazioni',
+        headers: { cookie },
+        payload: {
+          nome: 'esportazione.json',
+          contenuto: Buffer.from(exported.body).toString('base64'),
+        },
+      });
+      expect(up.statusCode, up.body).toBe(201);
+      const a = up.json<{ id: string; mappaturaProposta: unknown }>();
+      type Row = { destinazione: string; esito: string; motivi: string[] };
+      let rows: Row[] = [];
+      for (const step of ['prova', 'importa']) {
+        const res = await target.app.inject({
+          method: 'POST',
+          url: `/api/importazioni/${a.id}/${step}`,
+          headers: { cookie },
+          payload: { mappatura: a.mappaturaProposta },
+        });
+        expect(res.statusCode, res.body).toBe(200);
+        rows = (res.json<{ rapporto?: Row[] }>().rapporto ?? []).filter(
+          (r) => r.destinazione === 'dat',
+        );
+      }
+      // Una riga sola si scarta per l'età, con il motivo; le altre DAT si scrivono.
+      expect(
+        rows.filter((r) => r.motivi.includes(ADVANCE_DIRECTIVE_MINOR)).map((r) => r.esito),
+      ).toEqual(['scartata']);
+      expect(rows.filter((r) => r.esito === 'scritta').length).toBeGreaterThan(0);
     } finally {
       await target.app.close();
     }

@@ -43,7 +43,9 @@ import {
   INFORMED_CONSENT_MODES,
   INFORMED_CONSENT_OUTCOME_DB,
   INFORMED_CONSENT_OUTCOMES,
+  ADVANCE_DIRECTIVE_MINOR,
   checkAdvanceDirective,
+  checkAdvanceDirectiveAge,
   compareWithLimit,
   keyOf,
   measureByKey,
@@ -434,6 +436,19 @@ describe('DAT e consenso informato (D421)', () => {
       'DAT: la dichiarazione verbale vale solo per la revoca (art. 4, c. 6)',
     ]);
     expect(checkAdvanceDirective('espresse', 'atto_pubblico', {})).toEqual([]);
+  });
+
+  it('le DAT solo dal paziente maggiorenne nel giorno della voce (art. 4, c. 1; D423)', () => {
+    // Il giorno prima dei 18 anni no, il giorno dei 18 anni sì.
+    expect(checkAdvanceDirectiveAge('2008-03-15', '2026-03-14')).toEqual([ADVANCE_DIRECTIVE_MINOR]);
+    expect(checkAdvanceDirectiveAge('2008-03-15', '2026-03-15')).toEqual([]);
+    expect(checkAdvanceDirectiveAge('1950-01-01', '2026-12-09')).toEqual([]);
+    // Nato il 29 febbraio: maggiorenne dal 1° marzo, negli anni senza 29 febbraio.
+    expect(checkAdvanceDirectiveAge('2008-02-29', '2026-02-28')).toEqual([ADVANCE_DIRECTIVE_MINOR]);
+    expect(checkAdvanceDirectiveAge('2008-02-29', '2026-03-01')).toEqual([]);
+    expect(ADVANCE_DIRECTIVE_MINOR).toBe(
+      'DAT: le esprime la persona maggiorenne, e nel giorno della voce il paziente era minorenne (art. 4, c. 1)',
+    );
   });
 
   it('il fiduciario ha cognome e nome; con la revoca non si indica', () => {
