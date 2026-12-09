@@ -1,0 +1,13 @@
+{
+  "tipo": "documentazione_disabilita",
+  "serie": "dm-94-2025-documentazione",
+  "fonte": null,
+  "chiave": null,
+  "sha256_origine": null,
+  "atto": "Decreto del Ministro della salute 10 aprile 2025, n. 94, «Regolamento recante i criteri per l'accertamento della disabilità connessa ai disturbi dello spettro autistico, al diabete di tipo 2 e alla sclerosi multipla, applicabili nella valutazione di base nel periodo di sperimentazione» (GU Serie generale n. 147 del 27/06/2025, codice redazionale 25G00098), allegato, punti 2.1 «Documentazione da allegare al certificato medico introduttivo» e 2.2 «Ulteriore eventuale documentazione» delle parti «Diabete mellito di tipo 2» (pagine 16-17 della Gazzetta, 18-19 del PDF), «Disturbo dello spettro autistico» (pagina 35, 37 del PDF) e «Sclerosi multipla» (pagina 54, 56 del PDF). Si applica fino all'entrata in vigore del regolamento dell'art. 12, c. 1, del D.Lgs. 62/2024 (DL 19 febbraio 2026, n. 19, art. 7, c. 1, convertito dalla L. 20 aprile 2026, n. 50)",
+  "in_vigore_dal": "2025-07-12",
+  "trascritto_da": "Claude Code, dalle pagine del PDF della Gazzetta viste come immagine (il testo del PDF non si estrae: i caratteri sono glifi senza codici)",
+  "trascritto_il": "2026-12-09",
+  "controllato_da": null,
+  "nota": "PDF della Gazzetta con la SHA-256 in docs/provenienze.md. Una riga per voce, nell'ordine della Gazzetta (colonna ordine): parte è il punto (2.1 da allegare, 2.2 da allegare se disponibile); livello 0 è un paragrafo (le frasi che aprono o chiudono un elenco), 1 una voce dell'elenco, 2 una voce sotto la precedente di livello 1, 3 una voce numerata sotto la precedente di livello 2. Voci come stampate, anche dove la grammatica zoppica (ordine 43); tolte solo le virgolette di chiusura senza quelle di apertura della voce con ordine 3; corsivo e grassetto non riportati (nota della riga). patologia è il titolo della parte dell'allegato, stampato in maiuscolo. categoria_icd9cm e quinta_cifra_esclusa non sono del decreto, che chiede la «versione di ICD vigente»: sono la categoria del catalogo ICD-9-CM 2007 della patologia (250 diabete mellito, 299 disturbi pervasivi dello sviluppo, 340 sclerosi multipla) e, per il diabete, le quinte cifre del tipo I (1 e 3), a cui il decreto non si applica; servono al programma per riconoscere la diagnosi codificata nel certificato, come fa il servizio dell'INPS per le tre patologie (tutorial dell'INPS del 25/05/2026, pagine 32-36). Che cosa controllare: docs/banche-dati.md, «Documentazione del certificato introduttivo (DM 94/2025)»."
+}

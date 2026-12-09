@@ -48,6 +48,7 @@ import {
   therapy,
   workInjuryCertificate,
   occupationalDiseaseCertificate,
+  disabilityCertificate,
   infectiousDiseaseReport,
   sickLeaveCertificate,
 } from '../db/schema';
@@ -553,6 +554,30 @@ export function registerTodayRoutes(
           .orderBy(asc(idr.detectedAt), asc(patient.lastName), asc(patient.firstName))
       : null;
 
+    // Certificati medici introduttivi del medico ancora da inviare dal servizio dell'INPS (D427).
+    // Nomi e date, senza la diagnosi.
+    const dc = disabilityCertificate;
+    const introductory = doctor
+      ? await db
+          .select({
+            id: dc.id,
+            pazienteId: dc.patientId,
+            nome: patient.firstName,
+            cognome: patient.lastName,
+            creatoIl: dc.createdAt,
+          })
+          .from(dc)
+          .innerJoin(patient, eq(patient.id, dc.patientId))
+          .where(
+            and(
+              eq(patient.studioId, actor.studioId),
+              eq(dc.doctorUserId, actor.userId),
+              eq(dc.status, 'draft'),
+            ),
+          )
+          .orderBy(asc(dc.createdAt), asc(patient.lastName), asc(patient.firstName))
+      : null;
+
     // Certificati di malattia non arrivati all'INPS (D324, procedura delle emergenze): in errore, o
     // «in invio» da più di INTERRUPTED_SEND_AFTER_MINUTES, quando il medico ne segna l'esito.
     // Dopo un guasto si ritrovano qui, non solo nella cartella di ogni paziente. Null a chi non
@@ -680,6 +705,15 @@ export function registerTodayRoutes(
                   statoTermine: infectiousDeadlineState(termine, now()),
                 };
               }),
+            }
+          : null,
+        // Null a chi non è medico, come per gli altri certificati con la diagnosi (D427).
+        certificatiIntroduttivi: introductory
+          ? {
+              bozze: introductory.map(({ creatoIl, ...c }) => ({
+                ...c,
+                creatoIl: creatoIl.toISOString(),
+              })),
             }
           : null,
         farmaciCarenti: [...shortDrugs.values()].sort((a, b) =>

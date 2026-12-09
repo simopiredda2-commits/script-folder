@@ -295,7 +295,7 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 
 - **Chi**: Dr.ssa Rocca, con Simone
 - **Dove**: utente `sostituto` (le «Novità» in «Oggi» al primo accesso); poi chiunque: dal nome in alto, «Novità»; il numero della versione in fondo alla pagina; `docs/decisioni.md`, D406
-- **Che cosa guardare**: le «Novità» delle ultime versioni (0.31.0, 0.30.0, 0.29.0 e 0.28.0) in cima a «Oggi», dalla più nuova, e solo lì: si capiscono senza spiegazioni? «Ho letto» le toglie, e al prossimo accesso non tornano; la pagina «Novità» le tiene tutte. L’avviso di una versione nuova e gli avvisi di SCRIPT (manutenzioni e cambiamenti in arrivo) nella dimostrazione non si vedono, perché il programma non cambia versione: si guardano sul servizio vero (T6). (D406)
+- **Che cosa guardare**: le «Novità» delle ultime versioni (0.32.0, 0.31.0, 0.30.0, 0.29.0 e 0.28.0) in cima a «Oggi», dalla più nuova, e solo lì: si capiscono senza spiegazioni? «Ho letto» le toglie, e al prossimo accesso non tornano; la pagina «Novità» le tiene tutte. L’avviso di una versione nuova e gli avvisi di SCRIPT (manutenzioni e cambiamenti in arrivo) nella dimostrazione non si vedono, perché il programma non cambia versione: si guardano sul servizio vero (T6). (D406)
 
 ### G47 · File salvati dalla dimostrazione
 
@@ -356,6 +356,12 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Chi**: Dr.ssa Rocca
 - **Dove**: nella cartella di un paziente di prova, anche nella dimostrazione, nel menu «Malattia infettiva»; «Oggi»; `docs/malattie-infettive.md`; D426
 - **Che cosa guardare**: «Nuova segnalazione»: la ricerca nell'elenco dell'allegato A per nome, codice ICD-9-CM o codice PREMAL (vuota, tutto l'elenco); la malattia scelta, con l'allerta e il termine (12 o 48 ore); una malattia fuori elenco, con l'allerta scelta dal medico. I dati del paziente presi dalla cartella, quelli sanitari, la classificazione del caso, l'informativa data o non data, con il motivo. Dopo «Salva e controlla», i problemi e gli avvisi si capiscono? La scheda di segnalazione e l'informativa in PDF sono quelle che servono all'ASL e al paziente? In «Oggi» la bozza con il termine, senza la malattia. «Registra l'invio» con il mezzo e il destinatario proposto (in Piemonte il SISP dell'ASL del medico): dopo, la segnalazione non si modifica. Vanno bene le scelte di D426?
+
+### G57 · Certificato medico introduttivo per l'INPS
+
+- **Chi**: Dr.ssa Rocca
+- **Dove**: nella cartella di un paziente di prova, anche nella dimostrazione, nel menu «Certificato introduttivo»; «Oggi»; `docs/invalidita-civile.md`; D427
+- **Che cosa guardare**: «Nuovo certificato»: i dati proposti dalla cartella (anagrafica, recapiti, residenza, rappresentante legale dai familiari, numero di iscrizione all'ordine dall'ultimo certificato); i passaggi del modulo sono quelli del servizio dell'INPS, nello stesso ordine? Con un paziente di almeno 70 anni le due condizioni della legge 50/2026 e, con tutte e due, l'avviso della procedura di prima; con un minore il rappresentante legale e i suoi recapiti. I codici ICD-9-CM dal catalogo; con 250.00, 299.00 o 340 la documentazione da allegare del DM 94/2025. La documentazione sanitaria fra i PDF allegati al paziente. Dopo «Salva e controlla», i problemi e gli avvisi si capiscono? La scheda in PDF aiuta a compilare il servizio dell'INPS? In «Oggi» la bozza, senza la diagnosi. «Registra l'invio» con il numero dell'INPS: dopo, il certificato non si modifica. Vanno bene le scelte di D427?
 
 ## Parte 2 · Contenuti da controllare
 
@@ -494,6 +500,12 @@ Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma 
 - **Chi**: Dr.ssa Rocca, o chi lei indica
 - **Dove**: `packages/reference/data/trascrizioni/malattie-infettive/dm-2026-08-07-allegato-a.csv`; la Gazzetta Ufficiale n. 252 del 29/10/2026, pagine 19–21 (21–23 del PDF), e le specifiche PREMAL v1.15 del Ministero della Salute, pagine 142–146; `docs/banche-dati.md`, «Malattie infettive sottoposte a sorveglianza (PREMAL)»
 - **Che cosa guardare**: le 80 malattie confrontate con la tabella del decreto (nome e codice ICD-9-CM) e con quella delle specifiche (codice PREMAL, nome nel sistema e allerta sanitaria, 33 malattie). Poi il nome in «controllato da» (A8): finché manca, nel programma la malattia si scrive fuori elenco, con l'allerta scelta dal medico (D426).
+
+### K21 · Documentazione del certificato introduttivo (DM 94/2025)
+
+- **Chi**: Dr.ssa Rocca, o chi lei indica
+- **Dove**: `packages/reference/data/trascrizioni/documentazione-disabilita/dm-2025-04-10-94.csv`; la Gazzetta Ufficiale n. 147 del 27/6/2025, pagine 16–17, 35 e 54 (18–19, 37 e 56 del PDF); `docs/banche-dati.md`, «Documentazione del certificato introduttivo (DM 94/2025)»
+- **Che cosa guardare**: le 45 voci confrontate con i punti 2.1 e 2.2 delle tre parti (diabete mellito di tipo 2, disturbo dello spettro autistico, sclerosi multipla), con i livelli delle voci annidate; le categorie ICD-9-CM che il programma usa per riconoscere la patologia (250 senza il tipo I, 299, 340) vanno bene? Poi il nome in «controllato da» (A8): finché manca, il programma non mostra la documentazione (D427).
 
 ## Parte 3 · Decisioni e materiali di Simone
 
@@ -644,6 +656,12 @@ Quando arrivano le risposte, ogni voce diventa lavoro da fare qui, con le sue pr
 - **Chi**: Simone, con l'ASL dello studio
 - **Dove**: `docs/malattie-infettive.md`, «Da completare, non provato»
 - **Che cosa guardare**: a chi la Dr.ssa Rocca manda le segnalazioni (il SISP dell'ASL), con quale mezzo (posta elettronica certificata, portale, fax) e se l'ASL accetta la scheda stampata dal programma; se la Regione dà ai medici un servizio per segnalare, da mettere nel pacchetto del Piemonte (D426).
+
+### E16 · Certificato introduttivo vero all'INPS
+
+- **Chi**: Dr.ssa Rocca, con Simone
+- **Dove**: il servizio online dell'INPS per i medici certificatori; `docs/invalidita-civile.md`, «Da completare, non provato»
+- **Che cosa guardare**: un certificato vero compilato dalla scheda del programma: i campi e le voci dei menu sono gli stessi («in qualità di», tipo di documento, «già invalido per cause di»)? Il numero dato dall'INPS si registra com'è? Nell'«Area download» del servizio, le specifiche del file XML per il caricamento dei dati: con quelle il programma può preparare il file (D427).
 
 ## Parte 5 · Prove tecniche che restano
 

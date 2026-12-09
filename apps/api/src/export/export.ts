@@ -51,6 +51,8 @@ export const PATIENT_TABLES = [
   'occupational_disease_certificate',
   // Segnalazioni delle malattie infettive all'ASL, anche scartate (D426).
   'infectious_disease_report',
+  // Certificati medici introduttivi per l'INPS, anche scartati (D427).
+  'disability_certificate',
   // Le letture dei referti preparate per il medico, in attesa, confermate o scartate (D371).
   'lab_reading',
   // Gli allegati di tutte le voci (D376, D389): referti, terapie, farmaci, visite ed esami, anche i

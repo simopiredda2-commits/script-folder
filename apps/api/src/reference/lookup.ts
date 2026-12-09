@@ -1,4 +1,9 @@
-import { INAIL_ITALY, type InailMunicipality, type WorkInjuryTables } from '@mmg/domain';
+import {
+  type DisabilityDocumentationEntry,
+  INAIL_ITALY,
+  type InailMunicipality,
+  type WorkInjuryTables,
+} from '@mmg/domain';
 import {
   type DatasetKind,
   diagnosisByCode,
@@ -62,6 +67,7 @@ import {
   refSupply,
   refExemption,
   refExemptionService,
+  refDisabilityDocumentation,
   refInfectiousDisease,
   refInailAsl,
   refInailMunicipality,
@@ -353,6 +359,10 @@ const INFECTIOUS_INDEXES = new Map<string, InfectiousDiseaseIndex>();
 const MAX_INFECTIOUS_INDEXES = 2;
 /** L'elenco ha 80 righe: una ricerca senza parole le mostra tutte. */
 export const INFECTIOUS_SEARCH_LIMIT = 100;
+
+/** La documentazione da allegare del DM 94/2025 (D427), per versione: 45 voci. */
+const DISABILITY_DOCUMENTATION = new Map<string, DisabilityDocumentationEntry[]>();
+const MAX_DISABILITY_DOCUMENTATION = 2;
 
 /** I giorni in cui cambiano le righe valide, per versione: gli inizi e i giorni dopo le fini. */
 const VALIDITY_BOUNDS = new Map<string, string[]>();
@@ -1694,6 +1704,40 @@ export class ReferenceData {
   ): Promise<InfectiousDiseaseRow | null | undefined> {
     const found = await this.infectiousIndex(date);
     return found ? infectiousDiseaseByPremalCode(found.index, code) : undefined;
+  }
+
+  /**
+   * La documentazione da allegare al certificato introduttivo del DM 10 aprile 2025, n. 94 in uso
+   * alla data (D427), nell'ordine della Gazzetta, con l'atto e chi l'ha controllata; undefined se
+   * nessuna versione è in uso (la trascrizione entra in uso quando una persona l'ha controllata).
+   */
+  async disabilityDocumentation(
+    date: string,
+  ): Promise<
+    | { entries: DisabilityDocumentationEntry[]; act: string | null; checkedBy: string | null }
+    | undefined
+  > {
+    const sets = await this.inEffect('documentazione_disabilita', date);
+    const d = sets[0];
+    if (!d) return undefined;
+    const meta = { act: d.act, checkedBy: d.checkedBy };
+    const cached = DISABILITY_DOCUMENTATION.get(d.id);
+    if (cached) return { entries: cached, ...meta };
+    const t = refDisabilityDocumentation;
+    const rows = await this.db.select().from(t).where(eq(t.datasetId, d.id)).orderBy(t.position);
+    const entries = rows.map((r): DisabilityDocumentationEntry => ({
+      pathology: r.pathology,
+      category: r.category,
+      excludedFifthDigits: r.excludedFifthDigits || null,
+      part: r.part,
+      level: r.level,
+      item: r.item,
+      position: r.position,
+    }));
+    return {
+      entries: remember(DISABILITY_DOCUMENTATION, d.id, entries, MAX_DISABILITY_DOCUMENTATION),
+      ...meta,
+    };
   }
 
   /** Le righe di un codice identificativo nella versione in uso; undefined senza versione. */

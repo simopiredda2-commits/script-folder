@@ -273,6 +273,17 @@ export type AccessAction =
   | 'informativa_segnalazione_malattia_infettiva'
   | 'invio_segnalazione_malattia_infettiva'
   | 'scarto_segnalazione_malattia_infettiva'
+  /**
+   * Certificato medico introduttivo per l'INPS (D427): lettura, bozza, modifica, controllo, scheda
+   * per il servizio dell'INPS, numero dell'INPS, scarto.
+   */
+  | 'lettura_certificati_introduttivi'
+  | 'bozza_certificato_introduttivo'
+  | 'modifica_certificato_introduttivo'
+  | 'controllo_certificato_introduttivo'
+  | 'scheda_certificato_introduttivo'
+  | 'invio_certificato_introduttivo'
+  | 'scarto_certificato_introduttivo'
   | 'lettura_referto_preparata'
   | 'lettura_letture_referti'
   | 'lettura_referto_confermata'

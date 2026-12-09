@@ -61,6 +61,7 @@ const UNCHECKED_TRANSCRIPTIONS: Record<string, string[]> = {
   ],
   'malattie-professionali': ['dm-2023-11-15-elenco-art-139'],
   'malattie-infettive': ['dm-2026-08-07-allegato-a'],
+  'documentazione-disabilita': ['dm-2025-04-10-94'],
   ...regionalCatalogs(),
 };
 

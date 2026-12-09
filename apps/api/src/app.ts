@@ -17,6 +17,7 @@ import { createCertificateService } from './certificates/service';
 import { createWorkInjuryService } from './work-injury/service';
 import { createOccupationalDiseaseService } from './occupational-disease/service';
 import { createInfectiousDiseaseService } from './infectious-disease/service';
+import { createDisabilityCertificateService } from './disability-certificate/service';
 import type { Config } from './config';
 import { REGIONAL_PACKAGES } from '@mmg/regions';
 import { regionalCredentialsOf } from './credentials/registry';
@@ -43,6 +44,7 @@ import { registerCertificateRoutes } from './http/certificate-routes';
 import { registerWorkInjuryRoutes } from './http/work-injury-routes';
 import { registerOccupationalDiseaseRoutes } from './http/occupational-disease-routes';
 import { registerInfectiousDiseaseRoutes } from './http/infectious-disease-routes';
+import { registerDisabilityCertificateRoutes } from './http/disability-certificate-routes';
 import { registerClinicalRoutes } from './http/clinical-routes';
 import { registerAttachmentRoutes } from './http/attachment-routes';
 import { registerPhoneScanRoutes } from './http/phone-scan-routes';
@@ -825,6 +827,8 @@ export function buildApp({
   // Segnalazioni delle malattie infettive all'ASL (D426).
   const infectiousDiseases = createInfectiousDiseaseService({ db, reference, now });
   registerInfectiousDiseaseRoutes(app, infectiousDiseases);
+  const disabilityCertificates = createDisabilityCertificateService({ db, reference, now });
+  registerDisabilityCertificateRoutes(app, disabilityCertificates);
   // Chiamate di contesto, come il Fascicolo regionale aperto dalla cartella (D220): le pagine dei
   // servizi della regione dello studio, oggi i simulatori del pacchetto (D297).
   registerContextCallRoutes(app, {

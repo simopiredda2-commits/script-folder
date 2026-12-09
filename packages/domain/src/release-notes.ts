@@ -70,6 +70,14 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Il programma calcola il termine, 12 ore per le malattie che generano allerta e 48 per le altre, e in «Oggi» ricorda le segnalazioni da inviare. L’invio si registra con il mezzo e il destinatario; dopo, la segnalazione non si modifica.',
     ],
   },
+  {
+    version: '0.32.0',
+    date: '2026-12-09',
+    items: [
+      'Certificato medico introduttivo per l’INPS (riforma della disabilità): nella cartella, «Certificato introduttivo», il modulo con i passaggi del servizio dell’INPS e i dati proposti dalla cartella; i controlli dei campi obbligatori e la scheda in PDF per compilare il servizio.',
+      'Con i codici del diabete di tipo 2, dell’autismo o della sclerosi multipla il programma mostra la documentazione da allegare del decreto 10 aprile 2025, n. 94. Il certificato si invia dal servizio dell’INPS; nel programma si registra il numero, e in «Oggi» si ricordano i certificati da inviare.',
+    ],
+  },
 ];
 
 /**

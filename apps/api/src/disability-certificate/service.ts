@@ -1,0 +1,815 @@
+import {
+  ageOn,
+  can,
+  checkDisabilityCertificate,
+  DISABILITY_ASSESSMENTS,
+  DISABILITY_ASSOCIATIONS,
+  DISABILITY_CERTIFICATE_STATUS_LABELS,
+  DISABILITY_DECLARATIONS,
+  DISABILITY_DOMICILE_KINDS,
+  DISABILITY_REPRESENTATIVE_ROLES,
+  DISABILITY_TEXT_MAX,
+  disabilityCertificateTransition,
+  documentationFor,
+  isElderly,
+  isMinor,
+  italianDate,
+  oldProcedure,
+  oldProcedureDeadline,
+  patientAge,
+  romeDay,
+  type DisabilityAddress,
+  type DisabilityCertificateEvent,
+  type DisabilityCertificateInput,
+  type DisabilityCertificateStatus,
+  type DisabilityDocument,
+  type DisabilityRepresentative,
+  type DisabilityRepresentativeRole,
+  type WorkInjuryIssue,
+} from '@mmg/domain';
+import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { z } from 'zod';
+import { logAccess, type AccessAction } from '../audit/access-log';
+import type { Actor } from '../auth/service';
+import { visiblePatientAttachments } from '../clinical/item-attachments';
+import type { Database } from '../db/client';
+import { disabilityCertificate, doctorProfile, patient, patientRelative } from '../db/schema';
+import { withActor } from '../db/tx';
+import { HttpError } from '../http/errors';
+import { guardPatient } from '../patients/access';
+import { studioDate } from '../prescriptions/rules-check';
+import type { ReferenceData } from '../reference/lookup';
+import { renderTemplatePdf } from '../templates/pdf';
+import { doctorPrintLayout } from '../templates/service';
+import { certificateParagraphs } from './printout';
+
+/**
+ * Certificato medico introduttivo per il riconoscimento della condizione di disabilità (D.Lgs.
+ * 62/2024, art. 8; D427). Il medico lo scrive nella cartella, con i dati proposti dalla cartella;
+ * il programma lo controlla con i campi obbligatori del servizio online dell'INPS, dice quale
+ * documentazione del DM 10 aprile 2025, n. 94 serve per i codici scelti e prepara la scheda nell'
+ * ordine dei passaggi del servizio. Il medico lo invia dal servizio dell'INPS, con le sue
+ * credenziali, e qui registra il numero che l'INPS gli dà: il programma non lo manda. Contiene la
+ * diagnosi: solo il medico, con il registro degli accessi.
+ */
+
+type Row = typeof disabilityCertificate.$inferSelect;
+type PatientRow = typeof patient.$inferSelect;
+type RelativeRow = typeof patientRelative.$inferSelect;
+type Content = DisabilityCertificateInput;
+
+export interface DisabilityCertificateDeps {
+  db: Database;
+  /** Il catalogo ICD-9-CM e la documentazione del DM 94/2025 in uso. */
+  reference?: Pick<ReferenceData, 'diagnosis' | 'disabilityDocumentation'>;
+  now?: () => Date;
+}
+
+/** Un minuto di tolleranza fra l'orologio della postazione e quello del servizio. */
+const CLOCK_SLACK_MS = 60_000;
+
+// --------------------------------------------------------------------------- corpo delle richieste
+
+/** I testi si controllano nel dominio (al più 1000 caratteri): qui solo un tetto largo. */
+const LONG = 2 * DISABILITY_TEXT_MAX;
+const opt = (max: number) => z.string().max(max).nullish();
+const optDay = z.iso.date().nullish();
+const addressBody = z.strictObject({
+  street: opt(200),
+  number: opt(20),
+  town: opt(200),
+  province: opt(60),
+  postalCode: opt(20),
+});
+const patientBody = z.strictObject({
+  lastName: opt(200),
+  firstName: opt(200),
+  fiscalCode: opt(16),
+  birthDate: optDay,
+  birthPlace: opt(200),
+  mobile: opt(40),
+  email: opt(200),
+  pec: opt(200),
+  healthCardNumber: opt(40),
+  document: z.strictObject({
+    kind: opt(100),
+    number: opt(60),
+    issuedBy: opt(200),
+    issuedOn: optDay,
+    expiresOn: optDay,
+  }),
+  residence: addressBody,
+  domicile: addressBody.extend({ facility: opt(200) }).nullable(),
+});
+const representativeBody = z.strictObject({
+  role: z.enum(DISABILITY_REPRESENTATIVE_ROLES).nullable(),
+  lastName: opt(200),
+  firstName: opt(200),
+  fiscalCode: opt(16),
+  birthDate: optDay,
+  birthPlace: opt(200),
+});
+/**
+ * Il certificato come lo vuole il dominio (packages/domain, `DisabilityCertificateInput`), con i
+ * documenti come allegati del paziente e senza il nome del medico, che il programma prende dal suo
+ * profilo. Una bozza può essere incompleta: i controlli dicono che cosa manca.
+ */
+const contentBody = z.strictObject({
+  patient: patientBody,
+  representative: representativeBody.nullable(),
+  elderly: z.strictObject({
+    chronicDisease: z.boolean().nullable(),
+    functionalDecline: z.boolean().nullable(),
+  }),
+  informed: z.boolean(),
+  assessments: z.array(z.enum(DISABILITY_ASSESSMENTS)).max(DISABILITY_ASSESSMENTS.length),
+  alreadyDisabledFor: opt(300),
+  history: opt(LONG),
+  course: opt(LONG),
+  diagnosis: opt(LONG),
+  icd9: z.array(z.strictObject({ code: z.string().max(10), description: opt(400) })).max(20),
+  declarations: z.array(z.enum(DISABILITY_DECLARATIONS)).max(DISABILITY_DECLARATIONS.length),
+  recordsOnly: z.boolean(),
+  proactiveServices: z.boolean(),
+  domicileElection: z.strictObject({
+    kind: z.enum(DISABILITY_DOMICILE_KINDS),
+    association: z.enum(DISABILITY_ASSOCIATIONS).nullable(),
+    name: opt(300),
+    address: opt(300),
+  }),
+  documents: z.array(z.strictObject({ attachmentId: z.uuid() })).max(30),
+  doctor: z.strictObject({ orderNumber: opt(20), place: opt(200), date: optDay }),
+});
+const sendingBody = z.strictObject({
+  numero: z.string().trim().min(1).max(60),
+  inviatoIl: z.iso.datetime({ offset: true }),
+});
+const discardBody = z.strictObject({ motivo: z.string().trim().min(3).max(500) });
+
+/** Un testo vuoto come null. */
+const orNull = (s: string | null | undefined) => (s?.trim() ? s.trim() : null);
+
+const emptyAddress = (): DisabilityAddress => ({
+  street: null,
+  number: null,
+  town: null,
+  province: null,
+  postalCode: null,
+});
+const emptyRepresentative = (): DisabilityRepresentative => ({
+  role: null,
+  lastName: null,
+  firstName: null,
+  fiscalCode: null,
+  birthDate: null,
+  birthPlace: null,
+});
+
+/** Un certificato vuoto: la base della proposta e dei dati scritti a metà. */
+function emptyContent(): Content {
+  return {
+    patient: {
+      lastName: null,
+      firstName: null,
+      fiscalCode: null,
+      birthDate: null,
+      birthPlace: null,
+      mobile: null,
+      email: null,
+      pec: null,
+      healthCardNumber: null,
+      document: { kind: null, number: null, issuedBy: null, issuedOn: null, expiresOn: null },
+      residence: emptyAddress(),
+      domicile: null,
+    },
+    representative: null,
+    elderly: { chronicDisease: null, functionalDecline: null },
+    informed: false,
+    assessments: [],
+    alreadyDisabledFor: null,
+    history: null,
+    course: null,
+    diagnosis: null,
+    icd9: [],
+    declarations: [],
+    recordsOnly: false,
+    proactiveServices: false,
+    domicileElection: { kind: 'nessuna', association: null, name: null, address: null },
+    documents: [],
+    doctor: { lastName: null, firstName: null, orderNumber: null, place: null, date: null },
+  };
+}
+
+/**
+ * Il contenuto di una riga, con le parti che mancano vuote: una riga scritta da un'altra versione
+ * del programma, o importata, si legge lo stesso.
+ */
+function contentOfRow(r: Row): Content {
+  const c = (r.content ?? {}) as Partial<Content>;
+  const e = emptyContent();
+  const p = (c.patient ?? {}) as Partial<Content['patient']>;
+  return {
+    ...e,
+    ...c,
+    patient: {
+      ...e.patient,
+      ...p,
+      document: { ...e.patient.document, ...p.document },
+      residence: { ...emptyAddress(), ...p.residence },
+      domicile: p.domicile
+        ? { ...emptyAddress(), ...p.domicile, facility: p.domicile.facility ?? null }
+        : null,
+    },
+    representative: c.representative ? { ...emptyRepresentative(), ...c.representative } : null,
+    elderly: { ...e.elderly, ...c.elderly },
+    assessments: c.assessments ?? [],
+    icd9: c.icd9 ?? [],
+    declarations: c.declarations ?? [],
+    domicileElection: { ...e.domicileElection, ...c.domicileElection },
+    documents: c.documents ?? [],
+    doctor: { ...e.doctor, ...c.doctor },
+  };
+}
+
+const addressOf = (a: z.infer<typeof addressBody>): DisabilityAddress => ({
+  street: orNull(a.street),
+  number: orNull(a.number),
+  town: orNull(a.town),
+  province: orNull(a.province)?.toUpperCase() ?? null,
+  postalCode: orNull(a.postalCode),
+});
+const filled = (a: DisabilityAddress) => Object.values(a).some((v) => v !== null);
+
+/** Il certificato come lo scrive la pagina: i campi assenti come null, le scelte in ordine. */
+function contentOf(
+  b: z.infer<typeof contentBody>,
+  doctor: { lastName: string | null; firstName: string | null },
+  documents: DisabilityDocument[],
+): Content {
+  const p = b.patient;
+  const domicile = p.domicile
+    ? { ...addressOf(p.domicile), facility: orNull(p.domicile.facility) }
+    : null;
+  const r = b.representative;
+  const representative: DisabilityRepresentative | null = r
+    ? {
+        role: r.role,
+        lastName: orNull(r.lastName),
+        firstName: orNull(r.firstName),
+        fiscalCode: orNull(r.fiscalCode)?.toUpperCase() ?? null,
+        birthDate: r.birthDate ?? null,
+        birthPlace: orNull(r.birthPlace),
+      }
+    : null;
+  const e = b.domicileElection;
+  return {
+    patient: {
+      lastName: orNull(p.lastName),
+      firstName: orNull(p.firstName),
+      fiscalCode: orNull(p.fiscalCode)?.toUpperCase() ?? null,
+      birthDate: p.birthDate ?? null,
+      birthPlace: orNull(p.birthPlace),
+      mobile: orNull(p.mobile),
+      email: orNull(p.email),
+      pec: orNull(p.pec),
+      healthCardNumber: orNull(p.healthCardNumber),
+      document: {
+        kind: orNull(p.document.kind),
+        number: orNull(p.document.number),
+        issuedBy: orNull(p.document.issuedBy),
+        issuedOn: p.document.issuedOn ?? null,
+        expiresOn: p.document.expiresOn ?? null,
+      },
+      residence: addressOf(p.residence),
+      domicile: domicile && (filled(domicile) || domicile.facility) ? domicile : null,
+    },
+    representative:
+      representative && Object.values(representative).some((v) => v !== null)
+        ? representative
+        : null,
+    elderly: {
+      chronicDisease: b.elderly.chronicDisease,
+      functionalDecline: b.elderly.functionalDecline,
+    },
+    informed: b.informed,
+    assessments: DISABILITY_ASSESSMENTS.filter((a) => b.assessments.includes(a)),
+    alreadyDisabledFor: orNull(b.alreadyDisabledFor),
+    history: orNull(b.history),
+    course: orNull(b.course),
+    diagnosis: orNull(b.diagnosis),
+    icd9: b.icd9
+      .map((x) => ({ code: x.code.trim().toUpperCase(), description: orNull(x.description) }))
+      .filter((x) => x.code),
+    declarations: DISABILITY_DECLARATIONS.filter((d) => b.declarations.includes(d)),
+    recordsOnly: b.recordsOnly,
+    proactiveServices: b.proactiveServices,
+    domicileElection: {
+      kind: e.kind,
+      association: e.kind === 'associazione' ? e.association : null,
+      name: e.kind === 'nessuna' ? null : orNull(e.name),
+      address: e.kind === 'nessuna' ? null : orNull(e.address),
+    },
+    documents,
+    doctor: {
+      lastName: doctor.lastName,
+      firstName: doctor.firstName,
+      orderNumber: orNull(b.doctor.orderNumber)?.replace(/\s/g, '') ?? null,
+      place: orNull(b.doctor.place),
+      date: b.doctor.date ?? null,
+    },
+  };
+}
+
+/** Il ruolo del familiare nel menu dell'INPS «in qualità di»; i genitori li sceglie il medico. */
+const ROLE_OF: Partial<Record<RelativeRow['role'], DisabilityRepresentativeRole>> = {
+  guardian: 'tutore',
+  curator: 'curatore',
+  support_administrator: 'amministratore_di_sostegno',
+};
+
+/**
+ * Il rappresentante legale proposto dai familiari della cartella: il tutore; per un minore un
+ * genitore; per un maggiorenne il curatore o l'amministratore di sostegno con la rappresentanza
+ * in ambito sanitario. Il medico lo conferma o lo cambia.
+ */
+function representativeFor(rows: RelativeRow[], minor: boolean) {
+  const pick =
+    rows.find((r) => r.role === 'guardian') ??
+    (minor
+      ? rows.find((r) => r.role === 'mother' || r.role === 'father' || r.role === 'parent')
+      : rows.find(
+          (r) =>
+            r.role === 'curator' || (r.role === 'support_administrator' && r.healthRepresentation),
+        ));
+  if (!pick) return null;
+  const representative: DisabilityRepresentative = {
+    role: ROLE_OF[pick.role] ?? null,
+    lastName: pick.lastName,
+    firstName: pick.firstName,
+    fiscalCode: orNull(pick.fiscalCode)?.toUpperCase() ?? null,
+    birthDate: null,
+    birthPlace: null,
+  };
+  return { representative, phone: orNull(pick.phone), email: orNull(pick.email) };
+}
+
+// --------------------------------------------------------------------------- servizio
+
+export function createDisabilityCertificateService(deps: DisabilityCertificateDeps) {
+  const { db } = deps;
+  const now = deps.now ?? (() => new Date());
+  const today = () => studioDate(now());
+
+  async function load(id: string, studioId: string): Promise<Row> {
+    const [row] = await db
+      .select({ r: disabilityCertificate })
+      .from(disabilityCertificate)
+      .innerJoin(patient, eq(patient.id, disabilityCertificate.patientId))
+      .where(and(eq(disabilityCertificate.id, id), eq(patient.studioId, studioId)));
+    if (!row) throw new HttpError(404, 'Certificato introduttivo non trovato');
+    return row.r;
+  }
+
+  /**
+   * Il certificato contiene la diagnosi: solo il medico, con il registro degli accessi. Dice anche
+   * se chi guarda legge i dati riservati: i documenti da allegare si scelgono fra quelli che vede.
+   */
+  async function guard(actor: Actor, patientId: string, act: AccessAction) {
+    const g = await guardPatient(db, actor, patientId, 'certificate.sign_send', act);
+    const reservedAllowed = can(actor, 'reserved.read', { ...g.context, now: now() }).allowed;
+    return { patient: g.patient, reservedAllowed };
+  }
+
+  /**
+   * Il certificato è del medico che l'ha scritto: è lui il certificatore. Gli altri medici
+   * dell'archivio lo leggono, non lo cambiano: il tentativo va nel registro come negato.
+   */
+  async function guardOwn(actor: Actor, r: Row, act: AccessAction) {
+    if (r.doctorUserId !== actor.userId) {
+      await logAccess(db, {
+        studioId: actor.studioId,
+        userId: actor.userId,
+        patientId: r.patientId,
+        action: act,
+        outcome: 'negato',
+        workstation: actor.workstation,
+        details: { motivo: 'il certificato è di un altro medico', certificato: r.id },
+      });
+      throw new HttpError(403, 'Il certificato è del medico che l’ha scritto');
+    }
+    return guard(actor, r.patientId, act);
+  }
+
+  const can_ = (r: Row, event: DisabilityCertificateEvent) =>
+    disabilityCertificateTransition(r.status, event);
+
+  function check(r: Row, event: DisabilityCertificateEvent): DisabilityCertificateStatus {
+    const t = can_(r, event);
+    if (!t.ok) throw new HttpError(409, t.reason);
+    return t.to;
+  }
+
+  /** Il nome del medico dal suo profilo. */
+  async function doctorNames(userId: string) {
+    const [p] = await db
+      .select({ lastName: doctorProfile.lastName, firstName: doctorProfile.firstName })
+      .from(doctorProfile)
+      .where(eq(doctorProfile.userId, userId));
+    return { lastName: orNull(p?.lastName), firstName: orNull(p?.firstName) };
+  }
+
+  /** Il certificato composto: il nome del medico dal profilo per una bozza, fissato all'invio. */
+  async function inputOf(r: Row): Promise<Content> {
+    const c = contentOfRow(r);
+    if (r.status === 'sent') return c;
+    return { ...c, doctor: { ...c.doctor, ...(await doctorNames(r.doctorUserId)) } };
+  }
+
+  /** La documentazione del DM 94/2025 in uso alla data per i codici scelti. */
+  async function documentationOf(codes: string[], day: string) {
+    const ref = deps.reference ? await deps.reference.disabilityDocumentation(day) : undefined;
+    if (!ref) return { disponibile: false, atto: null, controllataDa: null, patologie: [] };
+    return {
+      disponibile: true,
+      atto: ref.act,
+      controllataDa: ref.checkedBy,
+      patologie: documentationFor(codes, ref.entries),
+    };
+  }
+
+  async function view(r: Row) {
+    const c = await inputOf(r);
+    const sentDay = r.status === 'sent' && r.sentAt ? romeDay(r.sentAt) : null;
+    const day = sentDay ?? today();
+    const old = oldProcedure(c, day);
+    return {
+      id: r.id,
+      pazienteId: r.patientId,
+      medicoId: r.doctorUserId,
+      stato: r.status,
+      etichettaStato: DISABILITY_CERTIFICATE_STATUS_LABELS[r.status],
+      creatoIl: r.createdAt.toISOString(),
+      certificato: c,
+      /** Gli anni al giorno del certificato: dicono se servono il rappresentante e le due domande. */
+      eta: patientAge(c, day),
+      minorenne: isMinor(c, day),
+      settantenne: isElderly(c, day),
+      /**
+       * La procedura previgente (legge 50/2026): con almeno 70 anni e le due condizioni, dopo
+       * l'invio la domanda amministrativa entro 90 giorni.
+       */
+      procedura: {
+        previgente: old,
+        domandaEntro: old && sentDay ? oldProcedureDeadline(sentDay) : null,
+      },
+      documentazione: await documentationOf(
+        c.icd9.map((x) => x.code),
+        day,
+      ),
+      invio: sentDay ? { numero: r.inpsNumber, il: r.sentAt!.toISOString() } : null,
+      scarto: r.discardedAt ? { il: r.discardedAt.toISOString(), motivo: r.discardReason } : null,
+      modificabile: can_(r, 'edit').ok,
+      scartabile: can_(r, 'discard').ok,
+      inviabile: can_(r, 'record_sending').ok,
+    };
+  }
+
+  /**
+   * I certificati del paziente, dal più recente, con gli allegati che il medico vede: fra questi
+   * sceglie la documentazione sanitaria (solo PDF per il servizio dell'INPS).
+   */
+  async function list(actor: Actor, patientId: string) {
+    const { reservedAllowed } = await guard(actor, patientId, 'lettura_certificati_introduttivi');
+    const rows = await db
+      .select()
+      .from(disabilityCertificate)
+      .where(eq(disabilityCertificate.patientId, patientId))
+      .orderBy(desc(disabilityCertificate.createdAt));
+    const out = [];
+    for (const r of rows) out.push(await view(r));
+    const attachments = await visiblePatientAttachments(db, patientId, reservedAllowed);
+    return {
+      certificati: out,
+      allegati: attachments.map((a) => ({
+        id: a.id,
+        nome: a.filename,
+        tipo: a.mediaType,
+        dimensione: a.sizeBytes,
+        il: a.createdAt.toISOString(),
+      })),
+    };
+  }
+
+  async function get(actor: Actor, id: string) {
+    const r = await load(id, actor.studioId);
+    await guard(actor, r.patientId, 'lettura_certificati_introduttivi');
+    return view(r);
+  }
+
+  /**
+   * La bozza proposta dalla cartella: il paziente con la residenza, il rappresentante legale dai
+   * familiari (per un minore i recapiti sono i suoi, FAQ n. 5), il medico con il numero di
+   * iscrizione all'ordine dell'ultimo certificato che ha scritto, il luogo delle sue stampe e la
+   * data di oggi. Documento d'identità, tessera sanitaria e il resto li scrive il medico.
+   */
+  async function proposal(actor: Actor, p: PatientRow): Promise<Content> {
+    const day = today();
+    const minor = p.birthDate ? ageOn(p.birthDate, day) < 18 : false;
+    const relatives = (
+      await db
+        .select()
+        .from(patientRelative)
+        .where(and(eq(patientRelative.patientId, p.id), isNull(patientRelative.removedAt)))
+        .orderBy(patientRelative.createdAt)
+    ).filter((r) => (!r.validFrom || r.validFrom <= day) && (!r.validTo || r.validTo >= day));
+    const rep = representativeFor(relatives, minor);
+    const [last] = await db
+      .select({ n: sql<string | null>`${disabilityCertificate.content}->'doctor'->>'orderNumber'` })
+      .from(disabilityCertificate)
+      .where(
+        and(
+          eq(disabilityCertificate.doctorUserId, actor.userId),
+          sql`coalesce(${disabilityCertificate.content}->'doctor'->>'orderNumber', '') <> ''`,
+        ),
+      )
+      .orderBy(desc(disabilityCertificate.updatedAt))
+      .limit(1);
+    const layout = await doctorPrintLayout(db, actor.userId, actor.studioId);
+    const e = emptyContent();
+    return {
+      ...e,
+      patient: {
+        ...e.patient,
+        lastName: p.lastName,
+        firstName: p.firstName,
+        fiscalCode: orNull(p.fiscalCode)?.toUpperCase() ?? null,
+        birthDate: p.birthDate,
+        birthPlace: orNull(p.birthPlaceName),
+        mobile: minor ? (rep?.phone ?? null) : orNull(p.phone),
+        email: minor ? (rep?.email ?? null) : orNull(p.email),
+        residence: {
+          street: orNull(p.residenceStreet),
+          number: orNull(p.residenceNumber),
+          town: orNull(p.residenceTown),
+          province: orNull(p.residenceProvince)?.toUpperCase() ?? null,
+          postalCode: orNull(p.residencePostalCode),
+        },
+      },
+      representative: rep?.representative ?? null,
+      doctor: {
+        ...(await doctorNames(actor.userId)),
+        orderNumber: last?.n ?? null,
+        place: orNull(layout.place),
+        date: day,
+      },
+    };
+  }
+
+  async function create(actor: Actor, patientId: string) {
+    const { patient: p } = await guard(actor, patientId, 'bozza_certificato_introduttivo');
+    const content = await proposal(actor, p);
+    const [row] = await withActor(db, actor.userId, (tx) =>
+      tx
+        .insert(disabilityCertificate)
+        .values({
+          patientId,
+          archiveId: p.archiveId,
+          doctorUserId: actor.userId,
+          content,
+          preparedBy: actor.userId,
+        })
+        .returning(),
+    );
+    return view(row!);
+  }
+
+  /** I documenti scelti, fra gli allegati che il medico vede: nome, peso e tipo dal programma. */
+  async function documentsOf(
+    patientId: string,
+    ids: string[],
+    reservedAllowed: boolean,
+  ): Promise<DisabilityDocument[]> {
+    const unique = [...new Set(ids)];
+    if (!unique.length) return [];
+    const byId = new Map(
+      (await visiblePatientAttachments(db, patientId, reservedAllowed)).map((a) => [a.id, a]),
+    );
+    return unique.map((id) => {
+      const a = byId.get(id);
+      if (!a) throw new HttpError(400, 'Documento non trovato fra gli allegati del paziente');
+      return { attachmentId: a.id, name: a.filename, size: a.sizeBytes, mimeType: a.mediaType };
+    });
+  }
+
+  /**
+   * I codici del catalogo ICD-9-CM in uso prendono la descrizione del catalogo, non quella mandata
+   * dalla pagina. Un codice che non c'è resta, e i controlli lo dicono.
+   */
+  async function withCatalog(c: Content): Promise<Content> {
+    if (!deps.reference || !c.icd9.length) return c;
+    const icd9 = [];
+    for (const x of c.icd9) {
+      const hit = await deps.reference.diagnosis(x.code, today());
+      icd9.push(hit ? { code: hit.code, description: hit.description } : x);
+    }
+    return { ...c, icd9 };
+  }
+
+  async function update(actor: Actor, id: string, body: unknown) {
+    const r = await load(id, actor.studioId);
+    const { reservedAllowed } = await guardOwn(actor, r, 'modifica_certificato_introduttivo');
+    const to = check(r, 'edit');
+    const b = contentBody.parse((body as { certificato?: unknown } | null)?.certificato ?? null);
+    const documents = await documentsOf(
+      r.patientId,
+      b.documents.map((d) => d.attachmentId),
+      reservedAllowed,
+    );
+    const content = await withCatalog(contentOf(b, await doctorNames(r.doctorUserId), documents));
+    const rows = await withActor(db, actor.userId, (tx) =>
+      tx
+        .update(disabilityCertificate)
+        .set({ status: to, content, updatedAt: now() })
+        .where(and(eq(disabilityCertificate.id, r.id), eq(disabilityCertificate.status, r.status)))
+        .returning(),
+    );
+    if (!rows.length) throw new HttpError(409, 'Il certificato è cambiato nel frattempo: ricarica');
+    return view(rows[0]!);
+  }
+
+  /**
+   * I controlli: quelli del servizio dell'INPS (packages/domain); con il catalogo ICD-9-CM in uso,
+   * che i codici ci siano; che i documenti scelti siano ancora fra gli allegati del paziente. La
+   * procedura previgente si dice: il certificato si manda lo stesso.
+   */
+  async function issuesOf(
+    c: Content,
+    r: Row,
+    reservedAllowed: boolean,
+  ): Promise<{ problems: WorkInjuryIssue[]; warnings: WorkInjuryIssue[] }> {
+    const day = today();
+    let known: Set<string> | null = new Set();
+    for (const x of c.icd9) {
+      const hit = deps.reference ? await deps.reference.diagnosis(x.code, day) : undefined;
+      if (hit === undefined) {
+        known = null;
+        break;
+      }
+      if (hit) known.add(x.code.trim().toUpperCase());
+    }
+    const { problems, warnings } = checkDisabilityCertificate(c, { today: day, knownCodes: known });
+    if (known === null && c.icd9.length)
+      warnings.push({
+        field: 'icd9',
+        message:
+          'Il catalogo ICD-9-CM non è nelle banche dati: i codici non sono controllati con il catalogo',
+      });
+    if (c.documents.length) {
+      const visible = new Set(
+        (await visiblePatientAttachments(db, r.patientId, reservedAllowed)).map((a) => a.id),
+      );
+      for (const f of c.documents)
+        if (!visible.has(f.attachmentId))
+          problems.push({
+            field: 'documenti',
+            message: `${f.name}: non è più fra gli allegati del paziente`,
+          });
+    }
+    if (oldProcedure(c, day))
+      warnings.push({
+        field: 'anziano',
+        message:
+          'Paziente di almeno 70 anni con le due condizioni: vale la procedura previgente (legge 50/2026), con la domanda amministrativa entro 90 giorni dall’invio',
+      });
+    return { problems, warnings };
+  }
+
+  async function checkOnly(actor: Actor, id: string) {
+    const r = await load(id, actor.studioId);
+    const { reservedAllowed } = await guard(
+      actor,
+      r.patientId,
+      'controllo_certificato_introduttivo',
+    );
+    const { problems, warnings } = await issuesOf(await inputOf(r), r, reservedAllowed);
+    return { problemi: problems, avvisi: warnings };
+  }
+
+  /**
+   * L'invio, fatto dal medico nel servizio dell'INPS: il numero del certificato che l'INPS dà e
+   * quando. Si registra su un certificato senza problemi; il certificato resta com'è, con il
+   * medico fissato.
+   */
+  async function recordSending(actor: Actor, id: string, body: unknown) {
+    const r = await load(id, actor.studioId);
+    const { reservedAllowed } = await guardOwn(actor, r, 'invio_certificato_introduttivo');
+    const to = check(r, 'record_sending');
+    const b = sendingBody.parse(body ?? {});
+    const sentAt = new Date(b.inviatoIl);
+    if (sentAt.getTime() > now().getTime() + CLOCK_SLACK_MS)
+      throw new HttpError(400, 'L’invio non può essere dopo adesso');
+    const c = await inputOf(r);
+    if (c.doctor.date && romeDay(sentAt) < c.doctor.date)
+      throw new HttpError(400, 'L’invio non può essere prima della data del certificato');
+    const { problems } = await issuesOf(c, r, reservedAllowed);
+    if (problems.length)
+      throw new HttpError(
+        409,
+        'Il certificato ha dati da correggere: «Salva e controlla» dice quali',
+        { problemi: problems },
+      );
+    const rows = await withActor(db, actor.userId, (tx) =>
+      tx
+        .update(disabilityCertificate)
+        .set({
+          status: to,
+          inpsNumber: b.numero,
+          sentAt,
+          sentRecordedAt: now(),
+          sentRecordedBy: actor.userId,
+          content: c,
+          updatedAt: now(),
+        })
+        .where(and(eq(disabilityCertificate.id, r.id), eq(disabilityCertificate.status, r.status)))
+        .returning(),
+    );
+    if (!rows.length) throw new HttpError(409, 'Il certificato è cambiato nel frattempo: ricarica');
+    return view(rows[0]!);
+  }
+
+  async function discard(actor: Actor, id: string, body: unknown) {
+    const r = await load(id, actor.studioId);
+    await guardOwn(actor, r, 'scarto_certificato_introduttivo');
+    const to = check(r, 'discard');
+    const { motivo } = discardBody.parse(body ?? {});
+    const rows = await withActor(db, actor.userId, (tx) =>
+      tx
+        .update(disabilityCertificate)
+        .set({
+          status: to,
+          discardReason: motivo,
+          discardedAt: now(),
+          discardedBy: actor.userId,
+          updatedAt: now(),
+        })
+        .where(and(eq(disabilityCertificate.id, r.id), eq(disabilityCertificate.status, r.status)))
+        .returning(),
+    );
+    if (!rows.length) throw new HttpError(409, 'Il certificato è cambiato nel frattempo: ricarica');
+    return view(rows[0]!);
+  }
+
+  /**
+   * La scheda: i dati nell'ordine dei passaggi del servizio dell'INPS, con i problemi e gli avvisi
+   * ancora aperti in testa per una bozza e il numero dell'INPS per un certificato inviato. Serve a
+   * ricopiare i dati nel servizio, o a tenerne copia: non è il certificato.
+   */
+  async function scheda(actor: Actor, id: string) {
+    const r = await load(id, actor.studioId);
+    const { reservedAllowed } = await guard(actor, r.patientId, 'scheda_certificato_introduttivo');
+    if (r.status === 'discarded') throw new HttpError(409, 'Il certificato è stato scartato');
+    const c = await inputOf(r);
+    const sentDay = r.status === 'sent' && r.sentAt ? romeDay(r.sentAt) : null;
+    const day = sentDay ?? today();
+    const { problems, warnings } =
+      r.status === 'draft' ? await issuesOf(c, r, reservedAllowed) : { problems: [], warnings: [] };
+    const documentation = await documentationOf(
+      c.icd9.map((x) => x.code),
+      day,
+    );
+    const layout = await doctorPrintLayout(db, r.doctorUserId, actor.studioId);
+    // La data del documento: l'invio per un certificato inviato, la creazione per una bozza.
+    const at = sentDay ? r.sentAt! : r.createdAt;
+    const pdf = await renderTemplatePdf({
+      title: 'Certificato medico introduttivo: dati per il servizio dell’INPS',
+      paragraphs: certificateParagraphs(c, {
+        status: r.status,
+        problems,
+        warnings,
+        sent: sentDay ? { at: r.sentAt!, number: r.inpsNumber ?? '' } : null,
+        oldProcedure: oldProcedure(c, day)
+          ? { deadline: sentDay ? oldProcedureDeadline(sentDay) : null }
+          : null,
+        documentation: documentation.patologie,
+        documentationSource: documentation.atto ?? '',
+        minor: isMinor(c, day),
+      }),
+      signature: null,
+      layout,
+      createdAt: at,
+      paper: 'A4',
+      parts: {
+        reference:
+          'D.Lgs. 3 maggio 2024, n. 62, art. 8; servizio online dell’INPS «Certificato medico introduttivo» (tutorial per i medici certificatori del 25/05/2026). Il certificato si invia dal servizio dell’INPS.',
+        notes: [],
+        placeDate: [c.doctor.place ?? layout.place, italianDate(c.doctor.date ?? romeDay(at))]
+          .filter(Boolean)
+          .join(', '),
+        otherSignatures: [],
+      },
+    });
+    return { name: `certificato-introduttivo-${romeDay(at)}`, pdf };
+  }
+
+  return { list, get, create, update, checkOnly, recordSending, discard, scheda };
+}
