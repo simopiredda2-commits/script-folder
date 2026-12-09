@@ -698,6 +698,8 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     'work_injury_certificate',
     // Certificati di malattia professionale (D320).
     'occupational_disease_certificate',
+    // Segnalazioni delle malattie infettive (D426).
+    'infectious_disease_report',
   ])
     if (rows(t).length)
       notes.push(`Tabella «${t}» (${rows(t).length} righe): non si importa ancora da qui`);

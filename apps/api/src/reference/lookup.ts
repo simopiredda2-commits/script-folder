@@ -12,12 +12,16 @@ import {
   type Icd9Equivalent,
   indexDiagnoses,
   indexIcd10im,
+  indexInfectiousDiseases,
   indexOccupationalDiseases,
   indexTranscoding,
   indexServices,
   KINDS,
   loadServiceSearchData,
   type MappingSet,
+  infectiousDiseaseByPremalCode,
+  type InfectiousDiseaseIndex,
+  type InfectiousDiseaseRow,
   type OccupationalDiseaseIndex,
   type OccupationalDiseaseList,
   type OccupationalDiseaseRow,
@@ -27,6 +31,7 @@ import {
   SERVICE_SEARCH_DATA,
   searchDiagnoses,
   searchIcd10im,
+  searchInfectiousDiseases,
   searchOccupationalDiseases,
   scopeKey,
   searchServices,
@@ -57,6 +62,7 @@ import {
   refSupply,
   refExemption,
   refExemptionService,
+  refInfectiousDisease,
   refInailAsl,
   refInailMunicipality,
   refInailNation,
@@ -342,6 +348,11 @@ const OCCUPATIONAL_INDEXES = new Map<string, OccupationalDiseaseIndex>();
 const MAX_OCCUPATIONAL_INDEXES = 2;
 /** Quante malattie dell'elenco mostra al più una ricerca: oltre, si precisa la domanda. */
 export const OCCUPATIONAL_SEARCH_LIMIT = 50;
+/** Indici dell'elenco delle malattie infettive dell'allegato A del DM PREMAL (D426), per versione. */
+const INFECTIOUS_INDEXES = new Map<string, InfectiousDiseaseIndex>();
+const MAX_INFECTIOUS_INDEXES = 2;
+/** L'elenco ha 80 righe: una ricerca senza parole le mostra tutte. */
+export const INFECTIOUS_SEARCH_LIMIT = 100;
 
 /** I giorni in cui cambiano le righe valide, per versione: gli inizi e i giorni dopo le fini. */
 const VALIDITY_BOUNDS = new Map<string, string[]>();
@@ -1610,6 +1621,79 @@ export class ReferenceData {
       ? searchOccupationalDiseases(found.index, q, limit, list)
       : { hits: [], total: 0 };
     return { available: true, hits, total, act: found.act, checkedBy: found.checkedBy };
+  }
+
+  /**
+   * L'elenco delle malattie infettive dell'allegato A del DM 7 marzo 2022 in uso alla data (D426),
+   * con l'atto e chi l'ha controllato; undefined se nessuna versione è in uso. Una serie sola:
+   * l'allegato intero del decreto più recente.
+   */
+  private async infectiousIndex(
+    date: string,
+  ): Promise<
+    { index: InfectiousDiseaseIndex; act: string | null; checkedBy: string | null } | undefined
+  > {
+    const sets = await this.inEffect('malattie_infettive', date);
+    const d = sets[0];
+    if (!d) return undefined;
+    const meta = { act: d.act, checkedBy: d.checkedBy };
+    const cached = INFECTIOUS_INDEXES.get(d.id);
+    if (cached) return { index: cached, ...meta };
+    const t = refInfectiousDisease;
+    const rows = await this.db.select().from(t).where(eq(t.datasetId, d.id)).orderBy(t.position);
+    const index = indexInfectiousDiseases(
+      rows.map((r): InfectiousDiseaseRow => ({
+        code: r.code,
+        disease: r.disease,
+        printedText: r.printedText,
+        premalCode: r.premalCode,
+        premalDisease: r.premalDisease,
+        alert: r.alert,
+        position: r.position,
+        pdfPage: r.pdfPage,
+        specsPage: r.specsPage,
+        transcriptionNote: r.transcriptionNote || null,
+        decreeNote: r.decreeNote || null,
+      })),
+    );
+    return {
+      index: remember(INFECTIOUS_INDEXES, d.id, index, MAX_INFECTIOUS_INDEXES),
+      ...meta,
+    };
+  }
+
+  /**
+   * Malattie infettive dell'elenco per parole, codice ICD-9-CM o codice PREMAL (D426), nella
+   * versione in uso alla data; senza parole tutte, nell'ordine del decreto. Disponibile false:
+   * nessuna versione (la trascrizione entra in uso quando una persona l'ha controllata).
+   */
+  async searchInfectiousDiseases(
+    q: string,
+    date: string,
+    limit = INFECTIOUS_SEARCH_LIMIT,
+  ): Promise<{
+    available: boolean;
+    hits: InfectiousDiseaseRow[];
+    total: number;
+    act: string | null;
+    checkedBy: string | null;
+  }> {
+    const found = await this.infectiousIndex(date);
+    if (!found) return { available: false, hits: [], total: 0, act: null, checkedBy: null };
+    const { hits, total } = searchInfectiousDiseases(found.index, q, limit);
+    return { available: true, hits, total, act: found.act, checkedBy: found.checkedBy };
+  }
+
+  /**
+   * La riga di un codice PREMAL nella versione in uso: null se il codice non c'è, undefined se
+   * nessuna versione è in uso.
+   */
+  async infectiousDiseaseByPremalCode(
+    code: string,
+    date: string,
+  ): Promise<InfectiousDiseaseRow | null | undefined> {
+    const found = await this.infectiousIndex(date);
+    return found ? infectiousDiseaseByPremalCode(found.index, code) : undefined;
   }
 
   /** Le righe di un codice identificativo nella versione in uso; undefined senza versione. */

@@ -106,7 +106,9 @@ describe('segnalazione di malattia infettiva: controlli di forma (D426)', () => 
 
   it('fuori elenco l’allerta la sceglie il medico: finché non sceglie è un problema', () => {
     const outside = (alert: boolean | null) =>
-      report({ disease: { listed: false, premalCode: null, icd9: null, name: 'Malattia X', alert } });
+      report({
+        disease: { listed: false, premalCode: null, icd9: null, name: 'Malattia X', alert },
+      });
     expect(fields(outside(null))).toEqual(['allerta']);
     expect(fields(outside(false))).toEqual([]);
     expect(fields(outside(true))).toEqual([]);
@@ -114,10 +116,18 @@ describe('segnalazione di malattia infettiva: controlli di forma (D426)', () => 
 
   it('una malattia dell’elenco senza codice PREMAL o senza allerta va scelta di nuovo', () => {
     expect(
-      fields(report({ disease: { listed: true, premalCode: null, icd9: '055', name: 'MORBILLO', alert: true } })),
+      fields(
+        report({
+          disease: { listed: true, premalCode: null, icd9: '055', name: 'MORBILLO', alert: true },
+        }),
+      ),
     ).toEqual(['malattia']);
     expect(
-      fields(report({ disease: { listed: true, premalCode: '055', icd9: '055', name: 'MORBILLO', alert: null } })),
+      fields(
+        report({
+          disease: { listed: true, premalCode: '055', icd9: '055', name: 'MORBILLO', alert: null },
+        }),
+      ),
     ).toEqual(['malattia']);
   });
 
@@ -139,9 +149,9 @@ describe('segnalazione di malattia infettiva: controlli di forma (D426)', () => 
       dischargedOn: '2026-12-07',
     };
     expect(fields(report({ hospital }))).toEqual(['ricovero.al']);
-    expect(fields(report({ hospital: { ...hospital, admitted: null, dischargedOn: null } }))).toEqual([
-      'ricovero',
-    ]);
+    expect(
+      fields(report({ hospital: { ...hospital, admitted: null, dischargedOn: null } })),
+    ).toEqual(['ricovero']);
   });
 
   it('informativa: data se data, motivo se non data', () => {
@@ -151,7 +161,11 @@ describe('segnalazione di malattia infettiva: controlli di forma (D426)', () => 
       'informativa.motivo',
     ]);
     expect(
-      fields(report({ notice: { ...notice, given: false, on: null, reasonNot: 'Paziente non cosciente' } })),
+      fields(
+        report({
+          notice: { ...notice, given: false, on: null, reasonNot: 'Paziente non cosciente' },
+        }),
+      ),
     ).toEqual([]);
   });
 
@@ -213,7 +227,10 @@ describe('termine della segnalazione (art. 5, c. 1)', () => {
 describe('ciclo della segnalazione', () => {
   it('bozza, inviata o scartata; inviata e scartata non si cambiano', () => {
     expect(infectiousDiseaseTransition('draft', 'edit')).toEqual({ ok: true, to: 'draft' });
-    expect(infectiousDiseaseTransition('draft', 'record_sending')).toEqual({ ok: true, to: 'sent' });
+    expect(infectiousDiseaseTransition('draft', 'record_sending')).toEqual({
+      ok: true,
+      to: 'sent',
+    });
     expect(infectiousDiseaseTransition('draft', 'discard')).toEqual({ ok: true, to: 'discarded' });
     for (const from of ['sent', 'discarded'] as const)
       for (const event of ['edit', 'record_sending', 'discard'] as const)

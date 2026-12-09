@@ -586,7 +586,8 @@ export const KINDS = {
         type: 'text',
         required: true,
         pattern: /^\d{3}(?:\.\d{1,2})?(?:(?:, ?| ?[–-] ?)\d{3}(?:\.\d{1,2})?)*$/,
-        patternLabel: 'codici ICD-9-CM separati da virgole o trattini (per esempio 070.1 o 084.0 – 084.6)',
+        patternLabel:
+          'codici ICD-9-CM separati da virgole o trattini (per esempio 070.1 o 084.0 – 084.6)',
       },
       disease: { type: 'text', required: true },
       /** La cella della Gazzetta com'è: codici e malattia in una colonna sola. */

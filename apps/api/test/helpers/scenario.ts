@@ -40,6 +40,7 @@ import {
   sickLeaveCertificate,
   workInjuryCertificate,
   occupationalDiseaseCertificate,
+  infectiousDiseaseReport,
   prescriptionLine,
   problemDetail,
   studio,
@@ -106,6 +107,8 @@ export interface Scenario {
   draftWorkInjury: string;
   /** Bozza di certificato di malattia professionale del paziente ricco, del titolare (D320). */
   draftOccupationalDisease: string;
+  /** Una bozza di segnalazione di malattia infettiva del titolare sul paziente ricco (D426). */
+  draftInfectiousDisease: string;
   /** Codici TOTP: il segreto di ogni utente dopo l'attivazione. */
   secrets: Map<string, Buffer>;
   /** Chiave dell'applicazione delle prove (credenziali cifrate). */
@@ -506,6 +509,21 @@ export async function createScenario(
       .returning({ id: occupationalDiseaseCertificate.id }),
   );
 
+  // Una bozza di segnalazione di malattia infettiva (D426).
+  const [infectious] = await withActor(db, users.titolare.id, (tx) =>
+    tx
+      .insert(infectiousDiseaseReport)
+      .values({
+        patientId: rich,
+        archiveId: a1!.id,
+        doctorUserId: users.titolare.id,
+        detectedAt: clock.now(),
+        content: {},
+        preparedBy: users.titolare.id,
+      })
+      .returning({ id: infectiousDiseaseReport.id }),
+  );
+
   // L'ora di partenza è già nell'orologio: al servizio vanno le altre opzioni.
   const { referenceUpdates, inail, clockAt, environment, dpcm, fseQueue, webDir, ...deps } =
     appOptions;
@@ -542,6 +560,7 @@ export async function createScenario(
     draftCertificate: certificate!.id,
     draftWorkInjury: workInjury!.id,
     draftOccupationalDisease: occupational!.id,
+    draftInfectiousDisease: infectious!.id,
     secrets: new Map(),
     encryptionKey,
     secondFactor,

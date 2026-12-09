@@ -33,6 +33,7 @@ export const REGIONAL_PARTS = [
   'deadlines',
   'rules',
   'supplies',
+  'infectious_diseases',
 ] as const;
 export type RegionalPart = (typeof REGIONAL_PARTS)[number];
 
@@ -51,6 +52,7 @@ export const REGIONAL_PART_LABELS: Record<RegionalPart, string> = {
   deadlines: 'Scadenze regionali delle ricette',
   rules: 'Valori regionali delle regole di prescrizione',
   supplies: 'Regole regionali dei presidi e dell’assistenza integrativa',
+  infectious_diseases: 'Destinatario delle segnalazioni delle malattie infettive',
 };
 
 /**
@@ -166,6 +168,13 @@ export interface RegionalPackage {
   supplies?: RegionalSupplyRules;
   /** Gli esempi della regione per i dati dimostrativi e la dimostrazione (D279, D303). */
   demo?: RegionalDemoData;
+  /**
+   * Il servizio dell'ASL a cui il medico manda le segnalazioni delle malattie infettive (D426): «la
+   * struttura preposta dell'Azienda sanitaria competente per territorio» del DM 7 marzo 2022, art.
+   * 4, c. 3, con il nome che le dà la regione. Il programma lo propone con l'ASL del medico; senza,
+   * propone le parole del decreto. Il medico lo cambia se la sua ASL dice altro.
+   */
+  infectiousDiseaseRecipient?: string;
 }
 
 /** Esempi della regione per i dati dimostrativi: una comodità da provare, mai un'indicazione clinica. */

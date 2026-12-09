@@ -111,10 +111,19 @@ export const piemonte: RegionalPackage = {
       where: 'package',
       what: 'Vademecum per i malati cronici (2023), cap. 6: categorie dei presidi e delle medicazioni avanzate; la prima prescrizione è dello specialista, poi del medico di famiglia per al massimo 6 mesi.',
     },
+    // D426: il destinatario che il programma propone, in `infectiousDiseaseRecipient`.
+    {
+      part: 'infectious_diseases',
+      where: 'package',
+      what: 'Le segnalazioni delle malattie infettive del medico vanno al Servizio di Igiene e Sanità Pubblica (SISP) dell’ASL competente per territorio, come indica il Servizio di riferimento regionale di epidemiologia (SeREMI).',
+    },
   ],
   asl: [],
   supplies: PIEMONTE_SUPPLY_RULES,
   demo: PIEMONTE_DEMO,
+  // Il servizio dell'ASL per le segnalazioni delle malattie infettive (D426), dalla pagina del
+  // SeREMI sulla sorveglianza PREMAL.
+  infectiousDiseaseRecipient: 'Servizio di Igiene e Sanità Pubblica (SISP)',
   integrations: {
     contextCalls: (options) => [new SimulatedRegionalFseAccess(options)],
     fsePublication: (options) => simulatedFsePublication(options),
@@ -125,6 +134,8 @@ export const piemonte: RegionalPackage = {
   },
   terms: [
     /piemont/i,
+    // Il Servizio di riferimento regionale di epidemiologia per le malattie infettive (D426).
+    /SeREMI/i,
     /\bCSI\b/,
     /SIRPED/i,
     // Il SAR e il suo nome nel codice: sarGateway, SimulatedSar, sar-simulator.ts, /sar.

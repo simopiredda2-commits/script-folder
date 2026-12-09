@@ -252,7 +252,8 @@ export function checkInfectiousDisease(
   else if (d.listed) {
     if (!d.premalCode || !INFECTIOUS_PREMAL_CODE.test(d.premalCode))
       add('malattia', 'Malattia dell’elenco senza il codice PREMAL: sceglierla di nuovo');
-    if (d.alert === null) add('malattia', 'Malattia dell’elenco senza l’allerta: sceglierla di nuovo');
+    if (d.alert === null)
+      add('malattia', 'Malattia dell’elenco senza l’allerta: sceglierla di nuovo');
   } else {
     checkText(d.name, 'malattia', 'Malattia', add);
     if (d.alert === null)
@@ -286,7 +287,10 @@ export function checkInfectiousDisease(
   if (blank(p.residence) && blank(p.domicile))
     warn('paziente.residenza', 'Paziente: mancano la residenza e il domicilio');
   if (blank(p.phone))
-    warn('paziente.telefono', 'Paziente: manca il recapito telefonico, che serve all’indagine dell’ASL');
+    warn(
+      'paziente.telefono',
+      'Paziente: manca il recapito telefonico, che serve all’indagine dell’ASL',
+    );
   for (const [key, label] of [
     ['birthPlace', 'luogo di nascita'],
     ['fiscalCode', 'codice fiscale'],
