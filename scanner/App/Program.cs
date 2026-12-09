@@ -21,7 +21,15 @@ var brand = Brand.Load();
 var url = $"http://127.0.0.1:{options.Port}/";
 IScanBackend backend = options.Simulator ? new SimulatedBackend() : new Naps2Backend();
 var autostart = Autostart.ForThisComputer(brand.DisplayName, Environment.ProcessPath ?? "");
-var app = LocalServer.Build(new ServerSettings(options.Port, new ScanService(backend), autostart, brand));
+var scans = new ScanService(backend);
+// Il collegamento con lo studio (D433): parte solo se il programma non era già aperto.
+var link = new StudioLink(scans, new PairingStore(options.DataDir ?? PairingStore.DefaultDir(LocalServer.Identity)), new StudioLinkOptions
+{
+    AllowedHosts = Brand.AllowedServices,
+    UserAgent = $"{LocalServer.Identity}/{Brand.Version}",
+    Version = Brand.Version,
+});
+var app = LocalServer.Build(new ServerSettings(options.Port, scans, autostart, brand, link));
 try
 {
     await app.StartAsync();
@@ -37,13 +45,15 @@ catch (Exception e) when (LocalServer.IsAddressInUse(e))
     Console.Error.WriteLine($"La porta {options.Port} è occupata da un altro programma.");
     return 3;
 }
+link.Start();
 if (!options.Background && !options.NoBrowser) Browser.Open(url);
 await app.WaitForShutdownAsync();
+await link.DisposeAsync();
 (backend as IDisposable)?.Dispose();
 return 0;
 
 /// <summary>I parametri della riga di comando.</summary>
-internal sealed record Options(int Port, bool Background, bool Simulator, bool NoBrowser, bool Help, string? Error)
+internal sealed record Options(int Port, bool Background, bool Simulator, bool NoBrowser, bool Help, string? Error, string? DataDir = null)
 {
     public const string Usage = """
         Parametri:
@@ -51,6 +61,7 @@ internal sealed record Options(int Port, bool Background, bool Simulator, bool N
           --simulatore     scanner simulato, per le prove
           --porta N        porta sul computer (per difetto 53790)
           --senza-browser  non apre la pagina
+          --dati CARTELLA  cartella dell'abbinamento allo studio (per le prove)
           --aiuto          questo elenco
         """;
 
@@ -65,6 +76,10 @@ internal sealed record Options(int Port, bool Background, bool Simulator, bool N
                 case "--simulatore": o = o with { Simulator = true }; break;
                 case "--senza-browser": o = o with { NoBrowser = true }; break;
                 case "--aiuto": o = o with { Help = true }; break;
+                case "--dati" when i + 1 < args.Length && args[i + 1].Length > 0:
+                    o = o with { DataDir = Path.GetFullPath(args[i + 1]) };
+                    i++;
+                    break;
                 case "--porta" when i + 1 < args.Length && int.TryParse(args[i + 1], out var p) && p is > 1023 and < 65536:
                     o = o with { Port = p };
                     i++;

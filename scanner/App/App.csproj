@@ -18,6 +18,8 @@
   <ItemGroup>
     <ProjectReference Include="../Core/Core.csproj" />
     <InternalsVisibleTo Include="Scanner.Tests" />
+    <!-- I servizi a cui il programma si abbina (D433), da Directory.Build.props o da -p:ServiziConsentiti=… -->
+    <AssemblyMetadata Include="ServiziConsentiti" Value="$(ServiziConsentiti)" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="NAPS2.Sdk.Worker.Win32" />

@@ -28,7 +28,10 @@ public sealed class FakeAutostart : IAutostart
     public void Set(bool enabled) => Enabled = enabled;
 }
 
-/// <summary>Il programma acceso su una porta libera, con lo scanner simulato e un codice noto.</summary>
+/// <summary>
+/// Il programma acceso su una porta libera, con lo scanner simulato, un codice noto e la cartella
+/// dell'abbinamento in una cartella temporanea.
+/// </summary>
 public sealed class Running : IAsyncDisposable
 {
     public const string Code = "codice-di-prova";
@@ -36,22 +39,43 @@ public sealed class Running : IAsyncDisposable
     public int Port { get; }
     public HttpClient Client { get; }
     public FakeAutostart Autostart { get; } = new();
+    public StudioLink Link { get; }
+    public PairingStore Store { get; }
 
-    private Running(WebApplication app, int port, FakeAutostart autostart)
+    private Running(WebApplication app, int port, FakeAutostart autostart, StudioLink link, PairingStore store)
     {
         App = app;
         Port = port;
         Autostart = autostart;
+        Link = link;
+        Store = store;
         Client = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{port}/") };
     }
 
-    public static async Task<Running> StartAsync(IScanBackend? backend = null, int port = 0)
+    /// <summary>Le impostazioni del collegamento, con i tempi delle prove.</summary>
+    public static readonly StudioLinkOptions Fast = new()
+    {
+        WaitSeconds = 1,
+        Backoff = _ => TimeSpan.FromMilliseconds(50),
+        Computer = "PC-DI-PROVA",
+        SystemName = "Sistema di prova",
+        Version = "0.1.0",
+    };
+
+    public static StudioLink NewLink(ScanService scans, PairingStore store, StudioLinkOptions? options = null) =>
+        new(scans, store, options ?? Fast);
+
+    public static async Task<Running> StartAsync(IScanBackend? backend = null, int port = 0, StudioLinkOptions? link = null, string? dataDir = null)
     {
         var autostart = new FakeAutostart();
-        var app = LocalServer.Build(new ServerSettings(port, new ScanService(backend ?? new SimulatedBackend()), autostart, new Brand(null, null)), Code);
+        var scans = new ScanService(backend ?? new SimulatedBackend());
+        var store = new PairingStore(dataDir ?? Directory.CreateTempSubdirectory("scanner-prove-").FullName);
+        var studio = NewLink(scans, store, link);
+        var app = LocalServer.Build(new ServerSettings(port, scans, autostart, new Brand(null, null), studio), Code);
         await app.StartAsync();
+        studio.Start();
         var bound = new Uri(app.Urls.Single()).Port;
-        return new Running(app, bound, autostart);
+        return new Running(app, bound, autostart, studio, store);
     }
 
     public HttpRequestMessage Request(HttpMethod method, string path, string? json = null, bool code = true)
@@ -68,7 +92,9 @@ public sealed class Running : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         Client.Dispose();
+        await Link.DisposeAsync();
         await App.StopAsync();
         await App.DisposeAsync();
+        if (Directory.Exists(Store.Dir)) Directory.Delete(Store.Dir, true);
     }
 }

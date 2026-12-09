@@ -22,6 +22,14 @@ public sealed record Brand(string? Product, string? Company)
         return new Brand(json.GetProperty("prodotto").GetString(), json.GetProperty("azienda").GetString());
     }
 
+    /// <summary>
+    /// I nomi di dominio dei servizi a cui il programma si abbina, scritti nella costruzione
+    /// (ServiziConsentiti, D433) e separati da «;». Senza, solo il computer stesso, per le prove.
+    /// </summary>
+    public static IReadOnlyList<string> AllowedServices =>
+        (typeof(Brand).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == "ServiziConsentiti")?.Value ?? "")
+            .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
     public static string Version =>
         typeof(Brand).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.0.0";
 }

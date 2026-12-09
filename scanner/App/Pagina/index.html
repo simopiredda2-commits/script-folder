@@ -34,6 +34,39 @@
         prove. Le pagine sono disegnate dal programma.
       </p>
 
+      <section aria-labelledby="titolo-abbinamento">
+        <h2 id="titolo-abbinamento">Abbinamento allo studio</h2>
+        <div id="non-abbinato" hidden>
+          <p class="spiegazione">
+            Per scansionare dalla cartella, questo PC si abbina allo studio una volta.
+            L'amministratore dello studio crea il codice in Strumenti, sezione «Scanner», e copia il
+            testo da incollare qui. Il codice vale dieci minuti e si usa una volta sola.
+          </p>
+          <form id="abbina" novalidate>
+            <div class="campo largo">
+              <label for="testo-abbinamento">Testo dell'abbinamento</label>
+              <input
+                type="text"
+                id="testo-abbinamento"
+                name="testo"
+                autocomplete="off"
+                spellcheck="false"
+                aria-describedby="verifica"
+              />
+            </div>
+            <div id="verifica" aria-live="polite"></div>
+            <button type="submit" id="pulsante-abbina" class="primario" disabled>Abbina</button>
+          </form>
+        </div>
+        <div id="abbinato" hidden>
+          <p id="dati-abbinamento"></p>
+          <div id="collegamento" role="status"></div>
+          <p id="ultima-richiesta" hidden></p>
+          <button type="button" id="togli" class="secondario">Togli l'abbinamento</button>
+        </div>
+        <div id="esito-abbinamento" aria-live="polite"></div>
+      </section>
+
       <section aria-labelledby="titolo-scanner">
         <h2 id="titolo-scanner">Scanner</h2>
         <p class="spiegazione">Gli scanner collegati a questo computer o alla rete dello studio.</p>

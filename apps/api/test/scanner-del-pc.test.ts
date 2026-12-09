@@ -596,12 +596,11 @@ describe('Scanner del PC (D433)', () => {
 
   it('lati, colori e risoluzioni sono quelli del programma per lo scanner', () => {
     const root = new URL('../../../scanner/', import.meta.url);
-    const server = readFileSync(new URL('App/LocalServer.cs', root), 'utf8');
     const model = readFileSync(new URL('Core/Model.cs', root), 'utf8');
     const keys = (text: string, kind: string) =>
       [...text.matchAll(new RegExp(`\\["([a-z-]+)"\\] = ${kind}\\.`, 'g'))].map((m) => m[1]);
-    expect(keys(server, 'Source')).toEqual([...SCANNER_SIDES]);
-    expect(keys(server, 'ColorMode')).toEqual([...SCANNER_COLORS]);
+    expect(keys(model, 'Source')).toEqual([...SCANNER_SIDES]);
+    expect(keys(model, 'ColorMode')).toEqual([...SCANNER_COLORS]);
     const dpi = /Dpi = \[([\d, ]+)\]/
       .exec(model)![1]!
       .split(',')

@@ -5827,7 +5827,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     });
     await ctx.clock.setFixedTime(s.clock.now());
     const admin = settling(await ctx.newPage());
-    let pairing = '';
+    let pairing: string;
     try {
       await loginInBrowser(admin, 'amministratore');
       await admin.goto(`${base}/strumenti?sezione=scanner`);
