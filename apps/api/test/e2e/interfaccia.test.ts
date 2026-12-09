@@ -6088,7 +6088,8 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await home.getByLabel('Provincia (sigla)').fill('XX');
     await home.getByLabel('CAP').fill('10100');
     // Paziente maggiorenne: senza rappresentante legale. Dai 70 anni le due domande della legge
-    // 50/2026: con due «no» resta il certificato della riforma.
+    // 50/2026: con due «sì» il certificato di prima della riforma (D436), con due «no» resta il
+    // certificato della riforma.
     await form
       .getByRole('group', { name: 'Passaggio 2 – Rappresentante legale' })
       .getByLabel('Il paziente ha un rappresentante legale')
@@ -6096,11 +6097,56 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     const elderly = form.getByRole('group', {
       name: 'Paziente di almeno 70 anni (legge 20 aprile 2026, n. 50)',
     });
-    for (const question of ['Almeno una patologia cronica', /^Progressiva riduzione/])
-      await elderly
-        .getByRole('group', { name: question })
-        .getByLabel('No', { exact: true })
-        .check();
+    const answer = async (word: 'Sì' | 'No') => {
+      for (const question of ['Almeno una patologia cronica', /^Progressiva riduzione/])
+        await elderly
+          .getByRole('group', { name: question })
+          .getByLabel(word, { exact: true })
+          .check();
+    };
+    await answer('Sì');
+    await form.getByRole('button', { name: 'Passa al certificato di prima della riforma' }).click();
+    await form
+      .getByRole('heading', { name: 'Certificato medico introduttivo di prima della riforma' })
+      .waitFor();
+    // I dati in comune restano; il certificato di prima ha i suoi campi.
+    const subject = form.getByRole('group', { name: 'Sezione 1 – Dati del soggetto' });
+    expect(await subject.getByLabel('Comune della residenza').inputValue()).toBe('Comune di prova');
+    await subject.getByLabel('ASL di appartenenza').fill('ASL di prova');
+    await form
+      .getByRole('group', { name: 'Sezione 2 – Elementi clinici' })
+      .getByLabel('Diagnosi', { exact: true })
+      .fill('Diagnosi di prova.');
+    await form
+      .getByRole('group', { name: 'Il certificato è rilasciato ai fini della domanda di' })
+      .getByLabel('Invalidità civile')
+      .check();
+    const certifies = form.getByRole('group', { name: 'Si certifica che la persona è' });
+    await certifies
+      .getByRole('group', { name: /^Impossibilitata a deambulare/ })
+      .getByLabel('No', { exact: true })
+      .check();
+    await certifies
+      .getByRole('group', { name: /^Non in grado di compiere/ })
+      .getByLabel('Non mi esprimo')
+      .check();
+    await certifies
+      .getByRole('group', { name: 'Affetta da patologia di competenza ANFFAS' })
+      .getByLabel('No', { exact: true })
+      .check();
+    const curing = form.getByRole('group', { name: 'Medico curante' });
+    await curing.getByLabel('Numero di iscrizione all’ordine provinciale dei medici').fill('12345');
+    await curing.getByLabel('Luogo', { exact: true }).fill('Comune di prova');
+    await check(page, 'certificato introduttivo di prima della riforma, modulo', true);
+    await form.getByRole('button', { name: 'Salva e controlla' }).click();
+    await form
+      .getByText(
+        'Salvato. Nessun problema nei controlli: il certificato si invia dal servizio dell’INPS, poi qui si registra il numero.',
+      )
+      .waitFor();
+    await form.getByRole('button', { name: 'Torna al certificato della riforma' }).click();
+    await form.getByRole('group', { name: 'Passaggio 1 – Anagrafica' }).waitFor();
+    await answer('No');
 
     // Passaggio 3: la diagnosi con il codice ICD-9-CM.
     const dx = form.getByRole('group', { name: 'Passaggio 3 – Diagnosi' });

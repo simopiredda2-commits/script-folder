@@ -119,6 +119,15 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'La scheda di morte c’è solo se lo studio la compila: la accende l’amministratore in «Strumenti», nei dati dello studio, sotto «Moduli dello studio».',
     ],
   },
+  {
+    version: '0.37.0',
+    date: '2026-12-09',
+    items: [
+      'Certificato introduttivo per l’INPS: per chi ha almeno 70 anni con le due condizioni della legge 50/2026, fino al 31/12/2027, il programma prepara il certificato di prima della riforma. Con le due risposte «sì» il certificato ha il pulsante «Passa al certificato di prima della riforma», e si torna indietro con «Torna al certificato della riforma».',
+      'Il certificato di prima ha le sezioni del modulo del servizio dell’INPS: dati del soggetto con il sesso e l’ASL, elementi clinici, fine della domanda, «si certifica che la persona è», segnalazioni e medico curante. La scheda in PDF le segue nello stesso ordine.',
+      'Dopo l’invio del certificato di prima, la scheda dice il giorno entro cui il paziente presenta la domanda (90 giorni) e ricorda la ricevuta da consegnargli, con il numero del certificato.',
+    ],
+  },
 ];
 
 /**

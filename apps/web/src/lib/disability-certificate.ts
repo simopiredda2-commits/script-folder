@@ -30,7 +30,7 @@ export interface DisabilityCertificate {
   eta: number | null;
   minorenne: boolean;
   settantenne: boolean;
-  /** Legge 50/2026: dai 70 anni con le due condizioni, la domanda entro 90 giorni dall'invio. */
+  /** Il certificato di prima (legge 50/2026, D436): la domanda entro 90 giorni dall'invio. */
   procedura: { previgente: boolean; domandaEntro: string | null };
   documentazione: {
     disponibile: boolean;
