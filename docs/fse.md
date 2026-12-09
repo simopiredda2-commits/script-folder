@@ -148,7 +148,7 @@ Fatta tutta in locale, con il simulatore del Gateway: il Gateway di prova non si
 - **il caso 476 non passa**. È obbligatorio al primo accreditamento e vuole quindici sezioni. Il Profilo ne scrive sei di quelle: allergie (48765-2), terapie (10160-0), problemi (11450-4), anamnesi familiare (10157-6), stile di vita (29762-2), stato funzionale (47420-5); in più i parametri vitali (8716-3), che il 476 non chiede.
   - Mancano nove sezioni: vaccinazioni (11369-6), gravidanze e parto (10162-6), protesi, impianti e ausili (46264-8), piani di cura (18776-5), trattamenti e procedure (47519-4), visite e ricoveri (46240-8), assenso o dissenso alla donazione degli organi (42348-3), esenzioni (57827-8), reti di patologia (PSSIT99).
   - Il 477 vuole anche gli esami (30954-2).
-  - Costruirle è una domanda per la fermata: servono i dati nella cartella, le pagine, il CDA2 e la verifica clinica della Dr.ssa Rocca.
+  - Costruirle è una domanda per la fermata: servono i dati nella cartella, le pagine, il CDA2 e la verifica clinica della dottoressa.
 
 **Dopo la fermata dell'1/12/2026** (D306, D307): il Profilo scrive anche esenzioni, vaccinazioni, gravidanze e parto, e gli esami di laboratorio per il caso 477. In locale 17 casi su 22 vanno come atteso. Ai casi 476 e 477 mancano sei sezioni, che vogliono dati nuovi: protesi, impianti e ausili; piani di cura; trattamenti e procedure; visite e ricoveri; assenso o dissenso alla donazione degli organi; reti di patologia. La versione del programma ha la numerazione dei rilasci: 0.1.0, con il registro in `docs/rilasci.md`.
 

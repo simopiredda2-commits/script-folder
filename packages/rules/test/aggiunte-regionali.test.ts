@@ -68,7 +68,7 @@ describe('versione nazionale 2026-11-26.1 (D296)', () => {
     );
     // R11: la fonte senza il consulente regolatorio (D294).
     expect(rule('R11').sources[0]!.title).toBe(
-      'Buona pratica, da validare con la Dr.ssa Rocca (fuori dal dispositivo medico, D294)',
+      'Buona pratica, da validare con la dottoressa del primo studio (fuori dal dispositivo medico, D294)',
     );
     expect(rule('R11').sources.slice(1)).toEqual(old('R11').sources.slice(1));
     const changed = ['R1', 'R4', 'R5', 'R9', 'R10', 'R11', 'R17', 'R18', 'R23'];

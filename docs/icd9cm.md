@@ -1,6 +1,6 @@
 # Diagnosi ICD-9-CM: catalogo da controllare (D186)
 
-**Stato: da controllare.** Il programma non usa il catalogo finché le due schede di `packages/reference/data/trascrizioni/icd9cm/` non dicono chi l'ha controllato (`controllato_da`). Lo controlla la Dr.ssa Rocca (Simone, 19/11/2026). Fino ad allora ogni importazione lo segnala come «trascrizione da controllare» (A8), la ricerca dice che il catalogo non è in uso e il codice si scrive a mano, con il solo controllo del formato.
+**Stato: da controllare.** Il programma non usa il catalogo finché le due schede di `packages/reference/data/trascrizioni/icd9cm/` non dicono chi l'ha controllato (`controllato_da`). Lo controlla la dottoressa (Simone, 19/11/2026). Fino ad allora ogni importazione lo segnala come «trascrizione da controllare» (A8), la ricerca dice che il catalogo non è in uso e il codice si scrive a mano, con il solo controllo del formato.
 
 ## A che cosa serve
 
@@ -26,13 +26,13 @@
 
 Colonne: codice, titolo, codice del padre, termini inclusi, note di inclusione ed esclusione, capitolo, sezione, pagina del PDF (della Gazzetta per il secondo file), origine. L'origine dice com'è nata la riga: come stampato (15.853), corretto (42), composto dalla legenda (395), ricostruito (3), dalla tabella del Ministero (1, E978); serve a chi controlla, il programma non la usa.
 
-## Come è stato controllato prima di Chiara
+## Come è stato controllato prima della dottoressa
 
 1. **Controllo esterno** (Simone): gli errori di contenuto del PDF, con la correzione proposta.
 2. **Simulazione del controllo** (Claude Code):
    - **Codici**: confronto con l'elenco ufficiale statunitense ICD-9-CM della CMS, versione 24 (anno fiscale 2007): fra le annate dal 2006 al 2015 è quella che coincide di più con i codici italiani (verificato sui codici, non su una fonte che lo dica). Prima delle correzioni 13.144 codici finali su 13.228 erano identici; le differenze erano gli errori di stampa, le legende e 4 righe che mancano. Dopo le correzioni coincidono tutti, tranne E978 che manca. I dati della CMS sono letti dal pacchetto R «icd9» (licenza GPL-3) e servono solo al confronto: non sono nel programma.
    - **Titoli**: contraddizioni con il titolo statunitense dello stesso codice (chiusa o esposta, con o senza, lato, acuto o cronico, tipo, episodio di cura), titoli tagliati, caratteri strani; poi due controlli precisi su tutto l'elenco, «fratelli con lo stesso titolo» e «figlio in contraddizione con il padre», che trovano esattamente gli errori del controllo esterno e nient'altro (salvo 571.1 e 714.31, che sono giusti così).
-   - **Non fatto**: il confronto, titolo per titolo, di ogni titolo italiano con quello statunitense. È stato avviato e poi fermato, dopo la domanda di Simone sulla sua utilità: il controllo vero lo fa Chiara.
+   - **Non fatto**: il confronto, titolo per titolo, di ogni titolo italiano con quello statunitense. È stato avviato e poi fermato, dopo la domanda di Simone sulla sua utilità: il controllo vero lo fa la dottoressa.
 3. **Tabella sintetica dei codici del Ministero** (Claude Code, 3/12/2026), confrontata codice per codice:
    - **Codici**: la tabella ha E978, che nel PDF non c'è: aggiunto. Gli 82 codici che la tabella non ha sono categorie e sottocategorie stampate nel PDF, tutte con sottocodici.
    - **Titoli**: 15.539 uguali, 5 diversi solo per accenti o spazi, 667 diversi. I 395 codici composti dalle legende la tabella li scrive senza la virgola e senza «di», e per le cause esterne dei trasporti con parole diverse dalle legende stampate: restano le parole stampate. Nei 242 titoli come stampati la differenza viene dalla tabella (spazi, virgolette, refusi, caratteri rovinati, trattini persi, titoli tagliati, termini inclusi attaccati al titolo), tranne 4. Nelle 30 righe corrette la tabella ripete l'errore del PDF o ne ha uno suo.

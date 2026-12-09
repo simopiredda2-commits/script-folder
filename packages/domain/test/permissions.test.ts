@@ -11,7 +11,7 @@ import {
 } from '../src/permissions';
 
 const STUDIO = 'studio-1';
-const archiveRocca = { id: 'arch-titolare', studioId: STUDIO, ownerUserId: 'u-titolare' };
+const archiveOwner = { id: 'arch-titolare', studioId: STUDIO, ownerUserId: 'u-titolare' };
 const archiveCollega = { id: 'arch-collega', studioId: STUDIO, ownerUserId: 'u-collega' };
 
 const titolare: Actor = { userId: 'u-titolare', studioId: STUDIO, roles: ['owner_doctor'] };
@@ -27,14 +27,14 @@ const titolareAmministratore: Actor = {
 
 const now = new Date('2026-11-18T10:00:00+01:00');
 const sostituzione: ArchiveGrant = {
-  archiveId: archiveRocca.id,
+  archiveId: archiveOwner.id,
   granteeUserId: sostituto.userId,
   kind: 'substitution',
   validFrom: new Date('2026-11-16T00:00:00+01:00'),
   validTo: new Date('2026-11-20T23:59:59+01:00'),
 };
 const gruppo: ArchiveGrant = {
-  archiveId: archiveRocca.id,
+  archiveId: archiveOwner.id,
   granteeUserId: collega.userId,
   kind: 'group_colleague',
   validFrom: new Date('2026-11-01T00:00:00+01:00'),
@@ -42,7 +42,7 @@ const gruppo: ArchiveGrant = {
 };
 
 const ctx = (extra: Partial<AccessContext> = {}): AccessContext => ({
-  archive: archiveRocca,
+  archive: archiveOwner,
   grants: [sostituzione, gruppo],
   settings: { secretaryCanReadDiary: false },
   // La segreteria confermata dalla titolare per il suo archivio (D181).

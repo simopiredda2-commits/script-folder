@@ -1,6 +1,6 @@
 # Ruoli e permessi
 
-Da verificare con la Dr.ssa Rocca alla prima fermata. Fonte: la tabella «Utenti e ruoli» di `docs/requisiti.md`. Il principio: **la segreteria prepara, il medico firma e invia; ogni accesso a una cartella viene registrato.**
+Da verificare con la dottoressa alla prima fermata. Fonte: la tabella «Utenti e ruoli» di `docs/requisiti.md`. Il principio: **la segreteria prepara, il medico firma e invia; ogni accesso a una cartella viene registrato.**
 
 ## I ruoli
 

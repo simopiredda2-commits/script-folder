@@ -3,7 +3,7 @@
   "effectiveFrom": "2026-12-03",
   "valuesSource": "docs/requisiti.md, sezione «Regole di prescrizione», revisione 45 del 18/11/2026; R11 solo informativo per scelta di Simone alla seconda fermata (18/11/2026); R10 con il codice del nomenclatore e R18 su richiesta di Simone (18/11/2026, D154), dalle specifiche del Sistema TS; R6 e R11 contano anche le ricette fatte con altri programmi, importate, per scelta di Simone alla fermata dopo la tappa 15 (19/11/2026, D181); R19 e R20, stato del paziente alla ricetta, per scelta di Simone del 19/11/2026 (D199); R21, farmaco nell'elenco AIFA dei farmaci carenti, solo informativa: carenze dei farmaci chieste da Simone il 19/11/2026 (D202), «Avviso di carenza sui farmaci in terapia» nella sezione «Banche dati» dei requisiti; R22, confezione «Sospesa» nell'anagrafica AIFA delle confezioni, solo informativa: scelta di Simone alla fermata del 20/11/2026 (D210); R23, stupefacenti sulla ricetta farmaceutica del SSN, dalle specifiche del Sistema TS (prescrizione, 08/07/2026, «Nota STUP», uguale a quella del 5/12/2024) e dalla circolare MEF e Ministero della Salute del 14/05/2020 con i suoi elenchi di codici AIC, per scelta di Simone alla fermata dopo la #39 (25/11/2026, D271, D272). R13 con il codice della motivazione di non sostituibilità, dalle linee guida del Sistema TS per la prescrizione del principio attivo (versione 2.1 del 25/10/2013) e dalle specifiche della prescrizione dell'08/07/2026 (codMotivazione), per la stessa scelta (D271, D273). R24 (nota del nomenclatore) e R25 (al più otto prestazioni della stessa branca) dal DPCM LEA, allegati 4 e 4D, e R10 con le sedute dei cicli dalle specifiche del Sistema TS dell'08/07/2026, per scelta di Simone alla fermata del 25/11/2026 (D275, D276). Dalla 2026-11-26.1 la versione nazionale non nomina nessuna regione: i termini della ricetta specialistica (R1, D260), le fonti regionali di R5, R9 e R17 e le parole del servizio regionale in R18 stanno nelle aggiunte del pacchetto della regione dello studio (D288, D296); la fonte di R11 senza il consulente regolatorio, perché il programma resta fuori dal dispositivo medico (D294). Dalla 2026-12-02.1 le regole sono le stesse della versione precedente: i codici delle decisioni del progetto non stanno più nel titolo delle fonti, che il medico legge come «Fonte», ma accanto, come decisioni (D239, D323). Dalla 2026-12-03.1 R26, nota AIFA abolita o fuori dall'elenco delle note AIFA, solo informativa: gli elenchi delle note in vigore e abolite letti sulla pagina «Elenco Note AIFA» il 3/12/2026, nel ripasso delle fonti dell'AIFA (D326). Dalla 2026-12-03.2 R25, R27, R28 e R29 sulla legge letta su Normattiva il 3/12/2026 (decreto-legge n. 382/1989, art. 1, comma 3): branche diverse su ricette distinte, otto prestazioni della stessa branca con le visite «Altre» nella branca delle altre prestazioni, tre cicli di medicina fisica e riabilitazione per ricetta e fino a sei per le condizioni del decreto del 20/10/1998, con il motivo (D327); le altre regole come nella 2026-12-03.1. Dalla 2026-12-03.3 R1 con il termine nazionale della ricetta specialistica, al più 180 giorni dalla prescrizione salvo termini più brevi della regione (decreto del Ministro della salute del 7/8/2026 sulle tariffe, art. 5, comma 4), e R17 con le sue basi di legge: la ricetta in esenzione senza altre prestazioni (DM 329/1999, art. 3, comma 2; DM 279/2001, art. 7, comma 2) e le prestazioni di ogni malattia cronica nell'allegato 8 del DPCM LEA (art. 53), lette il 3/12/2026 nel ripasso delle fonti del catalogo e delle esenzioni (D328); le altre regole come nella 2026-12-03.2. Dalla 2026-12-03.4 le fonti del Sistema TS di R10 e R18 nella versione dell'8/7/2026 delle specifiche della prescrizione, che alle pagine citate ha lo stesso testo della versione del 5/12/2024, letta il 3/12/2026 sulla pagina del Sistema TS nel ripasso delle sue fonti (D331); le altre regole come nella 2026-12-03.3; dalla 2026-12-03.5 R17 con le prestazioni di ogni malattia cronica della terza parte dell'allegato 8 del DPCM LEA, trascritta il 3/12/2026: le prestazioni con il codice bloccano come prima; la visita di controllo e le voci che l'allegato scrive senza codice, le prestazioni con una condizione e le malattie rare, che non hanno un elenco (DM 279/2001, art. 6, comma 1, letto su Normattiva il 3/12/2026), si segnalano senza bloccare, perché il programma non può dire se la prestazione vi rientra (D338); le altre regole come nella 2026-12-03.4",
   "validated": false,
-  "validationNote": "Prima dell'uso con pazienti reali la Dr.ssa Rocca valida ogni regola e un consulente verifica i riferimenti normativi (requisiti, «Come garantiamo il rigore»).",
+  "validationNote": "Prima dell'uso con pazienti reali la dottoressa del primo studio valida ogni regola e un consulente verifica i riferimenti normativi (requisiti, «Come garantiamo il rigore»).",
   "rules": [
     {
       "id": "R1",
@@ -208,7 +208,7 @@
       "status": "active",
       "sources": [
         {
-          "title": "Buona pratica, da validare con la Dr.ssa Rocca (fuori dal dispositivo medico)",
+          "title": "Buona pratica, da validare con la dottoressa del primo studio (fuori dal dispositivo medico)",
           "decisions": ["D294"]
         },
         {
@@ -221,7 +221,7 @@
         "countOtherPrograms": 1
       },
       "toComplete": [
-        "Soglia dell'80%: proposta dei requisiti, da confermare con la Dr.ssa Rocca",
+        "Soglia dell'80%: proposta dei requisiti, da confermare con la dottoressa del primo studio",
         "Unità per confezione dalla banca dati farmaci: finché mancano, il contatore non si calcola",
         "Le ricette fatte con altri programmi si riconoscono dal farmaco (AIC o principio attivo), perché non sono collegate alla terapia"
       ]
@@ -854,7 +854,7 @@
         "maxCycles": 6
       },
       "toComplete": [
-        "Il decreto vale «fino all'emanazione dei percorsi diagnostici e terapeutici» dell'art. 1, comma 28, della legge n. 662/1996: nella Gazzetta Ufficiale è nel testo originario, e non si è trovato un atto che lo sostituisca. Per questo oltre i tre cicli il programma chiede la condizione come motivo e non ferma la ricetta; la conferma è fra le verifiche della Dr.ssa Rocca"
+        "Il decreto vale «fino all'emanazione dei percorsi diagnostici e terapeutici» dell'art. 1, comma 28, della legge n. 662/1996: nella Gazzetta Ufficiale è nel testo originario, e non si è trovato un atto che lo sostituisca. Per questo oltre i tre cicli il programma chiede la condizione come motivo e non ferma la ricetta; la conferma è fra le verifiche della dottoressa del primo studio"
       ]
     }
   ]

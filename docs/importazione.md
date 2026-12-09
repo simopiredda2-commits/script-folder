@@ -169,7 +169,7 @@ Ogni riga passa dagli **stessi controlli dell'inserimento a mano**. Il paziente 
 Fatte alla fermata del 19/11/2026 (D181). Dove la risposta non dice altro, resta la scelta di allora.
 
 1. **Chi importa.** Solo il titolare, sul suo archivio: così.
-2. **Programma d'origine e licenza.** Nessun profilo per altri programmi nel repository. La Dr.ssa Rocca costruisce il suo profilo sul suo file, nello studio, e l'avvocato dà il parere sull'art. 7 della licenza prima del primo uso.
+2. **Programma d'origine e licenza.** Nessun profilo per altri programmi nel repository. La dottoressa costruisce il suo profilo sul suo file, nello studio, e l'avvocato dà il parere sull'art. 7 della licenza prima del primo uso.
 3. **Voci importate e condivisione.** Risposta (D181): entrano subito nel Profilo sanitario sintetico e nel riepilogo dell'AFT, con il segno della provenienza.
 4. **Ricette passate e regole (R6, R11).** Risposta (D181): contano, e il messaggio dice che c'è una ricetta fatta con un altro programma. Fatto (D183).
 5. **Campi facoltativi non validi.** Resta la scelta di allora: si scarta la riga intera.
@@ -182,4 +182,4 @@ Fatte alla fermata del 19/11/2026 (D181). Dove la risposta non dice altro, resta
 - Archivi grandi: la scrittura è riga per riga, in una richiesta sola, senza lavoro in background. Un'esportazione con centinaia di MB di allegati (D398): provata con esportazioni piccole e con il tetto della prova abbassato; nel browser vero, con un file grande, no.
 - Più istanze del servizio: il file sta nella memoria dell'istanza che l'ha ricevuto.
 - La specifica ECMA-376: date e formati degli XLSX presi da openpyxl.
-- Prestazioni aggiuntive (D364): come i programmi veri dicono, nel file, che una prestazione è già partita; la regola per difetto sulla scadenza del mese è da vedere con la Dr.ssa Rocca («Che cosa resta aperto», B11).
+- Prestazioni aggiuntive (D364): come i programmi veri dicono, nel file, che una prestazione è già partita; la regola per difetto sulla scadenza del mese è da vedere con la dottoressa («Che cosa resta aperto», B11).

@@ -3,7 +3,7 @@
   "effectiveFrom": "2026-11-24",
   "valuesSource": "docs/requisiti.md, sezione «Regole di prescrizione», revisione 45 del 18/11/2026; R11 solo informativo per scelta di Simone alla seconda fermata (18/11/2026); R10 con il codice del nomenclatore e R18 su richiesta di Simone (18/11/2026, D154), dalle specifiche del Sistema TS; R6 e R11 contano anche le ricette fatte con altri programmi, importate, per scelta di Simone alla fermata dopo la tappa 15 (19/11/2026, D181); R19 e R20, stato del paziente alla ricetta, per scelta di Simone del 19/11/2026 (D199); R21, farmaco nell'elenco AIFA dei farmaci carenti, solo informativa: carenze dei farmaci chieste da Simone il 19/11/2026 (D202), «Avviso di carenza sui farmaci in terapia» nella sezione «Banche dati» dei requisiti; R22, confezione «Sospesa» nell'anagrafica AIFA delle confezioni, solo informativa: scelta di Simone alla fermata del 20/11/2026 (D210); R1 per la ricetta specialistica: 60 giorni per il primo accesso e 180 per gli accessi successivi e l'accesso diretto, dalla D.D. 710/2026 della Regione Piemonte (punto 4), per scelta di Simone alla fermata dopo la #35 (24/11/2026, D260).",
   "validated": false,
-  "validationNote": "Prima dell'uso con pazienti reali la Dr.ssa Rocca valida ogni regola e un consulente verifica i riferimenti normativi (requisiti, «Come garantiamo il rigore»).",
+  "validationNote": "Prima dell'uso con pazienti reali la dottoressa del primo studio valida ogni regola e un consulente verifica i riferimenti normativi (requisiti, «Come garantiamo il rigore»).",
   "rules": [
     {
       "id": "R1",
@@ -204,7 +204,7 @@
       "status": "active",
       "sources": [
         {
-          "title": "Buona pratica, da validare con la Dr.ssa Rocca e con il consulente regolatorio (MDR)"
+          "title": "Buona pratica, da validare con la dottoressa del primo studio e con il consulente regolatorio (MDR)"
         },
         {
           "title": "Scelta di Simone alla fermata dopo la tappa 15 (19/11/2026, D181): contano anche le ricette fatte con altri programmi, e il messaggio lo dice"
@@ -215,7 +215,7 @@
         "countOtherPrograms": 1
       },
       "toComplete": [
-        "Soglia dell'80%: proposta dei requisiti, da confermare con la Dr.ssa Rocca",
+        "Soglia dell'80%: proposta dei requisiti, da confermare con la dottoressa del primo studio",
         "Unità per confezione dalla banca dati farmaci: finché mancano, il contatore non si calcola",
         "Le ricette fatte con altri programmi si riconoscono dal farmaco (AIC o principio attivo), perché non sono collegate alla terapia"
       ]

@@ -1,6 +1,6 @@
 # Modello dei dati
 
-Da verificare con la Dr.ssa Rocca alla prima fermata. Fonte: «Bozza dello schema del database» e le sezioni sulla cartella in `docs/requisiti.md`. Lo schema vero è in `apps/api/src/db/schema/` (Drizzle) e nelle migrazioni SQL in `apps/api/migrations/`.
+Da verificare con la dottoressa alla prima fermata. Fonte: «Bozza dello schema del database» e le sezioni sulla cartella in `docs/requisiti.md`. Lo schema vero è in `apps/api/src/db/schema/` (Drizzle) e nelle migrazioni SQL in `apps/api/migrations/`.
 
 ## Principi
 

@@ -38,7 +38,7 @@ I requisiti chiedono la revisione di un avvocato prima del lancio. Qui le domand
 
 ## 7. Importazione dal programma di oggi (`docs/importazione.md`, requisiti)
 
-- **Fatto.** La licenza del programma che la Dr.ssa Rocca usa oggi vieta il reverse engineering e ogni analisi per riprodurne i contenuti (art. 7). Nel repository non c'è nessun profilo per altri programmi: il profilo d'importazione lo costruisce la Dr.ssa Rocca, nello studio, sul suo file.
+- **Fatto.** La licenza del programma che la dottoressa usa oggi vieta il reverse engineering e ogni analisi per riprodurne i contenuti (art. 7). Nel repository non c'è nessun profilo per altri programmi: il profilo d'importazione lo costruisce la dottoressa, nello studio, sul suo file.
 - **Domanda.** Leggere con il nostro programma i dati che il medico esporta o stampa dal programma di oggi (dati suoi e dei suoi pazienti, art. 20 GDPR) urta l'art. 7 di quella licenza?
 
 ## 8. Contratti e informative (D393, D395, D404, D405, `docs/contratti/`)

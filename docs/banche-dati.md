@@ -126,7 +126,7 @@ Sono estratte in automatico dai PDF e restano **da controllare**. Che cosa è di
 | `icd9cm-2007-elenco-sistematico` | versione italiana 2007 della ICD-9-CM (DM 18/12/2008)  | 01/01/2009    | 16293          |
 | `dm-2020-10-28-covid19`          | DM 28/10/2020, integrazioni per la COVID-19, modifiche | 02/02/2021    | 16317          |
 
-Estratte dal manuale da Simone, con un controllo esterno e le correzioni della simulazione del controllo; restano **da controllare** (le controlla la Dr.ssa Rocca). Che cosa è diverso dal PDF e che cosa controllare: `docs/icd9cm.md`.
+Estratte dal manuale da Simone, con un controllo esterno e le correzioni della simulazione del controllo; restano **da controllare** (le controlla la dottoressa). Che cosa è diverso dal PDF e che cosa controllare: `docs/icd9cm.md`.
 
 | File (in `lea/`)                     | Atto                                                                                       | In vigore dal | Voci in vigore |
 | ------------------------------------ | ------------------------------------------------------------------------------------------ | ------------- | -------------- |
@@ -259,7 +259,7 @@ Che cosa controllare: le 87 righe con le 10 pagine del PDF, in particolare le de
 
 Il prodotto della prescrizione di presidi arriva a 500 caratteri, nel servizio e nell'interfaccia: la voce più lunga dell'allegato 2 (09.30.24.063) ne ha 401.
 
-Nella dimostrazione nel browser i due nomenclatori si vedono prima del controllo, perché Simone e la Dr.ssa Rocca possano guardarli dove servono (D236): la copia della dimostrazione dice, al posto di chi li ha controllati, che nessuno l'ha fatto, e il riquadro lo scrive.
+Nella dimostrazione nel browser i due nomenclatori si vedono prima del controllo, perché Simone e la dottoressa possano guardarli dove servono (D236): la copia della dimostrazione dice, al posto di chi li ha controllati, che nessuno l'ha fatto, e il riquadro lo scrive.
 
 **Farmaci nella dimostrazione** (D257, D261, D326): le liste intere di AIFA di classe A e H del 31/7/2026 e l'anagrafica intera delle confezioni del 3/12/2026, più le 13 confezioni d'esempio, entrano con `sync/` e l'importazione veri al posto dei file del sito d'esempio. L'anagrafica ha 160.071 confezioni: 13.041 nelle due liste e 147.030 fuori, 68.465 con obbligo di prescrizione, 78.560 senza (di cui 74.301 omeopatici) e 5 senza regime scritto. La classe di quelle fuori non si deduce (D59): il programma dice che non sono negli elenchi. I file e la loro provenienza sono in `apps/demo/dati/aifa/`. Fino al 3/12/2026 c'erano le liste del 30/6/2026 e l'anagrafica del 20/11/2026.
 

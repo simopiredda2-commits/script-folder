@@ -5,7 +5,7 @@ import {
   type PastPrescription,
 } from '../src/pages/PrescriptionEditor';
 
-/** «Rinnova» una ricetta già fatta (D278, richiesta della Dr.ssa Rocca). Paziente inventato. */
+/** «Rinnova» una ricetta già fatta (D278, richiesta della dottoressa). Paziente inventato. */
 const pastLine = {
   therapyId: null,
   drugAic: null,

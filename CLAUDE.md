@@ -4,7 +4,7 @@ Questo file e `docs/avanzamento.md`, «Dove siamo», bastano a una sessione nuov
 
 ## Il progetto
 
-Folder è una cartella clinica in cloud per medici di medicina generale (MMG). Si parte dal Piemonte e dallo studio della Dr.ssa Chiara Rocca. Si integrerà con SAR/SIRPED (CSI Piemonte), Sistema TS, AURA, INPS, FSE 2.0 e Farmadati. Il repository è indipendente: non dipende da altri repository.
+Folder è una cartella clinica in cloud per medici di medicina generale (MMG). Si parte dal Piemonte e dal primo studio. Si integrerà con SAR/SIRPED (CSI Piemonte), Sistema TS, AURA, INPS, FSE 2.0 e Farmadati. Il repository è indipendente: non dipende da altri repository.
 
 - Fonte principale dei requisiti: `docs/requisiti.md` (copia della revisione 45 del 18/11/2026; la versione viva è su claude.ai, https://claude.ai/artifact/FN9ZLcPA6WXRFXeUwvdLYt).
 - Schermate di riferimento, **solo per il layout**: `docs/prototipi/` (non riusare il codice; usano Google Fonts, che nel prodotto non si usano).
@@ -35,8 +35,8 @@ Il segno di oggi (nei prototipi) è un tratto di ECG accanto al nome, nato quand
 
 ## Regole che non si discutono
 
-1. **Nessun dato reale**: test, demo, fixture e log usano solo pazienti inventati.
-2. **Sviluppo indipendente**: niente copie di schermate, documentazione o dati di altri software (in particolare Evolus Next²). Si parte dai requisiti, dalle specifiche pubbliche e da come lavora la dottoressa. Le schermate di Next² mandate da Simone o dalla Dr.ssa Rocca, che lo usano, possono suggerire campi e funzioni che loro chiedono perché servono (D89). I campi obbligatori si verificano sulle specifiche pubbliche. Non si copiano impaginazione, testi, codice, documentazione o dati di Next², e le schermate non entrano nel repository. Una prova controlla la provenienza di immagini, documenti e archivi e le licenze delle dipendenze; il registro è `docs/provenienze.md` (D142).
+1. **Nessun dato reale**: test, demo, fixture e log usano solo pazienti inventati. Il repository è pubblico: nessun nome vero di medici, studi o pazienti, nemmeno nei documenti (D439).
+2. **Sviluppo indipendente**: niente copie di schermate, documentazione o dati di altri software (in particolare Evolus Next²). Si parte dai requisiti, dalle specifiche pubbliche e da come lavora la dottoressa. Le schermate di Next² mandate da Simone o dalla dottoressa, che lo usano, possono suggerire campi e funzioni che loro chiedono perché servono (D89). I campi obbligatori si verificano sulle specifiche pubbliche. Non si copiano impaginazione, testi, codice, documentazione o dati di Next², e le schermate non entrano nel repository. Una prova controlla la provenienza di immagini, documenti e archivi e le licenze delle dipendenze; il registro è `docs/provenienze.md` (D142).
 3. **Non diventare un dispositivo medico**: niente suggerimenti diagnostici o terapeutici. Le regole di prescrizione sono solo controlli formali.
 4. **I dati sono del medico**: esportazione completa in formato aperto, sempre possibile.
 5. **Ruoli e tracciamento**: la segreteria prepara, il medico firma e invia; ogni accesso a una cartella viene registrato.
@@ -67,7 +67,7 @@ Il segno di oggi (nei prototipi) è un tratto di ECG accanto al nome, nato quand
 - Un branch per blocco di tappe, ognuno con una pull request verso `main` (cosa c'è, come provarlo, scelte prese, che cosa non è stato provato). Una pull request per blocco, non per pezzo; la dimostrazione e la pagina del collaudo si ripubblicano una volta per blocco (D438). Ogni sessione lavora sul branch che le assegna l'ambiente (fino al 3/12/2026 `ccr-9780f0fd-iyj18e`), che dopo ogni unione riparte da `main`; i branch e le pull request di prima sono in `docs/avanzamento.md`, «Storia dei blocchi».
 - Dopo ogni tappa: test e lint verdi, commit e push (la macchina in cloud può essere riciclata), poi aggiornare `docs/avanzamento.md` con fatto, non fatto, non provato e prossimo passo.
 - **Prove su GitHub** (D304, richiesta di Simone del 30/11/2026: «Fai in modo che non mi arrivino le email, ma che i problemi vengano lavorati»): i commit a metà di un pezzo portano «[skip ci]» nel messaggio, così GitHub non li prova e non manda mail. Dopo ogni commit completo e dopo ogni unione si legge l'esito delle prove, sul ramo e su `main`; mentre girano si lavora al pezzo dopo, e ogni caduta si lavora appena arriva: causa, correzione, prova, nota (D438). Prima di ogni pull request si ripassano le esecuzioni rosse dall'ultima unione. L'unione si fa con titolo e messaggio scritti, senza «[skip ci]»: altrimenti il messaggio prende quello dei commit a metà e su `main` le prove non partono; se non partono, si avviano a mano (`workflow_dispatch`). Le mail le spegne Simone nelle impostazioni del suo account GitHub. Il controllo «Vulnerabilità» (`pnpm audit`, `.github/workflows/vulnerabilita.yml`) gira a ogni invio e ogni lunedì: una caduta si lavora come le altre, con l'aggiornamento o con la decisione scritta in `docs/procedure/vulnerabilita.md` (D324).
-- **Fermate**: domande con il pulsante a Simone; spiegare in parole semplici che cosa devono verificare lui e la Dr.ssa Rocca e chiedere il via. Se chiede modifiche: farle, aggiornare la PR, richiedere il via. Con il via: unire la PR e continuare. Simone non interviene su GitHub: le PR le unisce Claude. Le pull request di adesso si uniscono con le prove su GitHub verdi, con il via dato in anticipo (D275).
+- **Fermate**: domande con il pulsante a Simone; spiegare in parole semplici che cosa devono verificare lui e la dottoressa e chiedere il via. Se chiede modifiche: farle, aggiornare la PR, richiedere il via. Con il via: unire la PR e continuare. Simone non interviene su GitHub: le PR le unisce Claude. Le pull request di adesso si uniscono con le prove su GitHub verdi, con il via dato in anticipo (D275).
 
 ## Struttura
 
@@ -209,7 +209,7 @@ Che cosa resta, in quest'ordine (D268, D306):
 
 **Dimostrazione e collaudo**: la dimostrazione nel browser è l'artifact https://claude.ai/artifact/Md4KFYrVagjLdnNewSMzCQ (D221); la pagina del collaudo è https://claude.ai/artifact/X58AnakriJzqaApLjHa5kR (D262). Il collaudo si fa anche un po' alla volta, tranne le voci legate al SAR e ad AURA, che si fanno dopo l'integrazione; gli esiti si leggono quando Simone lo dice, poi le correzioni che ne vengono.
 
-Niente agenti né workflow: la revisione prima di ogni pull request la fa la sessione. Le verifiche di Simone e della Dr.ssa Rocca si fanno alla fine: sono in `docs/avanzamento.md`, «Che cosa resta aperto».
+Niente agenti né workflow: la revisione prima di ogni pull request la fa la sessione. Le verifiche di Simone e della dottoressa si fanno alla fine: sono in `docs/avanzamento.md`, «Che cosa resta aperto».
 
 ## Come si chiude
 

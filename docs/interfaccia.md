@@ -189,4 +189,4 @@ Negli avvisi il collegamento sta in una frase: lo controlla `apps/web/test/avvis
 - Con lettori di schermo veri (NVDA, VoiceOver): solo le regole automatiche di axe e la struttura.
 - Su tablet veri: solo le misure dello schermo in Chromium.
 - Il codice QR del primo accesso con le app di autenticazione vere: la prova controlla che il disegno sia quello dell'indirizzo, modulo per modulo (D259).
-- Con la Dr.ssa Rocca: le schermate vanno viste con lei.
+- Con la dottoressa: le schermate vanno viste con lei.

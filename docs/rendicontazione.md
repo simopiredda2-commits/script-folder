@@ -26,7 +26,7 @@ Il CSV non ha il testo delle note. Ogni lettura e ogni scaricamento restano nel 
 
 **Che cosa controllare** (`docs/avanzamento.md`, «Che cosa resta aperto»):
 
-- con la Dr.ssa Rocca, le voci e i compensi del catalogo, e che l'accesso ADI dell'AIR (27 euro) prenda il posto di quello dell'ACN;
+- con la dottoressa, le voci e i compensi del catalogo, e che l'accesso ADI dell'AIR (27 euro) prenda il posto di quello dell'ACN;
 - con l'ASL, come vuole il riepilogo dell'ADI e dell'ADP;
 - con il CSI, il portale per l'ADP-PID: un formato da aggiungere ai dati, o un invio da fare nel pacchetto del Piemonte.
 
@@ -56,6 +56,6 @@ Il formato del portale si aggiunge ai dati quando la Regione lo dirà. Ogni lett
 
 **Che cosa controllare** (`docs/avanzamento.md`, «Che cosa resta aperto»):
 
-- con la Dr.ssa Rocca, le categorie trascritte e il personale scolastico; se nell'elenco vanno anche i vaccinati che hanno comprato il vaccino;
+- con la dottoressa, le categorie trascritte e il personale scolastico; se nell'elenco vanno anche i vaccinati che hanno comprato il vaccino;
 - con l'ASL, l'allegato «Nota informativa sulla vaccinazione antinfluenzale» della nota della Regione, che non è sulle pagine della Regione né dell'ASL TO4; se i 64 anni si contano il giorno della vaccinazione, come fa il programma; quale voce delle prestazioni aggiuntive paga la vaccinazione: il programma non la scrive da solo;
 - con il CSI, il portale: nome, formato e codici delle categorie; un formato da aggiungere ai dati, o un invio da fare nel pacchetto del Piemonte.
