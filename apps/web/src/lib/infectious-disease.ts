@@ -91,7 +91,10 @@ const orNull = (s: string | null | undefined) => (s?.trim() ? s.trim() : null);
 /** Tutti i testi di un oggetto puliti: senza spazi ai lati, vuoti come null. */
 function cleaned<T extends object>(o: T): T {
   return Object.fromEntries(
-    Object.entries(o as Record<string, unknown>).map(([k, v]) => [k, typeof v === 'string' ? orNull(v) : v]),
+    Object.entries(o as Record<string, unknown>).map(([k, v]) => [
+      k,
+      typeof v === 'string' ? orNull(v) : v,
+    ]),
   ) as T;
 }
 
