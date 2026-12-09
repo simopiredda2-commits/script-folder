@@ -5,6 +5,7 @@ export * from './prescription';
 export * from './sick-leave';
 export * from './work-injury';
 export * from './occupational-disease';
+export * from './infectious-disease';
 export * from './service-credentials';
 export * from './clinical';
 export * from './glucose';

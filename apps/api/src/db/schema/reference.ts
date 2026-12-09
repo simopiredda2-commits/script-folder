@@ -497,6 +497,35 @@ export const refOccupationalDisease = pgTable(
 );
 
 /**
+ * Elenco delle malattie infettive sottoposte a sorveglianza (D426): l'allegato A del DM 7 marzo
+ * 2022 nella versione in vigore, con il codice e l'allerta delle specifiche PREMAL. Una riga per
+ * malattia, nell'ordine della Gazzetta.
+ */
+export const refInfectiousDisease = pgTable(
+  'ref_infectious_disease',
+  {
+    id: rowId(),
+    datasetId: datasetId(),
+    /** Uno o più codici ICD-9-CM come stampati. */
+    code: text().notNull(),
+    disease: text().notNull(),
+    printedText: text().notNull(),
+    /** Il codice PREMAL, unico nella versione. */
+    premalCode: text().notNull(),
+    premalDisease: text().notNull(),
+    /** «Allerta sanitaria» delle specifiche: segnalazione entro 12 ore invece di 48. */
+    alert: boolean().notNull(),
+    /** L'ordine della Gazzetta. */
+    position: integer().notNull(),
+    pdfPage: integer(),
+    specsPage: integer(),
+    transcriptionNote: text(),
+    decreeNote: text(),
+  },
+  (t) => [index().on(t.datasetId, t.premalCode), index().on(t.datasetId, t.position)],
+);
+
+/**
  * Allegati 4A, 9 e 10 del DPCM LEA (D350): una riga per voce, nell'ordine del PDF, con i titoli
  * che valgono per le voci che seguono.
  */
@@ -544,6 +573,7 @@ export const REFERENCE_TABLES = {
   inail_cap: refInailPostalCode,
   inail_nazioni: refInailNation,
   malattie_professionali: refOccupationalDisease,
+  malattie_infettive: refInfectiousDisease,
   lea_elenchi: refLeaList,
 } as const;
 

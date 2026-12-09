@@ -568,6 +568,52 @@ export const KINDS = {
     },
   },
   /**
+   * Elenco delle malattie infettive sottoposte a sorveglianza (D426): l'allegato A del DM 7 marzo
+   * 2022 (sistema PREMAL) nella versione in vigore, con il codice e l'allerta delle specifiche
+   * PREMAL del Ministero. La segnalazione del medico all'ASL ne prende malattia e allerta, da cui il
+   * termine di 12 o 48 ore (art. 5, c. 1, del DM 7/3/2022).
+   */
+  malattie_infettive: {
+    label: 'Malattie infettive sottoposte a sorveglianza (PREMAL)',
+    /** Campi che identificano una voce negli atti che aggiungono e tolgono voci (D157). */
+    changeKey: ['premalCode', 'disease'],
+    fields: {
+      /**
+       * Uno o più codici ICD-9-CM come stampati, con virgole e trattini («070.51 – 070.54»,
+       * «011, 012-012.8»); 000.0 per le infezioni correlate all'assistenza, provvisorio.
+       */
+      code: {
+        type: 'text',
+        required: true,
+        pattern: /^\d{3}(?:\.\d{1,2})?(?:(?:, ?| ?[–-] ?)\d{3}(?:\.\d{1,2})?)*$/,
+        patternLabel: 'codici ICD-9-CM separati da virgole o trattini (per esempio 070.1 o 084.0 – 084.6)',
+      },
+      disease: { type: 'text', required: true },
+      /** La cella della Gazzetta com'è: codici e malattia in una colonna sola. */
+      printedText: { type: 'text', required: true },
+      /** Il codice della malattia nel sistema PREMAL: le cifre ICD-9-CM, con CH, ZI e ZC per il 066.3. */
+      premalCode: {
+        type: 'text',
+        required: true,
+        pattern: /^\d{3,5}(?:CH|ZI|ZC)?$/,
+        patternLabel: 'da tre a cinque cifre, con CH, ZI o ZC per chikungunya e zika',
+      },
+      /** Il nome nelle specifiche PREMAL, a volte diverso da quello del decreto. */
+      premalDisease: { type: 'text', required: true },
+      /** «Allerta sanitaria» nelle specifiche: la segnalazione entro 12 ore invece di 48. */
+      alert: { type: 'boolean', required: true },
+      /** Posizione della riga nella Gazzetta: l'ordine dell'elenco. */
+      position: { type: 'number', required: true },
+      pdfPage: { type: 'number' },
+      /** La pagina delle specifiche PREMAL con la riga. */
+      specsPage: { type: 'number' },
+      /** Che cosa la trascrizione dice della riga (cella stampata in modo irregolare…). */
+      transcriptionNote: { type: 'text' },
+      /** Una nota del decreto per la riga, come quella del codice provvisorio 000.0. */
+      decreeNote: { type: 'text' },
+    },
+  },
+  /**
    * Elenchi degli allegati 4A, 9 e 10 del DPCM LEA (D350): i fattori di rischio per la
    * densitometria ossea, a cui rimanda la nota 29 del nomenclatore; le patologie con il codice
    * ICD-9-CM e le prestazioni dell'assistenza termale; le prestazioni per la tutela della maternità
