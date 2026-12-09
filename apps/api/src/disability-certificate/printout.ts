@@ -57,7 +57,7 @@ const entryLine = (e: DisabilityDocumentationEntry) => `${MARK[e.level] ?? '··
 
 /** Le voci di una patologia per parte: 2.1 da allegare, 2.2 se disponibile. */
 export function documentationParagraphs(groups: DocumentationGroup[], source: string): string[] {
-  return groups.map((g) => {
+  const out = groups.map((g) => {
     const lines = [
       `Documentazione del DM 10 aprile 2025, n. 94 – ${g.pathology} (${g.codes.join(', ')})`,
     ];
@@ -68,9 +68,10 @@ export function documentationParagraphs(groups: DocumentationGroup[], source: st
       const entries = g.entries.filter((e) => e.part === part);
       if (entries.length) lines.push(title, ...entries.map(entryLine));
     }
-    lines.push(source);
     return lines.join('\n');
   });
+  // La fonte una volta sola, dopo le patologie.
+  return out.length && source ? [...out, `Fonte: ${source}`] : out;
 }
 
 const assessments = (c: DisabilityCertificateInput) =>

@@ -33,6 +33,7 @@ import {
   attachment,
   registryLink,
   clinicalEntry,
+  disabilityCertificate,
   doctorProfile,
   infectiousDiseaseReport,
   labReading,
@@ -65,6 +66,7 @@ import { importReferenceData } from '../../src/reference/importer';
 import { ReferenceUpdates, sourceNamesOf } from '../../src/reference/updates-service';
 import { base32Decode } from '../../src/security/base32';
 import { totp } from '../../src/security/totp';
+import { importCheckedTranscriptions } from '../helpers/checked-transcriptions';
 import { importInfectiousDiseaseList } from '../helpers/infectious-list';
 import { importOccupationalDiseaseList } from '../helpers/occupational-list';
 import { sampleInput } from '../../../../packages/integrations/test/helpers/pss-esempio';
@@ -5907,6 +5909,154 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       .waitFor();
     expect(await card.getByRole('button', { name: 'Modifica' }).count()).toBe(0);
     await check(page, 'segnalazione di malattia infettiva inviata', true);
+  });
+
+  it('certificato medico introduttivo per l’INPS (D427): modulo a passaggi, documentazione del DM 94/2025, scheda, Oggi e invio registrato', async () => {
+    const titolareId = s.users.titolare.id;
+    // Il catalogo ICD-9-CM e la documentazione del DM 94/2025, con chi li ha controllati (A8).
+    await importCheckedTranscriptions(t.db, work, ['icd9cm', 'documentazione-disabilita']);
+    // La bozza vuota dello scenario si scarta: in pagina e in Oggi c'è solo questa prova.
+    await withActor(t.db, titolareId, (tx) =>
+      tx
+        .update(disabilityCertificate)
+        .set({
+          status: 'discarded',
+          discardReason: 'Bozza dello scenario, non serve a questa prova',
+          discardedAt: s.clock.now(),
+          discardedBy: titolareId,
+        })
+        .where(eq(disabilityCertificate.id, s.draftDisabilityCertificate)),
+    );
+    // Una relazione in PDF fra gli allegati del paziente.
+    await withActor(t.db, titolareId, (tx) =>
+      tx.insert(attachment).values({
+        patientId: s.richPatient,
+        itemKind: 'prestazione',
+        itemKey: 'descrizione:Visita diabetologica',
+        itemLabel: 'Visita diabetologica',
+        filename: 'relazione-diabetologica.pdf',
+        mediaType: 'application/pdf',
+        sizeBytes: 300_000,
+        sha256: '0'.repeat(64),
+        storageKey: 'database',
+        createdBy: titolareId,
+      }),
+    );
+
+    await gotoNewPage(page, `${base}/pazienti/${s.richPatient}`);
+    await page
+      .getByRole('navigation', { name: 'Sezioni della cartella' })
+      .getByRole('link', { name: 'Certificato introduttivo' })
+      .click();
+    await page
+      .getByRole('heading', { level: 1, name: 'Certificati medici introduttivi' })
+      .waitFor();
+    await page.getByRole('button', { name: 'Nuovo certificato' }).click();
+    const form = page.getByRole('form', { name: 'Certificato medico introduttivo' });
+    await form.waitFor();
+
+    // Passaggio 1: il paziente proposto dalla cartella; documento e tessera li scrive il medico.
+    const who = form.getByRole('group', { name: 'Passaggio 1 – Anagrafica' });
+    expect(await who.getByLabel('Cognome').inputValue()).toBe(lastName);
+    expect(await who.getByLabel('Nome', { exact: true }).inputValue()).toBe(firstName);
+    await who.getByLabel('Luogo di nascita').fill('Comune Uno (XX)');
+    await who.getByLabel('Cellulare', { exact: true }).fill('+39 333 0000001');
+    await who
+      .getByLabel('Numero di identificazione della tessera sanitaria')
+      .fill('80380000000000000001');
+    await who.getByLabel('Tipo di documento').fill('Carta d’identità');
+    await who.getByLabel('Numero del documento').fill('CA00000XX');
+    await who.getByLabel('Rilasciato da').fill('Comune di prova');
+    await who.getByLabel('Data di emissione').fill('2022-03-01');
+    await who.getByLabel('Data di scadenza').fill('2032-03-01');
+    const home = who.getByRole('group', { name: 'Residenza' });
+    await home.getByLabel('Indirizzo').fill('Via delle Prove');
+    await home.getByLabel('Numero civico').fill('3');
+    await home.getByLabel('Comune').fill('Comune di prova');
+    await home.getByLabel('Provincia (sigla)').fill('XX');
+    await home.getByLabel('CAP').fill('10100');
+    // Paziente maggiorenne: senza rappresentante legale. Le età dello scenario cambiano: dai 70
+    // anni le due domande della legge 50/2026.
+    await form
+      .getByRole('group', { name: 'Passaggio 2 – Rappresentante legale' })
+      .getByLabel('Il paziente ha un rappresentante legale')
+      .uncheck();
+    const elderly = form.getByRole('group', {
+      name: 'Paziente di almeno 70 anni (legge 20 aprile 2026, n. 50)',
+    });
+    if (await elderly.count())
+      for (const question of ['Almeno una patologia cronica', /^Progressiva riduzione/])
+        await elderly.getByRole('group', { name: question }).getByLabel('No').check();
+
+    // Passaggio 3: la diagnosi con il codice ICD-9-CM.
+    const dx = form.getByRole('group', { name: 'Passaggio 3 – Diagnosi' });
+    await dx.getByLabel(/^Il paziente è stato informato/).check();
+    await dx.getByLabel(/^Anamnesi e catamnesi/).fill('Anamnesi e catamnesi di prova.');
+    await dx.getByLabel('Decorso e prognosi').fill('Decorso cronico.');
+    await dx.getByLabel('Diagnosi', { exact: true }).fill('Diagnosi di prova.');
+    await dx.getByLabel('Oppure scrivi il codice').fill('250.00');
+    await dx.getByRole('button', { name: 'Aggiungi il codice' }).click();
+    // Passaggio 4 e 5: il medico e la documentazione fra gli allegati.
+    const doctor = form.getByRole('group', { name: 'Passaggio 4 – Certificazione del medico' });
+    await doctor.getByLabel('Numero di iscrizione all’ordine provinciale').fill('12345');
+    await doctor.getByLabel('Luogo', { exact: true }).fill('Comune di prova');
+    await form
+      .getByRole('group', { name: 'Passaggio 5 – Documentazione sanitaria' })
+      .getByLabel(/^relazione-diabetologica\.pdf · /)
+      .check();
+    await check(page, 'certificato introduttivo, modulo', true);
+    await form.getByRole('button', { name: 'Salva e controlla' }).click();
+    await form
+      .getByText(
+        'Salvato. Nessun problema nei controlli: il certificato si invia dal servizio dell’INPS, poi qui si registra il numero.',
+      )
+      .waitFor();
+    // La descrizione del catalogo e la documentazione del DM 94/2025 per il codice salvato.
+    await dx
+      .getByText(
+        'Diabete mellito, tipo II o non specificato, non definito se scompensato, senza menzione di complicazioni',
+        { exact: false },
+      )
+      .waitFor();
+    await dx.getByRole('heading', { name: 'Diabete mellito di tipo 2 (250.00)' }).waitFor();
+    await dx.getByText('Emoglobina glicata (A1c) recente').waitFor();
+    await check(page, 'certificato introduttivo, documentazione del DM 94/2025', true);
+    await form.getByRole('button', { name: 'Salva e chiudi' }).click();
+    await form.waitFor({ state: 'detached' });
+
+    const card = page
+      .getByRole('listitem')
+      .filter({ has: page.getByRole('heading', { name: /^Certificato introduttivo del / }) })
+      .filter({ hasNotText: 'Scartato' });
+    await card.getByText('Da inviare', { exact: true }).waitFor();
+    const href = await card
+      .getByRole('link', { name: 'Scheda per il servizio dell’INPS (PDF)' })
+      .getAttribute('href');
+    const pdf = await page.request.get(`${base}${href}`);
+    expect(pdf.status()).toBe(200);
+    expect(pdf.headers()['content-type']).toBe('application/pdf');
+
+    // In Oggi finché l'invio non è registrato: il paziente, non la diagnosi.
+    await gotoNewPage(page, base);
+    await page
+      .getByRole('heading', { name: 'Certificati introduttivi da inviare all’INPS' })
+      .waitFor();
+    const pending = page.getByRole('listitem').filter({ hasText: /: bozza del / });
+    await pending.getByRole('link', { name: `${firstName} ${lastName}` }).waitFor();
+    expect(await pending.innerText()).not.toMatch(/diabete|250/i);
+
+    // L'invio, fatto dal medico nel servizio dell'INPS, si registra con il numero.
+    await gotoNewPage(page, `${base}/pazienti/${s.richPatient}/certificati-introduttivi`);
+    const sending = card.getByRole('group', { name: 'Invio all’INPS' });
+    // L'ora dell'orologio del servizio di prova, non quella del computer che fa la prova.
+    await sending.getByLabel('Inviato il (data e ora)').fill(romeInput(s.clock.now()));
+    await sending.getByLabel('Numero del certificato dato dall’INPS').fill('INPS-PROVA-1');
+    await sending.getByRole('button', { name: 'Registra l’invio' }).click();
+    await card.getByText('Invio registrato: il certificato non si modifica più.').waitFor();
+    await card.getByText('Inviato all’INPS', { exact: true }).waitFor();
+    await card.getByText(/^Inviato all’INPS il .+ · numero INPS-PROVA-1$/).waitFor();
+    expect(await card.getByRole('button', { name: 'Modifica' }).count()).toBe(0);
+    await check(page, 'certificato introduttivo inviato', true);
   });
 
   it('nessuna violazione delle regole di sicurezza della pagina in tutte le prove (D407)', () => {
