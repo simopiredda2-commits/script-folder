@@ -60,5 +60,4 @@ Il certificato è nazionale: nel nucleo, senza parti nei pacchetti regionali.
 ## Da completare, non provato
 
 - Le voci del menu «Documento» del servizio: il manuale mostra solo «Carta d'identità». Il campo resta libero, e le voci vanno lette nel servizio (fermata).
-- L'abilitazione della Dr.ssa Rocca al servizio (fermata).
 - Il servizio dell'INPS stesso, i dati veri di uno studio, la stampa su carta.

@@ -4706,7 +4706,7 @@ Scelte:
   - **la scheda non è il certificato**: è il promemoria per compilare il servizio;
   - **in Oggi** le bozze del medico con il paziente e il giorno, senza la diagnosi.
 - **Versione 0.33.0**, con le «Novità». I moduli del CDA2 e del Gateway non cambiano (stessa impronta).
-- **Non provato**: il servizio dell'INPS, i dati veri di uno studio e la stampa su carta; le voci del menu «Documento»; l'abilitazione della Dr.ssa Rocca al servizio.
+- **Non provato**: il servizio dell'INPS, i dati veri di uno studio e la stampa su carta; le voci del menu «Documento».
 - Lavoro fatto dalla sessione, senza workflow né agenti.
 
 **D429 · Nella ricetta che si scrive le righe dei farmaci prendono i colori della legenda (9/12/2026).** Domanda di Simone del 9/12/2026: «se faccio una nuova ricetta e inserisco un farmaco (ad esempio, ma poi vale per tutta la legenda) in cronica, non me lo colora... dimenticanza o voluto?». Era una dimenticanza: la legenda in «Nuova ricetta» (D355) spiegava i colori dell'elenco dei farmaci prescritti, e le righe della ricetta, dove il medico sceglie il tipo di terapia (D283), restavano senza colore.
@@ -4757,6 +4757,7 @@ Scelte:
 - **Istruzioni del programma** (richiesta di Simone del 9/12/2026): un menu «Aiuto» diviso come i menu del programma, con un «?» in ogni pagina che apre il capitolo di quella pagina, e il PDF generato dagli stessi testi. Le indicazioni animate sono visite guidate sull'interfaccia vera, con i pazienti inventati: una freccia o una cornice che lampeggia sul campo, il puntatore che si muove, il testo che si scrive nel campo, «Avanti» e «Indietro». Ogni passo ha il testo per i lettori dello schermo, le animazioni si fermano e rispettano «riduci movimento», le schermate le rifanno le prove nel browser. Si fanno **alla fine**, dopo le funzioni.
 - **Sessione nuova** dopo la fermata.
 - **Ordine di adesso**: il collegamento dello scanner dagli «Allegati» con l'abbinamento; poi gli strumenti con l'intelligenza artificiale (D366, D372–D374); il file XML dell'INPS quando arriva lo ZIP; alla fine le istruzioni del programma.
+- **Abilitazione all'INPS** (dopo la fermata). Simone: «Ovviamente la dr.ssa Chiara Rocca è abilitata ai servizi INPS, esercita già da tempo!». La domanda cade: tolta dal collaudo (E17), dalle note del certificato introduttivo e del mod. SS3 (D427, D428) e da `docs/invalidita-previdenziale.md`. Restano da leggere nel servizio le voci dei menu (E16, E17).
 
 **D433 · Lo scanner del PC dagli «Allegati», con l'abbinamento (9/12/2026).** Seconda parte del programma per lo scanner (D378, D419), con il canale scelto alla fermata (D432): il programma sul PC si abbina allo studio una volta, come il telefono (D418), e le scansioni passano dal nostro servizio.
 
