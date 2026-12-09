@@ -102,7 +102,7 @@ const optionsOf = (select: HTMLElement) =>
 describe('codici della tutela della maternità nella ricetta (R32, D425)', () => {
   it('sulla specialistica accanto alle esenzioni della paziente; la settimana in due cifre', async () => {
     editor('specialistica');
-    const select = (await screen.findByLabelText('Esenzione')) as HTMLSelectElement;
+    const select = await screen.findByLabelText<HTMLSelectElement>('Esenzione');
     expect(optionsOf(select)).toEqual([
       'Nessuna',
       '048',
@@ -114,9 +114,9 @@ describe('codici della tutela della maternità nella ricetta (R32, D425)', () =>
     expect(screen.queryByLabelText(/Settimana di gravidanza/)).toBeNull();
 
     fireEvent.change(select, { target: { value: 'M' } });
-    const week = screen.getByLabelText(
+    const week = screen.getByLabelText<HTMLInputElement>(
       'Settimana di gravidanza in cui si esegue la prestazione',
-    ) as HTMLInputElement;
+    );
     expect(week.value).toBe('');
     expect(week.getAttribute('aria-describedby')).toBe('settimana-gravidanza-aiuto');
     expect(screen.getByText(/Il codice è M seguito dalla settimana in due cifre/)).toBeTruthy();

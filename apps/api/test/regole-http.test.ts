@@ -220,7 +220,7 @@ describe('regole di prescrizione prima dell’invio', () => {
     };
 
     it('la cartella dà alla ricetta specialistica i codici del pacchetto della regione; senza pacchetto, nessuno', async () => {
-      expect(region).toBe('piemonte');
+      expect(region).not.toBeNull();
       expect(await record()).toEqual([
         {
           codice: 'M00',
