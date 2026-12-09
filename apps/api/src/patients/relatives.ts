@@ -31,6 +31,7 @@ export function relativeView(r: RelativeRow, patientBirthDate: string, today: st
     {
       role: r.role,
       healthRepresentation: r.healthRepresentation,
+      informationDelegate: r.informationDelegate,
       validFrom: r.validFrom,
       validTo: r.validTo,
       removed: r.removedAt !== null,
@@ -53,6 +54,10 @@ export function relativeView(r: RelativeRow, patientBirthDate: string, today: st
     dal: r.validFrom,
     al: r.validTo,
     note: r.notes,
+    /** Assiste il paziente nella vita di ogni giorno (D421). */
+    assiste: r.assists,
+    /** Incaricato dal paziente di ricevere le informazioni e di esprimere il consenso (D421). */
+    incaricato: r.informationDelegate,
     etichetta: relativeLabel(r),
     rappresenta: rep.represents,
     perche: rep.reason,
@@ -81,6 +86,8 @@ const columns = (b: RelativeInput) => ({
   validFrom: b.dal || null,
   validTo: b.al || null,
   notes: b.note || null,
+  assists: !!b.assiste,
+  informationDelegate: !!b.incaricato,
 });
 
 /** La stessa persona (codice fiscale) con lo stesso ruolo c'è già: si cambia quella. */
@@ -202,4 +209,16 @@ export async function representativesOf(
       email: r.email,
       perche: r.perche,
     }));
+}
+
+/** Chi assiste il paziente (D421), per la fascia della cartella: nome, relazione e telefono. */
+export async function caregiversOf(
+  db: Database | Tx,
+  patientId: string,
+  patientBirthDate: string,
+  today: string,
+) {
+  return (await relativesOf(db, patientId, patientBirthDate, today))
+    .filter((r) => r.assiste)
+    .map((r) => ({ id: r.id, etichetta: r.etichetta, telefono: r.telefono }));
 }

@@ -7,6 +7,7 @@ import {
   type RhFactor,
 } from '@mmg/domain/clinical';
 import { plainText } from '@mmg/domain/emphasis';
+import { ATTACHMENT_MAX_MB } from '@mmg/domain/supplies';
 import { Fragment, useState, type FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import {
@@ -16,6 +17,7 @@ import {
   ResultNotice,
   type DatasetVersion,
 } from '../components/common';
+import { readAttachment } from '../components/Attachments';
 import { CodeSearch, LoincUcumSearch, type CodeItem } from '../components/CodeSearch';
 import {
   DiagnosisCodeInfo,
@@ -30,6 +32,7 @@ import { TownPicker } from '../components/InailPlaces';
 import { ProblemChoice } from '../components/ProblemChoice';
 import { api, ApiError, query } from '../lib/api';
 import {
+  entryDocuments,
   homeVisitOf,
   influenzaSeasonOf,
   nameOf,
@@ -44,7 +47,7 @@ import {
 import { date, money, studioToday } from '../lib/format';
 import { usePersistentState } from '../lib/storage';
 import { useApi } from '../lib/useApi';
-import { PatientBanner, type Patient, type Summary } from './RecordPage';
+import { PatientBanner, type Patient, type Representative, type Summary } from './RecordPage';
 
 /**
  * I tipi di questa pagina; i parametri hanno la loro, con l'andamento nel tempo. Gli esami di
@@ -70,6 +73,9 @@ const TYPES: EntryType[] = [
   // Dati nuovi fuori dal dispositivo medico (D385, D420).
   'screening',
   'lavoro',
+  // La volontà del paziente e il consenso informato (D385, D421).
+  'dat',
+  'consenso_informato',
 ];
 
 const PLURAL: Record<EntryType, string> = {
@@ -91,6 +97,8 @@ const PLURAL: Record<EntryType, string> = {
   rete_di_patologia: 'Reti di patologia',
   screening: 'Screening oncologici',
   lavoro: 'Lavoro ed esposizioni',
+  dat: 'Disposizioni anticipate (DAT)',
+  consenso_informato: 'Consensi informati',
 };
 
 /** Un periodo in parole: «dal … al …», o il giorno solo. */
@@ -339,6 +347,37 @@ export function entrySummary(e: Entry, catalog: Catalog | null, positionInWords 
       ]
         .filter(Boolean)
         .join(' · ');
+    case 'dat': {
+      const fiduciary = [text(d.fiduciarioNome), text(d.fiduciarioCognome)]
+        .filter(Boolean)
+        .join(' ');
+      return [
+        `DAT ${nameOf(catalog?.attiDat, text(d.atto)).toLowerCase()}`,
+        nameOf(catalog?.formeDat, text(d.forma)).toLowerCase(),
+        fiduciary
+          ? [
+              `fiduciario ${fiduciary}`,
+              text(d.fiduciarioTelefono),
+              text(d.fiduciarioEmail),
+              d.fiduciarioAccetta === true ? 'ha accettato la nomina' : '',
+            ]
+              .filter(Boolean)
+              .join(', ')
+          : '',
+        d.reperibili ? `si trovano: ${text(d.reperibili)}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+    }
+    case 'consenso_informato':
+      return [
+        `${nameOf(catalog?.esitiConsenso, text(d.esito))}: ${text(d.trattamento)}`,
+        nameOf(catalog?.modiConsenso, text(d.modo)).toLowerCase(),
+        d.espressoDa ? `espresso da ${text(d.espressoDa)}` : '',
+        d.rinunciaInformazioni === true ? 'il paziente ha rinunciato alle informazioni' : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
   }
 }
 
@@ -357,6 +396,10 @@ export function ClinicalEntriesPage() {
   const list = useApi<EntryList>(`/api/pazienti/${id}/voci?tipo=${tipo}`);
   // I problemi del paziente, da collegare alle voci (D315).
   const problems = useApi<EntryList>(`/api/pazienti/${id}/voci?tipo=problema&annullate=no`);
+  // Le procedure del paziente, per il consenso che le riguarda (D421).
+  const procedures = useApi<EntryList>(
+    tipo === 'consenso_informato' ? `/api/pazienti/${id}/voci?tipo=procedura&annullate=no` : null,
+  );
   if (record.loading && !record.data) return <Loading what="dati della cartella" />;
   if (!record.data) return <ErrorMessage error={record.error} />;
   const p = record.data.paziente;
@@ -414,6 +457,8 @@ export function ClinicalEntriesPage() {
           tipo={tipo}
           catalog={catalog.data}
           problems={problemList}
+          representatives={p.rappresentanti ?? []}
+          procedures={procedures.data?.voci ?? []}
           onSaved={refresh}
         />
       )}
@@ -435,6 +480,7 @@ export function ClinicalEntriesPage() {
                 patientId={id!}
                 catalog={catalog.data}
                 problems={problemList}
+                procedures={procedures.data?.voci}
                 canWrite={list.data!.puoScrivere}
                 onChanged={refresh}
               />
@@ -451,12 +497,18 @@ function NewEntryForm({
   tipo,
   catalog,
   problems,
+  representatives,
+  procedures,
   onSaved,
 }: {
   patientId: string;
   tipo: EntryType;
   catalog: Catalog;
   problems: Entry[];
+  /** Chi rappresenta il paziente oggi, per «Espresso da» del consenso (D421). */
+  representatives: Representative[];
+  /** Le procedure del paziente, a cui il consenso può riferirsi (D421). */
+  procedures: Entry[];
   onSaved: () => void;
 }) {
   const today = studioToday();
@@ -480,6 +532,9 @@ function NewEntryForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [done, setDone] = useState(false);
+  // La copia delle DAT o il consenso firmato (D421): non resta nella bozza, si sceglie di nuovo.
+  const [documentFile, setDocumentFile] = useState<File | null>(null);
+  const [fileInput, setFileInput] = useState(0);
   // Le reti di patologia dal catalogo della regione dello studio (D309), se c'è.
   const networks = useApi<{
     stato: string;
@@ -748,6 +803,34 @@ function NewEntryForm({
           esposizioni: value('esposizioni'),
         };
       }
+      case 'dat': {
+        // Con la revoca niente fiduciario (art. 4).
+        const expressed = str('attoDat') !== 'revocate';
+        return {
+          ...common,
+          atto: str('attoDat'),
+          forma: str('formaDat'),
+          reperibili: value('reperibili'),
+          fiduciarioCognome: expressed ? value('fiduciarioCognome') : undefined,
+          fiduciarioNome: expressed ? value('fiduciarioNome') : undefined,
+          fiduciarioTelefono: expressed ? value('fiduciarioTelefono') : undefined,
+          fiduciarioEmail: expressed ? value('fiduciarioEmail') : undefined,
+          fiduciarioAccetta: expressed && f.fiduciarioAccetta === true ? true : undefined,
+        };
+      }
+      case 'consenso_informato':
+        return {
+          ...common,
+          trattamento: str('trattamento'),
+          esito: str('esitoConsenso'),
+          modo: str('modoConsenso'),
+          espressoDa: value('espressoDa'),
+          rinunciaInformazioni: f.rinunciaInformazioni === true || undefined,
+          // Solo una procedura che il paziente ha ancora, se la bozza è vecchia.
+          procedura: procedures.some((x) => x.id === str('proceduraCollegata'))
+            ? str('proceduraCollegata')
+            : undefined,
+        };
       default:
         return common;
     }
@@ -759,8 +842,14 @@ function NewEntryForm({
     setError(null);
     setDone(false);
     try {
-      await api(`/api/pazienti/${patientId}/voci`, { method: 'POST', body: body() });
+      const payload: Record<string, unknown> = { ...body() };
+      // Il documento si legge adesso: tipo e dimensione li ricontrolla il servizio (D421).
+      if (documentFile && (tipo === 'dat' || tipo === 'consenso_informato'))
+        payload[tipo === 'dat' ? 'copia' : 'documento'] = await readAttachment(documentFile);
+      await api(`/api/pazienti/${patientId}/voci`, { method: 'POST', body: payload });
       resetF();
+      setDocumentFile(null);
+      setFileInput((n) => n + 1);
       setDone(true);
       onSaved();
     } catch (err) {
@@ -831,6 +920,24 @@ function NewEntryForm({
     </div>
   );
 
+  // Il documento della voce (D421): un file, che il servizio ricontrolla.
+  const documentInput = (label: string) => (
+    <div className="campo">
+      <label htmlFor={fid('documento')}>{label}</label>
+      <input
+        key={fileInput}
+        id={fid('documento')}
+        type="file"
+        accept="application/pdf,image/jpeg,image/png"
+        aria-describedby={fid('documento-aiuto')}
+        onChange={(e) => setDocumentFile(e.target.files?.[0] ?? null)}
+      />
+      <p className="aiuto" id={fid('documento-aiuto')}>
+        PDF, JPEG o PNG, fino a {ATTACHMENT_MAX_MB} MB; altri documenti si aggiungono dalla voce.
+      </p>
+    </div>
+  );
+
   return (
     <form className="riquadro" onSubmit={(e) => void submit(e)} aria-labelledby="titolo-nuova">
       <h2 id="titolo-nuova">
@@ -849,7 +956,11 @@ function NewEntryForm({
                   ? 'Data del test'
                   : tipo === 'lavoro'
                     ? 'Registrato il'
-                    : 'Data',
+                    : tipo === 'dat'
+                      ? 'Data delle DAT o della revoca'
+                      : tipo === 'consenso_informato'
+                        ? 'Data del consenso'
+                        : 'Data',
             { type: 'date', required: true, max: today, stretto: true },
           )}
           {tipo === 'diario' && select('contatto', 'Tipo di contatto', catalog.contatti)}
@@ -1729,6 +1840,142 @@ function NewEntryForm({
             </p>
           </>
         )}
+        {tipo === 'dat' && (
+          <>
+            <fieldset className="scelta-in-riga">
+              <legend>Le DAT sono</legend>
+              {catalog.attiDat.map((c) => (
+                <div className="casella" key={c.chiave}>
+                  <input
+                    id={fid(`attoDat-${c.chiave}`)}
+                    type="radio"
+                    name="attoDat"
+                    required
+                    checked={str('attoDat') === c.chiave}
+                    onChange={() => {
+                      set('attoDat', c.chiave);
+                      // La revoca verbale vale solo per revocare (art. 4, c. 6).
+                      if (c.chiave !== 'revocate' && str('formaDat') === 'revoca_verbale')
+                        set('formaDat', '');
+                    }}
+                  />
+                  <label htmlFor={fid(`attoDat-${c.chiave}`)}>{c.nome}</label>
+                </div>
+              ))}
+            </fieldset>
+            <div className="campi-in-riga">
+              {select(
+                'formaDat',
+                'Forma',
+                catalog.formeDat.filter(
+                  (x) => x.chiave !== 'revoca_verbale' || str('attoDat') === 'revocate',
+                ),
+                { empty: 'Scegli la forma', required: true },
+              )}
+            </div>
+            <div className="campi-in-riga">
+              {input('reperibili', 'Dove si trovano', { maxLength: 300 })}
+            </div>
+            {str('attoDat') !== 'revocate' && (
+              <fieldset>
+                <legend>Fiduciario (facoltativo)</legend>
+                <div className="campi-in-riga">
+                  {input('fiduciarioCognome', 'Cognome', { maxLength: 100 })}
+                  {input('fiduciarioNome', 'Nome', { maxLength: 100 })}
+                </div>
+                <div className="campi-in-riga">
+                  {input('fiduciarioTelefono', 'Telefono', { type: 'tel', maxLength: 40 })}
+                  {input('fiduciarioEmail', 'Email', { type: 'email', maxLength: 200 })}
+                </div>
+                {check('fiduciarioAccetta', 'Il fiduciario ha accettato la nomina')}
+              </fieldset>
+            )}
+            {documentInput('Copia delle DAT (facoltativa)')}
+            <p className="aiuto">
+              La cartella registra che le DAT ci sono, in che forma, dove si trovano (per esempio
+              dal notaio, all’ufficio dello stato civile, nella Banca dati nazionale delle DAT) e
+              chi è il fiduciario (legge 219/2017, art. 4). Il programma non legge e non giudica le
+              volontà; nella fascia della cartella compare l’ultima dichiarazione registrata.
+            </p>
+          </>
+        )}
+        {tipo === 'consenso_informato' && (
+          <>
+            <div className="campi-in-riga">
+              {input('trattamento', 'Accertamento o trattamento', {
+                required: true,
+                maxLength: 300,
+              })}
+            </div>
+            <fieldset className="scelta-in-riga">
+              <legend>Esito</legend>
+              {catalog.esitiConsenso.map((c) => (
+                <div className="casella" key={c.chiave}>
+                  <input
+                    id={fid(`esitoConsenso-${c.chiave}`)}
+                    type="radio"
+                    name="esitoConsenso"
+                    required
+                    checked={str('esitoConsenso') === c.chiave}
+                    onChange={() => set('esitoConsenso', c.chiave)}
+                  />
+                  <label htmlFor={fid(`esitoConsenso-${c.chiave}`)}>{c.nome}</label>
+                </div>
+              ))}
+            </fieldset>
+            <div className="campi-in-riga">
+              {select('modoConsenso', 'Come è documentato', catalog.modiConsenso, {
+                empty: 'Scegli',
+                required: true,
+              })}
+              {input('espressoDa', 'Espresso da (vuoto: dal paziente)', { maxLength: 200 })}
+            </div>
+            {representatives.length > 0 && (
+              <div
+                className="azioni"
+                role="group"
+                aria-label="Espresso da chi rappresenta il paziente"
+              >
+                <span className="tenue">Rappresenta il paziente oggi:</span>
+                {representatives.map((r) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    className="pulsante pulsante-piatto"
+                    title={r.perche}
+                    aria-pressed={str('espressoDa') === r.etichetta}
+                    onClick={() =>
+                      set('espressoDa', str('espressoDa') === r.etichetta ? '' : r.etichetta)
+                    }
+                  >
+                    {r.etichetta}
+                  </button>
+                ))}
+              </div>
+            )}
+            {check(
+              'rinunciaInformazioni',
+              'Il paziente ha rinunciato a ricevere le informazioni (art. 1, comma 3)',
+            )}
+            {procedures.length > 0 &&
+              select(
+                'proceduraCollegata',
+                'Intervento o procedura della cartella',
+                procedures.map((v) => ({
+                  chiave: v.id,
+                  nome: `${date(v.data)}: ${entrySummary(v, catalog)}`,
+                })),
+                { empty: 'Nessuno' },
+              )}
+            {documentInput('Consenso firmato (facoltativo)')}
+            <p className="aiuto">
+              L’accettazione, il rifiuto e la revoca si annotano in cartella; il consenso si
+              documenta per iscritto, con una videoregistrazione o con dispositivi che consentono
+              alla persona con disabilità di comunicare (legge 219/2017, art. 1, commi 4 e 5). Una
+              videoregistrazione si conserva fuori dal programma: nelle note, dove si trova.
+            </p>
+          </>
+        )}
         {tipo !== 'problema' && problems.length > 0 && (
           <ProblemChoice
             idPrefix={fid('problema')}
@@ -1774,6 +2021,7 @@ export function EntryItem({
   patientId,
   catalog,
   problems = [],
+  procedures,
   canWrite,
   onChanged,
 }: {
@@ -1782,17 +2030,30 @@ export function EntryItem({
   catalog: Catalog | null;
   /** I problemi del paziente, per cambiare quelli collegati (D315). */
   problems?: Entry[];
+  /** Le procedure del paziente, per dire a quale si riferisce un consenso (D421). */
+  procedures?: Entry[];
   canWrite: boolean;
   onChanged: () => void;
 }) {
   const [mode, setMode] = useState<
-    'none' | 'annul' | 'state' | 'done' | 'network' | 'reminder' | 'problems'
+    | 'none'
+    | 'annul'
+    | 'state'
+    | 'done'
+    | 'network'
+    | 'reminder'
+    | 'problems'
+    | 'document'
+    | 'undocument'
   >('none');
   // I problemi collegati, cambiati dalla scheda (D315).
   const [linked, setLinked] = useState<string[]>((e.problemi ?? []).map((p) => p.id));
   // La data del promemoria, cambiata dalla scheda (D314).
   const [reminderOn, setReminderOn] = useState(e.promemoria ?? '');
   const [reason, setReason] = useState('');
+  // I documenti delle DAT e dei consensi (D421): quello da allegare e quelli da togliere.
+  const [documentFile, setDocumentFile] = useState<File | null>(null);
+  const [removedDocs, setRemovedDocs] = useState<string[]>([]);
   const [resolvedOn, setResolvedOn] = useState(studioToday());
   // Lo stato nuovo del problema, scelto nella scheda (D313).
   const [problemState, setProblemState] = useState(
@@ -1811,6 +2072,12 @@ export function EntryItem({
   const annulled = e.stato === 'annullata';
   const problem = e.tipo === 'problema';
   const allergy = e.tipo === 'allergia';
+  const documented = e.tipo === 'dat' || e.tipo === 'consenso_informato';
+  const docs = documented ? entryDocuments(e) : [];
+  const linkedProcedure =
+    e.tipo === 'consenso_informato' && e.dettaglio?.procedura
+      ? procedures?.find((x) => x.id === e.dettaglio?.procedura)
+      : undefined;
   const problemStateKey =
     problem && typeof e.dettaglio?.stato === 'string' ? e.dettaglio.stato : '';
 
@@ -1888,6 +2155,28 @@ export function EntryItem({
           ))}
         </p>
       )}
+      {linkedProcedure && (
+        <p className="tenue">
+          Per: {date(linkedProcedure.data)}, {entrySummary(linkedProcedure, catalog)}
+        </p>
+      )}
+      {docs.length > 0 && (
+        <p className="documenti-voce">
+          <span className="tenue">{docs.length === 1 ? 'Documento:' : 'Documenti:'}</span>
+          {docs.map((d) => (
+            <Fragment key={d.id}>
+              {' '}
+              <a
+                href={`/api/pazienti/${patientId}/allegati/${d.id}`}
+                target="_blank"
+                rel="noopener"
+              >
+                <Icon name="apri" /> {d.nome}
+              </a>
+            </Fragment>
+          ))}
+        </p>
+      )}
       <p className="voce-dati">
         {annulled && <span className="etichetta">Annullata</span>}
         {problemStateKey && problemStateKey !== 'attivo' && (
@@ -1935,6 +2224,35 @@ export function EntryItem({
       )}
       {canWrite && !annulled && (
         <div className="azioni">
+          {documented && (
+            <button
+              type="button"
+              className="pulsante pulsante-piatto"
+              aria-expanded={mode === 'document'}
+              onClick={() => {
+                setDocumentFile(null);
+                setMode(mode === 'document' ? 'none' : 'document');
+              }}
+            >
+              <Icon name="aggiungi" /> <span>Aggiungi un documento</span>
+              <span className="visivamente-nascosto"> alla voce {when}</span>
+            </button>
+          )}
+          {docs.length > 0 && (
+            <button
+              type="button"
+              className="pulsante pulsante-piatto"
+              aria-expanded={mode === 'undocument'}
+              onClick={() => {
+                setRemovedDocs(docs.length === 1 ? [docs[0]!.id] : []);
+                setReason('');
+                setMode(mode === 'undocument' ? 'none' : 'undocument');
+              }}
+            >
+              <Icon name="annulla" /> <span>Togli un documento</span>
+              <span className="visivamente-nascosto"> dalla voce {when}</span>
+            </button>
+          )}
           {problem && (
             <button
               type="button"
@@ -2239,6 +2557,86 @@ export function EntryItem({
           <button type="submit" className="pulsante pulsante-primario">
             <Icon name="fatto" /> <span>Conferma</span>
             <span className="visivamente-nascosto">{` i problemi della voce ${when}`}</span>
+          </button>
+        </form>
+      )}
+      {mode === 'document' && (
+        <form
+          className="modulo-in-riga"
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            const file = documentFile;
+            if (!file) return;
+            void run(async () =>
+              api(`${base}/documenti`, {
+                method: 'POST',
+                body: { file: await readAttachment(file) },
+              }),
+            );
+          }}
+        >
+          <div className="campo">
+            <label htmlFor={`documento-${e.id}`}>Documento da allegare (PDF, JPEG o PNG)</label>
+            <input
+              id={`documento-${e.id}`}
+              type="file"
+              accept="application/pdf,image/jpeg,image/png"
+              onChange={(ev) => setDocumentFile(ev.target.files?.[0] ?? null)}
+            />
+          </div>
+          <button type="submit" className="pulsante pulsante-primario" disabled={!documentFile}>
+            <Icon name="fatto" /> <span>Allega</span>
+          </button>
+        </form>
+      )}
+      {mode === 'undocument' && (
+        <form
+          className="modulo-in-riga"
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            void run(() =>
+              api(`${base}/documenti/togli`, {
+                method: 'POST',
+                body: { allegati: removedDocs, motivo: reason },
+              }),
+            );
+          }}
+        >
+          <fieldset>
+            <legend>Documenti da togliere</legend>
+            {docs.map((d) => (
+              <div className="casella" key={d.id}>
+                <input
+                  id={`togli-${d.id}`}
+                  type="checkbox"
+                  checked={removedDocs.includes(d.id)}
+                  onChange={(ev) =>
+                    setRemovedDocs((x) =>
+                      ev.target.checked ? [...x, d.id] : x.filter((y) => y !== d.id),
+                    )
+                  }
+                />
+                <label htmlFor={`togli-${d.id}`}>{d.nome}</label>
+              </div>
+            ))}
+          </fieldset>
+          <div className="campo">
+            <label htmlFor={`motivo-documento-${e.id}`}>Motivo</label>
+            <input
+              id={`motivo-documento-${e.id}`}
+              required
+              minLength={3}
+              maxLength={300}
+              value={reason}
+              onChange={(ev) => setReason(ev.target.value)}
+            />
+          </div>
+          <button
+            type="submit"
+            className="pulsante pulsante-primario"
+            disabled={removedDocs.length === 0}
+          >
+            <Icon name="annulla" /> <span>Togli i documenti scelti</span>
           </button>
         </form>
       )}

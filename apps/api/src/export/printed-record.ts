@@ -198,7 +198,11 @@ type Detail<T extends EntryType> = T extends 'problema'
                                 ? Extract<EntryDetail, { nomeTest: string | null }>
                                 : T extends 'lavoro'
                                   ? Extract<EntryDetail, { datore: string }>
-                                  : Extract<EntryDetail, { rete: string }>;
+                                  : T extends 'dat'
+                                    ? Extract<EntryDetail, { fiduciarioAccetta: boolean }>
+                                    : T extends 'consenso_informato'
+                                      ? Extract<EntryDetail, { rinunciaInformazioni: boolean }>
+                                      : Extract<EntryDetail, { rete: string }>;
 
 interface EntrySection<T extends EntryType> {
   type: T;
@@ -524,6 +528,43 @@ const ENTRY_SECTIONS = {
       note: e.note,
     }),
   }),
+  // Volontà del paziente e consenso informato (D421): i documenti allegati restano fuori, come
+  // gli altri allegati.
+  dat: entrySection({
+    type: 'dat',
+    title: 'Disposizioni anticipate di trattamento (DAT)',
+    entry: (e, d) => ({
+      text: choiceLabel('dat', 'atto', d.atto) ?? 'DAT',
+      fields: [
+        f('Data', day(e.data)),
+        f('Forma', choiceLabel('dat', 'forma', d.forma)),
+        f('Dove si trovano', text(d.reperibili)),
+        f('Cognome del fiduciario', text(d.fiduciarioCognome)),
+        f('Nome del fiduciario', text(d.fiduciarioNome)),
+        f('Telefono del fiduciario', text(d.fiduciarioTelefono)),
+        f('Email del fiduciario', text(d.fiduciarioEmail)),
+        f('Accettazione del fiduciario', yes(d.fiduciarioAccetta)),
+        ...flags(e),
+      ],
+      note: e.note,
+    }),
+  }),
+  consenso_informato: entrySection({
+    type: 'consenso_informato',
+    title: 'Consenso informato',
+    entry: (e, d) => ({
+      text: d.trattamento,
+      fields: [
+        f('Data', day(e.data)),
+        f('Esito', choiceLabel('consenso_informato', 'esito', d.esito)),
+        f('Come è documentato', choiceLabel('consenso_informato', 'modo', d.modo)),
+        f('Espresso da', text(d.espressoDa)),
+        f('Rinuncia alle informazioni', yes(d.rinunciaInformazioni)),
+        ...flags(e),
+      ],
+      note: e.note,
+    }),
+  }),
 } satisfies { [T in EntryType]: EntrySection<T> };
 
 /** L'ordine delle sezioni nella cartella. */
@@ -549,6 +590,8 @@ const ORDER = [
   'Visite e ricoveri',
   carePlans,
   organDonation,
+  'Disposizioni anticipate di trattamento (DAT)',
+  'Consenso informato',
   diseaseNetworks,
   'Ricette',
 ];

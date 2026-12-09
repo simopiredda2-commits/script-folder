@@ -40,6 +40,15 @@ export interface Patient {
   deceasedOn?: string | null;
   /** Chi rappresenta il paziente oggi per il consenso (D316): lo dà l'apertura della cartella. */
   rappresentanti?: Representative[];
+  /** Chi assiste il paziente ogni giorno, con il telefono (D421): dall'anagrafica. */
+  assistenti?: Caregiver[];
+}
+
+/** Chi assiste il paziente (D421), come lo dà l'apertura della cartella. */
+export interface Caregiver {
+  id: string;
+  etichetta: string;
+  telefono: string | null;
 }
 
 /** Chi rappresenta il paziente per il consenso, con il ruolo, il telefono e il perché (D316). */
@@ -72,6 +81,15 @@ export interface Summary {
   parametri: { data: string; parametro: string; valore: string; unita: string }[];
   /** L'ultimo gruppo sanguigno registrato, con il giorno dell'esame (D420). */
   gruppoSanguigno?: { valore: string; data: string } | null;
+  /** L'ultima dichiarazione di DAT non annullata, con il fiduciario (D421). */
+  dat?: {
+    data: string;
+    atto: 'espresse' | 'revocate' | null;
+    reperibili: string | null;
+    fiduciarioCognome: string | null;
+    fiduciarioNome: string | null;
+    fiduciarioTelefono: string | null;
+  } | null;
 }
 
 /** Un codice della motivazione di non sostituibilità della regola R13, come lo dà la cartella (D273). */

@@ -47,6 +47,11 @@ export interface Catalog {
   /** Il gruppo sanguigno: gruppo ABO e fattore Rh (D) (D420). */
   gruppiSanguigni: Named[];
   fattoriRh: Named[];
+  /** Le DAT e il consenso informato (D421): legge 219/2017, art. 4 e art. 1. */
+  attiDat: Named[];
+  formeDat: Named[];
+  esitiConsenso: Named[];
+  modiConsenso: Named[];
 }
 
 /** Voce di un dizionario ufficiale: codice e descrizione. */
@@ -80,7 +85,9 @@ export type EntryType =
   | 'donazione_organi'
   | 'rete_di_patologia'
   | 'screening'
-  | 'lavoro';
+  | 'lavoro'
+  | 'dat'
+  | 'consenso_informato';
 
 export interface Entry {
   id: string;
@@ -99,6 +106,19 @@ export interface Entry {
   dettaglio: Record<string, string | number | boolean | null> | null;
   /** I problemi a cui la voce si riferisce (D315). */
   problemi?: LinkedProblem[];
+}
+
+/** Un documento allegato a una DAT o a un consenso informato (D421): si apre dalla voce. */
+export interface EntryDocument {
+  id: string;
+  nome: string;
+  tipo: string;
+}
+
+/** I documenti della voce: il servizio li dà nel dettaglio delle DAT e dei consensi (D421). */
+export function entryDocuments(e: Entry): EntryDocument[] {
+  const docs: unknown = (e.dettaglio as Record<string, unknown> | null)?.documenti;
+  return Array.isArray(docs) ? (docs as EntryDocument[]) : [];
 }
 
 /** Un problema collegato a una voce o a una riga della cronologia (D315). */

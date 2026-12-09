@@ -103,6 +103,9 @@ export type AccessAction =
   | 'nuovo_allegato'
   | 'nome_allegato'
   | 'allegato_tolto'
+  // I documenti delle DAT e dei consensi (D421).
+  | 'documento_voce'
+  | 'documento_tolto'
   | 'promemoria_terapia'
   /** L'elenco di tutti i promemoria del medico, anche futuri (D391): una riga per paziente. */
   | 'elenco_promemoria'

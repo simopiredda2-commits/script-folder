@@ -14,6 +14,14 @@ import {
   SCREENING_RESULTS,
   SCREENING_TEST_LABELS,
   SCREENING_TESTS,
+  ADVANCE_DIRECTIVE_ACT_LABELS,
+  ADVANCE_DIRECTIVE_ACTS,
+  ADVANCE_DIRECTIVE_FORM_LABELS,
+  ADVANCE_DIRECTIVE_FORMS,
+  INFORMED_CONSENT_MODE_LABELS,
+  INFORMED_CONSENT_MODES,
+  INFORMED_CONSENT_OUTCOME_LABELS,
+  INFORMED_CONSENT_OUTCOMES,
 } from './clinical';
 import {
   INSURED_KIND_LABELS,
@@ -100,6 +108,9 @@ export const IMPORT_DESTINATION_KEYS = [
   // Dati nuovi fuori dal dispositivo medico (D385, D420).
   'screening',
   'lavoro',
+  // Volontà del paziente e consenso informato (D385, D421).
+  'dat',
+  'consenso_informato',
 ] as const;
 export type ImportDestinationKey = (typeof IMPORT_DESTINATION_KEYS)[number];
 
@@ -1642,6 +1653,163 @@ const DESTINATIONS: readonly ImportDestination[] = [
         max: 1000,
         synonyms: ['esposizioni', 'rischio', 'agenti', 'esposizione'],
       },
+      ...entryCommon,
+      sourceId,
+    ],
+  },
+  // Volontà del paziente e consenso informato (D385, D421): legge 219/2017.
+  {
+    key: 'dat',
+    label: 'Disposizioni anticipate di trattamento (DAT)',
+    menu: 'Voci cliniche › Disposizioni anticipate di trattamento (DAT)',
+    order: 19.7,
+    mainField: 'atto',
+    naturalKey: ['data', 'atto'],
+    notes:
+      'Le DAT del paziente (legge 219/2017, art. 4): l’atto, la forma, dove si trovano e il fiduciario. Vale l’ultima dichiarazione non annullata. La copia si allega alla voce; dalla nostra esportazione rientra con la voce.',
+    fields: [
+      patientKey,
+      {
+        ...entryDate,
+        label: 'Data delle DAT o della revoca',
+        synonyms: [...entryDate.synonyms, 'datadat', 'datadelledat', 'datarevoca'],
+      },
+      {
+        key: 'atto',
+        label: 'Atto',
+        kind: 'choice',
+        required: true,
+        choices: ADVANCE_DIRECTIVE_ACTS.map((key) => ({
+          key,
+          label: ADVANCE_DIRECTIVE_ACT_LABELS[key],
+          ...(key === 'espresse'
+            ? { aliases: ['espresse', 'rinnovate', 'modificate', 'redatte', 'depositate'] }
+            : { aliases: ['revoca', 'revocate'] }),
+        })),
+        synonyms: ['atto', 'dat', 'dichiarazione'],
+      },
+      {
+        key: 'forma',
+        label: 'Forma',
+        kind: 'choice',
+        required: true,
+        choices: ADVANCE_DIRECTIVE_FORMS.map((key) => ({
+          key,
+          label: ADVANCE_DIRECTIVE_FORM_LABELS[key],
+        })),
+        synonyms: ['forma', 'formadelledat', 'modalita'],
+      },
+      {
+        key: 'reperibili',
+        label: 'Dove si trovano',
+        kind: 'text',
+        max: 300,
+        synonyms: ['dovesitrovano', 'reperibili', 'reperibilita', 'depositatepresso', 'deposito'],
+      },
+      {
+        key: 'fiduciarioCognome',
+        label: 'Cognome del fiduciario',
+        kind: 'text',
+        max: 100,
+        synonyms: ['cognomedelfiduciario', 'fiduciariocognome', 'cognomefiduciario'],
+      },
+      {
+        key: 'fiduciarioNome',
+        label: 'Nome del fiduciario',
+        kind: 'text',
+        max: 100,
+        synonyms: ['nomedelfiduciario', 'fiduciarionome', 'nomefiduciario'],
+      },
+      {
+        key: 'fiduciarioTelefono',
+        label: 'Telefono del fiduciario',
+        kind: 'text',
+        max: 40,
+        synonyms: ['telefonodelfiduciario', 'fiduciariotelefono', 'telefonofiduciario'],
+      },
+      {
+        key: 'fiduciarioEmail',
+        label: 'Email del fiduciario',
+        kind: 'text',
+        max: 200,
+        synonyms: ['emaildelfiduciario', 'fiduciarioemail', 'emailfiduciario', 'mailfiduciario'],
+      },
+      yesNo(
+        'fiduciarioAccetta',
+        'Il fiduciario ha accettato la nomina',
+        ['fiduciarioaccetta', 'accettazione', 'accettazionedelfiduciario', 'nominaaccettata'],
+        'L’accettazione si fa con la firma delle DAT o con un atto successivo (art. 4, c. 2).',
+      ),
+      ...entryCommon,
+      sourceId,
+    ],
+  },
+  {
+    key: 'consenso_informato',
+    label: 'Consenso informato',
+    menu: 'Voci cliniche › Consenso informato',
+    order: 19.8,
+    mainField: 'trattamento',
+    naturalKey: ['data', 'trattamento', 'esito'],
+    notes:
+      'Consenso a un accertamento o a un trattamento (legge 219/2017, art. 1): accettazione, rifiuto o revoca, e come è documentato. Il documento firmato si allega alla voce; dalla nostra esportazione rientra con la voce. Il collegamento a una procedura si fa dalla cartella.',
+    fields: [
+      patientKey,
+      {
+        ...entryDate,
+        label: 'Data del consenso',
+        synonyms: [...entryDate.synonyms, 'dataconsenso', 'datadelconsenso'],
+      },
+      {
+        key: 'trattamento',
+        label: 'Accertamento o trattamento',
+        kind: 'text',
+        required: true,
+        max: 300,
+        synonyms: ['trattamento', 'accertamento', 'accertamentootrattamento', 'prestazione'],
+      },
+      {
+        key: 'esito',
+        label: 'Esito',
+        kind: 'choice',
+        required: true,
+        choices: INFORMED_CONSENT_OUTCOMES.map((key) => ({
+          key,
+          label: INFORMED_CONSENT_OUTCOME_LABELS[key],
+          ...(key === 'accettato'
+            ? { aliases: ['accetta', 'si', 'consenso', 'favorevole'] }
+            : key === 'rifiutato'
+              ? { aliases: ['rifiuta', 'no', 'rifiuto', 'dissenso'] }
+              : { aliases: ['revoca'] }),
+        })),
+        synonyms: ['esito', 'decisione', 'consenso'],
+      },
+      {
+        key: 'modo',
+        label: 'Come è documentato',
+        kind: 'choice',
+        required: true,
+        choices: INFORMED_CONSENT_MODES.map((key) => ({
+          key,
+          label: INFORMED_CONSENT_MODE_LABELS[key],
+          ...(key === 'scritto' ? { aliases: ['scritto', 'firmato', 'cartaceo'] } : {}),
+        })),
+        synonyms: ['comeedocumentato', 'modo', 'documentazione', 'forma', 'modalita'],
+      },
+      {
+        key: 'espressoDa',
+        label: 'Espresso da',
+        kind: 'text',
+        max: 200,
+        synonyms: ['espressoda', 'firmatoda', 'rappresentante', 'firmatario'],
+        hint: 'Se non è il paziente: il genitore, il tutore, l’amministratore di sostegno, l’incaricato.',
+      },
+      yesNo(
+        'rinunciaInformazioni',
+        'Il paziente ha rinunciato alle informazioni',
+        ['rinunciaalleinformazioni', 'rinunciainformazioni', 'rinuncia'],
+        'Art. 1, c. 3: il paziente può rifiutare in tutto o in parte le informazioni.',
+      ),
       ...entryCommon,
       sourceId,
     ],

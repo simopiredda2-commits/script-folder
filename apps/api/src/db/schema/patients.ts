@@ -212,6 +212,13 @@ export const patientRelative = pgTable(
     email: text(),
     /** Amministratore di sostegno con l'assistenza o la rappresentanza in ambito sanitario. */
     healthRepresentation: boolean().notNull().default(false),
+    /** Assiste il paziente: chi se ne prende cura ogni giorno (D421). */
+    assists: boolean().notNull().default(false),
+    /**
+     * Incaricato dal paziente di ricevere le informazioni e di esprimere il consenso in sua vece
+     * (L. 219/2017, art. 1, c. 3; D421).
+     */
+    informationDelegate: boolean().notNull().default(false),
     /** Il provvedimento di nomina, per tutore, curatore e amministratore di sostegno. */
     courtOrder: text(),
     validFrom: date(),

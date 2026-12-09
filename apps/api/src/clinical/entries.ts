@@ -66,6 +66,15 @@ import {
   WORK_SECTOR_DB,
   WORK_SECTORS,
   checkScreening,
+  ADVANCE_DIRECTIVE_ACT_DB,
+  ADVANCE_DIRECTIVE_ACTS,
+  ADVANCE_DIRECTIVE_FORM_DB,
+  ADVANCE_DIRECTIVE_FORMS,
+  INFORMED_CONSENT_MODE_DB,
+  INFORMED_CONSENT_MODES,
+  INFORMED_CONSENT_OUTCOME_DB,
+  INFORMED_CONSENT_OUTCOMES,
+  checkAdvanceDirective,
 } from '@mmg/domain';
 import {
   FSE_DICTIONARIES,
@@ -76,7 +85,7 @@ import {
   type DictionaryEntry,
 } from '@mmg/integrations';
 import { INFLUENZA_SEASON } from '@mmg/reference';
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Database } from '../db/client';
 import {
@@ -102,6 +111,9 @@ import {
   screeningDetail,
   vaccinationDetail,
   workDetail,
+  advanceDirectiveDetail,
+  attachment,
+  informedConsentDetail,
 } from '../db/schema';
 import type { Tx } from '../db/tx';
 import { fileBody } from './followup';
@@ -476,6 +488,49 @@ const work = z
   })
   .strict();
 
+/* Volontà del paziente e consenso informato (D385, D421) ---------------------------------- */
+
+/**
+ * DAT (L. 219/2017, art. 4): la data della voce è quella delle DAT, o della revoca. La copia, se
+ * il paziente la dà, si allega alla voce (PDF, JPEG o PNG).
+ */
+const advanceDirective = z
+  .object({
+    tipo: z.literal('dat'),
+    ...common,
+    atto: z.enum(ADVANCE_DIRECTIVE_ACTS),
+    forma: z.enum(ADVANCE_DIRECTIVE_FORMS),
+    /** Dove si trovano (c. 7): comune, notaio, struttura, banca dati nazionale. */
+    reperibili: optionalText(300),
+    fiduciarioCognome: optionalText(100),
+    fiduciarioNome: optionalText(100),
+    fiduciarioTelefono: optionalText(40),
+    fiduciarioEmail: z.email().max(200).optional(),
+    fiduciarioAccetta: z.boolean().optional(),
+    copia: fileBody.optional(),
+  })
+  .strict();
+
+/**
+ * Consenso informato a un accertamento o a un trattamento (L. 219/2017, art. 1, c. 3–5): la data
+ * della voce è quella in cui il paziente lo esprime. Il documento firmato si allega alla voce.
+ */
+const informedConsent = z
+  .object({
+    tipo: z.literal('consenso_informato'),
+    ...common,
+    trattamento: longText(300),
+    esito: z.enum(INFORMED_CONSENT_OUTCOMES),
+    modo: z.enum(INFORMED_CONSENT_MODES),
+    /** Chi l'ha espresso, se non il paziente. */
+    espressoDa: optionalText(200),
+    rinunciaInformazioni: z.boolean().optional(),
+    /** La procedura della cartella a cui si riferisce. */
+    procedura: z.uuid().optional(),
+    documento: fileBody.optional(),
+  })
+  .strict();
+
 export const newEntryBody = z.discriminatedUnion('tipo', [
   problem,
   diary,
@@ -495,6 +550,8 @@ export const newEntryBody = z.discriminatedUnion('tipo', [
   diseaseNetwork,
   screening,
   work,
+  advanceDirective,
+  informedConsent,
 ]);
 export type NewEntry = z.infer<typeof newEntryBody>;
 
@@ -743,6 +800,16 @@ export function entryIssues(
       out.push('Lavoro: con «Altro» si scrive che tipo di assicurato');
     out.push(...checkPeriod('Lavoro', e.dal, e.al, today));
   }
+  if (e.tipo === 'dat')
+    out.push(
+      ...checkAdvanceDirective(e.atto, e.forma, {
+        lastName: e.fiduciarioCognome,
+        firstName: e.fiduciarioNome,
+        phone: e.fiduciarioTelefono,
+        email: e.fiduciarioEmail,
+        accepted: e.fiduciarioAccetta,
+      }),
+    );
   return out;
 }
 
@@ -1031,6 +1098,39 @@ export async function insertEntry(
         exposures: e.esposizioni || null,
       });
       break;
+    case 'dat':
+      await tx.insert(advanceDirectiveDetail).values({
+        entryId,
+        act: ADVANCE_DIRECTIVE_ACT_DB[e.atto],
+        form: ADVANCE_DIRECTIVE_FORM_DB[e.forma],
+        whereKept: e.reperibili || null,
+        fiduciaryLastName: e.fiduciarioCognome || null,
+        fiduciaryFirstName: e.fiduciarioNome || null,
+        fiduciaryPhone: e.fiduciarioTelefono || null,
+        fiduciaryEmail: e.fiduciarioEmail || null,
+        fiduciaryAccepted: !!e.fiduciarioAccetta,
+      });
+      break;
+    case 'consenso_informato': {
+      if (e.procedura) {
+        const [linked] = await tx
+          .select({ kind: clinicalEntry.kind, status: clinicalEntry.status })
+          .from(clinicalEntry)
+          .where(and(eq(clinicalEntry.id, e.procedura), eq(clinicalEntry.patientId, patientId)));
+        if (!linked || linked.kind !== 'procedure' || linked.status !== 'active')
+          throw new HttpError(400, 'La procedura collegata non è fra le voci del paziente');
+      }
+      await tx.insert(informedConsentDetail).values({
+        entryId,
+        treatment: e.trattamento,
+        outcome: INFORMED_CONSENT_OUTCOME_DB[e.esito],
+        mode: INFORMED_CONSENT_MODE_DB[e.modo],
+        expressedBy: e.espressoDa || null,
+        informationWaived: !!e.rinunciaInformazioni,
+        procedureEntryId: e.procedura ?? null,
+      });
+      break;
+    }
     case 'rete_di_patologia':
       await tx.insert(diseaseNetworkDetail).values({
         entryId,
@@ -1179,7 +1279,34 @@ export type EntryDetail =
       sottosettore: string | null;
       mansione: string | null;
       esposizioni: string | null;
+    }
+  | {
+      atto: string | undefined;
+      forma: string | undefined;
+      reperibili: string | null;
+      fiduciarioCognome: string | null;
+      fiduciarioNome: string | null;
+      fiduciarioTelefono: string | null;
+      fiduciarioEmail: string | null;
+      fiduciarioAccetta: boolean;
+      documenti: EntryDocument[];
+    }
+  | {
+      trattamento: string;
+      esito: string | undefined;
+      modo: string | undefined;
+      espressoDa: string | null;
+      rinunciaInformazioni: boolean;
+      procedura: string | null;
+      documenti: EntryDocument[];
     };
+
+/** Un documento allegato a una voce (D421): la copia delle DAT, il consenso firmato. */
+export interface EntryDocument {
+  id: string;
+  nome: string;
+  tipo: string;
+}
 
 /** I dettagli delle voci, per id. */
 async function loadDetails(db: Database | Tx, ids: string[]) {
@@ -1391,6 +1518,35 @@ async function loadDetails(db: Database | Tx, ids: string[]) {
       sottosettore: r.subsector,
       mansione: r.task,
       esposizioni: r.exposures,
+    });
+  const documents = await entryDocuments(db, ids);
+  for (const r of await db
+    .select()
+    .from(advanceDirectiveDetail)
+    .where(inArray(advanceDirectiveDetail.entryId, ids)))
+    out.set(r.entryId, {
+      atto: keyOf(ADVANCE_DIRECTIVE_ACT_DB, r.act),
+      forma: keyOf(ADVANCE_DIRECTIVE_FORM_DB, r.form),
+      reperibili: r.whereKept,
+      fiduciarioCognome: r.fiduciaryLastName,
+      fiduciarioNome: r.fiduciaryFirstName,
+      fiduciarioTelefono: r.fiduciaryPhone,
+      fiduciarioEmail: r.fiduciaryEmail,
+      fiduciarioAccetta: r.fiduciaryAccepted,
+      documenti: documents.get(r.entryId) ?? [],
+    });
+  for (const r of await db
+    .select()
+    .from(informedConsentDetail)
+    .where(inArray(informedConsentDetail.entryId, ids)))
+    out.set(r.entryId, {
+      trattamento: r.treatment,
+      esito: keyOf(INFORMED_CONSENT_OUTCOME_DB, r.outcome),
+      modo: keyOf(INFORMED_CONSENT_MODE_DB, r.mode),
+      espressoDa: r.expressedBy,
+      rinunciaInformazioni: r.informationWaived,
+      procedura: r.procedureEntryId,
+      documenti: documents.get(r.entryId) ?? [],
     });
   return out;
 }
@@ -1688,4 +1844,28 @@ export async function annulEntry(
     .update(clinicalEntry)
     .set({ status: 'annulled', annulledAt: at, annulledBy: userId, annulReason: reason })
     .where(eq(clinicalEntry.id, entry.id));
+}
+
+/**
+ * I documenti allegati alle voci (D421), in ordine di arrivo: quelli tolti no. Si aprono con
+ * `/api/pazienti/:id/allegati/:allegatoId`, che guarda la riservatezza della voce.
+ */
+async function entryDocuments(db: Database | Tx, ids: string[]) {
+  const out = new Map<string, EntryDocument[]>();
+  if (!ids.length) return out;
+  for (const a of await db
+    .select({
+      id: attachment.id,
+      entryId: attachment.entryId,
+      filename: attachment.filename,
+      mediaType: attachment.mediaType,
+    })
+    .from(attachment)
+    .where(and(inArray(attachment.entryId, ids), isNull(attachment.removedAt)))
+    .orderBy(asc(attachment.createdAt))) {
+    const list = out.get(a.entryId!) ?? [];
+    list.push({ id: a.id, nome: a.filename, tipo: a.mediaType });
+    out.set(a.entryId!, list);
+  }
+  return out;
 }

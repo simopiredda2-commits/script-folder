@@ -2,6 +2,14 @@ import {
   AFT_ACTIVITY_KINDS,
   can,
   keyOf,
+  ADVANCE_DIRECTIVE_ACT_DB,
+  ADVANCE_DIRECTIVE_ACT_LABELS,
+  ADVANCE_DIRECTIVE_FORM_DB,
+  ADVANCE_DIRECTIVE_FORM_LABELS,
+  INFORMED_CONSENT_MODE_DB,
+  INFORMED_CONSENT_MODE_LABELS,
+  INFORMED_CONSENT_OUTCOME_DB,
+  INFORMED_CONSENT_OUTCOME_LABELS,
   MOTOR_CAPACITIES,
   problemStatusFromKind,
   SCREENING_PROGRAM_DB,
@@ -42,6 +50,8 @@ import {
   procedureDetail,
   screeningDetail,
   workDetail,
+  advanceDirectiveDetail,
+  informedConsentDetail,
 } from '../db/schema';
 import { linkedOf, problemsById, type LinkedProblem } from '../clinical/entries';
 import { historicalSummary, visibleHistorical } from '../prescriptions/historical';
@@ -121,6 +131,8 @@ const ENTRY_KIND_LABELS: Record<(typeof clinicalEntryKind.enumValues)[number], s
   disease_network: 'Rete di patologia',
   screening: 'Screening oncologico',
   work: 'Lavoro ed esposizioni',
+  advance_directive: 'DAT',
+  informed_consent: 'Consenso informato',
 };
 
 /** Le altre righe della cronologia: ricette e attività dei colleghi dell'AFT. */
@@ -258,6 +270,40 @@ export async function entryTexts(db: Database, ids: string[]) {
       `Lavoro: ${[r.employer, r.task].filter(Boolean).join(', ')}`,
       r.exposures && `Esposizioni: ${r.exposures}`,
     );
+  // Volontà del paziente e consenso informato (D421).
+  for (const r of await db
+    .select()
+    .from(advanceDirectiveDetail)
+    .where(inArray(advanceDirectiveDetail.entryId, ids))) {
+    const act = keyOf(ADVANCE_DIRECTIVE_ACT_DB, r.act);
+    const form = keyOf(ADVANCE_DIRECTIVE_FORM_DB, r.form);
+    const fiduciary = [r.fiduciaryFirstName, r.fiduciaryLastName].filter(Boolean).join(' ');
+    set(
+      r.entryId,
+      `DAT: ${act ? ADVANCE_DIRECTIVE_ACT_LABELS[act].toLowerCase() : r.act}`,
+      [form && ADVANCE_DIRECTIVE_FORM_LABELS[form], fiduciary && `fiduciario ${fiduciary}`]
+        .filter(Boolean)
+        .join(' · ') || null,
+    );
+  }
+  for (const r of await db
+    .select()
+    .from(informedConsentDetail)
+    .where(inArray(informedConsentDetail.entryId, ids))) {
+    const outcome = keyOf(INFORMED_CONSENT_OUTCOME_DB, r.outcome);
+    const mode = keyOf(INFORMED_CONSENT_MODE_DB, r.mode);
+    set(
+      r.entryId,
+      `Consenso informato: ${r.treatment}`,
+      [
+        outcome && INFORMED_CONSENT_OUTCOME_LABELS[outcome],
+        mode && INFORMED_CONSENT_MODE_LABELS[mode].toLowerCase(),
+        r.expressedBy && `espresso da ${r.expressedBy}`,
+      ]
+        .filter(Boolean)
+        .join(' · ') || null,
+    );
+  }
   // La capacità motoria: nel database c'è il codice del dizionario del Profilo; si mostra la sua
   // parola (D314).
   for (const r of await db

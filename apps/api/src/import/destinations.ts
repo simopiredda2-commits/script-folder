@@ -216,6 +216,24 @@ const ENTRY_FIELDS = {
       'esposizioni',
     ],
   },
+  // Volontà del paziente e consenso informato (D385, D421): il documento non viene dal file.
+  dat: {
+    tipo: 'dat',
+    keys: [
+      'atto',
+      'forma',
+      'reperibili',
+      'fiduciarioCognome',
+      'fiduciarioNome',
+      'fiduciarioTelefono',
+      'fiduciarioEmail',
+      'fiduciarioAccetta',
+    ],
+  },
+  consenso_informato: {
+    tipo: 'consenso_informato',
+    keys: ['trattamento', 'esito', 'modo', 'espressoDa', 'rinunciaInformazioni'],
+  },
 } as const;
 type EntryDestination = keyof typeof ENTRY_FIELDS;
 const renameOf = (dest: EntryDestination): Record<string, string> => {
@@ -962,6 +980,8 @@ export function entryHandlers(
     visite_ricoveri: entryHandler('visite_ricoveri'),
     screening: entryHandler('screening'),
     lavoro: entryHandler('lavoro'),
+    dat: entryHandler('dat'),
+    consenso_informato: entryHandler('consenso_informato'),
     prestazioni_aggiuntive: ppipHandler(ppip),
   };
 }

@@ -41,6 +41,9 @@ export const clinicalEntryKind = pgEnum('clinical_entry_kind', [
   // Dati nuovi fuori dal dispositivo medico (D385, D420).
   'screening',
   'work',
+  // Volontà del paziente e consenso informato (D421).
+  'advance_directive',
+  'informed_consent',
 ]);
 export const entryStatus = pgEnum('entry_status', ['active', 'annulled']);
 
@@ -526,6 +529,62 @@ export const workDetail = pgTable('work_detail', {
   subsector: text(),
   task: text(),
   exposures: text(),
+});
+
+/** DAT espresse (anche rinnovate o modificate) o revocate (L. 219/2017, art. 4; D421). */
+export const advanceDirectiveAct = pgEnum('advance_directive_act', ['expressed', 'revoked']);
+/** La forma delle DAT (art. 4, c. 6 e 7). */
+export const advanceDirectiveForm = pgEnum('advance_directive_form', [
+  'public_deed',
+  'authenticated_private_deed',
+  'civil_registry',
+  'health_facility',
+  'video',
+  'verbal_revocation',
+]);
+
+/**
+ * Disposizioni anticipate di trattamento (D421): che ci sono, in che forma, dove si trovano, il
+ * fiduciario; la copia, se il paziente la dà, è un allegato della voce. Vale l'ultima non
+ * annullata. Il testo delle volontà resta nel documento.
+ */
+export const advanceDirectiveDetail = pgTable('advance_directive_detail', {
+  entryId: entryRef(),
+  act: advanceDirectiveAct().notNull(),
+  form: advanceDirectiveForm().notNull(),
+  /** Dove si trovano (art. 4, c. 7): comune, notaio, struttura, banca dati nazionale. */
+  whereKept: text(),
+  fiduciaryLastName: text(),
+  fiduciaryFirstName: text(),
+  fiduciaryPhone: text(),
+  fiduciaryEmail: text(),
+  /** Il fiduciario ha accettato la nomina, con la firma delle DAT o con un atto successivo (c. 2). */
+  fiduciaryAccepted: boolean().notNull().default(false),
+});
+
+export const informedConsentOutcome = pgEnum('informed_consent_outcome', [
+  'accepted',
+  'refused',
+  'revoked',
+]);
+export const informedConsentMode = pgEnum('informed_consent_mode', ['written', 'video', 'device']);
+
+/**
+ * Consenso informato a un accertamento o a un trattamento (L. 219/2017, art. 1, c. 3–5; D421):
+ * accettazione, rifiuto o revoca, come è documentato, chi l'ha espresso se non il paziente, la
+ * rinuncia alle informazioni, la procedura della cartella a cui si riferisce. Il documento
+ * firmato è un allegato della voce.
+ */
+export const informedConsentDetail = pgTable('informed_consent_detail', {
+  entryId: entryRef(),
+  treatment: text().notNull(),
+  outcome: informedConsentOutcome().notNull(),
+  mode: informedConsentMode().notNull(),
+  /** Chi l'ha espresso, se non il paziente: chi lo rappresenta o chi lui ha incaricato. */
+  expressedBy: text(),
+  /** Il paziente ha rifiutato, in tutto o in parte, di ricevere le informazioni (c. 3). */
+  informationWaived: boolean().notNull().default(false),
+  procedureEntryId: uuid().references(() => clinicalEntry.id),
 });
 
 /** Referto (esami strumentali, specialistica): il file è un allegato. */

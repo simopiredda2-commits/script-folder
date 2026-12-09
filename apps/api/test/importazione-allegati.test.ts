@@ -159,7 +159,7 @@ describe('allegati delle voci nell’importazione della nostra esportazione (D39
       const doctor = await login(target, 'titolare');
       const first = await importInto(target, doctor, exported);
       expect(first.note.join(' ')).toMatch(
-        /2 allegati di terapie, farmaci, visite ed esami: si scrivono dopo i dati/,
+        /2 allegati di terapie, farmaci, visite, esami, DAT e consensi informati: si scrivono dopo i dati/,
       );
       expect(first.allegati).toEqual({ scritti: 2, giaImportati: 0, daCaricare: [], scartati: [] });
       const { patientId, rows } = await attachmentsOf(target);
@@ -304,9 +304,11 @@ describe('allegati delle voci nell’importazione della nostra esportazione (D39
     const item = {
       id: 'a1',
       fiscalCode: 'RSSMRA80A01X000Y',
-      itemKind: 'farmaco' as const,
-      itemKey: 'aic:000000000',
-      itemLabel: 'Farmaco inventato',
+      owner: {
+        itemKind: 'farmaco' as const,
+        itemKey: 'aic:000000000',
+        itemLabel: 'Farmaco inventato',
+      },
       name: 'Piano.pdf',
       mediaType: 'application/pdf',
       size: 10,

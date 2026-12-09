@@ -17,6 +17,10 @@ export interface Relative {
   telefono: string | null;
   email: string | null;
   rappresentanzaSanitaria: boolean;
+  /** Assiste il paziente ogni giorno (D421). */
+  assiste: boolean;
+  /** Incaricato dal paziente di ricevere le informazioni e il consenso (L. 219/2017, art. 1, c. 3). */
+  incaricato: boolean;
   provvedimento: string | null;
   dal: string | null;
   al: string | null;
@@ -49,6 +53,8 @@ interface Values {
   telefono: string;
   email: string;
   rappresentanzaSanitaria: boolean;
+  assiste: boolean;
+  incaricato: boolean;
   provvedimento: string;
   dal: string;
   al: string;
@@ -64,6 +70,8 @@ const EMPTY: Values = {
   telefono: '',
   email: '',
   rappresentanzaSanitaria: false,
+  assiste: false,
+  incaricato: false,
   provvedimento: '',
   dal: '',
   al: '',
@@ -79,6 +87,8 @@ const LABELS: Record<keyof Values, string> = {
   telefono: 'Telefono',
   email: 'Email',
   rappresentanzaSanitaria: 'Rappresentanza in ambito sanitario',
+  assiste: 'Assiste il paziente',
+  incaricato: 'Incaricato dal paziente',
   provvedimento: 'Provvedimento di nomina',
   dal: 'Dal',
   al: 'Al',
@@ -94,6 +104,8 @@ const valuesOf = (r: Relative): Values => ({
   telefono: r.telefono ?? '',
   email: r.email ?? '',
   rappresentanzaSanitaria: r.rappresentanzaSanitaria,
+  assiste: r.assiste,
+  incaricato: r.incaricato,
   provvedimento: r.provvedimento ?? '',
   dal: r.dal ?? '',
   al: r.al ?? '',
@@ -114,6 +126,8 @@ const bodyOf = (v: Values) => {
     ...(v.ruolo === 'amministratore_sostegno'
       ? { rappresentanzaSanitaria: v.rappresentanzaSanitaria }
       : {}),
+    assiste: v.assiste,
+    incaricato: v.incaricato,
     provvedimento: APPOINTED.has(v.ruolo) ? orNull(v.provvedimento) : null,
     dal: orNull(v.dal),
     al: orNull(v.al),
@@ -218,7 +232,9 @@ export function RelativesSection({
         Chi rappresenta il paziente quando si esprime un consenso lo dice la legge 219/2017, art. 3:
         i genitori di un minorenne, il tutore, l’amministratore di sostegno se la nomina prevede
         l’assistenza o la rappresentanza in ambito sanitario. La persona inabilitata esprime il
-        consenso da sé. Gli altri familiari sono recapiti.
+        consenso da sé. Lo rappresenta anche chi lui, maggiorenne, ha incaricato di ricevere le
+        informazioni e di esprimere il consenso in sua vece (art. 1, comma 3). Gli altri familiari
+        sono recapiti; chi assiste il paziente compare nella fascia della cartella, con il telefono.
       </p>
       {relatives.length === 0 ? (
         <p className="tenue">Nessun familiare registrato.</p>
@@ -234,6 +250,18 @@ export function RelativesSection({
                   </span>
                 ) : (
                   <span className="etichetta">Recapito</span>
+                )}
+                {r.incaricato && (
+                  <>
+                    {' '}
+                    <span className="etichetta">Incaricato dal paziente</span>
+                  </>
+                )}
+                {r.assiste && (
+                  <>
+                    {' '}
+                    <span className="etichetta">Assiste il paziente</span>
+                  </>
                 )}
               </p>
               <p className="tenue">{r.perche}</p>
@@ -380,6 +408,39 @@ export function RelativesSection({
                 onChange={(e) => set('email', e.target.value)}
               />
             </div>
+            <div className="casella">
+              <input
+                id="familiare-assiste"
+                type="checkbox"
+                checked={values.assiste}
+                onChange={(e) => set('assiste', e.target.checked)}
+                aria-describedby="familiare-assiste-aiuto"
+              />
+              <label htmlFor="familiare-assiste">Assiste il paziente</label>
+            </div>
+            <p className="aiuto" id="familiare-assiste-aiuto">
+              Chi se ne prende cura ogni giorno: compare nella fascia della cartella, con il
+              telefono.
+            </p>
+            <div className="casella">
+              <input
+                id="familiare-incaricato"
+                type="checkbox"
+                checked={values.incaricato}
+                onChange={(e) => set('incaricato', e.target.checked)}
+                aria-describedby="familiare-incaricato-aiuto"
+              />
+              <label htmlFor="familiare-incaricato">
+                Incaricato dal paziente di ricevere le informazioni e di esprimere il consenso in
+                sua vece
+              </label>
+            </div>
+            <p className="aiuto" id="familiare-incaricato-aiuto">
+              Il paziente può indicare familiari o una persona di fiducia incaricati di ricevere le
+              informazioni e di esprimere il consenso in sua vece; l’indicazione si registra in
+              cartella (legge 219/2017, art. 1, comma 3). Per un paziente minorenne il consenso
+              resta dei genitori o del tutore (art. 3, comma 2).
+            </p>
             {values.ruolo === 'amministratore_sostegno' && (
               <>
                 <div className="casella">

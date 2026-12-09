@@ -40,6 +40,8 @@ const MOTHER: Relative = {
   telefono: '000 0000101',
   email: 'maria.esempio@example.org',
   rappresentanzaSanitaria: false,
+  assiste: false,
+  incaricato: false,
   provvedimento: null,
   dal: null,
   al: null,
@@ -125,6 +127,8 @@ describe('Genitori, tutori e familiari nei dati amministrativi (D316)', () => {
           telefono: null,
           email: null,
           rappresentanzaSanitaria: true,
+          assiste: false,
+          incaricato: false,
           provvedimento: 'Decreto di prova',
           dal: null,
           al: null,
@@ -149,6 +153,39 @@ describe('Genitori, tutori e familiari nei dati amministrativi (D316)', () => {
     expect(body.ruolo).toBe('padre');
     expect(body).not.toHaveProperty('rappresentanzaSanitaria');
     expect(body.provvedimento).toBeNull();
+  });
+
+  it('chi assiste e chi è incaricato dal paziente: le caselle, il corpo e le etichette (D421)', async () => {
+    const calls = stub(() => ({ status: 201, body: { id: 'r3' } }));
+    const onSaved = vi.fn();
+    render(
+      <RelativesSection
+        patientId={PID}
+        relatives={[{ ...GRANNY, assiste: true, incaricato: true }]}
+        canWrite
+        onSaved={onSaved}
+      />,
+    );
+    const granny = screen
+      .getAllByRole('listitem')
+      .find((li) => li.classList.contains('familiare'))!;
+    expect(within(granny).getByText('Incaricato dal paziente')).toBeTruthy();
+    expect(within(granny).getByText('Assiste il paziente')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Aggiungi un familiare/ }));
+    fireEvent.change(screen.getByLabelText('Ruolo'), { target: { value: 'familiare' } });
+    fireEvent.change(screen.getByLabelText('Cognome'), { target: { value: 'Fida' } });
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Anna' } });
+    fireEvent.click(screen.getByLabelText('Assiste il paziente'));
+    fireEvent.click(screen.getByLabelText(/Incaricato dal paziente di ricevere le informazioni/));
+    fireEvent.click(screen.getByRole('button', { name: /Salva il familiare/ }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(calls[0]!.body).toMatchObject({
+      ruolo: 'familiare',
+      cognome: 'Fida',
+      nome: 'Anna',
+      assiste: true,
+      incaricato: true,
+    });
   });
 
   it('«Modifica» apre il modulo con i dati e manda la versione nuova per intero', async () => {

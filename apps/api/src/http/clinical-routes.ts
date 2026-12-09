@@ -41,6 +41,14 @@ import {
   WORK_SECTOR_LABELS,
   WORK_SECTORS,
   PROCEDURE_STATES,
+  ADVANCE_DIRECTIVE_ACT_LABELS,
+  ADVANCE_DIRECTIVE_ACTS,
+  ADVANCE_DIRECTIVE_FORM_LABELS,
+  ADVANCE_DIRECTIVE_FORMS,
+  INFORMED_CONSENT_MODE_LABELS,
+  INFORMED_CONSENT_MODES,
+  INFORMED_CONSENT_OUTCOME_LABELS,
+  INFORMED_CONSENT_OUTCOMES,
   can,
 } from '@mmg/domain';
 import {
@@ -71,7 +79,14 @@ import {
   patchEntry,
   type NewEntry,
 } from '../clinical/entries';
-import { decodeFile, FILE_BODY_LIMIT, insertLabReport } from '../clinical/followup';
+import { documentEntry, removeEntryDocuments } from '../clinical/entry-documents';
+import {
+  decodeFile,
+  FILE_BODY_LIMIT,
+  fileBody,
+  insertLabReport,
+  storeAttachment,
+} from '../clinical/followup';
 import { measureLimitsOf } from '../clinical/measure-settings';
 import type { Database } from '../db/client';
 import { withActor } from '../db/tx';
@@ -83,6 +98,13 @@ import { studioPackage } from '../regions/region';
 
 const params = z.object({ id: z.uuid() });
 const entryParams = z.object({ id: z.uuid(), voceId: z.uuid() });
+const documentBody = z.object({ file: fileBody }).strict();
+const removeDocumentsBody = z
+  .object({
+    allegati: z.array(z.uuid()).min(1).max(20),
+    motivo: z.string().trim().min(3).max(300),
+  })
+  .strict();
 
 /**
  * Voci cliniche dalla cartella (tappa 9): le scrive il medico (clinical.write), le legge chi
@@ -279,6 +301,23 @@ export function registerClinicalRoutes(
     assicurati: INSURED_KINDS.map((k) => ({ chiave: k, nome: INSURED_KIND_LABELS[k] })),
     settoriLavoro: WORK_SECTORS.map((k) => ({ chiave: k, nome: WORK_SECTOR_LABELS[k] })),
     gruppiSanguigni: ABO_GROUPS.map((k) => ({ chiave: k, nome: k })),
+    // Volontà del paziente e consenso informato (D421): legge 219/2017.
+    attiDat: ADVANCE_DIRECTIVE_ACTS.map((k) => ({
+      chiave: k,
+      nome: ADVANCE_DIRECTIVE_ACT_LABELS[k],
+    })),
+    formeDat: ADVANCE_DIRECTIVE_FORMS.map((k) => ({
+      chiave: k,
+      nome: ADVANCE_DIRECTIVE_FORM_LABELS[k],
+    })),
+    esitiConsenso: INFORMED_CONSENT_OUTCOMES.map((k) => ({
+      chiave: k,
+      nome: INFORMED_CONSENT_OUTCOME_LABELS[k],
+    })),
+    modiConsenso: INFORMED_CONSENT_MODES.map((k) => ({
+      chiave: k,
+      nome: INFORMED_CONSENT_MODE_LABELS[k],
+    })),
     fattoriRh: RH_FACTORS.map((k) => ({ chiave: k, nome: `Rh (D) ${k}` })),
   }));
 
@@ -296,24 +335,82 @@ export function registerClinicalRoutes(
     return { voci, puoScrivere: can(actor, 'clinical.write', at).allowed };
   });
 
-  app.post('/api/pazienti/:id/voci', scoped, async (req, reply) => {
+  // Con il documento delle DAT e del consenso (D421): il corpo può portare un file.
+  app.post(
+    '/api/pazienti/:id/voci',
+    { ...scoped, bodyLimit: FILE_BODY_LIMIT },
+    async (req, reply) => {
+      const actor = req.actor!;
+      const { id } = params.parse(req.params);
+      await guardPatient(db, actor, id, 'clinical.write', 'nuova_voce');
+      const parsed = newEntryBody.parse(req.body);
+      assertNoIssues(
+        entryIssues(parsed, studioDate(now()), {
+          smokingCode: 'required',
+          // I limiti dei parametri scritti dallo studio (D312).
+          measureLimits:
+            parsed.tipo === 'misura' ? await measureLimitsOf(db, actor.studioId) : undefined,
+        }),
+      );
+      const body = await completeEntry(parsed, actor.studioId);
+      // La copia delle DAT o il consenso firmato: controllato prima di scrivere la voce.
+      const document =
+        parsed.tipo === 'dat'
+          ? parsed.copia
+          : parsed.tipo === 'consenso_informato'
+            ? parsed.documento
+            : undefined;
+      const bytes = document ? decodeFile(document) : null;
+      const entryId = await withActor(db, actor.userId, async (tx) => {
+        const entryId = await insertEntry(tx, id, actor.userId, body);
+        if (document && bytes)
+          await storeAttachment(tx, id, { entryId }, document, bytes, actor.userId);
+        return entryId;
+      });
+      return reply.status(201).send({ id: entryId });
+    },
+  );
+
+  /** Un documento in più su una DAT o su un consenso già registrati (D421). */
+  app.post(
+    '/api/pazienti/:id/voci/:voceId/documenti',
+    { ...scoped, bodyLimit: FILE_BODY_LIMIT },
+    async (req, reply) => {
+      const actor = req.actor!;
+      const { id } = params.parse(req.params);
+      const { context } = await guardPatient(db, actor, id, 'clinical.write', 'documento_voce');
+      const { voceId } = entryParams.parse(req.params);
+      const { file } = documentBody.parse(req.body);
+      const reservedAllowed = can(actor, 'reserved.read', { ...context, now: now() }).allowed;
+      const bytes = decodeFile(file);
+      const newId = await withActor(db, actor.userId, async (tx) => {
+        await documentEntry(tx, id, voceId, reservedAllowed);
+        return storeAttachment(tx, id, { entryId: voceId }, file, bytes, actor.userId);
+      });
+      return reply.status(201).send({ id: newId });
+    },
+  );
+
+  /** Toglie documenti da una DAT o da un consenso, con il motivo, che resta (D421). */
+  app.post('/api/pazienti/:id/voci/:voceId/documenti/togli', scoped, async (req) => {
     const actor = req.actor!;
     const { id } = params.parse(req.params);
-    await guardPatient(db, actor, id, 'clinical.write', 'nuova_voce');
-    const parsed = newEntryBody.parse(req.body);
-    assertNoIssues(
-      entryIssues(parsed, studioDate(now()), {
-        smokingCode: 'required',
-        // I limiti dei parametri scritti dallo studio (D312).
-        measureLimits:
-          parsed.tipo === 'misura' ? await measureLimitsOf(db, actor.studioId) : undefined,
-      }),
+    const { context } = await guardPatient(db, actor, id, 'clinical.write', 'documento_tolto');
+    const { voceId } = entryParams.parse(req.params);
+    const { allegati, motivo } = removeDocumentsBody.parse(req.body);
+    const reservedAllowed = can(actor, 'reserved.read', { ...context, now: now() }).allowed;
+    await withActor(db, actor.userId, (tx) =>
+      removeEntryDocuments(
+        tx,
+        id,
+        voceId,
+        allegati,
+        motivo,
+        { userId: actor.userId, at: now() },
+        reservedAllowed,
+      ),
     );
-    const body = await completeEntry(parsed, actor.studioId);
-    const entryId = await withActor(db, actor.userId, (tx) =>
-      insertEntry(tx, id, actor.userId, body),
-    );
-    return reply.status(201).send({ id: entryId });
+    return { allegati: allegati.length };
   });
 
   /** Parametri della stessa visita, scritti insieme: una voce per parametro. */

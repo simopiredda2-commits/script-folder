@@ -62,7 +62,17 @@ export interface ReadFile {
 }
 
 /**
- * Un allegato di una voce (farmaco o prestazione) della nostra esportazione (D376, D398). Il file
+ * La voce di un allegato della nostra esportazione: un farmaco o una prestazione, per chiave
+ * (D376, D398); o una DAT o un consenso informato della stessa esportazione (D421), con la sua
+ * destinazione e il suo identificativo d'origine, che la provenienza della voce importata ricorda.
+ */
+export type ExportAttachmentOwner =
+  | { itemKind: 'farmaco' | 'prestazione'; itemKey: string; itemLabel: string }
+  | { entryDestination: 'dat' | 'consenso_informato'; entryOrigin: string };
+
+/**
+ * Un allegato di una voce (farmaco o prestazione, DAT o consenso) della nostra esportazione (D376,
+ * D398, D421). Il file
  * c'è se l'esportazione caricata lo contiene; altrimenti arriva dopo i dati, da solo, e si
  * confronta con dimensione e impronta dell'elenco.
  */
@@ -71,9 +81,8 @@ export interface ExportAttachment {
   id: string;
   /** Codice fiscale del paziente: lo stesso con cui si importa il paziente. */
   fiscalCode: string;
-  itemKind: 'farmaco' | 'prestazione';
-  itemKey: string;
-  itemLabel: string;
+  /** Dove va: la voce di un farmaco o di una prestazione (D376), o una voce importata (D421). */
+  owner: ExportAttachmentOwner;
   name: string;
   mediaType: string;
   size: number;

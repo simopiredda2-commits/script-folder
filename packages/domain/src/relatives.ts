@@ -76,6 +76,14 @@ export const relativeSchema = z
      * rappresentanza esclusiva in ambito sanitario (L. 219/2017, art. 3, c. 4).
      */
     rappresentanzaSanitaria: z.boolean().optional(),
+    /** Assiste il paziente: chi se ne prende cura ogni giorno (D421). Nella fascia, con il telefono. */
+    assiste: z.boolean().optional(),
+    /**
+     * Incaricato dal paziente di ricevere le informazioni e di esprimere il consenso in sua vece
+     * (L. 219/2017, art. 1, c. 3; D421): da maggiorenne il paziente lo indica, e la cartella lo
+     * registra.
+     */
+    incaricato: z.boolean().optional(),
     /** Il provvedimento di nomina, per tutore, curatore e amministratore di sostegno. */
     provvedimento: optionalText(300),
     dal: isoDate.nullable().optional(),
@@ -102,6 +110,8 @@ export function relativeIssues(r: RelativeInput): string[] {
 export interface RelativeFacts {
   role: RelativeRoleDb;
   healthRepresentation: boolean;
+  /** Incaricato dal paziente di ricevere le informazioni e il consenso (art. 1, c. 3; D421). */
+  informationDelegate?: boolean;
   validFrom: string | null;
   validTo: string | null;
   removed: boolean;
@@ -116,23 +126,45 @@ export interface Representation {
 
 const L219 = 'L. 219/2017, art. 3';
 
+/** Perché rappresenta il paziente chi lui ha incaricato (D421). */
+export const INFORMATION_DELEGATE_REASON =
+  'Incaricato dal paziente di ricevere le informazioni e di esprimere il consenso in sua vece (L. 219/2017, art. 1, c. 3)';
+
 /**
  * Se la persona rappresenta il paziente alla data, e perché: i genitori finché il paziente è
  * minorenne, il tutore, l'amministratore di sostegno con la rappresentanza in ambito sanitario,
  * sempre nel periodo scritto dallo studio. Il curatore no: la persona inabilitata esprime il
- * consenso da sé.
+ * consenso da sé. Chi il paziente maggiorenne ha incaricato di ricevere le informazioni e di
+ * esprimere il consenso in sua vece (art. 1, c. 3; D421) lo rappresenta anche lui; per il
+ * minorenne il consenso resta dei genitori o del tutore (art. 3, c. 2).
  */
 export function representationOn(
   r: RelativeFacts,
   patientBirthDate: string,
   day: string,
 ): Representation {
-  const role = relativeRoleOfDb(r.role);
   if (r.removed) return { represents: false, reason: 'Tolto dai familiari' };
   if (r.validFrom && day < r.validFrom)
     return { represents: false, reason: 'Il periodo indicato non è ancora cominciato' };
   if (r.validTo && day > r.validTo)
     return { represents: false, reason: 'Il periodo indicato è finito' };
+  const byRole = representationByRole(r, patientBirthDate, day);
+  if (byRole.represents || !r.informationDelegate) return byRole;
+  return ageAt(patientBirthDate, day) < AGE_OF_MAJORITY
+    ? {
+        represents: false,
+        reason: `Il paziente è minorenne: il consenso lo esprimono i genitori o il tutore (${L219}, c. 2)`,
+      }
+    : { represents: true, reason: INFORMATION_DELEGATE_REASON };
+}
+
+/** La rappresentanza che viene dal ruolo, nel periodo scritto dallo studio. */
+function representationByRole(
+  r: RelativeFacts,
+  patientBirthDate: string,
+  day: string,
+): Representation {
+  const role = relativeRoleOfDb(r.role);
   if (role?.parent) {
     return ageAt(patientBirthDate, day) < AGE_OF_MAJORITY
       ? {
