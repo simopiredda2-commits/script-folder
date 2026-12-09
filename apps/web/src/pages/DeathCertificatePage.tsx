@@ -399,7 +399,7 @@ function DeathCertificateForm({
       <p className="tenue">
         {form
           ? `Modello: ${DEATH_FORM_LABELS[form]}, edizione 2026.`
-          : 'Il modello (D4 o D4bis) si sceglie con la data di nascita e quella del decesso.'}
+          : 'Il modello D4 o D4bis si sceglie con la data di nascita e quella del decesso.'}
       </p>
       <fieldset disabled={busy} className="senza-bordo">
         <Section id={k('persona')} title="Persona deceduta e decesso">

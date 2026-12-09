@@ -72,7 +72,7 @@ export function deathCertificateParagraphs(
       ? 'Modello ISTAT D4bis, edizione 2026: scheda di morte nel 1° anno di vita.'
       : s.form === 'D4'
         ? 'Modello ISTAT D4, edizione 2026: scheda di morte oltre il 1° anno di vita.'
-        : 'Il modello (D4 o D4bis) si sceglie con la data di nascita e quella del decesso.',
+        : 'Il modello D4 o D4bis si sceglie con la data di nascita e quella del decesso.',
   );
   if (s.status === 'draft' && s.deadline)
     head.push(

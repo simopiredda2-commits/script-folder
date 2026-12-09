@@ -4739,6 +4739,7 @@ Scelte:
   - **il canale elettronico** (DM 1/4/2025, Sistema TS) resta da completare: le specifiche dell'art. 9 non sono pubblicate; quando ci saranno, l'invio si fa con un simulatore (regola 7) e il canale si sceglie alla fermata;
   - **in Oggi** le bozze del medico con il termine, senza le cause.
 - **Versione 0.34.0**, con le «Novità». I moduli del CDA2 e del Gateway non cambiano (stessa impronta).
+- **Il nome del modello nei testi**: «D4» è anche la forma dei codici delle decisioni, che nei testi dell'interfaccia non si citano (D239). La prova li cerca ancora tutti, e lascia stare «D4» solo dove è il modello: il valore fra apici, la chiave di una tabella per modello, il nome dopo «modello» o «ISTAT»; nei testi si scrive «modello D4 o D4bis», non «(D4 o D4bis)», che si leggerebbe come una decisione.
 - **Non provato**: il modello di carta e la consegna vera, il canale elettronico, i dati veri di uno studio.
 - Lavoro fatto dalla sessione, senza workflow né agenti.
 

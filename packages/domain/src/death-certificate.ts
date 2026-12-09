@@ -363,7 +363,7 @@ export function checkDeathCertificate(
   const form = deathOk && birthOk ? deathFormFor(d.birthDate!, c.deathDate!) : null;
   const ageYears = form === 'D4' ? ageAt(d.birthDate!, c.deathDate!) : null;
   if (!form)
-    add('modello', 'Il modello (D4 o D4bis) si sceglie con la data di nascita e del decesso');
+    add('modello', 'Il modello D4 o D4bis si sceglie con la data di nascita e del decesso');
 
   // L'età nel D4bis: il medico la scrive con l'unità; le date ne danno un controllo largo, perché
   // le ore della nascita e del decesso il programma non le sa.
@@ -408,7 +408,8 @@ export function checkDeathCertificate(
     add('riscontro', 'Quesito 2: dire se è stato richiesto il riscontro diagnostico');
 
   if (c.pregnancy !== null) {
-    if (form === 'D4bis') add('gravidanza', 'Quesito 3: lo stato di gravidanza è solo nel D4');
+    if (form === 'D4bis')
+      add('gravidanza', 'Quesito 3: lo stato di gravidanza è solo nel modello D4');
     else if (d.sex !== 'F')
       add('gravidanza', 'Quesito 3: lo stato di gravidanza è per le decedute');
     else if (!PREGNANCY_STATES.some((x) => x.code === c.pregnancy))
