@@ -7,7 +7,8 @@
  * prescritti» sopra «Nuova ricetta da capo». Un clic in quel momento preme su un elemento e
  * rilascia su un altro: Playwright controlla il bersaglio solo alla pressione, e il clic va perso
  * senza errore. È la causa delle tre prove cadute con WebKit sulle prove su GitHub del 21/11/2026
- * (giri 405, 408 e 411); il meccanismo è riprodotto in Chromium, WebKit e Firefox (D242).
+ * (giri 405, 408 e 411); il meccanismo è riprodotto in Chromium, WebKit e Firefox (D242). Lo
+ * stesso dopo un cambio di misura della finestra: la prova aspetta anche lì (caduta della #137).
  *
  * Il mezzo secondo senza richieste si conta qui, sulle richieste che la pagina vede, e non con la
  * «rete ferma» di Playwright (waitForLoadState('networkidle')). Quella, se una richiesta parte e
@@ -85,6 +86,7 @@ export function settling(p: Page): Page {
   });
   const goto = p.goto.bind(p);
   const reload = p.reload.bind(p);
+  const setViewportSize = p.setViewportSize.bind(p);
   p.goto = async (url, options) => {
     const response = await goto(url, options);
     await settle(p);
@@ -95,7 +97,24 @@ export function settling(p: Page): Page {
     await settle(p);
     return response;
   };
+  // Un cambio di misura ridisegna la pagina, e la pagina ridisegnata può chiedere caratteri e dati:
+  // un clic subito dopo può premere su un pulsante e rilasciare su un altro, come dopo un
+  // caricamento (caduta con WebKit della #137). Due fotogrammi, perché le richieste partano, poi la
+  // pagina ferma.
+  p.setViewportSize = async (size) => {
+    await setViewportSize(size);
+    await twoFrames(p);
+    await settle(p);
+  };
   return p;
+}
+
+/** Due fotogrammi della pagina: dopo, il disegno e quello che parte da lì sono fatti. */
+function twoFrames(p: Page): Promise<void> {
+  return p.evaluate(
+    () =>
+      new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
+  );
 }
 
 /**
