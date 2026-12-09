@@ -1541,10 +1541,15 @@ const DESTINATIONS: readonly ImportDestination[] = [
       },
       {
         key: 'nomeTest',
-        label: 'Esame dell’approfondimento',
+        label: 'Esame di approfondimento',
         kind: 'text',
         max: 200,
-        synonyms: ['nometest', 'esamedellapprofondimento', 'approfondimento'],
+        synonyms: [
+          'nometest',
+          'esamediapprofondimento',
+          'esamedellapprofondimento',
+          'approfondimento',
+        ],
       },
       {
         key: 'esito',
@@ -1607,7 +1612,7 @@ const DESTINATIONS: readonly ImportDestination[] = [
         key: 'comune',
         label: 'Comune della sede (codice ISTAT)',
         kind: 'code',
-        synonyms: ['comune', 'istat', 'codiceistat', 'comunedellasede'],
+        synonyms: ['comune', 'istat', 'codiceistat', 'codiceistatdelcomune', 'comunedellasede'],
       },
       {
         key: 'settore',
@@ -1618,7 +1623,7 @@ const DESTINATIONS: readonly ImportDestination[] = [
       },
       {
         key: 'sottosettore',
-        label: 'Sotto-settore',
+        label: 'Sottosettore',
         kind: 'text',
         max: 200,
         synonyms: ['sottosettore'],

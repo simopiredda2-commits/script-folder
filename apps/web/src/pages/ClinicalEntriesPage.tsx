@@ -1299,15 +1299,19 @@ function NewEntryForm({
         {bloodGroup && (
           <>
             <div className="campi-in-riga">
-              {select('abo', 'Gruppo AB0', catalog.gruppiSanguigni, {
+              {select('abo', 'Gruppo ABO', catalog.gruppiSanguigni, {
                 empty: 'Scegli',
                 required: true,
               })}
-              {select('rh', 'Fattore Rh (D)', catalog.fattoriRh, { empty: 'Scegli', required: true })}
+              {select('rh', 'Fattore Rh (D)', catalog.fattoriRh, {
+                empty: 'Scegli',
+                required: true,
+              })}
             </div>
             <p className="aiuto">
               Si registra come esame, con il codice LOINC {BLOOD_GROUP_LOINC}: l’ultimo compare
-              nell’intestazione della cartella e va nel Profilo sanitario sintetico.
+              nell’intestazione della cartella. Nel Profilo sanitario sintetico si sceglie come gli
+              altri esami.
             </p>
           </>
         )}
@@ -1664,7 +1668,7 @@ function NewEntryForm({
             </div>
             {str('test') === 'approfondimento' && (
               <div className="campi-in-riga">
-                {input('nomeTest', 'Esame dell’approfondimento', { required: true, maxLength: 200 })}
+                {input('nomeTest', 'Esame di approfondimento', { required: true, maxLength: 200 })}
               </div>
             )}
             <p className="aiuto">
@@ -1691,7 +1695,7 @@ function NewEntryForm({
             </div>
             <div className="campi-in-riga">
               {select('settore', 'Settore', catalog.settoriLavoro, { empty: 'Non indicato' })}
-              {input('sottosettore', 'Sotto-settore', { maxLength: 200 })}
+              {input('sottosettore', 'Sottosettore', { maxLength: 200 })}
             </div>
             <fieldset>
               <legend>Sede di lavoro</legend>

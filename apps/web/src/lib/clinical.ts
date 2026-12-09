@@ -44,7 +44,7 @@ export interface Catalog {
   /** Il lavoro: tipo di assicurato e settore, come nei certificati dell'INAIL (D420). */
   assicurati: Named[];
   settoriLavoro: Named[];
-  /** Il gruppo sanguigno: gruppo AB0 e fattore Rh (D) (D420). */
+  /** Il gruppo sanguigno: gruppo ABO e fattore Rh (D) (D420). */
   gruppiSanguigni: Named[];
   fattoriRh: Named[];
 }

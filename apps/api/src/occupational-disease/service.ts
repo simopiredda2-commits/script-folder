@@ -331,9 +331,9 @@ export function createOccupationalDiseaseService(deps: OccupationalDiseaseDeps) 
   /**
    * La bozza proposta dalla cartella: lavoratore come per l'infortunio, comune del rilascio dallo
    * studio. Il lavoro dalle voci «Lavoro ed esposizioni» (D420): l'attività in corso, o la più
-   * recente, è l'ultimo datore, con le esposizioni come rischio; le altre sono le attività
-   * precedenti, per mesi, fino a sei. Senza voci, la mansione dalla professione. Il resto lo
-   * scrive il medico.
+   * recente, è l'ultimo datore; le altre sono le attività precedenti, per mesi, fino a sei, con le
+   * esposizioni come rischio dell'attività. Il rischio per la patologia resta al medico. Senza
+   * voci, la mansione dalla professione. Il resto lo scrive il medico.
    */
   async function proposal(
     p: PatientRow,
@@ -373,7 +373,10 @@ export function createOccupationalDiseaseService(deps: OccupationalDiseaseDeps) 
               task: current.task ?? orNull(p.occupation),
             },
             lastIsCausing: true,
-            risk: current.exposures ?? '',
+            // Il rischio per la patologia è l'agente della malattia: arriva dall'elenco con la
+            // malattia, o lo scrive il medico. Quale esposizione l'abbia causata non lo sceglie il
+            // programma (D420).
+            risk: '',
             previous: earlier.map((w) => ({
               from: w.from?.slice(0, 7) ?? null,
               to: w.to?.slice(0, 7) ?? null,

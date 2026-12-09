@@ -674,8 +674,9 @@ export function checkScreening(
 
 /**
  * Il gruppo sanguigno è un esame (D420): LOINC 882-1 «ABO and Rh group (Bld)» del dizionario del
- * Ministero, con il nome della prestazione del catalogo e il valore scritto sempre allo stesso
- * modo, «A Rh (D) positivo», perché la testata della cartella lo legga.
+ * Ministero, con il nome della prestazione 90.65.3 del catalogo senza la parentesi, e il valore
+ * scritto sempre allo stesso modo, «A Rh (D) positivo»: la testata della cartella lo mostra
+ * com'è. Il gruppo O con la lettera, come nel nome del sistema ABO e dell'esame.
  */
 export const BLOOD_GROUP_LOINC = '882-1';
 export const BLOOD_GROUP_EXAM = 'Gruppo sanguigno ABO e Rh (D)';
@@ -687,12 +688,6 @@ export type RhFactor = (typeof RH_FACTORS)[number];
 /** Il valore dell'esame: «A Rh (D) positivo». */
 export function bloodGroupValue(abo: AboGroup, rh: RhFactor): string {
   return `${abo} Rh (D) ${rh}`;
-}
-
-/** Il gruppo e il fattore da un valore scritto come `bloodGroupValue`; null per gli altri. */
-export function parseBloodGroup(value: string): { abo: AboGroup; rh: RhFactor } | null {
-  const m = /^(O|A|B|AB) Rh \(D\) (positivo|negativo)$/.exec(value.trim());
-  return m ? { abo: m[1] as AboGroup, rh: m[2] as RhFactor } : null;
 }
 
 /**
@@ -733,7 +728,8 @@ export function checkActEnd(
  * Lavoro ed esposizioni (D385, D420): un'attività lavorativa del paziente, con i campi che
  * chiedono i certificati dell'INAIL (Mod. 5 SS bis e certificato di infortunio): datore, periodo,
  * sede, settore, sotto-settore, mansione e tipo di assicurato. Le esposizioni (agenti,
- * lavorazioni) sono il «rischio» del certificato di malattia professionale. Le bozze dei
+ * lavorazioni) sono il rischio delle attività precedenti nel certificato di malattia
+ * professionale; il rischio per la patologia lo sceglie il medico, con la malattia. Le bozze dei
  * certificati le propongono dalla cartella; il medico le controlla.
  */
 export const WORK_INSURED_KIND_DB = {

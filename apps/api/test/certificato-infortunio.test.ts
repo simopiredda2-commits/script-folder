@@ -575,6 +575,69 @@ describe('certificato di infortunio all’INAIL (D318)', () => {
       'Le tabelle di decodifica dell’INAIL non sono nelle banche dati: comuni, ASL, CAP e nazioni non sono controllati',
     ]);
   });
+
+  it('con le voci «Lavoro» la bozza propone il datore di lavoro dell’attività in corso (D420)', async () => {
+    for (const body of [
+      {
+        tipo: 'lavoro',
+        datore: 'Datore concluso di prova',
+        dal: '2001-01-01',
+        al: '2010-12-31',
+        assicurato: 'dipendente',
+        mansione: 'Mansione conclusa di prova',
+      },
+      {
+        tipo: 'lavoro',
+        datore: 'Magazzini di prova S.r.l.',
+        dal: '2011-01-01',
+        assicurato: 'dipendente',
+        via: 'Via di Prova',
+        civico: '7',
+        cap: '10121',
+        comune: '001272',
+        mansione: 'Carrellista',
+      },
+    ]) {
+      const r = await req(titolare, 'POST', `/api/pazienti/${s.richPatient}/voci`, {
+        data: today,
+        ...body,
+      });
+      expect(r.statusCode, r.body).toBe(201);
+    }
+    const res = await req(titolare, 'POST', `/api/pazienti/${s.richPatient}/infortuni`);
+    expect(res.statusCode, res.body).toBe(201);
+    // Torino ha una sola ASL: si propone.
+    expect(res.json().certificato.employer).toEqual({
+      name: 'Magazzini di prova S.r.l.',
+      street: 'Via di Prova',
+      number: '7',
+      postalCode: '10121',
+      istatCode: '001272',
+      asl: 'TO301',
+      task: 'Carrellista',
+    });
+    // Un'attività in corso cominciata dopo, a Roma, che ha tre ASL: l'ASL la sceglie il medico.
+    const rome = await req(titolare, 'POST', `/api/pazienti/${s.richPatient}/voci`, {
+      tipo: 'lavoro',
+      data: today,
+      datore: 'Uffici di prova S.p.A.',
+      dal: '2015-01-01',
+      assicurato: 'dipendente',
+      comune: '058091',
+    });
+    expect(rome.statusCode, rome.body).toBe(201);
+    const again = await req(titolare, 'POST', `/api/pazienti/${s.richPatient}/infortuni`);
+    expect(again.statusCode, again.body).toBe(201);
+    expect(again.json().certificato.employer).toEqual({
+      name: 'Uffici di prova S.p.A.',
+      street: null,
+      number: null,
+      postalCode: null,
+      istatCode: '058091',
+      asl: null,
+      task: 'Magazziniere',
+    });
+  });
 });
 
 describe('tabelle dell’INAIL non tutte importate (D318)', () => {

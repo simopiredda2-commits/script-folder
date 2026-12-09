@@ -315,6 +315,12 @@ Per la Dr.ssa Rocca, con Simone. Si guarda se il lavoro di tutti i giorni si fa 
 - **Dove**: nel programma vero, non nella dimostrazione (lì il telefono non raggiunge il programma, e la pagina del telefono si apre dal riquadro): negli allegati della scheda di una terapia, o di un farmaco o di una visita prescritti, sul computer; D377, D418
 - **Che cosa guardare**: «Scansiona con il telefono» mostra il codice QR; la fotocamera del telefono lo legge e apre la pagina «Scansione dal telefono» senza chiedere l'accesso, e senza niente del paziente. «Fotografa una pagina» apre la fotocamera posteriore; le pagine si mettono in ordine e si tolgono; «Manda al computer». Sul computer il documento arriva da solo in pochi secondi: si legge bene aperto con «Apri il documento»? Le pagine sono dritte e nell'ordine giusto? Si allega con il nome scelto. Con iPhone e con Android; un documento di più pagine; un codice lasciato scadere (10 minuti) e uno annullato. La segreteria non lo trova sulle terapie riservate.
 
+### G50 · Screening oncologici, lavoro ed esposizioni, gruppo sanguigno
+
+- **Chi**: Dr.ssa Rocca
+- **Dove**: in Voci cliniche della cartella di un paziente di prova, anche nella dimostrazione; poi «Infortunio sul lavoro» e «Malattia professionale»; D420
+- **Che cosa guardare**: in «Screening oncologici» lo screening, il test (solo quelli dello screening scelto), l'esito e, per l'approfondimento, l'esame scritto per esteso. In «Lavoro ed esposizioni» datore di lavoro, periodo («Al» vuoto se il lavoro è in corso), tipo di assicurato, sede con il comune, settore, sottosettore, mansione ed esposizioni. Un certificato di infortunio nuovo propone datore, sede e mansione dell'attività in corso; uno di malattia professionale anche le attività precedenti, con le esposizioni come rischio, mentre il rischio per la patologia si prende dall'elenco con la malattia. Negli esami la casella «È il gruppo sanguigno», con gruppo ABO e fattore Rh (D): l'ultimo compare nell'intestazione della cartella. Se i campi bastano per come lavora lo studio, e se mancano screening o test che lo studio registra.
+
 ## Parte 2 · Contenuti da controllare
 
 Per la Dr.ssa Rocca, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).

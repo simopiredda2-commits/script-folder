@@ -25,6 +25,16 @@ import {
   problemStatusDef,
   type ProblemStatus,
   checkMeasureLimits,
+  checkScreening,
+  bloodGroupValue,
+  ABO_GROUPS,
+  RH_FACTORS,
+  SCREENING_PROGRAMS,
+  SCREENING_PROGRAM_TESTS,
+  SCREENING_TESTS,
+  SCREENING_TEST_DB,
+  WORK_INSURED_KIND_DB,
+  WORK_SECTOR_DB,
   compareWithLimit,
   keyOf,
   measureByKey,
@@ -32,6 +42,7 @@ import {
   measureUnits,
   parseMeasureValue,
 } from '../src/clinical';
+import { INSURED_KINDS, WORK_SECTORS } from '../src/occupational-disease';
 
 describe('voci cliniche: tipi e controlli formali', () => {
   it('ogni tipo dell’interfaccia ha il suo tipo nel database, e ritorno', () => {
@@ -352,5 +363,44 @@ describe('problemi in ICD-10-IM (D311)', () => {
       expect(ICD10IM_DIAGNOSIS_PATTERN.test(ok), ok).toBe(true);
     for (const no of ['401.9', 'I1', 'E11.', 'IX', 'I10-I15', 'e11.9', 'E11.12345'])
       expect(ICD10IM_DIAGNOSIS_PATTERN.test(no), no).toBe(false);
+  });
+});
+
+describe('screening oncologici, lavoro e gruppo sanguigno (D420)', () => {
+  it('ogni test appartiene ad almeno uno screening, e ogni valore ha il suo nel database', () => {
+    const used = new Set(SCREENING_PROGRAMS.flatMap((p) => SCREENING_PROGRAM_TESTS[p]));
+    expect([...used].sort()).toEqual([...SCREENING_TESTS].sort());
+    expect(new Set(Object.values(SCREENING_TEST_DB)).size).toBe(SCREENING_TESTS.length);
+    expect(Object.keys(WORK_INSURED_KIND_DB).sort()).toEqual([...INSURED_KINDS].sort());
+    expect(Object.keys(WORK_SECTOR_DB).sort()).toEqual([...WORK_SECTORS].sort());
+  });
+
+  it('il test deve essere dello screening scelto; l’approfondimento vuole il nome dell’esame', () => {
+    expect(checkScreening('mammella', 'mammografia', undefined)).toEqual([]);
+    expect(checkScreening('cervice_uterina', 'test_hpv', undefined)).toEqual([]);
+    expect(checkScreening('colon_retto', 'rettosigmoidoscopia', undefined)).toEqual([]);
+    expect(checkScreening('mammella', 'pap_test', undefined)).toEqual([
+      'Pap test: non è un test dello screening scelto (cancro della mammella)',
+    ]);
+    expect(checkScreening('colon_retto', 'approfondimento', undefined)).toEqual([
+      'Approfondimento: manca il nome dell’esame',
+    ]);
+    expect(checkScreening('colon_retto', 'approfondimento', ' ')).toEqual([
+      'Approfondimento: manca il nome dell’esame',
+    ]);
+    expect(checkScreening('colon_retto', 'approfondimento', 'Colonscopia')).toEqual([]);
+  });
+
+  it('il gruppo sanguigno si scrive sempre allo stesso modo', () => {
+    expect(ABO_GROUPS.flatMap((abo) => RH_FACTORS.map((rh) => bloodGroupValue(abo, rh)))).toEqual([
+      'O Rh (D) positivo',
+      'O Rh (D) negativo',
+      'A Rh (D) positivo',
+      'A Rh (D) negativo',
+      'B Rh (D) positivo',
+      'B Rh (D) negativo',
+      'AB Rh (D) positivo',
+      'AB Rh (D) negativo',
+    ]);
   });
 });
