@@ -4445,3 +4445,48 @@ Scelte:
   - **Lo scanner dello studio**: modello, e se è collegato con il cavo USB o in rete. Decide se sul Mac serve il driver di Apple.
   - **La firma** resta un atto di SCRIPT (D378).
 - Lavoro fatto dalla sessione, senza workflow né agenti.
+
+**D420 · Screening oncologici, lavoro ed esposizioni, gruppo sanguigno (9/12/2026).** Il primo gruppo dei dati nuovi di D385: il punto 4 e la parte del lavoro del punto 3. Restano fuori dal dispositivo medico: il programma registra, non propone e non calcola.
+
+- **Screening oncologici**, voce nuova: la scheda «Screening oncologici» delle voci cliniche, con la tabella `screening_detail` (migrazione 0098).
+  - I tre screening organizzati dei LEA (DPCM 12/1/2017, allegato 1, F8): mammella, cervice uterina, colon-retto.
+  - Ogni screening ha i suoi test: la mammografia; il test HPV-DNA e il Pap test; la ricerca del sangue occulto nelle feci e la rettosigmoidoscopia. Per tutti c'è l'approfondimento di secondo livello, con il nome dell'esame.
+  - Si registrano la data del test e l'esito: negativo, positivo, o inadeguato da ripetere. L'esito è facoltativo, finché il centro screening non risponde.
+  - I test vengono dalle raccomandazioni del Ministero del 2006 sui tre screening e dal documento di indirizzo del 2013 sul test HPV-DNA come primo livello (`docs/provenienze.md`).
+  - Controlli formali: il test è uno di quelli dello screening scelto; l'approfondimento ha il nome dell'esame.
+  - Il programma non dà intervalli, età né richiami. Inviti e intervalli sono del programma regionale, e un elenco dei pazienti da richiamare sarebbe almeno di classe IIa (D385). Lo screening nel governo clinico resta «da completare» finché la Regione non dà criteri e codici (D360–D363).
+- **Lavoro ed esposizioni**, voce nuova: la scheda «Lavoro ed esposizioni», con la tabella `work_detail` (migrazione 0098).
+  - Si registrano:
+    - il datore di lavoro;
+    - il periodo, dal e al («al» resta vuoto se il lavoro è in corso);
+    - il tipo di assicurato: dipendente, autonomo, o altro con il testo;
+    - la sede: via, civico, CAP, e il comune con il codice ISTAT dalle tabelle dell'INAIL;
+    - il settore, il sottosettore e la mansione;
+    - le esposizioni, in testo libero, fino a 1000 caratteri.
+  - Campi, misure e forme sono quelli dei certificati dell'INAIL (schema 2.1 e Mod. 5 SS bis, D318, D320), con gli stessi controlli. Così la bozza del certificato li riprende senza riscriverli.
+  - **Bozza del certificato di infortunio**: datore, sede e mansione vengono dall'attività in corso, o dalla più recente. L'ASL della sede si propone quando il comune ne ha una sola, come per la residenza.
+  - **Bozza del certificato di malattia professionale**:
+    - l'ultimo datore di lavoro è l'attività in corso, o la più recente, con il tipo di assicurato e se l'attività è in corso;
+    - il rischio per la patologia resta vuoto: è l'agente della malattia, che arriva dall'elenco dell'art. 139 con la malattia («Aggiungi al certificato») o che scrive il medico. Le esposizioni di un'attività sono spesso più d'una, e quale abbia causato la malattia lo giudica il medico, non il programma. Riempito dalle esposizioni, il campo impedirebbe anche all'elenco di proporre l'agente;
+    - le altre attività, dalla più recente e fino a sei, sono le attività precedenti, per mesi, con il settore, con il nome del comune dalle tabelle dell'INAIL e con le esposizioni come rischio dell'attività.
+  - Senza voci la bozza resta come prima: la mansione viene dalla professione dell'anagrafica.
+  - Le voci riservate entrano solo per chi legge i dati riservati; le voci annullate non entrano.
+- **Gruppo sanguigno**: è un esame di laboratorio, non una tabella nuova.
+  - Il codice è il LOINC 882-1 del dizionario del Ministero (versione 2.82).
+  - Il nome dell'esame è quello della prestazione 90.65.3 del catalogo, senza la parentesi: «Gruppo sanguigno ABO e Rh (D)».
+  - Il valore si scrive sempre allo stesso modo, «A Rh (D) positivo». Il gruppo O si scrive con la lettera, come nel nome del sistema ABO e dell'esame.
+  - Nel modulo degli esami c'è la casella «È il gruppo sanguigno», con due elenchi: gruppo ABO e fattore Rh (D).
+  - È un esame perché viene da un referto e ha una data. Così va nell'esportazione, nell'importazione e nel Profilo sanitario sintetico come gli altri esami.
+  - L'ultimo attivo compare nell'intestazione della cartella («Gruppo A Rh (D) positivo»), con il giorno dell'esame al passaggio del mouse. Lo vede chi legge il riepilogo clinico; un gruppo riservato lo vede solo chi legge i dati riservati.
+  - Nel Profilo sanitario sintetico si sceglie come gli altri esami (D307): il programma non lo propone da sé.
+- **Esportazione, importazione e cartella stampata.**
+  - Le due tabelle nuove sono nell'esportazione e tornano con l'importazione della nostra esportazione.
+  - Screening e lavoro sono due destinazioni dell'importazione.
+  - Nella cartella stampata sono due sezioni, che si reimportano.
+  - Il lettore delle cartelle stampate riconosce come etichette solo lettere, punti, apostrofi dritti e spazi. Per questo le etichette sono «Codice ISTAT del comune», «Sottosettore» ed «Esame di approfondimento». L'ha trovato la prova di esportazione e reimportazione.
+- **Correzione di D385**: i certificati anamnestici per la patente e il porto d'armi ci sono già, fra i modelli (D158, D160): `apps/api/modelli/patente-anamnestico.json` e `porto-armi-anamnestico.json`. Il controllo del 6/12/2026 li aveva cercati fra le voci e non fra i modelli. Del punto 1 di D385 restano tre moduli: la notifica delle malattie infettive, il certificato introduttivo dell'invalidità civile e la scheda ISTAT delle cause di morte.
+- **Non provato**:
+  - i dati veri di uno studio;
+  - lo screening con le lettere vere dei centri screening;
+  - le bozze dell'INAIL con i servizi veri (D318–D320).
+- Lavoro fatto dalla sessione, senza workflow né agenti.

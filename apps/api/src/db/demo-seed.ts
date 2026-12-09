@@ -9,6 +9,9 @@
 import { createHash, randomBytes } from 'node:crypto';
 import {
   ASL_LIST,
+  BLOOD_GROUP_EXAM,
+  BLOOD_GROUP_LOINC,
+  bloodGroupValue,
   buildFiscalCode,
   parseStudioListData,
   studioListLabel,
@@ -766,6 +769,36 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
         rete: 'Rete dimostrativa per lo scompenso',
         dal: '2025-01-15',
         stato: 'in_corso',
+      });
+      // Dati nuovi fuori dal dispositivo medico (D420): uno screening, il lavoro, che le bozze
+      // dei certificati dell'INAIL propongono, e il gruppo sanguigno, un esame con il codice
+      // LOINC del Ministero che compare nell'intestazione della cartella.
+      await insertEntry(tx, r.patientId, doctorId, {
+        tipo: 'screening',
+        data: '2025-03-12',
+        programma: 'colon_retto',
+        test: 'sangue_occulto',
+        esito: 'negativo',
+      });
+      await insertEntry(tx, r.patientId, doctorId, {
+        tipo: 'lavoro',
+        data: '2026-11-10',
+        datore: 'Officine Dimostrative S.r.l.',
+        dal: '2008-09-01',
+        assicurato: 'dipendente',
+        via: 'Via dell’Esempio',
+        civico: '12',
+        settore: 'industria',
+        sottosettore: 'Lavorazione dei metalli',
+        mansione: 'Saldatore',
+        esposizioni: 'Fumi di saldatura, rumore',
+      });
+      await insertEntry(tx, r.patientId, doctorId, {
+        tipo: 'esame_laboratorio',
+        data: '2024-05-08',
+        esame: BLOOD_GROUP_EXAM,
+        valore: bloodGroupValue('A', 'positivo'),
+        codiceLoinc: BLOOD_GROUP_LOINC,
       });
       for (const exam of [
         // Con il codice LOINC del Ministero e l'unità UCUM (D310).

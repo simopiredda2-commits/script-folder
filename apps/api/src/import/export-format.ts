@@ -17,6 +17,11 @@ import {
   PROBLEM_STATUS_KIND,
   relativeByCode,
   REMINDER_CHANNELS,
+  SCREENING_PROGRAM_DB,
+  SCREENING_RESULT_DB,
+  SCREENING_TEST_DB,
+  WORK_INSURED_KIND_DB,
+  WORK_SECTOR_DB,
   type ImportDestinationKey,
 } from '@mmg/domain';
 import type { ImportMapping } from './mapping';
@@ -247,6 +252,9 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     device: byEntry('device_detail'),
     procedure: byEntry('procedure_detail'),
     encounter: byEntry('encounter_detail'),
+    // Dati nuovi fuori dal dispositivo medico (D420).
+    screening: byEntry('screening_detail'),
+    work: byEntry('work_detail'),
   };
   const of = (kind: keyof typeof details) =>
     active
@@ -437,6 +445,29 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     diagnosi: text(d.reason_description),
     struttura: text(d.facility),
   }));
+  const screenings = of('screening').map(({ e, d }) => ({
+    ...common(e),
+    programma: keyOf(SCREENING_PROGRAM_DB, text(d.program)) ?? '',
+    test: keyOf(SCREENING_TEST_DB, text(d.test)) ?? '',
+    nomeTest: text(d.test_name),
+    esito: keyOf(SCREENING_RESULT_DB, text(d.result)) ?? '',
+  }));
+  const works = of('work').map(({ e, d }) => ({
+    ...common(e),
+    datore: text(d.employer),
+    dal: day(d.started_on),
+    al: day(d.ended_on),
+    assicurato: keyOf(WORK_INSURED_KIND_DB, text(d.insured_kind)) ?? '',
+    assicuratoAltro: text(d.insured_other),
+    via: text(d.street),
+    civico: text(d.street_number),
+    cap: text(d.postal_code),
+    comune: text(d.istat_code),
+    settore: keyOf(WORK_SECTOR_DB, text(d.sector)) ?? '',
+    sottosettore: text(d.subsector),
+    mansione: text(d.task),
+    esposizioni: text(d.exposures),
+  }));
   const encounters = of('encounter').map(({ e, d }) => ({
     ...common(e),
     tipoIncontro: text(d.type_code),
@@ -580,6 +611,8 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     destinationTable('Protesi, impianti e ausili', 'protesi', prostheses),
     destinationTable('Interventi e procedure', 'interventi', procedures),
     destinationTable('Visite e ricoveri', 'visite_ricoveri', encounters),
+    destinationTable('Screening oncologici', 'screening', screenings),
+    destinationTable('Lavoro ed esposizioni', 'lavoro', works),
     destinationTable('Prestazioni aggiuntive', 'prestazioni_aggiuntive', services),
   ].flatMap((x) => (x ? [x] : []));
   if (!built.length) throw new FileRejected('L’esportazione non contiene dati da importare.');

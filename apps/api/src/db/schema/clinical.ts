@@ -38,6 +38,9 @@ export const clinicalEntryKind = pgEnum('clinical_entry_kind', [
   'care_plan',
   'organ_donation',
   'disease_network',
+  // Dati nuovi fuori dal dispositivo medico (D385, D420).
+  'screening',
+  'work',
 ]);
 export const entryStatus = pgEnum('entry_status', ['active', 'annulled']);
 
@@ -465,6 +468,64 @@ export const diseaseNetworkDetail = pgTable('disease_network_detail', {
   joinedOn: date(),
   state: actState().notNull().default('active'),
   leftOn: date(),
+});
+
+/** Programma, test ed esito di uno screening oncologico (D420). */
+export const screeningProgram = pgEnum('screening_program', ['breast', 'cervix', 'colorectal']);
+export const screeningTest = pgEnum('screening_test', [
+  'mammography',
+  'hpv_test',
+  'pap_test',
+  'fecal_occult_blood',
+  'sigmoidoscopy',
+  'follow_up',
+]);
+export const screeningResult = pgEnum('screening_result', ['negative', 'positive', 'inadequate']);
+
+/**
+ * Screening oncologico fatto (D420): la data della voce è quella del test. L'esito è quello del
+ * referto, scritto dal medico; manca finché il referto non c'è.
+ */
+export const screeningDetail = pgTable('screening_detail', {
+  entryId: entryRef(),
+  program: screeningProgram().notNull(),
+  test: screeningTest().notNull(),
+  /** Il nome dell'esame, per l'approfondimento (colposcopia, colonscopia, ecografia…). */
+  testName: text(),
+  result: screeningResult(),
+});
+
+/** Tipo di assicurato e settore, come nei certificati dell'INAIL (D420). */
+export const workInsuredKind = pgEnum('work_insured_kind', ['employee', 'self_employed', 'other']);
+export const workSector = pgEnum('work_sector', [
+  'agriculture',
+  'industry',
+  'crafts',
+  'services',
+  'public_administration',
+]);
+
+/**
+ * Un'attività lavorativa del paziente (D420), con i campi dei certificati dell'INAIL; le
+ * esposizioni sono il rischio del certificato di malattia professionale.
+ */
+export const workDetail = pgTable('work_detail', {
+  entryId: entryRef(),
+  /** Cognome e nome o ragione sociale del datore di lavoro; per l'autonomo, l'attività. */
+  employer: text().notNull(),
+  startedOn: date(),
+  endedOn: date(),
+  insuredKind: workInsuredKind().notNull(),
+  insuredOther: text(),
+  street: text(),
+  streetNumber: text(),
+  postalCode: text(),
+  /** Comune della sede: codice ISTAT delle tabelle dell'INAIL. */
+  istatCode: text(),
+  sector: workSector(),
+  subsector: text(),
+  task: text(),
+  exposures: text(),
 });
 
 /** Referto (esami strumentali, specialistica): il file è un allegato. */

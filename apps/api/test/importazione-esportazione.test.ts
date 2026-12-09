@@ -18,8 +18,10 @@ import {
   prescriptionLine,
   problemDetail,
   procedureDetail,
+  screeningDetail,
   therapy,
   vaccinationDetail,
+  workDetail,
 } from '../src/db/schema';
 import { withActor } from '../src/db/tx';
 import { createScenario, login, type Scenario } from './helpers/scenario';
@@ -86,6 +88,30 @@ describe('importazione della nostra esportazione in un altro studio', () => {
         entryId: await entry('problem'),
         description: 'Problema non attivo di prova',
         state: 'inactive',
+      });
+      // Screening e lavoro (D420): tornano con tutti i loro campi.
+      await tx.insert(screeningDetail).values({
+        entryId: await entry('screening'),
+        program: 'colorectal',
+        test: 'follow_up',
+        testName: 'Colonscopia di prova',
+        result: 'negative',
+      });
+      await tx.insert(workDetail).values({
+        entryId: await entry('work'),
+        employer: 'Datore di prova S.r.l.',
+        startedOn: '2001-02-01',
+        endedOn: '2019-06-30',
+        insuredKind: 'other',
+        insuredOther: 'Socio lavoratore di prova',
+        street: 'Via di Prova',
+        streetNumber: '3/B',
+        postalCode: '00000',
+        istatCode: '000000',
+        sector: 'industry',
+        subsector: 'Sotto-settore di prova',
+        task: 'Mansione di prova',
+        exposures: 'Esposizione di prova',
       });
       await tx.insert(measurementDetail).values({
         entryId: await entry('measurement'),
@@ -290,11 +316,43 @@ describe('importazione della nostra esportazione in un altro studio', () => {
         'problem',
         'problem',
         'procedure',
+        'screening',
         'vaccination',
+        'work',
       ].sort(),
     );
     for (const e of entries) expect(e.authorUserId).toBe(target.users.titolare.id);
     const ids = entries.map((e) => e.id);
+    // Screening e lavoro (D420), campo per campo.
+    expect(
+      await t.db.select().from(screeningDetail).where(inArray(screeningDetail.entryId, ids)),
+    ).toMatchObject([
+      {
+        program: 'colorectal',
+        test: 'follow_up',
+        testName: 'Colonscopia di prova',
+        result: 'negative',
+      },
+    ]);
+    expect(
+      await t.db.select().from(workDetail).where(inArray(workDetail.entryId, ids)),
+    ).toMatchObject([
+      {
+        employer: 'Datore di prova S.r.l.',
+        startedOn: '2001-02-01',
+        endedOn: '2019-06-30',
+        insuredKind: 'other',
+        insuredOther: 'Socio lavoratore di prova',
+        street: 'Via di Prova',
+        streetNumber: '3/B',
+        postalCode: '00000',
+        istatCode: '000000',
+        sector: 'industry',
+        subsector: 'Sotto-settore di prova',
+        task: 'Mansione di prova',
+        exposures: 'Esposizione di prova',
+      },
+    ]);
     const diary = await t.db.select().from(diaryDetail).where(inArray(diaryDetail.entryId, ids));
     expect(diary.map((d) => d.text).sort()).toEqual(
       ['Nota riservata di prova.', 'Visita di controllo, paziente inventato.'].sort(),

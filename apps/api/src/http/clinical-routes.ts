@@ -28,6 +28,18 @@ import {
   ORGAN_DONATION_CHOICES,
   ORGAN_DONATION_LABELS,
   PREGNANCY_COUNTS,
+  ABO_GROUPS,
+  INSURED_KIND_LABELS,
+  INSURED_KINDS,
+  RH_FACTORS,
+  SCREENING_PROGRAM_LABELS,
+  SCREENING_PROGRAM_TESTS,
+  SCREENING_PROGRAMS,
+  SCREENING_RESULT_LABELS,
+  SCREENING_RESULTS,
+  SCREENING_TEST_LABELS,
+  WORK_SECTOR_LABELS,
+  WORK_SECTORS,
   PROCEDURE_STATES,
   can,
 } from '@mmg/domain';
@@ -257,6 +269,17 @@ export function registerClinicalRoutes(
     })),
     // I numeri della storia ostetrica, con i codici LOINC (D310).
     conteggiGravidanze: PREGNANCY_COUNTS.map((c) => ({ chiave: c.code, nome: c.label })),
+    // Dati nuovi fuori dal dispositivo medico (D420): screening, lavoro, gruppo sanguigno.
+    programmiScreening: SCREENING_PROGRAMS.map((k) => ({
+      chiave: k,
+      nome: SCREENING_PROGRAM_LABELS[k],
+      test: SCREENING_PROGRAM_TESTS[k].map((t) => ({ chiave: t, nome: SCREENING_TEST_LABELS[t] })),
+    })),
+    esitiScreening: SCREENING_RESULTS.map((k) => ({ chiave: k, nome: SCREENING_RESULT_LABELS[k] })),
+    assicurati: INSURED_KINDS.map((k) => ({ chiave: k, nome: INSURED_KIND_LABELS[k] })),
+    settoriLavoro: WORK_SECTORS.map((k) => ({ chiave: k, nome: WORK_SECTOR_LABELS[k] })),
+    gruppiSanguigni: ABO_GROUPS.map((k) => ({ chiave: k, nome: k })),
+    fattoriRh: RH_FACTORS.map((k) => ({ chiave: k, nome: `Rh (D) ${k}` })),
   }));
 
   app.get('/api/pazienti/:id/voci', scoped, async (req) => {

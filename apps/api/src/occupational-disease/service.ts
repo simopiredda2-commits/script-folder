@@ -1,5 +1,8 @@
 import {
   art139Due,
+  can as allowed,
+  municipalityAt,
+  WORK_SECTOR_LABELS,
   checkOccupationalDisease,
   checkOccupationalDiseaseTables,
   INSURED_KINDS,
@@ -31,6 +34,7 @@ import { HttpError } from '../http/errors';
 import { guardPatient } from '../patients/access';
 import { studioDate } from '../prescriptions/rules-check';
 import type { ReferenceData } from '../reference/lookup';
+import { recordedWork, type RecordedWork } from '../clinical/work';
 import { renderTemplatePdf } from '../templates/pdf';
 import { doctorPrintLayout } from '../templates/service';
 import { NO_NAMES, type InailNames } from '../work-injury/printout';
@@ -326,21 +330,71 @@ export function createOccupationalDiseaseService(deps: OccupationalDiseaseDeps) 
 
   /**
    * La bozza proposta dalla cartella: lavoratore come per l'infortunio, comune del rilascio dallo
-   * studio, mansione dalla professione. Il resto lo scrive il medico.
+   * studio. Il lavoro dalle voci «Lavoro ed esposizioni» (D420): l'attività in corso, o la più
+   * recente, è l'ultimo datore; le altre sono le attività precedenti, per mesi, fino a sei, con le
+   * esposizioni come rischio dell'attività. Il rischio per la patologia resta al medico. Senza
+   * voci, la mansione dalla professione. Il resto lo scrive il medico.
    */
-  async function proposal(p: PatientRow, studioId: string): Promise<Content> {
+  async function proposal(
+    p: PatientRow,
+    studioId: string,
+    reservedAllowed: boolean,
+  ): Promise<Content> {
     const t = today();
+    const [current, ...before] = await recordedWork(db, p.id, reservedAllowed);
+    const earlier = before.slice(0, OCCUPATIONAL_DISEASE_MAX_PREVIOUS);
+    const codes = earlier.flatMap((w) => (w.istatCode ? [w.istatCode] : []));
+    const tables =
+      codes.length && deps.reference
+        ? await deps.reference.inailTables({ istat: codes, nations: [] }, t)
+        : undefined;
+    const townOf = (w: RecordedWork) =>
+      (w.istatCode && tables
+        ? municipalityAt(tables.municipalities(w.istatCode), w.to ?? t)?.name
+        : null) ?? null;
     return {
       issueIstat: await inailStudioTown(db, deps.reference, studioId, t),
       worker: await inailWorkerProposal(p, deps.reference, t),
-      work: {
-        currentlyWorking: true,
-        insuredKind: 'dipendente',
-        last: { name: '', task: orNull(p.occupation) },
-        lastIsCausing: true,
-        risk: '',
-        previous: [],
-      },
+      work: current
+        ? {
+            currentlyWorking: current.to === null,
+            insuredKind: current.insuredKind ?? 'dipendente',
+            insuredOther: current.insuredKind === 'altro' ? current.insuredOther : null,
+            last: {
+              name: current.employer,
+              from: current.from,
+              to: current.to,
+              street: current.street,
+              number: current.number,
+              postalCode: current.postalCode,
+              istatCode: current.istatCode,
+              sector: current.sector ?? null,
+              subsector: current.subsector,
+              task: current.task ?? orNull(p.occupation),
+            },
+            lastIsCausing: true,
+            // Il rischio per la patologia è l'agente della malattia: arriva dall'elenco con la
+            // malattia, o lo scrive il medico. Quale esposizione l'abbia causata non lo sceglie il
+            // programma (D420).
+            risk: '',
+            previous: earlier.map((w) => ({
+              from: w.from?.slice(0, 7) ?? null,
+              to: w.to?.slice(0, 7) ?? null,
+              employer: w.employer,
+              town: townOf(w),
+              sector: w.sector ? WORK_SECTOR_LABELS[w.sector] : null,
+              risk: w.exposures,
+              task: w.task,
+            })),
+          }
+        : {
+            currentlyWorking: true,
+            insuredKind: 'dipendente',
+            last: { name: '', task: orNull(p.occupation) },
+            lastIsCausing: true,
+            risk: '',
+            previous: [],
+          },
       diseases: [],
       prognosis: { kind: 'none' },
       anamnesis: {},
@@ -349,7 +403,7 @@ export function createOccupationalDiseaseService(deps: OccupationalDiseaseDeps) 
   }
 
   async function create(actor: Actor, patientId: string, body: unknown) {
-    const { patient: p } = await guard(
+    const { patient: p, context } = await guard(
       actor,
       patientId,
       'bozza_certificato_malattia_professionale',
@@ -368,7 +422,12 @@ export function createOccupationalDiseaseService(deps: OccupationalDiseaseDeps) 
       content = { ...(prev.content as Content), prognosis: { kind: 'none' } };
       type = b.tipo && b.tipo !== 'primo' ? b.tipo : 'continuativo';
       firstId = prev.firstId ?? prev.id;
-    } else content = await proposal(p, actor.studioId);
+    } else
+      content = await proposal(
+        p,
+        actor.studioId,
+        allowed(actor, 'reserved.read', { ...context, now: now() }).allowed,
+      );
     const [row] = await withActor(db, actor.userId, (tx) =>
       tx
         .insert(occupationalDiseaseCertificate)

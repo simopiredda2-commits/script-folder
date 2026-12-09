@@ -688,6 +688,39 @@ describe('cartella stampata: esportazione e reimportazione (D388)', () => {
       },
       { tipo: 'donazione_organi', data: '2026-11-01', scelta: 'assenso', dove: 'Comune di prova' },
       { tipo: 'rete_di_patologia', data: '2026-11-01', rete: 'Rete di prova', dal: '2026-01-01' },
+      // Screening e lavoro (D420): tutti i campi, anche quelli facoltativi, fanno il giro.
+      {
+        tipo: 'screening',
+        data: '2026-03-02',
+        programma: 'colon_retto',
+        test: 'approfondimento',
+        nomeTest: 'Colonscopia di prova',
+        esito: 'negativo',
+      },
+      { tipo: 'screening', data: '2026-02-10', programma: 'mammella', test: 'mammografia' },
+      {
+        tipo: 'lavoro',
+        data: '2026-11-01',
+        datore: 'Datore di prova S.r.l.',
+        dal: '2001-02-01',
+        al: '2019-06-30',
+        assicurato: 'altro',
+        assicuratoAltro: 'Socio lavoratore di prova',
+        via: 'Via di Prova',
+        civico: '3/B',
+        cap: '00000',
+        comune: '000000',
+        settore: 'industria',
+        sottosettore: 'Sotto-settore di prova',
+        mansione: 'Mansione di prova',
+        esposizioni: 'Esposizione di prova',
+      },
+      {
+        tipo: 'lavoro',
+        data: '2026-11-01',
+        datore: 'Altro datore di prova',
+        assicurato: 'autonomo',
+      },
     ]) {
       const r = await post(a, doctorA, `/api/pazienti/${a.richPatient}/voci`, body);
       expect(r.statusCode, r.body).toBe(201);

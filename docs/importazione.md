@@ -124,6 +124,8 @@ Ogni riga passa dagli **stessi controlli dell'inserimento a mano**. Il paziente 
 | Protesi, impianti e ausili (D322)                    | Voci cliniche › Protesi e impianti                                      | Codice fiscale, data della voce, codice CND del dispositivo                         |
 | Interventi e procedure (D322)                        | Voci cliniche › Interventi e procedure                                  | Codice fiscale, inizio, descrizione                                                 |
 | Visite e ricoveri (D322)                             | Voci cliniche › Visite e ricoveri                                       | Codice fiscale, inizio, tipo di visita o di ricovero (codice dell'elenco ufficiale) |
+| Screening oncologici (D420)                          | Voci cliniche › Screening oncologici                                    | Codice fiscale, data del test, screening, test                                      |
+| Lavoro ed esposizioni (D420)                         | Voci cliniche › Lavoro ed esposizioni                                   | Codice fiscale, registrato il, datore di lavoro, tipo di assicurato                 |
 | Prestazioni aggiuntive (PPIP) (D364)                 | Prestazioni aggiuntive · Distinta del mese                              | Codice fiscale, data, codice della voce, luogo                                      |
 
 - **Paziente già in cartella:** si completano solo i campi vuoti; le differenze sono avvisi con il nome del campo, senza valori; lo stato non cambia.

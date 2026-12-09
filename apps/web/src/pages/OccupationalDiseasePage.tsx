@@ -704,7 +704,7 @@ function OccupationalDiseaseFormView({
             id={k('rischio')}
             label="Rischio: agente, lavorazione o esposizione per patologia"
             area
-            help="Si prende dall’elenco con «Aggiungi al certificato», o si scrive."
+            help="Si prende dall’elenco con «Aggiungi al certificato», o si scrive. Le esposizioni registrate sono in Voci cliniche, «Lavoro ed esposizioni»."
             value={f.risk}
             onChange={(v) => set({ risk: v })}
           />

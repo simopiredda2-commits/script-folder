@@ -1,4 +1,16 @@
-import { AFT_ACTIVITY_KINDS, can, MOTOR_CAPACITIES, problemStatusFromKind } from '@mmg/domain';
+import {
+  AFT_ACTIVITY_KINDS,
+  can,
+  keyOf,
+  MOTOR_CAPACITIES,
+  problemStatusFromKind,
+  SCREENING_PROGRAM_DB,
+  SCREENING_PROGRAM_LABELS,
+  SCREENING_RESULT_DB,
+  SCREENING_RESULT_LABELS,
+  SCREENING_TEST_DB,
+  SCREENING_TEST_LABELS,
+} from '@mmg/domain';
 import { and, desc, eq, gte, inArray, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Actor } from '../auth/service';
@@ -28,6 +40,8 @@ import {
   functionalStatusDetail,
   organDonationDetail,
   procedureDetail,
+  screeningDetail,
+  workDetail,
 } from '../db/schema';
 import { linkedOf, problemsById, type LinkedProblem } from '../clinical/entries';
 import { historicalSummary, visibleHistorical } from '../prescriptions/historical';
@@ -105,6 +119,8 @@ const ENTRY_KIND_LABELS: Record<(typeof clinicalEntryKind.enumValues)[number], s
   care_plan: 'Piano di cura',
   organ_donation: 'Donazione degli organi',
   disease_network: 'Rete di patologia',
+  screening: 'Screening oncologico',
+  work: 'Lavoro ed esposizioni',
 };
 
 /** Le altre righe della cronologia: ricette e attività dei colleghi dell'AFT. */
@@ -220,6 +236,28 @@ export async function entryTexts(db: Database, ids: string[]) {
     .from(diseaseNetworkDetail)
     .where(inArray(diseaseNetworkDetail.entryId, ids)))
     set(r.entryId, `Rete di patologia: ${r.networkName}`);
+  // Screening oncologici e lavoro (D420).
+  for (const r of await db
+    .select()
+    .from(screeningDetail)
+    .where(inArray(screeningDetail.entryId, ids))) {
+    const program = keyOf(SCREENING_PROGRAM_DB, r.program);
+    const test = keyOf(SCREENING_TEST_DB, r.test);
+    const result = r.result ? keyOf(SCREENING_RESULT_DB, r.result) : undefined;
+    set(
+      r.entryId,
+      `Screening: ${[test && SCREENING_TEST_LABELS[test], r.testName].filter(Boolean).join(', ')}`,
+      [program && SCREENING_PROGRAM_LABELS[program], result && SCREENING_RESULT_LABELS[result]]
+        .filter(Boolean)
+        .join(' · '),
+    );
+  }
+  for (const r of await db.select().from(workDetail).where(inArray(workDetail.entryId, ids)))
+    set(
+      r.entryId,
+      `Lavoro: ${[r.employer, r.task].filter(Boolean).join(', ')}`,
+      r.exposures && `Esposizioni: ${r.exposures}`,
+    );
   // La capacità motoria: nel database c'è il codice del dizionario del Profilo; si mostra la sua
   // parola (D314).
   for (const r of await db

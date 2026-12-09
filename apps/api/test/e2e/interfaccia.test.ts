@@ -2659,6 +2659,67 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await check(page, 'voci delle sezioni del Profilo', true);
   });
 
+  it('dati nuovi (D420): screening oncologico, lavoro ed esposizioni, gruppo sanguigno nell’intestazione; accessibili', async () => {
+    const today = studioDate(s.clock.now());
+    const shift = (days: number) =>
+      new Date(Date.parse(`${today}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+    const register = async (summary: string) => {
+      await page.getByRole('button', { name: 'Registra', exact: true }).click();
+      await page.getByText('Voce registrata.').waitFor();
+      await page.locator('.voce').filter({ hasText: summary }).first().waitFor();
+    };
+    await page.goto(`${base}/pazienti/${s.richPatient}/voci`);
+    await page.getByRole('heading', { level: 1, name: 'Voci cliniche' }).waitFor();
+
+    // Lo screening: i test sono quelli dello screening scelto; l'approfondimento vuole l'esame.
+    await page.getByRole('button', { name: 'Screening oncologici' }).click();
+    await page.getByLabel('Data del test').fill(shift(-20));
+    await page.getByLabel('Screening', { exact: true }).selectOption('colon_retto');
+    await expect(
+      page.getByLabel('Test', { exact: true }).locator('option').allTextContents(),
+    ).resolves.toEqual([
+      'Scegli il test',
+      'Ricerca del sangue occulto nelle feci',
+      'Rettosigmoidoscopia',
+      'Approfondimento (secondo livello)',
+    ]);
+    await page.getByLabel('Test', { exact: true }).selectOption('approfondimento');
+    await page.getByLabel('Esame di approfondimento').fill('Colonscopia della prova');
+    await page.getByLabel('Esito', { exact: true }).selectOption('negativo');
+    await check(page, 'screening oncologico');
+    await register('Colonscopia della prova');
+    await page
+      .locator('.voce')
+      .filter({ hasText: 'Colonscopia della prova' })
+      .getByText('screening del cancro del colon-retto · esito negativo')
+      .waitFor();
+
+    // Il lavoro, con i campi dei certificati dell'INAIL.
+    await page.getByRole('button', { name: 'Lavoro ed esposizioni' }).click();
+    await page.getByLabel('Datore di lavoro').fill('Officina della prova S.r.l.');
+    await page.getByLabel('Dal', { exact: true }).fill(shift(-3650));
+    await page.getByLabel('Tipo di assicurato').selectOption('altro');
+    await page.getByLabel('Quale', { exact: true }).fill('Socio di cooperativa della prova');
+    await page.getByLabel('Mansione').fill('Tornitore');
+    await page.getByLabel('Settore', { exact: true }).selectOption('industria');
+    await page.getByLabel('Via o piazza').fill('Via della Prova');
+    await page.getByLabel('Numero civico').fill('3/B');
+    await page.getByLabel(/^Esposizioni/).fill('Oli minerali della prova');
+    await check(page, 'lavoro ed esposizioni');
+    await register('Officina della prova S.r.l.');
+
+    // Il gruppo sanguigno: due elenchi, un esame con il codice LOINC; l'ultimo nell'intestazione.
+    await page.getByRole('button', { name: 'Esami di laboratorio' }).click();
+    await page.getByLabel('È il gruppo sanguigno').check();
+    await page.getByLabel('Gruppo ABO').selectOption('A');
+    await page.getByLabel('Fattore Rh (D)').selectOption('positivo');
+    await check(page, 'gruppo sanguigno');
+    await register('A Rh (D) positivo');
+    await page.reload();
+    await page.locator('.testata-dati').getByText('Gruppo A Rh (D) positivo').waitFor();
+    await check(page, 'voci nuove fuori dal dispositivo medico', true);
+  });
+
   it('dati in codice del Profilo (D310): vaccino dalla banca dati, numeri della storia ostetrica, esame con LOINC e UCUM, esame da fare; accessibili', async () => {
     const today = studioDate(s.clock.now());
     const shift = (days: number) =>

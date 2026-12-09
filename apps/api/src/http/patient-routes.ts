@@ -2,6 +2,7 @@ import { unseenLockCount } from '../auth/account-locks';
 import {
   ACTIVE_PROBLEM_KINDS,
   ADVANCED_DRESSING_CODE,
+  BLOOD_GROUP_LOINC,
   can,
   problemStatusDef,
   problemStatusFromKind,
@@ -24,6 +25,7 @@ import {
   diaryDetail,
   doctorProfile,
   exemption,
+  labResultDetail,
   patient,
   problemDetail,
   studio,
@@ -298,6 +300,24 @@ export function registerPatientRoutes(
             .from(exemption)
             .where(and(eq(exemption.patientId, id), isNull(exemption.annulledAt))),
           parametri: await latestMeasurements(db, id, reservedAllowed),
+          // Il gruppo sanguigno (D420): l'ultimo esame con il codice LOINC 882-1, com'è scritto.
+          gruppoSanguigno:
+            (
+              await db
+                .select({ valore: labResultDetail.value, data: clinicalEntry.occurredOn })
+                .from(labResultDetail)
+                .innerJoin(clinicalEntry, eq(clinicalEntry.id, labResultDetail.entryId))
+                .where(
+                  and(
+                    eq(clinicalEntry.patientId, id),
+                    eq(clinicalEntry.status, 'active'),
+                    eq(labResultDetail.loincCode, BLOOD_GROUP_LOINC),
+                    reservedAllowed ? undefined : eq(clinicalEntry.reserved, false),
+                  ),
+                )
+                .orderBy(desc(clinicalEntry.occurredOn), desc(clinicalEntry.createdAt))
+                .limit(1)
+            )[0] ?? null,
         }
       : null;
     return {

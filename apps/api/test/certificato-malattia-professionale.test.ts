@@ -424,4 +424,78 @@ describe('certificato di malattia professionale all’INAIL (D320)', () => {
     ])
       expect(actions).toContain(a);
   });
+
+  it('con le voci «Lavoro» la bozza propone l’attività in corso e le precedenti (D420)', async () => {
+    for (const body of [
+      {
+        tipo: 'lavoro',
+        datore: 'Fonderia di prova',
+        dal: '1990-03-01',
+        al: '1999-12-31',
+        assicurato: 'dipendente',
+        comune: '001272',
+        settore: 'industria',
+        mansione: 'Fonditore',
+        esposizioni: 'Silice di prova',
+      },
+      {
+        tipo: 'lavoro',
+        datore: 'Carpenteria di prova',
+        dal: '2000-01-10',
+        assicurato: 'altro',
+        assicuratoAltro: 'Socio di cooperativa',
+        via: 'Via di Prova',
+        civico: '5',
+        cap: '10121',
+        comune: '001272',
+        settore: 'artigianato',
+        sottosettore: 'Carpenteria metallica',
+        mansione: 'Saldatore',
+        esposizioni: 'Fumi di saldatura di prova',
+      },
+    ]) {
+      const r = await req(titolare, 'POST', `/api/pazienti/${s.richPatient}/voci`, {
+        data: today,
+        ...body,
+      });
+      expect(r.statusCode, r.body).toBe(201);
+    }
+    const res = await req(
+      titolare,
+      'POST',
+      `/api/pazienti/${s.richPatient}/malattie-professionali`,
+    );
+    expect(res.statusCode, res.body).toBe(201);
+    expect(res.json().certificato.work).toMatchObject({
+      currentlyWorking: true,
+      insuredKind: 'altro',
+      insuredOther: 'Socio di cooperativa',
+      last: {
+        name: 'Carpenteria di prova',
+        from: '2000-01-10',
+        to: null,
+        street: 'Via di Prova',
+        number: '5',
+        postalCode: '10121',
+        istatCode: '001272',
+        sector: 'artigianato',
+        subsector: 'Carpenteria metallica',
+        task: 'Saldatore',
+      },
+      lastIsCausing: true,
+      risk: '',
+      // Le attività precedenti come le chiede il certificato: mesi, nome del comune, settore.
+      previous: [
+        {
+          from: '1990-03',
+          to: '1999-12',
+          employer: 'Fonderia di prova',
+          town: 'TORINO',
+          sector: 'Industria',
+          risk: 'Silice di prova',
+          task: 'Fonditore',
+        },
+      ],
+    });
+  });
 });

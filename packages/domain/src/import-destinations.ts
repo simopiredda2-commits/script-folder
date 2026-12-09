@@ -8,7 +8,20 @@ import {
   PREGNANCY_COUNTS,
   PROBLEM_STATUSES,
   PROCEDURE_STATES,
+  SCREENING_PROGRAM_LABELS,
+  SCREENING_PROGRAMS,
+  SCREENING_RESULT_LABELS,
+  SCREENING_RESULTS,
+  SCREENING_TEST_LABELS,
+  SCREENING_TESTS,
 } from './clinical';
+import {
+  INSURED_KIND_LABELS,
+  INSURED_KINDS,
+  WORK_SECTOR_LABELS,
+  WORK_SECTORS,
+} from './occupational-disease';
+import { WORK_INJURY_LIMITS } from './work-injury';
 import { PATIENT_STATUSES, REMINDER_CHANNELS } from './patient-registry';
 import {
   DIAGNOSIS_CLASSIFICATIONS,
@@ -84,6 +97,9 @@ export const IMPORT_DESTINATION_KEYS = [
   'visite_ricoveri',
   // Le prestazioni aggiuntive fatte con un altro programma (D287, D364).
   'prestazioni_aggiuntive',
+  // Dati nuovi fuori dal dispositivo medico (D385, D420).
+  'screening',
+  'lavoro',
 ] as const;
 export type ImportDestinationKey = (typeof IMPORT_DESTINATION_KEYS)[number];
 
@@ -1489,6 +1505,142 @@ const DESTINATIONS: readonly ImportDestination[] = [
         kind: 'text',
         max: 500,
         synonyms: ['motivo', 'motivoricovero', 'diagnosi'],
+      },
+      ...entryCommon,
+      sourceId,
+    ],
+  },
+  // Dati nuovi fuori dal dispositivo medico (D385, D420), con gli stessi controlli del modulo.
+  {
+    key: 'screening',
+    label: 'Screening oncologici',
+    menu: 'Voci cliniche › Screening oncologici',
+    order: 19.5,
+    mainField: 'test',
+    naturalKey: ['data', 'programma', 'test'],
+    notes:
+      'Screening fatti: programma e test dagli atti citati dai LEA; l’approfondimento con il nome dell’esame. L’esito è quello del referto.',
+    fields: [
+      patientKey,
+      { ...entryDate, label: 'Data del test' },
+      {
+        key: 'programma',
+        label: 'Programma',
+        kind: 'choice',
+        required: true,
+        choices: SCREENING_PROGRAMS.map((key) => ({ key, label: SCREENING_PROGRAM_LABELS[key] })),
+        synonyms: ['programma', 'screening', 'tiposcreening'],
+      },
+      {
+        key: 'test',
+        label: 'Test',
+        kind: 'choice',
+        required: true,
+        choices: SCREENING_TESTS.map((key) => ({ key, label: SCREENING_TEST_LABELS[key] })),
+        synonyms: ['test', 'esame', 'testdiscreening'],
+      },
+      {
+        key: 'nomeTest',
+        label: 'Esame di approfondimento',
+        kind: 'text',
+        max: 200,
+        synonyms: [
+          'nometest',
+          'esamediapprofondimento',
+          'esamedellapprofondimento',
+          'approfondimento',
+        ],
+      },
+      {
+        key: 'esito',
+        label: 'Esito',
+        kind: 'choice',
+        choices: SCREENING_RESULTS.map((key) => ({ key, label: SCREENING_RESULT_LABELS[key] })),
+        synonyms: ['esito', 'risultato'],
+      },
+      ...entryCommon,
+      sourceId,
+    ],
+  },
+  {
+    key: 'lavoro',
+    label: 'Lavoro ed esposizioni',
+    menu: 'Voci cliniche › Lavoro ed esposizioni',
+    order: 19.6,
+    mainField: 'datore',
+    naturalKey: ['datore', 'dal'],
+    notes:
+      'Le attività lavorative del paziente, con i campi dei certificati dell’INAIL: le bozze dei certificati le propongono dalla cartella.',
+    fields: [
+      patientKey,
+      { ...entryDate, label: 'Registrato il' },
+      {
+        key: 'datore',
+        label: 'Datore di lavoro',
+        kind: 'text',
+        required: true,
+        max: WORK_INJURY_LIMITS.employer,
+        synonyms: ['datore', 'datoredilavoro', 'azienda', 'ragionesociale', 'ditta'],
+      },
+      { key: 'dal', label: 'Dal', kind: 'date', synonyms: ['dal', 'inizio', 'datainizio'] },
+      { key: 'al', label: 'Al', kind: 'date', synonyms: ['al', 'fine', 'datafine'] },
+      {
+        key: 'assicurato',
+        label: 'Assicurato',
+        kind: 'choice',
+        required: true,
+        choices: INSURED_KINDS.map((key) => ({ key, label: INSURED_KIND_LABELS[key] })),
+        synonyms: ['assicurato', 'tipoassicurato', 'rapporto'],
+      },
+      {
+        key: 'assicuratoAltro',
+        label: 'Altro tipo di assicurato',
+        kind: 'text',
+        max: 100,
+        synonyms: ['assicuratoaltro', 'altrotipodiassicurato'],
+      },
+      {
+        key: 'via',
+        label: 'Indirizzo della sede',
+        kind: 'text',
+        max: WORK_INJURY_LIMITS.street,
+        synonyms: ['via', 'indirizzo', 'indirizzodellasede'],
+      },
+      { key: 'civico', label: 'Numero civico', kind: 'code', synonyms: ['civico', 'numerocivico'] },
+      { key: 'cap', label: 'CAP', kind: 'code', synonyms: ['cap'] },
+      {
+        key: 'comune',
+        label: 'Comune della sede (codice ISTAT)',
+        kind: 'code',
+        synonyms: ['comune', 'istat', 'codiceistat', 'codiceistatdelcomune', 'comunedellasede'],
+      },
+      {
+        key: 'settore',
+        label: 'Settore',
+        kind: 'choice',
+        choices: WORK_SECTORS.map((key) => ({ key, label: WORK_SECTOR_LABELS[key] })),
+        synonyms: ['settore', 'settorelavorativo'],
+      },
+      {
+        key: 'sottosettore',
+        label: 'Sottosettore',
+        kind: 'text',
+        max: 200,
+        synonyms: ['sottosettore'],
+      },
+      {
+        key: 'mansione',
+        label: 'Mansione',
+        kind: 'text',
+        max: WORK_INJURY_LIMITS.task,
+        synonyms: ['mansione', 'attivitalavorativa', 'qualifica'],
+      },
+      {
+        key: 'esposizioni',
+        label: 'Esposizioni',
+        kind: 'text',
+        max: 1000,
+        synonyms: ['esposizioni', 'rischio', 'agenti', 'esposizione'],
       },
       ...entryCommon,
       sourceId,
