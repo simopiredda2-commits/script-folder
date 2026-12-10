@@ -1835,21 +1835,29 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     const sec = settling(await ctx.newPage());
     try {
       await loginInBrowser(sec, 'segreteria');
-      await sec.getByRole('link', { name: /Richieste dei pazienti aperte/ }).click();
+      await sec.getByRole('link', { name: /Richieste dei pazienti da trattare/ }).click();
       await sec.getByRole('heading', { level: 1, name: 'Richieste dei pazienti' }).waitFor();
-      await sec.getByText('Nessuna richiesta da fare.').waitFor();
-      await sec.getByLabel('Cerca il paziente: cognome, nome o codice fiscale').fill(lastName);
-      await sec.getByRole('button', { name: 'Cerca', exact: true }).click();
-      await sec
+      await sec.getByText('Nessuna richiesta da trattare.').waitFor();
+      // Le richieste come in Ready! (D461): registrata allo sportello, si apre a destra.
+      await sec.getByRole('button', { name: 'Registra una richiesta' }).click();
+      const add = sec.getByRole('region', { name: 'Registra una richiesta' });
+      await add.getByLabel('Cerca il paziente: cognome, nome o codice fiscale').fill(lastName);
+      await add.getByRole('button', { name: 'Cerca', exact: true }).click();
+      await add
         .getByRole('button', { name: new RegExp(`^${lastName} ${firstName}, nato/a il`) })
         .click();
-      await sec.getByLabel('Che cosa chiede').selectOption({ label: 'Appuntamento' });
-      await sec
+      await add.getByLabel('Che cosa chiede').selectOption({ label: 'Appuntamento' });
+      await add
         .getByLabel('Richiesta, con le parole del paziente')
         .fill('Chiede una visita di controllo');
-      await sec.getByRole('button', { name: 'Registra la richiesta' }).click();
+      await add.getByRole('button', { name: 'Registra la richiesta' }).click();
       await sec.getByText(`Richiesta di ${lastName} ${firstName} registrata.`).waitFor();
-      await sec.getByText('Chiede una visita di controllo').waitFor();
+      const opened = sec.getByRole('region', { name: new RegExp(`${lastName} ${firstName}`) });
+      await opened.getByText('Chiede una visita di controllo').waitFor();
+      await opened.getByRole('button', { name: 'Prepara con l’IA' }).click();
+      await opened
+        .getByText('Per questa richiesta l’IA non ha niente da preparare: si tratta a mano.')
+        .waitFor();
       await check(sec, 'richieste dei pazienti', true);
       await sec.getByRole('button', { name: 'Prenota nell’agenda' }).click();
       await sec.getByRole('heading', { level: 1, name: 'Agenda' }).waitFor();
@@ -1882,8 +1890,11 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       await sec.locator('.agenda-voce').filter({ hasText: 'Riunione dell’AFT' }).waitFor();
       await check(sec, 'agenda della segreteria', true);
       await sec.goto(`${base}/richieste`);
-      await sec.getByText('Nessuna richiesta da fare.').waitFor();
-      await sec.getByLabel('Anche le richieste chiuse, le ultime 200').check();
+      await sec.getByText('Nessuna richiesta da trattare.').waitFor();
+      await sec
+        .getByRole('group', { name: 'Schede delle richieste' })
+        .getByRole('button', { name: 'Trattate' })
+        .click();
       await sec.getByText(/Prenotato il .* alle 09:00$/).waitFor();
     } finally {
       await ctx.close();
