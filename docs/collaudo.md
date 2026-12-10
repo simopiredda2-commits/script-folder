@@ -427,12 +427,12 @@ Per la dottoressa, con Simone. Si guarda se il lavoro di tutti i giorni si fa in
 
 - **Chi**: la dottoressa e la segreteria
 - **Dove**: nella dimostrazione, il menu «Richieste», subito dopo «Oggi»; D461
-- **Che cosa guardare**: le schede, i filtri, le schede delle richieste e il dettaglio a destra sono come in Ready!? Le parole («Da trattare», «Per il Dott. …», «In attesa del paziente», «Trattata», «Non accolta») vanno bene? Con «Aggiorna da Ready!» arrivano le richieste dell'app: le ore che restano, «In scadenza», «Il paziente ha risposto», la conversazione. «Passa al Dott. …», poi «Chiedi al paziente» e «Trattata» o «Non accolta» con l'esito. L'invito ad attivare le notifiche: sul PC dello studio, sul tablet. Manca qualcosa che in Ready! usate?
+- **Che cosa guardare**: le schede, i filtri, le schede delle richieste e il dettaglio a destra sono come in Ready!? Le parole («Da trattare», «Per il Dott. …», «In attesa del paziente», «Trattata», «Non accolta») vanno bene? Tre richieste vengono dall'app simulata (il riquadro della dimostrazione dice di quali pazienti): le ore che restano, «In scadenza», «Scritta da», «Il paziente ha risposto», la conversazione. «Passa al Dott. …», poi «Chiedi al paziente» e «Trattata» o «Non accolta» con l'esito. L'invito ad attivare le notifiche: sul PC dello studio, sul tablet. Manca qualcosa che in Ready! usate?
 
 ### G69 · Il pulsante dell'IA nelle richieste
 
 - **Chi**: la dottoressa e la segreteria
-- **Dove**: nella dimostrazione, «Richieste», la richiesta «Le solite terapie del mese, grazie», «Prepara con l’IA»; poi una richiesta con un referto allegato; D462
+- **Dove**: nella dimostrazione, «Richieste»: la richiesta dall'app con due farmaci, «Prepara con l’IA»; poi «le solite medicine» e la richiesta allo sportello «Le solite terapie del mese, grazie»; poi l'impegnativa con il referto allegato, «Leggi il referto»; D462
 - **Che cosa guardare**: le terapie proposte sono quelle che il paziente chiede? Scrivere richieste come le scrivono i pazienti, con i nomi dei farmaci sbagliati o abbreviati, più farmaci in un messaggio, «le solite»: che cosa trova e che cosa no. Le terapie che la segreteria non può preparare dicono perché. «Prepara le ricette per il medico»: la richiesta passa al medico e le ricette sono in «Ricette», da firmare. «Leggi il referto»: i valori arrivano negli esami, da controllare, e «Torna alla richiesta» riporta alla richiesta. Servirebbe anche per le impegnative?
 
 ## Parte 2 · Contenuti da controllare

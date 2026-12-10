@@ -19,7 +19,7 @@ import { and, asc, eq } from 'drizzle-orm';
 import { therapyTerms } from '../../../api/src/agenda/request-assist';
 import type { Database } from '../../../api/src/db/client';
 import { demoLabReport } from '../../../api/src/db/demo-seed';
-import { appUser, archive, patient, therapy } from '../../../api/src/db/schema';
+import { appUser, archive, patient, readyLink, therapy } from '../../../api/src/db/schema';
 import type { ReadyRequests } from '../../../api/src/ready/requests';
 import type { ReadyService } from '../../../api/src/ready/service';
 import { studioDate } from '../../../api/src/prescriptions/rules-check';
@@ -96,7 +96,7 @@ export function createReadyDemo() {
     add({
       ...who(one),
       tipo: 'farmaci',
-      testo: `Buongiorno, mi servirebbe la ricetta del ${a} e del ${misspelt(b)}. Grazie`,
+      testo: `Buongiorno, mi servono le ricette di ${a} e ${misspelt(b)}. Grazie`,
       arrivataIl: at(18),
       cambiataIl: at(18),
       scadenza: at(18 - 48),
@@ -148,7 +148,25 @@ export function createReadyDemo() {
       { userId: admin!.id, studioId: admin!.studioId },
       { attivo: true, indirizzo: ADDRESS, chiave: KEY },
     );
-    await services.readyRequests.syncAll();
+    // Il titolare manda l'elenco del suo archivio, come in Strumenti › Elenchi: le richieste si
+    // abbinano solo ai pazienti in carico degli archivi che lo mandano.
+    await services.readyService.setArchive(
+      { userId: doctor!.id, studioId: doctor!.studioId },
+      own!.id,
+      true,
+    );
+    const failures: unknown[] = [];
+    await services.readyService.sendLists('cambio', (err) => failures.push(err));
+    await services.readyRequests.syncAll((err) => failures.push(err));
+    const [link] = await db
+      .select({ error: readyLink.requestsError, unmatched: readyLink.requestsUnmatched })
+      .from(readyLink)
+      .where(eq(readyLink.studioId, admin!.studioId));
+    // Una dimostrazione senza le richieste dell'app non parte in silenzio.
+    if (failures.length || link?.error || link?.unmatched)
+      throw new Error(
+        `Richieste dell’app non lette: ${link?.error ?? ''} ${link?.unmatched ?? 0} non abbinate ${failures.map(String).join('; ')}`,
+      );
     return { ricetta: name(one), solite: name(two), referto: name(three) };
   }
 

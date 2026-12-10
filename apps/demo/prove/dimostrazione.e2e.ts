@@ -2650,9 +2650,9 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     const usual = card('le solite medicine');
     await usual.getByText('Scritta da Chiara, la figlia').waitFor();
     await usual.getByText('Il paziente ha risposto').waitFor();
-    await usual.getByText(/^In scadenza: /).waitFor();
+    await usual.getByText(/In scadenza: rest/).waitFor();
     // Due farmaci nominati, uno con una lettera in meno: l'IA li propone tutti e due.
-    await card('mi servirebbe la ricetta').locator('.richiesta-apri').click();
+    await card('mi servono le ricette di').locator('.richiesta-apri').click();
     await detail.getByRole('button', { name: 'Prepara con l’IA' }).click();
     const proposal = detail.getByRole('form', { name: 'Ricette da preparare' });
     await proposal.getByRole('button', { name: 'Prepara le ricette per il medico' }).waitFor();
@@ -2670,7 +2670,8 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await f.getByText(/Il referto è l’allegato di una richiesta del paziente/).waitFor({
       timeout: 30_000,
     });
-    await f.getByRole('button', { name: 'Conferma e registra' }).click();
+    await f.getByRole('button', { name: 'Registra il referto' }).click();
+    await f.getByText(/^Registrati 2 esami/).waitFor();
     await f.getByRole('cell', { name: /^104 mg\/dl/ }).waitFor();
     await f.getByRole('link', { name: 'Torna alla richiesta' }).click();
     await detail.getByText('Allego gli esami del sangue', { exact: false }).waitFor();
