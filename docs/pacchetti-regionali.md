@@ -145,7 +145,7 @@ L'ultimo pezzo: quello che restava fuori dal pacchetto era quasi tutto nelle pro
 - **`sync/`**: le fonti della regione in `sync/regions/<chiave>/fonti.json`, con il suo `LEGGIMI.md`; lo script le legge insieme a `sync/fonti.json`.
 - **Dati d'esempio**: `fixtures/banche-dati/regions/<chiave>/` (fonti d'esempio, trascrizioni, `genera.py`), con il sito in `fixtures/banche-dati/sito/regions/<chiave>/`. Il servizio prende fonti e trascrizioni d'esempio da tutte le cartelle.
 - **Dimostrazione**: l'anagrafe simulata è nazionale (`apps/demo/src/worker/anagrafe.ts`), con simulatore e parole del pacchetto della regione dello studio dimostrativo (`DEMO_REGION`, il primo pacchetto); gli esami di prova sono esempi del pacchetto (`demo`); il catalogo mostrato prima del controllo è quello di ogni pacchetto.
-- **Modelli dei certificati** (D347): in `apps/api/modelli/regions/<chiave>/`, visti solo dagli studi della regione; il primo è il modulo di consenso informato alle vaccinazioni del Piemonte (D.D. 579/2026).
+- **Modelli dei certificati** (D347): in `apps/api/modelli/regions/<chiave>/`, visti solo dagli studi della regione; il primo è il modulo di consenso informato alle vaccinazioni del Piemonte (D.D. 579/2026); poi i due modelli per gli ausili per l'assorbenza, stampati sui moduli della Regione in `packages/regions/piemonte/data/moduli/` (D452).
 - **Eccezioni con il motivo** (`packages/regions/test/nomi-regionali.ts`): in più, le due righe d'esempio del file ISTAT dei comuni, che hanno la regione come dato.
 
 ## La Lombardia: che cosa servirà al pacchetto

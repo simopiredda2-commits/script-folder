@@ -56,6 +56,8 @@ Un modello ufficiale con `officialForm` non ha un testo suo (`body` vuoto): il c
 
 Il testo nei campi è in Helvetica, a 10 punti o meno se non entra; il numero di caratteri di ogni campo del PDF si rispetta. Un testo che non entra si dice prima del rilascio. Una prova controlla che il PDF abbia tutti i campi e le caselle che il modello nomina. Un modulo nuovo dell'ente si aggiunge accanto al vecchio, che resta per ristampare i certificati già rilasciati.
 
+**Moduli senza campi** (D452), come una scansione: al posto di `fields` e `boxes` si danno i punti della pagina, `spots`, ognuno `{ "page": 1, "x": …, "y": … }` in punti dal basso a sinistra. Per un testo il punto è l'inizio della riga di base, con `width`, lo spazio della riga: il testo sta su una riga, a 10 punti o meno. Per una casella è il centro, dove il programma scrive una X; `"spots": []` vuol dire che quel valore non segna niente (per esempio «No»). `pages` dice le pagine che si stampano (tutte se manca), per i moduli con pagine da non allegare. Il PDF di un modulo della regione sta nel suo pacchetto: `"file": "regions/<chiave>/moduli/<nome>.pdf"` è `packages/regions/<chiave>/data/moduli/<nome>.pdf`. Un punto fuori dalla pagina, o su una pagina che non si stampa, ferma la lettura dei modelli.
+
 ## Modelli dei pacchetti regionali (D347)
 
 I modelli di una regione stanno in `regions/<chiave>/`, con la chiave del pacchetto (regola 9, D288). Hanno il formato e le regole dei modelli nazionali, e li vede solo uno studio di quella regione (`templatesForRegion` in `apps/api/src/templates/catalog.ts`). Un modello regionale non può avere la chiave di un modello nazionale: il servizio non parte. L'elenco dei modelli di un pacchetto è nel `LEGGIMI.md` della sua cartella.

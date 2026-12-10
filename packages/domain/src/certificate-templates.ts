@@ -92,8 +92,10 @@ export interface TemplateCondition {
 export interface OfficialFormText {
   /** Come si chiama nei messaggi: la parola del modulo («Residente in»). */
   label: string;
-  /** I nomi dei campi di testo nel PDF, nell'ordine delle righe. */
+  /** I nomi dei campi di testo nel PDF, nell'ordine delle righe; vuoto con `spots`. */
   fields: string[];
+  /** Per un modulo senza campi (D452): l'inizio di ogni riga, al posto dei campi. */
+  spots?: OfficialFormSpot[];
   /** Il testo, con i segnaposto. */
   value: string;
   /** Si può lasciare vuoto: se mancano i dati della cartella, il rilascio non si ferma. */
@@ -110,6 +112,23 @@ export interface OfficialFormMark {
   when: TemplateCondition;
   /** Nome del campo del PDF (pulsante di scelta o casella) e nome dello stato «segnato». */
   boxes: { field: string; state: string }[];
+  /**
+   * Per un modulo senza campi (D452): il centro delle caselle da segnare con una X, al posto di
+   * `boxes`. Vuoto vuol dire che quel valore non segna niente (per esempio «No»).
+   */
+  spots?: OfficialFormSpot[];
+}
+
+/**
+ * Un punto di un modulo senza campi da compilare, come una scansione (D452): la pagina, da 1, e
+ * x e y in punti PDF dal basso a sinistra. Per un testo è l'inizio della riga di base e `width` lo
+ * spazio della riga; per una casella è il centro.
+ */
+export interface OfficialFormSpot {
+  page: number;
+  x: number;
+  y: number;
+  width?: number;
 }
 
 /**
@@ -118,8 +137,16 @@ export interface OfficialFormMark {
  * l'impronta: un file diverso ferma l'avvio.
  */
 export interface OfficialForm {
-  /** Il file del modulo, relativo alla cartella dei modelli: «moduli/….pdf». */
+  /**
+   * Il file del modulo, relativo alla cartella dei modelli: «moduli/….pdf»; per il modulo di una
+   * regione, nel suo pacchetto: «regions/<chiave>/moduli/….pdf» (D452).
+   */
   file: string;
+  /**
+   * Le pagine del file che si stampano, da 1, in ordine; tutte se manca. Per i moduli con pagine
+   * che non vanno allegate, come gli strumenti del medico (D452).
+   */
+  pages?: number[];
   /** Impronta SHA-256 del file, in esadecimale. */
   sha256: string;
   texts: OfficialFormText[];
@@ -262,15 +289,36 @@ export function templateIssues(t: CertificateTemplate): string[] {
   };
   const form = t.officialForm;
   if (form) {
-    if (!/^moduli\/[^/]+\.pdf$/.test(form.file))
+    if (!/^(regions\/[a-z0-9-]+\/)?moduli\/[^/]+\.pdf$/.test(form.file))
       out.push('Modulo ufficiale: il file è un PDF della cartella «moduli»');
+    if (
+      form.pages &&
+      (!form.pages.length ||
+        form.pages.some(
+          (n, i) => !Number.isInteger(n) || n < 1 || (i > 0 && n <= form.pages![i - 1]!),
+        ))
+    )
+      out.push('Modulo ufficiale: le pagine da stampare sono numeri da 1, in ordine');
+    const spot = (s: OfficialFormSpot, text: boolean) =>
+      Number.isInteger(s.page) &&
+      s.page >= 1 &&
+      Number.isFinite(s.x) &&
+      Number.isFinite(s.y) &&
+      (!text || (s.width !== undefined && s.width > 0));
     if (!/^[0-9a-f]{64}$/.test(form.sha256))
       out.push('Modulo ufficiale: serve l’impronta SHA-256 del file');
     if (!form.texts.length) out.push('Modulo ufficiale: mancano i campi da compilare');
     const pdfFields = new Set<string>();
     for (const x of form.texts) {
       if (!x.label.trim()) out.push('Modulo ufficiale: un campo da compilare non ha il nome');
-      if (!x.fields.length || !x.value.trim())
+      if (x.spots !== undefined) {
+        if (x.fields.length || !x.spots.length || !x.value.trim())
+          out.push(
+            `Modulo ufficiale, «${x.label}»: servono i punti del PDF, senza campi, e il testo`,
+          );
+        if (x.spots.some((s) => !spot(s, true)))
+          out.push(`Modulo ufficiale, «${x.label}»: un punto non ha pagina, posizione e larghezza`);
+      } else if (!x.fields.length || !x.value.trim())
         out.push(`Modulo ufficiale, «${x.label}»: servono i campi del PDF e il testo`);
       for (const name of x.fields) {
         if (pdfFields.has(name))
@@ -295,7 +343,11 @@ export function templateIssues(t: CertificateTemplate): string[] {
     const marked = new Map<string, Set<string>>();
     for (const m of form.marks) {
       checkCondition(null, m.when, `Modulo ufficiale, caselle di «${m.when.field}»`);
-      if (!m.boxes.length || m.boxes.some((b) => !b.field.trim() || !b.state.trim()))
+      if (m.spots !== undefined) {
+        // Un modulo senza campi: i punti delle caselle; nessun punto, il valore non segna niente.
+        if (m.boxes.length || m.spots.some((s) => !spot(s, false)))
+          out.push(`Modulo ufficiale, caselle di «${m.when.field}»: servono i punti, senza campi`);
+      } else if (!m.boxes.length || m.boxes.some((b) => !b.field.trim() || !b.state.trim()))
         out.push(`Modulo ufficiale, caselle di «${m.when.field}»: servono il campo e lo stato`);
       const values = marked.get(m.when.field) ?? new Set<string>();
       values.add(m.when.value);
@@ -490,6 +542,7 @@ export function fillTemplate(
 export interface FilledFormText {
   label: string;
   fields: string[];
+  spots?: OfficialFormSpot[];
   text: string;
 }
 
@@ -509,6 +562,10 @@ export interface IssuedOfficialForm {
   sha256: string;
   texts: { field: string; text: string; size: number }[];
   boxes: FilledFormBox[];
+  /** Modulo senza campi (D452): i testi scritti nei loro punti, e le caselle segnate con la X. */
+  placed?: { spot: OfficialFormSpot; text: string; size: number }[];
+  marks?: OfficialFormSpot[];
+  pages?: number[];
 }
 
 /** 18/11/2026 → 18/11/26, come le date dei campi del modulo («GG/MM/AA»). */
@@ -522,7 +579,7 @@ export function fillOfficialForm(
   t: CertificateTemplate,
   ctx: TemplateContext,
   values: Record<string, string>,
-): { texts: FilledFormText[]; boxes: FilledFormBox[] } {
+): { texts: FilledFormText[]; boxes: FilledFormBox[]; marks: OfficialFormSpot[] } {
   const form = t.officialForm;
   if (!form) throw new Error(`Il modello ${t.key} non ha un modulo ufficiale`);
   const value = placeholderValue(t, ctx, values, false);
@@ -533,15 +590,21 @@ export function fillOfficialForm(
     return {
       label: x.label,
       fields: x.fields,
+      ...(x.spots ? { spots: x.spots } : {}),
       text: x.dateFormat === 'GG/MM/AA' ? shortYear(text.trim()) : text.trim(),
     };
   });
   const boxes: FilledFormBox[] = [];
+  const marks: OfficialFormSpot[] = [];
+  const same = (a: OfficialFormSpot, b: OfficialFormSpot) =>
+    a.page === b.page && a.x === b.x && a.y === b.y;
   for (const m of form.marks)
-    if ((values[m.when.field] ?? '').trim() === m.when.value)
+    if ((values[m.when.field] ?? '').trim() === m.when.value) {
       for (const b of m.boxes)
         if (!boxes.some((x) => x.field === b.field && x.state === b.state)) boxes.push(b);
-  return { texts, boxes };
+      for (const s of m.spots ?? []) if (!marks.some((x) => same(x, s))) marks.push(s);
+    }
+  return { texts, boxes, marks };
 }
 
 /* Impaginazione scelta dal medico -------------------------------------------------------------- */

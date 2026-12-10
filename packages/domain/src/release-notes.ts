@@ -211,6 +211,15 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Le fasce di prenotazione e la durata delle visite e dei referti nell’app si impostano dal programma; dalla ricerca dei pazienti il titolare manda un messaggio nell’app ai pazienti trovati.',
     ],
   },
+  {
+    version: '0.46.0',
+    date: '2026-12-10',
+    items: [
+      'Negli studi della regione che li prevede, la prescrizione degli ausili per l’assorbenza sui modelli della Regione, fra i certificati della cartella: il semplificato per i pazienti a domicilio e l’avanzato per quelli in RSA.',
+      'Il programma scrive i dati del paziente e segna le caselle scelte sul modulo della Regione, e stampa solo le pagine della prescrizione, senza gli strumenti del medico.',
+      'Il giudizio diagnostico lo sceglie il medico con la legenda della Regione; la tabella dei dispositivi dell’avanzato si compila a mano.',
+    ],
+  },
 ];
 
 /**

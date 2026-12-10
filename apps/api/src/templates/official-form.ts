@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import type {
   CertificateTemplate,
   FilledFormBox,
   FilledFormText,
   IssuedOfficialForm,
+  OfficialFormSpot,
 } from '@mmg/domain';
 import {
   degrees,
@@ -28,14 +28,15 @@ import {
   type PDFPage,
   type PDFWidgetAnnotation,
 } from 'pdf-lib';
-import { OFFICIAL_TEMPLATES_DIR } from './catalog';
+import { officialFormPath } from './catalog';
 
 /**
  * Certificati stampati sul modulo ufficiale di un ente (D321), come il Mod. 500 – Medico
  * dell'INAIL: il PDF dell'ente non si riscrive. Il programma scrive i testi nei suoi campi e segna
  * le sue caselle con l'aspetto «segnato» che il modulo stesso prevede; poi i campi diventano parte
  * della pagina, così il certificato stampato non si cambia più. Il testo nei campi è in Helvetica,
- * il carattere standard del PDF.
+ * il carattere standard del PDF. Un modulo senza campi, come una scansione, si compila per
+ * posizione (D452): i testi nei loro punti della pagina e una X nelle caselle.
  */
 
 /** Dimensioni del carattere provate, dalla più grande: il testo usa la prima con cui entra. */
@@ -47,6 +48,8 @@ const SAFETY = 1;
 const MULTILINE = 1 << 12;
 /** Annotazione nascosta (PDF 32000-1, tabella 165). */
 const HIDDEN = 1 << 1;
+/** La X delle caselle di un modulo senza campi: Helvetica grassetto di 9 punti, centrata (D452). */
+const MARK_SIZE = 9;
 
 interface TextGeometry {
   kind: 'text';
@@ -71,7 +74,7 @@ export class MissingOfficialForm extends Error {}
 export function officialFormBytes(file: string, sha256: string): Uint8Array {
   let bytes: Uint8Array;
   try {
-    bytes = readFileSync(join(OFFICIAL_TEMPLATES_DIR, file));
+    bytes = readFileSync(officialFormPath(file));
   } catch {
     throw new MissingOfficialForm(`Il modulo ufficiale ${file} non c'è`);
   }
@@ -89,12 +92,23 @@ function safe(font: PDFFont, text: string): string {
   return [...text].map((c) => (c === '\n' || set.has(c.codePointAt(0)!) ? c : '?')).join('');
 }
 
+/** Il riquadro di una pagina del modulo, in punti. */
+interface PageBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 const geometryCache = new Map<
   string,
-  Promise<{ fields: Map<string, FieldGeometry>; font: PDFFont }>
+  Promise<{ fields: Map<string, FieldGeometry>; pages: PageBox[]; font: PDFFont }>
 >();
 
-/** I campi del modulo con le loro misure, e il carattere per misurare i testi. Si leggono una volta. */
+/**
+ * I campi del modulo con le loro misure, le pagine e il carattere per misurare i testi. Si leggono
+ * una volta.
+ */
 function geometryOf(file: string, sha256: string) {
   const key = `${file}\u0000${sha256}`;
   let cached = geometryCache.get(key);
@@ -125,7 +139,8 @@ function geometryOf(file: string, sha256: string) {
           });
         }
       }
-      return { fields, font };
+      const pages = doc.getPages().map((p) => p.getMediaBox());
+      return { fields, pages, font };
     })();
     // Un errore non si ricorda: la volta dopo il modulo si rilegge.
     cached.catch(() => geometryCache.delete(key));
@@ -140,17 +155,43 @@ function onState(w: PDFWidgetAnnotation): string | null {
   return on ? on.decodeText() : null;
 }
 
-/** Che cosa non va fra il modello e il PDF del modulo: campi e caselle che il PDF non ha. */
+/**
+ * Che cosa non va fra il modello e il PDF del modulo: campi e caselle che il PDF non ha, punti fuori
+ * dalle sue pagine (D452).
+ */
 export async function officialFormIssues(t: CertificateTemplate): Promise<string[]> {
   const form = t.officialForm;
   if (!form) return [];
   const out: string[] = [];
   let fields: Map<string, FieldGeometry>;
+  let pages: PageBox[];
   try {
-    ({ fields } = await geometryOf(form.file, form.sha256));
+    ({ fields, pages } = await geometryOf(form.file, form.sha256));
   } catch (e) {
     return [`Modulo ufficiale: ${e instanceof Error ? e.message : String(e)}`];
   }
+  const inside = (s: OfficialFormSpot) => {
+    const p = pages[s.page - 1];
+    return (
+      !!p &&
+      s.x >= p.x &&
+      s.x + (s.width ?? 0) <= p.x + p.width &&
+      s.y >= p.y &&
+      s.y <= p.y + p.height
+    );
+  };
+  const outside = (what: string, s: OfficialFormSpot) =>
+    `Modulo ufficiale, ${what}: il punto (${s.x}, ${s.y}) è fuori dalla pagina ${s.page} che si stampa`;
+  for (const n of form.pages ?? [])
+    if (n > pages.length) out.push(`Modulo ufficiale: il PDF non ha la pagina ${n}`);
+  // Si scrive solo sulle pagine che si stampano.
+  const printed = (s: OfficialFormSpot) => !form.pages || form.pages.includes(s.page);
+  for (const x of form.texts)
+    for (const s of x.spots ?? [])
+      if (!inside(s) || !printed(s)) out.push(outside(`«${x.label}»`, s));
+  for (const m of form.marks)
+    for (const s of m.spots ?? [])
+      if (!inside(s) || !printed(s)) out.push(outside(`caselle di «${m.when.field}»`, s));
   for (const x of form.texts)
     for (const name of x.fields) {
       const g = fields.get(name);
@@ -236,27 +277,37 @@ function fit(text: string, slots: TextGeometry[], font: PDFFont, size: number): 
 }
 
 /**
- * I testi del modulo compilato, impaginati nei campi del PDF (D321): per ogni campo il testo e la
- * dimensione del carattere. I testi che non entrano tornano come problemi da correggere prima del
- * rilascio, con il nome del campo sul modulo.
+ * I testi del modulo compilato, impaginati nei campi del PDF (D321) o nei punti di un modulo senza
+ * campi, ognuno una riga (D452): per ogni campo o punto il testo e la dimensione del carattere. I
+ * testi che non entrano tornano come problemi da correggere prima del rilascio, con il nome del
+ * campo sul modulo.
  */
 export async function layoutOfficialForm(
   t: CertificateTemplate,
-  filled: { texts: FilledFormText[]; boxes: FilledFormBox[] },
+  filled: { texts: FilledFormText[]; boxes: FilledFormBox[]; marks?: OfficialFormSpot[] },
 ): Promise<{ form: IssuedOfficialForm; problems: string[] }> {
   const form = t.officialForm;
   if (!form) throw new Error(`Il modello ${t.key} non ha un modulo ufficiale`);
   const { fields, font } = await geometryOf(form.file, form.sha256);
   const texts: IssuedOfficialForm['texts'] = [];
+  const spotted: NonNullable<IssuedOfficialForm['placed']> = [];
   const problems: string[] = [];
   for (const x of filled.texts) {
     const text = safe(font, x.text);
     if (!text.trim()) continue;
-    const slots = x.fields.map((name) => {
-      const g = fields.get(name);
-      if (g?.kind !== 'text') throw new Error(`Il modulo non ha il campo di testo «${name}»`);
-      return g;
-    });
+    const slots: TextGeometry[] = x.spots
+      ? x.spots.map((s) => ({
+          kind: 'text',
+          width: s.width ?? 0,
+          height: 0,
+          maxLen: null,
+          multiline: false,
+        }))
+      : x.fields.map((name) => {
+          const g = fields.get(name);
+          if (g?.kind !== 'text') throw new Error(`Il modulo non ha il campo di testo «${name}»`);
+          return g;
+        });
     let placed: { size: number; parts: string[] } | null = null;
     for (const size of SIZES) {
       const parts = fit(text, slots, font, size);
@@ -267,18 +318,28 @@ export async function layoutOfficialForm(
     }
     if (!placed) {
       problems.push(
-        x.fields.length > 1
-          ? `${x.label}: il testo non entra nelle ${x.fields.length} righe del modulo, va accorciato`
+        slots.length > 1
+          ? `${x.label}: il testo non entra nelle ${slots.length} righe del modulo, va accorciato`
           : `${x.label}: il testo non entra nel campo del modulo, va accorciato`,
       );
       continue;
     }
     placed.parts.forEach((part, i) => {
-      if (part) texts.push({ field: x.fields[i]!, text: part, size: placed.size });
+      if (!part) return;
+      if (x.spots) spotted.push({ spot: x.spots[i]!, text: part, size: placed.size });
+      else texts.push({ field: x.fields[i]!, text: part, size: placed.size });
     });
   }
+  const marks = filled.marks ?? [];
   return {
-    form: { file: form.file, sha256: form.sha256, texts, boxes: filled.boxes },
+    form: {
+      file: form.file,
+      sha256: form.sha256,
+      texts,
+      boxes: filled.boxes,
+      ...(spotted.length || marks.length ? { placed: spotted, marks } : {}),
+      ...(form.pages ? { pages: form.pages } : {}),
+    },
     problems,
   };
 }
@@ -355,6 +416,30 @@ export async function renderOfficialFormPdf(d: {
       if (annot instanceof PDFRef) page.node.removeAnnot(annot);
     }
   }
+  // Un modulo senza campi: i testi nei loro punti e una X centrata nelle caselle (D452).
+  for (const x of d.form.placed ?? [])
+    pages[x.spot.page - 1]?.drawText(safe(font, x.text), {
+      x: x.spot.x,
+      y: x.spot.y,
+      size: x.size,
+      font,
+    });
+  if (d.form.marks?.length) {
+    const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+    const half = bold.widthOfTextAtSize('X', MARK_SIZE) / 2;
+    const middle = bold.heightAtSize(MARK_SIZE, { descender: false }) / 2;
+    for (const s of d.form.marks)
+      pages[s.page - 1]?.drawText('X', {
+        x: s.x - half,
+        y: s.y - middle,
+        size: MARK_SIZE,
+        font: bold,
+      });
+  }
+  // Le pagine che non si stampano, dall'ultima (D452).
+  if (d.form.pages)
+    for (let i = pages.length - 1; i >= 0; i -= 1)
+      if (!d.form.pages.includes(i + 1)) doc.removePage(i);
   doc.catalog.delete(PDFName.of('AcroForm'));
   // I metadati del file dell'ente non servono al certificato: titolo e date sono del rilascio.
   doc.catalog.delete(PDFName.of('Metadata'));

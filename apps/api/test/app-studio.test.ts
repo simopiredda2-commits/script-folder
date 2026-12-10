@@ -7,7 +7,11 @@ import { emailForApp, mobileForApp } from '../src/ready/app-list';
 import { createScenario, login, type Scenario } from './helpers/scenario';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
 
-const lines = (body: string) => body.replace(/^\uFEFF/, '').trimEnd().split('\r\n');
+const lines = (body: string) =>
+  body
+    .replace(/^\uFEFF/, '')
+    .trimEnd()
+    .split('\r\n');
 
 /**
  * L'app dello studio (Ready!, D449, D451). Scambio 1: il file degli assistiti in carico, con le

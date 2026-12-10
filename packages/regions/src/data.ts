@@ -12,7 +12,8 @@ export const REGIONS_DIR = join(import.meta.dirname, '..');
  * SIAP (D292, D295), le aggiunte della regione alle regole di prescrizione (D296), il catalogo delle
  * reti di patologia per il Profilo Sanitario Sintetico (D309), le cure domiciliari della regione da
  * rendicontare (D353), gli indicatori del governo clinico della regione e dell'ASL (D361), le scale e i
- * punteggi della regione (D390). Le cartelle
+ * punteggi della regione (D390), i moduli della regione in PDF su cui si stampano i suoi modelli
+ * (D452). Le cartelle
  * nazionali restano in `packages/reference/data/` e `packages/rules/data/`.
  */
 export type RegionalDataKind =
@@ -24,7 +25,8 @@ export type RegionalDataKind =
   | 'domiciliari'
   | 'antinfluenzale'
   | 'governo-clinico'
-  | 'scale';
+  | 'scale'
+  | 'moduli';
 
 /** La cartella di un tipo di dati di un pacchetto, se c'è. */
 export function regionalDataDir(kind: RegionalDataKind, pkg: RegionalPackage): string | null {
