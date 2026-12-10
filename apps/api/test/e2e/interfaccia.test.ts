@@ -6622,6 +6622,77 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await check(page, 'scheda di morte consegnata', true);
   });
 
+  it('codici ICD-9-CM proposti dalle parole del medico (D446): accesi dallo studio, dalla nota al problema e nel modulo del problema', async () => {
+    // Spenti per difetto: li accende l'amministratore in Strumenti › Studio.
+    const ctx = await browser.newContext({
+      viewport: { width: 1280, height: 900 },
+      locale: 'it-IT',
+    });
+    await ctx.clock.setFixedTime(s.clock.now());
+    const admin = settling(await ctx.newPage());
+    try {
+      await loginInBrowser(admin, 'amministratore');
+      await admin.goto(`${base}/strumenti?sezione=studio`);
+      const toggle = admin.getByLabel('Proposta dei codici ICD-9-CM dalle parole del medico');
+      await expect(toggle.isChecked()).resolves.toBe(false);
+      await toggle.check();
+      await admin.getByRole('button', { name: 'Salva i dati dello studio' }).click();
+      await admin.getByText('Dati e impostazioni dello studio salvati.').waitFor();
+      await check(admin, 'proposta dei codici accesa nello studio', true);
+    } finally {
+      await ctx.close();
+    }
+
+    // Una nota del diario con due diagnosi, una negata: si propone solo l'altra.
+    await gotoNewPage(page, `${base}/pazienti/${s.richPatient}/voci?tipo=diario`);
+    await settle(page);
+    await page
+      .getByLabel('Testo', { exact: true })
+      .fill('Controllo della prova dei codici. Ipertensione arteriosa nota. Non diabete mellito.');
+    await page.getByRole('button', { name: 'Registra', exact: true }).click();
+    const note = page.locator('.voce').filter({ hasText: 'Controllo della prova dei codici.' });
+    await note.getByRole('button', { name: /^Proponi i codici per la nota / }).click();
+    const panel = note.getByRole('region', { name: 'Codici proposti' });
+    await panel.locator('mark.evidenza', { hasText: 'Ipertensione arteriosa' }).waitFor();
+    await panel.getByText('Proposta automatica').waitFor();
+    expect(await panel.locator('mark').count()).toBe(1);
+    await check(page, 'codici proposti dalla nota del diario', true);
+    // «Aggiungi ai problemi» apre il problema nuovo con il codice e le parole del medico; il
+    // problema nasce quando si salva.
+    await panel.getByRole('button', { name: 'Aggiungi ai problemi 401.9' }).click();
+    await page.waitForURL('**/voci?tipo=problema');
+    await settle(page);
+    await expect(page.getByLabel('Codice ICD-9-CM', { exact: true }).inputValue()).resolves.toBe(
+      '401.9',
+    );
+    await expect(page.getByLabel('Descrizione', { exact: true }).inputValue()).resolves.toBe(
+      'Ipertensione arteriosa',
+    );
+    await page.getByRole('button', { name: 'Registra', exact: true }).click();
+    await page.getByText('Voce registrata.').waitFor();
+    await page
+      .locator('.voce')
+      .filter({ hasText: 'Ipertensione arteriosa' })
+      .filter({ hasText: '401.9' })
+      .waitFor();
+
+    // Nel modulo del problema: dalle parole della descrizione, il codice entra nel campo.
+    await page
+      .getByRole('group', { name: 'Classificazione del codice' })
+      .getByLabel('ICD-9-CM', { exact: true })
+      .check();
+    await page.getByLabel('Descrizione', { exact: true }).fill('Ipotiroidismo');
+    await page.getByRole('button', { name: 'Proponi i codici dalla descrizione' }).click();
+    const formPanel = page.getByRole('region', { name: 'Codici proposti' });
+    await formPanel.getByRole('button', { name: 'Usa questo codice 244.9' }).click();
+    await expect(page.getByLabel('Codice ICD-9-CM', { exact: true }).inputValue()).resolves.toBe(
+      '244.9',
+    );
+    // Il problema non si salva: la bozza si svuota.
+    await page.getByLabel('Descrizione', { exact: true }).fill('');
+    await page.getByLabel('Codice ICD-9-CM', { exact: true }).fill('');
+  });
+
   it('nessuna violazione delle regole di sicurezza della pagina in tutte le prove (D407)', () => {
     expect(violations).toEqual([]);
   });

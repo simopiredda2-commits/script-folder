@@ -872,6 +872,47 @@ legend {
   background: var(--color-surface);
 }
 
+/*
+ * I codici proposti dalle parole del medico (D446): un riquadro come quello della ricerca, il
+ * testo con le parole evidenziate e l'etichetta «Proposta automatica», con il simbolo e la parola.
+ */
+.codici-proposti {
+  margin: 0.5rem 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.testo-proposte {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.titolo-proposte {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 1rem;
+}
+
+.etichetta-proposta {
+  border: 1px solid var(--color-info);
+  background: var(--color-info-surface);
+  font-weight: 600;
+}
+
+/* Le azioni vanno sotto il testo quando non ci stanno; la ricerca del codice prende la riga. */
+.risultato-proposta {
+  flex-wrap: wrap;
+}
+
+.risultato-proposta > .ricerca-diagnosi {
+  flex: 1 0 100%;
+}
+
+.proposta-codici {
+  margin: 0.25rem 0 0.5rem;
+}
+
 .risultati {
   list-style: none;
   margin: 0 0 1rem;

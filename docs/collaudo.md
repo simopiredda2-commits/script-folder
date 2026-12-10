@@ -295,7 +295,7 @@ Per la dottoressa, con Simone. Si guarda se il lavoro di tutti i giorni si fa in
 
 - **Chi**: la dottoressa, con Simone
 - **Dove**: utente `sostituto` (le «Novità» in «Oggi» al primo accesso); poi chiunque: dal nome in alto, «Novità»; il numero della versione in fondo alla pagina; `docs/decisioni.md`, D406
-- **Che cosa guardare**: le «Novità» delle ultime versioni (0.42.0, 0.41.0, 0.40.0, 0.39.0, 0.38.0, 0.37.0, 0.36.0, 0.35.0, 0.34.0, 0.33.1, 0.33.0, 0.32.0, 0.31.0, 0.30.0, 0.29.0 e 0.28.0) in cima a «Oggi», dalla più nuova, e solo lì: si capiscono senza spiegazioni? «Ho letto» le toglie, e al prossimo accesso non tornano; la pagina «Novità» le tiene tutte. L’avviso di una versione nuova e gli avvisi di SCRIPT (manutenzioni e cambiamenti in arrivo) nella dimostrazione non si vedono, perché il programma non cambia versione: si guardano sul servizio vero (T6). (D406)
+- **Che cosa guardare**: le «Novità» delle ultime versioni (0.43.0, 0.42.0, 0.41.0, 0.40.0, 0.39.0, 0.38.0, 0.37.0, 0.36.0, 0.35.0, 0.34.0, 0.33.1, 0.33.0, 0.32.0, 0.31.0, 0.30.0, 0.29.0 e 0.28.0) in cima a «Oggi», dalla più nuova, e solo lì: si capiscono senza spiegazioni? «Ho letto» le toglie, e al prossimo accesso non tornano; la pagina «Novità» le tiene tutte. L’avviso di una versione nuova e gli avvisi di SCRIPT (manutenzioni e cambiamenti in arrivo) nella dimostrazione non si vedono, perché il programma non cambia versione: si guardano sul servizio vero (T6). (D406)
 
 ### G47 · File salvati dalla dimostrazione
 
@@ -398,6 +398,12 @@ Per la dottoressa, con Simone. Si guarda se il lavoro di tutti i giorni si fa in
 - **Chi**: la dottoressa; poi la segreteria
 - **Dove**: nella dimostrazione, «Risultati degli esami» del paziente con LDL, glicemia ed emoglobina glicata in tre referti; nei Parametri, «Classi della pressione misurata in ambulatorio»; D445
 - **Che cosa guardare**: le schede degli esami, con l'ultimo valore, l'intervallo del referto, i segni e l'andamento: si leggono a colpo d'occhio? Aperto un esame, il grafico, i valori dei referti e la scheda della linea guida, con «Leggi il passo». Scegliere un limite dell'LDL, per esempio «< 100 mg/dL · rischio alto», e salvarlo: la fascia diventa gialla, i valori sopra il limite sono segnati, sotto c'è chi l'ha scelto e quando; poi «Nessun limite». La segreteria legge il limite ma non lo sceglie. Le parole e i colori delle schede vanno bene?
+
+### G64 · Codici ICD-9-CM proposti dalle parole del medico
+
+- **Chi**: la dottoressa
+- **Dove**: nella dimostrazione, «Voci cliniche» del primo paziente, «Diario clinico»: la nota «Controllo. Diabete mellito tipo 2 …» e «Proponi i codici»; nel modulo del problema, «Proponi i codici» accanto al codice; in Strumenti › Studio, «Proposte automatiche»; D446
+- **Che cosa guardare**: le parole evidenziate e i codici proposti sono giusti? «Aggiungi ai problemi» apre il problema con il codice e le parole della nota; poi «Cambia il codice» e «Non serve». Scrivere note come le scrive lei, anche con negazioni («non diabete»), dubbi («sospetta …») e familiari («padre iperteso»): per quelle nessuna proposta. Quali diagnosi che scrive spesso restano senza proposta (sigle, sinonimi)? Serve a decidere se trascrivere l'indice alfabetico del manuale.
 
 ## Parte 2 · Contenuti da controllare
 

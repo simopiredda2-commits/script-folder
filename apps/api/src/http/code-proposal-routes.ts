@@ -1,4 +1,5 @@
 import { can } from '@mmg/domain';
+import { plainText } from '@mmg/domain/emphasis';
 import { and, eq, inArray } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -93,6 +94,9 @@ export function registerCodeProposalRoutes(
         } else
           throw new HttpError(400, 'I codici si propongono dalle note del diario e dai problemi');
       }
+      // Senza i segni del grassetto e dell'evidenziato: le parole evidenziate dalla proposta sono
+      // quelle che il medico legge.
+      text = plainText(text);
       const proposals = await reference.proposeDiagnoses(text, date);
       if (!proposals) return { disponibile: false, testo: text, proposte: [], versioni: versions };
       // I problemi aperti del paziente con lo stesso codice ICD-9-CM (con ICD-10-IM, quello per le

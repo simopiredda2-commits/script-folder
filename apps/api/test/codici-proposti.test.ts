@@ -61,7 +61,10 @@ describe('Codici proposti dalle parole del medico (D446)', () => {
         .select({ outcome: accessLog.outcome, details: accessLog.details })
         .from(accessLog)
         .where(and(eq(accessLog.action, 'codici_proposti'), eq(accessLog.userId, userId)))
-    ).map((r) => ({ outcome: r.outcome, ...(r.details as Record<string, unknown>) }));
+    ).map((r) => ({
+      ...(r.details as { servizio?: unknown; versione?: unknown }),
+      outcome: r.outcome,
+    }));
 
   it('spenta per difetto: la accende l’amministratore in Strumenti › Studio', async () => {
     const off = await propose(doctor, { voce: note });
@@ -105,6 +108,19 @@ describe('Codici proposti dalle parole del medico (D446)', () => {
       tipo: 'termine incluso',
     });
     expect(body.proposte.every((p: { giaFraIProblemi: boolean }) => !p.giaFraIProblemi)).toBe(true);
+  });
+
+  it('senza i segni del grassetto e dell’evidenziato: le parole sono quelle che il medico legge', async () => {
+    const res = await propose(doctor, {
+      testo: 'Controllo. ==Ipertensione arteriosa== nota; **diabete mellito tipo 2**.',
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    const body = res.json();
+    expect(body.testo).toBe('Controllo. Ipertensione arteriosa nota; diabete mellito tipo 2.');
+    expect(body.proposte.map((p: { frase: string }) => p.frase)).toEqual([
+      'Ipertensione arteriosa',
+      'diabete mellito tipo 2',
+    ]);
   });
 
   it('dal testo del modulo; il codice già fra i problemi aperti lo dice', async () => {

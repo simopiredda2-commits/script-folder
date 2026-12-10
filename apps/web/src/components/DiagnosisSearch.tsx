@@ -88,16 +88,21 @@ export function DiagnosisSearch({
   label = 'Cerca il codice per descrizione',
   classification = 'ICD-9-CM',
   date,
+  initialText = '',
+  initiallyOpen = false,
 }: {
   onPick: (d: Diagnosis) => void;
   label?: string;
   classification?: Classification;
   /** La data della voce: con ICD-10-IM valgono le righe di quel giorno. */
   date?: string;
+  /** Le parole da cui parte la ricerca: quelle di un codice proposto, da cambiare (D446). */
+  initialText?: string;
+  initiallyOpen?: boolean;
 }) {
   const id = useId();
-  const [open, setOpen] = useState(false);
-  const [text, setText] = useState('');
+  const [open, setOpen] = useState(initiallyOpen);
+  const [text, setText] = useState(initialText);
   const q = useDebounced(text).trim();
   const words = WORDS[classification];
   const search = useApi<SearchResponse>(

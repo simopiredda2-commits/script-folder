@@ -168,6 +168,9 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
       // La scheda di morte (D434): nel programma spenta per difetto; lo studio inventato la
       // compila, per vederla fra i «Certificati e moduli».
       deathCertificates: true,
+      // La proposta dei codici ICD-9-CM dalle parole del medico (D446): nel programma spenta per
+      // difetto; lo studio inventato la usa, per vederla nel diario e nei problemi.
+      codeProposals: true,
     })
     .returning();
   // Postazioni dello studio (tappa 14): servono alle preferenze di stampa.
@@ -1089,6 +1092,14 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
         data: dayFrom(-10),
         testo: 'Esame obiettivo dimostrativo',
         promemoria: dayFrom(7),
+      });
+      // Una nota con le parole di due diagnosi (D446): «Proponi i codici» ha che cosa proporre.
+      await insertEntry(tx, first.patientId, doctorId, {
+        tipo: 'diario',
+        data: dayFrom(-5),
+        contatto: 'studio',
+        testo:
+          'Controllo. Diabete mellito tipo 2 in buon compenso con dieta e metformina. Ipertensione arteriosa nota, valori a domicilio nella norma. Nota dimostrativa: paziente inventato.',
       });
       // Presidi per tre mesi: uno finito da rinnovare, uno che finisce fra una decina di giorni.
       for (const [product, startOn] of [
