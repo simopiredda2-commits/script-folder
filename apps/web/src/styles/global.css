@@ -2846,6 +2846,37 @@ textarea[aria-invalid='true'] {
   margin-top: 0.75rem;
 }
 
+/* I dati da copiare nel servizio dell'INPS (D437): etichetta sopra, valore con «Copia» accanto. */
+.dati-da-copiare {
+  margin-top: 0.75rem;
+}
+
+.dati-da-copiare h4 {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 1rem;
+}
+
+.dati-da-copiare dl {
+  margin: 0;
+}
+
+.dato-da-copiare {
+  padding: 0.25rem 0;
+  border-top: 1px solid var(--color-divider);
+}
+
+.dato-da-copiare dt {
+  font-weight: 600;
+}
+
+.dato-da-copiare dd {
+  margin: 0;
+}
+
+.testo-a-capo {
+  white-space: pre-line;
+}
+
 /* Stato del certificato: parola sempre scritta; il colore accompagna, non sostituisce (D69). */
 .stato {
   display: inline-block;

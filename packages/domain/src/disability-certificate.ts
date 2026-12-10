@@ -610,10 +610,14 @@ export function checkDisabilityCertificate(
   const mobileOf = minor ? 'Cellulare del rappresentante legale' : 'Cellulare';
   if (blank(p.mobile)) personal('paziente.cellulare', `Manca il ${mobileOf.toLowerCase()}`);
   else if (!/^\+?\d{6,15}$/.test(p.mobile!.replace(/[\s./-]/g, '')))
-    personal('paziente.cellulare', `${mobileOf}: solo cifre, con il + davanti per un numero estero`);
+    personal(
+      'paziente.cellulare',
+      `${mobileOf}: solo cifre, con il + davanti per un numero estero`,
+    );
   if (!blank(p.email) && !EMAIL.test(p.email!.trim()))
     personal('paziente.email', 'Email: indirizzo non valido');
-  if (!blank(p.pec) && !EMAIL.test(p.pec!.trim())) personal('paziente.pec', 'PEC: indirizzo non valido');
+  if (!blank(p.pec) && !EMAIL.test(p.pec!.trim()))
+    personal('paziente.pec', 'PEC: indirizzo non valido');
   if (blank(p.healthCardNumber))
     personal('paziente.tessera', 'Manca il numero di identificazione della tessera sanitaria');
   else if (!/^\d{20}$/.test(p.healthCardNumber!.replace(/\s/g, '')))
@@ -663,7 +667,8 @@ export function checkDisabilityCertificate(
   if (r) {
     if (!r.role || !(DISABILITY_REPRESENTATIVE_ROLES as readonly string[]).includes(r.role))
       personal('rappresentante.qualita', 'Rappresentante legale: manca in qualità di che cosa');
-    if (blank(r.lastName)) personal('rappresentante.cognome', 'Rappresentante legale: manca il cognome');
+    if (blank(r.lastName))
+      personal('rappresentante.cognome', 'Rappresentante legale: manca il cognome');
     if (blank(r.firstName)) personal('rappresentante.nome', 'Rappresentante legale: manca il nome');
     if (!blank(r.fiscalCode) && !checkFiscalCode(r.fiscalCode!).valid)
       personal('rappresentante.codiceFiscale', 'Rappresentante legale: codice fiscale non valido');
@@ -677,7 +682,10 @@ export function checkDisabilityCertificate(
       ) &&
       r.birthDate! > today
     )
-      personal('rappresentante.nascita', 'Data di nascita del rappresentante legale: non dopo oggi');
+      personal(
+        'rappresentante.nascita',
+        'Data di nascita del rappresentante legale: non dopo oggi',
+      );
     if (blank(r.birthPlace))
       personal('rappresentante.luogoNascita', 'Rappresentante legale: manca il luogo di nascita');
   }
@@ -847,8 +855,24 @@ function checkPreReformCertificate(
   for (const [value, field, label] of texts) checkText(value, field, label, add, null);
   checkCodes(c, ctx.knownCodes, add);
 
-  // Il fine della domanda e le attestazioni.
-  if (pr.purposes.length === 0)
+  // Il fine della domanda e le attestazioni. L'integrativo di prima serve solo a chiedere la
+  // visita domiciliare o a inserire, integrare o rettificare le risposte per l'indennità di
+  // accompagnamento (circolare INPS n. 42/2025, par. 1.2; messaggio n. 1263/2016; D437).
+  if (supplementary) {
+    warn(
+      'procedura',
+      'L’integrativo di prima si trasmette se la domanda è già presentata e abbinata al certificato introduttivo; la visita domiciliare si chiede almeno 5 giorni prima della visita ambulatoriale (circolare INPS n. 42/2025, par. 1.2)',
+    );
+    if (
+      pr.walking === null &&
+      pr.dailyLife === null &&
+      !c.declarations.includes('intrasportabilita')
+    )
+      add(
+        'certifica',
+        'L’integrativo di prima serve a chiedere la visita domiciliare o a dare le risposte per l’indennità di accompagnamento (circolare INPS n. 42/2025, par. 1.2)',
+      );
+  } else if (pr.purposes.length === 0)
     add('finalita', 'Manca il fine della domanda: invalidità civile, cecità, sordità o le altre');
   for (const x of pr.purposes)
     if (!(PRE_REFORM_PURPOSES as readonly string[]).includes(x))
@@ -866,15 +890,21 @@ function checkPreReformCertificate(
     ],
   ] as const) {
     const v = pr[key];
-    if (v === null) add(field, `Dire se la persona è ${label}`);
-    else if (!(PRE_REFORM_ANSWERS as readonly string[]).includes(v))
+    if (v === null) {
+      if (!supplementary) add(field, `Dire se la persona è ${label}`);
+    } else if (!(PRE_REFORM_ANSWERS as readonly string[]).includes(v))
       add(field, `Risposta non prevista: ${v}`);
   }
-  if (pr.anffas === null)
+  if (pr.anffas === null && !supplementary)
     add('anffas', 'Dire se la persona è affetta da patologia di competenza ANFFAS');
   for (const x of c.declarations)
     if (!(PRE_REFORM_DECLARATIONS as readonly string[]).includes(x))
       add('certifica', `Attestazione non prevista nel certificato di prima: ${x}`);
+    else if (supplementary && x !== 'intrasportabilita')
+      add(
+        'certifica',
+        `Nell’integrativo di prima c’è solo la richiesta di visita domiciliare, non: ${PRE_REFORM_DECLARATION_LABELS[x as PreReformDeclaration]}`,
+      );
   if (pr.intellectualDisability) {
     if (blank(pr.intellectualDisability.code))
       add(
@@ -1016,9 +1046,9 @@ export function disabilityCertificateTransition(
       return { ok: true, to: 'sent' };
     else
       return {
-      ok: false,
-      reason:
-        'Certificato già inviato all’INPS: non si modifica né si scarta; per correggerlo si manda un certificato integrativo',
-    };
+        ok: false,
+        reason:
+          'Certificato già inviato all’INPS: non si modifica né si scarta; per correggerlo si manda un certificato integrativo',
+      };
   return { ok: false, reason: 'Certificato scartato: non si modifica' };
 }

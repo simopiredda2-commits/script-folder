@@ -294,6 +294,7 @@ export type AccessAction =
   | 'documento_certificato_introduttivo'
   | 'lettura_documento_certificato_introduttivo'
   | 'togli_documento_certificato_introduttivo'
+  | 'pdf_da_immagine_certificato_introduttivo'
   /**
    * Certificato medico mod. SS3 per l'INPS (D428): lettura, bozza, modifica, controllo, scheda
    * per il servizio dell'INPS, numero dell'INPS, scarto.

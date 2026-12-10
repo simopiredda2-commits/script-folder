@@ -63,6 +63,10 @@ export function registerDisabilityCertificateRoutes(
     const p = docParams.parse(req.params);
     return service.removeSendingDocument(req.actor!, p.id, p.allegatoId, req.body);
   });
+  // Un'immagine fra gli allegati trasformata in PDF, per il servizio dell'INPS (D437).
+  app.post('/api/certificati-introduttivi/:id/pdf-da-immagine', scoped, async (req, reply) =>
+    reply.status(201).send(await service.pdfFromImage(req.actor!, id(req.params), req.body)),
+  );
   // I dati nell'ordine dei passaggi del servizio dell'INPS.
   app.get('/api/certificati-introduttivi/:id/scheda', scoped, async (req, reply) => {
     const out = await service.scheda(req.actor!, id(req.params));

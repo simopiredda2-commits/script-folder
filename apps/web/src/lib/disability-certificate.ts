@@ -42,6 +42,8 @@ export interface DisabilityCertificate {
     controllataDa: string | null;
     patologie: DocumentationGroup[];
   };
+  /** I dati da copiare nel servizio dell'INPS, sezione per sezione, come nella scheda (D437). */
+  perIlServizio: { titolo: string; campi: { etichetta: string; valore: string }[] }[];
   invio: { numero: string | null; il: string } | null;
   scarto: { il: string; motivo: string | null } | null;
   modificabile: boolean;
@@ -66,9 +68,19 @@ export interface PatientAttachment {
   il: string;
 }
 
+/** Un problema attivo del paziente con il codice ICD-9-CM, da cui il medico prende il codice (D437). */
+export interface ProblemCode {
+  codice: string;
+  /** La descrizione del catalogo in uso, se c'è. */
+  descrizione: string | null;
+  /** Il problema com'è scritto nella cartella. */
+  problema: string;
+}
+
 export interface DisabilityCertificateList {
   certificati: DisabilityCertificate[];
   allegati: PatientAttachment[];
+  problemi: ProblemCode[];
 }
 
 export const emptyAddress = (): DisabilityAddress => ({

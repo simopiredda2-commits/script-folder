@@ -101,6 +101,21 @@ function domicileElection(c: DisabilityCertificateInput): [string, string][] {
 const codes = (list: DisabilityIcd9[]) =>
   list.map((x) => [t(x.code), t(x.description)].filter(Boolean).join(' – ')).join('; ');
 
+/**
+ * Un blocco della scheda: una sezione con le sue righe, o un paragrafo già scritto (lo stato in
+ * testa, la documentazione del DM 94/2025). Le sezioni sono anche i dati da copiare nel servizio.
+ */
+type Block = string | { title: string; rows: [string, string][] };
+const sec = (title: string, rows: [string, string][]): Block => ({ title, rows });
+const rendered = (blocks: Block[]) =>
+  blocks.map((b) => (typeof b === 'string' ? b : section(b.title, b.rows)));
+
+/** L'integrativo dice quale certificato integra (D437; messaggio INPS n. 1980/2025). */
+const supplementaryBlock = (c: DisabilityCertificateInput): Block[] =>
+  c.kind === 'supplementary'
+    ? [sec('Certificato integrativo', [['Integra il certificato n.', t(c.integrates?.inpsNumber)]])]
+    : [];
+
 /** In testa: per una bozza i problemi e gli avvisi, per un certificato inviato l'invio. */
 function headOf(s: CertificateState): string[] {
   const head: string[] = [];
@@ -131,18 +146,16 @@ function headOf(s: CertificateState): string[] {
 }
 
 /** I paragrafi della scheda: lo stato in testa, poi i passaggi del servizio dell'INPS. */
-export function certificateParagraphs(
-  c: DisabilityCertificateInput,
-  s: CertificateState,
-): string[] {
+function certificateBlocks(c: DisabilityCertificateInput, s: CertificateState): Block[] {
   const head = headOf(s);
   const p = c.patient;
   const doc = p.document;
   const r = c.representative;
   const d = c.doctor;
-  const out = [
+  const out: Block[] = [
     ...head,
-    section('Passaggio 1 – Anagrafica', [
+    ...supplementaryBlock(c),
+    sec('Passaggio 1 – Anagrafica', [
       ['Cognome', t(p.lastName)],
       ['Nome', t(p.firstName)],
       ['Codice fiscale', t(p.fiscalCode)],
@@ -162,7 +175,7 @@ export function certificateParagraphs(
       ['Struttura residenziale', t(p.domicile?.facility)],
     ]),
     r
-      ? section('Passaggio 2 – Rappresentante legale', [
+      ? sec('Passaggio 2 – Rappresentante legale', [
           ['In qualità di', r.role ? DISABILITY_REPRESENTATIVE_ROLE_LABELS[r.role] : ''],
           ['Cognome', t(r.lastName)],
           ['Nome', t(r.firstName)],
@@ -170,11 +183,11 @@ export function certificateParagraphs(
           ['Data di nascita', day(r.birthDate)],
           ['Luogo di nascita', t(r.birthPlace)],
         ])
-      : section('Passaggio 2 – Rappresentante legale', [['Rappresentante legale', 'nessuno']]),
+      : sec('Passaggio 2 – Rappresentante legale', [['Rappresentante legale', 'nessuno']]),
   ];
   if (c.elderly.chronicDisease !== null || c.elderly.functionalDecline !== null)
     out.push(
-      section('Paziente di almeno 70 anni (legge 20 aprile 2026, n. 50)', [
+      sec('Paziente di almeno 70 anni (legge 20 aprile 2026, n. 50)', [
         ['Almeno una patologia cronica', yesNo(c.elderly.chronicDisease)],
         [
           'Progressiva riduzione delle funzioni fisiologiche con il rischio di perdere l’autonomia (art. 27, c. 2, del D.Lgs. 29/2024)',
@@ -183,7 +196,7 @@ export function certificateParagraphs(
       ]),
     );
   out.push(
-    section('Passaggio 3 – Diagnosi', [
+    sec('Passaggio 3 – Diagnosi', [
       [
         'Il paziente è stato informato che il certificato avvia il procedimento della valutazione di base',
         yesNo(c.informed),
@@ -200,7 +213,7 @@ export function certificateParagraphs(
       ['Il medico certifica che', declarations(c) || 'nessuna delle attestazioni'],
     ]),
     ...documentationParagraphs(s.documentation, s.documentationSource),
-    section('Passaggio 4 – Certificazione del medico', [
+    sec('Passaggio 4 – Certificazione del medico', [
       [
         'Valutazione agli atti, senza la visita diretta (art. 12, c. 2, lett. m, del D.Lgs. 62/2024)',
         yesNo(c.recordsOnly),
@@ -213,7 +226,7 @@ export function certificateParagraphs(
       ['Luogo', t(d.place)],
       ['Data', day(d.date)],
     ]),
-    section('Passaggio 5 – Documentazione sanitaria (PDF, al più 2 MB ciascuno)', [
+    sec('Passaggio 5 – Documentazione sanitaria (PDF, al più 2 MB ciascuno)', [
       [
         'Documenti da caricare',
         c.documents.map((f) => `${f.name} (${Math.ceil(f.size / 1024)} kB)`).join('; '),
@@ -222,7 +235,7 @@ export function certificateParagraphs(
   );
   if (c.recordsOnly && !s.minor)
     out.push(
-      section('Passaggio 6 – Questionario WHODAS 2.0', [
+      sec('Passaggio 6 – Questionario WHODAS 2.0', [
         [
           'Questionario',
           'si compila nel servizio dell’INPS con le risposte del paziente (non per i minori)',
@@ -237,15 +250,62 @@ export function certificateParagraphs(
  * servizio dell'INPS (schermate del 9/12/2026), con le parole del fac-simile dell'INPS. Le
  * attestazioni non scelte si scrivono con «no», perché il servizio le mostra tutte.
  */
-export function preReformParagraphs(c: DisabilityCertificateInput, s: CertificateState): string[] {
+function preReformBlocks(c: DisabilityCertificateInput, s: CertificateState): Block[] {
   const p = c.patient;
   const pr = c.preReform;
   const d = c.doctor;
   const has = (k: PreReformDeclaration) => yesNo(c.declarations.includes(k));
   const answer = (v: PreReformAnswer | null) => (v ? PRE_REFORM_ANSWER_LABELS[v] : '');
+  const subject = sec('Sezione 1 – Dati del soggetto', [
+    ['Codice fiscale', t(p.fiscalCode)],
+    ['Cognome', t(p.lastName)],
+    ['Nome', t(p.firstName)],
+    ['Sesso', t(pr.sex)],
+    ['Data di nascita', day(p.birthDate)],
+    ['Luogo di nascita', t(p.birthPlace)],
+    ['Residenza', address(p.residence)],
+    ['ASL di appartenenza', t(pr.asl)],
+    ['Domicilio, se diverso dalla residenza', address(p.domicile)],
+  ]);
+  const walking: [string, string] = [
+    'Impossibilitata a deambulare senza l’aiuto permanente di un accompagnatore',
+    answer(pr.walking),
+  ];
+  const dailyLife: [string, string] = [
+    'Non in grado di compiere gli atti quotidiani della vita senza assistenza continua',
+    answer(pr.dailyLife),
+  ];
+  const doctor = sec('Medico curante', [
+    ['Cognome', t(d.lastName)],
+    ['Nome', t(d.firstName)],
+    ['Numero di iscrizione all’ordine provinciale dei medici', t(d.orderNumber)],
+    ['Luogo', t(d.place)],
+    ['Data', day(d.date)],
+  ]);
+  // L'integrativo di prima: la diagnosi, le risposte per l'indennità di accompagnamento e la
+  // richiesta di visita domiciliare (circolare INPS n. 42/2025, par. 1.2; D437).
+  if (c.kind === 'supplementary')
+    return [
+      ...headOf(s),
+      sec('Certificato integrativo (circolare INPS n. 42/2025, par. 1.2)', [
+        ['Tipo di certificato', 'integrativo'],
+        ['Integra il certificato n.', t(c.integrates?.inpsNumber)],
+      ]),
+      subject,
+      sec('Sezione 2 – Elementi clinici', [
+        ['Diagnosi', t(c.diagnosis)],
+        ['Codici ICD-9-CM', codes(c.icd9)],
+      ]),
+      sec('Si certifica che la persona è', [
+        walking,
+        dailyLife,
+        [PRE_REFORM_DECLARATION_LABELS.intrasportabilita, has('intrasportabilita')],
+      ]),
+      doctor,
+    ];
   return [
     ...headOf(s),
-    section('Condizione di non autosufficienza (legge 20 aprile 2026, n. 50)', [
+    sec('Condizione di non autosufficienza (legge 20 aprile 2026, n. 50)', [
       ['Almeno una patologia cronica', yesNo(c.elderly.chronicDisease)],
       [
         'Condizioni cliniche con la progressiva riduzione delle funzioni fisiologiche e il rischio di perdita dell’autonomia (art. 27, c. 2, del D.Lgs. 29/2024)',
@@ -253,45 +313,29 @@ export function preReformParagraphs(c: DisabilityCertificateInput, s: Certificat
       ],
       ['Tipo di certificato', 'introduttivo'],
     ]),
-    section('Sezione 1 – Dati del soggetto', [
-      ['Codice fiscale', t(p.fiscalCode)],
-      ['Cognome', t(p.lastName)],
-      ['Nome', t(p.firstName)],
-      ['Sesso', t(pr.sex)],
-      ['Data di nascita', day(p.birthDate)],
-      ['Luogo di nascita', t(p.birthPlace)],
-      ['Residenza', address(p.residence)],
-      ['ASL di appartenenza', t(pr.asl)],
-      ['Domicilio, se diverso dalla residenza', address(p.domicile)],
-    ]),
-    section('Sezione 2 – Elementi clinici', [
+    subject,
+    sec('Sezione 2 – Elementi clinici', [
       ['Anamnesi', t(c.history)],
       ['Obiettività', t(pr.objectivity)],
       ['Diagnosi', t(c.diagnosis)],
       ['Codici ICD-9-CM', codes(c.icd9)],
     ]),
-    section('Ulteriori elementi di rilievo', [
+    sec('Ulteriori elementi di rilievo', [
       ['Ulteriore specificazione della patologia', t(pr.furtherSpecification)],
       ['Terapia', t(pr.therapy)],
     ]),
-    section('Il certificato è rilasciato ai fini della domanda di', [
+    sec('Il certificato è rilasciato ai fini della domanda di', [
       ['Fine della domanda', pr.purposes.map((x) => PRE_REFORM_PURPOSE_LABELS[x]).join('; ')],
     ]),
-    section('Si certifica che la persona è', [
-      [
-        'Impossibilitata a deambulare senza l’aiuto permanente di un accompagnatore',
-        answer(pr.walking),
-      ],
-      [
-        'Non in grado di compiere gli atti quotidiani della vita senza assistenza continua',
-        answer(pr.dailyLife),
-      ],
+    sec('Si certifica che la persona è', [
+      walking,
+      dailyLife,
       [PRE_REFORM_DECLARATION_LABELS.neoplasia, has('neoplasia')],
       [PRE_REFORM_DECLARATION_LABELS.gravita, has('gravita')],
       [PRE_REFORM_DECLARATION_LABELS.intrasportabilita, has('intrasportabilita')],
       ['Affetta da patologia di competenza ANFFAS', yesNo(pr.anffas)],
     ]),
-    section('Segnalazioni', [
+    sec('Segnalazioni', [
       [
         'Patologie di disabilità intellettiva e/o relazionale (codice ICD-9-CM)',
         pr.intellectualDisability ? codes([pr.intellectualDisability]) : 'nessuna',
@@ -299,12 +343,46 @@ export function preReformParagraphs(c: DisabilityCertificateInput, s: Certificat
       [PRE_REFORM_DECLARATION_LABELS.fatto_di_terzi, has('fatto_di_terzi')],
       ['Specialista in commissione', t(pr.commissionSpecialist)],
     ]),
-    section('Medico curante', [
-      ['Cognome', t(d.lastName)],
-      ['Nome', t(d.firstName)],
-      ['Numero di iscrizione all’ordine provinciale dei medici', t(d.orderNumber)],
-      ['Luogo', t(d.place)],
-      ['Data', day(d.date)],
-    ]),
+    doctor,
   ];
+}
+
+/** I paragrafi della scheda del certificato della riforma. */
+export const certificateParagraphs = (c: DisabilityCertificateInput, s: CertificateState) =>
+  rendered(certificateBlocks(c, s));
+
+/** I paragrafi della scheda del certificato di prima della riforma. */
+export const preReformParagraphs = (c: DisabilityCertificateInput, s: CertificateState) =>
+  rendered(preReformBlocks(c, s));
+
+/** I dati di una sezione del servizio dell'INPS, da copiare uno per uno (D437). */
+export interface ServiceFieldGroup {
+  titolo: string;
+  campi: { etichetta: string; valore: string }[];
+}
+
+/**
+ * I dati da copiare nel servizio dell'INPS, sezione per sezione, come nella scheda: solo i campi
+ * scritti, senza lo stato in testa e senza la documentazione del decreto, che non si copiano.
+ */
+export function serviceFields(c: DisabilityCertificateInput, minor: boolean): ServiceFieldGroup[] {
+  const state: CertificateState = {
+    status: 'sent',
+    problems: [],
+    warnings: [],
+    sent: null,
+    oldProcedure: null,
+    documentation: [],
+    minor,
+    documentationSource: '',
+  };
+  const blocks =
+    c.procedure === 'pre_reform' ? preReformBlocks(c, state) : certificateBlocks(c, state);
+  return blocks
+    .filter((b): b is Exclude<Block, string> => typeof b !== 'string')
+    .map((b) => ({
+      titolo: b.title,
+      campi: b.rows.filter(([, v]) => v).map(([etichetta, valore]) => ({ etichetta, valore })),
+    }))
+    .filter((g) => g.campi.length > 0);
 }

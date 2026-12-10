@@ -26,6 +26,8 @@ const cf = (surname: string, name: string, birthDate: string, sex: 'M' | 'F') =>
 function certificate(over: Partial<DisabilityCertificateInput> = {}): DisabilityCertificateInput {
   return {
     procedure: 'reform',
+    kind: 'introductory',
+    integrates: null,
     patient: {
       lastName: 'Verdi',
       firstName: 'Marta',
@@ -348,6 +350,50 @@ describe('certificato medico introduttivo (D427)', () => {
     expect(oldProcedure({ ...c, doctor: { ...c.doctor, date: '2027-12-31' } }, '2028-01-03')).toBe(
       true,
     );
+  });
+
+  it('l’integrativo di prima (D437): visita domiciliare o risposte per l’accompagnamento', () => {
+    const birth = '1950-03-01';
+    const c = certificate({
+      procedure: 'pre_reform',
+      kind: 'supplementary',
+      integrates: { certificateId: null, inpsNumber: 'INPS-0001' },
+      // Le due condizioni non si ripetono; fine della domanda e ANFFAS non ci sono.
+      elderly: { chronicDisease: null, functionalDecline: null },
+      preReform: { ...emptyPreReform(), sex: 'F', asl: 'ASL di prova' },
+      declarations: [],
+      informed: false,
+      icd9: [],
+      documents: [],
+    });
+    c.patient = { ...c.patient, birthDate: birth, fiscalCode: cf('Verdi', 'Marta', birth, 'F') };
+    const notice =
+      'L’integrativo di prima si trasmette se la domanda è già presentata e abbinata al certificato introduttivo; la visita domiciliare si chiede almeno 5 giorni prima della visita ambulatoriale (circolare INPS n. 42/2025, par. 1.2)';
+    // Senza richiesta di visita né risposte non serve.
+    expect(check(c).problems.map((i) => i.message)).toEqual([
+      'L’integrativo di prima serve a chiedere la visita domiciliare o a dare le risposte per l’indennità di accompagnamento (circolare INPS n. 42/2025, par. 1.2)',
+    ]);
+    // La sola richiesta di visita domiciliare basta; l'avviso dice quando si trasmette.
+    expect(check({ ...c, declarations: ['intrasportabilita'] })).toEqual({
+      problems: [],
+      warnings: [{ field: 'procedura', message: notice }],
+    });
+    // Anche una sola delle due risposte.
+    expect(check({ ...c, preReform: { ...c.preReform, walking: 'si' } }).problems).toEqual([]);
+    // Le altre attestazioni non ci sono.
+    expect(
+      fields(check({ ...c, declarations: ['intrasportabilita', 'neoplasia'] }).problems),
+    ).toEqual(['certifica']);
+    // Il numero del certificato introduttivo che integra.
+    expect(
+      fields(
+        check({
+          ...c,
+          declarations: ['intrasportabilita'],
+          integrates: { certificateId: null, inpsNumber: '' },
+        }).problems,
+      ),
+    ).toEqual(['integra']);
   });
 
   it('codici ICD-9-CM: da uno a cinque, validi, senza ripetizioni, nel catalogo', () => {

@@ -1,11 +1,13 @@
 import { DISABILITY_ICD9_MAX, type DisabilityIcd9 } from '@mmg/domain/disability-certificate';
 import { useState } from 'react';
+import type { ProblemCode } from '../lib/disability-certificate';
 import { DiagnosisSearch } from './DiagnosisSearch';
 import { Icon } from './Icon';
 
 /**
  * I codici ICD-9-CM di un certificato introduttivo (D427, D436): cercati nel catalogo in uso o
- * scritti, al più `max`. Il servizio rimette la descrizione del catalogo al salvataggio.
+ * scritti, al più `max`, o presi dai problemi attivi del paziente (D437). Il servizio rimette la
+ * descrizione del catalogo al salvataggio.
  */
 export function Icd9Codes({
   id,
@@ -13,6 +15,7 @@ export function Icd9Codes({
   searchLabel = 'Cerca il codice nel catalogo ICD-9-CM',
   codes,
   max = DISABILITY_ICD9_MAX,
+  fromProblems = [],
   onChange,
 }: {
   id: string;
@@ -20,10 +23,13 @@ export function Icd9Codes({
   searchLabel?: string;
   codes: DisabilityIcd9[];
   max?: number;
+  /** I problemi attivi del paziente con il codice ICD-9-CM. */
+  fromProblems?: ProblemCode[];
   onChange: (codes: DisabilityIcd9[]) => void;
 }) {
   const [code, setCode] = useState('');
   const full = codes.length >= max;
+  const problems = fromProblems.filter((x) => !codes.some((y) => y.code === x.codice));
 
   function add(value: string, description: string | null) {
     const v = value.trim().toUpperCase();
@@ -52,6 +58,27 @@ export function Icd9Codes({
             </li>
           ))}
         </ul>
+      )}
+      {!full && problems.length > 0 && (
+        <div>
+          <p className="aiuto">Dai problemi attivi del paziente:</p>
+          <ul className="elenco-semplice">
+            {problems.map((x) => (
+              <li key={x.codice}>
+                <button
+                  type="button"
+                  className="pulsante pulsante-piatto"
+                  onClick={() => add(x.codice, x.descrizione)}
+                >
+                  <Icon name="aggiungi" />{' '}
+                  <span>
+                    Aggiungi <span className="codice">{x.codice}</span> · {x.problema}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {!full && (
         <>

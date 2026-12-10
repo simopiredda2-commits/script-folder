@@ -47,6 +47,7 @@ import {
   type DisabilityCertificateList,
   type DocumentationGroup,
   type PatientAttachment,
+  type ProblemCode,
 } from '../lib/disability-certificate';
 import { date, dateTime, studioToday } from '../lib/format';
 import { useSession } from '../lib/session';
@@ -148,6 +149,7 @@ export function DisabilityCertificatePage() {
           key={open.id}
           certificate={open}
           attachments={allegati}
+          problems={list.data.problemi}
           onSaved={list.reload}
           onClose={() => {
             setOpenId(null);
@@ -236,11 +238,13 @@ function Documentation({ groups }: { groups: DocumentationGroup[] }) {
 function DisabilityCertificateForm({
   certificate,
   attachments,
+  problems,
   onSaved,
   onClose,
 }: {
   certificate: DisabilityCertificate;
   attachments: PatientAttachment[];
+  problems: ProblemCode[];
   onSaved: () => void;
   onClose: () => void;
 }) {
@@ -284,7 +288,8 @@ function DisabilityCertificateForm({
   const setElection = (patch: Partial<typeof e>) => set({ domicileElection: { ...e, ...patch } });
   const k = (s: string) => `introduttivo-${s}`;
   const pdfs = attachments.filter(isPdf);
-  const others = attachments.length - pdfs.length;
+  const images = attachments.filter((a) => a.tipo === 'image/jpeg' || a.tipo === 'image/png');
+  const [converted, setConverted] = useState<string | null>(null);
   const gone = c.documents.filter((d) => !attachments.some((a) => a.id === d.attachmentId));
 
   /**
@@ -330,6 +335,26 @@ function DisabilityCertificateForm({
       setBusy(false);
     }
   }
+
+  /** Un'immagine fra gli allegati trasformata in PDF e scelta fra i documenti (D437). */
+  const toPdf = (a: PatientAttachment) =>
+    run(async () => {
+      setConverted(null);
+      const n = await api<PatientAttachment>(
+        `/api/certificati-introduttivi/${certificate.id}/pdf-da-immagine`,
+        { method: 'POST', body: { allegatoId: a.id } },
+      );
+      set({
+        documents: [
+          ...c.documents,
+          { attachmentId: n.id, name: n.nome, size: n.dimensione, mimeType: n.tipo },
+        ],
+      });
+      onSaved();
+      setConverted(
+        `${n.nome} (${kB(n.dimensione)}): fatto e scelto fra i documenti; si salva con il certificato.`,
+      );
+    });
 
   const save = () =>
     api<DisabilityCertificate>(`/api/certificati-introduttivi/${certificate.id}`, {
@@ -438,7 +463,7 @@ function DisabilityCertificateForm({
       )}
       <fieldset disabled={busy} className="senza-bordo">
         {old ? (
-          <PreReformSections c={c} set={set} k={k} locked={linked} />
+          <PreReformSections c={c} set={set} k={k} locked={linked} problems={problems} />
         ) : (
           <>
             <fieldset disabled={linked} className="senza-bordo">
@@ -878,6 +903,7 @@ function DisabilityCertificateForm({
                 id={k('codice')}
                 legend={`Codici ICD-9-CM (da 1 a ${DISABILITY_ICD9_MAX})`}
                 codes={c.icd9}
+                fromProblems={problems}
                 onChange={(icd9) => set({ icd9 })}
               />
               {documentation.patologie.length > 0 && (
@@ -1081,14 +1107,33 @@ function DisabilityCertificateForm({
                   </div>
                 ))
               )}
-              {others > 0 && (
-                <p className="tenue">
-                  {others === 1
-                    ? 'Un allegato non è un PDF: '
-                    : `${others} allegati non sono PDF: `}
-                  il servizio dell’INPS non li accetta.
-                </p>
+              {images.length > 0 && (
+                <div>
+                  <p className="aiuto">
+                    Le immagini il servizio dell’INPS non le accetta: «Trasforma in PDF» ne fa un
+                    PDF di una pagina A4, fra gli allegati della stessa voce, e lo sceglie qui.
+                  </p>
+                  <ul className="elenco-semplice">
+                    {images.map((a) => (
+                      <li key={a.id}>
+                        {a.nome} · {kB(a.dimensione)} · allegato il {date(a.il)}{' '}
+                        <button
+                          type="button"
+                          className="pulsante pulsante-piatto"
+                          disabled={busy}
+                          aria-label={`Trasforma in PDF ${a.nome}`}
+                          onClick={() => void toPdf(a)}
+                        >
+                          <Icon name="aggiungi" /> <span>Trasforma in PDF</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
+              <p role="status" aria-live="polite">
+                {converted}
+              </p>
               {gone.map((d) => (
                 <p key={d.attachmentId}>
                   <Icon name="avviso" size={18} /> {d.name}: non è più fra gli allegati del
@@ -1148,6 +1193,72 @@ function DisabilityCertificateForm({
 }
 
 /** Un certificato dell'elenco, con le azioni del suo stato. */
+/**
+ * I dati da copiare nel servizio dell'INPS (D437): sezione per sezione, come nella scheda, con
+ * «Copia» per ogni campo. Si copia negli appunti del computer; nessun dato esce dal browser.
+ */
+function ServiceFields({
+  id,
+  groups,
+}: {
+  id: string;
+  groups: DisabilityCertificate['perIlServizio'];
+}) {
+  const [copied, setCopied] = useState<string | null>(null);
+  async function copy(key: string, label: string, value: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(`Copiato: ${label}.`);
+    } catch {
+      // Senza gli appunti del browser il testo si seleziona e si copia a mano.
+      const range = document.createRange();
+      const node = document.getElementById(`${id}-${key}`);
+      if (!node) return;
+      range.selectNodeContents(node);
+      window.getSelection()?.removeAllRanges();
+      window.getSelection()?.addRange(range);
+      setCopied('Gli appunti non si raggiungono: il testo è selezionato, si copia a mano.');
+    }
+  }
+  return (
+    <details className="dati-da-copiare">
+      <summary>Dati da copiare nel servizio dell’INPS</summary>
+      <p className="aiuto">
+        Gli stessi della scheda, campo per campo: «Copia» mette il testo negli appunti, da incollare
+        nel servizio dell’INPS.
+      </p>
+      {groups.map((g, i) => (
+        <section key={g.titolo} aria-labelledby={`${id}-${i}`}>
+          <h4 id={`${id}-${i}`}>{g.titolo}</h4>
+          <dl>
+            {g.campi.map((f, j) => (
+              <div key={`${i}-${j}`} className="dato-da-copiare">
+                <dt>{f.etichetta}</dt>
+                <dd>
+                  <span id={`${id}-${i}-${j}`} className="testo-a-capo">
+                    {f.valore}
+                  </span>{' '}
+                  <button
+                    type="button"
+                    className="pulsante pulsante-piatto"
+                    aria-label={`Copia: ${f.etichetta}`}
+                    onClick={() => void copy(`${i}-${j}`, f.etichetta, f.valore)}
+                  >
+                    <Icon name="copia" /> <span>Copia</span>
+                  </button>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))}
+      <p role="status" aria-live="polite" className="visivamente-nascosto">
+        {copied}
+      </p>
+    </details>
+  );
+}
+
 function DisabilityCertificateCard({
   r,
   mine,
@@ -1278,6 +1389,10 @@ function DisabilityCertificateCard({
           </button>
         )}
       </div>
+
+      {r.perIlServizio.length > 0 && !editing && (
+        <ServiceFields id={k('dati')} groups={r.perIlServizio} />
+      )}
 
       {mine && r.inviabile && !editing && (
         <fieldset disabled={busy}>
