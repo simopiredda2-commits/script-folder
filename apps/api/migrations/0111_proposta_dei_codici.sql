@@ -1,0 +1,1 @@
+ALTER TABLE "studio" ADD COLUMN "code_proposals" boolean DEFAULT false NOT NULL;

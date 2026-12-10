@@ -165,7 +165,8 @@ export function structureProblems(
 }
 
 /** Parole che non distinguono una diagnosi dall'altra. «con», «senza» e «non» invece sì. */
-const STOP_WORDS = new Set([
+/** Parole che non distinguono una diagnosi dall'altra (articoli, preposizioni, «e», «o»). */
+export const STOP_WORDS: ReadonlySet<string> = new Set([
   'a',
   'ad',
   'agli',

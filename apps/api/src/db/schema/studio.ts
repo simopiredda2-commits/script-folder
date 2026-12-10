@@ -118,6 +118,11 @@ export const studio = pgTable(
      * e le schede nuove ci sono solo se l'amministratore la accende in Strumenti › Studio.
      */
     deathCertificates: boolean().notNull().default(false),
+    /**
+     * I codici ICD-9-CM proposti dalle parole del medico (D366, D446), uno degli strumenti che non
+     * decidono: spenti per difetto, li accende l'amministratore in Strumenti › Studio.
+     */
+    codeProposals: boolean().notNull().default(false),
   },
   (t) => [check('studio_structure_code', sql`${t.structureCode} ~ '^[A-Z0-9]{6}$'`)],
 );

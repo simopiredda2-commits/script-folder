@@ -16,6 +16,8 @@ import {
   type Icd10imIndex,
   type Icd9Equivalent,
   indexDiagnoses,
+  proposeDiagnoses,
+  type DiagnosisProposal,
   indexIcd10im,
   indexInfectiousDiseases,
   indexOccupationalDiseases,
@@ -1399,6 +1401,15 @@ export class ReferenceData {
   async diagnosis(code: string, date: string): Promise<DiagnosisHit | null | undefined> {
     const index = await this.diagnosisIndex(date);
     return index ? diagnosisByCode(index, code) : undefined;
+  }
+
+  /**
+   * I codici ICD-9-CM proposti per le parole del medico (D446), dal catalogo in vigore alla data:
+   * undefined se nessun catalogo è in uso.
+   */
+  async proposeDiagnoses(text: string, date: string): Promise<DiagnosisProposal[] | undefined> {
+    const index = await this.diagnosisIndex(date);
+    return index ? proposeDiagnoses(index, text) : undefined;
   }
 
   private async diagnosisIndex(date: string): Promise<DiagnosisIndex | undefined> {

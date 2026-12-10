@@ -736,6 +736,7 @@ Stato del lavoro, tappa per tappa. Una sessione nuova riparte da qui e da `CLAUD
   - **Sabotaggi**: 9 nel registro, tutti rossi e poi verdi.
   - **Non fatto**: la scheda dell'emoglobina glicata nella diagnosi, senza una fonte pubblica da usare (M8).
   - **Non provato**: lettori di schermo; WebKit e Firefox in locale; le schede confrontate con le fonti da una persona (K22).
+  - **Unione** (10/12/2026): la #155 è unita (`9e0a242`), con le prove verdi sul commit `062206b` (24 su 24). Dimostrazione ricostruita dal codice unito e pubblicata (versione `1796879070-5b57`): cambiano il codice (`index-C-i50_c_.js` al posto di `index-JxFoJTZp.js`), le quattro parti del database e `index.html`. Pagina del collaudo ripubblicata (versione `1796879086-33d4`), con G63, K22 e M8.
   - **Prossimo passo** (D438): i codici ICD-9 proposti dal testo del medico, poi la ricerca nelle fonti (D366); il collegamento con Ready! dopo il via di Simone al progetto.
 
 **Che cosa resta aperto (20/11/2026).** Tutto quello che si poteva fare da qui è fatto o è una domanda della fermata. Resta, per chi lo sblocca:
