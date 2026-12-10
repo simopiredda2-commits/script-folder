@@ -171,6 +171,7 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
       // La proposta dei codici ICD-9-CM dalle parole del medico (D446): nel programma spenta per
       // difetto; lo studio inventato la usa, per vederla nel diario e nei problemi.
       codeProposals: true,
+      sourceSearch: true,
     })
     .returning();
   // Postazioni dello studio (tappa 14): servono alle preferenze di stampa.

@@ -166,13 +166,15 @@ export function registerPatientRoutes(
       // Blocchi del conto ancora da vedere: i propri e, per un titolare, dello studio (D188).
       blocchiDaVedere: await unseenLockCount(db, actor),
       // Dallo studio: i minuti di inattività, allo scadere dei quali la pagina si copre da sola
-      // (D259), se lo studio compila la scheda di morte (D434) e se propone i codici (D446).
+      // (D259), se lo studio compila la scheda di morte (D434), se propone i codici (D446) e se cerca
+      // nelle fonti (D460).
       ...(await (async () => {
         const [s] = await db
           .select({
             minutes: studio.idleLockMinutes,
             death: studio.deathCertificates,
             codes: studio.codeProposals,
+            sources: studio.sourceSearch,
           })
           .from(studio)
           .where(eq(studio.id, actor.studioId));
@@ -181,6 +183,8 @@ export function registerPatientRoutes(
           schedaDiMorte: s?.death ?? false,
           // I codici proposti dalle parole del medico, se lo studio li ha accesi (D446).
           propostaCodici: s?.codes ?? false,
+          // «Cerca nelle fonti», se lo studio l'ha accesa (D460).
+          ricercaFonti: s?.sources ?? false,
         };
       })()),
       // Il servizio delle ricette SSN della regione dello studio, con le sue parole (D300).

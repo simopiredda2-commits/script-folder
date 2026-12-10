@@ -54,6 +54,7 @@ const RUNTIME_FILES = [
   'packages/integrations/fse-ufficiale/schematron',
   'packages/reference/data/antinfluenzale',
   'packages/reference/data/domiciliari',
+  'packages/reference/data/fonti-ricerca',
   'packages/reference/data/governo-clinico',
   'packages/reference/data/mappature.json',
   'packages/reference/data/rao',

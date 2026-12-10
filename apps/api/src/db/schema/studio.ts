@@ -123,6 +123,11 @@ export const studio = pgTable(
      * decidono: spenti per difetto, li accende l'amministratore in Strumenti › Studio.
      */
     codeProposals: boolean().notNull().default(false),
+    /**
+     * «Cerca nelle fonti» (D366, D460), uno degli strumenti che non decidono: spenta per difetto, la
+     * accende l'amministratore in Strumenti › Studio.
+     */
+    sourceSearch: boolean().notNull().default(false),
   },
   (t) => [check('studio_structure_code', sql`${t.structureCode} ~ '^[A-Z0-9]{6}$'`)],
 );

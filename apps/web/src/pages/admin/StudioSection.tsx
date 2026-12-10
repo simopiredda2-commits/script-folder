@@ -67,6 +67,8 @@ interface StudioView {
     schedaDiMorte: boolean;
     /** La proposta dei codici ICD-9-CM (D446); assente da un servizio di prima. */
     propostaCodici?: boolean;
+    /** «Cerca nelle fonti» (D460); assente da un servizio di prima. */
+    ricercaFonti?: boolean;
     schede: { daConsegnare: number; consegnate: number };
   };
   daCompletare: string[];
@@ -113,10 +115,11 @@ type Fields = {
   giorniEsenzioni: string;
   schedaDiMorte: boolean;
   propostaCodici: boolean;
+  ricercaFonti: boolean;
 };
 
 /** I campi scritti: tutti tranne le caselle. */
-type TextField = Exclude<keyof Fields, 'schedaDiMorte' | 'propostaCodici'>;
+type TextField = Exclude<keyof Fields, 'schedaDiMorte' | 'propostaCodici' | 'ricercaFonti'>;
 
 const str = (v: string | number | null) => (v == null ? '' : String(v));
 
@@ -148,6 +151,7 @@ function initial(d: StudioView): Fields {
     giorniEsenzioni: str(d.scadenze?.giorniEsenzioni ?? null),
     schedaDiMorte: d.moduli?.schedaDiMorte ?? false,
     propostaCodici: d.moduli?.propostaCodici ?? false,
+    ricercaFonti: d.moduli?.ricercaFonti ?? false,
   };
 }
 
@@ -282,6 +286,9 @@ function StudioForm({
                         ...(data.moduli.propostaCodici === undefined
                           ? {}
                           : { propostaCodici: f.propostaCodici }),
+                        ...(data.moduli.ricercaFonti === undefined
+                          ? {}
+                          : { ricercaFonti: f.ricercaFonti }),
                       },
                     }
                   : {}),
@@ -677,6 +684,32 @@ function StudioForm({
             del catalogo ICD-9-CM per le diagnosi che ha scritto, e sceglie lui se usarli: il
             programma non aggiunge niente da solo. Il testo non esce dal programma; ogni richiesta
             resta nel registro degli accessi.
+          </p>
+        </fieldset>
+      )}
+
+      {data.moduli?.ricercaFonti !== undefined && (
+        <fieldset disabled={busy}>
+          <legend>Ricerca nelle fonti</legend>
+          <div className="casella">
+            <input
+              id="studio-ricerca-fonti"
+              type="checkbox"
+              checked={f.ricercaFonti}
+              disabled={readOnly}
+              onChange={(e) => setF((x) => ({ ...x, ricercaFonti: e.target.checked }))}
+              aria-describedby="studio-ricerca-fonti-aiuto"
+            />
+            <label htmlFor="studio-ricerca-fonti">
+              «Cerca nelle fonti» in Farmaci e prestazioni
+            </label>
+          </div>
+          <p className="aiuto" id="studio-ricerca-fonti-aiuto">
+            Spenta per difetto. Accesa, chi lavora nello studio può cercare le parole di una domanda
+            negli atti ufficiali e nelle schede del programma, nelle schede tecniche dell’AIFA e
+            nelle linee guida dell’Istituto Superiore di Sanità: il programma mostra i passi e i
+            collegamenti, non scrive consigli. La domanda non esce dal programma e non va nel
+            registro degli accessi, dove resta ogni ricerca con le fonti e le versioni.
           </p>
         </fieldset>
       )}

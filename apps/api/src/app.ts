@@ -61,6 +61,7 @@ import { registerDesktopScannerRoutes } from './http/desktop-scanner-routes';
 import { registerFollowUpRoutes } from './http/followup-routes';
 import { registerLabLimitRoutes } from './http/lab-limit-routes';
 import { registerCodeProposalRoutes } from './http/code-proposal-routes';
+import { registerSourceSearchRoutes } from './http/source-search-routes';
 import { registerLabReadingRoutes } from './http/lab-reading-routes';
 import { registerFseRoutes } from './http/fse-routes';
 import { registerContextCallRoutes } from './http/context-call-routes';
@@ -796,6 +797,7 @@ export function buildApp({
   registerLabReadingRoutes(app, db, now ?? (() => new Date()));
   registerLabLimitRoutes(app, db, now ?? (() => new Date()));
   registerCodeProposalRoutes(app, db, reference, now ?? (() => new Date()));
+  registerSourceSearchRoutes(app, db, reference, now ?? (() => new Date()));
   registerReferenceRoutes(app, reference, now ?? (() => new Date()));
   registerScaleRoutes(app, { db });
   // Tabelle RAO (D285): le trascrizioni non controllate solo nell'ambiente di prova.

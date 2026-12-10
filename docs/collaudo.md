@@ -417,6 +417,12 @@ Per la dottoressa, con Simone. Si guarda se il lavoro di tutti i giorni si fa in
 - **Dove**: nella dimostrazione, la cartella di un paziente, «Certificati e moduli» › «Altri certificati»: «Prescrizione degli ausili per l'assorbenza, modello semplificato (paziente a domicilio)» e «… modello avanzato (paziente in RSA)»; D452, D458
 - **Che cosa guardare**: i dati e le X cadono nei loro punti del modulo della Regione? Il giudizio sull'incontinenza lo sceglie lei; si stampano solo le pagine della prescrizione. Nel modello avanzato, dopo il giudizio, la tabella dei dispositivi mostra solo i prodotti che la tabella 3 della D.G.R. 22-6627/2023 ammette per quella classe, e i pezzi cadono nella colonna «Pezzi prescritti»; la sigla resta a mano. Per i pazienti solo fecali, cateterizzati o entero-urostomizzati il programma segue la tabella 3, senza traverse, mentre la nota del modulo dice «2 pannoloni mutandina tg. grande ed una traversa al giorno»: va bene così? Poi la stampa su carta, e che cosa dice l'ASL.
 
+### G67 · Cerca nelle fonti
+
+- **Chi**: la dottoressa
+- **Dove**: nella dimostrazione, «Farmaci e prestazioni», scheda «Cerca nelle fonti»; in Strumenti › Studio, «Ricerca nelle fonti»; D460
+- **Che cosa guardare**: domande come le farebbe lei, per esempio «morbillo segnalazione», «paracetamolo gravidanza», «nota 13», «BPCO»: i passi trovati servono, e mancano passi che si aspettava? Negli atti il testo con le parole evidenziate; delle schede tecniche la sezione e il collegamento dell'AIFA, dove il farmaco lo ha; delle linee guida dell'ISS il titolo e il collegamento. Scrivere un codice fiscale, o il nome e il cognome di un paziente: la ricerca non parte. Spegnere la ricerca nello studio: la scheda sparisce.
+
 ## Parte 2 · Contenuti da controllare
 
 Per la dottoressa, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).
@@ -566,6 +572,12 @@ Per la dottoressa, o per chi lei indica. Una trascrizione entra nel programma so
 - **Chi**: la dottoressa, o chi lei indica
 - **Dove**: `packages/reference/data/schede-linee-guida/`; le fonti in `docs/provenienze.md` (Nota 13 dell'AIFA, linea guida SID-AMD del 2025, pagina «Diabete» di EpiCentro dell'ISS, KDIGO 2024, ESH 2023); nel programma, aperto un esame in «Risultati degli esami»; D445
 - **Che cosa guardare**: valori, nomi e note di ogni scheda confrontati con la fonte; i limiti che il medico può scegliere (LDL, emoglobina glicata, glicemia a digiuno, filtrato) sono quelli giusti? Gli esami a cui va ogni scheda (codici LOINC e parole del nome): manca un modo in cui i laboratori dello studio scrivono questi esami? Poi il nome in «controllato da».
+
+### K23 · Fonti di «Cerca nelle fonti»
+
+- **Chi**: la dottoressa, o chi lei indica
+- **Dove**: `packages/reference/data/fonti-ricerca/`: `rcp-sezioni.json`, le 18 sezioni dell'allegato 2 del D.Lgs. 219/2006 su Normattiva; `snlg-concluse.json`, le 149 linee guida concluse della pagina dell'ISS; le fonti in `docs/provenienze.md`; D460
+- **Che cosa guardare**: i titoli delle sezioni sono quelli dell'allegato? Le parole che portano a ogni sezione (per esempio «gravidanza» alla 4.6, «guidare» alla 4.7) sono quelle giuste, e ne mancano? Le 149 linee guida hanno titolo, produttore, date e indirizzo come nella pagina dell'ISS? Cinque titoli e sei produttori sono tagliati anche nella pagina.
 
 ## Parte 3 · Decisioni e materiali di Simone
 
