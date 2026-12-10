@@ -68,6 +68,7 @@ describe('catalogo ICD-9-CM nel database (D186)', () => {
     expect(outcomes(report)).toEqual([
       ['icd9cm-2007-elenco-sistematico.json', 'trascrizione_da_controllare'],
       ['icd9cm-2007-indice-alfabetico.json', 'trascrizione_da_controllare'],
+      ['sigle-diagnosi.json', 'trascrizione_da_controllare'],
       ['dm-2020-10-28-covid19.json', 'trascrizione_da_controllare'],
     ]);
     expect(await ref().searchDiagnoses('asma', '2026-11-19')).toEqual({ hits: [], total: 0 });
@@ -82,7 +83,24 @@ describe('catalogo ICD-9-CM nel database (D186)', () => {
       expect(outcomes(report)).toEqual([
         ['icd9cm-2007-elenco-sistematico.json', 'importato'],
         ['icd9cm-2007-indice-alfabetico.json', 'importato'],
+        ['sigle-diagnosi.json', 'importato'],
         ['dm-2020-10-28-covid19.json', 'importato'],
+      ]);
+      // L'elenco delle sigle (D459) vale con l'indice, dalla stessa data, e porta ai codici.
+      const abbreviations = await t.db
+        .select({ validFrom: referenceDataset.validFrom, rows: referenceDataset.rows })
+        .from(referenceDataset)
+        .where(eq(referenceDataset.series, 'icd9cm-sigle-diagnosi'));
+      expect(abbreviations.map((v) => `${v.validFrom} ${v.rows}`)).toEqual(['2009-01-01 12']);
+      expect(
+        (await ref().proposeDiagnoses('BPCO. IMA. TVP. bpco.', '2026-11-19'))!.map((p) => [
+          p.code,
+          p.name.kind,
+        ]),
+      ).toEqual([
+        ['496', 'sigla'],
+        ['410.90', 'sigla'],
+        ['453.40', 'sigla'],
       ]);
       // L'indice alfabetico del manuale, con l'elenco, dal 1/1/2009 (D455).
       const index = await t.db
