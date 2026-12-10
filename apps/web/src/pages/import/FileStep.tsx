@@ -14,7 +14,7 @@ import {
   type PlacedFile,
   type ReadLimits,
 } from '../../lib/report-reading';
-import { exportPieces } from './export-pieces';
+import { exportPieces, zipExportPieces, type ExportPieces, type PieceFiles } from './export-pieces';
 import { ReportMatch } from './ReportMatch';
 import type { Catalog, Upload } from './types';
 
@@ -82,7 +82,7 @@ export function FileStep({
   catalog: Catalog;
   upload: Upload | null;
   /** Con i file degli allegati tolti da un'esportazione oltre il tetto (D398). */
-  onUploaded: (u: Upload, files?: Map<string, string>) => void;
+  onUploaded: (u: Upload, files?: PieceFiles) => void;
   /** Il file non va al servizio (un referto letto qui): si toglie quello caricato prima. */
   onCleared?: () => void;
 }) {
@@ -97,7 +97,7 @@ export function FileStep({
   // Un PDF o un'immagine letti qui: si può passare da referto a cartella stampata e ritorno.
   const [placed, setPlaced] = useState<{ file: File; data: PlacedFile } | null>(null);
 
-  const limits = `Si leggono CSV e TSV, fogli di calcolo XLSX, JSON, Profili Sanitari Sintetici in CDA2 (un file XML, o un archivio ZIP di Profili) e cartelle stampate da un altro programma in HTML, testo, Word (DOCX), OpenDocument (ODT) o PDF, anche più cartelle in un archivio ZIP, fino a ${size(catalog.limiti.dimensione)}, ${catalog.limiti.righe.toLocaleString('it-IT')} righe e ${catalog.limiti.colonne} colonne per foglio. I referti di laboratorio in PDF e in immagine JPEG o PNG, e le pagine scansionate delle cartelle in PDF, si leggono su questo computer: i valori dei referti si portano negli esami del paziente. L’esportazione completa di questo programma si importa anche oltre il tetto, con i file degli allegati: prima i dati, poi i file, uno per volta.`;
+  const limits = `Si leggono CSV e TSV, fogli di calcolo XLSX, JSON, Profili Sanitari Sintetici in CDA2 (un file XML, o un archivio ZIP di Profili) e cartelle stampate da un altro programma in HTML, testo, Word (DOCX), OpenDocument (ODT) o PDF, anche più cartelle in un archivio ZIP, fino a ${size(catalog.limiti.dimensione)}, ${catalog.limiti.righe.toLocaleString('it-IT')} righe e ${catalog.limiti.colonne} colonne per foglio. I referti di laboratorio in PDF e in immagine JPEG o PNG, e le pagine scansionate delle cartelle in PDF, si leggono su questo computer: i valori dei referti si portano negli esami del paziente. L’esportazione completa di questo programma si importa anche oltre il tetto, con i file degli allegati: prima i dati, poi i file, uno per volta; in JSON fino a 400 MB, in ZIP a qualsiasi dimensione.`;
 
   const tooBig = () =>
     new ApiError(
@@ -106,12 +106,7 @@ export function FileStep({
     );
 
   /** Il file al servizio, che lo legge e lo descrive. */
-  async function send(
-    nome: string,
-    contenuto: string,
-    recognized = false,
-    files?: Map<string, string>,
-  ) {
+  async function send(nome: string, contenuto: string, recognized = false, files?: PieceFiles) {
     const u = await api<Upload>('/api/importazioni', {
       method: 'POST',
       body: {
@@ -184,18 +179,29 @@ export function FileStep({
       });
       return;
     }
+    // La nostra esportazione con i file (D398, D441): i dati adesso, i file dopo l'importazione,
+    // uno per volta. In ZIP, di qualsiasi dimensione; in JSON, oltre il tetto di un file.
+    const sendPieces = async (pieces: ExportPieces) => {
+      if (pieces.data.size > catalog.limiti.dimensione)
+        throw new ApiError(
+          413,
+          `Anche senza i file degli allegati, i dati dell’esportazione superano ${size(catalog.limiti.dimensione)}: un archivio così grande non si importa da questa pagina.`,
+        );
+      await send(file.name, await fileBase64(pieces.data), false, pieces.files);
+    };
+    let zipped: ExportPieces | null = null;
+    setStep('Lettura del file…');
+    await work(async () => {
+      zipped = await zipExportPieces(file);
+      if (zipped) await sendPieces(zipped);
+    });
+    if (zipped) return;
     if (file.size > catalog.limiti.dimensione) {
-      // La nostra esportazione con i file (D398): i dati adesso, i file dopo l'importazione.
       setStep('Lettura dell’esportazione…');
       await work(async () => {
         const pieces = await exportPieces(file);
         if (!pieces) throw tooBig();
-        if (pieces.data.size > catalog.limiti.dimensione)
-          throw new ApiError(
-            413,
-            `Anche senza i file degli allegati, i dati dell’esportazione superano ${size(catalog.limiti.dimensione)}: un archivio così grande non si importa da questa pagina.`,
-          );
-        await send(file.name, await fileBase64(pieces.data), false, pieces.files);
+        await sendPieces(pieces);
       });
       return;
     }

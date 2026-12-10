@@ -149,6 +149,14 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Le richieste dei pazienti hanno la loro pagina, da «Oggi» e dall’Agenda: si registrano, si prendono in carico e si chiudono con l’esito. Una richiesta di appuntamento si prenota dall’Agenda e si chiude da sola.',
     ],
   },
+  {
+    version: '0.40.0',
+    date: '2026-12-10',
+    items: [
+      'L’esportazione completa in ZIP ha le tabelle in CSV, gli stessi dati in JSON e i file degli allegati: è quella da usare per un archivio grande.',
+      'Nell’importazione da altri programmi lo ZIP della nostra esportazione si importa a qualsiasi dimensione: prima i dati, poi i file degli allegati, uno per volta.',
+    ],
+  },
 ];
 
 /**

@@ -14,7 +14,7 @@ import {
 import { FieldsStep } from '../import/FieldsStep';
 import { FileStep } from '../import/FileStep';
 import { ImportHistory, ImportProfiles } from '../import/History';
-import { sendPieces, type PiecesProgress } from '../import/export-pieces';
+import { sendPieces, type PieceFiles, type PiecesProgress } from '../import/export-pieces';
 import { AttachmentsView, CountsView, PreviewView, ReportView } from '../import/Results';
 import { SheetsStep } from '../import/SheetsStep';
 import '../import/import.css';
@@ -74,7 +74,7 @@ function ImportWizard({ catalog }: { catalog: Catalog }) {
   const headings = useRef<(HTMLHeadingElement | null)[]>([]);
   const firstRender = useRef(true);
   // I file degli allegati tolti da un'esportazione oltre il tetto, fino all'importazione (D398).
-  const files = useRef<Map<string, string> | null>(null);
+  const files = useRef<PieceFiles | null>(null);
   const [pieces, setPieces] = useState<PiecesProgress | null>(null);
 
   // A ogni passo il fuoco va sul suo titolo: chi usa un lettore di schermo sa dove si trova.
@@ -106,7 +106,7 @@ function ImportWizard({ catalog }: { catalog: Catalog }) {
     setStep(0);
   }
 
-  function onUploaded(u: Upload, attached?: Map<string, string>) {
+  function onUploaded(u: Upload, attached?: PieceFiles) {
     files.current = attached ?? null;
     setPieces(null);
     setUpload(u);

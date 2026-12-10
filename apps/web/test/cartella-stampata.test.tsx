@@ -99,7 +99,7 @@ describe('cartella stampata (D388)', () => {
     expect(await screen.findByRole('heading', { name: 'Cartelle stampate' })).toBeTruthy();
     expect(links('/api/esportazione')).toEqual([
       ['Scarica in JSON (un file)', '/api/esportazione?formato=json'],
-      ['Scarica in CSV (un file per tabella, in ZIP)', '/api/esportazione?formato=csv'],
+      ['Scarica in ZIP (CSV, JSON e file)', '/api/esportazione?formato=csv'],
       ['Scarica in PDF, in ZIP', '/api/esportazione/cartelle?formato=pdf'],
       ['Scarica in Word (DOCX), in ZIP', '/api/esportazione/cartelle?formato=word'],
       ['Scarica in HTML, in ZIP', '/api/esportazione/cartelle?formato=html'],
@@ -110,10 +110,7 @@ describe('cartella stampata (D388)', () => {
     fireEvent.click(screen.getByLabelText('Senza i file: solo l’elenco'));
     expect(links('/api/esportazione?').slice(0, 2)).toEqual([
       ['Scarica in JSON (un file)', '/api/esportazione?formato=json&allegati=senza-file'],
-      [
-        'Scarica in CSV (un file per tabella, in ZIP)',
-        '/api/esportazione?formato=csv&allegati=senza-file',
-      ],
+      ['Scarica in ZIP (CSV, JSON e file)', '/api/esportazione?formato=csv&allegati=senza-file'],
     ]);
   });
 });

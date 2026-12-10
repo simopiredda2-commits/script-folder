@@ -4890,3 +4890,23 @@ Le domande, con il pulsante, sono state tre.
   - il promemoria dell'appuntamento al paziente: il programma non manda email né SMS (D438);
   - la stampa della giornata.
 - **Non provato**: con la dottoressa e con una segreteria vera; la durata per difetto; WebKit e Firefox in locale (nella CI sì).
+
+**D441 · Gli archivi grandi: esportazione scritta a pezzi e ZIP che si reimporta.** Da fare prima che un archivio vero ci arrivi (D398, D438). Prima l'esportazione in JSON era un testo solo e non si costruiva oltre circa 512 MB (circa 380 MB di file degli allegati); lo ZIP si costruiva tutto in memoria e l'importazione non lo leggeva.
+
+- **Esportazione**:
+  - il servizio scrive il JSON e lo ZIP mentre li manda, un pezzo alla volta, e legge dal database i file uno per volta: non tiene in memoria tutti gli allegati né un testo con tutto l'archivio;
+  - il JSON ha gli stessi byte di prima: una prova lo confronta con il documento costruito tutto insieme;
+  - lo ZIP ha, oltre ai CSV e ai file nelle cartelle, `esportazione.json`: gli stessi dati del JSON senza il contenuto dei file, non compresso, perché l'importazione lo legga senza decomprimere. Anche i file non sono compressi (PDF, JPEG e PNG lo sono già); i CSV sì;
+  - lo ZIP lo scrive il nostro codice (`apps/api/src/export/zip-stream.ts`), con ZIP64 da 65.535 voci o oltre i 4 GiB. Un file resta sotto i 4 GiB: un allegato arriva al più a 20 MB;
+  - il pulsante dice «Scarica in ZIP (CSV, JSON e file)», con la nota che lo ZIP serve per gli archivi grandi.
+- **Importazione**:
+  - la pagina riconosce dal contenuto lo ZIP della nostra esportazione e non lo legge tutto: legge l'indice in fondo al file, poi solo `esportazione.json` e, uno per volta, i file degli allegati che il servizio aspetta. Così lo ZIP si importa a qualsiasi dimensione;
+  - dai dati la pagina toglie lo storico delle modifiche e il registro degli accessi dello studio d'origine, che l'importazione non legge; i dati vanno al servizio come un file solo, entro il tetto di 16 MiB;
+  - lo ZIP di una versione di prima, senza `esportazione.json`, si rifiuta con un messaggio: va scaricato di nuovo;
+  - il JSON in un file solo si legge fino a 400 MB; oltre, il messaggio chiede lo ZIP.
+- **Scelte**:
+  - lo ZIP è scritto da noi e non con fflate, perché fflate non scrive ZIP64 e non scrive a pezzi le voci non compresse;
+  - la pagina legge lo ZIP senza fflate, perché fflate lo vuole tutto in memoria;
+  - nessuna dipendenza nuova.
+- **Non fatto**: i dati oltre i 16 MiB del tetto anche senza i file, cioè un archivio con molte decine di migliaia di pazienti: si vedrà con archivi veri. I CSV dello ZIP non si reimportano: l'importazione legge `esportazione.json`.
+- **Non provato**: un archivio vero di centinaia di MB nel browser vero (collaudo T5).

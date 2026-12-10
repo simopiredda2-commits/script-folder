@@ -262,10 +262,15 @@ export function ArchivePage() {
             </li>
             <li>
               <a className="pulsante" href={`/api/esportazione?formato=csv${filesQuery}`} download>
-                <Icon name="archivio" /> <span>Scarica in CSV (un file per tabella, in ZIP)</span>
+                <Icon name="archivio" /> <span>Scarica in ZIP (CSV, JSON e file)</span>
               </a>
             </li>
           </ul>
+          <p className="aiuto">
+            Lo ZIP ha le tabelle in CSV, gli stessi dati in JSON e i file degli allegati nelle loro
+            cartelle: è quello da usare per un archivio grande, perché si importa in un altro studio
+            a qualsiasi dimensione. Il JSON in un file solo si importa fino a 400 MB.
+          </p>
           <p className="aiuto">
             Ogni esportazione è registrata nel registro degli accessi. Ogni sezione del file ha la
             sua impronta SHA-256, per controllare che sia integro.

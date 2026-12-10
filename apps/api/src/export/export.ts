@@ -167,7 +167,15 @@ type Row = Record<string, unknown>;
 const pgArray = (values: string[]) =>
   `{${values.map((v) => `"${v.replace(/["\\]/g, '\\$&')}"`).join(',')}}`;
 
-const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+/**
+ * Impronta di una sezione: SHA-256 del suo JSON, come JSON.stringify, ma riga per riga, senza un
+ * testo solo con tutta la sezione (D441): il registro degli accessi di anni è grande.
+ */
+const digest = (list: readonly unknown[]) => {
+  const hash = createHash('sha256').update('[');
+  list.forEach((item, i) => hash.update(i ? `,${JSON.stringify(item)}` : JSON.stringify(item)));
+  return hash.update(']').digest('hex');
+};
 
 async function rows(db: Database, query: ReturnType<typeof sql>): Promise<Row[]> {
   return (await db.execute<Row>(query)).rows;
@@ -230,6 +238,35 @@ async function fileSection(
  */
 export interface ExportOptions {
   attachmentFiles?: boolean;
+  /**
+   * Con il contenuto dei file (per difetto). Senza, il documento ha solo gli elenchi e il
+   * contenuto si legge un file per volta, scrivendo l'esportazione (D441, `export/stream.ts`).
+   */
+  contents?: boolean;
+}
+
+/** Le sezioni dei file e dove sta il loro contenuto (le stesse tabelle di buildExport). */
+export const FILE_SECTIONS = {
+  allegati: { table: 'attachment_content', key: 'attachment_id' },
+  documenti_profilo: { table: 'pss_file', key: 'id' },
+  letture_referti: { table: 'lab_reading_content', key: 'reading_id' },
+  scansioni_telefono: { table: 'phone_scan_content', key: 'scan_id' },
+  scansioni_scanner: { table: 'scanner_scan_content', key: 'scan_id' },
+} as const;
+
+export type FileSectionName = keyof typeof FILE_SECTIONS;
+
+/** Il contenuto di un file dell'esportazione, letto da solo (D441); null se non c'è più. */
+export async function exportFileContent(
+  db: Database,
+  section: FileSectionName,
+  id: string,
+): Promise<Uint8Array | null> {
+  const { table, key } = FILE_SECTIONS[section];
+  const found = await db.execute<{ content: Uint8Array | null }>(
+    sql`select content from ${sql.identifier(table)} where ${sql.identifier(key)} = ${id}`,
+  );
+  return found.rows[0]?.content ?? null;
 }
 
 export async function buildExport(
@@ -239,6 +276,7 @@ export async function buildExport(
   options: ExportOptions = {},
 ) {
   const withFiles = options.attachmentFiles ?? true;
+  const contents = options.contents ?? true;
   const [a] = await db
     .select({ archive, studio, owner: appUser, profile: doctorProfile })
     .from(archive)
@@ -427,9 +465,10 @@ export async function buildExport(
           document_id: string;
           kind: string;
           sha256: string;
-          content: Buffer;
+          content: Buffer | null;
         }>(
-          sql`select id, document_id, kind, sha256, content from pss_file
+          sql`select id, document_id, kind, sha256, ${contents ? sql`content` : sql`null`} as content
+              from pss_file
               where document_id = any(${pgArray(pssIds)}::uuid[]) order by document_id, created_at`,
         )
       ).rows.map((f) => ({
@@ -437,7 +476,7 @@ export async function buildExport(
         documento: f.document_id,
         tipo: f.kind,
         sha256: f.sha256,
-        contenuto_base64: Buffer.from(f.content).toString('base64'),
+        contenuto_base64: f.content ? Buffer.from(f.content).toString('base64') : null,
       }))
     : [];
 
@@ -446,7 +485,7 @@ export async function buildExport(
   const files = await fileSection(
     db,
     tables.attachment!,
-    withFiles,
+    withFiles && contents,
     'attachment_content',
     'attachment_id',
     (a) => ({ nome: a.filename as string }),
@@ -457,7 +496,7 @@ export async function buildExport(
   const readingFiles = await fileSection(
     db,
     tables.lab_reading!,
-    withFiles,
+    withFiles && contents,
     'lab_reading_content',
     'reading_id',
     (r) => ({ nome: r.file_name as string }),
@@ -468,7 +507,7 @@ export async function buildExport(
   const scanFiles = await fileSection(
     db,
     tables.phone_scan!,
-    withFiles,
+    withFiles && contents,
     'phone_scan_content',
     'scan_id',
     () => ({ nome: 'scansione.pdf', tipo: 'application/pdf' }),
@@ -479,7 +518,7 @@ export async function buildExport(
   const desktopScanFiles = await fileSection(
     db,
     tables.scanner_scan!,
-    withFiles,
+    withFiles && contents,
     'scanner_scan_content',
     'scan_id',
     () => ({ nome: 'scansione.pdf', tipo: 'application/pdf' }),

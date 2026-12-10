@@ -4,7 +4,7 @@
 
 ## Come si fa
 
-Il medico titolare, dopo l'accesso, chiede `GET /api/esportazione` (nell'interfaccia: pagina **Archivio**, D84) e riceve un file `esportazione-AAAA-MM-GG.json` con **tutti** i dati del suo archivio. Con `GET /api/esportazione?formato=csv` riceve gli stessi dati in CSV, dentro un archivio ZIP (vedi sotto). L'esportazione entra nel registro degli accessi. Sostituti, colleghi, segreteria e amministratore non esportano: i dati sono del titolare.
+Il medico titolare, dopo l'accesso, chiede `GET /api/esportazione` (nell'interfaccia: pagina **Archivio**, D84) e riceve un file `esportazione-AAAA-MM-GG.json` con **tutti** i dati del suo archivio. Con `GET /api/esportazione?formato=csv` riceve un archivio ZIP con gli stessi dati in CSV e in JSON e i file degli allegati nelle loro cartelle (vedi sotto): è quello per gli archivi grandi, perché si reimporta a qualsiasi dimensione (D441). L'esportazione entra nel registro degli accessi. Sostituti, colleghi, segreteria e amministratore non esportano: i dati sono del titolare.
 
 ## Cartelle stampate (D388)
 
@@ -45,7 +45,7 @@ Dal D433 ci sono anche la tabella `scanner_scan`, le scansioni chieste allo scan
 
 Dal D392 c'è anche la tabella `saved_patient_search`: le ricerche dei pazienti salvate dal medico titolare dell'archivio, con il nome e i criteri, non i risultati. Una tabella in più non cambia la versione; l'importazione la legge e non la riporta.
 
-**Reimportazione** (D173, D322). L'importazione legge l'esportazione completa con la mappatura già proposta. Dal D322 riporta anche protesi, impianti e ausili (`device_detail`), interventi e procedure (`procedure_detail`), visite e ricoveri (`encounter_detail`), il codice LOINC degli esami (`lab_result_detail.loinc_code`) e i numeri della storia ostetrica (`anamnesis_count`). Restano nell'esportazione e non si reimportano, e le note della lettura li contano: il legame di un intervento con la sua visita o il suo ricovero (`procedure_detail.encounter_entry_id`), i codici AIC e ATC del vaccino (il nome sì), il piano di cura, la donazione degli organi e le reti di patologia; dal D353 le ore, l'assistenza e le voci degli accessi a domicilio (`home_visit_detail`): la nota del diario si reimporta. Dal D354 la stagione antinfluenzale e la categoria della vaccinazione si reimportano; l'archivio no: è quello del paziente quando si importa. Dal D398 si reimportano gli allegati attivi delle voci (D376, D389), dopo i dati, nella voce dello stesso paziente; un'esportazione oltre il tetto di un file da importare arriva a pezzi, i dati prima e i file uno per uno (`docs/importazione.md`). Con un'esportazione «Senza i file» le note dicono che i file non ci sono (D380). Le tracce e le segnalazioni dei documenti di un altro paziente (D397) restano nell'esportazione.
+**Reimportazione** (D173, D322). L'importazione legge l'esportazione completa con la mappatura già proposta. Dal D322 riporta anche protesi, impianti e ausili (`device_detail`), interventi e procedure (`procedure_detail`), visite e ricoveri (`encounter_detail`), il codice LOINC degli esami (`lab_result_detail.loinc_code`) e i numeri della storia ostetrica (`anamnesis_count`). Restano nell'esportazione e non si reimportano, e le note della lettura li contano: il legame di un intervento con la sua visita o il suo ricovero (`procedure_detail.encounter_entry_id`), i codici AIC e ATC del vaccino (il nome sì), il piano di cura, la donazione degli organi e le reti di patologia; dal D353 le ore, l'assistenza e le voci degli accessi a domicilio (`home_visit_detail`): la nota del diario si reimporta. Dal D354 la stagione antinfluenzale e la categoria della vaccinazione si reimportano; l'archivio no: è quello del paziente quando si importa. Dal D398 si reimportano gli allegati attivi delle voci (D376, D389), dopo i dati, nella voce dello stesso paziente; un'esportazione oltre il tetto di un file da importare arriva a pezzi, i dati prima e i file uno per uno (`docs/importazione.md`); dal D441 anche lo ZIP, a qualsiasi dimensione. Con un'esportazione «Senza i file» le note dicono che i file non ci sono (D380). Le tracce e le segnalazioni dei documenti di un altro paziente (D397) restano nell'esportazione.
 
 ## CSV
 
@@ -56,8 +56,11 @@ Chiesto da Simone alla prima fermata. Un archivio `esportazione-AAAA-MM-GG-csv.z
 - i file delle letture dei referti in attesa o scartate nella cartella `letture-referti/`, con l'indice `letture-referti.csv` (id della lettura, nome, tipo, impronta, file; D371);
 - i PDF arrivati dal telefono e non ancora allegati né scartati nella cartella `scansioni-telefono/`, con l'indice `scansioni-telefono.csv` (id della scansione, nome, tipo, impronta, file; D418);
 - i PDF arrivati dallo scanner di un PC e non ancora allegati né scartati nella cartella `scansioni-scanner/`, con l'indice `scansioni-scanner.csv`, come quelli dal telefono (D433);
+- `esportazione.json` (D441): gli stessi dati dell'esportazione in JSON, senza il contenuto dei file, che stanno nelle cartelle; non compresso, perché l'importazione lo legga senza leggere tutto lo ZIP;
 - `manifest.json`: formato, data, studio, archivio, medico, e per ogni file il numero di righe e l'impronta SHA-256;
 - `LEGGIMI.txt`: come leggere i file.
+
+Il servizio scrive lo ZIP mentre lo manda, una voce per volta, e legge i file dal database uno per volta (D441). I CSV sono compressi; `esportazione.json` e i file no (PDF, JPEG e PNG sono già compressi). Da 65.535 voci, o oltre i 4 GiB, lo ZIP usa le estensioni ZIP64, che i programmi di oggi leggono. Anche l'esportazione in JSON si scrive a pezzi, con gli stessi byte del documento costruito tutto insieme.
 
 Separatore **punto e virgola** e codifica **UTF-8 con BOM**, perché un foglio di calcolo in italiano li apra senza passaggi; virgolette secondo la RFC 4180; righe terminate da CRLF; valori composti in JSON; cella vuota = nessun valore.
 

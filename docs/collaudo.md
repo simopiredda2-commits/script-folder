@@ -295,7 +295,7 @@ Per la dottoressa, con Simone. Si guarda se il lavoro di tutti i giorni si fa in
 
 - **Chi**: la dottoressa, con Simone
 - **Dove**: utente `sostituto` (le «Novità» in «Oggi» al primo accesso); poi chiunque: dal nome in alto, «Novità»; il numero della versione in fondo alla pagina; `docs/decisioni.md`, D406
-- **Che cosa guardare**: le «Novità» delle ultime versioni (0.39.0, 0.38.0, 0.37.0, 0.36.0, 0.35.0, 0.34.0, 0.33.1, 0.33.0, 0.32.0, 0.31.0, 0.30.0, 0.29.0 e 0.28.0) in cima a «Oggi», dalla più nuova, e solo lì: si capiscono senza spiegazioni? «Ho letto» le toglie, e al prossimo accesso non tornano; la pagina «Novità» le tiene tutte. L’avviso di una versione nuova e gli avvisi di SCRIPT (manutenzioni e cambiamenti in arrivo) nella dimostrazione non si vedono, perché il programma non cambia versione: si guardano sul servizio vero (T6). (D406)
+- **Che cosa guardare**: le «Novità» delle ultime versioni (0.40.0, 0.39.0, 0.38.0, 0.37.0, 0.36.0, 0.35.0, 0.34.0, 0.33.1, 0.33.0, 0.32.0, 0.31.0, 0.30.0, 0.29.0 e 0.28.0) in cima a «Oggi», dalla più nuova, e solo lì: si capiscono senza spiegazioni? «Ho letto» le toglie, e al prossimo accesso non tornano; la pagina «Novità» le tiene tutte. L’avviso di una versione nuova e gli avvisi di SCRIPT (manutenzioni e cambiamenti in arrivo) nella dimostrazione non si vedono, perché il programma non cambia versione: si guardano sul servizio vero (T6). (D406)
 
 ### G47 · File salvati dalla dimostrazione
 
@@ -736,8 +736,8 @@ Le fa Claude quando c'è il materiale, o insieme allo studio.
 ### T5 · Esportazione grande, reimportata a pezzi
 
 - **Chi**: Claude, con un archivio di prova grande, prima della messa in produzione (D393)
-- **Dove**: un browser vero, «Strumenti», «Importazione da altri programmi», con un’esportazione completa oltre il tetto di un file da importare
-- **Che cosa guardare**: i dati prima, poi i file degli allegati uno per volta, con l’avanzamento; una seconda importazione che riprende senza ripetere; il tempo e la memoria del browser. L’esportazione in JSON non si costruisce oltre circa 512 MB di testo (circa 380 MB di file), e quella CSV in ZIP non si reimporta: da fare prima che un archivio vero ci arrivi (D398).
+- **Dove**: un browser vero, «Strumenti», «Importazione da altri programmi», con un’esportazione completa oltre il tetto di un file da importare, in JSON e in ZIP
+- **Che cosa guardare**: i dati prima, poi i file degli allegati uno per volta, con l’avanzamento; una seconda importazione che riprende senza ripetere; il tempo e la memoria del browser. Lo ZIP di qualche GB si scarica e si reimporta, con il servizio e il browser che non crescono in memoria; il JSON oltre 400 MB chiede lo ZIP (D398, D441).
 
 ### T6 · Aggiornamento vero con una pagina aperta
 

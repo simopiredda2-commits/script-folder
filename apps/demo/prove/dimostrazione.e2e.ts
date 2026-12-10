@@ -2616,6 +2616,30 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await expectAccessible('allegato dallo scanner del PC nella dimostrazione');
   });
 
+  it('esportazione completa: il JSON e lo ZIP escono a pezzi anche dal servizio nel browser (D441)', async () => {
+    await login('medico');
+    const read = await f.evaluate(async () => {
+      const get = async (url: string) => {
+        const r = await fetch(url);
+        return { status: r.status, bytes: new Uint8Array(await r.arrayBuffer()) };
+      };
+      const json = await get('/api/esportazione?formato=json&allegati=senza-file');
+      const zip = await get('/api/esportazione?formato=csv&allegati=senza-file');
+      const doc = JSON.parse(new TextDecoder().decode(json.bytes)) as { formato?: string };
+      const names = new TextDecoder('latin1').decode(zip.bytes);
+      return {
+        json: json.status,
+        formato: doc.formato,
+        zip: zip.status,
+        pk: zip.bytes[0] === 0x50 && zip.bytes[1] === 0x4b,
+        dati: names.includes('esportazione.json'),
+        leggimi: names.includes('LEGGIMI.txt'),
+      };
+    });
+    expect(read).toMatchObject({ json: 200, zip: 200, pk: true, dati: true, leggimi: true });
+    expect(read.formato).toBeTruthy();
+  });
+
   it('in tutto il giro nessun errore della pagina e del servizio', async () => {
     const serviceErrors = await f.evaluate(
       () => (window as Window & { __errori?: string[] }).__errori ?? [],
