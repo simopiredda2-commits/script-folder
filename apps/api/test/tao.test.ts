@@ -11,9 +11,9 @@ import {
   therapy,
 } from '../src/db/schema';
 import { withActor } from '../src/db/tx';
-import { studioDate } from '../src/prescriptions/rules-check';
 import { createScenario, login, type Scenario } from './helpers/scenario';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
+import { studioDayFrom } from './helpers/dates';
 
 interface Control {
   terapia: string | null;
@@ -52,7 +52,7 @@ describe('Diario della terapia anticoagulante orale (D422)', () => {
       .update(archive)
       .set({ secretaryCanReadSummary: true })
       .where(eq(archive.id, s.archives.titolare));
-    day = (offset: number) => studioDate(new Date(s.clock.now().getTime() + offset * 86_400_000));
+    day = (offset: number) => studioDayFrom(s.clock.now(), offset);
   });
   afterAll(async () => {
     await s?.app.close();

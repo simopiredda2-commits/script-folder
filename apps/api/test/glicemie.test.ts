@@ -2,10 +2,10 @@ import { glucoseFromTable, guessGlucoseColumns, guessGlucoseDayFormat } from '@m
 import { and, eq, sql, type SQL } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { accessLog, clinicalEntry, glucoseDiaryDetail, patient } from '../src/db/schema';
-import { studioDate } from '../src/prescriptions/rules-check';
 import { buildXlsx } from './helpers/importazione-xlsx';
 import { createScenario, login, type Scenario } from './helpers/scenario';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
+import { studioDayFrom } from './helpers/dates';
 
 interface Group {
   fonte: string;
@@ -31,7 +31,7 @@ describe('Glicemie del glucometro del paziente (D424)', () => {
     s = await createScenario(t.db);
     doctor = await login(s, 'titolare');
     secretary = await login(s, 'segreteria');
-    day = (offset: number) => studioDate(new Date(s.clock.now().getTime() + offset * 86_400_000));
+    day = (offset: number) => studioDayFrom(s.clock.now(), offset);
   });
   afterAll(async () => {
     await s?.app.close();

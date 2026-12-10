@@ -8,9 +8,9 @@ import {
 } from '@mmg/integrations';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { refDrug, referenceDataset } from '../src/db/schema';
-import { studioDate } from '../src/prescriptions/rules-check';
 import { createScenario, login, type Scenario } from './helpers/scenario';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
+import { studioDayFrom } from './helpers/dates';
 
 /**
  * Le sezioni del Profilo che mancavano al caso 476 (D309): le voci nuove della cartella
@@ -54,7 +54,7 @@ describe('sezioni del Profilo per il caso 476 (D309)', () => {
     );
     clock = () => s.clock.now();
     doctor = await login(s, 'titolare');
-    day = (offset: number) => studioDate(new Date(s.clock.now().getTime() + offset * 86_400_000));
+    day = (offset: number) => studioDayFrom(s.clock.now(), offset);
     // Un farmaco nella banca dati in vigore, per la terapia del piano di cura: quello dell'esempio
     // del Ministero (PSS.xml di it-fse-support).
     const [ds] = await t.db

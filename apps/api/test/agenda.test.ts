@@ -434,3 +434,44 @@ describe('agenda dello studio e richieste dei pazienti (D440)', () => {
     ).toBe(403);
   });
 });
+
+describe('«Oggi» nei giorni del cambio dell’ora (D440)', () => {
+  // Il 31/10/2027 la giornata di Roma dura 25 ore, il 28/03/2027 23: la giornata di «Oggi» finisce
+  // all'inizio del giorno dopo da calendario, non 24 ore dopo l'inizio. Giorni del 2027 perché
+  // «Oggi» legge le regole di prescrizione, in vigore dal 26/11/2026.
+  const cases = [
+    { at: '2027-10-31T11:00:00Z', giorno: '2027-10-31', ora: '23:30', inOggi: true },
+    { at: '2027-03-28T10:00:00Z', giorno: '2027-03-29', ora: '00:30', inOggi: false },
+  ];
+  let u: TestDatabase;
+  beforeAll(async () => {
+    u = await createTestDatabase();
+  });
+  afterAll(async () => {
+    await u?.drop();
+  });
+
+  it.each(cases)('$giorno alle $ora, con l’orologio a $at: in «Oggi» $inOggi', async (c) => {
+    const sc = await createScenario(u.db, {}, { clockAt: new Date(c.at) });
+    const cookie = await login(sc, 'titolare');
+    const res = await sc.app.inject({
+      method: 'POST',
+      url: '/api/agenda',
+      headers: { cookie },
+      payload: {
+        medicoId: sc.users.titolare.id,
+        pazienteId: sc.patients.titolare[0]!,
+        giorno: c.giorno,
+        ora: c.ora,
+        durata: 15,
+        tipo: 'office',
+      },
+    });
+    expect(res.statusCode, res.body).toBe(201);
+    const id = res.json<{ id: string }>().id;
+    const today = await sc.app.inject({ method: 'GET', url: '/api/oggi', headers: { cookie } });
+    expect(today.statusCode, today.body).toBe(200);
+    const ids = today.json<{ appuntamenti: { id: string }[] }>().appuntamenti.map((a) => a.id);
+    expect(ids.includes(id)).toBe(c.inOggi);
+  });
+});

@@ -147,7 +147,8 @@ export function registerTodayRoutes(
     const actor = req.actor!;
     const date = studioDate(now());
     const from = startOfStudioDay(date);
-    const to = new Date(from.getTime() + MS_PER_DAY);
+    // Il giorno dopo da calendario: nei giorni del cambio dell'ora la giornata dura 23 o 25 ore.
+    const to = startOfStudioDay(plusDays(date, 1));
     const registry = await visibleArchives(db, actor, 'registry.read');
     const doctor =
       actor.roles.includes('owner_doctor') || actor.roles.includes('substitute_doctor');

@@ -19,6 +19,7 @@ import { ReferenceData } from '../../../src/reference/lookup';
 import { inOrderAtTheGate } from '../../helpers/cancello';
 import { createScenario, login, type Scenario } from '../../helpers/scenario';
 import { createTestDatabase, type TestDatabase } from '../../helpers/test-db';
+import { studioDayFrom } from '../../helpers/dates';
 
 interface NewOne {
   id: string;
@@ -86,7 +87,7 @@ describe('AURA: nuovi assistiti (D199)', () => {
     return res.json<{ nuovi: NewOne[] }>().nuovi;
   };
   const today = () => studioDate(s.clock.now());
-  const day = (n: number) => studioDate(new Date(s.clock.now().getTime() + n * 86_400_000));
+  const day = (n: number) => studioDayFrom(s.clock.now(), n);
   /** Le notifiche arrivano senza aspettare la risposta: si aspetta che siano applicate. */
   async function until(check: () => Promise<boolean>) {
     for (let i = 0; i < 150; i++) {
