@@ -56,3 +56,13 @@ I requisiti chiedono la revisione di un avvocato prima del lancio. Qui le domand
 
 - **Fatto.** La lettura delle linee guida europee e delle sentenze della Corte di giustizia (D293, D294, D382–D385) è stata fatta senza un consulente esterno.
 - **Domanda.** Conferma della lettura, e del rischio delle sanzioni del D.Lgs. 137/2022 se si sbaglia.
+
+## 10. Collegamento con Ready! (D438)
+
+- **Scelta di oggi.** Il progetto del collegamento è in una pagina privata; niente codice prima del via di Simone. Ogni scambio dirà quali dati passano, in che verso, quando, con quale sicurezza e con quale traccia nel registro.
+- **Domande.**
+  - SCRIPT è responsabile del trattamento per due servizi dello stesso studio titolare: le due nomine (art. 28 del GDPR) devono descrivere lo scambio fra i due?
+  - L'informativa ai pazienti dell'app deve dire che le loro richieste passano alla cartella del medico?
+  - La scelta dei destinatari di una comunicazione in base a dati sanitari (per esempio i pazienti con una certa esenzione): base giuridica e limiti.
+  - Referti e altri allegati che passano dall'app alla cartella: per quanto si conservano in ciascuno dei due sistemi?
+  - Il promemoria o il numero della ricetta consegnati nell'app: è un canale ammesso? L'art. 3-bis del DM 2/11/2011 elenca il portale del Sistema TS, il Fascicolo, la posta elettronica e l'SMS; l'Ordinanza 651/2020, nell'emergenza, ammetteva anche le applicazioni di messaggi a cui sono registrati il medico e il paziente.
