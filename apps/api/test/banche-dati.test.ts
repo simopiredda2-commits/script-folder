@@ -253,12 +253,21 @@ describe('banche dati pubbliche: dall’output di sync al database', () => {
     expect(r['icd9cm/covid19-prova.json']!.outcome).toBe('gia_importato');
     // L'indice alfabetico (D455) è una banca dati a sé, con le sue righe.
     expect(r['icd9cm/indice-prova.json']!.outcome).toBe('gia_importato');
+    // Le sigle (D459) sono un'altra banca dati, con la voce dell'indice di ogni sigla.
+    expect(r['icd9cm/sigle-prova.json']!.outcome).toBe('gia_importato');
+    const abbreviations = await t.db
+      .select()
+      .from(referenceDataset)
+      .where(eq(referenceDataset.kind, 'diagnosi_sigle'));
+    expect(abbreviations.map((v) => [v.series, v.validFrom, v.rows, v.checkedBy])).toEqual([
+      ['icd9cm-sigle-diagnosi', '2009-01-01', 1, 'Seconda persona di prova'],
+    ]);
     const alphabetic = await t.db
       .select()
       .from(referenceDataset)
       .where(eq(referenceDataset.kind, 'diagnosi_indice'));
     expect(alphabetic.map((v) => [v.series, v.validFrom, v.rows, v.checkedBy])).toEqual([
-      ['icd9cm-indice-alfabetico', '2009-01-01', 587, 'Seconda persona di prova'],
+      ['icd9cm-indice-alfabetico', '2009-01-01', 589, 'Seconda persona di prova'],
     ]);
     const versions = await t.db
       .select()
@@ -269,8 +278,8 @@ describe('banche dati pubbliche: dall’output di sync al database', () => {
         .map((v) => [v.series, v.validFrom, v.rows, v.checkedBy])
         .sort((a, b) => String(a[1]).localeCompare(String(b[1]))),
     ).toEqual([
-      ['icd9cm-diagnosi', '2009-01-01', 72, 'Seconda persona di prova'],
-      ['icd9cm-diagnosi', '2021-02-02', 81, 'Seconda persona di prova'],
+      ['icd9cm-diagnosi', '2009-01-01', 73, 'Seconda persona di prova'],
+      ['icd9cm-diagnosi', '2021-02-02', 82, 'Seconda persona di prova'],
     ]);
     // A5: la versione dipende dalla data; prima del 2/2/2021 la COVID-19 non c'è.
     const ref = new ReferenceData(t.db, repo);

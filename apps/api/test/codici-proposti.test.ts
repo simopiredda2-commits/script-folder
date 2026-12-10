@@ -124,7 +124,24 @@ describe('Codici proposti dalle parole del medico (D446)', () => {
     expect(body.versioni.map((v: { kind: string }) => v.kind).sort()).toEqual([
       'diagnosi',
       'diagnosi_indice',
+      'diagnosi_sigle',
     ]);
+  });
+
+  it('con l’elenco delle sigle (D459): la sigla in maiuscolo porta alla voce dell’indice', async () => {
+    const res = await propose(doctor, { testo: 'BPCO in follow-up. Non bpco.' });
+    expect(res.statusCode, res.body).toBe(200);
+    const body = res.json();
+    expect(
+      body.proposte.map((p: { codice: string; frase: string; nome: { tipo: string } }) => [
+        p.codice,
+        p.frase,
+        p.nome.tipo,
+      ]),
+    ).toEqual([['496', 'BPCO', 'sigla']]);
+    expect(body.proposte[0].nome.testo).toBe(
+      'BPCO, Broncopneumopatia cronica ostruttiva: Malattia, malato › Polmone NIA › Ostruttiva (cronica) (COPD) 496',
+    );
   });
 
   it('senza i segni del grassetto e dell’evidenziato: le parole sono quelle che il medico legge', async () => {

@@ -401,6 +401,40 @@ describe('modelli dei certificati (tappa 13)', () => {
     expect(fieldIssues(t, { ...ok, evento: '2026-12-03', visita: '2026-12-03' })).toEqual([]);
   });
 
+  it('condizioni con più valori e riquadri (D458)', () => {
+    const t = onForm();
+    t.fields[4]!.onlyWhen = { field: 'altro', values: ['SI', 'NO'] };
+    t.fields[5]!.requiredWhen = { field: 'richiesta', values: ['Prima', 'Seconda'] };
+    t.fields[1]!.group = 'Date';
+    t.fields[2]!.group = 'Date';
+    expect(templateIssues(t)).toEqual([]);
+    const ok = { richiesta: 'Prima', evento: '2026-11-01', visita: '2026-11-02', altro: 'NO' };
+    expect(fieldIssues(t, { ...ok, quale: 'Qualcosa', dettaglio: 'uno' }, '2026-12-02')).toEqual(
+      [],
+    );
+    expect(fieldIssues(t, ok, '2026-12-02')).toEqual([
+      'Quale: da compilare',
+      'Dettaglio: da compilare con «Prima» o «Seconda»',
+    ]);
+    t.fields[4]!.onlyWhen = { field: 'altro', values: ['SI'] };
+    expect(fieldIssues(t, { ...ok, quale: 'Qualcosa', dettaglio: 'uno' }, '2026-12-02')).toEqual([
+      'Quale: si compila solo con «SI» in «Altro»',
+    ]);
+    // Valori che la scelta non ha, ripetuti o nessuno; un riquadro senza titolo o spezzato.
+    t.fields[4]!.onlyWhen = { field: 'altro', values: ['SI', 'FORSE'] };
+    t.fields[5]!.requiredWhen = { field: 'richiesta', values: [] };
+    t.fields[3]!.requiredWhen = { field: 'richiesta', values: ['Prima', 'Prima'] };
+    t.fields[4]!.group = ' ';
+    t.fields[5]!.group = 'Date';
+    expect(templateIssues(t)).toEqual([
+      'Campo «Quale»: il riquadro ha un titolo',
+      'Campo «Dettaglio»: i campi del riquadro «Date» stanno uno dopo l’altro',
+      'Campo «Altro»: la condizione è su una scelta del modello, con uno dei suoi valori',
+      'Campo «Quale»: la condizione è su una scelta del modello, con uno dei suoi valori',
+      'Campo «Dettaglio»: la condizione è su una scelta del modello, con uno dei suoi valori',
+    ]);
+  });
+
   it('modulo ufficiale (D321): i dati facoltativi non fermano il rilascio, gli altri sì', () => {
     const t = onForm();
     expect(missingData(t, context())).toEqual([]);

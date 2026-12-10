@@ -182,6 +182,36 @@ describe('codici proposti dalle parole del medico (D446)', () => {
     expect(within(item!).queryByText(/Nel catalogo/)).toBeNull();
   });
 
+  it('una proposta da una sigla (D459) dice la sigla con le parole intere e la voce dell’indice', async () => {
+    const fromAbbreviation: CodeProposal = {
+      ...HYPERTENSION,
+      codice: '496',
+      titolo: 'Ostruzioni croniche delle vie respiratorie, non classificate altrove',
+      percorso: [],
+      nome: {
+        codice: '496',
+        testo:
+          'BPCO, Broncopneumopatia cronica ostruttiva: Malattia, malato › Polmone NIA › Ostruttiva (cronica) (COPD) 496',
+        tipo: 'sigla',
+      },
+    };
+    fakeService(() => proposals({ proposte: [fromAbbreviation] }));
+    render(
+      <MemoryRouter>
+        <Harness onUse={vi.fn()} />
+      </MemoryRouter>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Proponi' }));
+    const [item] = await screen.findAllByRole('listitem');
+    expect(
+      within(item!).getByText(
+        'Sigla dell’elenco delle sigle: «BPCO, Broncopneumopatia cronica ostruttiva: Malattia, malato › Polmone NIA › Ostruttiva (cronica) (COPD) 496».',
+        { exact: false },
+      ),
+    ).toBeTruthy();
+    expect(within(item!).queryByText(/Nel catalogo|Nell’indice/)).toBeNull();
+  });
+
   it('«Non serve» toglie la proposta; senza il filtro il codice già presente si può usare', async () => {
     fakeService(() => proposals());
     const onUse = vi.fn();

@@ -17,6 +17,12 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data AAAA-MM-GG');
 
 const conditionSchema = z.object({ field: z.string(), value: z.string() }).strict();
 
+/** La condizione di un campo: un valore di una scelta, o uno di più valori (D458). */
+const fieldConditionSchema = z.union([
+  conditionSchema,
+  z.object({ field: z.string(), values: z.array(z.string()).min(1) }).strict(),
+]);
+
 const fieldSchema = z
   .object({
     key: z.string(),
@@ -28,8 +34,10 @@ const fieldSchema = z
     max: z.number().int().positive().optional(),
     boxes: z.boolean().optional(),
     // Campi condizionati e limiti di data (D321).
-    onlyWhen: conditionSchema.optional(),
-    requiredWhen: conditionSchema.optional(),
+    onlyWhen: fieldConditionSchema.optional(),
+    requiredWhen: fieldConditionSchema.optional(),
+    // Il riquadro in cui il campo si mostra (D458).
+    group: z.string().optional(),
     notBefore: z.string().optional(),
     notAfterIssue: z.boolean().optional(),
   })
@@ -54,6 +62,8 @@ const spotSchema = z
     x: z.number(),
     y: z.number(),
     width: z.number().positive().optional(),
+    // La misura più grande del carattere di un testo (D458).
+    size: z.number().positive().optional(),
   })
   .strict();
 

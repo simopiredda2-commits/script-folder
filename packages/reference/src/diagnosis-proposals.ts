@@ -1,10 +1,16 @@
-import { type AlphabeticRow, type DiagnosisIndex, STOP_WORDS } from './diagnoses';
+import {
+  type AbbreviationRow,
+  type AlphabeticRow,
+  type DiagnosisIndex,
+  STOP_WORDS,
+} from './diagnoses';
 import { normalizeSearchText } from './search';
 
 /**
  * Codici ICD-9-CM proposti dalle parole che il medico ha scritto (D366, D446). Non è una diagnosi
  * del programma: si propone un codice solo dove le parole di un nome del catalogo (il titolo, un
- * termine incluso o una voce dell'indice alfabetico del manuale, D455) sono tutte nel testo,
+ * termine incluso, una voce dell'indice alfabetico del manuale, D455, o una sigla dell'elenco delle
+ * sigle, D459) sono tutte nel testo,
  * vicine; nient'altro. Le frasi con una negazione, un dubbio
  * o un familiare non danno codici. Il codice si sceglie fra quelli terminali, con le regole della
  * classificazione: le parole fra parentesi sono facoltative e i titoli «non specificato», «SAI»,
@@ -22,10 +28,15 @@ export interface DiagnosisProposal {
   start: number;
   end: number;
   /**
-   * Il nome che le parole contengono, con il codice: il titolo o un termine incluso del catalogo, o
-   * una voce dell'indice alfabetico con le voci sopra e i codici come stampati.
+   * Il nome che le parole contengono, con il codice: il titolo o un termine incluso del catalogo,
+   * una voce dell'indice alfabetico con le voci sopra e i codici come stampati, o una sigla con le
+   * parole intere e la sua voce dell'indice (D459).
    */
-  name: { code: string; text: string; kind: 'titolo' | 'termine incluso' | 'indice alfabetico' };
+  name: {
+    code: string;
+    text: string;
+    kind: 'titolo' | 'termine incluso' | 'indice alfabetico' | 'sigla';
+  };
 }
 
 /** Quante proposte al massimo per un testo. */
@@ -159,6 +170,8 @@ interface Name {
   refine?: ReadonlySet<string>;
   /** Le radici delle parole delle voci sotto la principale: valgono anche al femminile o al plurale. */
   stems?: ReadonlySet<string>;
+  /** Per una sigla (D459): come si scrive, in maiuscolo; «bpco» scritto in minuscolo non vale. */
+  exact?: string;
 }
 
 /**
@@ -346,12 +359,15 @@ function prepare(index: DiagnosisIndex): Prepared {
       byNear.set(w, list);
     }
   });
-  const heads = addAlphabetic(index.alphabetic, info, names, byWord);
+  const heads = addAlphabetic(index.alphabetic, info, names, byWord, index.abbreviations);
   for (const [w, ids] of byWord) {
     if (!heads.has(w)) continue;
     byWord.set(
       w,
-      ids.filter((id) => names[id]!.kind === 'indice alfabetico' || names[id]!.required.size > 1),
+      ids.filter((id) => {
+        const n = names[id]!;
+        return n.kind === 'indice alfabetico' || n.kind === 'sigla' || n.required.size > 1;
+      }),
     );
   }
   const prepared = { names, byWord, byNear, leaves, info };
@@ -450,12 +466,18 @@ export function indexTermForms(term: string, firstOnly = false): string[] {
  * voci sotto che il nome non usa: il medico ha detto di più («Dolore lombare»). Le righe delle tabelle dell'ipertensione e delle neoplasie non danno nomi:
  * lì il codice dipende dalla colonna (maligna o benigna, primaria o secondaria…), una scelta che
  * resta al medico. Né i codici che il catalogo non ha o che non si propongono.
+ *
+ * Le sigle dell'elenco (D459) prendono la voce dell'indice che l'elenco dice, con le parole delle
+ * voci sotto che dicono di più: «BPCO con esacerbazione acuta» non è la 496. Una riga dell'elenco
+ * vale solo se la voce ha il codice stampato che l'elenco dice e il codice proposto è terminale e
+ * ne discende.
  */
 function addAlphabetic(
   rows: readonly AlphabeticRow[],
   info: Prepared['info'],
   names: Name[],
   byWord: Map<string, number[]>,
+  abbreviations: readonly AbbreviationRow[] = [],
 ): Set<string> {
   const heads = new Set<string>();
   if (!rows.length) return heads;
@@ -603,6 +625,25 @@ function addAlphabetic(
           `${pathText(pathOf(row))} - ${reference}: ${pathText(pathOf(to))} ${to.codes}`,
         );
     }
+  }
+  for (const a of abbreviations) {
+    const row = byId.get(a.indexIdentifier);
+    if (!row?.codes || row.tableName || firstCode(row.codes) !== a.indexCode) continue;
+    if (!info.get(a.code)?.leaf || !a.code.startsWith(a.indexCode)) continue;
+    const word = normalizeSearchText(a.abbreviation);
+    const refine = refineOf(row);
+    const id =
+      names.push({
+        code: a.code,
+        text: `${a.abbreviation}, ${a.words}: ${pathText(pathOf(row))} ${row.codes}`,
+        kind: 'sigla',
+        unspecified: false,
+        required: new Set([word]),
+        optional: new Set(),
+        exact: a.abbreviation,
+        ...(refine.size ? { refine } : {}),
+      }) - 1;
+    byWord.set(word, [...(byWord.get(word) ?? []), id]);
   }
   return heads;
 }
@@ -777,6 +818,9 @@ export function proposeDiagnoses(index: DiagnosisIndex, text: string): Diagnosis
     const found: { c: Candidate; r: Resolved }[] = [];
     for (const id of ids) {
       const c = place(p.names[id]!, ts);
+      // Una sigla vale scritta come nell'elenco, in maiuscolo (D459).
+      if (c?.name.exact && text.slice(ts[c.from]!.start, ts[c.from]!.end) !== c.name.exact)
+        continue;
       const r = c && resolve(p, c, ts);
       // Un codice che chiede parole che il medico non ha scritto non si propone; neppure quello di
       // una voce dell'indice quando la frase ha parole delle voci sotto che il nome non usa.

@@ -13,8 +13,15 @@ export interface CodeProposal {
   frase: string;
   inizio: number;
   fine: number;
-  /** Il nome che le parole contengono: titolo, termine incluso o voce dell'indice alfabetico. */
-  nome: { codice: string; testo: string; tipo: 'titolo' | 'termine incluso' | 'indice alfabetico' };
+  /**
+   * Il nome che le parole contengono: titolo, termine incluso, voce dell'indice alfabetico o sigla
+   * dell'elenco delle sigle, con le parole intere e la voce dell'indice (D459).
+   */
+  nome: {
+    codice: string;
+    testo: string;
+    tipo: 'titolo' | 'termine incluso' | 'indice alfabetico' | 'sigla';
+  };
   giaFraIProblemi: boolean;
 }
 
@@ -157,7 +164,9 @@ export function CodeProposalsPanel({
                 <div className="tenue">
                   {p.nome.tipo === 'indice alfabetico'
                     ? `Nell’indice alfabetico: «${p.nome.testo}».`
-                    : `Nel catalogo: ${p.nome.tipo} di ${p.nome.codice}, «${p.nome.testo}».`}
+                    : p.nome.tipo === 'sigla'
+                      ? `Sigla dell’elenco delle sigle: «${p.nome.testo}».`
+                      : `Nel catalogo: ${p.nome.tipo} di ${p.nome.codice}, «${p.nome.testo}».`}
                 </div>
                 {p.giaFraIProblemi && (
                   <p className="esito-aggiornamento esito-fatto">

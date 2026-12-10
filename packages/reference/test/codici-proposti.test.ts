@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  type AbbreviationRow,
   type AlphabeticRow,
   applyChanges,
   type DataRecord,
@@ -14,6 +15,7 @@ import {
   loadMappings,
   mappingForTranscription,
   nameWords,
+  normalizeSearchText,
   parseChanges,
   proposeDiagnoses,
   readTable,
@@ -48,7 +50,22 @@ const asAlphabetic = (records: DataRecord[]): AlphabeticRow[] =>
     reference: (r.reference as string | null) ?? null,
     tableName: (r.tableName as string | null) ?? null,
   }));
-function catalogue(dir: string, base: string, changes: string, alphabetic?: string) {
+const abbreviationMapping = mappingForTranscription(loadMappings(), 'diagnosi_sigle')!;
+const asAbbreviations = (records: DataRecord[]): AbbreviationRow[] =>
+  records.map((r) => ({
+    abbreviation: String(r.abbreviation),
+    words: String(r.words),
+    indexIdentifier: String(r.indexIdentifier),
+    indexCode: String(r.indexCode),
+    code: String(r.code),
+  }));
+function catalogue(
+  dir: string,
+  base: string,
+  changes: string,
+  alphabetic?: string,
+  abbreviations?: string,
+) {
   const { found } = findTranscriptions(dir);
   const table = (name: string) => {
     const t = found.find((f) => f.path === `${name}.json`)!;
@@ -60,6 +77,9 @@ function catalogue(dir: string, base: string, changes: string, alphabetic?: stri
       applyChanges('diagnosi', list.records, parseChanges(mapping, table(changes)).changes).records,
     ),
     alphabetic ? asAlphabetic(extractRecords(alphabeticMapping, table(alphabetic)).records) : [],
+    abbreviations
+      ? asAbbreviations(extractRecords(abbreviationMapping, table(abbreviations)).records)
+      : [],
   );
 }
 const REAL_DIR = join(TRANSCRIPTIONS_DIR, 'icd9cm');
@@ -83,6 +103,21 @@ const realIndex = catalogue(
   'icd9cm-2007-indice-alfabetico',
 );
 const exampleIndex = catalogue(EXAMPLE_DIR, 'diagnosi-prova', 'covid19-prova', 'indice-prova');
+/** Con l'elenco delle sigle (D459), come nel programma quando è importato. */
+const realAbbreviations = catalogue(
+  REAL_DIR,
+  'icd9cm-2007-elenco-sistematico',
+  'dm-2020-10-28-covid19',
+  'icd9cm-2007-indice-alfabetico',
+  'sigle-diagnosi',
+);
+const exampleAbbreviations = catalogue(
+  EXAMPLE_DIR,
+  'diagnosi-prova',
+  'covid19-prova',
+  'indice-prova',
+  'sigle-prova',
+);
 const pairs = (text: string, index = real) =>
   proposeDiagnoses(index, text).map((p) => [p.code, p.phrase]);
 
@@ -407,5 +442,67 @@ describe('codici proposti con l’indice alfabetico (D455)', () => {
       ['272.4', 'Dislipidemia'],
     ]);
     expect(withIndex(text)).toEqual(withIndex(text, exampleIndex));
+  });
+});
+
+describe('sigle delle diagnosi (D459)', () => {
+  beforeAll(() => {
+    // Anche quando si provano solo queste: l'indice con le sigle si prepara una volta.
+    proposeDiagnoses(realIndex, '');
+    proposeDiagnoses(realAbbreviations, '');
+  }, 60_000);
+  const list = () => {
+    const { found } = findTranscriptions(REAL_DIR);
+    const t = found.find((f) => f.path === 'sigle-diagnosi.json')!;
+    return extractRecords(
+      abbreviationMapping,
+      readTable(readFileSync(t.csvPath), 'sigle-diagnosi.csv'),
+    ).records;
+  };
+
+  it('l’elenco: parole davanti alla sigla nella citazione, una riga per sigla, codice terminale', () => {
+    const rows = list();
+    expect(rows.length).toBeGreaterThan(0);
+    expect(new Set(rows.map((r) => r.abbreviation)).size).toBe(rows.length);
+    for (const r of rows) {
+      const sigla = String(r.abbreviation);
+      expect(String(r.quote), sigla).toContain(`(${sigla})`);
+      expect(normalizeSearchText(String(r.quote)), sigla).toContain(
+        `${normalizeSearchText(String(r.words))} ${sigla.toLowerCase()}`,
+      );
+      expect(String(r.code).startsWith(String(r.indexCode)), sigla).toBe(true);
+    }
+  });
+
+  it('ogni sigla dell’elenco porta al suo codice, attraverso la voce dell’indice', () => {
+    for (const r of list()) {
+      const sigla = String(r.abbreviation);
+      const [p] = proposeDiagnoses(realAbbreviations, `${sigla}.`);
+      expect([p?.code, p?.phrase, p?.name.kind], sigla).toEqual([r.code, sigla, 'sigla']);
+    }
+    expect(proposeDiagnoses(realAbbreviations, 'BPCO')[0]!.name).toEqual({
+      code: '496',
+      text: 'BPCO, Broncopneumopatia cronica ostruttiva: Malattia, malato › Polmone NIA › Ostruttiva (cronica) (COPD) 496',
+      kind: 'sigla',
+    });
+    // Senza l'elenco l'indice non ha le sigle.
+    expect(pairs('BPCO. IMA. TVP.', realIndex)).toEqual([]);
+    expect(pairs('TVP. IMA. BPCO.', realAbbreviations)).toEqual([
+      ['453.40', 'TVP'],
+      ['410.90', 'IMA'],
+      ['496', 'BPCO'],
+    ]);
+  });
+
+  it('solo scritte in maiuscolo, mai negate o dei familiari, né quando il medico dice di più', () => {
+    expect(pairs('Bpco. bpco. Ima.', realAbbreviations)).toEqual([]);
+    expect(pairs('Non BPCO. Padre con IMA. Sospetta TVP. OSAS?', realAbbreviations)).toEqual([]);
+    // L'indice ha «Ostruttiva (cronica) (COPD) › Con › …» e le sedi dell'infarto sotto la voce.
+    expect(pairs('BPCO con esacerbazione acuta. IMA inferiore.', realAbbreviations)).toEqual([]);
+  });
+
+  it('la dimostrazione: la sigla di prova porta al codice dell’elenco di prova', () => {
+    expect(pairs('BPCO', exampleIndex)).toEqual([]);
+    expect(pairs('BPCO', exampleAbbreviations)).toEqual([['496', 'BPCO']]);
   });
 });

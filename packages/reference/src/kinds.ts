@@ -280,6 +280,36 @@ export const KINDS = {
     },
   },
   /**
+   * Sigle delle diagnosi (D459): per ogni sigla le parole intere come le scrive una fonte ufficiale,
+   * con la pagina e la citazione, e la voce dell'indice alfabetico ICD-9-CM con il suo codice.
+   * L'indice non ha le sigle che il medico scrive nelle note (BPCO, IMA, TVP): il motore dei codici
+   * proposti le legge da qui, scritte in maiuscolo come nell'elenco. Il codice proposto è terminale:
+   * quello stampato nella voce o un suo sottocodice.
+   */
+  diagnosi_sigle: {
+    label: 'Sigle delle diagnosi ICD-9-CM',
+    fields: {
+      abbreviation: {
+        type: 'text',
+        required: true,
+        pattern: /^[A-Z]{3,6}$/,
+        patternLabel: 'da 3 a 6 lettere maiuscole',
+      },
+      words: { type: 'text', required: true },
+      source: { type: 'text', required: true },
+      pdfPage: { type: 'number', required: true },
+      quote: { type: 'text', required: true },
+      indexIdentifier: {
+        type: 'text',
+        required: true,
+        pattern: /^\d{5}$/,
+        patternLabel: '5 cifre',
+      },
+      indexCode: { ...ICD9, required: true },
+      code: { ...ICD9, required: true },
+    },
+  },
+  /**
    * Diagnosi ICD-10-IM, l'elenco sistematico del Ministero della Salute (D311): dal 1/1/2027
    * sostituisce ICD-9-CM nei sistemi informativi sanitari (DM 23/10/2025). Ogni riga ha il suo
    * periodo di validità: alla data valgono solo le righe che la comprendono. Un codice si usa per

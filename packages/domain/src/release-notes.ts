@@ -235,6 +235,20 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Quando la frase dice di più di quanto dica la voce, il programma non propone il codice generico: il codice giusto lo sceglie il medico.',
     ],
   },
+  {
+    version: '0.49.0',
+    date: '2026-12-10',
+    items: [
+      'Ausili per l’assorbenza, modello avanzato: la tabella dei dispositivi la compila il programma. Dopo il giudizio si vedono solo i dispositivi che la Regione ammette per quella classe, raccolti per prodotto; i pezzi si stampano nella colonna «Pezzi prescritti» del modulo. La sigla su ogni riga resta a mano.',
+    ],
+  },
+  {
+    version: '0.50.0',
+    date: '2026-12-10',
+    items: [
+      'Codici proposti: anche dalle sigle BPCO, IMA, TVP, IPB, MRGE, IRC, MRC, OSAS, ADHD, LMC, LLA e PTSD, scritte in maiuscolo. Per ogni sigla la proposta dice le parole intere e la voce dell’indice alfabetico da cui viene il codice; l’elenco si usa dopo il controllo della dottoressa.',
+    ],
+  },
 ];
 
 /**

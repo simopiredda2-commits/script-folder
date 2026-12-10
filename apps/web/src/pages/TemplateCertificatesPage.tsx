@@ -7,7 +7,9 @@ import { api, ApiError, apiPdf, openPdf } from '../lib/api';
 import { date, studioToday } from '../lib/format';
 import { usePersistentState } from '../lib/storage';
 import {
+  conditionText,
   fieldRequired,
+  fieldRuns,
   fieldShown,
   shownValues,
   useTemplates,
@@ -223,8 +225,104 @@ function IssueForm({
     required(f)
       ? ''
       : f.requiredWhen
-        ? ` (obbligatorio con «${f.requiredWhen.value}»)`
+        ? ` (obbligatorio con ${conditionText(f.requiredWhen)})`
         : ' (facoltativo)';
+  const renderField = (f: TemplateField) =>
+    f.type === 'scelta' && f.boxes ? (
+      // Le caselle del modello cartaceo: una riga di pulsanti, uno per valore; in colonna se
+      // i valori sono frasi lunghe. Una scelta facoltativa si può anche togliere.
+      <fieldset
+        key={f.key}
+        className={f.options?.some((o) => o.length > 40) ? 'scelta' : 'scelta scelta-in-riga'}
+        aria-describedby={f.help ? `${fid(f.key)}-aiuto` : undefined}
+      >
+        <legend>
+          {f.label}
+          {optionalMark(f)}
+        </legend>
+        {!required(f) && (
+          <div className="casella">
+            <input
+              type="radio"
+              id={`${fid(f.key)}-nessuna`}
+              name={fid(f.key)}
+              checked={value(f.key) === ''}
+              onChange={() => set(f.key, '')}
+            />
+            <label htmlFor={`${fid(f.key)}-nessuna`}>Nessuna scelta</label>
+          </div>
+        )}
+        {f.options?.map((o, i) => (
+          <div key={o} className="casella">
+            <input
+              type="radio"
+              id={`${fid(f.key)}-${i}`}
+              name={fid(f.key)}
+              required={required(f)}
+              checked={value(f.key) === o}
+              onChange={() => set(f.key, o)}
+            />
+            <label htmlFor={`${fid(f.key)}-${i}`}>{o}</label>
+          </div>
+        ))}
+        {f.help && (
+          <p className="aiuto" id={`${fid(f.key)}-aiuto`}>
+            {f.help}
+          </p>
+        )}
+      </fieldset>
+    ) : (
+      <div key={f.key} className="campo">
+        <label htmlFor={fid(f.key)}>
+          {f.label}
+          {optionalMark(f)}
+        </label>
+        {f.type === 'testo_lungo' ? (
+          <textarea
+            id={fid(f.key)}
+            rows={4}
+            required={required(f)}
+            maxLength={f.max}
+            aria-describedby={f.help ? `${fid(f.key)}-aiuto` : undefined}
+            value={value(f.key)}
+            onChange={(e) => set(f.key, e.target.value)}
+          />
+        ) : f.type === 'scelta' ? (
+          <select
+            id={fid(f.key)}
+            required={required(f)}
+            aria-describedby={f.help ? `${fid(f.key)}-aiuto` : undefined}
+            value={value(f.key)}
+            onChange={(e) => set(f.key, e.target.value)}
+          >
+            <option value="">Scegli</option>
+            {f.options?.map((o) => (
+              <option key={o} value={o}>
+                {o}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <input
+            id={fid(f.key)}
+            type={f.type === 'data' ? 'date' : 'text'}
+            inputMode={f.type === 'numero' ? 'decimal' : undefined}
+            min={f.type === 'data' && f.notBefore ? value(f.notBefore) || undefined : undefined}
+            max={f.type === 'data' ? studioToday() : undefined}
+            required={required(f)}
+            maxLength={f.type === 'data' ? undefined : f.max}
+            aria-describedby={f.help ? `${fid(f.key)}-aiuto` : undefined}
+            value={value(f.key)}
+            onChange={(e) => set(f.key, e.target.value)}
+          />
+        )}
+        {f.help && (
+          <p className="aiuto" id={`${fid(f.key)}-aiuto`}>
+            {f.help}
+          </p>
+        )}
+      </div>
+    );
   return (
     <form onSubmit={onSubmit} aria-label={`Rilascio: ${t.titolo}`}>
       <SourceLine t={t} />
@@ -250,103 +348,15 @@ function IssueForm({
         {t.campi.length === 0 && (
           <p className="tenue">Questo modello non ha campi: i dati li mette il programma.</p>
         )}
-        {shown.map((f) =>
-          f.type === 'scelta' && f.boxes ? (
-            // Le caselle del modello cartaceo: una riga di pulsanti, uno per valore; in colonna se
-            // i valori sono frasi lunghe. Una scelta facoltativa si può anche togliere.
-            <fieldset
-              key={f.key}
-              className={f.options?.some((o) => o.length > 40) ? 'scelta' : 'scelta scelta-in-riga'}
-              aria-describedby={f.help ? `${fid(f.key)}-aiuto` : undefined}
-            >
-              <legend>
-                {f.label}
-                {optionalMark(f)}
-              </legend>
-              {!required(f) && (
-                <div className="casella">
-                  <input
-                    type="radio"
-                    id={`${fid(f.key)}-nessuna`}
-                    name={fid(f.key)}
-                    checked={value(f.key) === ''}
-                    onChange={() => set(f.key, '')}
-                  />
-                  <label htmlFor={`${fid(f.key)}-nessuna`}>Nessuna scelta</label>
-                </div>
-              )}
-              {f.options?.map((o, i) => (
-                <div key={o} className="casella">
-                  <input
-                    type="radio"
-                    id={`${fid(f.key)}-${i}`}
-                    name={fid(f.key)}
-                    required={required(f)}
-                    checked={value(f.key) === o}
-                    onChange={() => set(f.key, o)}
-                  />
-                  <label htmlFor={`${fid(f.key)}-${i}`}>{o}</label>
-                </div>
-              ))}
-              {f.help && (
-                <p className="aiuto" id={`${fid(f.key)}-aiuto`}>
-                  {f.help}
-                </p>
-              )}
-            </fieldset>
+        {fieldRuns(shown).map((run, i) =>
+          run.group === undefined ? (
+            run.fields.map(renderField)
           ) : (
-            <div key={f.key} className="campo">
-              <label htmlFor={fid(f.key)}>
-                {f.label}
-                {optionalMark(f)}
-              </label>
-              {f.type === 'testo_lungo' ? (
-                <textarea
-                  id={fid(f.key)}
-                  rows={4}
-                  required={required(f)}
-                  maxLength={f.max}
-                  aria-describedby={f.help ? `${fid(f.key)}-aiuto` : undefined}
-                  value={value(f.key)}
-                  onChange={(e) => set(f.key, e.target.value)}
-                />
-              ) : f.type === 'scelta' ? (
-                <select
-                  id={fid(f.key)}
-                  required={required(f)}
-                  aria-describedby={f.help ? `${fid(f.key)}-aiuto` : undefined}
-                  value={value(f.key)}
-                  onChange={(e) => set(f.key, e.target.value)}
-                >
-                  <option value="">Scegli</option>
-                  {f.options?.map((o) => (
-                    <option key={o} value={o}>
-                      {o}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <input
-                  id={fid(f.key)}
-                  type={f.type === 'data' ? 'date' : 'text'}
-                  inputMode={f.type === 'numero' ? 'decimal' : undefined}
-                  min={
-                    f.type === 'data' && f.notBefore ? value(f.notBefore) || undefined : undefined
-                  }
-                  max={f.type === 'data' ? studioToday() : undefined}
-                  required={required(f)}
-                  maxLength={f.type === 'data' ? undefined : f.max}
-                  aria-describedby={f.help ? `${fid(f.key)}-aiuto` : undefined}
-                  value={value(f.key)}
-                  onChange={(e) => set(f.key, e.target.value)}
-                />
-              )}
-              {f.help && (
-                <p className="aiuto" id={`${fid(f.key)}-aiuto`}>
-                  {f.help}
-                </p>
-              )}
-            </div>
+            // Le righe di una tabella del modulo, una per dispositivo, nel loro riquadro (D458).
+            <fieldset key={`riquadro-${i}`} className="riquadro-campi">
+              <legend>{run.group}</legend>
+              {run.fields.map(renderField)}
+            </fieldset>
           ),
         )}
         {t.chiedeLuogo !== false && (

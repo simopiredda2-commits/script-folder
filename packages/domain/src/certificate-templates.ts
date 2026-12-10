@@ -70,9 +70,14 @@ export interface TemplateField {
    * Il campo vale solo con questo valore di una scelta (D321): per esempio «Se sì, quali» dopo un
    * «SI». Altrimenti resta vuoto e sullo schermo non si vede; «required» vale solo quando si vede.
    */
-  onlyWhen?: TemplateCondition;
+  onlyWhen?: FieldCondition;
   /** Il campo diventa obbligatorio con questo valore di una scelta (D321). */
-  requiredWhen?: TemplateCondition;
+  requiredWhen?: FieldCondition;
+  /**
+   * Il riquadro in cui il campo si mostra, con questo titolo, insieme ai campi dopo con lo stesso
+   * riquadro (D458): per esempio le righe di una tabella del modulo, una per dispositivo.
+   */
+  group?: string;
   /** Per una data: non può essere prima della data di un altro campo (D321). */
   notBefore?: string;
   /** Per una data: non può essere dopo la data del rilascio (D321). */
@@ -83,6 +88,26 @@ export interface TemplateField {
 export interface TemplateCondition {
   field: string;
   value: string;
+}
+
+/**
+ * La condizione di un campo: un valore di una scelta, o uno di più valori (D458), per esempio le
+ * classi di gravità in cui un dispositivo si può prescrivere.
+ */
+export type FieldCondition = TemplateCondition | { field: string; values: string[] };
+
+/** I valori con cui una condizione vale. */
+export const conditionValues = (c: FieldCondition): string[] =>
+  'values' in c ? c.values : [c.value];
+
+/** Se la condizione vale con il valore della scelta. */
+export const conditionHolds = (c: FieldCondition, value: string) =>
+  conditionValues(c).includes(value);
+
+/** I valori della condizione come si scrivono nei messaggi: «Grave» o «Gravissima». */
+export function conditionText(c: FieldCondition): string {
+  const v = conditionValues(c).map((x) => `«${x}»`);
+  return v.length > 1 ? `${v.slice(0, -1).join(', ')} o ${v[v.length - 1]}` : (v[0] ?? '');
 }
 
 /**
@@ -129,6 +154,8 @@ export interface OfficialFormSpot {
   x: number;
   y: number;
   width?: number;
+  /** Per un testo: la misura più grande del carattere, per le righe basse di una tabella (D458). */
+  size?: number;
 }
 
 /**
@@ -280,9 +307,16 @@ export function templateIssues(t: CertificateTemplate): string[] {
   };
   t.body.forEach(checkPlaceholders);
   // Una condizione è sempre su una scelta del modello, con uno dei suoi valori.
-  const checkCondition = (f: TemplateField | null, c: TemplateCondition, what: string) => {
+  const checkCondition = (f: TemplateField | null, c: FieldCondition, what: string) => {
     const other = fields.get(c.field);
-    if (!other || other.type !== 'scelta' || !other.options?.includes(c.value))
+    const values = conditionValues(c);
+    if (
+      !other ||
+      other.type !== 'scelta' ||
+      !values.length ||
+      new Set(values).size !== values.length ||
+      values.some((v) => !other.options?.includes(v))
+    )
       out.push(`${what}: la condizione è su una scelta del modello, con uno dei suoi valori`);
     else if (f && other.key === f.key) out.push(`${what}: la condizione è su un altro campo`);
     else used.add(other.key);
@@ -359,6 +393,16 @@ export function templateIssues(t: CertificateTemplate): string[] {
         if (!values.has(o))
           out.push(`Modulo ufficiale: il valore «${o}» di «${key}» non segna nessuna casella`);
   }
+  // I campi di un riquadro stanno uno dopo l'altro: il riquadro si mostra una volta (D458).
+  const closed = new Set<string>();
+  t.fields.forEach((f, i) => {
+    const before = t.fields[i - 1]?.group;
+    if (f.group !== undefined && !f.group.trim())
+      out.push(`Campo «${f.label}»: il riquadro ha un titolo`);
+    if (before !== undefined && before !== f.group) closed.add(before);
+    if (f.group !== undefined && closed.has(f.group))
+      out.push(`Campo «${f.label}»: i campi del riquadro «${f.group}» stanno uno dopo l’altro`);
+  });
   for (const f of t.fields) {
     if (f.onlyWhen) checkCondition(f, f.onlyWhen, `Campo «${f.label}»`);
     if (f.requiredWhen) checkCondition(f, f.requiredWhen, `Campo «${f.label}»`);
@@ -415,21 +459,22 @@ export function fieldIssues(
   const out: string[] = [];
   const value = (key: string) => (values[key] ?? '').trim();
   const labelOf = (key: string) => t.fields.find((f) => f.key === key)?.label ?? key;
-  const holds = (c: TemplateCondition | undefined) => c !== undefined && value(c.field) === c.value;
+  const holds = (c: FieldCondition | undefined) =>
+    c !== undefined && conditionHolds(c, value(c.field));
   for (const f of t.fields) {
     const v = value(f.key);
     // Un campo che vale solo con una scelta (D321): con un'altra scelta resta vuoto.
     if (f.onlyWhen && !holds(f.onlyWhen)) {
       if (v)
         out.push(
-          `${f.label}: si compila solo con «${f.onlyWhen.value}» in «${labelOf(f.onlyWhen.field)}»`,
+          `${f.label}: si compila solo con ${conditionText(f.onlyWhen)} in «${labelOf(f.onlyWhen.field)}»`,
         );
       continue;
     }
     if (!v) {
       if (f.required) out.push(`${f.label}: da compilare`);
       else if (holds(f.requiredWhen))
-        out.push(`${f.label}: da compilare con «${f.requiredWhen!.value}»`);
+        out.push(`${f.label}: da compilare con ${conditionText(f.requiredWhen!)}`);
       continue;
     }
     if (f.max && v.length > f.max) out.push(`${f.label}: al massimo ${f.max} caratteri`);

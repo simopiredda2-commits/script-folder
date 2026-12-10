@@ -377,6 +377,27 @@ export const refDiagnosisAlphabetic = pgTable(
 );
 
 /**
+ * Sigle delle diagnosi (D459): la sigla, le parole intere da una fonte ufficiale con la pagina e la
+ * citazione, e la voce dell'indice alfabetico con il codice stampato e quello terminale.
+ */
+export const refDiagnosisAbbreviation = pgTable(
+  'ref_diagnosis_abbreviation',
+  {
+    id: rowId(),
+    datasetId: datasetId(),
+    abbreviation: text().notNull(),
+    words: text().notNull(),
+    source: text().notNull(),
+    pdfPage: integer().notNull(),
+    quote: text().notNull(),
+    indexIdentifier: text().notNull(),
+    indexCode: text().notNull(),
+    code: text().notNull(),
+  },
+  (t) => [index().on(t.datasetId, t.abbreviation)],
+);
+
+/**
  * Diagnosi ICD-10-IM, l'elenco sistematico del Ministero (D311): una riga per codice e periodo di
  * validità, con capitoli e blocchi per la gerarchia. Alla data valgono le righe del periodo.
  */
@@ -617,6 +638,7 @@ export const REFERENCE_TABLES = {
   esenzioni_prestazioni: refExemptionService,
   diagnosi: refDiagnosis,
   diagnosi_indice: refDiagnosisAlphabetic,
+  diagnosi_sigle: refDiagnosisAbbreviation,
   diagnosi_icd10im: refDiagnosisIcd10im,
   transcodifica_icd10im: refIcd10imTranscoding,
   prestazioni_aggiuntive: refAdditionalService,
