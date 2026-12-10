@@ -267,7 +267,10 @@ async function actPassages(
         ...base,
         id: `${d.id}:${r.id}`,
         titolo: `Lista ${r.list}, gruppo ${r.group} · ${r.groupTitle}`,
-        dove: join([`voce ${r.printedCode ?? r.code}`, r.pdfPage ? `pagina ${r.pdfPage}` : null], ', '),
+        dove: join(
+          [`voce ${r.printedCode ?? r.code}`, r.pdfPage ? `pagina ${r.pdfPage}` : null],
+          ', ',
+        ),
         testo: join([
           r.section,
           r.agent,
@@ -305,7 +308,10 @@ async function actPassages(
  */
 async function actIndex(db: Database, reference: ReferenceData, date: string) {
   const byKind = await Promise.all(
-    SOURCE_ACT_KINDS.map(async (kind) => ({ kind, datasets: await reference.inEffect(kind, date) })),
+    SOURCE_ACT_KINDS.map(async (kind) => ({
+      kind,
+      datasets: await reference.inEffect(kind, date),
+    })),
   );
   const datasets = byKind.flatMap((k) => k.datasets);
   const services = await reference.inEffect('prestazioni', date);
@@ -370,7 +376,10 @@ async function abbreviations(db: Database, reference: ReferenceData, date: strin
   const out = new Map<string, string>();
   if (!ids.length) return out;
   for (const r of await db
-    .select({ abbreviation: refDiagnosisAbbreviation.abbreviation, words: refDiagnosisAbbreviation.words })
+    .select({
+      abbreviation: refDiagnosisAbbreviation.abbreviation,
+      words: refDiagnosisAbbreviation.words,
+    })
     .from(refDiagnosisAbbreviation)
     .where(inArray(refDiagnosisAbbreviation.datasetId, ids))) {
     if (!out.has(r.abbreviation)) out.set(r.abbreviation, r.words);
@@ -423,7 +432,11 @@ async function rcpIngredients(
     const url = aifaDocumentLink(r.rcp, r.aic);
     if (!url || !r.ingredient) continue;
     let medicinals = byIngredient.get(r.ingredient);
-    if (!medicinals) byIngredient.set(r.ingredient, (medicinals = new Map()));
+    if (!medicinals)
+      byIngredient.set(
+        r.ingredient,
+        (medicinals = new Map<string, { name: string; url: string }>()),
+      );
     const code = r.aic.slice(0, 6);
     if (!medicinals.has(code)) medicinals.set(code, { name: r.name ?? `AIC ${r.aic}`, url });
   }
@@ -524,7 +537,8 @@ export async function searchProgramSources(
           for (const f of found) {
             results.push({
               tipo: 'scheda_tecnica',
-              fonte: 'Scheda tecnica (riassunto delle caratteristiche del prodotto), Banca Dati Farmaci dell’AIFA',
+              fonte:
+                'Scheda tecnica (riassunto delle caratteristiche del prodotto), Banca Dati Farmaci dell’AIFA',
               titolo: f.ingredient,
               dove: sections.length
                 ? sections.map((s) => `sezione ${s.numero} ${s.breve}`).join('; ')
