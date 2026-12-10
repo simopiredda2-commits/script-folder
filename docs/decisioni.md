@@ -4845,3 +4845,47 @@ Le domande, con il pulsante, sono state tre.
 - **Da qui in poi**: nessun nome vero di medici, studi o pazienti nel repository (CLAUDE.md, regola 1); il progetto d'integrazione con Ready! sta in una pagina privata.
 - **Email di Simone**: compare nei commit di unione fatti dal suo account; per nasconderla, «Keep my email addresses private» nelle impostazioni delle email di GitHub (lo fa Simone).
 - **Non provato**: nessuna prova automatica cerca il nome, perché dovrebbe contenerlo.
+
+**D440 · L'Agenda dello studio e le richieste dei pazienti.** Primo pezzo del blocco dell'Agenda e di Ready! (D438). L'agenda e le richieste funzionano da sole, anche negli studi senza Ready!. Il collegamento con Ready! si costruisce dopo il via di Simone al progetto (pagina privata), con le risposte della fermata.
+
+- **Fonti**:
+  - requisiti, «Agenda»: visite in studio, domicili e televisite; la segreteria prenota; il medico vede la giornata e apre la cartella dall'appuntamento;
+  - requisiti, «Oggi»: le richieste dei pazienti (ripetizione di terapie, certificati, appuntamenti);
+  - modello dei dati: l'appuntamento (inizio, fine, tipo, stato) e la richiesta (tipo, testo, stato, esito, con la ricetta o l'appuntamento che ne vengono);
+  - D22 (alla segreteria agenda e richieste) e D73 (nel menu solo ciò che funziona: adesso l'Agenda c'è).
+- **Agenda**:
+  - sta nel menu fra «Oggi» e «Pazienti», per i medici e la segreteria, non per l'amministratore;
+  - si vede un giorno alla volta: giorno prima, oggi, giorno dopo, o un giorno scelto;
+  - il medico vede e gestisce la sua agenda; la segreteria sceglie il medico fra i titolari e i sostituti attivi dello studio;
+  - ogni riga mostra l'ora d'inizio e di fine, il paziente con l'età (il nome apre la cartella), la nota, il tipo, lo stato, chi ha prenotato e chi ha cambiato per ultimo.
+- **Prenotare**:
+  - un paziente, cercato fra quelli degli archivi di cui chi prenota gestisce l'agenda;
+  - oppure un impegno del medico senza paziente, con la nota obbligatoria;
+  - poi giorno, ora, tipo, nota e durata. Le durate sono 10, 15, 20, 30, 45, 60, 90 e 120 minuti; 15 per difetto, come gli appuntamenti della dimostrazione. È una scelta del produttore, non clinica.
+- **Sovrapposizioni**: se l'orario si accavalla con un appuntamento prenotato dello stesso medico, il programma non salva subito. Mostra con quali appuntamenti si accavalla e chiede «Sì, prenota lo stesso». Non è un blocco: un'urgenza o una visita breve si infilano. Lo stesso vale quando si sposta un appuntamento o lo si riporta a prenotato.
+- **Stati**:
+  - prenotato, poi fatto o «non si è presentato», solo da quando l'appuntamento è cominciato;
+  - annullato, con il motivo facoltativo;
+  - riportato a prenotato;
+  - si sposta (giorno, ora, durata, medico, tipo, nota) solo un appuntamento prenotato.
+- **Pazienti di un altro archivio**: può capitare che nell'agenda di un medico ci sia un paziente di un archivio di cui chi guarda non gestisce l'agenda (per esempio, prenotato dalla segreteria per un collega in sostituzione). L'appuntamento occupa l'orario senza nome né nota, e chi guarda non lo cambia: così la stessa ora non si prenota due volte e il nome non si vede.
+- **Registro**: prenotazione, cambiamenti e cambi di stato vanno nel registro del paziente («agenda prenotazione», «agenda modifica», «agenda stato»), con chi, quando, prima e dopo. Leggere la giornata non va nel registro: è anagrafica, come gli appuntamenti di «Oggi».
+- **Richieste dei pazienti**:
+  - la pagina «Richieste dei pazienti» si apre da «Oggi» (il numero delle richieste aperte adesso porta lì) e dall'Agenda;
+  - la segreteria o il medico registra la richiesta arrivata al telefono, allo sportello o per posta: il paziente, che cosa chiede (ripetizione delle terapie, certificato, appuntamento, altro) e il testo;
+  - gli stati sono aperta, in lavorazione («Prendi in carico»), fatta con l'esito facoltativo, «non si fa» con l'esito obbligatorio, da dire al paziente. L'esito obbligatorio è anche un vincolo del database;
+  - una richiesta di appuntamento si prenota dall'Agenda: la prenotazione la chiude come fatta, con il giorno e l'ora, e la lega all'appuntamento;
+  - per la ripetizione delle terapie il pulsante apre la cartella, dove la segreteria prepara la ripetizione come oggi (D22);
+  - l'elenco mostra i testi: una riga del registro per paziente («elenco richieste»), come per l'elenco dei promemoria.
+- **Dati** (migrazione 0109):
+  - sull'appuntamento: il motivo dell'annullamento, quando è stato prenotato, chi l'ha cambiato per ultimo e quando, e il vincolo che la fine venga dopo l'inizio;
+  - sulla richiesta: chi l'ha registrata (se manca, è arrivata da fuori dello studio, come arriverà da Ready!), quando è stata chiusa e l'appuntamento prenotato;
+  - le colonne nuove entrano nell'esportazione come le altre.
+- **Ready!**: l'aggancio sono le richieste da fuori (senza chi le registra) e gli appuntamenti. Come si collegano dipende dalla risposta della fermata (D438) su dove sta il calendario.
+- **Non fatto**:
+  - la vista della settimana;
+  - gli orari di lavoro del medico e i posti liberi proposti;
+  - il legame della richiesta di ripetizione con la ricetta preparata: il modello lo prevede, arriva con lo scambio delle ripetizioni con Ready!;
+  - il promemoria dell'appuntamento al paziente: il programma non manda email né SMS (D438);
+  - la stampa della giornata.
+- **Non provato**: con la dottoressa e con una segreteria vera; la durata per difetto; WebKit e Firefox in locale (nella CI sì).

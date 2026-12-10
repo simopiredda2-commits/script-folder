@@ -139,6 +139,16 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Fra la documentazione sanitaria, un’immagine JPEG o PNG diventa un PDF con «Trasforma in PDF»: il servizio dell’INPS accetta solo PDF.',
     ],
   },
+  {
+    version: '0.39.0',
+    date: '2026-12-10',
+    items: [
+      'Nel menu c’è l’Agenda: la giornata di un medico, con gli appuntamenti in studio, a domicilio e in televisita. La segreteria sceglie il medico e prenota; il medico vede la sua giornata e apre la cartella dal nome del paziente.',
+      'Un orario già occupato si prenota solo confermando, dopo aver visto con quali appuntamenti si accavalla. Un impegno del medico si prenota senza paziente, con la nota.',
+      'Gli appuntamenti si spostano, anche a un altro medico, si segnano fatti o «non si è presentato» e si annullano con il motivo.',
+      'Le richieste dei pazienti hanno la loro pagina, da «Oggi» e dall’Agenda: si registrano, si prendono in carico e si chiudono con l’esito. Una richiesta di appuntamento si prenota dall’Agenda e si chiude da sola.',
+    ],
+  },
 ];
 
 /**

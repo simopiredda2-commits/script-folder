@@ -38,6 +38,7 @@ import type { Database } from './client';
 import {
   allergyDetail,
   appointment,
+  patientRequest,
   appUser,
   archive,
   archiveGrant,
@@ -91,6 +92,12 @@ export const DEMO_USERS: { username: string; displayName: string; roles: Role[] 
 
 /** Primi pazienti con un appuntamento oggi, ogni quarto d'ora dalle 8:30. */
 const APPOINTMENTS_TODAY = 8;
+
+/** Le richieste aperte dei primi pazienti della dimostrazione (D440). */
+const DEMO_REQUESTS = [
+  { kind: 'appointment', text: 'Chiede una visita di controllo la settimana prossima' },
+  { kind: 'therapy_repeat', text: 'Ripetizione delle terapie del mese' },
+] as const;
 const QUARTER_MS = 15 * 60_000;
 const FIRST_APPOINTMENT_MS = 8.5 * 3_600_000;
 /** Pazienti per cui la segreteria ha preparato una ricetta da firmare. */
@@ -508,6 +515,13 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
           createdBy: secretaryId,
         });
       }
+      // Due richieste aperte, registrate dalla segreteria, per la pagina delle richieste (D440).
+      if (index < DEMO_REQUESTS.length)
+        await tx.insert(patientRequest).values({
+          patientId: pid,
+          ...DEMO_REQUESTS[index]!,
+          createdBy: secretaryId,
+        });
       if (index >= APPOINTMENTS_TODAY && !rnd.chance(0.6)) continue;
       const entry = async (
         kind: typeof clinicalEntry.$inferInsert.kind,
