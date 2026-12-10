@@ -35,3 +35,4 @@ export * from './release';
 export * from './release-notes';
 export * from './emphasis';
 export * from './source-table';
+export * from './agenda';

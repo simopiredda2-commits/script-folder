@@ -295,7 +295,7 @@ Per la dottoressa, con Simone. Si guarda se il lavoro di tutti i giorni si fa in
 
 - **Chi**: la dottoressa, con Simone
 - **Dove**: utente `sostituto` (le «Novità» in «Oggi» al primo accesso); poi chiunque: dal nome in alto, «Novità»; il numero della versione in fondo alla pagina; `docs/decisioni.md`, D406
-- **Che cosa guardare**: le «Novità» delle ultime versioni (0.38.0, 0.37.0, 0.36.0, 0.35.0, 0.34.0, 0.33.1, 0.33.0, 0.32.0, 0.31.0, 0.30.0, 0.29.0 e 0.28.0) in cima a «Oggi», dalla più nuova, e solo lì: si capiscono senza spiegazioni? «Ho letto» le toglie, e al prossimo accesso non tornano; la pagina «Novità» le tiene tutte. L’avviso di una versione nuova e gli avvisi di SCRIPT (manutenzioni e cambiamenti in arrivo) nella dimostrazione non si vedono, perché il programma non cambia versione: si guardano sul servizio vero (T6). (D406)
+- **Che cosa guardare**: le «Novità» delle ultime versioni (0.39.0, 0.38.0, 0.37.0, 0.36.0, 0.35.0, 0.34.0, 0.33.1, 0.33.0, 0.32.0, 0.31.0, 0.30.0, 0.29.0 e 0.28.0) in cima a «Oggi», dalla più nuova, e solo lì: si capiscono senza spiegazioni? «Ho letto» le toglie, e al prossimo accesso non tornano; la pagina «Novità» le tiene tutte. L’avviso di una versione nuova e gli avvisi di SCRIPT (manutenzioni e cambiamenti in arrivo) nella dimostrazione non si vedono, perché il programma non cambia versione: si guardano sul servizio vero (T6). (D406)
 
 ### G47 · File salvati dalla dimostrazione
 
@@ -386,6 +386,12 @@ Per la dottoressa, con Simone. Si guarda se il lavoro di tutti i giorni si fa in
 - **Chi**: la dottoressa e la segreteria; l'amministratore dello studio per la scheda di morte
 - **Dove**: nella cartella di un paziente di prova, anche nella dimostrazione, sul computer e sul tablet in verticale; «Certificati e moduli»; Strumenti › Studio, «Moduli dello studio»; D434
 - **Che cosa guardare**: in testa le scorciatoie per prescrivere e il riepilogo, poi i sei gruppi con il titolo: Clinica, Misure ed esami, Terapie, Prestazioni, Documenti, Paziente. Ogni voce è nel gruppo dove la cercate? Sul tablet in verticale la striscia con i titoli si legge? In «Certificati e moduli» i moduli divisi per ente, ognuno con la riga che dice a che cosa serve: le righe sono giuste, e la voce resta evidenziata nelle pagine dei moduli? La segreteria vede solo «Altri certificati». In Strumenti l'amministratore spegne «Lo studio compila la scheda di morte»: la scheda sparisce dalla pagina dei moduli e da «Oggi». Con una scheda da consegnare non si spegne, e il messaggio dice perché?
+
+### G62 · Agenda e richieste dei pazienti
+
+- **Chi**: la segreteria e la dottoressa
+- **Dove**: nel menu «Agenda», anche nella dimostrazione, sul computer e sul tablet; da «Oggi», «Apri l’agenda» e «Richieste dei pazienti aperte»; D440
+- **Che cosa guardare**: la segreteria sceglie il medico e il giorno e prenota un paziente: si trova in fretta? Le durate proposte (10, 15, 20, 30, 45, 60, 90 e 120 minuti, 15 per difetto) vanno bene? Un orario già preso chiede conferma, dicendo con chi: il messaggio si capisce? Un impegno senza paziente vuole la nota. La dottoressa vede la sua giornata, apre la cartella dal nome, sposta un appuntamento, lo segna fatto o «non si è presentato» quando è cominciato, o lo annulla con il motivo. Nelle richieste: la segreteria registra una richiesta arrivata al telefono, la prende in carico, la chiude come fatta o «non si fa» con l'esito; una richiesta di appuntamento si prenota dall'agenda e si chiude da sola. Mancano la vista della settimana, gli orari di lavoro e la stampa della giornata: servono subito?
 
 ## Parte 2 · Contenuti da controllare
 

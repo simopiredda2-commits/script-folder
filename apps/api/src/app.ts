@@ -75,6 +75,8 @@ import { registerRaoRoutes } from './http/rao-routes';
 import { registerReferenceRoutes } from './http/reference-routes';
 import { registerReferenceUpdateRoutes } from './http/reference-update-routes';
 import { registerReminderRoutes } from './http/reminder-routes';
+import { registerAgendaRoutes } from './http/agenda-routes';
+import { createAgendaService } from './agenda/service';
 import { registerTherapyRoutes } from './http/therapy-routes';
 import { registerTodayRoutes } from './http/today-routes';
 import { registerWebRoutes } from './http/web-routes';
@@ -617,6 +619,7 @@ export function buildApp({
   });
   registerDoctorProfileRoutes(app, db, now ?? (() => new Date()));
   registerTodayRoutes(app, db, now ?? (() => new Date()), reference);
+  registerAgendaRoutes(app, createAgendaService({ db, now: now ?? (() => new Date()) }));
   registerTherapyRoutes(app, db, now ?? (() => new Date()), reference);
   registerClinicalRoutes(app, db, now ?? (() => new Date()), reference);
   registerPrivacyRoutes(app, db, now ?? (() => new Date()));

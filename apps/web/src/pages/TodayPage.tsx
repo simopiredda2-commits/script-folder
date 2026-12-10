@@ -231,6 +231,11 @@ export function TodayPage() {
             <h2 id="titolo-agenda">
               <Icon name="oggi" /> Appuntamenti
             </h2>
+            <div className="azioni">
+              <Link to="/agenda" className="pulsante">
+                <Icon name="agenda" /> <span>Apri l’agenda</span>
+              </Link>
+            </div>
             {data.appuntamenti.length === 0 ? (
               <p>Nessun appuntamento oggi.</p>
             ) : (
@@ -348,10 +353,12 @@ export function TodayPage() {
               </li>
             )}
             {code.richiesteAperte !== null && (
-              <li className="coda coda-statica">
-                <Icon name="info" />
-                <span>Richieste dei pazienti aperte</span>
-                <strong>{code.richiesteAperte}</strong>
+              <li>
+                <Link to="/richieste" className="coda">
+                  <Icon name="elenco" />
+                  <span>Richieste dei pazienti aperte</span>
+                  <strong>{code.richiesteAperte}</strong>
+                </Link>
               </li>
             )}
           </ul>
