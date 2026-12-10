@@ -1,0 +1,588 @@
+identificativo;padre;livello;voce;codici;rimando;nota;tabella;pagina_pdf;origine
+00976;;0;Adenofaringite;462;;;;22;come stampato
+01919;;0;Alfalipoproteinemia;272.4;;;;26;come stampato
+01943;;0;Allergia, allergico (reazione);995.3;;;;27;come stampato
+01973;01943;1;Asma bronchiale;;V. asma;;;27;come stampato
+01974;01943;1;Asma;;V. asma;;;27;come stampato
+02115;;0;Alta(o);;;;;27;come stampato
+02121;02115;1;Arteria (arteriosa) tensione;401.9;v. anche ipertensione;;;27;come stampato
+02130;02115;1;Pressione sanguigna;401.9;v. anche ipertensione;;;27;come stampato
+02150;02115;1;Temperatura (di origine sconosciuta);780.6;v. anche piressia;;;28;come stampato
+02510;;0;Ammissione, per;;;;;29;come stampato
+02513;02510;1;Per;;;;;29;come stampato
+02913;02513;2;Isolamento;V07.0;;;;31;come stampato
+03319;;0;Anamnesi (personale) di;;;;;33;come stampato
+03443;03319;1;Famigliare;;;;;34;come stampato
+03474;03443;2;Malattia arteria coronarica;V17.3;;;;34;come stampato
+03483;03443;2;Malattia o disturbo (di);;;;;34;come stampato
+03485;03483;3;Arterie coronarie;V17.3;;;;34;come stampato
+03495;03483;3;Ischemica del cuore;V17.3;;;;34;come stampato
+03509;03443;2;Malattia ischemica cardiaca;V17.3;;;;34;come stampato
+03898;;0;Anemia;285.9;;;;36;come stampato
+03908;03898;1;Aplastica;284.9;;;;36;come stampato
+03922;03908;2;Mixedema;244.9;;;;36;come stampato
+04021;03898;1;Da;;;;;37;come stampato
+04030;04021;2;Mixedema;244.9;;;;37;come stampato
+04582;;0;Angina (attacco) (cardiaco) (torace) (sforzo) (cuore) (pectoris) (sindrome) (vasomotoria);413.9;;;;40;come stampato
+04587;04582;1;Catarrale;462;;;;40;come stampato
+04595;04582;1;Eritematosa;462;;;;40;come stampato
+04599;04582;1;Gangrenosa;462;;;;40;come stampato
+04600;04582;1;Infettiva;462;;;;40;come stampato
+04607;04582;1;Maligna;462;;;;40;come stampato
+04621;04582;1;Semplice;462;;;;40;come stampato
+04626;04582;1;Stafilococcica;462;;;;40;come stampato
+07048;;0;Artrite, artritico (acuta) (cronica) (subacuta);716.9;;Nota - Usare la seguente sottoclassificazione a 5 cifre con le categorie 711, 712, 715, 716: 0 sede non precisata 1 regione della spalla 2 braccio 3 avambraccio 4 mano 5 regione pelvica e coscia 6 gamba 7 caviglia e piede 8 altre sedi specificate 9 sedi multiple;;52;come stampato
+07066;07048;1;Da o associata a;;;;;52;come stampato
+07097;07066;2;Enterite NIA;009.1 [711.3];;;;52;come stampato
+07098;07097;3;Infettiva;009.0 [711.3];v. anche enterite, infettiva;;;52;come stampato
+07099;07098;4;Organismo specificato NIA;008.8 [711.3];;;;52;come stampato
+07100;07097;3;Organismo specificato NIA;008.8 [711.3];;;;52;come stampato
+07124;07066;2;Ipotiroidismo NIA;244.9 [713.0];;;;52;come stampato
+08065;;0;Asma, asmatico (bronchiale) (catarrale) (spasmodico);493.9;;Nota - Usare la seguente classificazione a 5 cifre con la categoria 493: 0 non specificato 1 con stato asmatico 2 con peggioramento (acuto);;57;come stampato
+08066;08065;1;Allergica;493.9;;;;57;come stampato
+08078;08065;1;Crupale;493.9;;;;57;come stampato
+08829;;0;Atassia, atassico;781.3;;;;61;come stampato
+08833;08829;1;Cerebellare;334.3;;;;61;come stampato
+08835;08833;2;In;;;;;61;come stampato
+08838;08835;3;Mixedema;244.9 [334.4];v. anche mixedema;;;61;come stampato
+08921;;0;Atireosi (congenita);243;;;;62;come stampato
+08922;08921;1;Acquisita;;V. ipotiroidismo;;;62;come stampato
+08923;;0;Atiria (acquisita);244.9;v. anche ipotiroidismo;;;62;come stampato
+08925;;0;Atiroidismo (acquisito);244.9;v. anche ipotiroidismo;;;62;come stampato
+09124;;0;Atrofia, atrofico;;;;;63;come stampato
+09430;09124;1;Tiroide (ghiandola);246.8;;;;64;come stampato
+09431;09430;2;Con;;;;;64;come stampato
+09433;09431;3;Mixedema;244.9;;;;64;come stampato
+10432;;0;Bassa(o);;;;;69;come stampato
+10445;10432;1;Lombalgia;724.2;;;;70;come stampato
+11029;;0;Brissaud;;;;;73;come stampato
+11030;11029;1;Infantilismo di (mixedema infantile);244.9;;;;73;come stampato
+11032;;0;Brissaud-Meige, sindrome di (mixedema infantile);244.9;;;;73;come stampato
+11033;;0;Brivido(i);780.99;;;;73;come stampato
+11034;11033;1;Con febbre;780.6;;;;73;come stampato
+11061;;0;Bronchiolite (acuta) (infettiva) (subacuta);466.19;;;;73;come stampato
+11065;11061;1;Con;;;;;73;come stampato
+11067;11065;2;Influenza o grippe;487.1;;;;73;come stampato
+11071;11061;1;Influenzale;487.1;;;;73;come stampato
+11079;;0;Bronchite (diffusa) (ipostatica) (infettiva) (infiammatoria) (semplice);490;;;;73;come stampato
+11089;11079;1;Allergica (acuta);493.9;v. anche asma;;;73;come stampato
+11090;11079;1;Asmatica (acuta);493.9;v. anche asma;;;73;come stampato
+11091;11090;2;Con;;;;;73;come stampato
+11092;11091;3;Esacerbazione acuta;493.92;;;;73;come stampato
+11093;11091;3;Stato asmatico;493.91;;;;73;come stampato
+11107;11079;1;Con;;;;;73;come stampato
+11109;11107;2;Influenza o grippe;487.1;;;;73;come stampato
+11154;11079;1;Estiva;493.9;v. anche asma;;;73;come stampato
+11158;11079;1;Grippale;487.1;;;;73;come stampato
+11159;11079;1;Influenzale;487.1;;;;73;come stampato
+11213;;0;Broncospasmo;519.11;;;;73;come stampato
+11215;11213;1;Con;;;;;73;come stampato
+11216;11215;2;Asma;;V. asma;;;73;come stampato
+11310;;0;Cachessia strumipriva;244.9;v. anche ipotiroidismo;;;74;come stampato
+11311;;0;Cachessia, cachettizzante;799.4;;;;74;come stampato
+11328;11311;1;Pachidermica;;V. ipotiroidismo;;;74;come stampato
+11337;11311;1;Tireopriva;244.9;v. anche ipotiroidismo;;;74;come stampato
+12235;;0;Cataratta (corticale anteriore) (polare anteriore) (nera) (capsulare) (centrale) (corticale) (ipermatura) (immatura) (incipiente) (matura) (nucleare);366.9;;;;79;come stampato
+12292;12235;1;Mixedema;244.9 [366.44];;;;79;come stampato
+12337;;0;Catarro, catarrale (infiammazione);460;v. anche la condizione morbosa;;;79;come stampato
+12340;12337;1;Asma, asmatica;493.9;v. anche asma;;;79;come stampato
+12354;12337;1;Enterico;;V. enterite;;;79;come stampato
+12355;12337;1;Epidemica;487.1;;;;79;come stampato
+12357;12337;1;Fauci;462;v. anche faringite;;;79;come stampato
+12362;12337;1;Gastroenterico;;V. enterite;;;79;come stampato
+12363;12337;1;Gastrointestinale;;V. enterite;;;79;come stampato
+12367;12337;1;Intestinale;;V. enterite;;;79;come stampato
+12368;12337;1;Intestino;;V. enterite;;;79;come stampato
+12390;12337;1;Soffocante;493.9;v. anche asma;;;79;come stampato
+14634;;0;Colesteremia;272.0;;;;91;come stampato
+14638;;0;Colesterolemia;272.0;;;;91;come stampato
+14639;14638;1;Ereditaria;272.0;;;;91;come stampato
+14640;14638;1;Essenziale;272.0;;;;91;come stampato
+14641;14638;1;Familiare;272.0;;;;91;come stampato
+14693;;0;Colite (acuta) (catarrale) (crupale) (cistica superficiale) (essudativa) (emorragica) (non infettiva) (flemmonosa) (presunta non infettiva);558.9;;;;91;come stampato
+14695;14693;1;Alimentare;558.9;;;;91;come stampato
+14703;14693;1;Cronica;558.9;;;;91;come stampato
+14707;14693;1;Funzionale;558.9;;;;91;come stampato
+14819;;0;Colles, frattura di (chiusa) (invertita) (separazione);813.41;;;;92;come stampato
+14820;14819;1;Esposta;813.51;;;;92;come stampato
+14865;;0;Colo-enterite;;V. enterite;;;92;come stampato
+16039;;0;Congestione, congestizio (cronica) (passiva);;;;;98;come stampato
+16056;16039;1;Enterite;;V. enterite;;;98;come stampato
+16060;16039;1;Gastroenterite;;V. enterite;;;98;come stampato
+16995;;0;Corizza (acuta);460;;;;103;come stampato
+16996;16995;1;Con grippe o influenza;487.1;;;;103;come stampato
+17561;;0;Crisi;;;;;106;come stampato
+17564;17561;1;Asmatica;;V. asma;;;106;come stampato
+17622;;0;Croup, croupale (acuto) (angina) (catarrale) (infettivo) (infiammatorio) (laringeale) (membranoso) (non difterico) (pseudomembranoso);464.4;;;;106;come stampato
+17623;17622;1;Asmatico;493.9;v. anche asma;;;106;come stampato
+18130;;0;Deficienza, deficiente;;;;;109;come stampato
+18498;18130;1;Tiroide (ghiandola);244.9;;;;111;come stampato
+19398;;0;Degenerazione, degenerativa;;;;;115;come stampato
+19530;19398;1;Encefalo (corticale) (progressiva);331.9;;;;116;come stampato
+19531;19530;2;In;;;;;116;come stampato
+19534;19531;3;Mixedema;244.9 [331.7];v. anche mixedema;;;116;come stampato
+20254;;0;Dermatite piococcica;686.00;;;;119;come stampato
+20257;;0;Dermatite, dermatitis (allergica) (da contatto) (professionale) (venenata);692.9;;;;119;come stampato
+20546;20257;1;Piococchi, da;686.00;;;;121;come stampato
+20547;20257;1;Piogenica;686.00;;;;121;come stampato
+20555;20257;1;Purulenta;686.00;;;;121;come stampato
+20557;20257;1;Pyocianeo, da;686.09;;;;121;come stampato
+20569;20257;1;Settica;686.00;v. anche setticemia;;;121;come stampato
+20579;20257;1;Suppurativa;686.00;;;;121;come stampato
+20757;;0;Diabete, diabetico (compensato) (congenito) (familiare) (mellito) (scarsamente controllato) (severo) (lieve) (senza complicazioni);250.0;;Nota - utilizzare la seguente sottoclassificazione a 5 cifre con la categoria 250: 0 tipo II o non specificato, non definito se scompensato La quinta cifra 0 viene utilizzata per i pazienti con diabete tipo II anche se in trattamento insulinico 1 diabete tipo I (diabete giovanile), non definito se scompensato 2 diabete tipo II o non specificato, scompensato La quinta cifra 2 viene utilizzata per i pazienti con diabete tipo II anche se in trattamento insulinico 3 tipo I (diabete giovanile), scompensato;;122;come stampato
+20864;20757;1;Zucchero;250.0;;;;122;come stampato
+20886;;0;Diarrea, diarroico/a (acuta) (autunnale) (biliare) (ematica) (catarrale) (coleriforme) (cronica) (grave) (verde) (infantile) (lienterica) (non infettiva) (di presunta origine non infettiva) (putrefattiva) (secondaria) (sporadica) (estiva) (sintomatica) (termica);787.91;;;;122;come stampato
+20889;20886;1;Alimentare;558.9;;;;122;come stampato
+20900;20886;1;Cachettica NIA;558.9;;;;123;come stampato
+20907;20886;1;Da;;;;;123;come stampato
+20916;20907;2;Cibi irritanti;558.9;;;;123;come stampato
+20926;20907;2;Organismo specificato NIA;008.8;;;;123;come stampato
+20942;20886;1;Del viaggiatore;009.2;;;;123;come stampato
+20943;20942;2;Da organismi specificati NIA;008.8;;;;123;come stampato
+20946;20886;1;Dispeptica;558.9;;;;123;come stampato
+20947;20886;1;Dissenterica;009.2;;;;123;come stampato
+20948;20947;2;Da organismi specificati NIA;008.8;;;;123;come stampato
+20949;20886;1;Endemica;009.3;;;;123;come stampato
+20950;20949;2;Da organismi specificati NIA;008.8;;;;123;come stampato
+20951;20886;1;Epidemica;009.2;;;;123;come stampato
+20952;20951;2;Da organismi specificati NIA;008.8;;;;123;come stampato
+20953;20886;1;Fermentativa;558.9;;;;123;come stampato
+20960;20886;1;Infettiva;009.2;;;;123;come stampato
+20961;20960;2;Da organismi specificati NIA;008.8;;;;123;come stampato
+20963;20886;1;Infiammatoria;558.9;;;;123;come stampato
+20964;20963;2;Da organismi specificati NIA;008.8;;;;123;come stampato
+20971;20886;1;Organismo specificato NIA;008.8;;;;123;come stampato
+20979;20886;1;Settica;009.2;;;;123;come stampato
+20980;20979;2;Da organismi specificati NIA;008.8;;;;123;come stampato
+20988;20886;1;Virale;008.8;v. anche enterite, virale;;;123;come stampato
+21261;;0;Digiunite;558.9;v. anche enterite;;;124;come stampato
+22007;;0;Disfunzione;;;;;128;come stampato
+22138;22007;1;Tiroide;246.9;;;;128;come stampato
+22141;22138;2;Ipofunzione;;V. ipotiroidismo;;;128;come stampato
+22188;;0;Dislipidemia;272.4;;;;129;come stampato
+22764;;0;Dispepsia (allergica) (congenita) (fermentativa) (flatulenta) (funzionale) (gastrica) (gastrointestinale) (neurogena) (professionale) (riflessa);536.8;;;;131;come stampato
+22768;22764;1;Diarrea;558.9;;;;131;come stampato
+22885;;0;Dispnea (notturna) (parossistica);786.09;;;;132;come stampato
+22886;22885;1;Asmatica (bronchiale);493.9;v. anche asma;;;132;come stampato
+22888;22886;2;Con bronchite;493.9;v. anche asma;;;132;come stampato
+22927;;0;Dissenteria, dissenterico (biliare) (catarrale) (diarroica) (epidemica) (gangrenosa) (emorragica) (infettiva) (sporadica) (tropicale) (ulcerativa);009.0;;;;132;come stampato
+22997;22927;1;Virale;008.8;v. anche enterite, virale;;;133;come stampato
+23143;;0;Distorsione, distrazione (articolazione) (legamento) (muscolo) (tendine);848.9;;;;133;come stampato
+23151;23143;1;Anteriore longitudinale, cervicale;847.0;;;;133;come stampato
+23154;23143;1;Asse;847.0;;;;133;come stampato
+23156;23143;1;Atlante;847.0;;;;133;come stampato
+23157;23143;1;Atlante-occipitale;847.0;;;;133;come stampato
+23158;23143;1;Atlanto-assiale;847.0;;;;133;come stampato
+23159;23143;1;Atlanto-occipitale;847.0;;;;133;come stampato
+23190;23143;1;Cervicale, cervicodorsale, cervicotoracica;847.0;;;;133;come stampato
+23202;23143;1;Collo;847.0;;;;133;come stampato
+23343;23143;1;Spina dorsale;847.9;;;;134;come stampato
+23344;23343;2;Cervicale;847.0;;;;134;come stampato
+23379;23143;1;Vertebrale;847.9;v. anche distorsione, spina dorsale;;;134;come stampato
+23380;23379;2;Cervicale, cervicodorsale, cervicotoracica;847.0;;;;134;come stampato
+24952;;0;Dolore(i);780.96;;;;142;come stampato
+25014;24952;1;Dorso inferiore;724.2;;;;142;come stampato
+25015;24952;1;Dorso (posturale);724.5;;;;142;come stampato
+25017;25015;2;(dorso) basso - lombare;724.2;;;;142;come stampato
+25099;24952;1;Regione lombare;724.2;;;;143;come stampato
+25320;;0;Dupuytren;;;;;144;come stampato
+25323;25320;1;Frattura (chiusa) di;824.4;;;;144;come stampato
+25329;25323;2;Radio (chiusa);813.42;;;;144;come stampato
+25330;25329;3;Esposta;813.52;;;;144;come stampato
+25537;;0;Ectima;686.8;;;;145;come stampato
+25539;25537;1;Gangrenoso;686.09;;;;145;come stampato
+26135;;0;Elevazione;;;;;148;come stampato
+26159;26135;1;Pressione sanguigna;401.9;v. anche ipertensione;;;148;come stampato
+26170;26135;1;Temperatura corporea (di origine sconosciuta);780.6;v. anche piressia;;;148;come stampato
+28200;;0;Enterite (acuta) (catarrale) (colerica) (cronica) (congestizia) (diarroica) (essudativa) (follicolare) (emorragica) (infantile) (lienterica) (non infettiva) (perforante) (flemmonosa) (presunta non infettiva) (pseudomembranosa);558.9;;;;159;come stampato
+28202;28200;1;Alimentare;558.9;;;;159;come stampato
+28231;28200;1;Cronica;558.9;;;;159;come stampato
+28233;28200;1;Da;;;;;159;come stampato
+28263;28233;2;Cibi irritanti;558.9;;;;159;come stampato
+28284;28233;2;Specificata;;;;;159;come stampato
+28286;28284;3;Organismi, non batterici NIA;008.8;;;;159;come stampato
+28294;28233;2;Virale;008.8;;;;159;come stampato
+28316;28200;1;Fermentativa;558.9;;;;160;come stampato
+28352;28200;1;Semplice;558.9;;;;160;come stampato
+28365;28200;1;Virale;008.8;;;;160;come stampato
+28390;;0;Enterogastrite;;V. enterite;;;160;come stampato
+29749;;0;Esoenterite;;V. enterite;;;167;come stampato
+29924;;0;Etmoidite (cronica) (non purulenta) (purulenta);473.2;v. anche sinusite, etmoidale;;;167;come stampato
+29926;29924;1;Influenzale;487.1;;;;167;come stampato
+29933;;0;Eutiroidismo;244.9;;;;167;come stampato
+30037;;0;Fagedenismo (secco) (umido);785.4;v. anche gangrena;;;168;come stampato
+30041;30037;1;Geometrico;686.09;;;;168;come stampato
+30095;;0;Faringite (acuta) (catarrale) (gangrenosa) (infettiva) (maligna) (membranosa) (flemmonosa) (pneumococcica) (pseudomembranaosa) (semplice) (stafilococcica) (subacuta) (suppurativa) (ulcerativa) (virale);462;;;;168;come stampato
+30099;30095;1;Con influenza o grippe;487.1;;;;168;come stampato
+30109;30095;1;Influenzale;487.1;;;;168;come stampato
+30278;;0;Febbre;780.6;;;;169;come stampato
+30319;30278;1;Con brividi;780.6;;;;169;come stampato
+30325;30278;1;Continua;780.6;;;;169;come stampato
+30339;30278;1;Effimera (di origine ignota);780.6;v. anche piressia;;;170;come stampato
+30426;30278;1;Inanizione;780.6;;;;170;come stampato
+30429;30278;1;Intermittente (biliare);084.6;v. anche malaria;;;170;come stampato
+30430;30429;2;Di origine ignota;780.6;v. anche piressia;;;170;come stampato
+30434;30278;1;Joduro;;;;;170;come stampato
+30436;30434;2;Somministrato correttamente;780.6;;;;170;come stampato
+30494;30278;1;Origine ignota;780.6;v. anche piressia;;;170;come stampato
+30508;30278;1;Persistente (di origine ignota);780.6;v. anche piressia;;;170;come stampato
+30587;30278;1;Steroidea;;;;;171;come stampato
+30589;30587;2;Sostanza somministrata correttamente;780.6;;;;171;come stampato
+30631;;0;Febbricola (continua) (semplice);780.6;v. anche piressia;;;171;come stampato
+30632;;0;Febbrile;780.6;v. anche piressia;;;171;come stampato
+30640;;0;Febris;780.6;v. anche febbre;;;171;come stampato
+32236;;0;Flogosi;;;;;179;come stampato
+32244;32236;1;Gola;462;;;;179;come stampato
+32245;32244;2;Acuta;462;;;;179;come stampato
+32246;32244;2;Con influenza o grippe;487.1;;;;179;come stampato
+32253;32244;2;Gangrenosa;462;;;;179;come stampato
+32254;32244;2;Influenzale;487.1;;;;179;come stampato
+32255;32244;2;Maligna;462;;;;179;come stampato
+32256;32244;2;Purulenta;462;;;;179;come stampato
+32257;32244;2;Putrida;462;;;;179;come stampato
+32260;32244;2;Ulcerata;462;;;;179;come stampato
+32261;32244;2;Virale NIA;462;;;;179;come stampato
+32582;;0;Frattura dell’autista;;V. frattura, ulna, estremita' inferiore;;;181;come stampato
+32583;;0;Frattura (abduzione) (adduzione) (avulsione) (compressione) (schiacciamento) (dislocazione) (obliqua) (con separazione) (chiusa);829.0;;;;181;come stampato
+32611;32583;1;Avambraccio (chiusa) NIA;813.80;;;;181;come stampato
+32615;32611;2;Estremita' inferiore (distale) (epifisi bassa);813.40;;;;181;come stampato
+32616;32615;3;Esposta;813.50;;;;181;come stampato
+32674;32583;1;Colles, di;;V. frattura, radio, estremita' inferiore;;;181;come stampato
+32675;32583;1;Colle, di (inverso) (chiusa);813.41;;;;181;come stampato
+32676;32675;2;Esposta;813.51;;;;181;come stampato
+32785;32583;1;Dell’autista;;V. frattura, ulna, estremita' inferiore;;;182;come stampato
+32800;32583;1;Dupuytren, di (caviglia) (fibula) (chiusa);824.4;;;;182;come stampato
+32802;32800;2;Radio;813.42;;;;182;come stampato
+32803;32802;3;Esposta;813.52;;;;182;come stampato
+32907;32583;1;Galeazzi, di;;V. frattura, radio, estremita' inferiore;;;182;come stampato
+32949;32583;1;Iperestensione;;V. frattura, radio, estremita' inferiore;;;183;come stampato
+33045;32583;1;Moore, di;;V. frattura, radio, estremita' inferiore;;;183;come stampato
+33276;32583;1;Processo stiloideo;;;;;185;come stampato
+33280;33276;2;Radio;;V. frattura, radio, estremita' inferiore;;;185;come stampato
+33281;33276;2;Ulna;;V. frattura, ulna, estremita' inferiore;;;185;come stampato
+33289;32583;1;Radio (da solo) (chiusa);813.81;;;;185;come stampato
+33297;33289;2;Epifisi;;;;;185;come stampato
+33298;33297;3;Inferiore;;V. frattura, radio, estremita' inferiore;;;185;come stampato
+33301;33289;2;Estremita' distale;;V. frattura, radio, estremita' inferiore;;;185;come stampato
+33302;33289;2;Estremita' inferiore (estremita' distale) (epifisi inferiore);813.42;;;;185;come stampato
+33303;33302;3;del toro;813.45;;;;185;come stampato
+33304;33302;3;Con ulna (estremita' inferiore);813.44;;;;185;come stampato
+33305;33304;4;Esposta;813.54;;;;185;come stampato
+33306;33302;3;Esposta;813.52;;;;185;come stampato
+33361;32583;1;Smith, di;813.41;;;;185;come stampato
+33362;33361;2;Esposta;813.51;;;;185;come stampato
+33435;32583;1;Ulna (da sola) (chiusa);813.82;;;;185;come stampato
+33442;33435;2;Distale;;V. frattura, ulna, estremita' inferiore;;;185;come stampato
+33443;33435;2;Epifisi;;;;;185;come stampato
+33444;33443;3;Inferiore;;V. frattura, ulna, estremita' inferiore;;;185;come stampato
+33447;33435;2;Estremita' inferiore (estremita' distale) (testa) (epifisi inferiore) (processo stiloide);813.43;;;;185;come stampato
+33448;33447;3;Con radio (estremita' inferiore);813.44;;;;185;come stampato
+33449;33448;4;Esposta;813.54;;;;185;come stampato
+33450;33447;3;Esposta;813.53;;;;185;come stampato
+33465;33435;2;Processo stiloide;;V. frattura, ulna, estremita' inferiore;;;186;come stampato
+33466;33435;2;Testa;;V. frattura, ulna, estremita' inferiore;;;186;come stampato
+33468;32583;1;Torus;;;;;186;come stampato
+33471;33468;2;radio;813.45;;;;186;come stampato
+33569;;0;Freddo;460;;;;186;come stampato
+33577;33569;1;Bronco o torace;;V. bronchite;;;186;come stampato
+33578;33577;2;Con influenza o grippe;487.1;;;;186;come stampato
+33581;33569;1;Con influenza o grippe;487.1;;;;186;come stampato
+33590;33569;1;Influenza;487.1;;;;186;come stampato
+33685;;0;Fuo;780.6;v. anche piressia;;;187;come stampato
+33814;;0;Gangrena, gangrenoso(a) (anemia) (arteria) (cellulite) (dermatite) (secca) (infettiva) (umida) (pemfigo) (settica) (cutanea) (da stasi) (ulcerosa) (ulcera);785.4;;;;187;come stampato
+33818;33814;1;Angina;462;;;;187;come stampato
+33858;33814;1;Faringe;462;;;;188;come stampato
+33872;33814;1;Gola;462;;;;188;come stampato
+33884;33814;1;Meleney, di (cutanea);686.09;;;;188;come stampato
+34008;;0;Gastrocolite;;V. enterite;;;188;come stampato
+34014;;0;Gastroduodenite;535.5;v. anche gastrite;;;188;come stampato
+34017;34014;1;Virus, virale;008.8;;;;188;come stampato
+34019;;0;Gastroenterite (acuta) (catarrale) (cronica) (congestizia) (emorragica) (non infettiva);558.9;v. anche enterite;;;188;come stampato
+34021;34019;1;Alimentare;558.9;;;;189;come stampato
+34023;34019;1;Cronica;558.9;;;;189;come stampato
+34030;34019;1;Funzionale;558.9;;;;189;come stampato
+34038;34019;1;Virale NIA;008.8;;;;189;come stampato
+34040;;0;Gastroenterocolite;;V. enterite;;;189;come stampato
+35914;;0;Hirschfeld, malattia di (diabete mellito acuto);250.0;v. anche diabete;;;198;come stampato
+35942;;0;Hoffmann, sindrome di;244.9 [359.5];;;;199;come stampato
+35961;;0;Huchard, malattia di (ipertensione arteriosa continua);401.9;;;;199;come stampato
+35996;;0;Hyperpiesis;401.9;v. anche ipertensione;;;199;come stampato
+36219;;0;Ileite (cronica);558.9;v. anche enterite;;;200;come stampato
+36221;36219;1;Non infettiva;558.9;;;;200;come stampato
+36241;;0;Ileocolite;558.9;v. anche enterite;;;200;come stampato
+36579;;0;Inanizione;263.9;;;;202;come stampato
+36584;36579;1;Febbre;780.6;;;;202;come stampato
+36932;;0;Inefficienza;;;;;204;come stampato
+36934;36932;1;Tiroide (acqusita) ghiandola);244.9;;;;204;come stampato
+36979;;0;Infantilismo;259.9;;;;204;come stampato
+36982;36979;1;Di Brissaud (mixedema infantile);244.9;;;;204;come stampato
+37458;;0;Infezione, infetto/a, infettivo/a (opportunistica);136.9;;;;206;come stampato
+37479;37458;1;Adenovirus NIA;079.0;;;;206;come stampato
+37480;37479;2;In malattie classificate altrove;079;V. la categoria;;;206;come stampato
+37667;37458;1;Coronavirus;079.89;;;;207;come stampato
+37668;37667;2;SARS -associato;079.82;;;;207;come stampato
+37669;37458;1;Coronavirus SARS-associato;079.82;;;;207;come stampato
+37673;37458;1;Coxsackie;079.2;v. anche Coxsackie;;;207;come stampato
+37677;37673;2;In malattie classificate altrove;079;V. la categoria;;;207;come stampato
+37742;37458;1;Echo virus;079.1;;;;208;come stampato
+37743;37742;2;In malattie classificate altrove;079;V. la categoria;;;208;come stampato
+37768;37458;1;Enterovirus NIA;079.89;;;;208;come stampato
+37791;37458;1;Faringe;478.29;;;;208;come stampato
+37793;37791;2;Flemmonosa;462;;;;208;come stampato
+37882;37458;1;Gola;478.29;;;;208;come stampato
+37883;37882;2;Pneumococcica;462;;;;208;come stampato
+37884;37882;2;Stafilococcica;462;;;;208;come stampato
+37886;37458;1;Gola;;;;;208;come stampato
+37887;37886;2;Virale NIA;462;v. anche faringite;;;208;come stampato
+38192;37458;1;Respiratoria;519.8;;;;210;come stampato
+38194;38192;2;Influenzale (acuta) (superiore);487.1;;;;210;come stampato
+38197;38192;2;Superiore (acuta) (infettiva) NIA;465.9;;;;210;come stampato
+38198;38197;3;Con grippe o influenza;487.1;;;;210;come stampato
+38199;38197;3;Influenzale;487.1;;;;210;come stampato
+38202;38197;3;Virale NIA;465.9;;;;210;come stampato
+38213;37458;1;Rhinovirus;;;;;210;come stampato
+38214;38213;2;In malattie classificate altrove;079;V. la categoria;;;210;come stampato
+38449;37458;1;Virus para-influenzale;079.89;;;;211;come stampato
+38451;37458;1;Virus, virale;079.99;;;;211;come stampato
+38452;38451;2;Adenovirus;;;;;211;come stampato
+38453;38452;3;In malattie classificate altrove;079;V. la categoria;;;211;come stampato
+38457;38451;2;Coronavirus;079.89;;;;211;come stampato
+38458;38457;3;SARS-associato;079.82;;;;211;come stampato
+38460;38451;2;ECHO;;;;;211;come stampato
+38461;38460;3;In malattie classificate altrove;079;V. la categoria;;;211;come stampato
+38467;38451;2;Enterite NIA;008.8;v. anche enterite, virale;;;211;come stampato
+38470;38451;2;In malattie classificate altrove;079;V. la categoria;;;211;come stampato
+38471;38451;2;Intestino;008.8;v. anche enterite, virale;;;211;come stampato
+38478;38451;2;Polmone;;V. polmonite, virale;;;211;come stampato
+38481;38451;2;Rhinovirus;;;;;211;come stampato
+38482;38481;3;In malattie classificate altrove;079;V. la categoria;;;211;come stampato
+38490;38451;2;Tipo specificato NIA;079.89;;;;211;come stampato
+38491;38490;3;In malattie classificate altrove;079;V. la categoria;;;211;come stampato
+38501;;0;Infiammazione, infiammato, infiammatorio (con essudazione);;;;;212;come stampato
+38518;38501;1;Canale alimentare;;V. enterite;;;212;come stampato
+38540;38501;1;Colon;558.9;v. anche enterite;;;212;come stampato
+38542;38540;2;Neonato;558.9;;;;212;come stampato
+38558;38501;1;Digiuno;;V. enterite;;;212;come stampato
+38581;38501;1;Faringe;462;v. anche faringite;;;212;come stampato
+38593;38501;1;Gastrointestinale;558.9;v. anche enterite;;;212;come stampato
+38603;38501;1;Gola;462;v. anche angina;;;212;come stampato
+38605;38501;1;Ileum;558.9;v. anche enterite;;;212;come stampato
+38608;38501;1;Intestino;558.9;v. anche enterite;;;212;come stampato
+38609;38501;1;Intestino;558.9;v. ancheenterite;;;212;come stampato
+38697;38501;1;Respiratoria, superiore;465.9;v. anche infezione, respiratoria, vie aeree superiori;;;212;come stampato
+38699;38501;1;Respiratoria, superiore;465.9;v. anche infezione, respiratoria, vie aeree superiori;;;213;come stampato
+38715;38501;1;Sigmoidea;;V. enterite;;;213;come stampato
+38802;;0;Influenza, influenzale;487.1;;;;213;come stampato
+38804;38802;1;Asiatica;487.1;;;;213;come stampato
+38805;38802;1;Bronchiale;487.1;;;;213;come stampato
+38807;38802;1;Catarrale;487.1;;;;213;come stampato
+38808;38802;1;Con;;;;;213;come stampato
+38809;38808;2;Angina;487.1;;;;213;come stampato
+38810;38808;2;Bronchite;487.1;;;;213;come stampato
+38812;38808;2;Emottisi;487.1;;;;213;come stampato
+38813;38808;2;Faringite;487.1;;;;213;come stampato
+38814;38808;2;Infezione delle alte vie respiratorie (acuta);487.1;;;;213;come stampato
+38818;38808;2;Laringite;487.1;;;;213;come stampato
+38820;38808;2;Manifestazioni NIA;487.8;;;;213;come stampato
+38821;38820;3;Respiratoria;487.1;;;;213;come stampato
+38823;38808;2;Manifestazioni respiratorie NIA;487.1;;;;213;come stampato
+38825;38808;2;Raffreddamento (ogni tipo);487.1;;;;213;come stampato
+38826;38808;2;Sinusite;487.1;;;;213;come stampato
+38827;38808;2;Tonsillite;487.1;;;;213;come stampato
+38828;38808;2;Tracheite;487.1;;;;213;come stampato
+38829;38802;1;Epidemica;487.1;;;;213;come stampato
+38830;38802;1;Faringite;487.1;;;;213;come stampato
+38833;38802;1;Laringite;487.1;;;;213;come stampato
+38837;38802;1;Respiratoria (superiore);487.1;;;;213;come stampato
+39516;;0;Iperbetalipoproteinemia (acquisita) (essenziale) (familiare) (ereditaria) (primaria) (secondaria);272.0;;;;217;come stampato
+39570;;0;Ipercolesterinemia;;V. ipercolesterolemia;;;217;come stampato
+39571;;0;Ipercolesterolemia;272.0;;;;217;come stampato
+39573;39571;1;Ereditaria;272.0;;;;217;come stampato
+39574;39571;1;Essenziale;272.0;;;;217;come stampato
+39575;39571;1;Familiare;272.0;;;;217;come stampato
+39576;39571;1;Primaria;272.0;;;;217;come stampato
+39577;39571;1;Pura;272.0;;;;217;come stampato
+39578;;0;Ipercolesterolosi;272.0;;;;217;come stampato
+39723;;0;Iperlipemia;272.4;v. anche iperlipidemia;;;218;come stampato
+39724;;0;Iperlipidemia;272.4;;;;218;come stampato
+39725;39724;1;Combinata;272.4;;;;218;come stampato
+39728;39724;1;Gruppo;;;;;218;come stampato
+39729;39728;2;A;272.0;;;;218;come stampato
+39736;39724;1;Tipo specificato NIA;272.4;;;;218;come stampato
+39739;;0;Iperlipoproteinemia (acquisita) (essenziale) (familiare) (ereditaria) (primaria) (secondaria);272.4;;;;218;come stampato
+39740;39739;1;Tipo Fredrickson;;;;;218;come stampato
+39742;39740;2;IIA;272.0;;;;218;come stampato
+39747;39739;1;Tipo lipoproteine a bassa densita' (LDL);272.0;;;;218;come stampato
+39827;;0;Iperpiesia;401.9;v. anche ipertensione;;;218;come stampato
+39831;;0;Iperpiressia;780.6;;;;218;come stampato
+39835;39831;1;Origine ignota;780.6;v. anche piressia;;;218;come stampato
+40241;;0;Ipertermia (di origine sconosciuta) (vedi anche piressia);780.6;;;;222;come stampato
+40616;;0;Ipofaringite;462;;;;224;come stampato
+41017;;0;Ipotiroidismo (acquisito);244;;;;226;come stampato
+41039;41017;1;Primario;244.9;;;;226;come stampato
+41310;;0;Isolamento;V07.0;;;;227;come stampato
+41692;;0;La grippe;;V. influenza;;;229;come stampato
+42228;;0;Laringite (acuta) (edematosa) (fibrinosa) (gangrenosa) (infettiva) (infiltrativa) (maligna) (membranosa) (flemmonosa) (pneunococcica) (pseudomembranosa) (settica) (sottoglottidea) (suppurativa) (ulcerativa) (virale);464.00;;;;232;come stampato
+42232;42228;1;Con;;;;;232;come stampato
+42233;42232;2;Influenza, raffreddore o grippe;487.1;;;;232;come stampato
+42248;42228;1;Influenzale;487.1;;;;232;come stampato
+42274;;0;Laringotracheite (acuta) (infettiva) (virale);;v. anche laringite;;;233;come stampato
+42286;42274;1;Influenzale;487.1;;;;233;come stampato
+42538;;0;Lesione;;;;;234;come stampato
+42708;42538;1;Pelle;709.9;;;;235;come stampato
+42709;42708;2;Suppurativa;686.00;;;;235;come stampato
+42769;;0;Lesione o sindrome del colpo di frusta;847.0;;;;235;come stampato
+43049;;0;Lienteria;558.9;v. anche diarrea;;;237;come stampato
+43339;;0;Lipemia,;272.4;v. anche iperlipemia;;;238;come stampato
+43375;;0;Lipoidemia;272.4;v. anche iperlipidemia;;;238;come stampato
+43411;;0;Lipoproteinemia (alfa);272.4;;;;238;come stampato
+43505;;0;Lombaggine;724.2;;;;239;come stampato
+43507;;0;Lombalgia;724.2;;;;239;come stampato
+43854;;0;Malattia simil influenzale;487.1;;;;241;come stampato
+43856;;0;Malattia, malato;;V. anche sindrome;;;241;come stampato
+44831;43856;1;Hirschfeld, di (diabete acuto mellito);250.0;v. anche diabete;;;246;come stampato
+44851;43856;1;Huchard, di (ipertensione arteriosa continua);401.9;;;;246;come stampato
+44889;43856;1;Ipertensiva;401.9;v. anche ipertensione;;;246;come stampato
+45515;43856;1;Reattivita' delle vie aeree;;V. asma;;;249;come stampato
+45589;43856;1;Respiratoria (via);519.9;;;;250;come stampato
+45590;45589;2;Acuta o subacuta (superiore) NIA;465.9;;;;250;come stampato
+45607;45589;2;Superiore (acuta) (infettiva) NIA;465.9;;;;250;come stampato
+45766;43856;1;Sweeley-Klionsky, di;272.4;;;;251;come stampato
+45996;43856;1;Willis, di (diabete mellito);250.0;v. anche diabete;;;252;come stampato
+47020;;0;Meleney;;;;;257;come stampato
+47021;47020;1;Gangrena (cutanea) di;686.09;;;;257;come stampato
+47022;47020;1;Ulcera (cronica sottocutanea) di;686.09;;;;257;come stampato
+47027;;0;Mellito, diabete;;V. diabete;;;257;come stampato
+47611;;0;Miastenia,;358.00;;;;260;come stampato
+47619;47611;1;Sindrome;;;;;260;come stampato
+47620;47619;2;In;;;;;260;come stampato
+47624;47620;3;Ipotiroidismo;244.9 [358.1];v. anche ipotiroidismo;;;260;come stampato
+48050;;0;Miofascite (acuta);729.1;;;;262;come stampato
+48051;48050;1;Dorso inferiore;724.2;;;;262;come stampato
+48087;;0;Miopatia;359.9;;;;263;come stampato
+48102;48087;1;In;;;;;263;come stampato
+48110;48102;2;Ipotiroidismo;244.9 [359.5];v. anche ipotiroidismo;;;263;come stampato
+48115;48102;2;Mixedema;244.9 [359.5];v. anche mixedema;;;263;come stampato
+48198;;0;Mixedema (adulto) (idiozia) (infantile) (giovanile) (tiroide);244.9;v. anche ipotiroidismo;;;263;come stampato
+48209;48198;1;Primaria;244.9;;;;263;come stampato
+48901;;0;Necrosi, necrotico;;;;;267;come stampato
+48940;48901;1;Faringe;462;;;;267;come stampato
+51994;;0;Obesita' (costituzionale) (esogena) (familiare) (nutrizionale) (semplice);278.00;;;;298;come stampato
+52002;51994;1;Ipotiroidea;244.9;v. anche ipotiroidismo;;;298;come stampato
+52007;51994;1;Tiroidea;244.9;v. anche ipertiroidismo;;;298;come stampato
+52939;;0;Ostruzione, ostruito, ostruttivo;;;;;302;come stampato
+53109;52939;1;Polmone;518.89;;;;303;come stampato
+53110;53109;2;Con;;;;;303;come stampato
+53111;53110;3;Asma;;V. asma;;;303;come stampato
+53198;52939;1;Vie respiratorie NIA;519.8;;;;304;come stampato
+53199;53198;2;Con;;;;;304;come stampato
+53201;53199;3;Asma NIA;493.9;v. anche asma;;;304;come stampato
+53206;53198;2;Cronica;496;;;;304;come stampato
+53207;53206;3;Con;;;;;304;come stampato
+53209;53207;4;Asma NIA;493.9;v. anche asma;;;304;come stampato
+55589;;0;Perforazione, perforante (non traumatico);;;;;316;come stampato
+55626;55589;1;Enteritis;;V. enterite;;;316;come stampato
+56372;;0;Piaremia, piarremia;272.4;v. anche iperlipemia;;;320;come stampato
+56662;;0;Piococcide, pelle;686.00;;;;321;come stampato
+56664;;0;Piodermatite;686.00;;;;321;come stampato
+56666;;0;Pioderma, piodermia NIA;686.00;;;;321;come stampato
+56667;56666;1;Gangrenoso;686.01;;;;321;come stampato
+56668;56666;1;Tipo specificato NIA;686.09;;;;321;come stampato
+56713;;0;Piressia (di origine sconosciuta);780.6;;;;321;come stampato
+56890;;0;Pleurite (acuta) (adesiva) (cronica) (costale) (diaframmatica) (doppia) (secca) (fetida) (fibrinosa) (interlobare) (latente) (polmonare) (di vecchia data) (plastica) (primaria) (residuale) (secca) (sterile) (subacuta) (non risolta) (con pleura aderente);511.0;;;;322;come stampato
+56891;56890;1;Con;;;;;322;come stampato
+56892;56891;2;Influenza o grippe;487.1;;;;322;come stampato
+56912;56890;1;Influenzale;487.1;;;;322;come stampato
+57472;;0;Polmonite (acuta) (benigna) (bilaterale) (encefalo) (cerebrale) (circoscritta) (congestizia) (lento avanzamento) (risoluzione ritardata) (doppia) (epidemica) (febbrile) (fulminante) (fungoide) (granulomatosa) (emorragica) (incipiente) (infantile) (infettiva) (infiltrativa) (insulare) (intermittente) (latente) (lobare) (migratoria) (neonatale) (organizzata) (opprimente) (primaria) (progessiva) (pseudolobare) (purulenta) (risolta) (secondaria) (senile) (settica) (suppurativa) (terminale) (vera) (non risolta) (vescicolare);486;;;;325;come stampato
+57482;57472;1;Aspirazione;507.0;;;;325;come stampato
+57483;57482;2;Da;;;;;325;come stampato
+57484;57483;3;Aspirazione di microrganismi;;;;;325;come stampato
+57489;57484;4;Virale;480.9;;;;325;come stampato
+57490;57489;5;Tipo specificato NIA;480.8;;;;325;come stampato
+57525;57472;1;Bronco-, bronchiale (confluente) (crupale) (diffusa) (disseminata) (emorragica) (interessante i lobi) (lobare) (terminale);485;;;;326;come stampato
+57559;57525;2;Virale, virus;480.9;v. anche polmonite, virale;;;326;come stampato
+57567;57472;1;Cellule giganti;480.9;v. anche polmonite, virale;;;326;come stampato
+57581;57472;1;Coronavirus SARS associata;480.3;;;;326;come stampato
+57584;57472;1;Da;;;;;326;come stampato
+57593;57584;2;Coronavirus SARS associata;480.3;;;;326;come stampato
+57614;57584;2;Specificata;;;;;326;come stampato
+57617;57614;3;Virus NIA;480.8;;;;326;come stampato
+57625;57584;2;Virus;480.9;v. anche polmonite, virale;;;326;come stampato
+57695;57472;1;Lobare (diplococcica) (disseminata) (doppia) (interstiziale) (pneumococcica, di ogni tipo);481;;;;326;come stampato
+57716;57695;2;Virale, virus;480.9;v. anche polmonite, virale;;;326;come stampato
+57746;57472;1;Specificata;;;;;327;come stampato
+57749;57746;2;Virus NIA;480.8;;;;327;come stampato
+57769;57472;1;Virale, virus (bronco-) (interstiziale) (lobare);480.9;;;;327;come stampato
+57772;57769;2;Coronavirus SARS associata;480.3;;;;327;come stampato
+57775;57769;2;Tipo specificato NIA;480.8;;;;327;come stampato
+58854;;0;Pseudoinfluenza;487.1;;;;332;come stampato
+59754;;0;Pyocyaneus dermatitis;686.09;;;;337;come stampato
+59866;;0;Raffreddore con influenza;487.1;;;;337;come stampato
+62497;;0;Sangue;;;;;351;come stampato
+62529;62497;1;Pressione;;;;;351;come stampato
+62530;62529;2;Alta;401.9;v. anche ipertensione;;;351;come stampato
+64692;;0;Sigmoidite;;V. enterite;;;362;come stampato
+64842;;0;Sindrome;;v. anche malattia;;;363;come stampato
+64991;64842;1;Bassa(o);;;;;363;come stampato
+64992;64991;2;Dorsale;724.2;;;;363;come stampato
+65053;64842;1;Brissaud-Meige (mixedema infantile);244.9;;;;364;come stampato
+65103;64842;1;Cervicale (radice) (spina dorsale) NIA;723.8;;;;364;come stampato
+65108;65103;2;Traumatica (acuta) NIA;847.0;;;;364;come stampato
+65145;64842;1;Colpo di frusta;847.0;;;;364;come stampato
+65569;64842;1;Hoffmann;244.9 [359.5];;;;366;come stampato
+66269;64842;1;Simil-influenzale;487.1;;;;370;come stampato
+66633;;0;Sinusite (accessoria) (nasale) (iperplastica) (non purulenta) (purulenta) (cronica);473.9;;;;372;come stampato
+66642;66633;1;Con influenza o grippe;487.1;;;;372;come stampato
+66725;;0;Smith, frattura di (separazione) (chiusa);813.41;;;;373;come stampato
+66726;66725;1;Esposta;813.51;;;;373;come stampato
+67443;;0;Stafiloderna (pelle);686.00;;;;376;come stampato
+67581;;0;Status (post-);;;;;377;come stampato
+67596;67581;1;Asmatico;493.9;v. anche asma;;;377;come stampato
+68069;;0;Steroidi;;;;;379;come stampato
+68070;68069;1;Effetti (nocivi) (iatrogeni);;;;;379;come stampato
+68083;68070;2;Febbre;;;;;380;come stampato
+68085;68083;3;Sostanza corretta somministrata appropriatamente;780.6;;;;380;come stampato
+68230;;0;Streptoderma;686.00;;;;380;come stampato
+68393;;0;Subtiroidismo (acquisito);244.9;v. anche ipotiroidismo;;;381;come stampato
+68432;;0;Suppurazione, suppurativo;;V. anche la condizione morbosa;;;381;come stampato
+68438;68432;1;Diffusa (cute);686.00;;;;381;come stampato
+68835;;0;Temperatura;;;;;384;come stampato
+68836;68835;1;Alta;;;;;384;come stampato
+68837;68836;2;Corpo (di origine sconosciuta);780.6;v. anche piressia;;;384;come stampato
+68839;68835;1;Corpo, elevata (di origine sconosciuta);780.6;v. anche piressia;;;384;come stampato
+68915;;0;Tensione;;;;;384;come stampato
+68916;68915;1;Arteriosa, elevata;401.9;v. anche ipertensione;;;384;come stampato
+69445;;0;Tonsillite (acuta) (catarrale) (crup) (follicolare) (gangrenosa) (infettiva) (lacunare) (linguale) (maligna) (membranosa) (flemmonosa) (pneumococcica) (pseudomembranosa) (purulenta) (settica) (stafilococcica) (subacuta) (suppurativa) (tossica) (ulcerativa) (vescicolare) (virale);463;;;;387;come stampato
+69446;69445;1;Con influenza;487.1;;;;387;come stampato
+69449;69445;1;Influenzale;487.1;;;;387;come stampato
+69470;;0;Torcicollo (intermittente) (spastico);723.5;;;;387;come stampato
+69481;69470;1;Traumatico, in atto NIA;847.0;;;;387;come stampato
+69542;;0;Torus, salienza;;;;;387;come stampato
+69543;69542;1;Frattura;;;;;387;come stampato
+69546;69543;2;Radio;813.45;;;;387;come stampato
+69551;;0;Tosse;786.2;;;;387;come stampato
+69553;69551;1;Bronchiale;786.2;;;;387;come stampato
+69554;69553;2;Con grippe o influenza;487.1;;;;387;come stampato
+69638;;0;Tracheite (acuta) (catarrale) (infantile) (membranosa) (plastica) (pneumococcica) (settica) (suppurativa) (virale);464.10;;;;388;come stampato
+69657;69638;1;Influenzale;487.1;;;;388;come stampato
+69664;;0;Tracheobronchite;490;v. anche bronchite;;;388;come stampato
+69668;69664;1;Influenzale;487.1;;;;388;come stampato
+70043;;0;Traumatismo;959.9;;;;390;come stampato
+70094;70043;1;Colpo di frusta (colonna cervicale);847.0;;;;390;come stampato
+70492;70043;1;Iperestensione (cervicale) (vertebra);847.0;;;;392;come stampato
+72755;;0;Turba;;;;;404;come stampato
+72758;72755;1;Gastro-intestinale;536.8;;;;404;come stampato
+72760;72758;2;Virus;008.8;v. anche enterite, virale;;;404;come stampato
+72816;;0;Ulcera, ulcerato/a, ulcerante, ulcerazione, ulceroso/a;707.9;;;;404;come stampato
+72829;72816;1;Angina;462;;;;405;come stampato
+72930;72816;1;Di Meleney (cronica sottominata);686.09;;;;405;come stampato
+73224;72816;1;Stomaco (erosa) (peptica) (rotonda);531.9;;;;406;come stampato
+73225;73224;2;Acuta;531.3;;;;406;come stampato
+73226;73225;3;Con;;;;;406;come stampato
+73227;73226;4;Emorragia;531.0;;;;406;come stampato
+75035;;0;Willis, malattia di (diabete mellito);250.0;v. anche diabete;;;416;come stampato
+75068;;0;Xantoma, xantomatosi;272.2;;;;417;come stampato
+75085;75068;1;Ipercolesterinemico;272.0;;;;417;come stampato
+75086;75068;1;Ipercolesterolemico;272.0;;;;417;come stampato
+75087;75068;1;Iperlipemico;272.4;;;;417;come stampato
+75088;75068;1;Iperlipidemico;272.4;;;;417;come stampato

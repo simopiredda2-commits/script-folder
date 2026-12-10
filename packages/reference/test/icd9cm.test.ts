@@ -20,8 +20,9 @@ import {
  * docs/icd9cm.md. Le righe attese sono quelle del documento.
  */
 const mapping = mappingForTranscription(loadMappings(), 'diagnosi')!;
-const icd = findTranscriptions(TRANSCRIPTIONS_DIR).found.filter((f) =>
-  f.path.startsWith('icd9cm/'),
+// L'indice alfabetico, nella stessa cartella, ha la sua prova (icd9cm-indice.test.ts).
+const icd = findTranscriptions(TRANSCRIPTIONS_DIR).found.filter(
+  (f) => f.path.startsWith('icd9cm/') && f.sheet.tipo === 'diagnosi',
 );
 const sheet = (name: string) => icd.find((f) => f.path === `icd9cm/${name}.json`)!;
 const table = (name: string) => readTable(readFileSync(sheet(name).csvPath), `${name}.csv`);

@@ -193,6 +193,48 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Prima dell’invio il programma controlla i dati del medico e dello studio, i farmaci che la ricetta bianca non ammette e le ripetizioni (regola R33).',
     ],
   },
+  {
+    version: '0.44.1',
+    date: '2026-12-10',
+    items: [
+      'Nella ricetta bianca i farmaci a prescrizione limitativa sono sempre bloccati: li prescrivono i centri ospedalieri e gli specialisti, anche quando il medico di medicina generale ha una specializzazione clinica (regola R33).',
+    ],
+  },
+  {
+    version: '0.45.0',
+    date: '2026-12-10',
+    items: [
+      'App dello studio per prenotazioni e richieste: l’amministratore la collega in Strumenti › Studio con l’indirizzo e la chiave che l’app dà allo studio; la chiave si salva cifrata e non si rivede.',
+      'Ogni titolare sceglie se il suo archivio manda all’app l’elenco degli assistiti in carico: parte ogni notte e quando cambia. L’elenco, e i codici fiscali dei pazienti trovati con una ricerca, si possono anche scaricare.',
+      'Richieste: quelle dei pazienti fatte nell’app entrano in «Richieste», con gli allegati da aprire o da tenere in cartella; la presa in carico e la risposta tornano nell’app. La risposta è solo testo, senza il numero della ricetta; «Chiedi al paziente» manda una domanda.',
+      'Agenda: mostra anche gli appuntamenti presi nell’app; prenotare, spostare e annullare si fanno prima nel calendario dell’app.',
+      'Le fasce di prenotazione e la durata delle visite e dei referti nell’app si impostano dal programma; dalla ricerca dei pazienti il titolare manda un messaggio nell’app ai pazienti trovati.',
+    ],
+  },
+  {
+    version: '0.46.0',
+    date: '2026-12-10',
+    items: [
+      'Negli studi della regione che li prevede, la prescrizione degli ausili per l’assorbenza sui modelli della Regione, fra i certificati della cartella: il semplificato per i pazienti a domicilio e l’avanzato per quelli in RSA.',
+      'Il programma scrive i dati del paziente e segna le caselle scelte sul modulo della Regione, e stampa solo le pagine della prescrizione, senza gli strumenti del medico.',
+      'Il giudizio diagnostico lo sceglie il medico con la legenda della Regione; la tabella dei dispositivi dell’avanzato si compila a mano.',
+    ],
+  },
+  {
+    version: '0.47.0',
+    date: '2026-12-10',
+    items: [
+      'Risultati degli esami: accanto agli obiettivi dell’emoglobina glicata, la scheda dei valori nella diagnosi, dal rapporto dell’OMS del 2011, con la soglia in mmol/mol e le condizioni per usarla.',
+    ],
+  },
+  {
+    version: '0.48.0',
+    date: '2026-12-10',
+    items: [
+      'Codici proposti dalle parole del medico: anche dall’indice alfabetico del manuale ICD-9-CM, con i sinonimi e le voci sotto la principale («Infezione urinaria», «Ipercolesterolemia»). Accanto alla proposta si legge la voce dell’indice da cui viene.',
+      'Quando la frase dice di più di quanto dica la voce, il programma non propone il codice generico: il codice giusto lo sceglie il medico.',
+    ],
+  },
 ];
 
 /**

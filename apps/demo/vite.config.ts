@@ -33,6 +33,7 @@ const REGIONAL_RUNTIME_DATA = [
   'antinfluenzale',
   'governo-clinico',
   'scale',
+  'moduli',
 ];
 const regionalRuntimeFiles = () =>
   readdirSync(join(REPO, 'packages', 'regions'), { withFileTypes: true })

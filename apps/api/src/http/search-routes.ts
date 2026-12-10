@@ -5,7 +5,10 @@ import { logAccess, logAccessForPatients } from '../audit/access-log';
 import { toCsv } from '../export/csv';
 import type { Actor } from '../auth/service';
 import type { Database } from '../db/client';
-import { archive, savedPatientSearch } from '../db/schema';
+import { archive, patient, readyListArchive, savedPatientSearch } from '../db/schema';
+import { APP_FISCAL_CODES_COLUMNS } from '../ready/app-list';
+import { containsNre } from '../ready/requests';
+import type { ReadyService } from '../ready/service';
 import { visibleArchives } from '../patients/access';
 import { studioDate } from '../prescriptions/rules-check';
 import { patientSearchCriteria, runPatientSearch } from '../search/patient-search';
@@ -25,10 +28,22 @@ const runBody = z
     ricerca: z.uuid().optional(),
   })
   .strict();
+const messageBody = z
+  .object({
+    criteri: patientSearchCriteria,
+    archivio: z.uuid().optional(),
+    ricerca: z.uuid().optional(),
+    testo: z.string().trim().min(1, 'Scrivi il messaggio').max(1000),
+  })
+  .strict();
 
 /** Le tre uscite della ricerca, ognuna con la sua azione nel registro (D392, D394 punto 13). */
 type SearchAction =
-  'ricerca_pazienti' | 'stampa_ricerca_pazienti' | 'esportazione_ricerca_pazienti';
+  | 'ricerca_pazienti'
+  | 'stampa_ricerca_pazienti'
+  | 'esportazione_ricerca_pazienti'
+  | 'esportazione_codici_fiscali_app'
+  | 'messaggio_gruppo_app';
 
 /** Le colonne del CSV dei trovati: quelle della tabella sullo schermo, con l'archivio. */
 export const PATIENT_SEARCH_CSV_COLUMNS = [
@@ -48,7 +63,7 @@ export const PATIENT_SEARCH_CSV_COLUMNS = [
  */
 export function registerSearchRoutes(
   app: FastifyInstance,
-  deps: { db: Database; now: () => Date },
+  deps: { db: Database; now: () => Date; ready?: ReadyService },
 ) {
   const { db, now } = deps;
 
@@ -239,5 +254,104 @@ export function registerSearchRoutes(
         archivio: names.get(p.archivioId) ?? p.archivioId,
       })),
     );
+  });
+
+  /**
+   * I soli codici fiscali dei trovati, per un gruppo dell'app dello studio (Ready!, scambio 2,
+   * D449, D451). La ricerca la fa solo il titolare: un elenco scelto con dati sanitari lo
+   * costruisce solo il medico (D450). Il nome del file non dice il criterio, che resta nel
+   * registro, con i pazienti trovati.
+   */
+  app.post('/api/ricerche/codici-fiscali', async (req, reply) => {
+    const out = await execute(req.actor!, req.body, 'esportazione_codici_fiscali_app');
+    const ids = out.pazienti.map((p) => p.pazienteId);
+    const codes = ids.length
+      ? await db
+          .select({ code: patient.fiscalCode })
+          .from(patient)
+          .where(inArray(patient.id, ids))
+          .orderBy(asc(patient.fiscalCode))
+      : [];
+    void reply.header('content-type', 'text/csv; charset=utf-8');
+    void reply.header(
+      'content-disposition',
+      `attachment; filename="codici-fiscali-${out.data}.csv"`,
+    );
+    return toCsv(
+      APP_FISCAL_CODES_COLUMNS,
+      codes.map((c) => ({ 'codice fiscale': c.code.trim().toUpperCase() })),
+    );
+  });
+
+  /**
+   * Versione completa: un messaggio dell'app dello studio ai pazienti trovati (Ready!, D451). Come
+   * i codici fiscali, solo il titolare sui suoi archivi; solo i pazienti degli archivi che mandano
+   * l'elenco all'app. Il testo non porta un NRE. Nel registro la ricerca, una riga per paziente,
+   * e l'invio, con il testo e quanti l'app ne ha presi.
+   */
+  app.post('/api/ricerche/messaggio-app', async (req) => {
+    const actor = req.actor!;
+    const { testo, ...search } = messageBody.parse(req.body);
+    if (containsNre(testo))
+      throw new HttpError(400, 'Il messaggio non porta il numero di una ricetta (NRE)');
+    const link = deps.ready ? await deps.ready.linkOf(actor.studioId) : null;
+    if (!deps.ready || !link?.enabled)
+      throw new HttpError(409, 'Il collegamento con l’app è spento');
+    const out = await execute(actor, search, 'messaggio_gruppo_app');
+    const linked = new Set(
+      out.archivi.length
+        ? (
+            await db
+              .select({ id: readyListArchive.archiveId })
+              .from(readyListArchive)
+              .where(inArray(readyListArchive.archiveId, out.archivi))
+          ).map((r) => r.id)
+        : [],
+    );
+    const ids = out.pazienti.filter((p) => linked.has(p.archivioId)).map((p) => p.pazienteId);
+    if (!ids.length)
+      throw new HttpError(
+        409,
+        out.pazienti.length
+          ? 'I pazienti trovati sono in archivi che non mandano l’elenco all’app'
+          : 'Nessun paziente trovato',
+      );
+    const codes = [
+      ...new Set(
+        (
+          await db
+            .select({ code: patient.fiscalCode })
+            .from(patient)
+            .where(inArray(patient.id, ids))
+        ).map((c) => c.code.trim().toUpperCase()),
+      ),
+    ].sort();
+    const entry = {
+      studioId: actor.studioId,
+      userId: actor.userId,
+      action: 'messaggio_gruppo_app' as const,
+      workstation: actor.workstation,
+    };
+    try {
+      const { destinatari } = await deps.ready.sendMessage(actor.studioId, codes, testo);
+      await logAccess(db, {
+        ...entry,
+        outcome: 'riuscito',
+        details: { archivi: out.archivi, testo, inviati: codes.length, destinatari },
+      });
+      return { trovati: out.pazienti.length, inviati: codes.length, destinatari };
+    } catch (err) {
+      await logAccess(db, {
+        ...entry,
+        outcome: 'fallito',
+        details: {
+          archivi: out.archivi,
+          testo,
+          inviati: codes.length,
+          errore: err instanceof Error ? err.message : 'invio non riuscito',
+        },
+      });
+      throw err;
+    }
   });
 }

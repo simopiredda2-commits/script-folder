@@ -1,0 +1,13 @@
+{
+  "tipo": "diagnosi_indice",
+  "serie": "icd9cm-indice-alfabetico",
+  "fonte": null,
+  "chiave": null,
+  "sha256_origine": null,
+  "atto": "Ministero della salute: Classificazione internazionale delle malattie, dei traumatismi e degli interventi chirurgici e delle procedure diagnostiche e terapeutiche, versione italiana 2007 della ICD-9-CM, indice alfabetico delle malattie e dei traumatismi (adottata con il DM 18 dicembre 2008, GU n. 56 del 9/3/2009, dal 1° gennaio 2009)",
+  "in_vigore_dal": "2009-01-01",
+  "trascritto_da": "Claude Code, dal PDF del manuale con scripts/icd9cm-indice.py",
+  "trascritto_il": "2026-12-10",
+  "controllato_da": null,
+  "nota": "Letta dal PDF del manuale del Ministero (11.710.245 byte, SHA-256 1091f6dc…2a5d, pagine 17–417) con scripts/icd9cm-indice.py, senza valori scritti a mano: una riga per voce stampata, con il livello dei segni «^» e la voce sopra. Codici come stampati, con quello della manifestazione fra quadre e due volte dove il manuale li stampa due volte; i rimandi («V.», «v. anche», «vedi») nella loro colonna; 45 riquadri «Nota» con la voce sotto cui stanno. Le tabelle dell'ipertensione (pagine 220–222) e delle neoplasie (270–293) hanno un codice per colonna, «-» dove la colonna è vuota: maligna, benigna, non specificata; maligno primario, maligno secondario, maligno in situ, benigno, comportamento incerto, natura non specificata. Che cosa controllare: docs/icd9cm.md. Colonna «origine»: «come stampato», o «corretto» per due refusi del manuale (Ipertropia e Microtropia, stampate «Ipertrofia» e «Microtrofia»); il «+» nel margine di pagina 65, davanti a «Congiuntivite», non è del testo."
+}

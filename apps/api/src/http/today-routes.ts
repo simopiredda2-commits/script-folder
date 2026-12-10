@@ -1,3 +1,4 @@
+import { refreshQuickly, type AppCalendar } from '../agenda/service';
 import {
   INTERRUPTED_SEND_AFTER_MINUTES,
   WORK_INJURY_STATUS_LABELS,
@@ -108,6 +109,8 @@ export function registerTodayRoutes(
   db: Database,
   now: () => Date,
   reference?: ReferenceData,
+  /** Il calendario dell'app dello studio, riletto all'apertura di Oggi (D451). */
+  appCalendar?: AppCalendar,
 ) {
   /**
    * Tutti i promemoria del medico non ancora fatti, anche futuri (D314, D391): la stessa lettura
@@ -148,6 +151,7 @@ export function registerTodayRoutes(
     const registry = await visibleArchives(db, actor, 'registry.read');
     const doctor =
       actor.roles.includes('owner_doctor') || actor.roles.includes('substitute_doctor');
+    const calendar = await refreshQuickly(appCalendar, actor.studioId, date, date);
 
     const appointments = await db
       .select({
@@ -670,6 +674,8 @@ export function registerTodayRoutes(
       : null;
 
     return {
+      // Il calendario dell'app non riletto: lo si dice, gli appuntamenti sono quelli di prima.
+      calendarioApp: calendar?.errore ?? null,
       data: date,
       appuntamenti: appointments
         .filter((a) => !a.pazienteId || registry.includes(a.archivio!))

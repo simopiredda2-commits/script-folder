@@ -5078,3 +5078,81 @@ Scelte prese qui:
   7. l'indice alfabetico ICD-9-CM.
 
   Ready! va subito dopo le domande per l'avvocato perché Simone lo vuole prima della messa in produzione (D438).
+
+**D450 · Domande per l'avvocato chiuse da noi (10/12/2026).** Su richiesta di Simone (D449): «chiudi tu tutte le domande per l'avvocato, con la scelta più prudente, le fonti e il motivo». Non è il parere di un avvocato: se SCRIPT ne chiede uno e cambia una scelta, cambiano programma e contratti. Le scelte, in `docs/avvocato.md`:
+
+- **AFT**: il consenso resta; in più un accordo di contitolarità fra i medici (art. 26 GDPR), con la bozza in `docs/contratti/accordo-contitolarita.md`. Gli allegati restano fuori dalla scheda condivisa (minimizzazione).
+- **Documento nella cartella sbagliata**: la scelta di oggi (D397); il nome del file resta nello storico che nessuno cambia, per non aprire una porta all'alterazione del registro.
+- **ICD-10-IM**: niente file nel programma senza il permesso scritto. La licenza CC BY-NC-ND 4.0 permette di riprodurre solo per scopi non commerciali, e il programma è a pagamento.
+- **AIFA**: solo collegamenti trasparenti, come oggi.
+- **GDS**: le 15 domande sono una nostra traduzione dalla forma breve inglese, che l'autore dichiara di pubblico dominio. La traduzione italiana del 1985 con il copyright non si usa più. **MMSE**: fuori senza licenza; il punteggio si scrive nel diario.
+- **Importazione dal programma di oggi**: solo i file che il medico esporta o stampa, letti con i lettori generali; nessuna analisi del programma. La base sono i dati del titolare (art. 28, par. 3, lett. g), non l'art. 20.
+- **Contratti**: il limite della 15.1 resta (art. 1229 c.c.). L'articolo 21 si allarga a 8.2, 8.3, 10.2, 13.1 e 13.2 (art. 1341, secondo comma). Aruba si usa solo con la clausola del terzo beneficiario (clausola 7.7, lettera e), chiesta per iscritto prima del primo studio; senza, si cambia fornitore. SCRIPT si assicura per la responsabilità civile e i rischi informatici. La conservazione dopo la fine del contratto resta al medico.
+- **Dispositivo medico**: il confine di oggi; ogni funzione nuova si confronta prima con `docs/dispositivo-medico.md`.
+- **Ready!**: un solo accordo sul trattamento, con lo scambio descritto nell'allegato II. L'informativa dell'app dice che le richieste passano alla cartella. Gli elenchi scelti con dati sanitari li fa solo il medico, per cura e prevenzione, con un messaggio neutro. Ready! cancella gli allegati dopo la presa in carico e la chiusura. Nell'app la risposta è solo testo: niente promemoria, numeri della ricetta o documenti clinici.
+
+Fonti lette il 10/12/2026, con le impronte in `docs/provenienze.md`, «Domande per l'avvocato chiuse il 10/12/2026».
+
+**D451 · Ready!, gli scambi del progetto e la versione completa (10/12/2026).** Dal progetto approvato (D449), nell'ordine: scambi 1 e 2, poi 5, 3 e 4, poi le impostazioni dalla versione completa. Il contratto si prova con un simulatore (`packages/integrations/src/ready/`); il codice di Ready! non si tocca, e il contratto per la sessione di Ready! è nella pagina del progetto. Le scelte:
+
+- **Canale**: la cartella chiama l'app, mai il contrario. Chiamate firmate con HMAC-SHA256 su metodo, percorso, ora, identificativo e impronta del corpo; finestra di 5 minuti, identificativo non riusabile. La chiave dello studio si salva cifrata, entra nel cambio della chiave dei segreti (D442) e non torna mai indietro. In produzione l'indirizzo è https e non della rete interna, perché un amministratore di studio non faccia chiamare al server i servizi interni.
+- **Scambi 1 e 2**: l'elenco degli assistiti in carico e i codici fiscali dei trovati di una ricerca del titolare si scaricano in CSV, come prima del collegamento.
+- **Scambio 5**: l'elenco parte dagli archivi il cui titolare lo sceglie, non dall'amministratore, perché l'elenco è del medico. Parte ogni notte (`APP_ELENCO_APP`) e, al controllo di ogni cinque minuti, solo quando cambia (impronta). Solo i codici fiscali validi di persona fisica. Nel registro quante righe e i motivi degli scarti, senza dati dei pazienti.
+- **Scambio 3**: entrano in «Richieste» solo le richieste dei pazienti in carico degli archivi collegati; le altre si contano. La presa in carico e la risposta tornano nell'app. La risposta è solo testo, obbligatoria per chiudere, e non porta un NRE (D450): il controllo riconosce i 15 caratteri anche a gruppi. Gli allegati si aprono dall'app e si tengono in cartella come referto, con il registro. Una risposta non arrivata riparte al giro dopo. L'identificativo dell'app è unico con il paziente.
+- **Scambio 4**: l'Agenda è lo specchio del calendario dell'app. Prenotare, spostare e annullare si fanno prima nell'app; se l'app rifiuta, nella cartella non cambia niente. Gli appuntamenti presi nell'app entrano con il paziente abbinato per codice fiscale e il medico dell'archivio. Senza abbinamento l'orario è «Occupato dall’app», senza nome, e solo se c'è un archivio collegato. Un appuntamento annullato non torna a prenotato.
+- **Versione completa**: le fasce di prenotazione e la durata dei tipi di appuntamento dell'app si impostano in Strumenti › Studio; le legge chi vede il collegamento, le cambia l'amministratore; le fasce dello stesso giorno non si sovrappongono. Dalla ricerca dei pazienti il titolare manda un messaggio nell'app ai trovati, solo degli archivi che mandano l'elenco, senza NRE; nel registro la ricerca, una riga per paziente, e l'invio con il testo. La notifica dell'app non dice il contenuto (D450).
+- **Non provato**: Ready! vero, al primo studio. Nella dimostrazione il collegamento è spento. Con più medici in un archivio, l'app dovrà dire il medico dell'appuntamento: oggi è il titolare dell'archivio del paziente. Gli impegni del medico restano solo nella cartella.
+
+**D452 · I due modelli della Regione per gli ausili per l'assorbenza (10/12/2026).** Dalla fermata del 10/12/2026 (D448), nel pacchetto del Piemonte. Le scelte:
+
+- **Fonti**: le due copie mandate da Simone sono confrontate con il Bollettino della Regione. Il semplificato ha il testo delle pagine 16-18 della D.G.R. 47-7790/2018, salvo la lettura della scansione; l'avanzato quello dell'allegato A della D.D. 738/2023, 982 parole su 982. Gli atti dopo (D.G.R. 3-3042/2021, 22-6627/2023, 12-7878/2023, 12-694/2024) non cambiano i modelli; la ricerca degli atti del 2025 e del 2026 non ne trova. Atti e impronte nel `LEGGIMI.md` dei moduli.
+- **Moduli senza campi**: i due PDF non hanno campi (il semplificato è una scansione). Il modulo ufficiale dei modelli (D321) si compila anche per posizione: i testi nei loro punti, su una riga; una X centrata nelle caselle. Un punto fuori dalla pagina, o su una pagina che non si stampa, ferma la lettura dei modelli. I PDF stanno nel pacchetto, anche nella dimostrazione.
+- **Pagine**: si stampa solo la prescrizione, la pagina 1 del semplificato e le pagine 1 e 2 dell'avanzato. Gli strumenti, con la legenda e il questionario, «sono ad uso del MMG/PLS e non sono da allegare al piano terapeutico».
+- **Quale modello**: tutti e due negli studi del Piemonte, con il titolo che dice per chi: semplificato per i pazienti a domicilio, avanzato per quelli in RSA. La cartella non sa se il paziente vive in RSA: sceglie il medico.
+- **Giudizio diagnostico**: lo sceglie il medico con la legenda della Regione; il programma non lo calcola dai punteggi (`docs/dispositivo-medico.md`). I punteggi sono facoltativi: non servono per l'incontinenza solo fecale, i cateterizzati e gli entero-urostomizzati. Con l'incontinenza irreversibile il modulo esce con «Definitiva»; con la stabilizzata si sceglie fra annuale e numero di mesi.
+- **Tabella dei dispositivi** dell'avanzato (pagina 2, un'immagine con i codici ISO): si compila a mano, con i pezzi e la sigla del medico su ogni riga. Compilarla dal programma è una domanda per la fermata.
+- Restano vuote le tre domande per lo specialista e «Medullolesi/spina bifida», che sono dello specialista.
+- **Non provato**: la stampa su carta (controllata a vista sul PDF a 100 dpi); il modulo accettato dall'ASL.
+
+**D453 · La scheda dell'emoglobina glicata nella diagnosi (10/12/2026).** Dalla fermata del 10/12/2026 (D445, D449), accanto alla glicemia a digiuno. Le scelte:
+
+- **Fonte**: il rapporto dell'OMS del 2011 sull'HbA1c nella diagnosi del diabete (WHO/NMH/CHP/CPM/11.1), scaricato dall'archivio dell'OMS con l'MD5 dichiarato dall'archivio. La soglia è ≥ 6,5%, con un dosaggio sotto controlli di qualità rigorosi, standardizzato sui valori di riferimento internazionali, e senza condizioni che impediscano una misura accurata.
+- **mmol/mol**: il rapporto scrive solo la percentuale. I 48 mmol/mol li scrive la linea guida SID e AMD già letta per gli obiettivi (raccomandazione 1.2.2, «6.5% (48 mmol/mol)»), riscaricata con la stessa impronta. La scheda è in mmol/mol come i referti, con la percentuale della fonte accanto alle fasce.
+- **Fasce**: «< 48», senza nome, e «≥ 48», diabete. Sotto la soglia il rapporto non dà indicazioni, per mancanza di prove: niente fascia del rischio. Il limite che il medico può scegliere è «< 48 mmol/mol» (D369); la fascia del diabete non ne ha.
+- **Note**: con parole nostre, la conferma con un secondo esame nelle persone senza sintomi, i glucometri e i kit monouso da evitare, e i fattori dell'allegato 1 che alterano il valore. Il rapporto è «all rights reserved»: il testo non si riproduce né si traduce, e il passo dà il motivo.
+- **Gravidanza**: la D445 diceva «escluse le donne in gravidanza», ma il rapporto non ne parla. La scheda non lo scrive (regola sui valori presi dalla fonte).
+- La scheda si mostra con gli stessi esami di quella degli obiettivi: il referto della glicata le ha tutte e due, «Obiettivi nel diabete di tipo 2» e «Valori nella diagnosi».
+- **Non provato**: la scheda nell'interfaccia con un referto vero; si vede nelle prove della dimostrazione.
+
+**D454 · Le condizioni d'uso delle fonti delle schede, chiuse da noi (10/12/2026).** Dalla fermata del 10/12/2026 (D445, voce M8 del collaudo): «trova il modo per evitare di scrivere agli enti… Chiudi tu questa task». Nessuna lettera agli enti: per l'uso che ne facciamo il permesso non serve. Fonti in `docs/provenienze.md`, «Condizioni d'uso delle fonti delle schede». Le scelte:
+
+- **Che cosa è protetto**: la legge sul diritto d'autore protegge le opere di carattere creativo, nella loro forma di espressione (L. 633/1941, art. 1). Una soglia, un valore, i limiti di una classe sono dati: si riportano, con la citazione e con parole nostre. Il testo, le tabelle e le figure delle fonti, e le loro traduzioni, non si riproducono.
+- **Citazione**: riassunto e citazione sono liberi per critica o discussione, senza concorrenza all'utilizzazione economica dell'opera, e per insegnamento o ricerca solo a fini illustrativi e non commerciali (art. 70). Un passo mostrato in un programma a pagamento non è nessuna delle due cose. Per questo «Leggi il passo» mostra il testo solo dagli atti ufficiali, esclusi dalla protezione (art. 5: la Nota 13 dell'AIFA); per le altre fonti il motivo e il collegamento. Ogni scheda nomina titolo, ente ed editore, come chiede l'art. 70, comma 3.
+- **Banche di dati**: il diritto del costitutore riguarda la totalità o una parte sostanziale del contenuto (art. 102-bis); poche soglie di una linea guida non lo sono.
+- **Licenze**: la CC BY-NC-ND 4.0 della KDIGO non limita gli usi leciti anche senza autorizzazione (art. 8 della licenza): le soglie delle categorie restano usabili, il passo no. Stessa regola per il «tutti i diritti riservati» dell'OMS e dell'ESH, per la linea guida SID e AMD, che non dichiara una licenza, e per la pagina dell'ISS: EpiCentro non dà condizioni di riuso e le note legali del sito dell'ISS da qui non rispondono. La scelta non dipende da quelle condizioni.
+- **Gli altri programmi**: GPG, il cruscotto usato con Millewin e Medico2000, dice nella sua pagina pubblica di usare indicatori costruiti su linee guida e letteratura, validati dal suo comitato scientifico, e di proporre articoli e corsi. Non parla di testi delle linee guida riprodotti né di licenze. Facciamo lo stesso con i valori, senza copiare nulla (regola 2).
+- **Quando servirebbe chiedere**: per mostrare il testo, una tabella o una figura di una fonte protetta, o una sua traduzione. Oggi non serve. Se servirà, la richiesta la fa SCRIPT, dopo la partita IVA.
+- La scheda della glicemia a digiuno non rimanda più a condizioni «da leggere»; una prova controlla che nessuna scheda lo faccia.
+- **Non provato**: il parere di un avvocato. Come in D450, le scelte prudenti sono nostre (`docs/avvocato.md`).
+
+**D455 · L'indice alfabetico ICD-9-CM nei codici proposti (10/12/2026).** Dalla fermata del 10/12/2026 (D449, punto 7; domanda 4 della D446: sinonimi e sigle). Le scelte:
+
+- **Trascrizione**: dallo stesso PDF del manuale dell'elenco, già registrato con la sua impronta, con un lettore che non scrive valori a mano (`scripts/icd9cm-indice.py`): 75.150 voci, con le tabelle dell'ipertensione e delle neoplasie colonna per colonna. È da controllare come l'elenco (A8): finché non è controllata non si importa e le proposte usano solo l'elenco. Due refusi corretti (ipertropia, microtropia) e il «+» nel margine di pagina 65 tolto; il resto come stampato (`docs/icd9cm.md`).
+- **Banca dati a sé**: tipo `diagnosi_indice`, tabella `ref_diagnosis_alphabetic` (migrazione 0114, immutabile come le altre), con la sua versione accanto a quella dell'elenco nel registro dei codici proposti.
+- **Le tabelle non danno proposte**: il codice dipende dalla colonna (maligna o benigna, primaria o secondaria), una scelta che resta al medico.
+- **Il codice**: il primo stampato, senza la manifestazione fra quadre; un codice che il catalogo non ha non si propone.
+- **Rimandi**: «V.» sì, se porta a una voce con il codice; «V. anche» no, perché invita a guardare altrove e non dà un sinonimo.
+- **Precedenza dell'indice**: è la via d'ingresso della classificazione. Una parola sola dell'elenco che l'indice ha come voce principale vale come dice l'indice («Prostatite» non è la 131.03 della tricomoniasi).
+- **Prudenza**: meglio nessun codice di un codice generico sbagliato. Tre regole: le parole delle voci sotto scritte dal medico, un altro codice dell'elenco con le stesse parole, il termine «SAI» con una parola in più subito dopo. Una parola che l'indice non distingue lascia il codice della voce, come farebbe chi codifica.
+- **Forme delle parole**: le voci sotto la principale valgono anche al femminile e al plurale, solo per le parole di almeno sei lettere; la voce principale resta intera, perché «parto» non è «parte».
+- **Dimostrazione**: 587 righe vere dell'indice, scelte perché portano ai codici dell'elenco di prova, con le voci sopra e i rimandi.
+- **Fuori**: le sigle (BPCO, IMA) non sono nell'indice: domanda per la fermata, con il servizio esterno della D446.
+- **Non provato**: il controllo dell'indice; le proposte su note vere della dottoressa.
+
+**D456 · Ready! e la prova della regola 7 (10/12/2026).** Le prove complete di fine blocco hanno trovato il client e il simulatore di Ready! (D451) in `packages/integrations`, dove la prova della regola 7 non vuole indirizzi di rete né richieste HTTP. Il collegamento fra i server è nel progetto approvato (D449: «il collegamento è tra i server»), quindi la prova lo dice con un'eccezione scritta, solo per i due file di Ready!:
+
+- il client chiama solo l'indirizzo che danno i titolari dello studio (https, non della rete interna, D451): nel codice nessun indirizzo;
+- il simulatore è un servizio sul computer stesso (127.0.0.1), che riceve chiamate e non ne fa;
+- negli altri file `fetch` è vietato anche senza parentesi: prima la prova guardava solo «fetch(» e non vedeva il client.
+
+Nelle prove nessuna chiamata esce dal computer. Il messaggio del client che chiedeva un indirizzo «https://» ora dice «HTTPS». È un conflitto fra la regola 7 e il progetto approvato: domanda 8 della fermata.

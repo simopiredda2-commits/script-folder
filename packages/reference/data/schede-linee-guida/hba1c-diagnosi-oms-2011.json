@@ -1,0 +1,76 @@
+{
+  "chiave": "hba1c-diagnosi-oms-2011",
+  "versione": "2011",
+  "titolo": "Valori nella diagnosi",
+  "fonte_breve": "Organizzazione Mondiale della Sanità, «Use of Glycated Haemoglobin (HbA1c) in the Diagnosis of Diabetes Mellitus», 2011 · raccomandazione a p. 6; 48 mmol/mol dalla linea guida SID e AMD, raccomandazione 1.2.2",
+  "forma": "banda",
+  "esami": {
+    "loinc": ["59261-8"],
+    "nomi": ["glicata", "\\bhba1c\\b", "\\ba1c\\b"],
+    "esclusi": [],
+    "unita": "mmol/mol"
+  },
+  "fasce": [
+    {
+      "chiave": "sotto-48",
+      "valori": "< 48",
+      "nome": "",
+      "dettaglio": "< 6,5% nella fonte",
+      "tinta": 1,
+      "limite": {
+        "op": "<",
+        "max": 48,
+        "testo": "< 48 mmol/mol",
+        "nome": "fascia < 48"
+      }
+    },
+    {
+      "chiave": "diabete",
+      "valori": "≥ 48",
+      "nome": "diabete",
+      "dettaglio": "≥ 6,5% nella fonte",
+      "tinta": 5
+    }
+  ],
+  "note": [
+    "Emoglobina glicata in mmol/mol. La fonte dà la soglia in percentuale, 6,5%; 48 mmol/mol è lo stesso valore come lo scrive la linea guida SID e AMD.",
+    "La soglia vale con un dosaggio sottoposto a controlli di qualità rigorosi e standardizzato sui valori di riferimento internazionali, e se non ci sono condizioni che impediscono una misura accurata.",
+    "Sotto i 48 mmol/mol il diabete non è escluso, se diagnosticato con la glicemia; per i valori sotto la soglia la fonte non dà indicazioni, perché le prove non bastano.",
+    "In una persona senza sintomi un solo valore anomalo, di glicata o di glicemia, non basta: serve almeno un secondo risultato nell’intervallo del diabete. Se dei due esami è anomalo uno solo, lo conferma un secondo risultato anomalo con lo stesso metodo. Da evitare i glucometri e i kit monouso della glicata, salvo che siano l’unica possibilità o che ci sia un controllo di qualità rigoroso.",
+    "Fra i fattori che possono alzare o abbassare il valore, nell’allegato 1 della fonte: emoglobinopatie, HbF e metaemoglobina; carenza di ferro o di vitamina B12, eritropoietina, malattia epatica cronica; splenectomia, splenomegalia, artrite reumatoide; insufficienza renale cronica, alcolismo; alcuni farmaci e vitamine (aspirina, vitamine C ed E, antiretrovirali, ribavirina, dapsone, uso cronico di oppiacei); iperbilirubinemia, emoglobina carbamilata, ipertrigliceridemia. Con alcuni metodi di dosaggio certi fattori non si vedono."
+  ],
+  "passo": {
+    "motivo": "il rapporto è © Organizzazione Mondiale della Sanità 2011, con tutti i diritti riservati: per riprodurlo o tradurlo serve il permesso dell’OMS"
+  },
+  "fonti": [
+    {
+      "titolo": "Use of Glycated Haemoglobin (HbA1c) in the Diagnosis of Diabetes Mellitus, Abbreviated Report of a WHO Consultation",
+      "ente": "Organizzazione Mondiale della Sanità",
+      "atto": "WHO/NMH/CHP/CPM/11.1",
+      "url": "https://iris.who.int/handle/10665/70523",
+      "pagine": "raccomandazione a p. 6, conclusioni alle pp. 8–9, allegato 1 a p. 16",
+      "letto_il": "2026-12-10",
+      "sha256": "5a7d55740b4215d9a5556dc8583cba35510b0349f0c2e5e221b5e87841d32415"
+    },
+    {
+      "titolo": "La terapia del diabete mellito di tipo 2, linea guida della Società Italiana di Diabetologia (SID) e dell’Associazione Medici Diabetologi (AMD)",
+      "ente": "Istituto Superiore di Sanità, Sistema Nazionale Linee Guida",
+      "atto": "Linea guida 379, aggiornamento del 27/10/2025",
+      "url": "https://www.iss.it/documents/20126/8331678/LG_379_diabete_tipo2_ed2025.pdf",
+      "pagine": "raccomandazione 1.2.2, per 6,5% e 48 mmol/mol",
+      "data": "2025-10-27",
+      "letto_il": "2026-12-10",
+      "sha256": "8f6fe323e79f6d50491dad505884b2eb4e9f439b6161f0ecf28e52a979b49cae"
+    }
+  ],
+  "licenza": "© Organizzazione Mondiale della Sanità 2011, tutti i diritti riservati: si riportano la soglia e le condizioni, con parole nostre e con la citazione; il testo del rapporto non si riproduce né si traduce.",
+  "note_trascrizione": [
+    "Soglia ≥ 6,5% come nella raccomandazione (p. 6) e nelle conclusioni (pp. 8–9). Il rapporto non scrive i mmol/mol: 48 mmol/mol dalla linea guida SID e AMD, che scrive «6.5% (48 mmol/mol)» alla raccomandazione 1.2.2.",
+    "La fascia «< 48» è quella sotto la soglia, che la fonte non nomina: non è una fascia di normalità.",
+    "Il rapporto non parla di gravidanza: la D445 diceva «escluse le donne in gravidanza», che la fonte non scrive, e non si riporta (D453).",
+    "Copia letta dall’archivio istituzionale dell’OMS (IRIS), con l’MD5 uguale a quello dichiarato dall’archivio; la linea guida SID e AMD è la copia pubblicata dalla SID, con la stessa impronta della riga in docs/provenienze.md."
+  ],
+  "scritto_da": "SCRIPT, trascrizione dalla fonte",
+  "scritto_il": "2026-12-10",
+  "controllato_da": null
+}

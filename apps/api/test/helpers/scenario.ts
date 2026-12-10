@@ -154,6 +154,7 @@ export async function createScenario(
     | 'contextCalls'
     | 'dpcm'
     | 'fseQueue'
+    | 'ready'
   > & {
     /** Aggiornamento delle banche dati (D156), costruito con l'orologio della prova. */
     referenceUpdates?: (now: () => Date) => NonNullable<AppDeps['referenceUpdates']>;
@@ -598,7 +599,7 @@ export async function createScenario(
   );
 
   // L'ora di partenza è già nell'orologio: al servizio vanno le altre opzioni.
-  const { referenceUpdates, inail, clockAt, environment, dpcm, fseQueue, webDir, ...deps } =
+  const { referenceUpdates, inail, clockAt, environment, dpcm, fseQueue, webDir, ready, ...deps } =
     appOptions;
   void clockAt;
   const app = buildApp({
@@ -616,6 +617,8 @@ export async function createScenario(
     dpcm: dpcm ?? { intervalMs: null, minIntervalMs: 0 },
     // Anche la coda del Fascicolo regionale (D280): gira con le azioni del medico o a mano.
     fseQueue: fseQueue ?? { intervalMs: null, minIntervalMs: 0 },
+    // E l'elenco per l'app dello studio (D451): i giri li chiama la prova.
+    ready: { intervalMs: null, ...ready },
     ...(referenceUpdates ? { referenceUpdates: referenceUpdates(clock.now) } : {}),
     ...(inail ? { inail: inail(clock.now) } : {}),
     secondFactor,

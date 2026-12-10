@@ -106,6 +106,12 @@ export const ACTIONS = [
    */
   'patient_search.run',
   /**
+   * L'elenco degli assistiti in carico per l'app dello studio (Ready!, scambio 1, D449, D451):
+   * codice fiscale, cognome, nome, posta elettronica e cellulare di tutto l'archivio. Solo il
+   * titolare, come ogni esportazione dei dati (D21); non il sostituto, non la segreteria.
+   */
+  'patient_app_list.export',
+  /**
    * Contatti del SIAP (D291): vederli, confermarli, cambiarli e scartarli, per gli atti propri. Solo
    * i medici, anche il sostituto per i contatti suoi; la segreteria no (regola 5).
    */
@@ -192,6 +198,8 @@ export const ACTION_LABELS: Record<Action, string> = {
     'Mandare al portale della regione la scheda dei pazienti in gestione integrata',
   'patient_search.run':
     'Cercare i pazienti dell’archivio con criteri scritti dal medico e salvare le ricerche',
+  'patient_app_list.export':
+    'Scaricare l’elenco degli assistiti in carico per l’app dello studio, con i recapiti',
   'siap.contacts': 'Confermare, cambiare e scartare i propri contatti per il SIAP',
   'archive.settings':
     'Decidere che cosa vede la segreteria dell’archivio e quali sono le medicazioni avanzate',
@@ -261,6 +269,7 @@ const DOCTOR_ON_OWN_ARCHIVE: Action[] = [
   'integrated_care.prepare',
   'integrated_care.send',
   'patient_search.run',
+  'patient_app_list.export',
   'siap.contacts',
   'archive.settings',
   'archive.grants',
@@ -291,6 +300,8 @@ const DOCTOR_ON_GRANTED_ARCHIVE: Action[] = DOCTOR_ON_OWN_ARCHIVE.filter(
     a !== 'integrated_care.send' &&
     // La ricerca elenca i pazienti dell'archivio per i loro dati clinici: solo il titolare (D392).
     a !== 'patient_search.run' &&
+    // L'elenco per l'app è un'esportazione dell'archivio: solo il titolare (D21, D451).
+    a !== 'patient_app_list.export' &&
     a !== 'access_log.read' &&
     a !== 'archive.settings' &&
     a !== 'archive.grants' &&

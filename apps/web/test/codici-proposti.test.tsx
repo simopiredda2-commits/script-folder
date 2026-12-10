@@ -156,6 +156,32 @@ describe('codici proposti dalle parole del medico (D446)', () => {
     });
   });
 
+  it('una proposta dall’indice alfabetico (D455) dice la voce dell’indice, non un tipo del catalogo', async () => {
+    const fromIndex: CodeProposal = {
+      ...HYPERTENSION,
+      nome: {
+        codice: '401.9',
+        testo: 'Ipertensione, iperteso › Arteriosa 401.9',
+        tipo: 'indice alfabetico',
+      },
+    };
+    fakeService(() => proposals({ proposte: [fromIndex] }));
+    render(
+      <MemoryRouter>
+        <Harness onUse={vi.fn()} />
+      </MemoryRouter>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Proponi' }));
+    const [item] = await screen.findAllByRole('listitem');
+    expect(
+      within(item!).getByText(
+        'Nell’indice alfabetico: «Ipertensione, iperteso › Arteriosa 401.9».',
+        { exact: false },
+      ),
+    ).toBeTruthy();
+    expect(within(item!).queryByText(/Nel catalogo/)).toBeNull();
+  });
+
   it('«Non serve» toglie la proposta; senza il filtro il codice già presente si può usare', async () => {
     fakeService(() => proposals());
     const onUse = vi.fn();

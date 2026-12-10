@@ -354,6 +354,29 @@ export const refDiagnosis = pgTable(
 );
 
 /**
+ * Indice alfabetico delle malattie e dei traumatismi del manuale ICD-9-CM 2007 (D455): una riga per
+ * voce stampata, con il livello e la voce sopra; i codici come stampati.
+ */
+export const refDiagnosisAlphabetic = pgTable(
+  'ref_diagnosis_alphabetic',
+  {
+    id: rowId(),
+    datasetId: datasetId(),
+    identifier: text().notNull(),
+    parentIdentifier: text(),
+    level: integer().notNull(),
+    term: text().notNull(),
+    codes: text(),
+    reference: text(),
+    note: text(),
+    /** «ipertensione» o «neoplasie»: le righe delle due tabelle, un codice per colonna. */
+    tableName: text(),
+    pdfPage: integer().notNull(),
+  },
+  (t) => [index().on(t.datasetId, t.identifier)],
+);
+
+/**
  * Diagnosi ICD-10-IM, l'elenco sistematico del Ministero (D311): una riga per codice e periodo di
  * validità, con capitoli e blocchi per la gerarchia. Alla data valgono le righe del periodo.
  */
@@ -593,6 +616,7 @@ export const REFERENCE_TABLES = {
   esenzioni: refExemption,
   esenzioni_prestazioni: refExemptionService,
   diagnosi: refDiagnosis,
+  diagnosi_indice: refDiagnosisAlphabetic,
   diagnosi_icd10im: refDiagnosisIcd10im,
   transcodifica_icd10im: refIcd10imTranscoding,
   prestazioni_aggiuntive: refAdditionalService,

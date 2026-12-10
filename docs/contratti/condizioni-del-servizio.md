@@ -146,7 +146,7 @@ Bozza dell'8/12/2026 (D395, D404). Fra parentesi quadre i dati che si completano
 
 ## 21. Approvazione specifica
 
-Ai sensi degli artt. 1341 e 1342 del codice civile, lo Studio approva specificamente le clausole seguenti: 4.3 (sospensione di un Utente o di una postazione per sicurezza); 11.3 (recesso di SCRIPT); 12.1 (risoluzione per mancato pagamento); 15.1 e 15.3 (limitazioni di responsabilità); 18.1 (modifiche delle condizioni).
+Ai sensi degli artt. 1341 e 1342 del codice civile, lo Studio approva specificamente le clausole seguenti: 4.3 (sospensione di un Utente o di una postazione per sicurezza); 8.2 (interventi urgenti per la sicurezza che fermano il Servizio); 8.3 (funzioni tolte con il preavviso); 10.2 (cambio del canone); 11.3 (recesso di SCRIPT); 12.1 (risoluzione per mancato pagamento); 13.1 e 13.2 (termine per l'esportazione e cancellazione dei Dati dello Studio); 15.1 e 15.3 (limitazioni di responsabilità); 18.1 (modifiche delle condizioni).
 
 Luogo e data ………… Firma dello Studio …………
 

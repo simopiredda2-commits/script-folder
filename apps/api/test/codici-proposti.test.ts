@@ -110,6 +110,23 @@ describe('Codici proposti dalle parole del medico (D446)', () => {
     expect(body.proposte.every((p: { giaFraIProblemi: boolean }) => !p.giaFraIProblemi)).toBe(true);
   });
 
+  it('con l’indice alfabetico (D455): le parole che il catalogo non ha come nome, e la sua versione', async () => {
+    const res = await propose(doctor, { testo: 'Ipercolesterolemia. Faringite. Dolore lombare.' });
+    expect(res.statusCode, res.body).toBe(200);
+    const body = res.json();
+    expect(
+      body.proposte.map((p: { codice: string; nome: { tipo: string } }) => [p.codice, p.nome.tipo]),
+    ).toEqual([
+      ['272.0', 'indice alfabetico'],
+      ['462', 'indice alfabetico'],
+    ]);
+    expect(body.proposte[0].nome.testo).toBe('Ipercolesterolemia 272.0');
+    expect(body.versioni.map((v: { kind: string }) => v.kind).sort()).toEqual([
+      'diagnosi',
+      'diagnosi_indice',
+    ]);
+  });
+
   it('senza i segni del grassetto e dell’evidenziato: le parole sono quelle che il medico legge', async () => {
     const res = await propose(doctor, {
       testo: 'Controllo. ==Ipertensione arteriosa== nota; **diabete mellito tipo 2**.',

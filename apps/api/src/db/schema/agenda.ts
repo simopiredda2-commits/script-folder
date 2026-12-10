@@ -1,5 +1,15 @@
 import { sql } from 'drizzle-orm';
-import { check, index, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  check,
+  index,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { patient } from './patients';
 import { studio } from './studio';
 import { appUser } from './users';
@@ -11,6 +21,9 @@ export const appointmentStatus = pgEnum('appointment_status', [
   'cancelled',
   'no_show',
 ]);
+
+/** Da dove arriva un appuntamento o una richiesta: dallo studio, o dall'app dello studio (D451). */
+export const recordSource = pgEnum('record_source', ['studio', 'app']);
 
 /**
  * Appuntamento: visite in studio, domicili e televisite. Senza paziente è un impegno del medico,
@@ -35,15 +48,20 @@ export const appointment = pgTable(
     notes: text(),
     /** Perché è stato annullato, se chi annulla lo scrive (D440). */
     cancelReason: text(),
-    createdBy: uuid()
-      .notNull()
-      .references(() => appUser.id),
+    /** Chi l'ha prenotato; vuoto se l'ha prenotato il paziente nell'app (D451). */
+    createdBy: uuid().references(() => appUser.id),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }),
     updatedBy: uuid().references(() => appUser.id),
+    source: recordSource().notNull().default('studio'),
+    /** L'appuntamento nel calendario dell'app, che con il collegamento acceso è quello vero. */
+    externalId: text(),
   },
   (t) => [
     index().on(t.doctorUserId, t.startsAt),
+    uniqueIndex('appointment_external_id_key')
+      .on(t.studioId, t.externalId)
+      .where(sql`${t.externalId} is not null`),
     check('appointment_ends_after_start', sql`${t.endsAt} > ${t.startsAt}`),
     check('appointment_cancel_reason', sql`${t.cancelReason} is null or ${t.status} = 'cancelled'`),
   ],
@@ -54,7 +72,19 @@ export const requestKind = pgEnum('patient_request_kind', [
   'certificate',
   'appointment',
   'other',
+  /** L'impegnativa per una visita o un esame chiesto dallo specialista (dall'app, D451). */
+  'referral',
 ]);
+
+/** Un allegato della richiesta che resta nell'app finché il medico non lo tiene in cartella. */
+export interface AppRequestAttachment {
+  id: string;
+  nome: string;
+  tipo: string;
+  byte: number;
+  /** La voce della cartella in cui il medico l'ha tenuto, se l'ha tenuto. */
+  voceId?: string;
+}
 export const requestStatus = pgEnum('patient_request_status', [
   'open',
   'in_progress',
@@ -83,9 +113,22 @@ export const patientRequest = pgTable(
     handledBy: uuid().references(() => appUser.id),
     handledAt: timestamp({ withTimezone: true }),
     appointmentId: uuid().references(() => appointment.id),
+    source: recordSource().notNull().default('studio'),
+    /** L'identificativo della richiesta nell'app (D451). */
+    externalId: text(),
+    /** Gli allegati che restano nell'app: nome, tipo e grandezza, senza il contenuto. */
+    appAttachments: jsonb().$type<AppRequestAttachment[]>(),
+    /** La risposta mandata all'app (solo testo, D450): quando, o perché non è arrivata. */
+    replySentAt: timestamp({ withTimezone: true }),
+    replyError: text(),
   },
   (t) => [
     index().on(t.patientId),
+    // L'identificativo è dell'app di uno studio: unico con il paziente, non fra tutti gli studi.
+    uniqueIndex('patient_request_external_id_key')
+      .on(t.externalId, t.patientId)
+      .where(sql`${t.externalId} is not null`),
+    check('patient_request_app_source', sql`(${t.source} = 'app') = (${t.externalId} is not null)`),
     check(
       'patient_request_outcome',
       sql`${t.status} <> 'rejected' or coalesce(btrim(${t.outcome}), '') <> ''`,

@@ -20,6 +20,7 @@ export const PATIENT_REQUEST_KIND_LABEL = {
   certificate: 'Certificato',
   appointment: 'Appuntamento',
   other: 'Altro',
+  referral: 'Impegnativa',
 } as const;
 
 export const PATIENT_REQUEST_STATUS_LABEL = {

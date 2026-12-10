@@ -1489,7 +1489,13 @@ const evaluators: Record<RuleId, Evaluator> = {
           `${lineLabel(line)}: non è soggetto a prescrizione medica (SOP o OTC) e non va sulla stessa ricetta dei farmaci con obbligo di prescrizione`,
           'Fai due ricette: una con i farmaci senza obbligo di prescrizione, una con gli altri',
         );
-      if (
+      // Dalla 2026-12-10.2 il medico di medicina generale non li prescrive mai sulla ricetta
+      // bianca, anche con una specializzazione clinica (D448); prima bastava la specializzazione.
+      if (inList(listOf(rule, 'limitativeRegimesNotForGp'), regime))
+        block(
+          `${lineLabel(line)}: a prescrizione limitativa, la prescrivono i centri ospedalieri o gli specialisti; il medico di medicina generale non la prescrive sulla ricetta bianca, anche con una specializzazione clinica`,
+        );
+      else if (
         inList(listOf(rule, 'limitativeRegimes'), regime) &&
         ctx.whiteDoctor &&
         !ctx.whiteDoctor.clinicalSpecialization

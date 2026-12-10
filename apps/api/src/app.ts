@@ -26,6 +26,11 @@ import { isPoolTimeout, type Database } from './db/client';
 import { registerAuthRoutes, SESSION_COOKIE } from './http/auth-routes';
 import { registerIdentityRoutes } from './http/identity-routes';
 import { registerRegistryRoutes } from './http/regional-registry-routes';
+import { registerReadyRoutes } from './http/ready-routes';
+import { createReadyAppointments } from './ready/appointments';
+import { createReadyRequests, type ReadyRequests } from './ready/requests';
+import { createReadyService, type ReadyClientFactory, type ReadyService } from './ready/service';
+import { unrefTimer } from './timers';
 import { registerReportRoutes } from './http/report-routes';
 import { registerHomeCareRoutes } from './http/home-care-routes';
 import { registerGovernanceRoutes } from './http/governance-routes';
@@ -168,13 +173,21 @@ declare module 'fastify' {
     allRoutes: { method: string; url: string }[];
     /** La coda verso il Fascicolo regionale (D280): le prove la fanno girare a mano. */
     fseRegionalQueue: RegionalQueue;
+    /** L'app dello studio (D451): le prove chiamano i giri da sé. */
+    readyService: ReadyService;
+    readyRequests: ReadyRequests;
   }
 }
 
 export interface AppDeps {
   db: Database;
   config: Pick<Config, 'encryptionKey' | 'sessionMaxHours' | 'cookieSecure'> &
-    Partial<Pick<Config, 'environment' | 'trustedProxies' | 'regionalSoftwareCodes' | 'webDir'>>;
+    Partial<
+      Pick<
+        Config,
+        'environment' | 'trustedProxies' | 'regionalSoftwareCodes' | 'webDir' | 'appListTime'
+      >
+    >;
   now?: () => Date;
   /**
    * Registro tecnico del servizio sull'uscita standard, senza dati dei pazienti (`logging.ts`).
@@ -288,6 +301,12 @@ export interface AppDeps {
    */
   registry?: RegistryRuntime;
   /**
+   * L'app dello studio (Ready!, D451): per difetto le chiamate firmate verso l'indirizzo che dà
+   * lo studio; nelle prove il simulatore. `intervalMs`: ogni quanto si guarda se l'elenco è
+   * cambiato (per difetto 5 minuti; null = mai, come nelle prove che chiamano il giro da sé).
+   */
+  ready?: { client?: ReadyClientFactory; intervalMs?: number | null };
+  /**
    * L'ora del controllo di ogni notte sull'anagrafe, per regione (chiave del pacchetto, «02:30»):
    * per difetto nessuna.
    */
@@ -341,6 +360,7 @@ export function buildApp({
   identity = { gateway: new SimulatedDigitalIdentity({ now }), clientId: 'SIMULATORE_IDENTITA' },
   registry: registryOverride,
   registryTimes = {},
+  ready: readyOptions = {},
   ppipPortal = new SimulatedAdditionalServicesPortal(),
   contextCalls,
   inail = { gateway: new SimulatedInailCmi(now ? { now } : {}) },
@@ -620,8 +640,33 @@ export function buildApp({
     registryNamesOf: async (studioId: string) => (await registryService.forStudio(studioId)).names,
   });
   registerDoctorProfileRoutes(app, db, now ?? (() => new Date()));
-  registerTodayRoutes(app, db, now ?? (() => new Date()), reference);
-  registerAgendaRoutes(app, createAgendaService({ db, now: now ?? (() => new Date()) }));
+  const readyService = createReadyService({
+    db,
+    encryptionKey: config.encryptionKey,
+    now: now ?? (() => new Date()),
+    ...(readyOptions.client ? { client: readyOptions.client } : {}),
+    allowLocal: (config.environment ?? 'prova') === 'prova',
+  });
+  const readyRequests = createReadyRequests({
+    db,
+    now: now ?? (() => new Date()),
+    ready: readyService,
+  });
+  const readyAppointments = createReadyAppointments({
+    db,
+    now: now ?? (() => new Date()),
+    ready: readyService,
+  });
+  registerAgendaRoutes(
+    app,
+    createAgendaService({
+      db,
+      now: now ?? (() => new Date()),
+      onAppRequestStatus: (id) => readyRequests.reply(id),
+      appCalendar: readyAppointments,
+    }),
+  );
+  registerTodayRoutes(app, db, now ?? (() => new Date()), reference, readyAppointments);
   registerTherapyRoutes(app, db, now ?? (() => new Date()), reference);
   registerClinicalRoutes(app, db, now ?? (() => new Date()), reference);
   registerPrivacyRoutes(app, db, now ?? (() => new Date()));
@@ -670,6 +715,53 @@ export function buildApp({
   registerPrintRoutes(app, adminDeps);
   registerArchiveAdminRoutes(app, adminDeps);
   registerReportRoutes(app, { db, now: now ?? (() => new Date()) });
+  registerReadyRoutes(app, {
+    db,
+    now: now ?? (() => new Date()),
+    ready: readyService,
+    requests: readyRequests,
+  });
+  app.decorate('readyService', readyService);
+  app.decorate('readyRequests', readyRequests);
+  // L'elenco per l'app: dopo un cambio, al controllo di ogni pochi minuti; e ogni notte all'ora
+  // di APP_ELENCO_APP, se c'è. Un giro alla volta; alla chiusura quello in corso finisce.
+  const readyError = (err: unknown) => app.log.error({ err }, 'Elenco per l’app non mandato');
+  let readyTimer: ReturnType<typeof setInterval> | null = null;
+  let readyRun: Promise<void> | null = null;
+  const readyTick = () => {
+    // L'elenco se è cambiato, le richieste nuove, le risposte che non erano arrivate.
+    readyRun ??= readyService
+      .sendLists('cambio', readyError)
+      .then(() => readyRequests.syncAll(readyError))
+      .then(() => readyRequests.retryReplies())
+      .then(() => readyAppointments.refreshAll(readyError))
+      .catch(readyError)
+      .finally(() => {
+        readyRun = null;
+      });
+  };
+  if (readyOptions.intervalMs !== null) {
+    const every = readyOptions.intervalMs ?? 300_000;
+    app.addHook('onReady', (done) => {
+      readyTimer = unrefTimer(setInterval(readyTick, every));
+      done();
+    });
+  }
+  const readyNight = config.appListTime
+    ? new ReferenceUpdateScheduler({
+        time: config.appListTime,
+        now: now ?? (() => new Date()),
+        run: () => readyService.sendLists('notte', readyError),
+        lastStartedAt: () => readyService.lastListAt(),
+        log: (message, err) => app.log.error({ err }, message),
+      })
+    : null;
+  if (readyNight) app.addHook('onReady', async () => readyNight.start());
+  app.addHook('onClose', async () => {
+    if (readyTimer) clearInterval(readyTimer);
+    await readyRun;
+    await readyNight?.stop();
+  });
   registerSiapRoutes(app, { db, now: now ?? (() => new Date()) });
   // Prestazioni aggiuntive (D212): catalogo, cartella, distinta del mese e invio predisposto.
   registerPpipRoutes(app, {
@@ -692,7 +784,7 @@ export function buildApp({
     ...(integratedCarePortal ? { portal: integratedCarePortal } : {}),
     ...(sendTimeoutMs !== undefined ? { sendTimeoutMs } : {}),
   });
-  registerSearchRoutes(app, { db, now: now ?? (() => new Date()) });
+  registerSearchRoutes(app, { db, now: now ?? (() => new Date()), ready: readyService });
   registerStudioListRoutes(app, adminDeps);
   // Pannello amministrativo del paziente e importazione da altri programmi (tappa 15).
   registerPatientAdminRoutes(app, adminDeps);

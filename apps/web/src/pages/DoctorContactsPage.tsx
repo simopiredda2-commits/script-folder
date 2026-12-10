@@ -270,8 +270,9 @@ export function DoctorContactsPage() {
           <p className="aiuto">
             Il Sistema TS li vuole in ogni ricetta bianca elettronica, con l’indirizzo e il telefono
             dello studio. La lettera è quella della specializzazione delle tue credenziali del
-            Sistema TS. La specializzazione clinica serve solo ai farmaci a prescrizione limitativa,
-            che prescrivono i centri ospedalieri e gli specialisti.
+            Sistema TS. La specializzazione clinica è facoltativa: se la scrivi, va nel messaggio. I
+            farmaci a prescrizione limitativa non vanno comunque sulla ricetta bianca del medico di
+            medicina generale: li prescrivono i centri ospedalieri e gli specialisti.
           </p>
           {whiteMissing.length > 0 ? (
             <Notice kind="avviso">

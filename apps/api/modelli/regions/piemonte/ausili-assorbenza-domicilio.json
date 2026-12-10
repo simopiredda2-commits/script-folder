@@ -1,0 +1,693 @@
+{
+  "key": "ausili-assorbenza-domicilio",
+  "title": "Prescrizione degli ausili per l’assorbenza, modello semplificato (paziente a domicilio)",
+  "version": "2018-10-30",
+  "official": true,
+  "source": {
+    "act": "D.G.R. 30 ottobre 2018, n. 47-7790, «Approvazione Nuove Linee di Indirizzo sulla prescrizione a carico del Servizio Sanitario Nazionale di ausili per l’assorbenza», con il «Modello di prescrizione ausili per l’assorbenza per pazienti con incontinenza stabilizzata o irreversibile (SEMPLIFICATO)»",
+    "publication": "Bollettino Ufficiale della Regione Piemonte n. 45 dell’08/11/2018",
+    "url": "https://www.regione.piemonte.it/governo/bollettino/abbonati/2018/45/attach/dgr_07790_1050_30102018.pdf",
+    "checkedOn": "2026-12-10",
+    "note": "Si stampa sulla copia del modulo che usa lo studio (packages/regions/piemonte/data/moduli/), una scansione con lo stesso testo delle pagine 16-18 della delibera, salvo gli errori della lettura della scansione. Il modulo non ha campi: i testi e le X si scrivono nei loro punti. Si stampa solo la pagina 1: le pagine degli strumenti «sono ad uso del MMG/PLS e non sono da allegare al piano terapeutico». Atti successivi letti il 10/12/2026, nessuno cambia il modello semplificato: D.G.R. 3-3042 del 1/4/2021, D.G.R. 22-6627 del 21/3/2023, D.D. 738 del 29/3/2023 (cambia l’avanzato), D.G.R. 12-7878 dell’11/12/2023, D.G.R. 12-694 del 30/12/2024."
+  },
+  "validityMonths": null,
+  "forDoctor": [
+    "Il modello semplificato è utilizzabile «esclusivamente» da MMG/PLS, medici dei Centri ISI e medici di case di cura private accreditate o CAVS per i pazienti in dimissione (D.G.R. 47-7790/2018). Lo studio lo usa per i pazienti a domicilio.",
+    "«La prescrizione di ausili è possibile solo in caso di incontinenza stabilizzata e/o irreversibile. In caso di incontinenza stabilizzata la prescrizione ha una durata annuale, salvo diverse indicazioni del prescrittore. Nel caso l’incontinenza sia irreversibile la prescrizione si intende definitiva» (modulo della Regione).",
+    "«Per i pazienti affetti solo da incontinenza fecale, oppure cateterizzati (a dimora o a intermittenza) oppure entero-urostomizzati, NON è necessario procedere con la compilazione del questionario» (strumenti del modulo)."
+  ],
+  "fields": [
+    {
+      "key": "urinaria",
+      "label": "Incontinenza urinaria",
+      "type": "scelta",
+      "required": true,
+      "boxes": true,
+      "options": [
+        "No",
+        "Da sforzo",
+        "Da urgenza",
+        "Mista (da sforzo e da urgenza)",
+        "Non classificabile"
+      ],
+      "help": "Il modulo chiede anche il tipo: da sforzo, da urgenza, mista o non classificabile."
+    },
+    {
+      "key": "fecale",
+      "label": "Incontinenza fecale",
+      "type": "scelta",
+      "required": true,
+      "boxes": true,
+      "options": ["No", "Sì"]
+    },
+    {
+      "key": "catetere",
+      "label": "Il paziente utilizza anche",
+      "type": "scelta",
+      "required": true,
+      "boxes": true,
+      "options": ["No", "Catetere vescicale a dimora", "Cateterismo ad intermittenza"]
+    },
+    {
+      "key": "deficit_cognitivo",
+      "label": "Grave deficit cognitivo",
+      "type": "scelta",
+      "required": true,
+      "boxes": true,
+      "options": ["No", "Sì"],
+      "help": "Fattori che influenzano la gestione dell’incontinenza: «In presenza di uno o più di tali fattori il prescrittore può cambiare la classe di prescrivibilità ad una superiore rispetto a quella risultante dalle risposte al questionario» (modulo della Regione)."
+    },
+    {
+      "key": "deficit_motorio",
+      "label": "Grave deficit motorio",
+      "type": "scelta",
+      "required": true,
+      "boxes": true,
+      "options": [
+        "No",
+        "Non deambulante o con grave difficoltà",
+        "Grave compromissione della manualità",
+        "Tutti e due"
+      ]
+    },
+    {
+      "key": "doppia_incontinenza",
+      "label": "Doppia incontinenza",
+      "type": "scelta",
+      "required": true,
+      "boxes": true,
+      "options": ["No", "Sì"]
+    },
+    {
+      "key": "lesioni_cutanee",
+      "label": "Eritemi/lesioni cutanee nelle regioni coperte dagli ausili assorbenti",
+      "type": "scelta",
+      "required": true,
+      "boxes": true,
+      "options": ["No", "Sì"]
+    },
+    {
+      "key": "incontinenza",
+      "label": "L’incontinenza è",
+      "type": "scelta",
+      "required": true,
+      "boxes": true,
+      "options": ["Stabilizzata", "Irreversibile"],
+      "help": "Stabilizzata: «incontinenza che persiste per più di 12 settimane nonostante la variazione o il trattamento di fattori potenzialmente reversibili o dopo eventi acuti come un intervento chirurgico». Irreversibile: «incontinenza per la quale non è prevedibile alcun miglioramento, non suscettibile di alcun tipo di terapia» (modulo della Regione)."
+    },
+    {
+      "key": "punteggio_1",
+      "label": "Punteggio domanda 1 del questionario ICI-Q SF",
+      "type": "scelta",
+      "required": false,
+      "options": ["0", "1", "2", "3", "4", "5", "6"],
+      "help": "Dal questionario compilato dal paziente o da chi lo assiste. Non serve per i pazienti solo con incontinenza fecale, cateterizzati o entero-urostomizzati."
+    },
+    {
+      "key": "punteggio_2",
+      "label": "Punteggio domanda 2 del questionario ICI-Q SF",
+      "type": "scelta",
+      "required": false,
+      "options": ["0", "2", "4", "6"]
+    },
+    {
+      "key": "giudizio",
+      "label": "Giudizio diagnostico finale",
+      "type": "scelta",
+      "required": true,
+      "boxes": true,
+      "options": [
+        "Lieve",
+        "Media",
+        "Grave",
+        "Gravissima",
+        "Cateterizzato",
+        "Incontinenza solo fecale",
+        "Entero-urostomizzato"
+      ],
+      "help": "Lo sceglie il medico, con la legenda della Regione nella pagina degli strumenti del modulo: il programma non lo calcola dai punteggi. «Per la classe di entità lievissima non sussistono indicazioni alla prescrizione di dispositivi assorbenti»."
+    },
+    {
+      "key": "durata",
+      "label": "Durata della prescrizione",
+      "type": "scelta",
+      "required": false,
+      "boxes": true,
+      "options": ["Annuale", "Numero di mesi"],
+      "onlyWhen": {
+        "field": "incontinenza",
+        "value": "Stabilizzata"
+      },
+      "requiredWhen": {
+        "field": "incontinenza",
+        "value": "Stabilizzata"
+      },
+      "help": "Con l’incontinenza irreversibile la prescrizione «si intende definitiva»: il modulo esce con «Definitiva» segnata."
+    },
+    {
+      "key": "mesi",
+      "label": "Numero di mesi",
+      "type": "numero",
+      "required": false,
+      "max": 2,
+      "onlyWhen": {
+        "field": "durata",
+        "value": "Numero di mesi"
+      },
+      "requiredWhen": {
+        "field": "durata",
+        "value": "Numero di mesi"
+      }
+    }
+  ],
+  "body": [],
+  "signature": "Firma e timbro del medico",
+  "officialForm": {
+    "file": "regions/piemonte/moduli/Modello_prescrizione_ausili_assorbenza_domicilio.pdf",
+    "sha256": "45cc24d1e5feb82ceeec04d2ef85d32561d3be0fca79208c7b17b2b317382cc3",
+    "pages": [1],
+    "texts": [
+      {
+        "label": "Cognome e nome",
+        "spots": [
+          {
+            "page": 1,
+            "x": 161,
+            "y": 684.1,
+            "width": 379
+          }
+        ],
+        "value": "{{paziente.cognome}} {{paziente.nome}}"
+      },
+      {
+        "label": "Residente in",
+        "spots": [
+          {
+            "page": 1,
+            "x": 137,
+            "y": 663.6,
+            "width": 150
+          }
+        ],
+        "value": "{{paziente.comune_residenza}}"
+      },
+      {
+        "label": "Via",
+        "spots": [
+          {
+            "page": 1,
+            "x": 312,
+            "y": 663.6,
+            "width": 228
+          }
+        ],
+        "value": "{{paziente.indirizzo}} {{paziente.numero_civico}}",
+        "optional": true
+      },
+      {
+        "label": "Data di nascita",
+        "spots": [
+          {
+            "page": 1,
+            "x": 149,
+            "y": 645.6,
+            "width": 140
+          }
+        ],
+        "value": "{{paziente.nato_il}}"
+      },
+      {
+        "label": "Tel.",
+        "spots": [
+          {
+            "page": 1,
+            "x": 315,
+            "y": 644.6,
+            "width": 225
+          }
+        ],
+        "value": "{{paziente.telefono}}",
+        "optional": true
+      },
+      {
+        "label": "Punteggio domanda 1",
+        "spots": [
+          {
+            "page": 1,
+            "x": 231.2,
+            "y": 220.0,
+            "width": 8
+          }
+        ],
+        "value": "{{campo.punteggio_1}}",
+        "optional": true
+      },
+      {
+        "label": "Punteggio domanda 2",
+        "spots": [
+          {
+            "page": 1,
+            "x": 418.7,
+            "y": 219.0,
+            "width": 8
+          }
+        ],
+        "value": "{{campo.punteggio_2}}",
+        "optional": true
+      },
+      {
+        "label": "N° mesi",
+        "spots": [
+          {
+            "page": 1,
+            "x": 166,
+            "y": 120.6,
+            "width": 12
+          }
+        ],
+        "value": "{{campo.mesi}}",
+        "optional": true
+      },
+      {
+        "label": "Data",
+        "spots": [
+          {
+            "page": 1,
+            "x": 102,
+            "y": 85.6,
+            "width": 150
+          }
+        ],
+        "value": "{{rilascio.data}}"
+      }
+    ],
+    "marks": [
+      {
+        "when": {
+          "field": "urinaria",
+          "value": "No"
+        },
+        "spots": []
+      },
+      {
+        "when": {
+          "field": "urinaria",
+          "value": "Da sforzo"
+        },
+        "spots": [
+          {
+            "page": 1,
+            "x": 105.5,
+            "y": 601.6
+          },
+          {
+            "page": 1,
+            "x": 131.5,
+            "y": 588.6
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "urinaria",
+          "value": "Da urgenza"
+        },
+        "spots": [
+          {
+            "page": 1,
+            "x": 105.5,
+            "y": 601.6
+          },
+          {
+            "page": 1,
+            "x": 131,
+            "y": 565.6
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "urinaria",
+          "value": "Mista (da sforzo e da urgenza)"
+        },
+        "spots": [
+          {
+            "page": 1,
+            "x": 105.5,
+            "y": 601.6
+          },
+          {
+            "page": 1,
+            "x": 131,
+            "y": 542.1
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "urinaria",
+          "value": "Non classificabile"
+        },
+        "spots": [
+          {
+            "page": 1,
+            "x": 105.5,
+            "y": 601.6
+          },
+          {
+            "page": 1,
+            "x": 130.5,
+            "y": 528.6
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "fecale",
+          "value": "No"
+        },
+        "spots": []
+      },
+      {
+        "when": {
+          "field": "fecale",
+          "value": "Sì"
+        },
+        "spots": [
+          {
+            "page": 1,
+            "x": 104.5,
+            "y": 503.6
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "catetere",
+          "value": "No"
+        },
+        "spots": []
+      },
+      {
+        "when": {
+          "field": "catetere",
+          "value": "Catetere vescicale a dimora"
+        },
+        "spots": [
+          {
+            "page": 1,
+            "x": 251.5,
+            "y": 483.6
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "catetere",
+          "value": "Cateterismo ad intermittenza"
+        },
+        "spots": [
+          {
+            "page": 1,
+            "x": 392,
+            "y": 483.6
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "deficit_cognitivo",
+          "value": "No"
+        },
+        "spots": []
+      },
+      {
+        "when": {
+          "field": "deficit_cognitivo",
+          "value": "Sì"
+        },
+        "spots": [
+          {
+            "page": 1,
+            "x": 76.5,
+            "y": 446.1
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "deficit_motorio",
+          "value": "No"
+        },
+        "spots": []
+      },
+      {
+        "when": {
+          "field": "deficit_motorio",
+          "value": "Non deambulante o con grave difficoltà"
+        },
+        "spots": [
+          {
+            "page": 1,
+            "x": 76.5,
+            "y": 432.6
+          },
+          {
+            "page": 1,
+            "x": 241,
+            "y": 432.6
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "deficit_motorio",
+          "value": "Grave compromissione della manualità"
+        },
+        "spots": [
+          {
+            "page": 1,
+            "x": 76.5,
+            "y": 432.6
+          },
+          {
+            "page": 1,
+            "x": 373,
+            "y": 432.6
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "deficit_motorio",
+          "value": "Tutti e due"
+        },
+        "spots": [
+          {
+            "page": 1,
+            "x": 76.5,
+            "y": 432.6
+          },
+          {
+            "page": 1,
+            "x": 241,
+            "y": 432.6
+          },
+          {
+            "page": 1,
+            "x": 373,
+            "y": 432.6
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "doppia_incontinenza",
+          "value": "No"
+        },
+        "spots": []
+      },
+      {
+        "when": {
+          "field": "doppia_incontinenza",
+          "value": "Sì"
+        },
+        "spots": [
+          {
+            "page": 1,
+            "x": 76.5,
+            "y": 421.6
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "lesioni_cutanee",
+          "value": "No"
+        },
+        "spots": []
+      },
+      {
+        "when": {
+          "field": "lesioni_cutanee",
+          "value": "Sì"
+        },
+        "spots": [
+          {
+            "page": 1,
+            "x": 76.5,
+            "y": 409.6
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "incontinenza",
+          "value": "Stabilizzata"
+        },
+        "spots": [
+          {
+            "page": 1,
+            "x": 76.5,
+            "y": 351.1
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "incontinenza",
+          "value": "Irreversibile"
+        },
+        "spots": [
+          {
+            "page": 1,
+            "x": 76.5,
+            "y": 324.6
+          },
+          {
+            "page": 1,
+            "x": 112,
+            "y": 113.1
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "giudizio",
+          "value": "Lieve"
+        },
+        "spots": [
+          {
+            "page": 1,
+            "x": 182,
+            "y": 179.6
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "giudizio",
+          "value": "Media"
+        },
+        "spots": [
+          {
+            "page": 1,
+            "x": 238.5,
+            "y": 179.6
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "giudizio",
+          "value": "Grave"
+        },
+        "spots": [
+          {
+            "page": 1,
+            "x": 302,
+            "y": 179.6
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "giudizio",
+          "value": "Gravissima"
+        },
+        "spots": [
+          {
+            "page": 1,
+            "x": 362.5,
+            "y": 179.6
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "giudizio",
+          "value": "Cateterizzato"
+        },
+        "spots": [
+          {
+            "page": 1,
+            "x": 136.5,
+            "y": 155.6
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "giudizio",
+          "value": "Incontinenza solo fecale"
+        },
+        "spots": [
+          {
+            "page": 1,
+            "x": 223.5,
+            "y": 155.6
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "giudizio",
+          "value": "Entero-urostomizzato"
+        },
+        "spots": [
+          {
+            "page": 1,
+            "x": 360.5,
+            "y": 155.6
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "durata",
+          "value": "Annuale"
+        },
+        "spots": [
+          {
+            "page": 1,
+            "x": 309.5,
+            "y": 125.6
+          }
+        ]
+      },
+      {
+        "when": {
+          "field": "durata",
+          "value": "Numero di mesi"
+        },
+        "spots": [
+          {
+            "page": 1,
+            "x": 112,
+            "y": 125.6
+          }
+        ]
+      }
+    ]
+  }
+}

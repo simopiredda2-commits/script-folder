@@ -15,11 +15,12 @@ const provenienze = readFileSync(
 /** I numeri scritti nei valori di una fascia («< 130», «100–125», «tra 49 e 58», «≥ 90»). */
 const numbers = (s: string) => [...s.matchAll(/\d+/g)].map((m) => Number(m[0]));
 
-describe('schede delle linee guida (D367, D372–D374, D445)', () => {
-  it('ci sono le cinque schede, con le fasce nell’ordine della fonte', () => {
+describe('schede delle linee guida (D367, D372–D374, D445, D453, D454)', () => {
+  it('ci sono le sei schede, con le fasce nell’ordine della fonte', () => {
     expect(cards.map((c) => `${c.chiave} ${c.forma}`)).toEqual([
       'filtrato-kdigo-2024 banda',
       'glicemia-digiuno-iss banda',
+      'hba1c-diagnosi-oms-2011 banda',
       'hba1c-obiettivi-sid-amd obiettivi',
       'ldl-nota13 obiettivi',
       'pressione-esh-2023 pressione',
@@ -51,6 +52,31 @@ describe('schede delle linee guida (D367, D372–D374, D445)', () => {
     ]);
   });
 
+  it('la glicata nella diagnosi: soglia dell’OMS in mmol/mol, accanto agli obiettivi (D453)', () => {
+    const d = card('hba1c-diagnosi-oms-2011');
+    const o = card('hba1c-obiettivi-sid-amd');
+    expect(d.forma).toBe('banda');
+    if (d.forma === 'pressione' || o.forma === 'pressione')
+      throw new Error('non è una scheda d’esame');
+    expect(d.fasce.map((f) => ('valori' in f ? `${f.valori} ${f.nome}` : ''))).toEqual([
+      '< 48 ',
+      '≥ 48 diabete',
+    ]);
+    // La fascia del diabete non dà un limite: il limite si sceglie sotto la soglia.
+    expect(d.fasce.map((f) => ('limite' in f ? (f.limite?.testo ?? null) : null))).toEqual([
+      '< 48 mmol/mol',
+      null,
+    ]);
+    // Stessi esami della scheda degli obiettivi: il referto della glicata le mostra tutte e due.
+    expect(d.esami).toEqual(o.esami);
+    // La soglia viene dall'OMS, i mmol/mol dalla linea guida SID e AMD letta per gli obiettivi.
+    expect(d.fonti.map((f) => f.atto)).toEqual(['WHO/NMH/CHP/CPM/11.1', o.fonti[0]!.atto]);
+    expect(d.fonti[1]!.sha256).toBe(o.fonti[0]!.sha256);
+    expect('motivo' in d.passo).toBe(true);
+    // La gravidanza non è nella fonte: le note che vede il medico non la nominano.
+    expect(d.note.join(' ')).not.toMatch(/gravidanza/u);
+  });
+
   it('ogni documento ha l’impronta, scritta anche in docs/provenienze.md, e nessuno ha controllato', () => {
     for (const c of cards) {
       expect(c.controllato_da).toBeNull();
@@ -64,6 +90,13 @@ describe('schede delle linee guida (D367, D372–D374, D445)', () => {
 
   it('il passo si riproduce solo dalla Nota 13, atto pubblico; per le altre il motivo', () => {
     expect(cards.filter((c) => 'testo' in c.passo).map((c) => c.chiave)).toEqual(['ldl-nota13']);
+  });
+
+  it('nessuna scheda rimanda a condizioni d’uso da leggere (M8, D454)', () => {
+    for (const c of cards) {
+      const text = `${c.licenza} ${'motivo' in c.passo ? c.passo.motivo : ''}`;
+      expect(text, c.chiave).not.toMatch(/M8|da leggere|non rispond/u);
+    }
   });
 
   it('il limite di ogni fascia ha i numeri scritti nella fascia', () => {

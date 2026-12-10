@@ -13,8 +13,8 @@ export interface CodeProposal {
   frase: string;
   inizio: number;
   fine: number;
-  /** Il nome del catalogo che le parole contengono: il titolo o un termine incluso. */
-  nome: { codice: string; testo: string; tipo: 'titolo' | 'termine incluso' };
+  /** Il nome che le parole contengono: titolo, termine incluso o voce dell'indice alfabetico. */
+  nome: { codice: string; testo: string; tipo: 'titolo' | 'termine incluso' | 'indice alfabetico' };
   giaFraIProblemi: boolean;
 }
 
@@ -155,7 +155,9 @@ export function CodeProposalsPanel({
                 )}
                 <div>Dal testo: «{p.frase}»</div>
                 <div className="tenue">
-                  Nel catalogo: {p.nome.tipo} di {p.nome.codice}, «{p.nome.testo}».
+                  {p.nome.tipo === 'indice alfabetico'
+                    ? `Nell’indice alfabetico: «${p.nome.testo}».`
+                    : `Nel catalogo: ${p.nome.tipo} di ${p.nome.codice}, «${p.nome.testo}».`}
                 </div>
                 {p.giaFraIProblemi && (
                   <p className="esito-aggiornamento esito-fatto">

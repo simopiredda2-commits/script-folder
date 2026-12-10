@@ -6,6 +6,8 @@ Bozza (D407) di come si prepara il server per il primo studio, sul Virtual Data 
 
 - **Il Virtual Data Center** (D395): un Cloud Server con Ubuntu 24.04 LTS e un Block Storage Performance per i dati, che cresce di volta in volta.
 - **Due contenitori dell'Object Storage** in un'altra regione italiana, creati con l'**Object Lock in modalità «Compliance»**: 30 giorni per i salvataggi, 13 mesi per il registro degli amministratori. L'Object Lock si sceglie solo quando si crea il contenitore; in «Compliance» nessuno può togliere o cambiare un file prima della scadenza, neanche il titolare dell'account (guida di Aruba Cloud «S3 Browser - Enabling S3 Object Lock», letta l'8/12/2026). Così chi entrasse nel server con le sue credenziali non potrebbe cancellare i salvataggi ([Malware e ransomware](malware-ransomware.md)).
+- **La clausola del terzo beneficiario di Aruba** (clausola 7.7, lettera e, dell'accordo sul trattamento): chiesta ad Aruba per iscritto e concessa prima del primo studio vero. Senza, i dati veri non vanno su Aruba ma su un altro fornitore in Italia che la concede (D450, `docs/avvocato.md`, punto 8).
+- **L'assicurazione di SCRIPT** per la responsabilità civile e i rischi informatici, in vigore prima del primo studio vero (D450).
 - **Un'altra macchina piccola** per il controllo da fuori, fuori dal Virtual Data Center (un server virtuale in un'altra regione o di un altro fornitore nell'Unione europea): scelta di SCRIPT.
 - **Un nome** per il servizio nel dominio di SCRIPT, con il record verso l'indirizzo del server, e **una casella di posta** per gli allarmi.
 - **Le chiavi**, fatte su un computer di SCRIPT e mai sul server:

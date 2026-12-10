@@ -93,7 +93,7 @@ export interface PrescriptionMessage {
     orderNumber?: string | null;
     /** codSpecializzazione: la lettera delle credenziali del Sistema TS (F per il medico di famiglia). */
     tsSpecialization?: string | null;
-    /** specialClinica: la specializzazione clinica in parole, per i farmaci a prescrizione limitativa. */
+    /** specialClinica: la specializzazione clinica in parole, facoltativa nello schema del Sistema TS. */
     clinicalSpecialization?: string | null;
     /** indirMedico: l'indirizzo dello studio. */
     address?: WhiteDoctorAddress | null;

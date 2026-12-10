@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { TEMPLATE_FIELD_TYPES, templateIssues, type CertificateTemplate } from '@mmg/domain';
+import { REGIONS_DIR } from '@mmg/regions';
 import { z } from 'zod';
 
 /**
@@ -34,16 +35,41 @@ const fieldSchema = z
   })
   .strict();
 
+/**
+ * Il file del modulo ufficiale di un modello. Quelli di una regione stanno nei dati del suo
+ * pacchetto: «regions/<chiave>/moduli/x.pdf» è `packages/regions/<chiave>/data/moduli/x.pdf` (D452);
+ * gli altri nella cartella dei modelli.
+ */
+export function officialFormPath(file: string, dir = OFFICIAL_TEMPLATES_DIR): string {
+  const regional = /^regions\/([a-z0-9-]+)\/moduli\/([^/]+)$/.exec(file);
+  return regional
+    ? join(REGIONS_DIR, regional[1]!, 'data', 'moduli', regional[2]!)
+    : join(dir, file);
+}
+
+/** Un punto di un modulo senza campi: pagina da 1, x e y in punti dal basso a sinistra (D452). */
+const spotSchema = z
+  .object({
+    page: z.number().int().min(1),
+    x: z.number(),
+    y: z.number(),
+    width: z.number().positive().optional(),
+  })
+  .strict();
+
 /** Il modulo ufficiale di un ente su cui si stampa il certificato (D321). */
 const officialFormSchema = z
   .object({
     file: z.string(),
     sha256: z.string(),
+    pages: z.array(z.number().int().min(1)).optional(),
     texts: z.array(
       z
         .object({
           label: z.string(),
-          fields: z.array(z.string().min(1)),
+          // Un modulo senza campi ha i punti al posto dei campi (D452).
+          fields: z.array(z.string().min(1)).default([]),
+          spots: z.array(spotSchema).optional(),
           value: z.string(),
           optional: z.boolean().optional(),
           dateFormat: z.literal('GG/MM/AA').optional(),
@@ -54,7 +80,8 @@ const officialFormSchema = z
       z
         .object({
           when: conditionSchema,
-          boxes: z.array(z.object({ field: z.string(), state: z.string() }).strict()),
+          boxes: z.array(z.object({ field: z.string(), state: z.string() }).strict()).default([]),
+          spots: z.array(spotSchema).optional(),
         })
         .strict(),
     ),
@@ -114,7 +141,7 @@ export function loadOfficialTemplates(dir = OFFICIAL_TEMPLATES_DIR): Certificate
       let actual: string;
       try {
         actual = createHash('sha256')
-          .update(readFileSync(join(dir, t.officialForm.file)))
+          .update(readFileSync(officialFormPath(t.officialForm.file, dir)))
           .digest('hex');
       } catch {
         actual = 'file mancante';

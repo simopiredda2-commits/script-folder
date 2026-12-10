@@ -170,6 +170,13 @@ export function PatientSearchPage() {
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [writing, setWriting] = useState(false);
+  const [message, setMessage] = useState('');
+  const appLink = useApi<{ archivi: { automatico: boolean }[]; collegamento: boolean }>(
+    '/api/app-studio/archivi',
+  );
+  const canMessage =
+    !!appLink.data?.collegamento && !!appLink.data.archivi.some((a) => a.automatico);
   // La ricerca salvata aperta: «Salva» la aggiorna; senza, ne crea una nuova con il nome scritto.
   const [current, setCurrent] = useState<Saved | null>(null);
   const [name, setName] = useState('');
@@ -237,6 +244,57 @@ export function PatientSearchPage() {
     setNotice(null);
     try {
       saveFile(await apiFile('/api/ricerche/csv', request), `ricerca-pazienti-${result.data}.csv`);
+    } catch (err) {
+      setError(failure(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /**
+   * I soli codici fiscali dei trovati, per un gruppo dell'app dello studio (Ready!, scambio 2,
+   * D451): il servizio rifà la ricerca e la registra; il nome del file non dice il criterio.
+   */
+  async function downloadFiscalCodes() {
+    if (!request || !result) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      saveFile(
+        await apiFile('/api/ricerche/codici-fiscali', request),
+        `codici-fiscali-${result.data}.csv`,
+      );
+    } catch (err) {
+      setError(failure(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /**
+   * Versione completa: un messaggio dell'app dello studio ai pazienti trovati (D451). Il servizio
+   * rifà la ricerca, la registra e manda il testo solo ai pazienti degli archivi che mandano
+   * l'elenco all'app.
+   */
+  async function sendMessage() {
+    if (!request || !message.trim()) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const r = await api<{ trovati: number; inviati: number; destinatari: number }>(
+        '/api/ricerche/messaggio-app',
+        { method: 'POST', body: { ...request, testo: message } },
+      );
+      setNotice(
+        `Messaggio mandato: l’app lo consegna a ${plural(r.destinatari, 'paziente', 'pazienti')} su ${r.inviati}` +
+          (r.trovati > r.inviati
+            ? `; ${r.trovati - r.inviati} dei trovati sono in archivi che non mandano l’elenco all’app.`
+            : '.'),
+      );
+      setMessage('');
+      setWriting(false);
     } catch (err) {
       setError(failure(err));
     } finally {
@@ -610,10 +668,64 @@ export function PatientSearchPage() {
                 >
                   <Icon name="archivio" /> <span>Scarica l’elenco in CSV</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => void downloadFiscalCodes()}
+                  disabled={busy || !request}
+                >
+                  <Icon name="archivio" /> <span>Codici fiscali per l’app</span>
+                </button>
+                {canMessage && (
+                  <button
+                    type="button"
+                    onClick={() => setWriting(!writing)}
+                    disabled={busy || !request}
+                    aria-expanded={writing}
+                  >
+                    <Icon name="elenco" /> <span>Messaggio nell’app</span>
+                  </button>
+                )}
               </div>
+              {writing && canMessage && (
+                <div className="riquadro-interno">
+                  <div className="campo">
+                    <label htmlFor={`${id}-messaggio`}>Messaggio ai pazienti trovati</label>
+                    <textarea
+                      id={`${id}-messaggio`}
+                      rows={3}
+                      maxLength={1000}
+                      value={message}
+                      onChange={(e) => setMessage(e.target.value)}
+                      aria-describedby={`${id}-messaggio-aiuto`}
+                    />
+                  </div>
+                  <p className="aiuto" id={`${id}-messaggio-aiuto`}>
+                    <Icon name="avviso" /> Arriva nell’app a ogni paziente trovato degli archivi che
+                    mandano l’elenco; la notifica dice solo che c’è un messaggio dello studio. Il
+                    testo non deve dire il criterio della ricerca né altri dati sanitari, e non
+                    porta il numero di una ricetta.
+                  </p>
+                  <div className="azioni">
+                    <button
+                      type="button"
+                      className="pulsante pulsante-primario"
+                      onClick={() => void sendMessage()}
+                      disabled={busy || !message.trim()}
+                    >
+                      <Icon name="fatto" />{' '}
+                      <span>{`Manda a ${plural(result.pazienti.length, 'paziente', 'pazienti')}`}</span>
+                    </button>
+                    <button type="button" onClick={() => setWriting(false)} disabled={busy}>
+                      Annulla
+                    </button>
+                  </div>
+                </div>
+              )}
               <p className="tenue">
                 La stampa e il CSV rifanno la ricerca con gli stessi criteri e vanno nel registro
-                degli accessi, con i pazienti trovati.
+                degli accessi, con i pazienti trovati. «Codici fiscali per l’app» scarica solo i
+                codici fiscali, per un gruppo dell’app delle prenotazioni: il nome del file, e
+                quello da dare al gruppo nell’app, non devono dire il criterio della ricerca.
               </p>
               <div className="tabella-scorrevole">
                 <table className="tabella tabella-ricerca">

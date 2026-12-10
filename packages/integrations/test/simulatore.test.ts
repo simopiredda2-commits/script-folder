@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   SimulatedGateway,
@@ -102,15 +102,33 @@ describe('nessuna chiamata a servizi reali (regola 7)', () => {
       'http://purl.oclc.org/dsdl/schematron',
       'http://www.w3.org/2001/XMLSchema-instance',
     ];
+    // Ready! (D451, D456): l'app dello studio, collegata fra i server dal progetto approvato
+    // (D449). Il client chiama solo l'indirizzo che danno i titolari dello studio, senza indirizzi
+    // scritti nel codice; il simulatore è un servizio sul computer stesso, che riceve e non chiama.
+    // Nelle prove e nella dimostrazione nessuna chiamata esce dal computer.
+    const READY_CLIENT = join('ready', 'client.ts');
+    const READY_SIMULATOR = join('ready', 'simulator.ts');
+    const SIMULATOR_ADDRESSES = ['http://127.0.0.1:', 'http://simulatore'];
     const files = readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) =>
       e.isFile(),
     );
     expect(files.map((e) => e.name)).toContain('schematron.ts');
-    for (const e of files) {
-      let text = readFileSync(join(e.parentPath, e.name), 'utf8');
+    const names = files.map((e) => relative(dir, join(e.parentPath, e.name)));
+    expect(names).toEqual(expect.arrayContaining([READY_CLIENT, READY_SIMULATOR]));
+    for (const name of names) {
+      let text = readFileSync(join(dir, name), 'utf8');
       for (const ns of XML_NAMESPACES) text = text.replaceAll(ns, '');
-      expect(text, e.name).not.toMatch(/https?:\/\//);
-      expect(text, e.name).not.toMatch(/\bfetch\(|node:https?|from 'undici'|axios/);
+      if (name === READY_SIMULATOR) {
+        for (const a of SIMULATOR_ADDRESSES) text = text.replaceAll(a, '');
+        expect(text, name).toMatch(/\.listen\(0, '127\.0\.0\.1'/);
+        expect(text, name).not.toMatch(/\.listen\((?!0, '127\.0\.0\.1')/);
+        expect(text, name).not.toMatch(/\bfetch\b|node:https|from 'undici'|axios|\brequest\(/);
+      } else if (name === READY_CLIENT) {
+        expect(text, name).not.toMatch(/node:https?|from 'undici'|axios/);
+      } else {
+        expect(text, name).not.toMatch(/\bfetch\b|node:https?|from 'undici'|axios/);
+      }
+      expect(text, name).not.toMatch(/https?:\/\//);
     }
   });
 });

@@ -35,3 +35,4 @@ export * from './searches';
 export * from './service';
 export * from './phone-scan';
 export * from './desktop-scanner';
+export * from './ready';

@@ -246,11 +246,20 @@ describe('banche dati pubbliche: dall’output di sync al database', () => {
     );
   });
 
-  it('diagnosi ICD-9-CM (D186): il catalogo e poi le aggiunte COVID-19 del DM 28/10/2020', async () => {
+  it('diagnosi ICD-9-CM (D186): il catalogo, le aggiunte COVID-19 del DM 28/10/2020 e l’indice alfabetico', async () => {
     const r = byFile(await imp());
     // Già importati dal giro di prima (stessa impronta): le note dicono quando.
     expect(r['icd9cm/diagnosi-prova.json']!.outcome).toBe('gia_importato');
     expect(r['icd9cm/covid19-prova.json']!.outcome).toBe('gia_importato');
+    // L'indice alfabetico (D455) è una banca dati a sé, con le sue righe.
+    expect(r['icd9cm/indice-prova.json']!.outcome).toBe('gia_importato');
+    const alphabetic = await t.db
+      .select()
+      .from(referenceDataset)
+      .where(eq(referenceDataset.kind, 'diagnosi_indice'));
+    expect(alphabetic.map((v) => [v.series, v.validFrom, v.rows, v.checkedBy])).toEqual([
+      ['icd9cm-indice-alfabetico', '2009-01-01', 587, 'Seconda persona di prova'],
+    ]);
     const versions = await t.db
       .select()
       .from(referenceDataset)

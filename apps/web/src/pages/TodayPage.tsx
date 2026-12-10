@@ -33,6 +33,8 @@ interface ReadingToConfirm {
 
 interface Today {
   data: string;
+  /** Il calendario dell'app dello studio non riletto: perché (D451). */
+  calendarioApp?: string | null;
   appuntamenti: {
     id: string;
     inizio: string;
@@ -236,6 +238,11 @@ export function TodayPage() {
                 <Icon name="agenda" /> <span>Apri l’agenda</span>
               </Link>
             </div>
+            {data.calendarioApp && (
+              <p className="tenue" role="status">
+                Calendario dell’app non riletto: {data.calendarioApp}.
+              </p>
+            )}
             {data.appuntamenti.length === 0 ? (
               <p>Nessun appuntamento oggi.</p>
             ) : (

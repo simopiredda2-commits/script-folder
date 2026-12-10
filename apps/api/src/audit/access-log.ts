@@ -148,6 +148,29 @@ export type AccessAction =
   | 'segnalazione_allegato_chiusa'
   /** Il CSV dell'elenco dei trovati (D394, punto 13): una riga per paziente trovato. */
   | 'esportazione_ricerca_pazienti'
+  /**
+   * L'app dello studio (Ready!, D449, D451): il file degli assistiti in carico (una riga, con
+   * l'archivio e quante righe) e i soli codici fiscali dei trovati (una riga per paziente).
+   */
+  | 'esportazione_elenco_app'
+  | 'esportazione_codici_fiscali_app'
+  | 'messaggio_gruppo_app'
+  /**
+   * L'elenco mandato all'app dello studio (scambio 5): perché, quanti archivi e righe, quante
+   * l'app ne ha ricevute; e il titolare che accende o spegne l'invio del suo archivio.
+   */
+  | 'invio_elenco_app'
+  | 'elenco_app_automatico'
+  /**
+   * Le richieste lette dall'app (scambio 3): quante, nuove, cambiate e non abbinate; la risposta
+   * al paziente (l'esito, senza il testo); un allegato aperto o tenuto in cartella dal medico.
+   */
+  | 'lettura_richieste_app'
+  /** Il calendario dell'app riletto (scambio 4): i giorni e quanti appuntamenti. */
+  | 'lettura_calendario_app'
+  | 'risposta_app'
+  | 'lettura_allegato_app'
+  | 'allegato_app_in_cartella'
   | 'lettura_presidi'
   | 'nuovo_presidio'
   | 'rinnovo_presidio'

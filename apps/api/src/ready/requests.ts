@@ -1,0 +1,465 @@
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { ATTACHMENT_MAX_BYTES, sniffAttachmentType } from '@mmg/domain';
+import { ReadyError, type ReadyRequest } from '@mmg/integrations';
+import { logAccess, type AccessAction } from '../audit/access-log';
+import { storeAttachment } from '../clinical/followup';
+import type { Database } from '../db/client';
+import {
+  appUser,
+  clinicalEntry,
+  patient,
+  patientRequest,
+  readyLink,
+  readyListArchive,
+  reportDetail,
+  type AppRequestAttachment,
+} from '../db/schema';
+import { withActor, type Tx } from '../db/tx';
+import { inCareAt } from '../governance/engine';
+import { HttpError } from '../http/errors';
+import type { Actor } from '../auth/service';
+import { guardPatient, visibleArchives } from '../patients/access';
+import { studioDate } from '../prescriptions/rules-check';
+import type { ReadyService } from './service';
+
+/**
+ * Un numero di ricetta elettronica (NRE) nel testo, anche scritto a gruppi: alla app non va
+ * (D450). Il paziente lo riceve con il promemoria, per le strade della ricetta; con il codice
+ * fiscale, il numero basta a ritirare il farmaco.
+ */
+export function containsNre(text: string): boolean {
+  // Parole e numeri interi, uniti a gruppi vicini: il numero è fatto di gruppi interi.
+  const tokens = text
+    .toUpperCase()
+    .split(/[^0-9A-Z]+/)
+    .filter(Boolean);
+  for (let i = 0; i < tokens.length; i++) {
+    let joined = '';
+    for (let j = i; j < tokens.length && joined.length < 15; j++) {
+      joined += tokens[j];
+      if (joined.length === 15 && /^[0-9A-Z]{5}[0-7][0-9]{9}$/.test(joined)) return true;
+    }
+  }
+  return false;
+}
+
+export const NRE_IN_REPLY =
+  'La risposta all’app non porta il numero della ricetta (NRE): il paziente lo riceve con il promemoria';
+
+/** Le date dell'app che non si leggono non diventano la data della richiesta. */
+const validDate = (iso: string) => (Number.isNaN(Date.parse(iso)) ? null : new Date(iso));
+
+const FINAL = new Set(['trattato', 'non_accolto']);
+
+/**
+ * Le richieste dei pazienti dall'app dello studio (Ready!, scambio 3, D449, D451). La cartella le
+ * legge ogni pochi minuti e con «Aggiorna»; entrano solo quelle dei pazienti in carico degli
+ * archivi che mandano l'elenco, le altre restano nell'app. Una richiesta non diventa mai una
+ * ricetta da sola: è una richiesta, che il medico o la segreteria trattano. La risposta al paziente
+ * è solo testo, senza il numero della ricetta (D450). Gli allegati restano nell'app: si aprono, e
+ * il medico li tiene in cartella se servono.
+ */
+export function createReadyRequests(deps: { db: Database; now: () => Date; ready: ReadyService }) {
+  const { db, now, ready } = deps;
+
+  /** I pazienti in carico degli archivi che mandano l'elenco, per codice fiscale. */
+  async function patientsByCode(studioId: string, codes: string[]) {
+    const out = new Map<string, string>();
+    if (!codes.length) return out;
+    const archives = (
+      await db
+        .select({ id: readyListArchive.archiveId })
+        .from(readyListArchive)
+        .where(eq(readyListArchive.studioId, studioId))
+    ).map((r) => r.id);
+    if (!archives.length) return out;
+    const inCare = new Set(
+      (await inCareAt(db, archives, studioDate(now()))).map((r) => r.patientId),
+    );
+    const rows = await db
+      .select({ id: patient.id, code: patient.fiscalCode })
+      .from(patient)
+      .where(
+        and(
+          eq(patient.studioId, studioId),
+          inArray(patient.archiveId, archives),
+          inArray(sql<string>`upper(trim(${patient.fiscalCode}))`, codes),
+        ),
+      );
+    for (const r of rows) if (inCare.has(r.id)) out.set(r.code.trim().toUpperCase(), r.id);
+    return out;
+  }
+
+  /** Una richiesta nuova o cambiata nell'app, dentro la transazione della lettura. */
+  async function apply(tx: Tx, studioId: string, r: ReadyRequest, patientId: string, at: Date) {
+    const attachments: AppRequestAttachment[] = r.allegati.map((a) => ({
+      id: a.id,
+      nome: a.nome,
+      tipo: a.tipo,
+      byte: a.byte,
+    }));
+    const [existing] = await tx
+      .select()
+      .from(patientRequest)
+      .where(and(eq(patientRequest.externalId, r.id), eq(patientRequest.patientId, patientId)));
+    if (!existing) {
+      // Una richiesta già chiusa nell'app (per esempio rilette dall'inizio) non si apre qui.
+      if (FINAL.has(r.stato)) return 'ignorata' as const;
+      const [row] = await tx
+        .insert(patientRequest)
+        .values({
+          patientId,
+          kind: r.tipo === 'farmaci' ? 'therapy_repeat' : 'referral',
+          text: r.testo.trim().slice(0, 2000) || null,
+          createdAt: validDate(r.arrivataIl) ?? at,
+          createdBy: null,
+          source: 'app',
+          externalId: r.id,
+          appAttachments: attachments,
+        })
+        .returning({ id: patientRequest.id });
+      await logAccess(tx, {
+        studioId,
+        userId: null,
+        patientId,
+        action: 'richiesta_registrazione',
+        outcome: 'consentito',
+        details: { richiestaId: row!.id, origine: 'app', allegati: attachments.length },
+      });
+      return 'nuova' as const;
+    }
+    // Il paziente aggiunge testo o allegati, per esempio dopo una domanda dello studio.
+    const kept = new Map((existing.appAttachments ?? []).map((a) => [a.id, a.voceId]));
+    const merged = attachments.map((a) => {
+      const voceId = kept.get(a.id);
+      return voceId ? { ...a, voceId } : a;
+    });
+    // Chiusa nell'app da chi la usa da sé: qui si chiude anche, senza un'altra risposta.
+    const closedThere =
+      FINAL.has(r.stato) && (existing.status === 'open' || existing.status === 'in_progress');
+    await tx
+      .update(patientRequest)
+      .set({
+        text: r.testo.trim().slice(0, 2000) || null,
+        appAttachments: merged,
+        ...(closedThere
+          ? {
+              status: r.stato === 'trattato' ? ('done' as const) : ('rejected' as const),
+              outcome: existing.outcome ?? 'Chiusa nell’app',
+              handledAt: at,
+              replySentAt: at,
+              replyError: null,
+            }
+          : {}),
+      })
+      .where(eq(patientRequest.id, existing.id));
+    return 'aggiornata' as const;
+  }
+
+  /** Legge le richieste nuove o cambiate dall'ultima lettura. */
+  async function sync(studioId: string, actor?: Actor & { workstation?: string }) {
+    const l = await ready.linkOf(studioId);
+    const client = ready.clientOf(l);
+    if (!l || !client) throw new HttpError(409, 'Il collegamento con l’app è spento');
+    const at = now();
+    let batch: { richieste: ReadyRequest[]; ora: string };
+    try {
+      batch = await client.requestsSince(l.requestsCursor);
+    } catch (err) {
+      const message = err instanceof ReadyError ? err.message : 'Richieste non lette dall’app';
+      await db
+        .update(readyLink)
+        .set({ requestsCheckedAt: at, requestsError: message })
+        .where(eq(readyLink.studioId, studioId));
+      throw new HttpError(502, message);
+    }
+    const codes = [...new Set(batch.richieste.map((r) => r.codiceFiscale.trim().toUpperCase()))];
+    const byCode = await patientsByCode(studioId, codes);
+    const counts = { lette: batch.richieste.length, nuove: 0, aggiornate: 0, nonAbbinate: 0 };
+    await db.transaction(async (tx) => {
+      for (const r of batch.richieste) {
+        const patientId = byCode.get(r.codiceFiscale.trim().toUpperCase());
+        if (!patientId) {
+          counts.nonAbbinate++;
+          continue;
+        }
+        const done = await apply(tx, studioId, r, patientId, at);
+        if (done === 'nuova') counts.nuove++;
+        if (done === 'aggiornata') counts.aggiornate++;
+      }
+      await tx
+        .update(readyLink)
+        .set({
+          requestsCheckedAt: at,
+          requestsCursor: batch.ora,
+          requestsError: null,
+          requestsUnmatched: counts.nonAbbinate,
+        })
+        .where(eq(readyLink.studioId, studioId));
+      if (counts.lette)
+        await logAccess(tx, {
+          studioId,
+          userId: actor?.userId ?? null,
+          action: 'lettura_richieste_app',
+          outcome: 'riuscito',
+          workstation: actor?.workstation ?? null,
+          details: {
+            lette: counts.lette,
+            nuove: counts.nuove,
+            aggiornate: counts.aggiornate,
+            non_abbinate: counts.nonAbbinate,
+          },
+        });
+    });
+    return counts;
+  }
+
+  /** Il giro su tutti gli studi con il collegamento acceso. */
+  async function syncAll(onError?: (err: unknown) => void) {
+    const links = await db
+      .select({ studioId: readyLink.studioId })
+      .from(readyLink)
+      .where(eq(readyLink.enabled, true));
+    for (const { studioId } of links)
+      try {
+        await sync(studioId);
+      } catch (err) {
+        if (!(err instanceof HttpError && err.statusCode === 502)) onError?.(err);
+      }
+  }
+
+  async function loadRequest(id: string) {
+    const [r] = await db
+      .select({
+        r: patientRequest,
+        studioId: patient.studioId,
+        archiveId: patient.archiveId,
+        handler: appUser.displayName,
+      })
+      .from(patientRequest)
+      .innerJoin(patient, eq(patient.id, patientRequest.patientId))
+      .leftJoin(appUser, eq(appUser.id, patientRequest.handledBy))
+      .where(eq(patientRequest.id, id));
+    return r ?? null;
+  }
+
+  /**
+   * Dopo un cambio di stato nella cartella: presa in carico, o la risposta con l'esito. Se l'app
+   * non risponde, l'errore resta sulla richiesta e la risposta riparte al giro dopo; il cambio
+   * nella cartella vale comunque.
+   */
+  async function reply(requestId: string): Promise<void> {
+    const loaded = await loadRequest(requestId);
+    if (!loaded || loaded.r.source !== 'app' || !loaded.r.externalId) return;
+    const { r, studioId } = loaded;
+    const externalId = loaded.r.externalId;
+    const setError = async (replyError: string) => {
+      await db.update(patientRequest).set({ replyError }).where(eq(patientRequest.id, r.id));
+    };
+    const client = ready.clientOf(await ready.linkOf(studioId));
+    if (!client) return setError('Il collegamento con l’app è spento');
+    try {
+      if (r.status === 'in_progress') {
+        try {
+          await client.takeRequest(externalId);
+        } catch (err) {
+          if (!(err instanceof ReadyError && err.status === 409)) throw err;
+        }
+        await db
+          .update(patientRequest)
+          .set({ replyError: null })
+          .where(eq(patientRequest.id, r.id));
+        return;
+      }
+      if (r.status !== 'done' && r.status !== 'rejected') return;
+      await client.answerRequest(externalId, {
+        esito: r.status === 'done' ? 'trattato' : 'non_accolto',
+        testo: r.outcome ?? '',
+        autore: loaded.handler ?? 'Lo studio',
+      });
+      await db
+        .update(patientRequest)
+        .set({ replySentAt: now(), replyError: null })
+        .where(eq(patientRequest.id, r.id));
+      await logAccess(db, {
+        studioId,
+        userId: r.handledBy,
+        patientId: r.patientId,
+        action: 'risposta_app',
+        outcome: 'riuscito',
+        details: { richiestaId: r.id, esito: r.status },
+      });
+    } catch (err) {
+      await setError(err instanceof ReadyError ? err.message : 'Risposta non arrivata all’app');
+    }
+  }
+
+  /** Le risposte che non sono arrivate all'app: si riprovano, poche per giro. */
+  async function retryReplies() {
+    const pending = await db
+      .select({ id: patientRequest.id })
+      .from(patientRequest)
+      .innerJoin(patient, eq(patient.id, patientRequest.patientId))
+      .innerJoin(readyLink, eq(readyLink.studioId, patient.studioId))
+      .where(
+        and(
+          eq(patientRequest.source, 'app'),
+          inArray(patientRequest.status, ['done', 'rejected']),
+          isNull(patientRequest.replySentAt),
+          eq(readyLink.enabled, true),
+        ),
+      )
+      .limit(50);
+    for (const { id } of pending) await reply(id);
+  }
+
+  /** La richiesta dell'app, per chi gestisce le richieste di quell'archivio. */
+  async function manageable(actor: Actor, requestId: string) {
+    const loaded = await loadRequest(requestId);
+    if (!loaded || loaded.studioId !== actor.studioId)
+      throw new HttpError(404, 'Richiesta non trovata');
+    if (!(await visibleArchives(db, actor, 'patient_request.manage')).includes(loaded.archiveId))
+      throw new HttpError(403, 'Il paziente è di un archivio di cui non gestisci le richieste');
+    if (loaded.r.source !== 'app' || !loaded.r.externalId)
+      throw new HttpError(409, 'La richiesta non viene dall’app');
+    const client = ready.clientOf(await ready.linkOf(actor.studioId));
+    if (!client) throw new HttpError(409, 'Il collegamento con l’app è spento');
+    return { ...loaded, externalId: loaded.r.externalId, client };
+  }
+
+  /** Una domanda al paziente nell'app («attesa del paziente»): la richiesta resta da fare. */
+  async function askPatient(
+    actor: Actor & { workstation?: string },
+    requestId: string,
+    text: string,
+  ) {
+    const testo = text.trim();
+    if (!testo) throw new HttpError(400, 'Scrivi che cosa serve dal paziente');
+    if (containsNre(testo)) throw new HttpError(400, NRE_IN_REPLY);
+    const m = await manageable(actor, requestId);
+    const [me] = await db
+      .select({ name: appUser.displayName })
+      .from(appUser)
+      .where(eq(appUser.id, actor.userId));
+    try {
+      await m.client.answerRequest(m.externalId, {
+        esito: 'attesa_paziente',
+        testo,
+        autore: me?.name ?? 'Lo studio',
+      });
+    } catch (err) {
+      throw new HttpError(502, err instanceof ReadyError ? err.message : 'Domanda non arrivata');
+    }
+    await db
+      .update(patientRequest)
+      .set({
+        status: 'in_progress',
+        handledBy: m.r.handledBy ?? actor.userId,
+        outcome: `Chiesto al paziente: ${testo}`.slice(0, 2000),
+      })
+      .where(eq(patientRequest.id, m.r.id));
+    await logAccess(db, {
+      studioId: actor.studioId,
+      userId: actor.userId,
+      patientId: m.r.patientId,
+      action: 'risposta_app',
+      outcome: 'riuscito',
+      workstation: actor.workstation ?? null,
+      details: { richiestaId: m.r.id, esito: 'attesa_paziente' },
+    });
+    return { id: m.r.id };
+  }
+
+  async function fetchAttachment(m: Awaited<ReturnType<typeof manageable>>, attachmentId: string) {
+    if (!(m.r.appAttachments ?? []).some((a) => a.id === attachmentId))
+      throw new HttpError(404, 'Allegato non trovato');
+    try {
+      return await m.client.attachment(m.externalId, attachmentId);
+    } catch (err) {
+      throw new HttpError(502, err instanceof ReadyError ? err.message : 'Allegato non arrivato');
+    }
+  }
+
+  /** Apre un allegato dall'app, senza tenerlo: nel registro chi l'ha aperto. */
+  async function openAttachment(
+    actor: Actor & { workstation?: string },
+    requestId: string,
+    attachmentId: string,
+  ) {
+    const m = await manageable(actor, requestId);
+    const file = await fetchAttachment(m, attachmentId);
+    await logAccess(db, {
+      studioId: actor.studioId,
+      userId: actor.userId,
+      patientId: m.r.patientId,
+      action: 'lettura_allegato_app',
+      outcome: 'consentito',
+      workstation: actor.workstation ?? null,
+      details: { richiestaId: m.r.id, allegato: attachmentId },
+    });
+    const type = sniffAttachmentType(file.dati);
+    return { nome: file.nome, tipo: type ?? 'application/octet-stream', dati: file.dati };
+  }
+
+  /**
+   * Il medico tiene in cartella un allegato dell'app: una voce «referto» con il file, come i
+   * documenti arrivati da fuori. Solo PDF, JPEG e PNG, entro il limite degli allegati.
+   */
+  async function keepAttachment(
+    actor: Actor & { workstation?: string },
+    requestId: string,
+    attachmentId: string,
+  ) {
+    const m = await manageable(actor, requestId);
+    const logAction: AccessAction = 'allegato_app_in_cartella';
+    await guardPatient(db, actor, m.r.patientId, 'clinical.write', logAction);
+    const already = (m.r.appAttachments ?? []).find((a) => a.id === attachmentId)?.voceId;
+    if (already) return { voceId: already };
+    const file = await fetchAttachment(m, attachmentId);
+    const bytes = Buffer.from(file.dati);
+    const type = sniffAttachmentType(bytes);
+    if (!type) throw new HttpError(400, 'In cartella si tengono PDF, JPEG e PNG');
+    if (bytes.length > ATTACHMENT_MAX_BYTES)
+      throw new HttpError(400, 'Il file supera il limite degli allegati');
+    const day = studioDate(now());
+    const voceId = await withActor(db, actor.userId, async (tx) => {
+      const [entry] = await tx
+        .insert(clinicalEntry)
+        .values({
+          patientId: m.r.patientId,
+          kind: 'report',
+          occurredOn: day,
+          authorUserId: actor.userId,
+          notes: `Dalla richiesta dell’app del ${studioDate(m.r.createdAt).split('-').reverse().join('/')}`,
+        })
+        .returning({ id: clinicalEntry.id });
+      await tx.insert(reportDetail).values({
+        entryId: entry!.id,
+        title: 'Documento dall’app dello studio',
+        facility: null,
+      });
+      await storeAttachment(
+        tx,
+        m.r.patientId,
+        { entryId: entry!.id },
+        { nome: file.nome.slice(0, 200) || 'documento', tipo: type },
+        bytes,
+        actor.userId,
+      );
+      await tx
+        .update(patientRequest)
+        .set({
+          appAttachments: (m.r.appAttachments ?? []).map((a) =>
+            a.id === attachmentId ? { ...a, voceId: entry!.id } : a,
+          ),
+        })
+        .where(eq(patientRequest.id, m.r.id));
+      return entry!.id;
+    });
+    return { voceId };
+  }
+
+  return { sync, syncAll, reply, retryReplies, askPatient, openAttachment, keepAttachment };
+}
+
+export type ReadyRequests = ReturnType<typeof createReadyRequests>;

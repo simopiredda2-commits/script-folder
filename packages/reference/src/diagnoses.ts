@@ -255,13 +255,32 @@ interface Entry {
   path: DiagnosisHit['path'];
 }
 
+/** Una voce dell'indice alfabetico del manuale ICD-9-CM (D455), come stampata. */
+export interface AlphabeticRow {
+  identifier: string;
+  parentIdentifier: string | null;
+  level: number;
+  term: string;
+  /** I codici come stampati: «250.8 [731.8]»; nelle tabelle uno per colonna. */
+  codes: string | null;
+  /** I rimandi, separati da «; »: «V. aborto, indotto», «v. anche …». */
+  reference: string | null;
+  /** «ipertensione» o «neoplasie» per le righe delle tabelle. */
+  tableName: string | null;
+}
+
 export interface DiagnosisIndex {
   entries: Entry[];
   byKey: Map<string, Entry>;
   children: Map<string, number>;
+  /** L'indice alfabetico in uso, se c'è (D455): il motore dei codici proposti ne legge le voci. */
+  alphabetic: readonly AlphabeticRow[];
 }
 
-export function indexDiagnoses(rows: readonly DiagnosisRow[]): DiagnosisIndex {
+export function indexDiagnoses(
+  rows: readonly DiagnosisRow[],
+  alphabetic: readonly AlphabeticRow[] = [],
+): DiagnosisIndex {
   const sorted = [...rows].sort((a, b) => compareIcd9(a.code, b.code));
   const byCode = new Map(sorted.map((r) => [r.code, r]));
   const children = new Map<string, number>();
@@ -289,7 +308,7 @@ export function indexDiagnoses(rows: readonly DiagnosisRow[]): DiagnosisIndex {
       path: up.map((a) => ({ code: a.code, description: a.description })),
     };
   });
-  return { entries, byKey: new Map(entries.map((e) => [e.key, e])), children };
+  return { entries, byKey: new Map(entries.map((e) => [e.key, e])), children, alphabetic };
 }
 
 const toHit = (index: DiagnosisIndex, e: Entry): DiagnosisHit => ({
