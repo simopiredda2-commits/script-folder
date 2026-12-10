@@ -220,6 +220,13 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Il giudizio diagnostico lo sceglie il medico con la legenda della Regione; la tabella dei dispositivi dell’avanzato si compila a mano.',
     ],
   },
+  {
+    version: '0.47.0',
+    date: '2026-12-10',
+    items: [
+      'Risultati degli esami: accanto agli obiettivi dell’emoglobina glicata, la scheda dei valori nella diagnosi, dal rapporto dell’OMS del 2011, con la soglia in mmol/mol e le condizioni per usarla.',
+    ],
+  },
 ];
 
 /**

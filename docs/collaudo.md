@@ -609,7 +609,7 @@ Per la dottoressa, o per chi lei indica. Una trascrizione entra nel programma so
 
 - **Chi**: Simone
 - **Dove**: `docs/provenienze.md`
-- **Che cosa guardare**: le condizioni d'uso di ogni banca dati pubblica, da scrivere prima del lancio; la licenza dei file ufficiali del Ministero per il Fascicolo (D131); le condizioni dell'ISTAT; per le schede delle linee guida (D445), le condizioni della pagina dell'ISS (le note legali da qui non si aprono), della KDIGO (CC BY-NC-ND 4.0, che esclude l'uso commerciale), dell'ESH e della SID-AMD, per mostrare i valori e riprodurre i passi; una fonte pubblica per i valori dell'emoglobina glicata nella diagnosi, che oggi mancano.
+- **Che cosa guardare**: le condizioni d'uso di ogni banca dati pubblica, da scrivere prima del lancio; la licenza dei file ufficiali del Ministero per il Fascicolo (D131); le condizioni dell'ISTAT. Le fonti delle schede delle linee guida sono chiuse da noi, senza lettere agli enti (D454): le soglie si riportano con la citazione, i passi solo dagli atti ufficiali; la glicata nella diagnosi ha la sua fonte, il rapporto dell'OMS del 2011 (D453).
 
 ## Parte 4 · Dagli enti
 

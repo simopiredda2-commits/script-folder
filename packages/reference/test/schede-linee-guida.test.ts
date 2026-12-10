@@ -15,7 +15,7 @@ const provenienze = readFileSync(
 /** I numeri scritti nei valori di una fascia («< 130», «100–125», «tra 49 e 58», «≥ 90»). */
 const numbers = (s: string) => [...s.matchAll(/\d+/g)].map((m) => Number(m[0]));
 
-describe('schede delle linee guida (D367, D372–D374, D445, D453)', () => {
+describe('schede delle linee guida (D367, D372–D374, D445, D453, D454)', () => {
   it('ci sono le sei schede, con le fasce nell’ordine della fonte', () => {
     expect(cards.map((c) => `${c.chiave} ${c.forma}`)).toEqual([
       'filtrato-kdigo-2024 banda',
@@ -88,6 +88,13 @@ describe('schede delle linee guida (D367, D372–D374, D445, D453)', () => {
 
   it('il passo si riproduce solo dalla Nota 13, atto pubblico; per le altre il motivo', () => {
     expect(cards.filter((c) => 'testo' in c.passo).map((c) => c.chiave)).toEqual(['ldl-nota13']);
+  });
+
+  it('nessuna scheda rimanda a condizioni d’uso da leggere (M8, D454)', () => {
+    for (const c of cards) {
+      const text = `${c.licenza} ${'motivo' in c.passo ? c.passo.motivo : ''}`;
+      expect(text, c.chiave).not.toMatch(/M8|da leggere|non rispond/u);
+    }
   });
 
   it('il limite di ogni fascia ha i numeri scritti nella fascia', () => {
