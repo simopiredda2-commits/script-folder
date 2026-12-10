@@ -60,7 +60,7 @@ describe('canale con l’app dello studio (D451)', () => {
     expect(readyBaseUrl('https://studio.esempio.it/app/v1').href).toBe(
       'https://studio.esempio.it/app/v1/',
     );
-    expect(() => readyBaseUrl('http://studio.esempio.it/app/')).toThrow(/https/);
+    expect(() => readyBaseUrl('http://studio.esempio.it/app/')).toThrow(/HTTPS/);
     expect(() => readyBaseUrl('https://u:p@studio.esempio.it/')).toThrow(/credenziali/);
     expect(readyBaseUrl('http://127.0.0.1:8080/app/').protocol).toBe('http:');
   });
