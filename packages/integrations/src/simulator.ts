@@ -10,6 +10,7 @@ import type {
 } from './prescription-gateway';
 import { authShapeProblem, type ServiceAuth, type SimulatedValidity } from './service-auth';
 import { simulatedWhiteReminderPdf } from './simulated-documents';
+import { whiteSchemaProblems } from './white-prescription';
 
 export type SimulatedOutcome = 'accepted' | 'rejected' | 'unreachable' | 'timeout' | 'fault';
 
@@ -155,6 +156,17 @@ export class SimulatedGateway implements PrescriptionGateway {
         code: 'SIM-MOTIVAZIONE',
         message: `${noReason.drugName ?? noReason.drugAic ?? 'Farmaco'}: non sostituibile senza il codice della motivazione (simulato)`,
         raw: { simulatore: this.system, esito: 'codMotivazione mancante' },
+      };
+    }
+    // Come il Sistema TS per la ricetta bianca: una richiesta fuori dallo schema del kit (dati del
+    // medico obbligatori, quantità) torna con «Errore non gestito» (D447).
+    const schema = message.kind === 'white' ? whiteSchemaProblems(message) : [];
+    if (schema.length > 0) {
+      return {
+        outcome: 'rejected',
+        code: 'SIM-SCHEMA',
+        message: `Errore non gestito: la richiesta non rispetta lo schema (${schema.join('; ')}) (simulato)`,
+        raw: { simulatore: this.system, esito: 'schema', problemi: schema },
       };
     }
     const problem = this.messageRefusal(message);

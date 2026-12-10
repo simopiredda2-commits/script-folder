@@ -185,6 +185,12 @@ export async function createScenario(
       name: 'Studio associato di prova',
       kind: 'group',
       regionName: SCENARIO_REGION,
+      // Indirizzo e telefono inventati (D12): la ricetta bianca li vuole (D447).
+      address: 'Via di Prova 1',
+      postalCode: '00000',
+      municipality: 'Comune di prova',
+      province: 'TO',
+      phone: '000 0000000',
       // Lo studio di prova compila la scheda di morte (D434): ne ha già una bozza qui sotto.
       deathCertificates: true,
       ...settings,
@@ -233,6 +239,9 @@ export async function createScenario(
     {
       userId: users.titolare.id,
       regionalCode: 'MMG-PROVA-1',
+      // Dati della ricetta bianca, inventati (D447).
+      orderNumber: 'ALBO-PROVA-1',
+      tsSpecialization: 'F',
       asl: 'ASL di prova',
       // Codice ASL dell'elenco del Ministero (D267): entra nel client_id e in X-Gestionale (D266).
       aslCode: SCENARIO_ASL,
@@ -246,6 +255,9 @@ export async function createScenario(
     {
       userId: users.collega.id,
       regionalCode: 'MMG-PROVA-2',
+      // Dati della ricetta bianca, inventati (D447).
+      orderNumber: 'ALBO-PROVA-2',
+      tsSpecialization: 'F',
       asl: 'ASL di prova',
       // Codice ASL dell'elenco del Ministero (D267): entra nel client_id e in X-Gestionale (D266).
       aslCode: SCENARIO_ASL,
@@ -254,6 +266,9 @@ export async function createScenario(
     {
       userId: users.sostituto.id,
       regionalCode: 'MMG-PROVA-3',
+      // Dati della ricetta bianca, inventati (D447).
+      orderNumber: 'ALBO-PROVA-3',
+      tsSpecialization: 'F',
       asl: 'ASL di prova',
       // Codice ASL dell'elenco del Ministero (D267): entra nel client_id e in X-Gestionale (D266).
       aslCode: SCENARIO_ASL,

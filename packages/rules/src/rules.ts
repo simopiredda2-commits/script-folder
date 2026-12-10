@@ -1426,6 +1426,102 @@ const evaluators: Record<RuleId, Evaluator> = {
     });
   },
 
+  R33: (rule, ctx) => {
+    // La ricetta bianca elettronica come la vogliono le specifiche del Sistema TS del 12/11/2026
+    // (D447): i dati obbligatori del medico, i farmaci che ammette, la ripetibilità.
+    if (ctx.prescription.kind !== 'white') return [];
+    const severity = severityOf(rule);
+    const issues: Issue[] = [];
+    const missing = ctx.whiteDoctor?.missing ?? [];
+    if (missing.length > 0)
+      issues.push({
+        ruleId: 'R33',
+        severity,
+        message: `Il Sistema TS vuole nella ricetta bianca dati del medico che mancano: ${missing.join('; ')}`,
+        remedy:
+          'Il medico li scrive in «Recapiti di studio», nei dati per la ricetta bianca; l’indirizzo e il telefono dello studio li scrive l’amministratore in Strumenti › Studio',
+      });
+    const drugs = ctx.prescription.lines.filter((l) => l.drugAic || l.drugName);
+    const regimeOf = (l: LineContext) => {
+      const r = ctx.drugFacts(l.drugAic)?.supplyRegime?.trim();
+      return r && r !== 'N.D.' ? r : null;
+    };
+    // Senza obbligo di prescrizione (SOP e OTC) e con obbligo non vanno sulla stessa ricetta (NOTA 2).
+    const free = listOf(rule, 'noPrescriptionRegimes');
+    const withObligation = drugs.some((l) => {
+      const r = regimeOf(l);
+      return r !== null && !inList(free, r);
+    });
+    for (const line of drugs) {
+      const facts = ctx.drugFacts(line.drugAic);
+      const regime = regimeOf(line);
+      const block = (message: string, remedy?: string) =>
+        issues.push({
+          ruleId: 'R33',
+          severity,
+          lineId: line.id,
+          message,
+          ...(remedy ? { remedy } : {}),
+        });
+      if (!regime) {
+        issues.push({
+          ruleId: 'R33',
+          severity: 'info',
+          lineId: line.id,
+          message: `${lineLabel(line)}: la banca dati non dice il regime di fornitura; se il farmaco va sulla ricetta bianca, e se la ricetta è ripetibile, non è verificabile`,
+        });
+        continue;
+      }
+      if (facts?.ministerialPad) {
+        block(
+          `${lineLabel(line)}: stupefacente della sezione A della tabella dei medicinali; si prescrive sulla ricetta ministeriale a ricalco, non sulla ricetta bianca elettronica`,
+        );
+        continue;
+      }
+      if (inList(listOf(rule, 'notSoldToPublicRegimes'), regime)) {
+        block(
+          `${lineLabel(line)}: secondo l'anagrafica AIFA è tra i «${regime.replace(/^Medicinali/, 'medicinali')}»: non si vende al pubblico e non va sulla ricetta bianca`,
+        );
+        continue;
+      }
+      if (inList(free, regime) && withObligation)
+        block(
+          `${lineLabel(line)}: non è soggetto a prescrizione medica (SOP o OTC) e non va sulla stessa ricetta dei farmaci con obbligo di prescrizione`,
+          'Fai due ricette: una con i farmaci senza obbligo di prescrizione, una con gli altri',
+        );
+      if (
+        inList(listOf(rule, 'limitativeRegimes'), regime) &&
+        ctx.whiteDoctor &&
+        !ctx.whiteDoctor.clinicalSpecialization
+      )
+        block(
+          `${lineLabel(line)}: a prescrizione limitativa, la prescrivono i centri ospedalieri o gli specialisti; nella ricetta bianca va la specializzazione clinica del medico, che manca`,
+          'Il medico specialista la scrive in «Recapiti di studio», nei dati per la ricetta bianca',
+        );
+      const repeats = line.repeatCount ?? 0;
+      if (repeats <= 0 && line.validityMonths == null) continue;
+      if (inList(listOf(rule, 'nonRepeatableRegimes'), regime)) {
+        block(
+          `${lineLabel(line)}: è a ricetta non ripetibile («${regime.replace(/^Medicinali/, 'medicinali')}»): ripetizioni e validità in mesi non si indicano`,
+          'Togli dalla riga le ripetizioni e la validità in mesi',
+        );
+        continue;
+      }
+      if (repeats <= 0) continue;
+      const max = value(rule, 'maxRepeats');
+      if (max !== null && repeats > max)
+        block(
+          `${lineLabel(line)}: la vendita si ripete al massimo ${max} volte, anche quando il medico allunga la validità`,
+        );
+      if (line.quantity > 1)
+        block(
+          `${lineLabel(line)}: con più di una confezione la ricetta non è ripetibile (decreto legislativo n. 219/2006, art. 88, comma 3)`,
+          'Scrivi una confezione, oppure togli il numero delle ripetizioni',
+        );
+    }
+    return issues;
+  },
+
   R32: (rule, ctx) => {
     const p = ctx.prescription;
     if (p.kind !== 'specialist_ssn' || !p.exemptionCode) return [];

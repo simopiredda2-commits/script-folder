@@ -1222,7 +1222,9 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       .click();
     await page.getByLabel('Ripetibile (volte)').fill('2');
     await page.getByLabel('Validità (mesi)').fill('6');
-    await page.getByText(/ripetibile 2 volte · validità 6 mesi/).waitFor();
+    // Il campo «tdl» delle specifiche del Sistema TS del 12/11/2026 (D447).
+    await page.getByLabel(/^Terapia del dolore/).check();
+    await page.getByText(/ripetibile 2 volte · validità 6 mesi · terapia del dolore/).waitFor();
     await check(page, 'ricetta bianca ripetibile', true);
     await page.getByRole('button', { name: 'Ricomincia' }).click();
   });
@@ -3381,6 +3383,11 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await page.getByLabel('Telefono dello studio').fill('011 000 0000');
     await page.getByRole('button', { name: 'Salva i recapiti' }).click();
     await page.getByText('Recapiti salvati.').waitFor();
+    // I dati per la ricetta bianca elettronica (D447): nello scenario ci sono tutti.
+    await page.getByText('Ci sono i dati che la ricetta bianca elettronica richiede.').waitFor();
+    await page.getByLabel('Specializzazione clinica (facoltativa)').fill('Medicina interna');
+    await page.getByRole('button', { name: 'Salva i dati per la ricetta bianca' }).click();
+    await page.getByText('Dati per la ricetta bianca salvati.').waitFor();
     await check(page, 'recapiti di studio', true);
 
     const ctx = await browser.newContext({

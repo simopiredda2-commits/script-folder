@@ -103,6 +103,10 @@ export interface LineContext {
   byActiveIngredient?: boolean;
   /** Posologia scritta nella riga: per gli stupefacenti va nella ricetta (R23, nota STUP). */
   posologyText?: string | null;
+  /** Ricetta bianca: quante volte si ripete la vendita, se il medico lo scrive (numRipetibilita; R33). */
+  repeatCount?: number | null;
+  /** Ricetta bianca: i mesi di validità, se il medico li scrive (validitaFarm; R33). */
+  validityMonths?: number | null;
   therapy: TherapyContext | null;
 }
 
@@ -255,4 +259,10 @@ export interface RuleContext {
    * medico o, se manca, dello studio. Assente se non si sa: la R23 non lo chiede.
    */
   doctorPhone?: string | null;
+  /**
+   * Ricetta bianca (R33, D447): che cosa manca dei dati che il Sistema TS vuole dal medico, con le
+   * parole per lui, e se c'è la sua specializzazione clinica (per i farmaci a prescrizione
+   * limitativa). Assente se non si sa (per esempio controlla la segreteria): la R33 non ne parla.
+   */
+  whiteDoctor?: { missing: readonly string[]; clinicalSpecialization: boolean };
 }

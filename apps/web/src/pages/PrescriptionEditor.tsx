@@ -144,6 +144,8 @@ interface Line {
   /** Ricetta bianca ripetibile, solo se diverso dalla regola del farmaco (D93). */
   repeatCount?: string;
   validityMonths?: string;
+  /** Ricetta bianca: il farmaco è prescritto per la terapia del dolore (campo «tdl», D447). */
+  painTherapy?: boolean;
   /**
    * Tipo di terapia segnato sulla riga (D283). Assente: com'è nella terapia collegata, o nessuna
    * terapia per un farmaco nuovo.
@@ -284,6 +286,7 @@ export function lineSummary(
     notSubstitutableCode?: string;
     repeatCount?: string;
     validityMonths?: string;
+    painTherapy?: boolean;
     serviceCode?: string | null;
     serviceNationalCode?: string | null;
     serviceNote?: string | null;
@@ -313,6 +316,7 @@ export function lineSummary(
         : 'non sostituibile'),
     white && l.repeatCount && `ripetibile ${l.repeatCount} volte`,
     white && l.validityMonths && `validità ${l.validityMonths} mesi`,
+    white && l.painTherapy && 'terapia del dolore',
   ]
     .filter(Boolean)
     .join(' · ');
@@ -466,6 +470,7 @@ export interface PastLine {
   posologyText: string | null;
   repeatCount: number | null;
   validityMonths: number | null;
+  painTherapy?: boolean;
 }
 
 /** Una ricetta già fatta, con le righe (D278). */
@@ -562,6 +567,7 @@ export async function renewIntoCurrentPrescription(
           ? {
               repeatCount: l.repeatCount === null ? '' : String(l.repeatCount),
               validityMonths: l.validityMonths === null ? '' : String(l.validityMonths),
+              painTherapy: !!l.painTherapy,
             }
           : {}),
       };
@@ -945,6 +951,7 @@ export function PrescriptionEditor({ mode }: { mode: 'farmaci' | 'specialistica'
             notSubstitutableCode,
             repeatCount,
             validityMonths,
+            painTherapy,
             sessions,
             serviceNoteLetter,
             therapyChoice,
@@ -969,6 +976,7 @@ export function PrescriptionEditor({ mode }: { mode: 'farmaci' | 'specialistica'
               ? {
                   repeatCount: repeatCount ? Number(repeatCount) : null,
                   validityMonths: validityMonths ? Number(validityMonths) : null,
+                  painTherapy: !!painTherapy,
                 }
               : {}),
           }),
@@ -1547,6 +1555,23 @@ export function PrescriptionEditor({ mode }: { mode: 'farmaci' | 'specialistica'
                                 update(l.key, { notSubstitutableReason: e.target.value })
                               }
                             />
+                          </div>
+                        )}
+                        {kind === 'white' && (
+                          <div className="casella">
+                            <input
+                              type="checkbox"
+                              id={`tdl-${l.key}`}
+                              checked={!!l.painTherapy}
+                              onChange={(e) => update(l.key, { painTherapy: e.target.checked })}
+                            />
+                            <label htmlFor={`tdl-${l.key}`}>
+                              Terapia del dolore{' '}
+                              <span className="tenue">
+                                · il Sistema TS chiede per ogni farmaco se è prescritto per la
+                                terapia del dolore
+                              </span>
+                            </label>
                           </div>
                         )}
                         {kind === 'white' && (

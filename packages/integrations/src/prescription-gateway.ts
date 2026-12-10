@@ -10,6 +10,7 @@
 
 import type { DispensingState } from '@mmg/domain';
 import type { AuthProblem, ServiceAuth } from './service-auth';
+import type { WhiteDoctorAddress } from './white-prescription';
 
 /** Dove va la ricetta: al servizio della regione dello studio o al Sistema TS. */
 export type GatewaySystem = 'regional' | 'sistema_ts';
@@ -59,6 +60,11 @@ export interface PrescriptionLineMessage {
    */
   repeatCount?: number | null;
   validityMonths?: number | null;
+  /**
+   * Ricetta bianca: farmaco per la terapia del dolore (tdl, 0 o 1, obbligatorio in ogni riga per le
+   * specifiche del Sistema TS del 12/11/2026; D447). Assente vale 0.
+   */
+  painTherapy?: boolean;
 }
 
 export interface PrescriptionMessage {
@@ -78,6 +84,25 @@ export interface PrescriptionMessage {
     regionalCode?: string | null;
     /** Codice fiscale del medico (cfMedico1): il servizio della regione gli lega i lotti. */
     fiscalCode?: string | null;
+    /*
+     * Solo nella ricetta bianca (specifiche del Sistema TS del 12/11/2026; D447): i dati che il
+     * Sistema TS vuole dal medico che manda da sé la ricetta (NOTA 1). Il formato di indirMedico e
+     * telefMedico lo danno `tsAddress` e `tsPhone`.
+     */
+    /** numIscrizAlbo: il numero di iscrizione all'albo, come lo scrive il medico. */
+    orderNumber?: string | null;
+    /** codSpecializzazione: la lettera delle credenziali del Sistema TS (F per il medico di famiglia). */
+    tsSpecialization?: string | null;
+    /** specialClinica: la specializzazione clinica in parole, per i farmaci a prescrizione limitativa. */
+    clinicalSpecialization?: string | null;
+    /** indirMedico: l'indirizzo dello studio. */
+    address?: WhiteDoctorAddress | null;
+    /** telefMedico: il telefono del medico o, se manca, dello studio. */
+    phone?: string | null;
+    /** codRegione: il codice della regione dello studio nell'elenco del Ministero (per esempio 010). */
+    regionCode?: string | null;
+    /** codASLAo: il codice dell'ASL del medico, tre cifre (D267). */
+    aslCode?: string | null;
   };
   /**
    * NRE generato dalla cartella con il lotto del medico, dove la regione dà i lotti (D269). Dopo

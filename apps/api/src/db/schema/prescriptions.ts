@@ -322,6 +322,12 @@ export const prescriptionLine = pgTable(
     repeatCount: integer(),
     validityMonths: integer(),
     /**
+     * Ricetta bianca: farmaco per la terapia del dolore (tdl, obbligatorio in ogni riga per le
+     * specifiche del Sistema TS del 12/11/2026; D447). Sulla ricetta del SSN la terapia del dolore
+     * è il codice TDL al posto dell'esenzione (D272).
+     */
+    painTherapy: boolean().notNull().default(false),
+    /**
      * Tipo di terapia segnato sulla riga (D283): con il tipo la riga porta la scelta intera (tipo,
      * fine del ciclo, tipologia S o H, «Non rimborsabile SSN», medico suggeritore). Alla firma il
      * programma crea la terapia, o aggiorna quella collegata. Vuoto: la riga non sceglie niente.

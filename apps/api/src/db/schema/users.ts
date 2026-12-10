@@ -147,6 +147,16 @@ export const doctorProfile = pgTable('doctor_profile', {
   email: text(),
   pec: text(),
   /**
+   * Dati della ricetta bianca elettronica (specifiche del Sistema TS del 12/11/2026, D447): il
+   * numero di iscrizione all'albo come lo scrive il medico (numIscrizAlbo), la lettera della
+   * specializzazione delle sue credenziali del Sistema TS (codSpecializzazione: F per il medico di
+   * medicina generale) e la specializzazione clinica in parole, per i farmaci a prescrizione
+   * limitativa (specialClinica). Li scrive il medico.
+   */
+  orderNumber: text(),
+  tsSpecialization: text(),
+  clinicalSpecialization: text(),
+  /**
    * Impaginazione dei certificati dai modelli, scelta dal medico (tappa 13): carattere standard
    * del PDF, dimensione, allineamento dell'intestazione (`headerText`, una riga per riga), margini,
    * luogo proposto per «luogo e data». Il timbro è `stampText`.
