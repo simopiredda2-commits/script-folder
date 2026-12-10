@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { loadRulesets, rulesetAt, type DrugFacts, type LineContext } from '../src';
+import {
+  checkPrescription,
+  loadRulesets,
+  rulesetAt,
+  type DrugFacts,
+  type LineContext,
+} from '../src';
 import { blocks, ctx, line, of } from './helpers/contesto';
 
 /**
@@ -37,7 +43,7 @@ const drug = (id: string, extra: Partial<LineContext> = {}) =>
   line({ id, drugAic: id, drugName: `Farmaco ${id}`, ...extra });
 
 describe('R33: ricetta bianca elettronica (specifiche del Sistema TS del 12/11/2026, D447)', () => {
-  it('c’è dalla 2026-12-10.1, blocca, con le fonti e gli elenchi dei regimi di fornitura', () => {
+  it('c’è dalla 2026-12-10.1, blocca, con le fonti e gli elenchi dei regimi di fornitura; dalla 2026-12-10.2 con la scelta sui medicinali a prescrizione limitativa (D448)', () => {
     const rs = loadRulesets();
     expect(rulesetAt('2026-12-09', rs).rules.some((r) => r.id === 'R33')).toBe(false);
     const r33 = rulesetAt(DATE, rs).rules.find((r) => r.id === 'R33')!;
@@ -45,8 +51,9 @@ describe('R33: ricetta bianca elettronica (specifiche del Sistema TS del 12/11/2
     expect(r33.values).toEqual({ maxRepeats: 10 });
     expect(r33.sources[0]!.title).toMatch(/12\/11\/2026/);
     expect(r33.sources[0]!.decisions).toEqual(['D447']);
+    expect(r33.sources.at(-1)!.decisions).toEqual(['D448']);
     expect(Object.keys(r33.lists!).sort()).toEqual([
-      'limitativeRegimes',
+      'limitativeRegimesNotForGp',
       'noPrescriptionRegimes',
       'nonRepeatableRegimes',
       'notSoldToPublicRegimes',
@@ -101,12 +108,33 @@ describe('R33: ricetta bianca elettronica (specifiche del Sistema TS del 12/11/2
     expect(unknown.map((i) => [i.lineId, i.severity])).toEqual([['X', 'info']]);
   });
 
-  it('medicinali a prescrizione limitativa: servono la specializzazione clinica del medico', () => {
-    const facts = { L: { supplyRegime: RRL } };
+  it('medicinali a prescrizione limitativa: dalla 2026-12-10.2 sempre bloccati, anche con la specializzazione clinica e quando controlla la segreteria (D448)', () => {
+    const facts: Record<string, DrugFacts> = { L: { supplyRegime: RRL } };
+    const secretary = ctx({
+      date: DATE,
+      prescription: { kind: 'white', lines: [drug('L')] },
+      drugFacts: (aic) => (aic ? facts[aic] : undefined),
+    });
+    for (const c of [
+      white([drug('L')], facts),
+      white([drug('L')], facts, { missing: [], clinicalSpecialization: true }),
+      secretary,
+    ]) {
+      const issues = of(c, 'R33');
+      expect(issues.map((i) => [i.lineId, i.severity])).toEqual([['L', 'block']]);
+      expect(issues[0]!.message).toBe(
+        'Farmaco L: a prescrizione limitativa, la prescrivono i centri ospedalieri o gli specialisti; il medico di medicina generale non la prescrive sulla ricetta bianca, anche con una specializzazione clinica',
+      );
+    }
+    // Nella 2026-12-10.1 bastava la specializzazione clinica del medico (D447).
+    const before = loadRulesets().filter((r) => r.version !== '2026-12-10.2');
+    const r33 = (c: ReturnType<typeof ctx>) =>
+      checkPrescription(c, before).issues.filter((i) => i.ruleId === 'R33');
+    expect(r33(white([drug('L')], facts))[0]!.message).toMatch(/la specializzazione clinica/);
+    expect(r33(white([drug('L')], facts, { missing: [], clinicalSpecialization: true }))).toEqual(
+      [],
+    );
     expect(blocks(white([drug('L')], facts), 'R33')).toBe(true);
-    expect(
-      of(white([drug('L')], facts, { missing: [], clinicalSpecialization: true }), 'R33'),
-    ).toEqual([]);
   });
 
   it('ripetibilità: non per i medicinali a ricetta non ripetibile, al massimo 10 volte, con una confezione', () => {

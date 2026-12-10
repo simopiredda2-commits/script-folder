@@ -193,6 +193,13 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Prima dell’invio il programma controlla i dati del medico e dello studio, i farmaci che la ricetta bianca non ammette e le ripetizioni (regola R33).',
     ],
   },
+  {
+    version: '0.44.1',
+    date: '2026-12-10',
+    items: [
+      'Nella ricetta bianca i farmaci a prescrizione limitativa sono sempre bloccati: li prescrivono i centri ospedalieri e gli specialisti, anche quando il medico di medicina generale ha una specializzazione clinica (regola R33).',
+    ],
+  },
 ];
 
 /**

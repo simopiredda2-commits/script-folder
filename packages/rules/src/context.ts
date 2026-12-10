@@ -262,7 +262,8 @@ export interface RuleContext {
   /**
    * Ricetta bianca (R33, D447): che cosa manca dei dati che il Sistema TS vuole dal medico, con le
    * parole per lui, e se c'è la sua specializzazione clinica (per i farmaci a prescrizione
-   * limitativa). Assente se non si sa (per esempio controlla la segreteria): la R33 non ne parla.
+   * limitativa nella versione 2026-12-10.1; dalla 2026-12-10.2 sono bloccati comunque, D448).
+   * Assente se non si sa (per esempio controlla la segreteria): la R33 non ne parla.
    */
   whiteDoctor?: { missing: readonly string[]; clinicalSpecialization: boolean };
 }

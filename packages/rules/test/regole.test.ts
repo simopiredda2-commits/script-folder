@@ -22,7 +22,7 @@ import { blocks, CF, ctx, line, of, run } from './helpers/contesto';
 describe('dati delle regole', () => {
   const [ruleset] = loadRulesets();
 
-  it("ogni versione è valida e contiene R1–R17 una volta ciascuna; R18 dalla .3, R19 e R20 dalla 2026-11-19.2, R21 dalla 2026-11-19.3, R22 dalla 2026-11-20.1, R23 dalla 2026-11-25.1, R24 e R25 dalla 2026-11-25.2; la 2026-11-26.1 senza le parti della regione; la 2026-12-02.1 con le decisioni fuori dai titoli delle fonti; R26 dalla 2026-12-03.1; R27, R28 e R29 dalla 2026-12-03.2; R1 con il termine nazionale della specialistica e R17 con le basi di legge dalla 2026-12-03.3; R10 e R18 con le specifiche della prescrizione dell'8/7/2026 dalla 2026-12-03.4; R17 con le voci dell'allegato 8 dalla 2026-12-03.5; R1 senza i giorni dei farmaci per i presidi dalla 2026-12-04.1; le fonti con il produttore del programma dalla 2026-12-07.1; R30 e R31 e i limiti delle confezioni sulla legge dalla 2026-12-08.1; R32 dalla 2026-12-09.1; R33 dalla 2026-12-10.1", () => {
+  it("ogni versione è valida e contiene R1–R17 una volta ciascuna; R18 dalla .3, R19 e R20 dalla 2026-11-19.2, R21 dalla 2026-11-19.3, R22 dalla 2026-11-20.1, R23 dalla 2026-11-25.1, R24 e R25 dalla 2026-11-25.2; la 2026-11-26.1 senza le parti della regione; la 2026-12-02.1 con le decisioni fuori dai titoli delle fonti; R26 dalla 2026-12-03.1; R27, R28 e R29 dalla 2026-12-03.2; R1 con il termine nazionale della specialistica e R17 con le basi di legge dalla 2026-12-03.3; R10 e R18 con le specifiche della prescrizione dell'8/7/2026 dalla 2026-12-03.4; R17 con le voci dell'allegato 8 dalla 2026-12-03.5; R1 senza i giorni dei farmaci per i presidi dalla 2026-12-04.1; le fonti con il produttore del programma dalla 2026-12-07.1; R30 e R31 e i limiti delle confezioni sulla legge dalla 2026-12-08.1; R32 dalla 2026-12-09.1; R33 dalla 2026-12-10.1, con i medicinali a prescrizione limitativa sempre bloccati dalla 2026-12-10.2", () => {
     const all = loadRulesets();
     expect(all.map((r) => r.version)).toEqual([
       '2026-11-18.1',
@@ -47,6 +47,7 @@ describe('dati delle regole', () => {
       '2026-12-08.1',
       '2026-12-09.1',
       '2026-12-10.1',
+      '2026-12-10.2',
     ]);
     const later = [
       'R18',
@@ -94,27 +95,24 @@ describe('dati delle regole', () => {
       [...upTo22, 'R23', 'R24', 'R25', 'R26'].sort(),
     );
     const upTo29 = RULE_IDS.filter((id) => !['R30', 'R31', 'R32', 'R33'].includes(id));
-    for (const rs of all.slice(13, -3)) {
+    for (const rs of all.slice(13, -4)) {
       expect(rs.rules.map((r) => r.id).sort(), rs.version).toEqual([...upTo29].sort());
     }
     expect(
       all
-        .at(-3)!
+        .at(-4)!
         .rules.map((r) => r.id)
         .sort(),
     ).toEqual([...upTo29, 'R30', 'R31'].sort());
     expect(
       all
-        .at(-2)!
+        .at(-3)!
         .rules.map((r) => r.id)
         .sort(),
     ).toEqual([...upTo29, 'R30', 'R31', 'R32'].sort());
-    expect(
-      all
-        .at(-1)!
-        .rules.map((r) => r.id)
-        .sort(),
-    ).toEqual([...RULE_IDS].sort());
+    for (const rs of all.slice(-2)) {
+      expect(rs.rules.map((r) => r.id).sort(), rs.version).toEqual([...RULE_IDS].sort());
+    }
   });
 
   it('dalla 2026-11-25.1 R23 sugli stupefacenti con gli elenchi del Ministero (D272) e R13 con i codici della motivazione (D273); il resto come la 2026-11-24.1', () => {

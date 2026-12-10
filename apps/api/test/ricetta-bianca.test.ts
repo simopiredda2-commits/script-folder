@@ -215,7 +215,7 @@ describe('ricetta bianca elettronica (D447)', () => {
       expect.stringMatching(/con più di una confezione la ricetta non è ripetibile/),
       expect.stringMatching(/Farmaco da banco di prova.*non va sulla stessa ricetta/),
       expect.stringMatching(/Farmaco ospedaliero di prova.*non si vende al pubblico/),
-      expect.stringMatching(/Farmaco limitativo di prova.*la specializzazione clinica/),
+      expect.stringMatching(/Farmaco limitativo di prova.*non la prescrive sulla ricetta bianca/),
     ]);
     // Senza il codice AIC il regime non si sa: lo dice, e non blocca.
     const unknown = await draft({ kind: 'white', lines: [line()] });
