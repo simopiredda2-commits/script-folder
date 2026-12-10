@@ -15,6 +15,7 @@ import { buildExport } from '../../../src/export/export';
 import { studioDate } from '../../../src/prescriptions/rules-check';
 import { createScenario, login, type Scenario } from '../../helpers/scenario';
 import { createTestDatabase, type TestDatabase } from '../../helpers/test-db';
+import { studioDayFrom } from '../../helpers/dates';
 
 interface ToDecide {
   id: string;
@@ -97,7 +98,7 @@ describe('AURA: cambio di medico dentro lo studio (D200)', () => {
     return res.json<{ esito: string }>();
   };
   const today = () => studioDate(s.clock.now());
-  const day = (n: number) => studioDate(new Date(s.clock.now().getTime() + n * 86_400_000));
+  const day = (n: number) => studioDayFrom(s.clock.now(), n);
   const choice = (
     doctorFiscalCode: string,
     over: Partial<RegistryChoice> = {},

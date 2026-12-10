@@ -12,9 +12,9 @@ import {
   patient,
 } from '../src/db/schema';
 import { withActor } from '../src/db/tx';
-import { studioDate } from '../src/prescriptions/rules-check';
 import { createScenario, login, type Scenario } from './helpers/scenario';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
+import { studioDayFrom } from './helpers/dates';
 
 /** Un PDF minimo e un PNG minimo: bastano la firma del tipo e qualche byte (D376). */
 const pdf = (text: string) => Buffer.from(`%PDF-1.4\n% ${text}\n%%EOF\n`);
@@ -50,7 +50,7 @@ describe('DAT, consenso informato e chi assiste il paziente (D421)', () => {
     s = await createScenario(t.db);
     doctor = await login(s, 'titolare');
     secretary = await login(s, 'segreteria');
-    day = (offset: number) => studioDate(new Date(s.clock.now().getTime() + offset * 86_400_000));
+    day = (offset: number) => studioDayFrom(s.clock.now(), offset);
     // Il titolare lascia leggere il riepilogo alla segreteria (D30): le voci riservate no.
     await t.db
       .update(archive)

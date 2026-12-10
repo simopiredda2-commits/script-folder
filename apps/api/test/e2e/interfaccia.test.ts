@@ -5149,7 +5149,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
           .where(eq(doctorProfile.userId, userId))
       )[0]!.cf!;
     // Nell'anagrafe simulata, con dati inventati: da ieri ha scelto il collega dello studio.
-    const yesterday = studioDate(new Date(s.clock.now().getTime() - 86_400_000));
+    const yesterday = studioDayFrom(s.clock.now(), -1);
     registrySim.register({
       fiscalCode: moving!.fiscalCode,
       lastName: moving!.lastName,

@@ -17,6 +17,7 @@ import { buildRuleContext, createRulesCheck, studioDate } from '../src/prescript
 import { createScenario, login, type Scenario } from './helpers/scenario';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
 import { regionalGateway } from './helpers/regional-gateway';
+import { studioDayFrom } from './helpers/dates';
 
 /**
  * La versione delle regole in vigore oggi per la regione dello studio della prova, con le sue
@@ -402,7 +403,7 @@ describe('regole di prescrizione prima dell’invio', () => {
   it('R11 conta una ricetta fatta con un altro programma e lo dice; quella annullata no (D181)', async () => {
     const [ther] = await t.db.select().from(therapy).where(eq(therapy.patientId, s.richPatient));
     await t.db.update(therapy).set({ unitsPerDay: '1' }).where(eq(therapy.id, ther!.id));
-    const fiveDaysAgo = studioDate(new Date(Date.now() - 5 * 86_400_000));
+    const fiveDaysAgo = studioDayFrom(new Date(), -5);
     const imported = {
       patientId: s.richPatient,
       archiveId: s.archives.titolare,

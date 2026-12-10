@@ -12,6 +12,7 @@ import { keepChoices, readContent, type PssContent } from '../src/fse/compose';
 import { studioDate } from '../src/prescriptions/rules-check';
 import { createScenario, login, type Scenario } from './helpers/scenario';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
+import { studioDayFrom } from './helpers/dates';
 
 /**
  * Le sezioni del Profilo con i dati già in cartella (D307): esenzioni, vaccinazioni, gravidanze e
@@ -52,8 +53,7 @@ describe('sezioni del Profilo con i dati della cartella (D307)', () => {
     );
     clock = () => s.clock.now();
     doctor = await login(s, 'titolare');
-    const day = (offset: number) =>
-      studioDate(new Date(s.clock.now().getTime() + offset * 86_400_000));
+    const day = (offset: number) => studioDayFrom(s.clock.now(), offset);
     // Il catalogo delle esenzioni in vigore, di prova: la descrizione viene da lì (D244).
     const [ds] = await t.db
       .insert(referenceDataset)

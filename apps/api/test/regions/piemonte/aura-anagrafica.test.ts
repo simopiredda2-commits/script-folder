@@ -9,10 +9,10 @@ import {
   exemption,
   patient,
 } from '../../../src/db/schema';
-import { studioDate } from '../../../src/prescriptions/rules-check';
 import { registryChoice, registryRegions } from '../../../src/regions/integrations';
 import { createScenario, login, type Scenario } from '../../helpers/scenario';
 import { createTestDatabase, type TestDatabase } from '../../helpers/test-db';
+import { studioDayFrom } from '../../helpers/dates';
 
 /**
  * Risposte della fermata dopo l'unione della #11 (D198): il paziente passa a «revocato» da solo
@@ -89,7 +89,7 @@ describe('AURA: revoca e anagrafica da confermare (D198)', () => {
     ).json<{ differenze: { campo: string; nellaCartella: string | null; inAnagrafe: string }[] }>();
   const rich = async () =>
     (await t.db.select().from(patient).where(eq(patient.id, s.richPatient)))[0]!;
-  const daysAgo = (n: number) => studioDate(new Date(s.clock.now().getTime() - n * 86_400_000));
+  const daysAgo = (n: number) => studioDayFrom(s.clock.now(), -n);
   /** Le notifiche arrivano senza aspettare la risposta: si aspetta che siano applicate. */
   async function until(check: () => Promise<boolean>) {
     for (let i = 0; i < 100; i++) {
@@ -344,7 +344,7 @@ describe('AURA: revoca e anagrafica da confermare (D198)', () => {
   });
 
   it('decesso: segnalato in Oggi, confermato dal pannello con i suoi controlli', async () => {
-    const tomorrow = studioDate(new Date(s.clock.now().getTime() + 86_400_000));
+    const tomorrow = studioDayFrom(s.clock.now(), 1);
     aura.setDemographics(registryId, { deceasedOn: tomorrow });
     await until(async () => (await state()).differenze.some((d) => d.campo === 'decesso'));
     const future = await post(`/api/pazienti/${s.richPatient}/anagrafe/differenze`, {
@@ -422,7 +422,7 @@ describe('AURA di notte: anche i revocati collegati, per tornare in carico (D198
         .select({ cf: doctorProfile.fiscalCode })
         .from(doctorProfile)
         .where(eq(doctorProfile.userId, s.users.titolare.id));
-      const day = (n: number) => studioDate(new Date(s.clock.now().getTime() - n * 86_400_000));
+      const day = (n: number) => studioDayFrom(s.clock.now(), -n);
       const registryId = aura.register({
         fiscalCode: p!.fiscalCode,
         lastName: p!.lastName,

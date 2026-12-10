@@ -34,6 +34,7 @@ import { importOccupationalDiseaseList } from '../helpers/occupational-list';
 import { regionalCredentials, regionalRegistry } from '../helpers/regional-gateway';
 import { buildWeb, serveWeb } from './serve-web';
 import { settle, settling } from './settle';
+import { studioDayFrom } from '../helpers/dates';
 
 const OUT = resolve(import.meta.dirname, '..', '..', '..', '..', 'docs', 'schermate');
 const user = process.env.SCHERMATE_UTENTE;
@@ -421,9 +422,7 @@ try {
   await page.getByLabel('Descrizione').fill('Ipotiroidismo');
   await page.getByLabel('Codice ICD-9-CM').fill('244.9');
   await page.getByLabel(/Patologia cronica/).check();
-  await page
-    .getByLabel('Inizio', { exact: true })
-    .fill(studioDate(new Date(Date.now() - 400 * 86_400_000)));
+  await page.getByLabel('Inizio', { exact: true }).fill(studioDayFrom(new Date(), -400));
   await page.getByRole('button', { name: 'Registra', exact: true }).click();
   await page.getByText('Voce registrata.').waitFor();
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -438,9 +437,7 @@ try {
     [90, '120', '78', '75,6'],
     [7, '118', '76', '76'],
   ] as const) {
-    await page
-      .getByLabel('Data', { exact: true })
-      .fill(studioDate(new Date(Date.now() - days * 86_400_000)));
+    await page.getByLabel('Data', { exact: true }).fill(studioDayFrom(new Date(), -days));
     await page.getByRole('textbox', { name: /Pressione sistolica/ }).fill(pas);
     await page.getByRole('textbox', { name: /Pressione diastolica/ }).fill(pad);
     await page.getByRole('textbox', { name: /^Peso/ }).fill(weight);
@@ -484,8 +481,8 @@ try {
     .getByLabel('Farmaco', { exact: true })
     .fill("DULAGLUTIDE 1,5MG 4 UNITA' USO PARENTERALE");
   await page.getByLabel('Principio attivo').fill('DULAGLUTIDE');
-  await page.getByLabel('Rilasciato il').fill(studioDate(new Date(Date.now() - 60 * 86_400_000)));
-  await page.getByLabel('Scade il').fill(studioDate(new Date(Date.now() + 20 * 86_400_000)));
+  await page.getByLabel('Rilasciato il').fill(studioDayFrom(new Date(), -60));
+  await page.getByLabel('Scade il').fill(studioDayFrom(new Date(), 20));
   await page.getByLabel('Confezioni autorizzate').fill('6');
   await page.getByLabel('Centro che l’ha rilasciato').fill('Diabetologia, centro dimostrativo');
   await page.getByRole('button', { name: 'Registra il piano' }).click();
@@ -565,9 +562,7 @@ try {
   await page.getByRole('link', { name: 'Certificati', exact: true }).click();
   await page.getByRole('heading', { level: 1, name: 'Certificati di malattia' }).waitFor();
   await page.getByRole('button', { name: 'Nuovo certificato' }).click();
-  await page
-    .getByLabel('Prognosi a tutto il')
-    .fill(studioDate(new Date(Date.now() + 2 * 86_400_000)));
+  await page.getByLabel('Prognosi a tutto il').fill(studioDayFrom(new Date(), 2));
   await page.getByLabel('Codice ICD-9-CM').fill('487.1');
   await page.getByLabel('Diagnosi', { exact: true }).fill('Sindrome influenzale');
   // I dati dimostrativi non hanno il CAP: il medico lo completa nel certificato (inventato).
@@ -1004,7 +999,7 @@ try {
     choices: [],
     demographics: {
       ...EMPTY_DEMOGRAPHICS,
-      deceasedOn: studioDate(new Date(Date.now() - 2 * 86_400_000)),
+      deceasedOn: studioDayFrom(new Date(), -2),
     },
   });
   await page.goto(`${base}/pazienti/${other.id}/amministrazione#anagrafe`);
@@ -1047,7 +1042,7 @@ try {
     registrySim.setChoice(id, {
       doctorFiscalCode: doctorCf,
       chosenOn: today,
-      expiresOn: i === 1 ? studioDate(new Date(Date.now() + 120 * 86_400_000)) : null,
+      expiresOn: i === 1 ? studioDayFrom(new Date(), 120) : null,
       endedOn: null,
       endReason: null,
     });
@@ -1086,7 +1081,7 @@ try {
   await page.getByLabel('Temporaneo, con la scadenza della scelta').check();
   await page
     .getByLabel('Scadenza della scelta', { exact: true })
-    .fill(studioDate(new Date(Date.now() + 180 * 86_400_000)));
+    .fill(studioDayFrom(new Date(), 180));
   await page.getByRole('group', { name: 'Stato' }).scrollIntoViewIfNeeded();
   await shot(page, '64-nuovo-paziente-temporaneo');
 
@@ -1135,7 +1130,7 @@ try {
       limit 1`)
   ).rows[0];
   if (!moving) throw new Error('Serve un terzo paziente dimostrativo in carico');
-  const chosenOn = studioDate(new Date(Date.now() - 86_400_000));
+  const chosenOn = studioDayFrom(new Date(), -1);
   registrySim.register({
     fiscalCode: moving.cf,
     lastName: moving.ln,

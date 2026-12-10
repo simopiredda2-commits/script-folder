@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { exemption, refExemption, referenceDataset } from '../src/db/schema';
-import { studioDate } from '../src/prescriptions/rules-check';
 import { createScenario, login, type Scenario } from './helpers/scenario';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
+import { studioDayFrom } from './helpers/dates';
 
 interface Current {
   codice: string;
@@ -19,8 +19,7 @@ describe('esenzioni in corso nella fascia della cartella (D244)', () => {
   let t: TestDatabase;
   let s: Scenario;
   let doctor: string;
-  const day = (offset: number) =>
-    studioDate(new Date(s.clock.now().getTime() + offset * 86_400_000));
+  const day = (offset: number) => studioDayFrom(s.clock.now(), offset);
   const dataset = async (series: string, validFrom: string, rows: [string, string][]) => {
     const [ds] = await t.db
       .insert(referenceDataset)
