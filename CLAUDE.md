@@ -209,7 +209,7 @@ Che cosa resta, in quest'ordine (D268, D306):
 
 **Dopo la fermata del 9/12/2026** (D432): il collegamento dello scanner dagli «Allegati» (fatto, D433); su richiesta di Simone, il menu della cartella a gruppi con «Certificati e moduli» e la scheda di morte accesa dallo studio (fatti, D434). Poi, dalla fermata sul certificato introduttivo (D435), un solo blocco: il certificato introduttivo di prima della riforma (`docs/invalidita-civile.md`, «Il certificato di prima»), che serve fino al 31/12/2027 a chi ha almeno 70 anni e tutte e due le condizioni (messaggio INPS n. 1377/2026; fatto, D436), e le aggiunte al certificato: registrazione, preparazione e allegati (fatte, D437). Poi, in quest'ordine (D438): l'Agenda e Ready! (l'Agenda dello studio e le richieste dei pazienti fatte, D440; il collegamento con Ready! dopo il via di Simone al progetto); gli archivi grandi (D398; fatti, D441); i punti per la produzione (D324), con il modello della Regione per gli ausili per l'assorbenza e il modulo per le prestazioni aggiuntive soggette ad autorizzazione; gli strumenti con l'intelligenza artificiale (punto 4). Il file XML dell'INPS non è in programma: se arrivano le specifiche, si decide allora (D435). Le istruzioni del programma (menu «Aiuto» diviso per menu, con il «?» in ogni pagina e il PDF dagli stessi testi, e le visite guidate animate sull'interfaccia vera) si fanno alla fine, dopo le funzioni.
 
-**Dopo le fermate del 10/12/2026** (D448, D449), in una sessione nuova e in quest'ordine:
+**Dopo le fermate del 10/12/2026** (D448, D449), in quest'ordine, tutti fatti il 10/12/2026 (D448, D450–D456, pull request #159; la regola 7 e Ready! è una domanda della fermata, D456):
 
 1. i farmaci a prescrizione limitativa sempre bloccati nella ricetta bianca del medico di medicina generale (R33);
 2. le domande per l'avvocato (`docs/avvocato.md`), chiuse da noi con la scelta più prudente, le fonti e il motivo: non è il parere di un avvocato;
@@ -218,6 +218,12 @@ Che cosa resta, in quest'ordine (D268, D306):
 5. la scheda dell'emoglobina glicata nella diagnosi, dal rapporto dell'OMS del 2011;
 6. le condizioni d'uso delle fonti delle schede (M8): le chiudiamo noi, senza scrivere agli enti, guardando che cosa fanno gli altri programmi;
 7. l'indice alfabetico del manuale ICD-9-CM per sigle e sinonimi. È un lavoro lungo.
+
+**Dopo la fermata del 10/12/2026, dopo la #159** (D457), in una sessione nuova e in quest'ordine:
+
+1. la tabella dei dispositivi del modello avanzato per l'assorbenza (pagina 2, circa 70 righe con i codici ISO, un'immagine nel PDF) compilata dal programma, con i pezzi e solo le righe della classe di gravità del paziente: prima la valutazione; se supera un pezzo del blocco, resta a mano e lo si dice alla fermata;
+2. le sigle nei codici proposti (BPCO, IMA, TVP), come elenco di dati: per ogni sigla la parola intera da una fonte ufficiale e la voce dell'indice alfabetico con il codice, controllato dalla dottoressa (A8);
+3. poi l'ordine della D438: i punti per la produzione (D324) e gli strumenti con l'intelligenza artificiale (punto 4).
 
 **Ready!** (D78, D396, D438, D449): modulo di prenotazione collegato al programma e anche prodotto a sé. Progetto approvato il 10/12/2026 (D449), nella pagina privata https://claude.ai/artifact/YEYcFWyFdvp8Es19m3NtoG. Le regole:
 

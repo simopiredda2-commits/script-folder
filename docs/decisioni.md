@@ -5156,3 +5156,10 @@ Fonti lette il 10/12/2026, con le impronte in `docs/provenienze.md`, «Domande p
 - negli altri file `fetch` è vietato anche senza parentesi: prima la prova guardava solo «fetch(» e non vedeva il client.
 
 Nelle prove nessuna chiamata esce dal computer. Il messaggio del client che chiedeva un indirizzo «https://» ora dice «HTTPS». È un conflitto fra la regola 7 e il progetto approvato: domanda 8 della fermata.
+
+**D457 · Risposte della fermata del 10/12/2026, dopo la #159.**
+
+1. **Ready! e la regola 7** (D456): «Confermo l'eccezione». La prova della regola 7 resta con l'eccezione scritta solo per il client e il simulatore di Ready!.
+2. **Sigle nei codici proposti** (D455): Simone chiede che cosa sono e se i codici giusti si trovano. Sono le abbreviazioni che il medico scrive nelle note (BPCO, IMA, TVP): l'indice alfabetico non le ha, quindi oggi non hanno proposte. I codici si trovano da qui, con l'elenco come dato: per ogni sigla la parola intera presa da una fonte ufficiale e la voce dell'indice alfabetico con il suo codice. Prima dell'uso lo controlla la dottoressa (A8). Nessun servizio esterno: il testo non esce dal programma.
+3. **La tabella dei dispositivi del modello avanzato per l'assorbenza** (D452): «Se fattibile e non è troppo lavoro, ok dal programma, altrimenti a mano». Si comincia con la valutazione: la tabella è un'immagine nel PDF, quindi serve trascrivere le righe con i codici ISO e misurarne le posizioni, poi mettere i pezzi e solo le righe della classe di gravità. Se il lavoro supera un pezzo del blocco, resta a mano e lo si dice alla fermata.
+4. **Prossimo blocco**: «Via, in una sessione nuova». Prima i punti 2 e 3, poi l'ordine della D438: i punti per la produzione (D324) e gli strumenti con l'intelligenza artificiale.
