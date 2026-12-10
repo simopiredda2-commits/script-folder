@@ -1,6 +1,8 @@
 /**
  * Consegna del promemoria per canali alternativi alla carta: email con il promemoria allegato,
- * SMS con il numero di ricetta (DM 30 dicembre 2020, art. 3, e Ordinanza 651/2020 richiamata lì).
+ * SMS con il numero di ricetta (Ordinanza della Protezione Civile n. 651/2020, art. 1, richiamata nelle
+ * premesse del DM 30 dicembre 2020; per la ricetta bianca, l'art. 2, c. 3, del DM: i canali
+ * alternativi dell'art. 3-bis del DM 2 novembre 2011).
  * Qui solo l'interfaccia e il simulatore: il fornitore vero di posta e SMS si sceglierà con le
  * garanzie sul trattamento dei dati (regola 7: nessuna chiamata a servizi reali).
  */

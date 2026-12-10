@@ -128,6 +128,17 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Dopo l’invio del certificato di prima, la scheda dice il giorno entro cui il paziente presenta la domanda (90 giorni) e ricorda la ricevuta da consegnargli, con il numero del certificato.',
     ],
   },
+  {
+    version: '0.38.0',
+    date: '2026-12-10',
+    items: [
+      'Certificato introduttivo per l’INPS: su un certificato inviato, «Prepara il certificato integrativo» prepara l’integrativo con i dati di quello inviato e il suo numero; i giudizi si danno di nuovo. L’integrativo del certificato di prima della riforma ha solo diagnosi, risposte per l’indennità di accompagnamento e richiesta di visita domiciliare.',
+      'Nella scheda del certificato, «Dati da copiare nel servizio dell’INPS»: campo per campo, con «Copia».',
+      'Dopo l’invio si allegano al certificato il PDF scaricato dal servizio dell’INPS e la ricevuta firmata dal paziente.',
+      'Nel modulo i codici ICD-9-CM dei problemi attivi del paziente si aggiungono con un clic; documento d’identità e tessera sanitaria si riprendono dall’ultimo certificato.',
+      'Fra la documentazione sanitaria, un’immagine JPEG o PNG diventa un PDF con «Trasforma in PDF»: il servizio dell’INPS accetta solo PDF.',
+    ],
+  },
 ];
 
 /**
