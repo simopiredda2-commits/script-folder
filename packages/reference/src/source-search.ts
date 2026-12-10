@@ -307,8 +307,7 @@ export function searchSources(
       for (const d of lists[0]!.keys()) {
         if (!lists.every((l) => l.has(d))) continue;
         const length = index.passages[d]!.length;
-        const s =
-          lists.reduce((acc, l) => acc + bm25(l.get(d)!, l.size, length), 0) / lists.length;
+        const s = lists.reduce((acc, l) => acc + bm25(l.get(d)!, l.size, length), 0) / lists.length;
         scores.set(d, Math.max(scores.get(d) ?? 0, s));
       }
     }

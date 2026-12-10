@@ -82,13 +82,7 @@ export function registerSourceSearchRoutes(
         `La domanda contiene il nome e il cognome di un paziente dello studio: toglili e cerca di nuovo. ${NO_PATIENT_DATA}`,
       );
     }
-    const result = await searchProgramSources(
-      db,
-      reference,
-      studioDate(now()),
-      b.domanda,
-      fonti,
-    );
+    const result = await searchProgramSources(db, reference, studioDate(now()), b.domanda, fonti);
     await log('consentito', {
       versione:
         result.versioni.map((v) => `${v.titolo} (${v.etichetta} ${v.data})`).join('; ') || null,

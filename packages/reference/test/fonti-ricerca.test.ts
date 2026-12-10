@@ -33,9 +33,17 @@ describe('Dati di «Cerca nelle fonti» (D460)', () => {
   it('le sezioni della scheda tecnica: quelle dell’allegato 2, ogni parola porta a una sezione sola', () => {
     const r = loadRcpSections();
     expect(r.sezioni.map((s) => s.numero)).toEqual(
-      ['4.1', '4.2', '4.3', '4.4', '4.5', '4.6', '4.7', '4.8', '4.9'].concat(
-        ['5.1', '5.2', '5.3', '6.1', '6.2', '6.3', '6.4', '6.5', '6.6'],
-      ),
+      ['4.1', '4.2', '4.3', '4.4', '4.5', '4.6', '4.7', '4.8', '4.9'].concat([
+        '5.1',
+        '5.2',
+        '5.3',
+        '6.1',
+        '6.2',
+        '6.3',
+        '6.4',
+        '6.5',
+        '6.6',
+      ]),
     );
     expect(r.sezioni.find((s) => s.numero === '4.3')?.titolo).toBe('Controindicazioni');
     const stemsOf = (words: readonly string[]) => [
@@ -51,7 +59,12 @@ describe('Dati di «Cerca nelle fonti» (D460)', () => {
   });
 });
 
-const passage = (id: string, titolo: string, testo: string, cercaAnche?: string): SourcePassage => ({
+const passage = (
+  id: string,
+  titolo: string,
+  testo: string,
+  cercaAnche?: string,
+): SourcePassage => ({
   id,
   tipo: 'atto',
   fonte: 'Atto di prova',

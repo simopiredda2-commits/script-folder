@@ -48,7 +48,10 @@ interface Call {
   body: unknown;
 }
 
-function fakeService(ricercaFonti: boolean | undefined, search: { status?: number; body: unknown }) {
+function fakeService(
+  ricercaFonti: boolean | undefined,
+  search: { status?: number; body: unknown },
+) {
   const calls: Call[] = [];
   vi.stubGlobal(
     'fetch',
@@ -108,7 +111,9 @@ describe('cerca nelle fonti (D460)', () => {
     fakeService(false, { body: RESULT });
     page();
     await screen.findByRole('button', { name: /Prestazioni/ });
-    await waitFor(() => expect(screen.queryByRole('button', { name: /Cerca nelle fonti/ })).toBeNull());
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /Cerca nelle fonti/ })).toBeNull(),
+    );
   });
 
   it('domanda e fonti scelte al servizio; passi evidenziati, con la data e il collegamento', async () => {

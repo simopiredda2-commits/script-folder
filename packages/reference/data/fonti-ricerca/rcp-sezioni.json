@@ -26,14 +26,7 @@
       "numero": "4.1",
       "titolo": "Indicazioni terapeutiche",
       "breve": "Indicazioni terapeutiche",
-      "parole": [
-        "indicazioni",
-        "indicazione",
-        "indicato",
-        "indicata",
-        "indicati",
-        "indicate"
-      ]
+      "parole": ["indicazioni", "indicazione", "indicato", "indicata", "indicati", "indicate"]
     },
     {
       "numero": "4.2",
@@ -66,154 +59,91 @@
       "numero": "4.4",
       "titolo": "Avvertenze speciali e opportune precauzioni d'impiego e, per i medicinali immunologici, precauzioni speciali per le persone che manipolano detti medicinali e che li somministrano ai pazienti, nonché eventuali precauzioni che devono essere prese dal paziente",
       "breve": "Avvertenze speciali e opportune precauzioni d'impiego",
-      "parole": [
-        "avvertenze",
-        "avvertenza",
-        "precauzioni",
-        "precauzione"
-      ]
+      "parole": ["avvertenze", "avvertenza", "precauzioni", "precauzione"]
     },
     {
       "numero": "4.5",
       "titolo": "Interazioni con altri medicinali e altre forme di interazione",
       "breve": "Interazioni con altri medicinali e altre forme di interazione",
-      "parole": [
-        "interazioni",
-        "interazione",
-        "interagisce",
-        "interagiscono"
-      ]
+      "parole": ["interazioni", "interazione", "interagisce", "interagiscono"]
     },
     {
       "numero": "4.6",
       "titolo": "Gravidanza ed allattamento",
       "breve": "Gravidanza ed allattamento",
-      "parole": [
-        "gravidanza",
-        "gravida",
-        "gravide",
-        "allattamento",
-        "fertilità"
-      ]
+      "parole": ["gravidanza", "gravida", "gravide", "allattamento", "fertilità"]
     },
     {
       "numero": "4.7",
       "titolo": "Effetti sulla capacità di guidare veicoli e sull'uso di macchinari",
       "breve": "Effetti sulla capacità di guidare veicoli e sull'uso di macchinari",
-      "parole": [
-        "guidare",
-        "veicoli",
-        "macchinari"
-      ]
+      "parole": ["guidare", "veicoli", "macchinari"]
     },
     {
       "numero": "4.8",
       "titolo": "Effetti indesiderati",
       "breve": "Effetti indesiderati",
-      "parole": [
-        "indesiderati",
-        "indesiderato",
-        "collaterali",
-        "collaterale",
-        "avverse",
-        "avversi"
-      ]
+      "parole": ["indesiderati", "indesiderato", "collaterali", "collaterale", "avverse", "avversi"]
     },
     {
       "numero": "4.9",
       "titolo": "Sovradosaggio (sintomi, procedure di primo intervento, antidoti)",
       "breve": "Sovradosaggio (sintomi, procedure di primo intervento, antidoti)",
-      "parole": [
-        "sovradosaggio",
-        "intossicazione",
-        "antidoto",
-        "antidoti"
-      ]
+      "parole": ["sovradosaggio", "intossicazione", "antidoto", "antidoti"]
     },
     {
       "numero": "5.1",
       "titolo": "Proprietà farmacodinamiche",
       "breve": "Proprietà farmacodinamiche",
-      "parole": [
-        "farmacodinamica",
-        "farmacodinamiche",
-        "farmacodinamico"
-      ]
+      "parole": ["farmacodinamica", "farmacodinamiche", "farmacodinamico"]
     },
     {
       "numero": "5.2",
       "titolo": "Proprietà farmacocinetiche",
       "breve": "Proprietà farmacocinetiche",
-      "parole": [
-        "farmacocinetica",
-        "farmacocinetiche",
-        "farmacocinetico",
-        "emivita"
-      ]
+      "parole": ["farmacocinetica", "farmacocinetiche", "farmacocinetico", "emivita"]
     },
     {
       "numero": "5.3",
       "titolo": "Dati preclinici di sicurezza",
       "breve": "Dati preclinici di sicurezza",
-      "parole": [
-        "preclinici",
-        "preclinica"
-      ]
+      "parole": ["preclinici", "preclinica"]
     },
     {
       "numero": "6.1",
       "titolo": "Elenco degli eccipienti",
       "breve": "Elenco degli eccipienti",
-      "parole": [
-        "eccipienti",
-        "eccipiente"
-      ]
+      "parole": ["eccipienti", "eccipiente"]
     },
     {
       "numero": "6.2",
       "titolo": "Incompatibilità",
       "breve": "Incompatibilità",
-      "parole": [
-        "incompatibilità",
-        "incompatibile"
-      ]
+      "parole": ["incompatibilità", "incompatibile"]
     },
     {
       "numero": "6.3",
       "titolo": "Periodo di validità, all'occorrenza specificare il periodo di validità dopo la ricostituzione del medicinale o dopo che il confezionamento primario sia stato aperto per la prima volta",
       "breve": "Periodo di validità",
-      "parole": [
-        "validità",
-        "scadenza"
-      ]
+      "parole": ["validità", "scadenza"]
     },
     {
       "numero": "6.4",
       "titolo": "Speciali precauzioni per la conservazione",
       "breve": "Speciali precauzioni per la conservazione",
-      "parole": [
-        "conservazione",
-        "conservare",
-        "conserva"
-      ]
+      "parole": ["conservazione", "conservare", "conserva"]
     },
     {
       "numero": "6.5",
       "titolo": "Natura del confezionamento primario e contenuto della confezione",
       "breve": "Natura del confezionamento primario e contenuto della confezione",
-      "parole": [
-        "confezionamento"
-      ]
+      "parole": ["confezionamento"]
     },
     {
       "numero": "6.6",
       "titolo": "Eventuali precauzioni particolari da prendere per l'eliminazione del medicinale utilizzato e dei rifiuti derivati da tale medicinale",
       "breve": "Eventuali precauzioni particolari da prendere per l'eliminazione del medicinale utilizzato",
-      "parole": [
-        "eliminazione",
-        "smaltimento",
-        "rifiuti"
-      ]
+      "parole": ["eliminazione", "smaltimento", "rifiuti"]
     }
   ]
 }

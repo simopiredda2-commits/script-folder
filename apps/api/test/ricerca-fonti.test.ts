@@ -88,11 +88,15 @@ describe('Cerca nelle fonti (D460)', () => {
   const logged = async (userId: string) =>
     (
       await t.db
-        .select({ outcome: accessLog.outcome, details: accessLog.details, patientId: accessLog.patientId })
+        .select({
+          outcome: accessLog.outcome,
+          details: accessLog.details,
+          patientId: accessLog.patientId,
+        })
         .from(accessLog)
         .where(and(eq(accessLog.action, 'ricerca_fonti'), eq(accessLog.userId, userId)))
         .orderBy(accessLog.id)
-    ).map((r) => ({
+    ).map((r): Record<string, unknown> & { outcome: string; patientId: string | null } => ({
       ...(r.details as Record<string, unknown>),
       outcome: r.outcome,
       patientId: r.patientId,
@@ -134,7 +138,9 @@ describe('Cerca nelle fonti (D460)', () => {
     const body = res.json();
     expect(body.servizio).toBe('indice delle fonti del programma');
     expect(body.gruppi.map((g: { fonte: string }) => g.fonte)).toEqual(['atti']);
-    const hit = body.gruppi[0].risultati.find((r: { titolo: string }) => /morbillo/i.test(r.titolo));
+    const hit = body.gruppi[0].risultati.find((r: { titolo: string }) =>
+      /morbillo/i.test(r.titolo),
+    );
     expect(hit).toMatchObject({ tipo: 'atto', motivo: null, etichettaData: 'in vigore dal' });
     expect(hit.testo).toMatch(/morbillo/i);
     expect(hit.evidenze.titolo.length + hit.evidenze.testo.length).toBeGreaterThan(0);
@@ -187,7 +193,9 @@ describe('Cerca nelle fonti (D460)', () => {
       tipo: 'linea_guida',
       titolo: 'Gestione dell’endometriosi',
       testo: null,
-      collegamenti: [{ etichetta: 'Sul sito dell’ISS', url: 'https://www.iss.it/-/gestione-endometriosi' }],
+      collegamenti: [
+        { etichetta: 'Sul sito dell’ISS', url: 'https://www.iss.it/-/gestione-endometriosi' },
+      ],
     });
     expect(hit.dove).toMatch(/^Produttore: SIGO/);
     expect(hit.motivo).toMatch(/Istituto Superiore di Sanità/);
@@ -201,7 +209,10 @@ describe('Cerca nelle fonti (D460)', () => {
       .select({ first: patient.firstName, last: patient.lastName })
       .from(patient)
       .where(eq(patient.id, s.patients.titolare[0]!));
-    const name = await search(doctor, `diabete di ${p!.first.toUpperCase()} ${p!.last.toLowerCase()}`);
+    const name = await search(
+      doctor,
+      `diabete di ${p!.first.toUpperCase()} ${p!.last.toLowerCase()}`,
+    );
     expect(name.statusCode).toBe(400);
     expect(name.json().errore).toMatch(/nome e il cognome di un paziente/);
     const entries = (await logged(s.users.titolare.id)).slice(-2);
@@ -210,7 +221,8 @@ describe('Cerca nelle fonti (D460)', () => {
       ['negato', 'nome e cognome di un paziente nella domanda'],
     ]);
     const text = JSON.stringify(entries).toLowerCase();
-    for (const word of ['rssmra', p!.first.toLowerCase(), p!.last.toLowerCase()]) expect(text).not.toContain(word);
+    for (const word of ['rssmra', p!.first.toLowerCase(), p!.last.toLowerCase()])
+      expect(text).not.toContain(word);
     // Il cognome da solo no: spesso è il nome di una malattia.
     expect((await search(doctor, p!.last, ['iss'])).statusCode).toBe(200);
   });
