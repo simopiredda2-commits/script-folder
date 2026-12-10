@@ -10,9 +10,11 @@ voce stampata (D455):
 Le pagine a tre colonne si leggono con le posizioni delle parole (pdftotext -bbox): il livello è il
 numero dei segni «^» davanti alla voce, una riga rientrata senza «^» continua la voce di sopra, una
 parola spezzata dal trattino in fondo alla riga si ricompone. Dopo «continua:» la voce ripetuta in
-cima alla colonna non è una voce nuova. Le tabelle dell'ipertensione (pagine 220–221) e delle
+cima alla colonna non è una voce nuova. Le tabelle dell'ipertensione (pagine 220–222) e delle
 neoplasie (270–293) sono a tutta pagina, con i puntini fino ai codici: si leggono dall'impaginato
-(pdftotext -layout), un codice per colonna, «-» dove la tabella non ne ha.
+(pdftotext -layout), un codice per colonna, «-» dove la tabella non ne ha. La tabella delle neoplasie
+comincia a metà della pagina 270, sotto le colonne; quella dell'ipertensione finisce in cima alla
+pagina 222, sopra le colonne.
 
 Nessun valore si scrive a mano: tutto viene dal PDF. Solo libreria standard.
 """
@@ -30,7 +32,7 @@ FIRST_PAGE = 15
 # La pagina 15 è il titolo della sezione, la 16 è bianca: le voci cominciano a pagina 17.
 FIRST_ENTRY_PAGE = 17
 LAST_PAGE = 418
-HYPERTENSION_PAGES = range(220, 222)
+HYPERTENSION_PAGES = range(220, 223)
 NEOPLASM_PAGES = range(270, 294)
 TABLE_COLUMNS = {
     'ipertensione': ['maligna', 'benigna', 'non specificata'],
@@ -51,6 +53,7 @@ TRAILING_CODES = re.compile(rf'\s+({CODE}(?:\s*\[{CODE}\]?)*(?:\s+{CODE}(?:\s*\[
 TRAILING_SEE = re.compile(r'\s*(?:-\s*([Vv]\.\s.*|vedi\s.*)|(?<=\w)\s+(V\.\s+(?:anche\s+)?[a-zàèéìòù(].*))$')
 # Il rimando fra parentesi: «(v. anche pericardite)».
 INNER_SEE = re.compile(r'\s*\((v\.\s?[^()]*(?:\([^()]*\)[^()]*)*)\)')
+CONNECTOR_END = re.compile(r'(?:^|\s)(?:e|o|ed|od|a|in|da|di|con|fra|tra)$')
 CONTINUED = re.compile(r'\s*\(continua\)\s*$')
 
 
@@ -97,11 +100,17 @@ def column_lines(words: list[tuple[float, float, float, float, str]]) -> list[tu
             picked.append(x)
         if len(picked) == 3:
             break
-    # Il segno «^» sta a sinistra del testo: la colonna comincia dalla più a sinistra fra le x
-    # frequenti appena prima di quella scelta.
+    # Il segno «^» sta a sinistra del testo: la colonna comincia dal segno più a sinistra appena
+    # prima della x scelta. Solo i segni: le righe lunghe della colonna di sinistra finiscono a
+    # volte poco prima della colonna dopo (pagina 184).
+    carets: dict[int, int] = {}
+    for w in body:
+        if w[4].startswith('^'):
+            carets[round(w[0])] = carets.get(round(w[0]), 0) + 1
     bases: list[float | None] = []
     for x in sorted(picked):
-        left = min(k for k, c in counts.items() if c >= 5 and x - 15 < k <= x)
+        near = [k for k, c in carets.items() if c >= 3 and x - 15 < k <= x]
+        left = min(near) if near else x
         bases.append(min(w[0] for w in body if abs(w[0] - left) < 1.5))
     result: list[tuple[float, list[tuple[float, str]]]] = []
     for i, base in enumerate(bases):
@@ -139,8 +148,14 @@ def read_columns(pdf: str) -> list[Entry]:
     after_continua = False
     for page in range(FIRST_ENTRY_PAGE, LAST_PAGE + 1):
         words = pages[page]
-        if page in HYPERTENSION_PAGES or (page in NEOPLASM_PAGES and page != NEOPLASM_PAGES[0]):
+        if (page in HYPERTENSION_PAGES and page != HYPERTENSION_PAGES[-1]) or (
+            page in NEOPLASM_PAGES and page != NEOPLASM_PAGES[0]
+        ):
             continue
+        if page == HYPERTENSION_PAGES[-1]:
+            # La tabella dell'ipertensione finisce in cima alla pagina: sotto i suoi puntini, le colonne.
+            bottom = max(w[3] for w in words if w[4] == '.')
+            words = [w for w in words if w[1] > bottom]
         if page == NEOPLASM_PAGES[0]:
             # La tabella delle neoplasie comincia a metà pagina, con l'intestazione «MALIGNO».
             top = min(w[1] for w in words if w[4] == 'MALIGNO')
@@ -165,7 +180,9 @@ def read_columns(pdf: str) -> list[Entry]:
             if level == 0 and first_x > base + 2.0 and entries:
                 last = entries[-1]
                 # Il riquadro «Nota …» sotto la voce: la nota, non la voce.
-                if texts[0] == 'Nota' or last.in_note:
+                # Il riquadro della nota: «Nota», «Nota-» o, a pagina 136, «La seguente
+                # sottoclassificazione …» senza la parola.
+                if re.match(r'Nota\b', texts[0]) or texts[:2] == ['La', 'seguente'] or last.in_note:
                     last.in_note = True
                     last.note = join_text(last.note, rest) if last.note else rest
                 else:
@@ -207,6 +224,8 @@ def read_tables(pdf: str) -> list[Entry]:
             ]
             if page == NEOPLASM_PAGES[0]:
                 lines = lines[next(i for i, line in enumerate(lines) if 'MALIGNO' in line) :]
+            if page == HYPERTENSION_PAGES[-1]:
+                lines = lines[: max(i for i, line in enumerate(lines) if '. . .' in line) + 1]
             # Dove stanno le colonne: dalle righe con tutti i codici.
             full = [code_tokens(line)[1] for line in lines]
             full = [t for t in full if len(t) == width]
@@ -245,7 +264,10 @@ def read_tables(pdf: str) -> list[Entry]:
                         if tok != '-':
                             slots[i] = tok
                     codes = ' '.join(slots)
-                if level == 0 and len(indent) >= 2 and pending is not None:
+                # Continua la voce di sopra una riga rientrata o, dopo «continua:», una riga senza
+                # rientro che non comincia con la maiuscola: «(essenziale) (fluttuante) …» a pagina
+                # 222, «ghiandolare) (parti molli)» a pagina 281.
+                if level == 0 and (len(indent) >= 2 or not body[:1].isupper()) and pending is not None:
                     pending.text = join_text(pending.text, term)
                     if codes:
                         pending.text = f'{pending.text} {codes}'
@@ -269,6 +291,7 @@ def split_entry(text: str, table: str) -> tuple[str, str, str]:
     text = re.sub(r'\s+', ' ', text).strip()
     # A metà riga il segno «^» è un trattino: «Plica ^ V. neoplasia, ariepiglottica».
     text = re.sub(r'(?<=\s)\^(?=\s)', '-', text)
+    text = re.sub(r'\s?\^', '-', text)  # attaccato: «SARS ^associato»
     codes = ''
     if table:
         width = len(TABLE_COLUMNS[table])
@@ -281,6 +304,11 @@ def split_entry(text: str, table: str) -> tuple[str, str, str]:
         if m:
             codes = re.sub(r'\[(\S+?)\]?(?=\s|$)', r'[\1]', re.sub(r'\s*\[\s*', ' [', m.group(1))).strip()
             text = text[: m.start()].strip()
+            # Dopo «e», «o», «in» il primo codice è del testo: «classificabile in 132.0 e 132.1 132.3».
+            parts = codes.split(' ')
+            if CONNECTOR_END.search(text) and len(parts) > 1 and not parts[1].startswith('['):
+                text = f'{text} {parts[0]}'
+                codes = ' '.join(parts[1:])
     see = ''
     m = TRAILING_SEE.search(text)
     if m:
@@ -303,7 +331,6 @@ def build_rows(entries: list[Entry]) -> list[dict[str, str]]:
         if e.repeat and level < len(stack):
             current = stack[level]
             if current['voce'] == term or term.startswith(current['voce']):
-                del stack[level + 1 :]
                 continue
         del stack[level:]
         row = {
@@ -331,7 +358,11 @@ def main(argv: list[str]) -> int:
     entries = read_columns(pdf)
     # Le tabelle vanno al loro posto nell'ordine delle pagine.
     tables = read_tables(pdf)
-    merged = sorted([*entries, *tables], key=lambda e: e.page)
+    # Nella pagina 270 la tabella sta sotto le colonne, nella 222 sopra.
+    merged = sorted(
+        [*entries, *tables],
+        key=lambda e: (e.page, bool(e.table) != (e.page == HYPERTENSION_PAGES[-1])),
+    )
     rows = build_rows(merged)
     with open(out, 'w', encoding='utf-8', newline='') as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]), delimiter=';', lineterminator='\n')
