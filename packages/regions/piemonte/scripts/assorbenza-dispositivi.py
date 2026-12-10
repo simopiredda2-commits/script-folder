@@ -11,7 +11,7 @@ dell'assistito» (D.G.R. 22-6627/2023, allegato 1, punto 5.2.2).
 
 Uso, dalla radice del repository:
 
-    python3 scripts/assorbenza-dispositivi.py
+    python3 packages/regions/piemonte/scripts/assorbenza-dispositivi.py
     pnpm exec prettier --write apps/api/modelli/regions/piemonte/ausili-assorbenza-rsa.json
 
 Vuole pdftoppm (poppler), come scripts/icd9cm-indice.py vuole pdftotext. Non scrive valori a mano:
@@ -30,7 +30,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[4]
 DATA = ROOT / "packages/regions/piemonte/data/moduli"
 PDF = DATA / "Modello_prescrizione_ausili_assorbenza_RSA.pdf"
 CSV = DATA / "assorbenza-dispositivi.csv"

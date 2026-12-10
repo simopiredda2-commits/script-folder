@@ -1,0 +1,13 @@
+{
+  "tipo": "diagnosi_sigle",
+  "serie": "icd9cm-sigle-diagnosi",
+  "fonte": null,
+  "chiave": null,
+  "sha256_origine": null,
+  "atto": "Sigle delle diagnosi con le fonti ufficiali che le scrivono per intero e la voce dell'indice alfabetico della versione italiana 2007 della ICD-9-CM (DM 18 dicembre 2008, dal 1° gennaio 2009)",
+  "in_vigore_dal": "2009-01-01",
+  "trascritto_da": "Claude Code, dalle fonti con pagina e citazione",
+  "trascritto_il": "2026-12-10",
+  "controllato_da": null,
+  "nota": "Elenco scritto a mano dalle fonti (D459), senza valori ricostruiti a memoria: per ogni sigla le parole che la fonte stampa davanti alla sigla, in minuscolo con l'iniziale maiuscola, la pagina del PDF e la citazione come stampata; la voce dell'indice alfabetico ICD-9-CM 2007 con il codice come stampato e il codice terminale che si propone, uguale o un suo sottocodice. Fonti: DPCM 12/1/2017, allegato 8, il PDF del Ministero già nelle trascrizioni LEA (SHA-256 39c3434e…5a7); ISS, Rapporti ISTISAN 10/43 (2010), epicentro.iss.it/focus/lea/dieci43web.pdf (1.417.058 byte, SHA-256 10052e5c…e621); AIFA, Rapporto OsMed 2024 (13.586.803 byte, SHA-256 a5a1c551…791f) e Rapporto OsMed 2025 (12.477.284 byte, SHA-256 05bfd7e7…a2ea, PDF del 12/9/2026): il 2025 scrive per intero solo l'ADHD, le altre sigle si leggono nel 2024; AIFA, Nota 100 (332.354 byte, SHA-256 b3c04f28…5ea); AGENAS, Manuale RAO 2020 (SHA-256 aef5174e…702e); per il PTSD l'indice alfabetico stesso (pagina 139). Fuori: le sigle di due lettere (FA, SC, SM, EP), che hanno anche altri significati; TEV, che non ha una voce dell'indice (tromboembolia venosa comprende la trombosi venosa profonda e l'embolia polmonare); TIA, che l'indice ha già come voce; le sigle inglesi (COPD, BPH, CKD). Vale con l'indice alfabetico, dalla stessa data. Che cosa controllare: docs/icd9cm.md."
+}

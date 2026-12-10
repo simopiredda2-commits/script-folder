@@ -57,6 +57,7 @@ import type { Database } from '../db/client';
 import type { Tx } from '../db/tx';
 import {
   refDiagnosis,
+  refDiagnosisAbbreviation,
   refDiagnosisAlphabetic,
   refDiagnosisIcd10im,
   refIcd10imTranscoding,
@@ -1418,7 +1419,9 @@ export class ReferenceData {
     if (!ids.length) return undefined;
     // L'indice alfabetico del manuale in uso alla stessa data (D455), se c'è.
     const alphabeticIds = await this.ids('diagnosi_indice', date);
-    const key = `${[...ids].sort().join(',')}|${[...alphabeticIds].sort().join(',')}`;
+    // Le sigle (D459) valgono con l'indice, che ne ha le voci.
+    const abbreviationIds = alphabeticIds.length ? await this.ids('diagnosi_sigle', date) : [];
+    const key = [ids, alphabeticIds, abbreviationIds].map((l) => [...l].sort().join(',')).join('|');
     const cached = DIAGNOSIS_INDEXES.get(key);
     if (cached) return cached;
     const rows = await this.db
@@ -1447,7 +1450,19 @@ export class ReferenceData {
           .from(refDiagnosisAlphabetic)
           .where(inArray(refDiagnosisAlphabetic.datasetId, alphabeticIds))
       : [];
-    const index = indexDiagnoses(rows, alphabetic);
+    const abbreviations = abbreviationIds.length
+      ? await this.db
+          .select({
+            abbreviation: refDiagnosisAbbreviation.abbreviation,
+            words: refDiagnosisAbbreviation.words,
+            indexIdentifier: refDiagnosisAbbreviation.indexIdentifier,
+            indexCode: refDiagnosisAbbreviation.indexCode,
+            code: refDiagnosisAbbreviation.code,
+          })
+          .from(refDiagnosisAbbreviation)
+          .where(inArray(refDiagnosisAbbreviation.datasetId, abbreviationIds))
+      : [];
+    const index = indexDiagnoses(rows, alphabetic, abbreviations);
     if (DIAGNOSIS_INDEXES.size >= MAX_DIAGNOSIS_INDEXES) {
       DIAGNOSIS_INDEXES.delete(DIAGNOSIS_INDEXES.keys().next().value!);
     }

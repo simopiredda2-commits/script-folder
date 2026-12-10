@@ -192,7 +192,9 @@ Controllato tutto, chi ha controllato scrive nome e cognome in `controllato_da` 
 
 Meglio nessun codice di un codice generico sbagliato: il codice di una voce non si propone se il medico scrive una parola delle voci sotto che il nome non usa («Dolore lombare»: l'indice ha «Dolore › Regione lombare», e il 780.96 della voce «Dolore» è il dolore generalizzato), anche quando la voce principale è stampata su due righe («Emicrania senza aura»); né se la parola dopo, con la prima della frase, è nel nome di un altro codice dell'elenco («Depressione maggiore» è la 296.2, «Cefalea tensiva» la 307.81); né, per un termine «SAI» dell'elenco, se subito dopo c'è una parola che non è del termine («Neoplasia maligna del polmone» non è la 239.9). Una parola che l'indice non distingue lascia il codice della voce, come farebbe chi codifica con l'indice: «Tosse secca» è la 786.2.
 
-Le sigle (BPCO, IMA, TVP) non sono nell'indice: restano senza proposta (domanda per la fermata, `docs/avanzamento.md`).
+**Le sigle** (D459) vengono da un elenco a parte, `sigle-diagnosi.csv`, scritto a mano dalle fonti: 12 sigle (BPCO, IMA, TVP, IPB, MRGE, IRC, MRC, OSAS, ADHD, LMC, LLA, PTSD), ognuna con le parole intere da una fonte ufficiale, la pagina e la citazione, e la voce dell'indice con il codice. Valgono scritte in maiuscolo, come nell'elenco, e come le voci non valgono se il medico scrive parole delle voci sotto («BPCO con esacerbazione acuta»). Fuori le sigle di due lettere, che hanno anche altri significati, TEV, che l'indice non ha come voce, e TIA, che l'indice ha già.
+
+**Che cosa controllare nelle sigle** (A8): per ogni riga, la citazione sulla pagina della fonte e che la voce dell'indice e il codice siano quelli che il medico scriverebbe per la sigla. Fino al controllo l'elenco non si importa.
 
 **Che cosa controllare**: a campione, livelli, codici e rimandi con le pagine del PDF; i due refusi corretti e il «+» di pagina 65; gli 11 codici che il catalogo non ha. Lo controlla chi controlla l'elenco.
 

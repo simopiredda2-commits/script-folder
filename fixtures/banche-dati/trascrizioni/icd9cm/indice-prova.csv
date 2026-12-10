@@ -443,6 +443,8 @@ identificativo;padre;livello;voce;codici;rimando;nota;tabella;pagina_pdf;origine
 44831;43856;1;Hirschfeld, di (diabete acuto mellito);250.0;v. anche diabete;;;246;come stampato
 44851;43856;1;Huchard, di (ipertensione arteriosa continua);401.9;;;;246;come stampato
 44889;43856;1;Ipertensiva;401.9;v. anche ipertensione;;;246;come stampato
+45432;43856;1;Polmone NIA;518.89;;;;249;come stampato
+45451;45432;2;Ostruttiva (cronica) (COPD);496;;;;249;come stampato
 45515;43856;1;Reattivita' delle vie aeree;;V. asma;;;249;come stampato
 45589;43856;1;Respiratoria (via);519.9;;;;250;come stampato
 45590;45589;2;Acuta o subacuta (superiore) NIA;465.9;;;;250;come stampato

@@ -431,7 +431,7 @@ Per la dottoressa, o per chi lei indica. Una trascrizione entra nel programma so
 
 - **Chi**: la dottoressa o chi lei indica
 - **Dove**: `docs/icd9cm.md`
-- **Che cosa guardare**: la trascrizione della versione italiana 2007 e delle aggiunte COVID-19, con ciò che è diverso dal PDF; l'indice alfabetico del manuale (D455): 75.150 voci, con le tabelle dell'ipertensione e delle neoplasie colonna per colonna e i due refusi corretti.
+- **Che cosa guardare**: la trascrizione della versione italiana 2007 e delle aggiunte COVID-19, con ciò che è diverso dal PDF; l'indice alfabetico del manuale (D455): 75.150 voci, con le tabelle dell'ipertensione e delle neoplasie colonna per colonna e i due refusi corretti; l'elenco delle sigle (D459): 12 righe, ognuna con la citazione sulla pagina della fonte e la voce dell'indice con il codice, e se servono sigle che mancano.
 
 ### K3 · Catalogo regionale delle prestazioni
 

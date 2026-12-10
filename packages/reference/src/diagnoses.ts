@@ -269,17 +269,32 @@ export interface AlphabeticRow {
   tableName: string | null;
 }
 
+/**
+ * Una sigla delle diagnosi (D459): le parole intere da una fonte ufficiale e la voce dell'indice
+ * alfabetico con il codice stampato e quello terminale che si propone.
+ */
+export interface AbbreviationRow {
+  abbreviation: string;
+  words: string;
+  indexIdentifier: string;
+  indexCode: string;
+  code: string;
+}
+
 export interface DiagnosisIndex {
   entries: Entry[];
   byKey: Map<string, Entry>;
   children: Map<string, number>;
   /** L'indice alfabetico in uso, se c'è (D455): il motore dei codici proposti ne legge le voci. */
   alphabetic: readonly AlphabeticRow[];
+  /** Le sigle in uso, se ci sono (D459): valgono con l'indice alfabetico, che ne ha le voci. */
+  abbreviations: readonly AbbreviationRow[];
 }
 
 export function indexDiagnoses(
   rows: readonly DiagnosisRow[],
   alphabetic: readonly AlphabeticRow[] = [],
+  abbreviations: readonly AbbreviationRow[] = [],
 ): DiagnosisIndex {
   const sorted = [...rows].sort((a, b) => compareIcd9(a.code, b.code));
   const byCode = new Map(sorted.map((r) => [r.code, r]));
@@ -308,7 +323,13 @@ export function indexDiagnoses(
       path: up.map((a) => ({ code: a.code, description: a.description })),
     };
   });
-  return { entries, byKey: new Map(entries.map((e) => [e.key, e])), children, alphabetic };
+  return {
+    entries,
+    byKey: new Map(entries.map((e) => [e.key, e])),
+    children,
+    alphabetic,
+    abbreviations,
+  };
 }
 
 const toHit = (index: DiagnosisIndex, e: Entry): DiagnosisHit => ({

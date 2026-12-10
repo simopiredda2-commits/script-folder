@@ -271,6 +271,24 @@
       "nota": "Trascrizione letta dal PDF del manuale con scripts/icd9cm-indice.py (D455): una riga per voce stampata, con il livello dei segni «^» e la voce sopra; formato in docs/banche-dati.md, che cosa controllare in docs/icd9cm.md. Nessuna soglia di vecchiaia: la classificazione cambia solo con un decreto."
     },
     {
+      "id": "trascrizione-diagnosi-sigle",
+      "titolo": "Sigle delle diagnosi ICD-9-CM, con le fonti (trascrizione)",
+      "tipo": "diagnosi_sigle",
+      "origine": "trascrizione",
+      "colonne": {
+        "abbreviation": "sigla",
+        "words": "parole",
+        "source": "fonte",
+        "pdfPage": "pagina_pdf",
+        "quote": "citazione",
+        "indexIdentifier": "voce_indice",
+        "indexCode": "codice_indice",
+        "code": "codice"
+      },
+      "vecchiaDopoGiorni": null,
+      "nota": "Elenco delle sigle delle diagnosi (D459): per ogni sigla le parole intere da una fonte ufficiale, con la pagina e la citazione come stampata, e la voce dell'indice alfabetico ICD-9-CM con il codice stampato e quello terminale che si propone; formato in docs/banche-dati.md, che cosa controllare in docs/icd9cm.md. Nessuna soglia di vecchiaia: l'elenco cambia quando si aggiunge una sigla."
+    },
+    {
       "id": "salute-icd10im-elenco",
       "titolo": "Ministero della Salute: ICD-10-IM, elenco sistematico",
       "tipo": "diagnosi_icd10im",

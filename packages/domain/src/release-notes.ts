@@ -236,6 +236,13 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
     ],
   },
   {
+    version: '0.50.0',
+    date: '2026-12-10',
+    items: [
+      'Codici proposti: anche dalle sigle BPCO, IMA, TVP, IPB, MRGE, IRC, MRC, OSAS, ADHD, LMC, LLA e PTSD, scritte in maiuscolo. Per ogni sigla la proposta dice le parole intere e la voce dell’indice alfabetico da cui viene il codice; l’elenco si usa dopo il controllo della dottoressa.',
+    ],
+  },
+  {
     version: '0.49.0',
     date: '2026-12-10',
     items: [

@@ -1,0 +1,13 @@
+{
+  "tipo": "diagnosi_sigle",
+  "serie": "icd9cm-sigle-diagnosi",
+  "fonte": null,
+  "chiave": null,
+  "sha256_origine": null,
+  "atto": "Elenco di prova delle sigle delle diagnosi: una riga dell'elenco del programma, con la fonte e la voce dell'indice alfabetico ICD-9-CM",
+  "in_vigore_dal": "2009-01-01",
+  "trascritto_da": "Persona di prova",
+  "trascritto_il": "2026-12-10",
+  "controllato_da": "Seconda persona di prova",
+  "nota": "Riga vera dell'elenco del programma (packages/reference/data/trascrizioni/icd9cm/sigle-diagnosi.csv), la BPCO, che porta al 496 dell'elenco di prova attraverso la voce dell'indice di prova."
+}
