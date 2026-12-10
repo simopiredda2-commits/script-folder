@@ -5148,3 +5148,11 @@ Fonti lette il 10/12/2026, con le impronte in `docs/provenienze.md`, «Domande p
 - **Dimostrazione**: 587 righe vere dell'indice, scelte perché portano ai codici dell'elenco di prova, con le voci sopra e i rimandi.
 - **Fuori**: le sigle (BPCO, IMA) non sono nell'indice: domanda per la fermata, con il servizio esterno della D446.
 - **Non provato**: il controllo dell'indice; le proposte su note vere della dottoressa.
+
+**D456 · Ready! e la prova della regola 7 (10/12/2026).** Le prove complete di fine blocco hanno trovato il client e il simulatore di Ready! (D451) in `packages/integrations`, dove la prova della regola 7 non vuole indirizzi di rete né richieste HTTP. Il collegamento fra i server è nel progetto approvato (D449: «il collegamento è tra i server»), quindi la prova lo dice con un'eccezione scritta, solo per i due file di Ready!:
+
+- il client chiama solo l'indirizzo che danno i titolari dello studio (https, non della rete interna, D451): nel codice nessun indirizzo;
+- il simulatore è un servizio sul computer stesso (127.0.0.1), che riceve chiamate e non ne fa;
+- negli altri file `fetch` è vietato anche senza parentesi: prima la prova guardava solo «fetch(» e non vedeva il client.
+
+Nelle prove nessuna chiamata esce dal computer. Il messaggio del client che chiedeva un indirizzo «https://» ora dice «HTTPS». È un conflitto fra la regola 7 e il progetto approvato: domanda 8 della fermata.

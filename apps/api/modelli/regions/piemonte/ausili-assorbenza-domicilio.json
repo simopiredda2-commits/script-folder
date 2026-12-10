@@ -38,10 +38,7 @@
       "type": "scelta",
       "required": true,
       "boxes": true,
-      "options": [
-        "No",
-        "Sì"
-      ]
+      "options": ["No", "Sì"]
     },
     {
       "key": "catetere",
@@ -49,11 +46,7 @@
       "type": "scelta",
       "required": true,
       "boxes": true,
-      "options": [
-        "No",
-        "Catetere vescicale a dimora",
-        "Cateterismo ad intermittenza"
-      ]
+      "options": ["No", "Catetere vescicale a dimora", "Cateterismo ad intermittenza"]
     },
     {
       "key": "deficit_cognitivo",
@@ -61,10 +54,7 @@
       "type": "scelta",
       "required": true,
       "boxes": true,
-      "options": [
-        "No",
-        "Sì"
-      ],
+      "options": ["No", "Sì"],
       "help": "Fattori che influenzano la gestione dell’incontinenza: «In presenza di uno o più di tali fattori il prescrittore può cambiare la classe di prescrivibilità ad una superiore rispetto a quella risultante dalle risposte al questionario» (modulo della Regione)."
     },
     {
@@ -86,10 +76,7 @@
       "type": "scelta",
       "required": true,
       "boxes": true,
-      "options": [
-        "No",
-        "Sì"
-      ]
+      "options": ["No", "Sì"]
     },
     {
       "key": "lesioni_cutanee",
@@ -97,10 +84,7 @@
       "type": "scelta",
       "required": true,
       "boxes": true,
-      "options": [
-        "No",
-        "Sì"
-      ]
+      "options": ["No", "Sì"]
     },
     {
       "key": "incontinenza",
@@ -108,10 +92,7 @@
       "type": "scelta",
       "required": true,
       "boxes": true,
-      "options": [
-        "Stabilizzata",
-        "Irreversibile"
-      ],
+      "options": ["Stabilizzata", "Irreversibile"],
       "help": "Stabilizzata: «incontinenza che persiste per più di 12 settimane nonostante la variazione o il trattamento di fattori potenzialmente reversibili o dopo eventi acuti come un intervento chirurgico». Irreversibile: «incontinenza per la quale non è prevedibile alcun miglioramento, non suscettibile di alcun tipo di terapia» (modulo della Regione)."
     },
     {
@@ -119,15 +100,7 @@
       "label": "Punteggio domanda 1 del questionario ICI-Q SF",
       "type": "scelta",
       "required": false,
-      "options": [
-        "0",
-        "1",
-        "2",
-        "3",
-        "4",
-        "5",
-        "6"
-      ],
+      "options": ["0", "1", "2", "3", "4", "5", "6"],
       "help": "Dal questionario compilato dal paziente o da chi lo assiste. Non serve per i pazienti solo con incontinenza fecale, cateterizzati o entero-urostomizzati."
     },
     {
@@ -135,12 +108,7 @@
       "label": "Punteggio domanda 2 del questionario ICI-Q SF",
       "type": "scelta",
       "required": false,
-      "options": [
-        "0",
-        "2",
-        "4",
-        "6"
-      ]
+      "options": ["0", "2", "4", "6"]
     },
     {
       "key": "giudizio",
@@ -165,10 +133,7 @@
       "type": "scelta",
       "required": false,
       "boxes": true,
-      "options": [
-        "Annuale",
-        "Numero di mesi"
-      ],
+      "options": ["Annuale", "Numero di mesi"],
       "onlyWhen": {
         "field": "incontinenza",
         "value": "Stabilizzata"
@@ -200,9 +165,7 @@
   "officialForm": {
     "file": "regions/piemonte/moduli/Modello_prescrizione_ausili_assorbenza_domicilio.pdf",
     "sha256": "45cc24d1e5feb82ceeec04d2ef85d32561d3be0fca79208c7b17b2b317382cc3",
-    "pages": [
-      1
-    ],
+    "pages": [1],
     "texts": [
       {
         "label": "Cognome e nome",

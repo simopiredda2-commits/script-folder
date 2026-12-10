@@ -284,7 +284,8 @@ describe('certificato medico introduttivo per l’INPS (D427)', () => {
       'icd9cm',
       'documentazione-disabilita',
     ]);
-    expect(outcomes).toEqual(['importato', 'importato', 'importato']);
+    // L'elenco, il suo indice alfabetico (D455), le aggiunte COVID-19 e il DM 94/2025.
+    expect(outcomes).toEqual(['importato', 'importato', 'importato', 'importato']);
     const v = (
       await req(titolare, 'PUT', base(draftId), complete(proposed, [files.relazione]))
     ).json();

@@ -46,7 +46,7 @@ Come quella del nome del prodotto (regola 6), una prova (`packages/regions/test/
 - una riga regionale nuova nel nucleo fa rossa la prova: il codice nuovo regionale va nelle cartelle del pacchetto;
 - una riga regionale tolta (un pezzo spostato) fa rossa la prova finché non si aggiorna l'inventario con `pnpm --filter @mmg/regions inventario`, che non lo fa crescere: con righe in più si ferma e le elenca. Solo per una decisione presa e scritta in `docs/decisioni.md` si fa crescere, con `--anche-in-piu`.
 
-Le eccezioni hanno un motivo scritto nella prova: le migrazioni (storia del database), l'elenco nazionale delle aziende sanitarie (nomina tutte le regioni), l'elenco ICD-9-CM (il nome dell'anagrafe regionale vi compare come sintomo dell'emicrania), l'elenco dei pacchetti e l'inventario stesso.
+Le eccezioni hanno un motivo scritto nella prova: le migrazioni (storia del database), l'elenco nazionale delle aziende sanitarie (nomina tutte le regioni), l'elenco ICD-9-CM e le prove dei codici proposti dal suo indice alfabetico (il nome dell'anagrafe regionale vi compare come sintomo dell'emicrania, D455), l'elenco dei pacchetti e l'inventario stesso.
 
 ## I dati di un pacchetto (D295)
 

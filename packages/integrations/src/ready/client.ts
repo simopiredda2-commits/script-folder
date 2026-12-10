@@ -24,7 +24,7 @@ export function readyBaseUrl(raw: string): URL {
   const url = new URL(raw.trim());
   const local = url.hostname === '127.0.0.1' || url.hostname === 'localhost';
   if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local))
-    throw new Error('L’indirizzo dell’app deve cominciare con https://');
+    throw new Error('L’indirizzo dell’app deve usare HTTPS');
   if (url.username || url.password || url.hash)
     throw new Error('L’indirizzo dell’app non può avere credenziali o frammenti');
   if (!url.pathname.endsWith('/')) url.pathname += '/';

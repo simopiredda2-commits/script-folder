@@ -18,10 +18,10 @@ import { ReferenceData } from '../src/reference/lookup';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
 
 /**
- * Il catalogo ICD-9-CM che il programma porta con sé (D186), nel database: resta fuori finché
- * nessuno l'ha controllato (A8); controllato, la versione 2007 vale dal 1/1/2009 e le aggiunte
- * COVID-19 dal 2/2/2021. Le trascrizioni sono quelle del repository, copiate per scegliere chi le
- * ha controllate.
+ * Il catalogo ICD-9-CM che il programma porta con sé (D186), con l'indice alfabetico del manuale
+ * (D455), nel database: resta fuori finché nessuno l'ha controllato (A8); controllato, la versione
+ * 2007 e il suo indice valgono dal 1/1/2009 e le aggiunte COVID-19 dal 2/2/2021. Le trascrizioni
+ * sono quelle del repository, copiate per scegliere chi le ha controllate.
  */
 describe('catalogo ICD-9-CM nel database (D186)', () => {
   let t: TestDatabase;
@@ -67,6 +67,7 @@ describe('catalogo ICD-9-CM nel database (D186)', () => {
     const report = await load(transcriptions('da-controllare', null));
     expect(outcomes(report)).toEqual([
       ['icd9cm-2007-elenco-sistematico.json', 'trascrizione_da_controllare'],
+      ['icd9cm-2007-indice-alfabetico.json', 'trascrizione_da_controllare'],
       ['dm-2020-10-28-covid19.json', 'trascrizione_da_controllare'],
     ]);
     expect(await ref().searchDiagnoses('asma', '2026-11-19')).toEqual({ hits: [], total: 0 });
@@ -74,14 +75,21 @@ describe('catalogo ICD-9-CM nel database (D186)', () => {
   });
 
   it(
-    'controllato: la versione 2007 dal 1/1/2009, le aggiunte COVID-19 dal 2/2/2021',
+    'controllato: la versione 2007 e il suo indice alfabetico dal 1/1/2009, le aggiunte COVID-19 dal 2/2/2021',
     { timeout: 120_000 },
     async () => {
       const report = await load(transcriptions('controllato', 'Persona di prova'));
       expect(outcomes(report)).toEqual([
         ['icd9cm-2007-elenco-sistematico.json', 'importato'],
+        ['icd9cm-2007-indice-alfabetico.json', 'importato'],
         ['dm-2020-10-28-covid19.json', 'importato'],
       ]);
+      // L'indice alfabetico del manuale, con l'elenco, dal 1/1/2009 (D455).
+      const index = await t.db
+        .select({ validFrom: referenceDataset.validFrom, rows: referenceDataset.rows })
+        .from(referenceDataset)
+        .where(eq(referenceDataset.series, 'icd9cm-indice-alfabetico'));
+      expect(index.map((v) => `${v.validFrom} ${v.rows}`)).toEqual(['2009-01-01 75150']);
       const versions = await t.db
         .select({ validFrom: referenceDataset.validFrom, rows: referenceDataset.rows })
         .from(referenceDataset)

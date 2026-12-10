@@ -63,6 +63,8 @@ export const EXCEPTIONS: Record<string, string> = {
     'le due righe d’esempio del file nazionale dei comuni dell’ISTAT, copiate senza cambiarle: la regione dei comuni è un dato del file',
   'packages/reference/data/trascrizioni/icd9cm/':
     'nell’elenco delle diagnosi ICD-9-CM il nome dell’anagrafe regionale è anche un sintomo dell’emicrania',
+  'packages/reference/test/codici-proposti.test.ts':
+    'nelle prove dei codici proposti dall’indice alfabetico (D455) il nome dell’anagrafe regionale è il sintomo dell’emicrania, come nell’elenco delle diagnosi',
   'packages/regions/inventario.json':
     'l’inventario elenca i file che nominano ancora una regione fuori dal pacchetto, con i loro percorsi',
   'packages/regions/src/registry.ts':
