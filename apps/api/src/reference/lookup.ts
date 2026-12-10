@@ -57,6 +57,7 @@ import type { Database } from '../db/client';
 import type { Tx } from '../db/tx';
 import {
   refDiagnosis,
+  refDiagnosisAlphabetic,
   refDiagnosisIcd10im,
   refIcd10imTranscoding,
   refDpcDrug,
@@ -1415,7 +1416,9 @@ export class ReferenceData {
   private async diagnosisIndex(date: string): Promise<DiagnosisIndex | undefined> {
     const ids = await this.ids('diagnosi', date);
     if (!ids.length) return undefined;
-    const key = [...ids].sort().join(',');
+    // L'indice alfabetico del manuale in uso alla stessa data (D455), se c'è.
+    const alphabeticIds = await this.ids('diagnosi_indice', date);
+    const key = `${[...ids].sort().join(',')}|${[...alphabeticIds].sort().join(',')}`;
     const cached = DIAGNOSIS_INDEXES.get(key);
     if (cached) return cached;
     const rows = await this.db
@@ -1430,7 +1433,21 @@ export class ReferenceData {
       })
       .from(refDiagnosis)
       .where(inArray(refDiagnosis.datasetId, ids));
-    const index = indexDiagnoses(rows);
+    const alphabetic = alphabeticIds.length
+      ? await this.db
+          .select({
+            identifier: refDiagnosisAlphabetic.identifier,
+            parentIdentifier: refDiagnosisAlphabetic.parentIdentifier,
+            level: refDiagnosisAlphabetic.level,
+            term: refDiagnosisAlphabetic.term,
+            codes: refDiagnosisAlphabetic.codes,
+            reference: refDiagnosisAlphabetic.reference,
+            tableName: refDiagnosisAlphabetic.tableName,
+          })
+          .from(refDiagnosisAlphabetic)
+          .where(inArray(refDiagnosisAlphabetic.datasetId, alphabeticIds))
+      : [];
+    const index = indexDiagnoses(rows, alphabetic);
     if (DIAGNOSIS_INDEXES.size >= MAX_DIAGNOSIS_INDEXES) {
       DIAGNOSIS_INDEXES.delete(DIAGNOSIS_INDEXES.keys().next().value!);
     }

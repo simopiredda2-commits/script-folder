@@ -1,10 +1,11 @@
-import { type DiagnosisIndex, STOP_WORDS } from './diagnoses';
+import { type AlphabeticRow, type DiagnosisIndex, STOP_WORDS } from './diagnoses';
 import { normalizeSearchText } from './search';
 
 /**
  * Codici ICD-9-CM proposti dalle parole che il medico ha scritto (D366, D446). Non è una diagnosi
- * del programma: si propone un codice solo dove le parole di un nome del catalogo (il titolo o un
- * termine incluso) sono tutte nel testo, vicine; nient'altro. Le frasi con una negazione, un dubbio
+ * del programma: si propone un codice solo dove le parole di un nome del catalogo (il titolo, un
+ * termine incluso o una voce dell'indice alfabetico del manuale, D455) sono tutte nel testo,
+ * vicine; nient'altro. Le frasi con una negazione, un dubbio
  * o un familiare non danno codici. Il codice si sceglie fra quelli terminali, con le regole della
  * classificazione: le parole fra parentesi sono facoltative e i titoli «non specificato», «SAI»,
  * «senza menzione di …» valgono quando il testo non dice di più. Il medico conferma, cambia o
@@ -20,8 +21,11 @@ export interface DiagnosisProposal {
   phrase: string;
   start: number;
   end: number;
-  /** Il nome del catalogo che le parole contengono: il titolo o un termine incluso, con il codice. */
-  name: { code: string; text: string; kind: 'titolo' | 'termine incluso' };
+  /**
+   * Il nome che le parole contengono, con il codice: il titolo o un termine incluso del catalogo, o
+   * una voce dell'indice alfabetico con le voci sopra e i codici come stampati.
+   */
+  name: { code: string; text: string; kind: 'titolo' | 'termine incluso' | 'indice alfabetico' };
 }
 
 /** Quante proposte al massimo per un testo. */
@@ -178,7 +182,13 @@ export function nameWords(text: string): { required: Set<string>; optional: Set<
       .replace(/(?:^| )non classificat\S* altrove\b.*$/, '')
       .trim();
     if (!seg) return;
-    if (i > 0 && /^(?:\S+ )?(?:o )?non specificat\S*(?: se .*)?$/.test(seg)) return;
+    // «tipo non specificato», «episodio di cura non specificato»: dicono che manca un dettaglio.
+    if (
+      i > 0 &&
+      (/^(?:\S+ )?(?:o )?non specificat\S*(?: se .*)?$/.test(seg) ||
+        /^(?:(?!con |senza |o )\S+ ){2,3}non specificat\S*(?: se .*)?$/.test(seg))
+    )
+      return;
     const orUnspecified = /(?:^| )o non specificat\S*(?: se .*)?$/.test(seg) || / o$/.test(seg);
     seg = seg
       .replace(/(?:^| )(?:o )?non specificat\S*(?: se .*)?$/, '')
@@ -301,9 +311,229 @@ function prepare(index: DiagnosisIndex): Prepared {
       }
     }
   }
+  // Con l'indice alfabetico una parola sola vale come dice l'indice: il nome del catalogo di una
+  // parola che l'indice ha come voce principale non conta («Ipertrofia», 527.1, è il titolo di
+  // un codice sotto le ghiandole salivari; nell'indice «Ipertrofia» non ha codice).
+  const heads = addAlphabetic(index.alphabetic, info, names, byWord);
+  for (const [w, ids] of byWord) {
+    if (!heads.has(w)) continue;
+    byWord.set(
+      w,
+      ids.filter((id) => names[id]!.kind === 'indice alfabetico' || names[id]!.required.size > 1),
+    );
+  }
   const prepared = { names, byWord, leaves, info };
   PREPARED.set(index, prepared);
   return prepared;
+}
+
+/** Quante forme al più per una voce dell'indice alfabetico, con le varianti e le alternative. */
+const MAX_FORMS = 16;
+
+/** Le parentesi di una voce, anche una dentro l'altra: le parole facoltative. */
+const PARENS = /\((?:[^()]|\([^()]*\))*\)|\[[^\]]*\]/g;
+
+/**
+ * Fra le voci dell'indice alfabetico e quelle sotto, nel testo del medico: «diabete con
+ * chetoacidosi» per «Diabete › Chetosi, chetoacidosi». Possono esserci, non servono.
+ */
+const LINKS = [
+  'con',
+  'dovuto',
+  'dovuta',
+  'dovuti',
+  'dovute',
+  'associato',
+  'associata',
+  'associati',
+  'associate',
+];
+
+/** «A o B» sono due forme; non «o non …», «o SAI» e «o NAS», che legge nameWords. */
+function orForms(text: string): string[] {
+  const ws = text.split(/\s+/).filter(Boolean);
+  let forms: string[][] = [[]];
+  for (let i = 0; i < ws.length; i++) {
+    const run = [ws[i]!];
+    let j = i;
+    while (
+      j + 2 < ws.length &&
+      /^od?$/i.test(ws[j + 1]!) &&
+      !/^(?:non|sai|nas)$/.test(normalizeSearchText(ws[j + 2]!))
+    ) {
+      run.push(ws[j + 2]!);
+      j += 2;
+    }
+    forms = forms.flatMap((f) => run.map((w) => [...f, w])).slice(0, MAX_FORMS);
+    i = j;
+  }
+  return forms.map((f) => f.join(' '));
+}
+
+/**
+ * Le forme di una voce dell'indice alfabetico (D455), ognuna da leggere con nameWords. «NIA» (non
+ * indicato altrove) non conta, come «SAI». Le forme della stessa parola separate dalla virgola sono
+ * alternative («Diabete, diabetico»); le altre parti dopo la virgola sono tutte necessarie
+ * («Abrami, malattia di»). Due parole unite da «o» sono alternative («Acuta o subacuta»).
+ */
+export function indexTermForms(term: string, firstOnly = false): string[] {
+  const parens = term.match(PARENS) ?? [];
+  let plain = term.replace(PARENS, ' ').replace(/\bNIA\b/g, ' ');
+  // Una parentesi che il manuale non chiude: fino in fondo è facoltativa.
+  const open = plain.indexOf('(');
+  if (open >= 0) {
+    parens.push(`(${plain.slice(open + 1).replace(/[()]/g, ' ')})`);
+    plain = plain.slice(0, open);
+  }
+  const parts = plain
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
+  const stem = (x: string) => normalizeSearchText(x).split(' ').filter(Boolean);
+  const head = stem(parts[0] ?? '')[0] ?? '';
+  const variants =
+    parts.length > 1 &&
+    head.length >= 4 &&
+    parts.slice(1).every((x) => {
+      const ws = stem(x);
+      return ws.length === 1 && ws[0]!.slice(0, 4) === head.slice(0, 4);
+    });
+  const out = new Set<string>();
+  for (const base of variants ? parts.slice(0, firstOnly ? 1 : undefined) : [parts.join(', ')])
+    for (const form of orForms(base)) out.add(`${form} ${parens.join(' ')}`.trim());
+  return [...out].slice(0, MAX_FORMS);
+}
+
+/**
+ * I nomi delle voci dell'indice alfabetico (D455): le parole della voce e di quelle sopra, con le
+ * parentesi facoltative. Il codice è il primo stampato, senza quello della manifestazione fra
+ * quadre; per una voce senza codice, quello della voce a cui rimanda con «V.» («Abactio - V.
+ * aborto, indotto»), se il rimando porta a una voce con il codice. «V. anche» invita a guardare
+ * altrove: non dà un sinonimo. Una voce principale vale con la sua prima forma: «Diabete», non
+ * «diabetico» da solo. Le righe delle tabelle dell'ipertensione e delle neoplasie non danno nomi:
+ * lì il codice dipende dalla colonna (maligna o benigna, primaria o secondaria…), una scelta che
+ * resta al medico. Né i codici che il catalogo non ha o che non si propongono.
+ */
+function addAlphabetic(
+  rows: readonly AlphabeticRow[],
+  info: Prepared['info'],
+  names: Name[],
+  byWord: Map<string, number[]>,
+): Set<string> {
+  const heads = new Set<string>();
+  if (!rows.length) return heads;
+  const byId = new Map(rows.map((r) => [r.identifier, r]));
+  const children = new Map<string, AlphabeticRow[]>();
+  const mains = new Map<string, AlphabeticRow>();
+  const head = (term: string) =>
+    normalizeSearchText((term.replace(PARENS, ' ').split(',')[0] ?? '').replace(/[()]/g, ' '));
+  for (const r of rows) {
+    if (r.tableName) continue;
+    if (r.parentIdentifier) {
+      const list = children.get(r.parentIdentifier) ?? [];
+      list.push(r);
+      children.set(r.parentIdentifier, list);
+    } else {
+      const h = head(r.term);
+      if (!mains.has(h)) mains.set(h, r);
+      if (/^\S+$/.test(h)) heads.add(h);
+    }
+  }
+  /** La voce a cui porta un rimando «V. a, b, c», se si trova tutta. */
+  const target = (reference: string): AlphabeticRow | undefined => {
+    const m = /^(?:V\.|vedi)\s+(?!anche\b)(.+)$/i.exec(reference.trim());
+    if (!m) return undefined;
+    const [first, ...rest] = m[1]!
+      .split(',')
+      .map((x) => normalizeSearchText(x.replace(PARENS, ' ')));
+    let node = first ? mains.get(first) : undefined;
+    for (const part of rest) {
+      if (!node || !part) return undefined;
+      node = (children.get(node.identifier) ?? []).find(
+        (k) => head(k.term) === part || normalizeSearchText(k.term).startsWith(part),
+      );
+    }
+    return node;
+  };
+  const pathOf = (row: AlphabeticRow) => {
+    const path: AlphabeticRow[] = [];
+    const visited = new Set<string>();
+    for (let r: AlphabeticRow | undefined = row; r && !visited.has(r.identifier);) {
+      visited.add(r.identifier);
+      path.unshift(r);
+      r = r.parentIdentifier ? byId.get(r.parentIdentifier) : undefined;
+    }
+    return path;
+  };
+  const pathText = (path: AlphabeticRow[]) =>
+    path
+      .map((r, i) =>
+        i < path.length - 1 ? r.term.replace(PARENS, ' ').replace(/\s+/g, ' ').trim() : r.term,
+      )
+      .join(' › ');
+  const forms = new Map<string, { required: Set<string>; optional: Set<string> }[]>();
+  const formsOf = (r: AlphabeticRow, firstOnly: boolean) => {
+    const key = `${r.identifier}${firstOnly ? '!' : ''}`;
+    let list = forms.get(key);
+    if (!list) {
+      list = indexTermForms(r.term, firstOnly).map((f) => nameWords(f));
+      forms.set(key, list);
+    }
+    return list;
+  };
+  const seen = new Set<string>();
+  const add = (row: AlphabeticRow, code: string, text: string) => {
+    const path = pathOf(row);
+    let combos: { required: Set<string>; optional: Set<string> }[] = [
+      { required: new Set(), optional: new Set(path.length > 1 ? LINKS : []) },
+    ];
+    for (const r of path) {
+      combos = combos
+        .flatMap((c) =>
+          formsOf(r, path.length === 1).map((f) => ({
+            required: new Set([...c.required, ...f.required]),
+            optional: new Set([...c.optional, ...f.optional]),
+          })),
+        )
+        .slice(0, MAX_FORMS);
+    }
+    const unspecified = /\b(?:SAI|NAS)\b/.test(row.term);
+    for (const { required, optional } of combos) {
+      if (!required.size) continue;
+      for (const w of required) optional.delete(w);
+      const key = `${code}|${[...required].sort().join(' ')}|${[...optional].sort().join(' ')}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const id =
+        names.push({ code, text, kind: 'indice alfabetico', unspecified, required, optional }) - 1;
+      for (const w of required) {
+        const list = byWord.get(w) ?? [];
+        list.push(id);
+        byWord.set(w, list);
+      }
+    }
+  };
+  const firstCode = (codes: string) => /^\S+/.exec(codes)![0];
+  for (const row of rows) {
+    if (row.tableName) continue;
+    if (row.codes) {
+      const code = firstCode(row.codes);
+      if (info.has(code)) add(row, code, `${pathText(pathOf(row))} ${row.codes}`);
+      continue;
+    }
+    for (const reference of row.reference?.split('; ') ?? []) {
+      const to = target(reference);
+      if (!to?.codes) continue;
+      const code = firstCode(to.codes);
+      if (info.has(code))
+        add(
+          row,
+          code,
+          `${pathText(pathOf(row))} - ${reference}: ${pathText(pathOf(to))} ${to.codes}`,
+        );
+    }
+  }
+  return heads;
 }
 
 interface Candidate {
@@ -423,8 +653,9 @@ function resolve(p: Prepared, c: Candidate, ts: Token[]): Resolved | null {
 /**
  * I codici proposti per un testo del medico, nell'ordine in cui le parole compaiono. Un codice che
  * chiede parole che il medico non ha scritto non si propone. Fra i nomi trovati nella stessa frase
- * vince quello che usa più parole del medico, poi il termine con «SAI», il nome più lungo, il
- * codice terminale trovato direttamente e il più specifico. Un codice compare una volta sola.
+ * vince quello che usa più parole del medico, poi il termine con «SAI», il nome più lungo, la voce
+ * dell'indice alfabetico, il codice terminale trovato direttamente e il più specifico. Un codice
+ * compare una volta sola.
  */
 export function proposeDiagnoses(index: DiagnosisIndex, text: string): DiagnosisProposal[] {
   const p = prepare(index);
@@ -448,6 +679,10 @@ export function proposeDiagnoses(index: DiagnosisIndex, text: string): Diagnosis
         b.r.used - a.r.used ||
         Number(b.c.name.unspecified) - Number(a.c.name.unspecified) ||
         b.c.coverage - a.c.coverage ||
+        // L'indice alfabetico è la via d'ingresso della classificazione: prima dei titoli che
+        // valgono solo sotto il loro padre («Prostatite» sotto la tricomoniasi urogenitale).
+        Number(b.c.name.kind === 'indice alfabetico') -
+          Number(a.c.name.kind === 'indice alfabetico') ||
         Number(info(b).leaf) - Number(info(a).leaf) ||
         info(b).depth - info(a).depth ||
         info(a).order - info(b).order,

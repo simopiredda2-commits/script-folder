@@ -53,6 +53,19 @@ const ICD9: FieldSpec = {
 };
 
 /**
+ * I codici come li stampa l'indice alfabetico ICD-9-CM (D455): uno o più, quello della
+ * manifestazione fra quadre («250.8 [731.8]»), «-» per una colonna vuota delle tabelle.
+ */
+const ICD9_CODE = String.raw`(?:\d{3}(?:\.\d{1,2})?|V\d{2}(?:\.\d{1,2})?|E\d{3}(?:\.\d)?)`;
+const ICD9_PRINTED: FieldSpec = {
+  type: 'text',
+  pattern: new RegExp(
+    `^(?:${ICD9_CODE}|-)(?: \\[${ICD9_CODE}\\])?(?: (?:${ICD9_CODE}|-)(?: \\[${ICD9_CODE}\\])?)*$`,
+  ),
+  patternLabel: 'codici ICD-9-CM come stampati (per esempio 250.8 [731.8]; 401.0 401.1 401.9)',
+};
+
+/**
  * Le righe dell'elenco sistematico ICD-10-IM, come le scrive il file del Ministero (versione gamma
  * 2.2, letto l'1/12/2026, D311): i capitoli in numeri romani (I, II…), i blocchi come intervallo
  * (A00-A09) e i codici, una lettera e due cifre con al più quattro caratteri dopo il punto (A00,
@@ -237,6 +250,33 @@ export const KINDS = {
       notes: { type: 'text' },
       chapter: { type: 'text' },
       section: { type: 'text' },
+    },
+  },
+  /**
+   * Indice alfabetico delle malattie e dei traumatismi del manuale ICD-9-CM 2007 (D455), come
+   * stampato: una riga per voce, con il livello (0 la voce principale, 1 il primo rientro…) e la
+   * voce sopra. Lega sinonimi e forme diverse ai codici: il motore dei codici proposti cerca anche
+   * queste voci nelle parole del medico. Nelle tabelle dell'ipertensione e delle neoplasie una riga
+   * ha un codice per colonna.
+   */
+  diagnosi_indice: {
+    label: 'Indice alfabetico ICD-9-CM',
+    fields: {
+      identifier: { type: 'text', required: true, pattern: /^\d{5}$/, patternLabel: '5 cifre' },
+      parentIdentifier: { type: 'text', pattern: /^\d{5}$/, patternLabel: '5 cifre' },
+      level: { type: 'number', required: true },
+      term: { type: 'text', required: true },
+      codes: ICD9_PRINTED,
+      /** I rimandi: «V. …», «v. anche …», «vedi …». */
+      reference: { type: 'text' },
+      /** Il riquadro «Nota» sotto la voce. */
+      note: { type: 'text' },
+      tableName: {
+        type: 'text',
+        pattern: /^(?:ipertensione|neoplasie)$/,
+        patternLabel: '«ipertensione» o «neoplasie»',
+      },
+      pdfPage: { type: 'number', required: true },
     },
   },
   /**

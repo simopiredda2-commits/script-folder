@@ -16,7 +16,9 @@ neoplasie (270–293) sono a tutta pagina, con i puntini fino ai codici: si legg
 comincia a metà della pagina 270, sotto le colonne; quella dell'ipertensione finisce in cima alla
 pagina 222, sopra le colonne.
 
-Nessun valore si scrive a mano: tutto viene dal PDF. Solo libreria standard.
+Nessun valore si scrive a mano: tutto viene dal PDF, tranne i due refusi di CORRECTIONS, voci
+stampate con una parola diversa dal titolo del loro codice nell'elenco sistematico (origine
+«corretto»). Solo libreria standard.
 """
 
 from __future__ import annotations
@@ -34,6 +36,12 @@ FIRST_ENTRY_PAGE = 17
 LAST_PAGE = 418
 HYPERTENSION_PAGES = range(220, 223)
 NEOPLASM_PAGES = range(270, 294)
+# Refusi del manuale: (pagina, voce stampata) → voce con la parola del titolo del codice
+# nell'elenco sistematico (378.31 «Ipertropia», 378.34 con il termine incluso «Microtropia»).
+CORRECTIONS = {
+    (222, 'Ipertrofia (intermittente) (periodica)'): 'Ipertropia (intermittente) (periodica)',
+    (261, 'Microtrofia'): 'Microtropia',
+}
 TABLE_COLUMNS = {
     'ipertensione': ['maligna', 'benigna', 'non specificata'],
     'neoplasie': [
@@ -327,6 +335,8 @@ def build_rows(entries: list[Entry]) -> list[dict[str, str]]:
     stack: list[dict[str, str]] = []
     for e in entries:
         term, codes, see = split_entry(CONTINUED.sub('', e.text), e.table)
+        printed = term
+        term = CORRECTIONS.get((e.page, term), term)
         level = min(e.level, len(stack))
         if e.repeat and level < len(stack):
             current = stack[level]
@@ -343,7 +353,7 @@ def build_rows(entries: list[Entry]) -> list[dict[str, str]]:
             'nota': re.sub(r'\s+', ' ', e.note).strip(),
             'tabella': e.table,
             'pagina_pdf': str(e.page),
-            'origine': 'come stampato',
+            'origine': 'corretto' if term != printed else 'come stampato',
         }
         rows.append(row)
         stack.append(row)

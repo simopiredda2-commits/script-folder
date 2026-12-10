@@ -1,0 +1,13 @@
+{
+  "tipo": "diagnosi_indice",
+  "serie": "icd9cm-indice-alfabetico",
+  "fonte": null,
+  "chiave": null,
+  "sha256_origine": null,
+  "atto": "Indice alfabetico di prova delle diagnosi ICD-9-CM: righe della versione italiana 2007 (indice alfabetico delle malattie e dei traumatismi)",
+  "in_vigore_dal": "2009-01-01",
+  "trascritto_da": "Persona di prova",
+  "trascritto_il": "2026-12-10",
+  "controllato_da": "Seconda persona di prova",
+  "nota": "Righe vere della trascrizione del programma (packages/reference/data/trascrizioni/icd9cm), scelte perché portano ai codici dell'elenco di prova, con le voci sopra e i rimandi."
+}
