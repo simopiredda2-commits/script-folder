@@ -2,7 +2,7 @@ import {
   APPOINTMENT_DURATIONS,
   APPOINTMENT_STATUS_LABEL,
   DEFAULT_APPOINTMENT_DURATION,
-} from '@mmg/domain';
+} from '@mmg/domain/agenda';
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import {

@@ -21,7 +21,8 @@
     "./prescribed": "./src/prescribed.ts",
     "./supplies": "./src/supplies.ts",
     "./source-table": "./src/source-table.ts",
-    "./release": "./src/release.ts"
+    "./release": "./src/release.ts",
+    "./agenda": "./src/agenda.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p .",

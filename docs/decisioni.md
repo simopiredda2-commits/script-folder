@@ -4855,6 +4855,7 @@ Le domande, con il pulsante, sono state tre.
   - D22 (alla segreteria agenda e richieste) e D73 (nel menu solo ciò che funziona: adesso l'Agenda c'è).
 - **Agenda**:
   - sta nel menu fra «Oggi» e «Pazienti», per i medici e la segreteria, non per l'amministratore;
+  - perché il menu del medico resti a 1280 px sulla riga del marchio e del nome (D244), le voci del menu sono un po' più strette: testo a 0,9375rem, meno spazio fra simbolo e parola e fra le voci (misurati con l'Agenda: 20 px di margine in Chromium);
   - si vede un giorno alla volta: giorno prima, oggi, giorno dopo, o un giorno scelto;
   - il medico vede e gestisce la sua agenda; la segreteria sceglie il medico fra i titolari e i sostituti attivi dello studio;
   - ogni riga mostra l'ora d'inizio e di fine, il paziente con l'età (il nome apre la cartella), la nota, il tipo, lo stato, chi ha prenotato e chi ha cambiato per ultimo.

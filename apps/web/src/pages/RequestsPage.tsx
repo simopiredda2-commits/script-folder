@@ -1,4 +1,4 @@
-import { PATIENT_REQUEST_KIND_LABEL, PATIENT_REQUEST_STATUS_LABEL } from '@mmg/domain';
+import { PATIENT_REQUEST_KIND_LABEL, PATIENT_REQUEST_STATUS_LABEL } from '@mmg/domain/agenda';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ErrorMessage, Loading, PageHeader, ResultNotice } from '../components/common';
