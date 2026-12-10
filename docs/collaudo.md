@@ -397,19 +397,25 @@ Per la dottoressa, con Simone. Si guarda se il lavoro di tutti i giorni si fa in
 
 - **Chi**: la dottoressa; poi la segreteria
 - **Dove**: nella dimostrazione, «Risultati degli esami» del paziente con LDL, glicemia ed emoglobina glicata in tre referti; nei Parametri, «Classi della pressione misurata in ambulatorio»; D445
-- **Che cosa guardare**: le schede degli esami, con l'ultimo valore, l'intervallo del referto, i segni e l'andamento: si leggono a colpo d'occhio? Aperto un esame, il grafico, i valori dei referti e la scheda della linea guida, con «Leggi il passo». Scegliere un limite dell'LDL, per esempio «< 100 mg/dL · rischio alto», e salvarlo: la fascia diventa gialla, i valori sopra il limite sono segnati, sotto c'è chi l'ha scelto e quando; poi «Nessun limite». La segreteria legge il limite ma non lo sceglie. Le parole e i colori delle schede vanno bene?
+- **Che cosa guardare**: le schede degli esami, con l'ultimo valore, l'intervallo del referto, i segni e l'andamento: si leggono a colpo d'occhio? Aperto un esame, il grafico, i valori dei referti e la scheda della linea guida, con «Leggi il passo». Scegliere un limite dell'LDL, per esempio «< 100 mg/dL · rischio alto», e salvarlo: la fascia diventa gialla, i valori sopra il limite sono segnati, sotto c'è chi l'ha scelto e quando; poi «Nessun limite». La segreteria legge il limite ma non lo sceglie. Accanto alla scheda degli obiettivi dell'emoglobina glicata c'è quella dei «Valori nella diagnosi», dal rapporto dell'OMS del 2011 con i mmol/mol della linea guida SID e AMD (D453): soglia e note vanno bene? Le parole e i colori delle schede vanno bene?
 
 ### G64 · Codici ICD-9-CM proposti dalle parole del medico
 
 - **Chi**: la dottoressa
-- **Dove**: nella dimostrazione, «Voci cliniche» del primo paziente, «Diario clinico»: la nota «Controllo. Diabete mellito tipo 2 …» e «Proponi i codici»; nel modulo del problema, «Proponi i codici» accanto al codice; in Strumenti › Studio, «Proposte automatiche»; D446
-- **Che cosa guardare**: le parole evidenziate e i codici proposti sono giusti? «Aggiungi ai problemi» apre il problema con il codice e le parole della nota; poi «Cambia il codice» e «Non serve». Scrivere note come le scrive lei, anche con negazioni («non diabete»), dubbi («sospetta …») e familiari («padre iperteso»): per quelle nessuna proposta. Quali diagnosi che scrive spesso restano senza proposta (sigle, sinonimi)? Serve a decidere se trascrivere l'indice alfabetico del manuale.
+- **Dove**: nella dimostrazione, «Voci cliniche» del primo paziente, «Diario clinico»: la nota «Controllo. Diabete mellito tipo 2 …» e «Proponi i codici»; nel modulo del problema, «Proponi i codici» accanto al codice; in Strumenti › Studio, «Proposte automatiche»; con l'indice alfabetico di prova (587 righe), la nota «Ipercolesterolemia. Faringite. Gastroenterite acuta.»; D446, D455
+- **Che cosa guardare**: le parole evidenziate e i codici proposti sono giusti? «Aggiungi ai problemi» apre il problema con il codice e le parole della nota; poi «Cambia il codice» e «Non serve». Scrivere note come le scrive lei, anche con negazioni («non diabete»), dubbi («sospetta …») e familiari («padre iperteso»): per quelle nessuna proposta. Le proposte vengono anche dall'indice alfabetico del manuale, con la voce da cui vengono: «Nell'indice alfabetico: …» (D455). Quando lei scrive di più («Dolore lombare», «Emicrania senza aura»), il programma non propone il codice generico: va bene così? Quali diagnosi che scrive spesso restano senza proposta (sigle come BPCO)?
 
 ### G65 · Ricetta bianca elettronica secondo le specifiche del 12/11/2026
 
 - **Chi**: la dottoressa
 - **Dove**: nella dimostrazione, «Recapiti di studio», «Dati per la ricetta bianca elettronica»; poi «Nuova ricetta» del primo paziente, «Bianca (a carico del paziente)»; D447
-- **Che cosa guardare**: il numero di iscrizione all'albo e la lettera della specializzazione sono come nelle sue credenziali del Sistema TS? Svuotare il numero: l'avviso dice che cosa manca e la ricetta bianca non parte (R33); poi rimetterlo. Su un farmaco della ricetta bianca la casella «Terapia del dolore»; con due confezioni e le ripetizioni il controllo ferma la ricetta. I messaggi sono chiari?
+- **Che cosa guardare**: il numero di iscrizione all'albo e la lettera della specializzazione sono come nelle sue credenziali del Sistema TS? Svuotare il numero: l'avviso dice che cosa manca e la ricetta bianca non parte (R33); poi rimetterlo. Un farmaco a prescrizione limitativa nella ricetta bianca si ferma sempre, anche con la specializzazione clinica (R33, D448). Su un farmaco della ricetta bianca la casella «Terapia del dolore»; con due confezioni e le ripetizioni il controllo ferma la ricetta. I messaggi sono chiari?
+
+### G66 · Modelli della Regione per gli ausili per l'assorbenza
+
+- **Chi**: la dottoressa
+- **Dove**: nella dimostrazione, la cartella di un paziente, «Certificati e moduli» › «Altri certificati»: «Prescrizione degli ausili per l'assorbenza, modello semplificato (paziente a domicilio)» e «… modello avanzato (paziente in RSA)»; D452
+- **Che cosa guardare**: i dati e le X cadono nei loro punti del modulo della Regione? Il giudizio sull'incontinenza lo sceglie lei; si stampano solo le pagine della prescrizione. Nel modello avanzato la tabella dei dispositivi resta a mano (domanda della fermata). Poi la stampa su carta, e che cosa dice l'ASL.
 
 ## Parte 2 · Contenuti da controllare
 
@@ -425,7 +431,7 @@ Per la dottoressa, o per chi lei indica. Una trascrizione entra nel programma so
 
 - **Chi**: la dottoressa o chi lei indica
 - **Dove**: `docs/icd9cm.md`
-- **Che cosa guardare**: la trascrizione della versione italiana 2007 e delle aggiunte COVID-19, con ciò che è diverso dal PDF.
+- **Che cosa guardare**: la trascrizione della versione italiana 2007 e delle aggiunte COVID-19, con ciò che è diverso dal PDF; l'indice alfabetico del manuale (D455): 75.150 voci, con le tabelle dell'ipertensione e delle neoplasie colonna per colonna e i due refusi corretti.
 
 ### K3 · Catalogo regionale delle prestazioni
 
@@ -603,7 +609,7 @@ Per la dottoressa, o per chi lei indica. Una trascrizione entra nel programma so
 
 - **Chi**: Simone
 - **Dove**: —
-- **Che cosa guardare**: Ready! e la versione «Full» (D78), poi l'Agenda.
+- **Che cosa guardare**: Ready! e la versione «Full» (D78), poi l'Agenda. Il collegamento fra i server è fatto con un simulatore di Ready! (D451); la prova con l'app vera resta al primo studio. La regola 7 e Ready! (D456): domanda della fermata.
 
 ### M8 · Condizioni d'uso delle fonti
 
