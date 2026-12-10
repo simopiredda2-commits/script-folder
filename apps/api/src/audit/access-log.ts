@@ -358,7 +358,11 @@ export type AccessAction =
   | 'limite_esame_scelto'
   | 'limite_esame_tolto'
   /** I codici ICD-9-CM proposti dalle parole del medico (D446): con il catalogo e la versione. */
-  | 'codici_proposti';
+  | 'codici_proposti'
+  /** «Cerca nelle fonti» (D460): senza paziente e senza la domanda, con le fonti e le versioni. */
+  | 'ricerca_fonti'
+  /** Il pulsante dell'IA su una richiesta (D462): la proposta e le ricette preparate. */
+  | 'richiesta_ia';
 
 export interface AccessEntry {
   studioId?: string | null;

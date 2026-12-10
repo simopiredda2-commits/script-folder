@@ -10,6 +10,7 @@ import {
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { ageText } from '../lib/format';
 import { patientIdOf, recordLabel, useOpenRecords, MAX_OPEN_RECORDS } from '../lib/openRecords';
+import { useRequestNotifications } from '../lib/request-notifications';
 import { useApi } from '../lib/useApi';
 import { useSession } from '../lib/session';
 import { toolsSectionsFor } from '../lib/tools-sections';
@@ -21,11 +22,19 @@ import { Logo } from './Logo';
 import { Signature } from './Signature';
 
 interface TodayCounts {
-  code: { daFirmare: number | null; inBozza?: number | null };
+  code: {
+    daFirmare: number | null;
+    inBozza?: number | null;
+    /** Null a chi non gestisce le richieste dei pazienti (D461). */
+    richiesteAperte?: number | null;
+    richiestePerIlMedico?: number | null;
+  };
 }
 
 const NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/', label: 'Oggi', icon: 'oggi', end: true },
+  // Le richieste dei pazienti come in Ready!, accanto alla scheda del giorno (D461).
+  { to: '/richieste', label: 'Richieste', icon: 'richieste' },
   { to: '/agenda', label: 'Agenda', icon: 'agenda' },
   { to: '/pazienti', label: 'Pazienti', icon: 'pazienti' },
   { to: '/ricette', label: 'Ricette', icon: 'ricette' },
@@ -33,7 +42,7 @@ const NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
 ];
 
 /** Le voci che servono solo a chi ha un ruolo clinico: medico, sostituto, segreteria. */
-const CLINICAL_ONLY = new Set(['/agenda', '/pazienti', '/ricette']);
+const CLINICAL_ONLY = new Set(['/richieste', '/agenda', '/pazienti', '/ricette']);
 
 /**
  * Cartelle aperte insieme (D68): una scheda per paziente, che riporta all'ultima pagina vista.
@@ -256,13 +265,24 @@ export function Shell({ children }: { children: ReactNode }) {
     counts && (counts.daFirmare !== null || counts.inBozza != null)
       ? (counts.daFirmare ?? 0) + (counts.inBozza ?? 0)
       : null;
+  // Da trattare e per il medico, come i numeri delle schede di Ready! (D461); null a chi non
+  // gestisce le richieste, che non ha la voce nel menu.
+  const requests =
+    counts?.richiesteAperte != null
+      ? counts.richiesteAperte + (counts.richiestePerIlMedico ?? 0)
+      : null;
+  const requestsHidden = !!today.data && counts?.richiesteAperte == null;
+  const goToRequests = useNavigate();
+  useRequestNotifications(requests !== null, () => void goToRequests('/richieste'));
   const me = state.status === 'ready' ? state.me : null;
   const header = useRef<HTMLElement>(null);
   // Chi è solo amministratore non apre cartelle né ricette: Pazienti e Ricette non sono nel suo
   // menu, invece di portare a pagine vuote (suggerimento S11 dell'audit, D259).
   const clinical = !me || me.ruoli.some((r) => r.codice !== 'administrator');
   const items = [
-    ...NAV.filter((n) => clinical || !CLINICAL_ONLY.has(n.to)),
+    ...NAV.filter(
+      (n) => (clinical || !CLINICAL_ONLY.has(n.to)) && !(n.to === '/richieste' && requestsHidden),
+    ),
     ...(me?.archivio
       ? [{ to: '/archivio', label: 'Archivio', icon: 'archivio' as const, end: false }]
       : []),
@@ -290,7 +310,7 @@ export function Shell({ children }: { children: ReactNode }) {
   ];
   const twoRows = useHeaderRows(
     header,
-    [items.map((n) => n.to).join(' '), toSign, me?.nome, me?.postazione].join('|'),
+    [items.map((n) => n.to).join(' '), toSign, requests, me?.nome, me?.postazione].join('|'),
   );
 
   return (
@@ -310,6 +330,11 @@ export function Shell({ children }: { children: ReactNode }) {
               {n.to === '/ricette' && toSign !== null && toSign > 0 && (
                 <span className="contatore" aria-label={`${toSign} da firmare o in bozza`}>
                   {toSign}
+                </span>
+              )}
+              {n.to === '/richieste' && requests !== null && requests > 0 && (
+                <span className="contatore" aria-label={`${requests} da trattare o per il medico`}>
+                  {requests}
                 </span>
               )}
             </NavLink>

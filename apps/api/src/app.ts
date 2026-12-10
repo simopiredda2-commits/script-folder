@@ -61,6 +61,7 @@ import { registerDesktopScannerRoutes } from './http/desktop-scanner-routes';
 import { registerFollowUpRoutes } from './http/followup-routes';
 import { registerLabLimitRoutes } from './http/lab-limit-routes';
 import { registerCodeProposalRoutes } from './http/code-proposal-routes';
+import { registerSourceSearchRoutes } from './http/source-search-routes';
 import { registerLabReadingRoutes } from './http/lab-reading-routes';
 import { registerFseRoutes } from './http/fse-routes';
 import { registerContextCallRoutes } from './http/context-call-routes';
@@ -82,7 +83,8 @@ import { registerRaoRoutes } from './http/rao-routes';
 import { registerReferenceRoutes } from './http/reference-routes';
 import { registerReferenceUpdateRoutes } from './http/reference-update-routes';
 import { registerReminderRoutes } from './http/reminder-routes';
-import { registerAgendaRoutes } from './http/agenda-routes';
+import { registerAgendaRoutes, registerRequestAssistRoutes } from './http/agenda-routes';
+import { createRequestAssist } from './agenda/request-assist';
 import { createAgendaService } from './agenda/service';
 import { registerTherapyRoutes } from './http/therapy-routes';
 import { registerTodayRoutes } from './http/today-routes';
@@ -657,15 +659,14 @@ export function buildApp({
     now: now ?? (() => new Date()),
     ready: readyService,
   });
-  registerAgendaRoutes(
-    app,
-    createAgendaService({
-      db,
-      now: now ?? (() => new Date()),
-      onAppRequestStatus: (id) => readyRequests.reply(id),
-      appCalendar: readyAppointments,
-    }),
-  );
+  const agendaService = createAgendaService({
+    db,
+    now: now ?? (() => new Date()),
+    onAppRequestStatus: (id, previous) => readyRequests.reply(id, previous),
+    onAppRequestTaken: (id) => readyRequests.take(id),
+    appCalendar: readyAppointments,
+  });
+  registerAgendaRoutes(app, agendaService);
   registerTodayRoutes(app, db, now ?? (() => new Date()), reference, readyAppointments);
   registerTherapyRoutes(app, db, now ?? (() => new Date()), reference);
   registerClinicalRoutes(app, db, now ?? (() => new Date()), reference);
@@ -796,6 +797,7 @@ export function buildApp({
   registerLabReadingRoutes(app, db, now ?? (() => new Date()));
   registerLabLimitRoutes(app, db, now ?? (() => new Date()));
   registerCodeProposalRoutes(app, db, reference, now ?? (() => new Date()));
+  registerSourceSearchRoutes(app, db, reference, now ?? (() => new Date()));
   registerReferenceRoutes(app, reference, now ?? (() => new Date()));
   registerScaleRoutes(app, { db });
   // Tabelle RAO (D285): le trascrizioni non controllate solo nell'ambiente di prova.
@@ -850,39 +852,46 @@ export function buildApp({
   }
   // Alla chiusura la coda si ferma; un giro in corso finisce prima.
   app.addHook('onClose', async () => dpcm.stop());
-  registerPrescriptionRoutes(
-    app,
-    createPrescriptionService({
-      db,
-      national: nationalGateway,
-      regional: prescriptions,
-      credentials,
-      now,
-      // Per difetto le regole di prescrizione vere (tappa 4), con le banche dati (tappa 5).
-      preSendChecks: withRegistryRefresh(preSendChecks ?? createRulesCheck({ db, now, reference })),
-      sendTimeoutMs,
-      ...(buildPromemoria ? { buildPromemoria } : {}),
-      serviceCatalog: (date) => reference.serviceLookup(date),
-      serviceNotes: (date) => reference.serviceNotes(date),
-      // La terapia creata dalla riga alla firma prende i dati del farmaco dalla banca dati (D283).
-      drugCards: async (aics, date) =>
-        new Map(
-          [...(await reference.drugs(aics, date))].map(([aic, d]) => [
-            aic,
-            {
-              atc: d.atc,
-              drugClass: d.drugClass,
-              equivalenceGroup: d.equivalenceGroup,
-              dpc: d.dpc,
-            },
-          ]),
-        ),
-      nreLots,
-      dpcm,
-      rao,
-    }),
+  const prescriptionService = createPrescriptionService({
     db,
-    now ?? (() => new Date()),
+    national: nationalGateway,
+    regional: prescriptions,
+    credentials,
+    now,
+    // Per difetto le regole di prescrizione vere (tappa 4), con le banche dati (tappa 5).
+    preSendChecks: withRegistryRefresh(preSendChecks ?? createRulesCheck({ db, now, reference })),
+    sendTimeoutMs,
+    ...(buildPromemoria ? { buildPromemoria } : {}),
+    serviceCatalog: (date) => reference.serviceLookup(date),
+    serviceNotes: (date) => reference.serviceNotes(date),
+    // La terapia creata dalla riga alla firma prende i dati del farmaco dalla banca dati (D283).
+    drugCards: async (aics, date) =>
+      new Map(
+        [...(await reference.drugs(aics, date))].map(([aic, d]) => [
+          aic,
+          {
+            atc: d.atc,
+            drugClass: d.drugClass,
+            equivalenceGroup: d.equivalenceGroup,
+            dpc: d.dpc,
+          },
+        ]),
+      ),
+    nreLots,
+    dpcm,
+    rao,
+  });
+  registerPrescriptionRoutes(app, prescriptionService, db, now ?? (() => new Date()));
+  // Il pulsante dell'IA sulle richieste dei pazienti (D462): prepara le ricette come la
+  // ripetizione delle terapie.
+  registerRequestAssistRoutes(
+    app,
+    createRequestAssist({
+      db,
+      now: now ?? (() => new Date()),
+      agenda: agendaService,
+      prepareRepeat: prescriptionService.prepareRepeat,
+    }),
   );
   registerReminderRoutes(
     app,

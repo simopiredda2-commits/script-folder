@@ -17,6 +17,7 @@ import { createRegistryDemo } from './anagrafe';
 import { COLLEAGUE_USERS, prepareColleagues } from './colleghi';
 import { singleSession, type SingleSession } from './database';
 import { prepareInterruptedSends } from './invii';
+import { createReadyDemo } from './ready';
 import { prepareSentPrescriptions } from './ricette-inviate';
 import { getRequestHandler, IncomingMessage, ServerResponse } from './shims/http';
 import { writeFileSync } from './shims/fs';
@@ -25,6 +26,7 @@ import type {
   RegistryHints,
   DemoUser,
   InterruptedHints,
+  RequestHints,
   WireRequest,
   WireResponse,
 } from '../protocol';
@@ -89,6 +91,7 @@ export async function start(
   registry: RegistryHints;
   aft: AftHints;
   interrupted: InterruptedHints;
+  requests: RequestHints;
 }> {
   progress(
     'Scarico il database e il programma (circa 62 MB, solo la prima volta che il browser li vede)…',
@@ -139,14 +142,20 @@ export async function start(
   progress(`Collego i pazienti con ${registryDemo.names.the} simulata…`);
   const before = await registryDemo.beforeStart(db, colleagues);
   progress('Avvio il servizio…');
+  // L'app dello studio simulata (D461): le richieste si leggono con «Aggiorna da Ready!», senza il
+  // giro di ogni cinque minuti.
+  const readyDemo = createReadyDemo();
   const app = buildApp({
     db,
     config: { encryptionKey, sessionMaxHours: 12, cookieSecure: false, environment: 'prova' },
     registry: registryDemo.registry,
+    ready: { client: () => readyDemo.app, intervalMs: null },
   });
   await app.ready();
   const after = await registryDemo.afterStart(db, () => session!.idle());
   const registry: RegistryHints = { name: registryDemo.names.name, ...before, ...after };
+  progress('Preparo le richieste dei pazienti arrivate dall’app dello studio…');
+  const requests = await readyDemo.prepare(db, app);
   const users: DemoUser[] = [
     ...DEMO_USERS.map((u) => ({
       username: u.username,
@@ -160,7 +169,7 @@ export async function start(
       note: u.note,
     })),
   ];
-  return { users, registry, aft: colleagues.aft, interrupted };
+  return { users, registry, aft: colleagues.aft, interrupted, requests };
 }
 
 function remember(setCookie: string) {

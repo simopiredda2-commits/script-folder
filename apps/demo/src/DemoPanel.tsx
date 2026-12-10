@@ -286,6 +286,29 @@ export function DemoPanel({ ready, seconds }: { ready: Ready; seconds: number })
           dell’accesso.
         </p>
       </section>
+      <section aria-labelledby="dimo-richieste">
+        <h3 id="dimo-richieste">Richieste dall’app dello studio</h3>
+        <p>
+          In <strong>Richieste</strong>, insieme a quelle registrate allo sportello, ci sono tre
+          richieste arrivate da Ready!, l’app dello studio, qui simulata:
+        </p>
+        <ul>
+          <li>
+            {ready.requests.ricetta}: una ricetta con due farmaci, uno scritto con una lettera in
+            meno;
+          </li>
+          <li>
+            {ready.requests.solite}: «le solite medicine», scritta dalla figlia, in scadenza, con la
+            risposta alla domanda dello studio;
+          </li>
+          <li>{ready.requests.referto}: un’impegnativa con il referto del laboratorio in PDF.</li>
+        </ul>
+        <p>
+          <strong>Prepara con l’IA</strong> propone le terapie nominate, da scegliere, e prepara le
+          ricette da firmare per il medico; per il referto, <strong>Leggi il referto</strong> porta
+          i valori negli esami, da controllare.
+        </p>
+      </section>
       <section aria-labelledby="dimo-invii">
         <h3 id="dimo-invii">Invii senza risposta</h3>
         <p>

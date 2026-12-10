@@ -8,6 +8,7 @@ import type {
   DemoUser,
   FromWorker,
   InterruptedHints,
+  RequestHints,
   ToWorker,
   WireRequest,
   WireResponse,
@@ -20,6 +21,7 @@ export interface Ready {
   registry: RegistryHints;
   aft: AftHints;
   interrupted: InterruptedHints;
+  requests: RequestHints;
   password: string;
   ms: number;
 }
@@ -116,6 +118,7 @@ export function startService(
             registry: m.registry,
             aft: m.aft,
             interrupted: m.interrupted,
+            requests: m.requests,
             password: m.password,
             ms: m.ms,
           });

@@ -96,7 +96,7 @@ const APPOINTMENTS_TODAY = 8;
 /** Le richieste aperte dei primi pazienti della dimostrazione (D440). */
 const DEMO_REQUESTS = [
   { kind: 'appointment', text: 'Chiede una visita di controllo la settimana prossima' },
-  { kind: 'therapy_repeat', text: 'Ripetizione delle terapie del mese' },
+  { kind: 'therapy_repeat', text: 'Le solite terapie del mese, grazie' },
 ] as const;
 const QUARTER_MS = 15 * 60_000;
 const FIRST_APPOINTMENT_MS = 8.5 * 3_600_000;
@@ -171,6 +171,7 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
       // La proposta dei codici ICD-9-CM dalle parole del medico (D446): nel programma spenta per
       // difetto; lo studio inventato la usa, per vederla nel diario e nei problemi.
       codeProposals: true,
+      sourceSearch: true,
     })
     .returning();
   // Postazioni dello studio (tappa 14): servono alle preferenze di stampa.
@@ -1258,7 +1259,7 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
 }
 
 /** Un referto di laboratorio inventato, in PDF con il testo come lo scrive un laboratorio (D371). */
-async function demoLabReport(
+export async function demoLabReport(
   p: { firstName: string; lastName: string; fiscalCode: string },
   day: string,
   rows: {

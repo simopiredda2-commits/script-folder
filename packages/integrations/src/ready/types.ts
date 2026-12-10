@@ -29,6 +29,18 @@ export interface ReadyAttachmentInfo {
   byte: number;
 }
 
+/**
+ * Un messaggio della conversazione dopo il testo della richiesta (versione completa, D461): una
+ * domanda dello studio o la risposta di chi ha scritto la richiesta.
+ */
+export interface ReadyRequestMessage {
+  id: string;
+  da: 'paziente' | 'studio';
+  /** Chi ha scritto, come lo vede chi legge. */
+  autore: string;
+  testo: string;
+  il: string;
+}
 /** Una richiesta di ricetta o di impegnativa del paziente (scambio 3). */
 export interface ReadyRequest {
   id: string;
@@ -42,6 +54,14 @@ export interface ReadyRequest {
   cambiataIl: string;
   presaInCaricoIl: string | null;
   allegati: ReadyAttachmentInfo[];
+  /**
+   * Versione completa (D461), facoltativi: chi ha scritto la richiesta se non è il paziente (un
+   * familiare, chi lo assiste); entro quando lo studio la tratta, con le regole dell'app; la
+   * conversazione dopo il testo, in ordine. Senza, la cartella fa come prima.
+   */
+  scrittoDa?: string | null;
+  scadenza?: string | null;
+  messaggi?: ReadyRequestMessage[];
 }
 
 /**
@@ -105,6 +125,8 @@ export interface ReadyClient {
   attachment(requestId: string, attachmentId: string): Promise<ReadyAttachment>;
   /** La richiesta è presa in carico: non si tratta due volte. */
   takeRequest(requestId: string): Promise<void>;
+  /** Versione completa (D461): la richiesta passa al medico, o torna da trattare. */
+  moveRequest(requestId: string, stato: 'da_trattare' | 'per_medico'): Promise<void>;
   answerRequest(requestId: string, answer: ReadyAnswer): Promise<void>;
   /** Scambio 4: gli appuntamenti con l'inizio fra le due date (AAAA-MM-GG, comprese). */
   appointments(from: string, to: string): Promise<ReadyAppointment[]>;

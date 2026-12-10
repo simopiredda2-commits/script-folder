@@ -36,6 +36,7 @@ export interface Me {
   schedaDiMorte?: boolean;
   /** La proposta dei codici ICD-9-CM dalle parole del medico è accesa nello studio (D446). */
   propostaCodici?: boolean;
+  ricercaFonti?: boolean;
   /** Le «Novità» non ancora lette, al primo accesso dopo un aggiornamento (D406). */
   novita?: ReleaseNotesView[];
 }

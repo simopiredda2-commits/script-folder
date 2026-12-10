@@ -296,6 +296,8 @@ const modulesBody = z
     schedaDiMorte: z.boolean({ error: 'Scheda di morte: sì o no' }).optional(),
     /** I codici ICD-9-CM proposti dalle parole del medico (D446): spenti per difetto. */
     propostaCodici: z.boolean({ error: 'Proposta dei codici: sì o no' }).optional(),
+    /** «Cerca nelle fonti» (D460): spenta per difetto. */
+    ricercaFonti: z.boolean({ error: 'Ricerca nelle fonti: sì o no' }).optional(),
   })
   .strict()
   .refine((m) => Object.keys(m).length > 0, { message: 'Moduli: nessuna scelta' });
@@ -388,6 +390,7 @@ interface StudioValues {
   giorniEsenzioni: number | null;
   schedaDiMorte: boolean;
   propostaCodici: boolean;
+  ricercaFonti: boolean;
 }
 
 function valuesOf(s: StudioRow): StudioValues {
@@ -418,6 +421,7 @@ function valuesOf(s: StudioRow): StudioValues {
     giorniEsenzioni: s.exemptionWarningDays,
     schedaDiMorte: s.deathCertificates,
     propostaCodici: s.codeProposals,
+    ricercaFonti: s.sourceSearch,
   };
 }
 
@@ -449,6 +453,7 @@ const COLUMNS = {
   giorniEsenzioni: 'exemptionWarningDays',
   schedaDiMorte: 'deathCertificates',
   propostaCodici: 'codeProposals',
+  ricercaFonti: 'sourceSearch',
 } as const satisfies Record<keyof StudioValues, keyof typeof studio.$inferInsert>;
 
 /**
@@ -735,6 +740,7 @@ export function createStudioAdminService(deps: AdminDeps) {
       moduli: {
         schedaDiMorte: v.schedaDiMorte,
         propostaCodici: v.propostaCodici,
+        ricercaFonti: v.ricercaFonti,
         schede: await deathCertificateCounts(db, s.id),
       },
       daCompletare: studioGaps(v),

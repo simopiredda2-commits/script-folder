@@ -401,7 +401,7 @@ describe('agenda dello studio e richieste dei pazienti (D440)', () => {
       })
     ).json<{ id: string }>().id;
     const state = (body: object) => req('POST', `/api/richieste/${rid}/stato`, secretary, body);
-    expect((await state({ stato: 'in_progress' })).statusCode).toBe(200);
+    expect((await state({ stato: 'for_doctor' })).statusCode).toBe(200);
     expect((await state({ stato: 'rejected' })).statusCode).toBe(400);
     expect((await state({ stato: 'rejected', esito: '  ' })).statusCode).toBe(400);
     expect((await state({ stato: 'rejected', esito: 'Serve prima la visita' })).statusCode).toBe(
@@ -412,7 +412,7 @@ describe('agenda dello studio e richieste dei pazienti (D440)', () => {
     expect(r!.outcome).toBe('Serve prima la visita');
     expect(r!.handledAt).not.toBeNull();
     expect((await logRows(pid, 'richiesta_stato')).map((x) => x.details)).toEqual(
-      expect.arrayContaining([expect.objectContaining({ prima: 'in_progress', dopo: 'rejected' })]),
+      expect.arrayContaining([expect.objectContaining({ prima: 'for_doctor', dopo: 'rejected' })]),
     );
     // Il database rifiuta una richiesta rifiutata senza esito anche fuori dal servizio.
     await expect(

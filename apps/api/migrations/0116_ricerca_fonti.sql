@@ -1,0 +1,1 @@
+ALTER TABLE "studio" ADD COLUMN "source_search" boolean DEFAULT false NOT NULL;

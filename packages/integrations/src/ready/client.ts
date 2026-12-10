@@ -124,6 +124,10 @@ export class HttpReadyClient implements ReadyClient {
     await this.call('POST', `richieste/${encodeURIComponent(requestId)}/presa-in-carico`, {});
   }
 
+  async moveRequest(requestId: string, stato: 'da_trattare' | 'per_medico') {
+    await this.call('POST', `richieste/${encodeURIComponent(requestId)}/stato`, { stato });
+  }
+
   async answerRequest(requestId: string, answer: ReadyAnswer) {
     await this.call('POST', `richieste/${encodeURIComponent(requestId)}/risposta`, answer);
   }

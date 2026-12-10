@@ -22,6 +22,7 @@ export * from './pack-containers';
 export * from './pack-units';
 export * from './scales';
 export * from './search';
+export * from './source-search';
 export * from './text';
 export * from './xlsx';
 

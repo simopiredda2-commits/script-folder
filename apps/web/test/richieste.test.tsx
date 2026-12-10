@@ -1,0 +1,209 @@
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { RequestsPage } from '../src/pages/RequestsPage';
+
+/**
+ * Le richieste come in Ready! (D461) e il pulsante dell'IA (D462): le schede con i numeri e il
+ * nome del medico, i filtri nell'indirizzo, la scheda della richiesta con chi l'ha scritta e la
+ * scadenza, la conversazione, il passaggio al medico; la proposta dell'IA e le ricette preparate
+ * con le terapie scelte. Il servizio è finto, i pazienti inventati.
+ */
+const HOUR = 3_600_000;
+
+function request(over: Record<string, unknown> = {}) {
+  return {
+    id: 'r1',
+    paziente: {
+      id: 'p1',
+      nome: 'Prova',
+      cognome: 'Inventata',
+      dataNascita: '1950-01-01',
+      codiceFiscale: 'NVNPRV50A41X000Y',
+      cellulare: '3330000000',
+      email: null,
+    },
+    tipo: 'therapy_repeat',
+    testo: 'La cardioaspirina, grazie',
+    stato: 'open',
+    esito: null,
+    registrataIl: new Date(Date.now() - 43 * HOUR).toISOString(),
+    registrataDa: null,
+    scrittaDa: 'La figlia',
+    gestitaDa: null,
+    gestitaIl: null,
+    presaInCaricoDa: null,
+    presaInCaricoIl: null,
+    scadenza: new Date(Date.now() + 5 * HOUR + 60_000).toISOString(),
+    messaggi: [
+      {
+        da: 'studio',
+        autore: 'Segreteria Inventata',
+        testo: 'Quante confezioni?',
+        il: new Date().toISOString(),
+      },
+      { da: 'paziente', autore: null, testo: 'Due', il: new Date().toISOString() },
+    ],
+    preparate: [],
+    perIlMedico: 'la Dott.ssa Marchi',
+    appuntamento: null,
+    origine: 'app',
+    allegatiApp: [],
+    rispostaApp: { inviataIl: null, errore: null },
+    ...over,
+  };
+}
+
+interface Call {
+  url: string;
+  method: string;
+  body: unknown;
+}
+
+function fakeService() {
+  const calls: Call[] = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string, init?: RequestInit) => {
+      calls.push({
+        url,
+        method: init?.method ?? 'GET',
+        body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
+      });
+      const path = url.split('?')[0]!;
+      const body =
+        path === '/api/richieste'
+          ? {
+              scheda: 'da_trattare',
+              conteggi: { da_trattare: 3, per_medico: 2, attesa: 0 },
+              medici: ['la Dott.ssa Marchi'],
+              richieste: [request()],
+              app: { letteIl: null, errore: null, nonAbbinate: 0 },
+            }
+          : path === '/api/richieste/r1/ia'
+            ? {
+                tipo: 'ricetta',
+                solite: false,
+                allegati: [],
+                preparate: [],
+                terapie: [
+                  {
+                    id: 't1',
+                    farmaco: 'Cardioaspirin dimostrativo 100 mg',
+                    principioAttivo: 'acido acetilsalicilico',
+                    posologia: '1 compressa, al giorno',
+                    ripetibile: true,
+                    motivo: null,
+                    parole: ['cardioaspirina'],
+                    proposta: true,
+                  },
+                  {
+                    id: 't2',
+                    farmaco: 'Ramipril dimostrativo 5 mg',
+                    principioAttivo: 'ramipril',
+                    posologia: null,
+                    ripetibile: true,
+                    motivo: null,
+                    parole: [],
+                    proposta: false,
+                  },
+                ],
+              }
+            : path === '/api/richieste/r1/ia/ricette'
+              ? { ricette: ['x1'], stato: 'for_doctor' }
+              : { id: 'r1' };
+      return Promise.resolve(
+        new Response(JSON.stringify(body), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      );
+    }),
+  );
+  return calls;
+}
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const page = (at = '/richieste') =>
+  render(
+    <MemoryRouter initialEntries={[at]}>
+      <RequestsPage />
+    </MemoryRouter>,
+  );
+
+describe('richieste come in Ready! (D461)', () => {
+  it('schede con i numeri e il nome del medico; i filtri vanno al servizio', async () => {
+    const calls = fakeService();
+    const user = userEvent.setup();
+    page();
+    const tabs = await screen.findByRole('group', { name: 'Schede delle richieste' });
+    expect(await within(tabs).findByRole('button', { name: /Da trattare\s*3/ })).toBeTruthy();
+    expect(within(tabs).getByRole('button', { name: /Per la Dott\.ssa Marchi\s*2/ })).toBeTruthy();
+    await user.click(within(tabs).getByRole('button', { name: /Non accolte/ }));
+    await waitFor(() => expect(calls.some((c) => c.url.includes('scheda=non_accolte'))).toBe(true));
+    const filters = screen.getByRole('form', { name: 'Filtri delle richieste' });
+    await user.type(within(filters).getByLabelText('Paziente'), 'Inventata');
+    await user.selectOptions(within(filters).getByLabelText('Tipo'), 'Ricetta');
+    await user.click(within(filters).getByLabelText('In scadenza'));
+    await user.click(within(filters).getByRole('button', { name: 'Cerca' }));
+    await waitFor(() => {
+      const last = calls.filter((c) => c.url.startsWith('/api/richieste?')).at(-1)!.url;
+      expect(last).toContain('paziente=Inventata');
+      expect(last).toContain('tipo=therapy_repeat');
+      expect(last).toContain('scadenza=1');
+    });
+  });
+
+  it('la scheda: chi ha scritto, la scadenza, la risposta del paziente; il passaggio al medico', async () => {
+    const calls = fakeService();
+    const user = userEvent.setup();
+    page();
+    const card = (await screen.findByRole('button', { name: 'Inventata Prova' })).closest('li')!;
+    expect(within(card).getByText('Ricetta')).toBeTruthy();
+    expect(within(card).getByText('Scritta da La figlia')).toBeTruthy();
+    expect(within(card).getByText(/In scadenza: restano 5 ore/)).toBeTruthy();
+    expect(within(card).getByText(/Il paziente ha risposto/)).toBeTruthy();
+    await user.click(within(card).getByRole('button', { name: 'Inventata Prova' }));
+    const detail = await screen.findByRole('region', { name: /Inventata Prova/ });
+    const talk = within(detail).getByRole('list', { name: 'Conversazione con il paziente' });
+    expect(within(talk).getByText('Quante confezioni?')).toBeTruthy();
+    expect(within(detail).getByText('NVNPRV50A41X000Y')).toBeTruthy();
+    await user.click(within(detail).getByRole('button', { name: 'Passa alla Dott.ssa Marchi' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.url === '/api/richieste/r1/stato')?.body).toEqual({
+        stato: 'for_doctor',
+      }),
+    );
+  });
+});
+
+describe('il pulsante dell’IA (D462)', () => {
+  it('propone la terapia nominata; le ricette si preparano con le terapie scelte', async () => {
+    const calls = fakeService();
+    const user = userEvent.setup();
+    page('/richieste?richiesta=r1');
+    const detail = await screen.findByRole('region', { name: /Inventata Prova/ });
+    await user.click(within(detail).getByRole('button', { name: 'Prepara con l’IA' }));
+    const panel = await screen.findByRole('region', { name: 'Proposta dell’IA' });
+    const proposed = await within(panel).findByRole('checkbox', { name: /Cardioaspirin/ });
+    expect((proposed as HTMLInputElement).checked).toBe(true);
+    expect(within(panel).getByText(/Proposta: nel testo «cardioaspirina»/)).toBeTruthy();
+    const other = within(panel).getByRole('checkbox', { name: /Ramipril/ });
+    expect((other as HTMLInputElement).checked).toBe(false);
+    await user.click(other);
+    await user.click(
+      within(panel).getByRole('button', { name: 'Prepara le ricette per il medico' }),
+    );
+    await waitFor(() =>
+      expect(calls.find((c) => c.url === '/api/richieste/r1/ia/ricette')?.body).toEqual({
+        terapie: ['t1', 't2'],
+      }),
+    );
+    expect(await screen.findByText(/1 ricetta preparata per il medico/)).toBeTruthy();
+  });
+});

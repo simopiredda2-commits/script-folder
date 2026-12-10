@@ -12,8 +12,10 @@ import { ServiceResultText } from '../components/ServiceResult';
 import { RegistryDetails } from '../components/Registries';
 import { AifaDocuments } from '../components/AifaDocuments';
 import { isSuspended, ShortageNote, SuspendedNote } from '../components/Shortage';
+import { SourceSearch } from '../components/SourceSearch';
 import { query } from '../lib/api';
 import { money } from '../lib/format';
+import { useOptionalSession } from '../lib/session';
 import { useApi } from '../lib/useApi';
 import { drugFacts, useDebounced, type Drug, type Service } from './PrescriptionEditor';
 
@@ -75,9 +77,14 @@ function Equivalents({ aic }: { aic: string }) {
   );
 }
 
-/** Ricerca farmaci (nome, principio attivo, AIC, ATC) e prestazioni del catalogo regionale. */
+/**
+ * Ricerca farmaci (nome, principio attivo, AIC, ATC) e prestazioni del catalogo regionale; gli
+ * allegati dei LEA; «Cerca nelle fonti», se lo studio l'ha accesa (D460).
+ */
 export function DataSearchPage() {
-  const [tab, setTab] = useState<'farmaci' | 'prestazioni' | 'lea'>('farmaci');
+  const [tab, setTab] = useState<'farmaci' | 'prestazioni' | 'lea' | 'fonti'>('farmaci');
+  const session = useOptionalSession();
+  const sourcesOn = session?.state.status === 'ready' && session.state.me.ricercaFonti === true;
   const [annex, setAnnex] = useState<LeaAnnexId>('4A');
   const [text, setText] = useState('');
   const [filter, setFilter] = useState<Filter>('tutti');
@@ -124,7 +131,18 @@ export function DataSearchPage() {
         >
           <Icon name="esami" /> <span>Allegati dei LEA</span>
         </button>
+        {sourcesOn && (
+          <button
+            type="button"
+            className="scheda"
+            aria-pressed={tab === 'fonti'}
+            onClick={() => setTab('fonti')}
+          >
+            <Icon name="cerca" /> <span>Cerca nelle fonti</span>
+          </button>
+        )}
       </div>
+      {tab === 'fonti' && sourcesOn && <SourceSearch />}
       {tab === 'lea' && (
         <>
           <fieldset className="scelta scelta-in-riga">
@@ -145,7 +163,7 @@ export function DataSearchPage() {
           <LeaAnnex key={annex} annex={annex} />
         </>
       )}
-      {tab !== 'lea' && (
+      {(tab === 'farmaci' || tab === 'prestazioni') && (
         <>
           <div role="search" className="ricerca">
             <label htmlFor="cerca-banca-dati">

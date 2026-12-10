@@ -266,7 +266,7 @@ Nessun elemento del programma lo rende un dispositivo; quelli che lo renderebber
 
 **Si fa con attenzione**, per la nostra lettura:
 
-- gli strumenti con l'intelligenza artificiale (D366): i valori letti dai referti, che il medico conferma; i codici proposti dal testo del medico; la ricerca nelle fonti senza i dati del paziente. Restano fuori finché sono trascrizione, codifica e ricerca, e non dicono nulla sul singolo paziente;
+- gli strumenti con l'intelligenza artificiale (D366): i valori letti dai referti, che il medico conferma; i codici proposti dal testo del medico; la ricerca nelle fonti senza i dati del paziente, che mostra i passi delle fonti con la fonte e la data e non scrive risposte (D460). Restano fuori finché sono trascrizione, codifica e ricerca, e non dicono nulla sul singolo paziente;
 - le tabelle RAO (D285);
 - le parole. Per la sentenza del 2026 anche la pubblicità fa la destinazione d'uso: nei testi del programma, nel sito e nei materiali di SCRIPT niente promesse cliniche, come «riduce gli errori di terapia», «individua i pazienti a rischio» o «aiuta la diagnosi». Togliere le parole però non basta, se il programma la funzione ce l'ha davvero (punto 28).
 

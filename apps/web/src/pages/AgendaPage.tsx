@@ -218,7 +218,7 @@ function BookingForm({
       </h2>
       {handoff && (
         <p className="aiuto">
-          Dalla richiesta del paziente: prenotata, la richiesta diventa «Fatta» con il giorno e
+          Dalla richiesta del paziente: prenotata, la richiesta diventa «Trattata» con il giorno e
           l’ora.
         </p>
       )}
