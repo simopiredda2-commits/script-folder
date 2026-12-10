@@ -5021,4 +5021,4 @@ Le domande, con il pulsante, sono state tre.
   - quando controlla la segreteria, i dati del medico non si sanno ancora: R33 li controlla alla firma;
   - il promemoria resta quello del SAC: «l'unico promemoria della Ricetta Bianca Elettronica che il medico può rilasciare al paziente è quello prodotto dal SAC».
 - **Non provato**: il Sistema TS vero (regola 7); i casi del kit con un servizio di collaudo; lettori di schermo; WebKit e Firefox in locale (nella CI sì).
-- **Domande per la fermata**: la ricetta bianca su carta della legge n. 207/2024, c. 317; se i medici di medicina generale prescrivono farmaci a prescrizione limitativa con la specializzazione clinica.
+- **Domande per la fermata**: la ricetta bianca su carta della legge n. 207/2024, art. 1, commi 317 e 318 (comunicazione FNOMCeO n. 6 del 10/1/2025); se i medici di medicina generale prescrivono farmaci a prescrizione limitativa con la specializzazione clinica.
