@@ -200,6 +200,17 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Nella ricetta bianca i farmaci a prescrizione limitativa sono sempre bloccati: li prescrivono i centri ospedalieri e gli specialisti, anche quando il medico di medicina generale ha una specializzazione clinica (regola R33).',
     ],
   },
+  {
+    version: '0.45.0',
+    date: '2026-12-10',
+    items: [
+      'App dello studio per prenotazioni e richieste: l’amministratore la collega in Strumenti › Studio con l’indirizzo e la chiave che l’app dà allo studio; la chiave si salva cifrata e non si rivede.',
+      'Ogni titolare sceglie se il suo archivio manda all’app l’elenco degli assistiti in carico: parte ogni notte e quando cambia. L’elenco, e i codici fiscali dei pazienti trovati con una ricerca, si possono anche scaricare.',
+      'Richieste: quelle dei pazienti fatte nell’app entrano in «Richieste», con gli allegati da aprire o da tenere in cartella; la presa in carico e la risposta tornano nell’app. La risposta è solo testo, senza il numero della ricetta; «Chiedi al paziente» manda una domanda.',
+      'Agenda: mostra anche gli appuntamenti presi nell’app; prenotare, spostare e annullare si fanno prima nel calendario dell’app.',
+      'Le fasce di prenotazione e la durata delle visite e dei referti nell’app si impostano dal programma; dalla ricerca dei pazienti il titolare manda un messaggio nell’app ai pazienti trovati.',
+    ],
+  },
 ];
 
 /**
