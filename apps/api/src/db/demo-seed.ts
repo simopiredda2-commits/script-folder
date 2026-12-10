@@ -255,6 +255,9 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
   await db.insert(doctorProfile).values({
     userId: doctorId,
     regionalCode: 'DEMO-0001',
+    // Dati della ricetta bianca, inventati (D447).
+    orderNumber: 'ALBO-DEMO-1',
+    tsSpecialization: 'F',
     asl: 'ASL dimostrativa',
     aslCode: '301',
     // Recapiti inventati, su domini riservati agli esempi (.invalid).
@@ -276,6 +279,9 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
   await db.insert(doctorProfile).values({
     userId: users.get('sostituto')!,
     regionalCode: 'DEMO-0002',
+    // Dati della ricetta bianca, inventati (D447).
+    orderNumber: 'ALBO-DEMO-2',
+    tsSpecialization: 'F',
     asl: 'ASL dimostrativa',
     aslCode: '301',
     firstName: 'Marco',

@@ -1,4 +1,5 @@
 import { doctorIssues } from '@mmg/domain';
+import { TS_SPECIALIZATIONS } from '@mmg/integrations';
 import { and, eq, ne, or } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -10,6 +11,7 @@ import { closeServiceSessions } from '../credentials/service';
 import type { Database } from '../db/client';
 import { appUser, doctorProfile } from '../db/schema';
 import { withActor } from '../db/tx';
+import { loadWhiteDoctor, whiteDoctorMissing } from '../prescriptions/white-doctor';
 import { HttpError } from './errors';
 
 const contactsBody = z
@@ -26,6 +28,36 @@ const contactsBody = z
     pec: z.union([z.literal(''), z.email().max(200)]),
   })
   .strict();
+
+/**
+ * I dati che la ricetta bianca elettronica vuole dal medico (specifiche del Sistema TS del
+ * 12/11/2026, D447): il numero di iscrizione all'albo come lo conosce il medico, la lettera della
+ * specializzazione delle sue credenziali del Sistema TS, la specializzazione clinica in parole per i
+ * farmaci a prescrizione limitativa. Il «|» separa i campi del Sistema TS: non si scrive.
+ */
+const whiteBody = z.strictObject({
+  numeroIscrizioneAlbo: z
+    .string()
+    .trim()
+    .max(40)
+    .regex(/^[^|]*$/, 'Numero di iscrizione all’albo: senza «|»'),
+  specializzazioneTs: z.union([
+    z.literal(''),
+    z.enum(TS_SPECIALIZATIONS.map((s) => s.code) as [string, ...string[]]),
+  ]),
+  specializzazioneClinica: z
+    .string()
+    .trim()
+    .max(100)
+    .regex(/^[^|]*$/, 'Specializzazione clinica: senza «|»'),
+});
+
+/** I nomi dei dati della ricetta bianca nel registro, mai i valori. */
+const WHITE_FIELDS = [
+  ['orderNumber', 'medico.numeroIscrizioneAlbo'],
+  ['tsSpecialization', 'medico.specializzazioneTs'],
+  ['clinicalSpecialization', 'medico.specializzazioneClinica'],
+] as const;
 
 /** La correzione che il medico ha davanti: si conferma o si rifiuta quella, non un'altra. */
 const fiscalCodeBody = z.strictObject({
@@ -59,6 +91,9 @@ export function registerDoctorProfileRoutes(
         pec: doctorProfile.pec,
         firstName: doctorProfile.firstName,
         lastName: doctorProfile.lastName,
+        orderNumber: doctorProfile.orderNumber,
+        tsSpecialization: doctorProfile.tsSpecialization,
+        clinicalSpecialization: doctorProfile.clinicalSpecialization,
         pending: doctorProfile.pendingFiscalCode,
         pendingBy: doctorProfile.pendingFiscalCodeBy,
         pendingAt: doctorProfile.pendingFiscalCodeAt,
@@ -93,6 +128,14 @@ export function registerDoctorProfileRoutes(
         email: p?.email,
         pec: p?.pec,
       }),
+      /** I dati per la ricetta bianca elettronica e che cosa manca ancora per mandarla (D447). */
+      ricettaBianca: {
+        numeroIscrizioneAlbo: p?.orderNumber ?? '',
+        specializzazioneTs: p?.tsSpecialization ?? '',
+        specializzazioneClinica: p?.clinicalSpecialization ?? '',
+        manca: whiteDoctorMissing(await loadWhiteDoctor(db, userId)),
+      },
+      specializzazioniTs: TS_SPECIALIZATIONS.map((s) => ({ codice: s.code, nome: s.label })),
     };
   }
 
@@ -126,6 +169,57 @@ export function registerDoctorProfileRoutes(
         ...((before?.firstName ?? null) !== values.firstName ? ['medico.nome'] : []),
         ...((before?.lastName ?? null) !== values.lastName ? ['medico.cognome'] : []),
       ];
+      if (campi.length === 0) return;
+      const [me] = await tx
+        .select({ username: appUser.username })
+        .from(appUser)
+        .where(eq(appUser.id, actor.userId));
+      await logAccess(tx, {
+        studioId: actor.studioId,
+        userId: actor.userId,
+        patientId: null,
+        action: 'amministrazione',
+        outcome: 'riuscito',
+        workstation: actor.workstation,
+        details: {
+          area: 'profilo',
+          azione: 'modifica',
+          utente: me?.username ?? null,
+          utenteId: actor.userId,
+          campi,
+        },
+      });
+    });
+    return read(actor.userId);
+  });
+
+  app.put('/api/profilo/ricetta-bianca', async (req) => {
+    const actor = req.actor!;
+    doctorOnly(actor.roles);
+    const b = whiteBody.parse(req.body);
+    const values = {
+      orderNumber: b.numeroIscrizioneAlbo || null,
+      tsSpecialization: b.specializzazioneTs || null,
+      clinicalSpecialization: b.specializzazioneClinica || null,
+    };
+    await withActor(db, actor.userId, async (tx) => {
+      const [before] = await tx
+        .select({
+          orderNumber: doctorProfile.orderNumber,
+          tsSpecialization: doctorProfile.tsSpecialization,
+          clinicalSpecialization: doctorProfile.clinicalSpecialization,
+        })
+        .from(doctorProfile)
+        .where(eq(doctorProfile.userId, actor.userId))
+        .for('update');
+      await tx
+        .insert(doctorProfile)
+        .values({ userId: actor.userId, ...values })
+        .onConflictDoUpdate({ target: doctorProfile.userId, set: values });
+      // Vanno nelle ricette che il medico firma: ogni cambio nel registro, con i nomi dei campi.
+      const campi = WHITE_FIELDS.filter(([k]) => (before?.[k] ?? null) !== values[k]).map(
+        ([, name]) => name,
+      );
       if (campi.length === 0) return;
       const [me] = await tx
         .select({ username: appUser.username })

@@ -1,4 +1,5 @@
 export * from './prescription-gateway';
+export * from './white-prescription';
 export * from './simulator';
 export * from './nre-lots';
 export * from './regional-prescription';

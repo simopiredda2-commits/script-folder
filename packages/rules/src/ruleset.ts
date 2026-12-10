@@ -12,7 +12,8 @@ import { z } from 'zod';
  * R27 sulle branche diverse su ricette distinte, R28 e R29 sui cicli di medicina fisica e
  * riabilitazione, dalla legge letta sulla fonte (D327); R30 sugli analgesici oppiacei della terapia
  * del dolore e R31 sui tre pezzi dei malati cronici e rari esenti, dalla legge (D402); R32
- * sull'esenzione per la tutela della maternità, dall'art. 59 e dall'allegato 10 del DPCM LEA (D425).
+ * sull'esenzione per la tutela della maternità, dall'art. 59 e dall'allegato 10 del DPCM LEA (D425);
+ * R33 sulla ricetta bianca elettronica, dalle specifiche del Sistema TS del 12/11/2026 (D447).
  */
 export const RULE_IDS = [
   'R1',
@@ -47,6 +48,7 @@ export const RULE_IDS = [
   'R30',
   'R31',
   'R32',
+  'R33',
 ] as const;
 export type RuleId = (typeof RULE_IDS)[number];
 

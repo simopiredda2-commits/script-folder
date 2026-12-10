@@ -1,0 +1,1084 @@
+{
+  "version": "2026-12-10.1",
+  "effectiveFrom": "2026-12-10",
+  "valuesSource": "docs/requisiti.md, sezione «Regole di prescrizione», revisione 45 del 18/11/2026; R11 solo informativo per scelta del produttore del programma alla seconda fermata (18/11/2026); R10 con il codice del nomenclatore e R18 su richiesta del produttore del programma (18/11/2026, D154), dalle specifiche del Sistema TS; R6 e R11 contano anche le ricette fatte con altri programmi, importate, per scelta del produttore del programma alla fermata dopo la tappa 15 (19/11/2026, D181); R19 e R20, stato del paziente alla ricetta, per scelta del produttore del programma del 19/11/2026 (D199); R21, farmaco nell'elenco AIFA dei farmaci carenti, solo informativa: carenze dei farmaci chieste dal produttore del programma il 19/11/2026 (D202), «Avviso di carenza sui farmaci in terapia» nella sezione «Banche dati» dei requisiti; R22, confezione «Sospesa» nell'anagrafica AIFA delle confezioni, solo informativa: scelta del produttore del programma alla fermata del 20/11/2026 (D210); R23, stupefacenti sulla ricetta farmaceutica del SSN, dalle specifiche del Sistema TS (prescrizione, 08/07/2026, «Nota STUP», uguale a quella del 5/12/2024) e dalla circolare MEF e Ministero della Salute del 14/05/2020 con i suoi elenchi di codici AIC, per scelta del produttore del programma alla fermata dopo la #39 (25/11/2026, D271, D272). R13 con il codice della motivazione di non sostituibilità, dalle linee guida del Sistema TS per la prescrizione del principio attivo (versione 2.1 del 25/10/2013) e dalle specifiche della prescrizione dell'08/07/2026 (codMotivazione), per la stessa scelta (D271, D273). R24 (nota del nomenclatore) e R25 (al più otto prestazioni della stessa branca) dal DPCM LEA, allegati 4 e 4D, e R10 con le sedute dei cicli dalle specifiche del Sistema TS dell'08/07/2026, per scelta del produttore del programma alla fermata del 25/11/2026 (D275, D276). Dalla 2026-11-26.1 la versione nazionale non nomina nessuna regione: i termini della ricetta specialistica (R1, D260), le fonti regionali di R5, R9 e R17 e le parole del servizio regionale in R18 stanno nelle aggiunte del pacchetto della regione dello studio (D288, D296); la fonte di R11 senza il consulente regolatorio, perché il programma resta fuori dal dispositivo medico (D294). Dalla 2026-12-02.1 le regole sono le stesse della versione precedente: i codici delle decisioni del progetto non stanno più nel titolo delle fonti, che il medico legge come «Fonte», ma accanto, come decisioni (D239, D323). Dalla 2026-12-03.1 R26, nota AIFA abolita o fuori dall'elenco delle note AIFA, solo informativa: gli elenchi delle note in vigore e abolite letti sulla pagina «Elenco Note AIFA» il 3/12/2026, nel ripasso delle fonti dell'AIFA (D326). Dalla 2026-12-03.2 R25, R27, R28 e R29 sulla legge letta su Normattiva il 3/12/2026 (decreto-legge n. 382/1989, art. 1, comma 3): branche diverse su ricette distinte, otto prestazioni della stessa branca con le visite «Altre» nella branca delle altre prestazioni, tre cicli di medicina fisica e riabilitazione per ricetta e fino a sei per le condizioni del decreto del 20/10/1998, con il motivo (D327); le altre regole come nella 2026-12-03.1. Dalla 2026-12-03.3 R1 con il termine nazionale della ricetta specialistica, al più 180 giorni dalla prescrizione salvo termini più brevi della regione (decreto del Ministro della salute del 7/8/2026 sulle tariffe, art. 5, comma 4), e R17 con le sue basi di legge: la ricetta in esenzione senza altre prestazioni (DM 329/1999, art. 3, comma 2; DM 279/2001, art. 7, comma 2) e le prestazioni di ogni malattia cronica nell'allegato 8 del DPCM LEA (art. 53), lette il 3/12/2026 nel ripasso delle fonti del catalogo e delle esenzioni (D328); le altre regole come nella 2026-12-03.2. Dalla 2026-12-03.4 le fonti del Sistema TS di R10 e R18 nella versione dell'8/7/2026 delle specifiche della prescrizione, che alle pagine citate ha lo stesso testo della versione del 5/12/2024, letta il 3/12/2026 sulla pagina del Sistema TS nel ripasso delle sue fonti (D331); le altre regole come nella 2026-12-03.3; dalla 2026-12-03.5 R17 con le prestazioni di ogni malattia cronica della terza parte dell'allegato 8 del DPCM LEA, trascritta il 3/12/2026: le prestazioni con il codice bloccano come prima; la visita di controllo e le voci che l'allegato scrive senza codice, le prestazioni con una condizione e le malattie rare, che non hanno un elenco (DM 279/2001, art. 6, comma 1, letto su Normattiva il 3/12/2026), si segnalano senza bloccare, perché il programma non può dire se la prestazione vi rientra (D338); le altre regole come nella 2026-12-03.4; dalla 2026-12-04.1 R1 non dà più alla ricetta dei presidi i 30 giorni della ricetta dei farmaci, che hanno la fonte dell'AIFA: per i presidi nessuna fonte letta stabilisce un termine, e il valore resta da completare, nella versione nazionale o nelle aggiunte della regione dello studio (D345); le altre regole come nella 2026-12-03.5; dalla 2026-12-07.1 le fonti che nominavano chi ha fatto la scelta nominano il produttore del programma, con le stesse date e le stesse decisioni, perché il medico che legge la fonte capisca chi risponde della scelta (D394); le altre regole come nella 2026-12-04.1; dalla 2026-12-08.1 i limiti delle confezioni sulla legge letta su Normattiva l'8/12/2026 (legge n. 724/1994, art. 9; decreto-legge n. 347/2001, art. 9; DPR 309/1990, art. 43 e allegato III-bis), perché la tabella dell'AIFA citata prima non c'è più (pagina non trovata l'8/12/2026): R3 per gli antibiotici in confezione monodose da iniettare o infondere, l'interferone per l'epatite cronica e i medicinali somministrati solo per fleboclisi; R4 solo con l'esenzione per una malattia cronica o rara; R30 per gli analgesici oppiacei della terapia del dolore e R31 per i tre pezzi dei malati cronici e rari esenti; R8 blocca i medicinali che non si vendono al pubblico (decreto legislativo n. 219/2006, artt. 92 e 94); R23 riconosce i farmaci dell'allegato III-bis anche dalla sostanza (D401, D402, D403); le altre regole come nella 2026-12-07.1; dalla 2026-12-09.1 R32, l’esenzione per la tutela della maternità sulla ricetta specialistica, dall’art. 59 e dall’allegato 10 del DPCM LEA nel testo del Ministero della salute, con i codici delle visite di controllo, del training prenatale e del colloquio psicologico clinico dal nomenclatore dell’allegato 4; i codici di esenzione vengono dalle aggiunte del pacchetto della regione dello studio, e R9 e R17 non controllano i codici che controlla R32 (D425); le altre regole come nella 2026-12-08.1; dalla 2026-12-10.1 R33, la ricetta bianca elettronica come la vogliono le specifiche del Sistema TS del 12/11/2026: i dati obbligatori del medico, i medicinali che non vanno sulla ricetta bianca (stupefacenti della sezione A, medicinali che non si vendono al pubblico), quelli senza obbligo di prescrizione su una ricetta a parte, la specializzazione clinica per i medicinali a prescrizione limitativa, la ripetibilità (D447); le altre regole come nella 2026-12-09.1.",
+  "validated": false,
+  "validationNote": "Prima dell'uso con pazienti reali la dottoressa del primo studio valida ogni regola e un consulente verifica i riferimenti normativi (requisiti, «Come garantiamo il rigore»).",
+  "rules": [
+    {
+      "id": "R1",
+      "text": "La ricetta SSN dei farmaci vale 30 giorni; la specialistica al più 180 giorni dalla prescrizione, salvo termini più brevi della regione, e se la prestazione si prenota entro il termine vale fino all'erogazione; per la ricetta dei presidi il termine è da completare",
+      "behavior": "inform",
+      "status": "active",
+      "sources": [
+        {
+          "title": "Tabella AIFA di classificazione dei medicinali",
+          "url": "https://www.aifa.gov.it/documents/20142/0/tabella_classificazione_medicinali.pdf"
+        },
+        {
+          "title": "Decreto del Ministro della salute 7 agosto 2026, di concerto con il Ministro dell'economia e delle finanze (tariffe dell'assistenza specialistica ambulatoriale e protesica), art. 5, comma 4, letto il 3/12/2026: «La validità delle ricette emesse dal 30 dicembre 2024 resta stabilita in massimo centottanta giorni dalla data di prescrizione, fatte salve eventuali scadenze inferiori definite a livello regionale. La ricetta conserva la propria validità fino alla data di effettiva erogazione se le prestazioni sono prenotate entro la scadenza di cui al primo periodo»",
+          "url": "https://www.salute.gov.it/new/sites/default/files/DM_tariffe_RM_signed.pdf"
+        },
+        {
+          "title": "Ripasso delle fonti del catalogo e delle esenzioni del 3/12/2026: il termine nazionale della ricetta specialistica e le basi di legge della ricetta in esenzione, lette sulla fonte",
+          "decisions": ["D328"]
+        },
+        {
+          "title": "Ripasso del 4/12/2026: per la ricetta dei presidi nessun termine nelle fonti lette, i 30 giorni sono della ricetta dei farmaci",
+          "decisions": ["D345"]
+        }
+      ],
+      "values": {
+        "validityDays": 30,
+        "specialistMaxDays": 180,
+        "devicesValidityDays": null
+      },
+      "toComplete": [
+        "Termine della ricetta dei presidi: nessuna fonte letta lo stabilisce; finché manca, la regola non lo dice"
+      ]
+    },
+    {
+      "id": "R2",
+      "text": "Di regola al massimo 2 confezioni per ricetta",
+      "behavior": "block",
+      "status": "active",
+      "sources": [
+        {
+          "title": "Legge n. 724/1994, art. 9, comma 1, nel testo in vigore dal 1/1/1995, letto su Normattiva l'8/12/2026: «La prescrizione di specialità medicinali e di prodotti generici con oneri a carico del Servizio sanitario nazionale è limitata al numero massimo di due pezzi per ricetta, fatta eccezione per i prodotti a base di antibiotici in confezione monodose e per i medicinali somministrati esclusivamente per fleboclisi»",
+          "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:1994-12-23;724~art9",
+          "decisions": ["D402"]
+        }
+      ],
+      "values": {
+        "maxPacks": 2
+      },
+      "toComplete": []
+    },
+    {
+      "id": "R3",
+      "text": "Fino a 6 confezioni per gli antibiotici in confezione monodose da iniettare o infondere, l'interferone per l'epatite cronica e i medicinali somministrati esclusivamente per fleboclisi",
+      "behavior": "block",
+      "status": "active",
+      "sources": [
+        {
+          "title": "Decreto-legge n. 347/2001, convertito dalla legge n. 405/2001, art. 9, comma 3, nel testo in vigore dal 25/6/2014, letto su Normattiva l'8/12/2026: «Limitatamente ai medicinali a base di antibiotici in confezione monodose ai medicinali a base di interferone a favore dei soggetti affetti da epatite cronica e ai medicinali somministrati esclusivamente per fleboclisi è confermata la possibilità di prescrizione fino a sei pezzi per ricetta»",
+          "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legge:2001-09-18;347~art9",
+          "decisions": ["D402"]
+        },
+        {
+          "title": "Legge n. 724/1994, art. 9, comma 1, nel testo in vigore dal 1/1/1995, letto su Normattiva l'8/12/2026: «La prescrizione di specialità medicinali e di prodotti generici con oneri a carico del Servizio sanitario nazionale è limitata al numero massimo di due pezzi per ricetta, fatta eccezione per i prodotti a base di antibiotici in confezione monodose e per i medicinali somministrati esclusivamente per fleboclisi»",
+          "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:1994-12-23;724~art9",
+          "decisions": ["D402"]
+        },
+        {
+          "title": "Decreto-legge n. 443/1987, convertito dalla legge n. 531/1987, art. 2, comma 3, letto su Normattiva l'8/12/2026: «fatta eccezione per i prodotti a base di antibiotici in confezione monodose, per le quali la prescrizione è limitata ad un numero massimo di sei pezzi per ricetta»",
+          "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legge:1987-10-30;443~art2",
+          "decisions": ["D402"]
+        },
+        {
+          "title": "Anagrafica AIFA delle confezioni (dati aperti, CC BY 4.0): codice ATC, forma farmaceutica e descrizione della confezione",
+          "url": "https://www.aifa.gov.it/open-data",
+          "decisions": ["D401"]
+        }
+      ],
+      "values": {
+        "maxPacks": 6,
+        "singleDoseContainers": 1
+      },
+      "toComplete": [
+        "Antibiotici in confezione monodose da prendere per bocca (per esempio una bustina): la legge non dice la via, i requisiti dicono «iniettabili»; il limite si alza solo per quelli da iniettare o infondere: domanda per la fermata"
+      ],
+      "lists": {
+        "antibioticAtc": ["J01"],
+        "parenteralFormWords": ["iniettabil", "infusion"],
+        "infusionOnlyForms": [
+          "Soluzione per infusione",
+          "Concentrato per soluzione per infusione",
+          "Polvere per soluzione per infusione endovenosa",
+          "Polvere per concentrato per soluzione per infusione",
+          "Emulsione per infusione endovenosa",
+          "Polvere e solvente per soluzione per infusione endovenosa",
+          "Polvere per concentrato e soluzione per soluzione per infusione",
+          "Dispersione per infusione",
+          "Concentrato per dispersione per infusione",
+          "Polvere e solvente per concentrato per soluzione per infusione",
+          "Concentrato e solvente per soluzione per infusione",
+          "Polvere per dispersione per infusione",
+          "Polvere per concentrato per dispersione per infusione",
+          "Concentrato per emulsione per infusione",
+          "Concentrato e solvente per concentrato per soluzione per infusione",
+          "Soluzione per infusione in siringa pre-riempita",
+          "Solvente per soluzione per infusione",
+          "Dispersione, polvere e solvente per concentrato per dispersione per infusione"
+        ],
+        "interferonAtc": ["L03AB"],
+        "chronicHepatitisExemptions": ["016"]
+      }
+    },
+    {
+      "id": "R4",
+      "text": "Fino a 6 confezioni per le patologie croniche esenti, con medicinali già usati dal paziente da almeno 6 mesi, per non più di 180 giorni di terapia",
+      "behavior": "block",
+      "status": "active",
+      "sources": [
+        {
+          "title": "Decreto-legge n. 347/2001, convertito dalla legge n. 405/2001, art. 9, comma 1-bis, nel testo in vigore dal 25/6/2014, letto su Normattiva l'8/12/2026: «per le patologie croniche individuate dai regolamenti di cui al comma 1, il medico può prescrivere medicinali fino ad un massimo di sei pezzi per ricetta, purchè già utilizzati dal paziente da almeno sei mesi. In tal caso, la durata della prescrizione non può comunque superare i 180 giorni di terapia»",
+          "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legge:2001-09-18;347~art9",
+          "decisions": ["D402"]
+        }
+      ],
+      "values": {
+        "maxPacks": 6,
+        "minTreatmentMonths": 6,
+        "maxTherapyDays": 180
+      },
+      "toComplete": [
+        "Unità per confezione e posologia: finché mancano, i giorni di terapia non si calcolano e il limite resta quello di R2",
+        "Il comma 1-bis vale «nelle more della messa a regime sull'intero territorio nazionale della ricetta dematerializzata»: quando un atto dirà che non vale più, la regola si toglie"
+      ]
+    },
+    {
+      "id": "R5",
+      "text": "Farmaco con piano terapeutico obbligatorio",
+      "behavior": "block",
+      "status": "active",
+      "sources": [
+        {
+          "title": "Determina AIFA del farmaco"
+        },
+        {
+          "title": "Note AIFA",
+          "url": "https://www.aifa.gov.it/it/note-aifa"
+        }
+      ],
+      "values": {
+        "expiryWarningDays": 30
+      },
+      "toComplete": [
+        "Obbligo di piano per farmaco dalla banca dati farmaci: finché manca, la regola si applica solo ai farmaci con un piano registrato in cartella"
+      ]
+    },
+    {
+      "id": "R6",
+      "text": "Quantità entro quanto indicato nel piano terapeutico, contando anche le ricette fatte con altri programmi",
+      "behavior": "block",
+      "status": "active",
+      "sources": [
+        {
+          "title": "Piano terapeutico dello specialista"
+        },
+        {
+          "title": "Scelta del produttore del programma, del 19/11/2026: contano anche le ricette fatte con altri programmi, e il messaggio lo dice",
+          "decisions": ["D181"]
+        }
+      ],
+      "values": {
+        "countOtherPrograms": 1
+      },
+      "toComplete": [
+        "Posologia e durata del piano: oggi si controllano solo le confezioni autorizzate",
+        "Una ricetta fatta con un altro programma senza il numero di confezioni non si conta: lo si dice"
+      ]
+    },
+    {
+      "id": "R7",
+      "text": "Nota AIFA: il numero della nota in ricetta dichiara che ricorrono le condizioni di rimborsabilità",
+      "behavior": "block",
+      "status": "active",
+      "sources": [
+        {
+          "title": "Note AIFA",
+          "url": "https://www.aifa.gov.it/it/note-aifa"
+        }
+      ],
+      "values": {},
+      "toComplete": [
+        "Nota collegata al farmaco dalla banca dati farmaci: finché manca, vale la nota scritta nella riga della ricetta"
+      ]
+    },
+    {
+      "id": "R8",
+      "text": "Classe e regime di fornitura",
+      "behavior": "block",
+      "status": "active",
+      "sources": [
+        {
+          "title": "Classificazione AIFA, dalla banca dati"
+        },
+        {
+          "title": "Anagrafica AIFA delle confezioni (dati aperti, CC BY 4.0): regime di fornitura",
+          "url": "https://www.aifa.gov.it/open-data",
+          "decisions": ["D401"]
+        },
+        {
+          "title": "Decreto legislativo n. 219/2006, art. 92, comma 3, nel testo in vigore dal 29/8/2017, letto su Normattiva l'8/12/2026: «Uso riservato agli ospedali. Vietata la vendita al pubblico»",
+          "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2006-04-24;219~art92",
+          "decisions": ["D402"]
+        },
+        {
+          "title": "Decreto legislativo n. 219/2006, art. 94, comma 3, nel testo in vigore dal 6/7/2006, letto su Normattiva l'8/12/2026: «Vietata la vendita al pubblico»",
+          "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2006-04-24;219~art94",
+          "decisions": ["D402"]
+        }
+      ],
+      "values": {},
+      "toComplete": [
+        "Medicinali vendibili al pubblico su prescrizione di centri ospedalieri o di specialisti (decreto legislativo n. 219/2006, art. 93): se informarne il medico, domanda per la fermata"
+      ],
+      "lists": {
+        "notSoldToPublicRegimes": [
+          "Medicinali soggetti a prescrizione medica limitativa, utilizzabili esclusivamente in ambiente ospedaliero o in una struttura ad esso assimilabile",
+          "Medicinali soggetti a prescrizione medica limitativa, utilizzabili esclusivamente dallo specialista"
+        ]
+      }
+    },
+    {
+      "id": "R9",
+      "text": "Esenzione valida",
+      "behavior": "block",
+      "status": "active",
+      "sources": [
+        {
+          "title": "Anagrafe regionale degli assistiti e catalogo delle esenzioni"
+        }
+      ],
+      "values": {},
+      "toComplete": [
+        "Catalogo delle esenzioni (tappa 5): finché manca, si controlla solo l'esenzione registrata in cartella e la sua validità"
+      ]
+    },
+    {
+      "id": "R10",
+      "text": "Controlli formali del Sistema TS, ripetuti in locale prima dell'invio: codice fiscale, righe e quantità; per la specialistica il codice del catalogo regionale e quello del nomenclatore, coerenti tra loro; le sedute solo per le prestazioni a ciclo, non oltre il massimo del catalogo, e un ciclo per riga (quantità 1)",
+      "behavior": "block",
+      "status": "active",
+      "sources": [
+        {
+          "title": "Sistema TS, «Web services per la trasmissione delle ricette dematerializzate – parte 1: prescrizione», 08/07/2026, pp. 28 e 40–42, uguali a quelle della versione del 5/12/2024: codProdPrest e codCatalogoPrescr obbligatori per la specialistica; il Sistema TS controlla la coppia sul catalogo della Regione",
+          "url": "https://sistemats1.sanita.finanze.it/portale/documents/20182/81804/20260708_Specifiche%20tecniche%20ricetta%20dematerializzata%20-%20prescrizione/6ed04c7b-471c-a133-0de1-2525abb195b5"
+        },
+        {
+          "title": "Documento dei controlli del Sistema TS sulla prescrizione"
+        },
+        {
+          "title": "Sistema TS, «Web services per la trasmissione delle ricette dematerializzate – parte 1: prescrizione», 08/07/2026, pp. 42–43 («N.SEDUTE»): numsedute solo per le prestazioni a ciclo del DPCM 12/1/2017, fra il minimo e il massimo di sedute, con quantità 1 per ciclo; sulle altre prestazioni il SAC lo rifiuta",
+          "url": "https://sistemats1.sanita.finanze.it/portale/documents/20182/81804/20260708_Specifiche%20tecniche%20ricetta%20dematerializzata%20-%20prescrizione/6ed04c7b-471c-a133-0de1-2525abb195b5"
+        }
+      ],
+      "values": {
+        "requireNationalServiceCode": 1,
+        "checkCycleSessions": 1
+      },
+      "toComplete": [
+        "Elenco completo dei controlli dal documento ufficiale del Sistema TS: oggi ci sono codice fiscale, righe, quantità e codici della specialistica",
+        "Il minimo di sedute del ciclo: il catalogo regionale ne dà solo il massimo, e il minimo lo controlla il servizio che riceve la ricetta (della Regione o il Sistema TS)"
+      ]
+    },
+    {
+      "id": "R11",
+      "text": "Contatore delle confezioni: informa se la nuova ricetta arriva prima della copertura delle precedenti, anche fatte con altri programmi",
+      "behavior": "inform",
+      "status": "active",
+      "sources": [
+        {
+          "title": "Buona pratica, da validare con la dottoressa del primo studio (fuori dal dispositivo medico)",
+          "decisions": ["D294"]
+        },
+        {
+          "title": "Scelta del produttore del programma, del 19/11/2026: contano anche le ricette fatte con altri programmi, e il messaggio lo dice",
+          "decisions": ["D181"]
+        }
+      ],
+      "values": {
+        "coverageThreshold": 0.8,
+        "countOtherPrograms": 1
+      },
+      "toComplete": [
+        "Soglia dell'80%: proposta dei requisiti, da confermare con la dottoressa del primo studio",
+        "Unità per confezione dalla banca dati farmaci: finché mancano, il contatore non si calcola",
+        "Le ricette fatte con altri programmi si riconoscono dal farmaco (AIC o principio attivo), perché non sono collegate alla terapia"
+      ]
+    },
+    {
+      "id": "R12",
+      "text": "Dose rispetto all'RCP, interazioni, linee guida cliniche",
+      "behavior": "out_of_scope",
+      "status": "out_of_scope",
+      "sources": [
+        {
+          "title": "Dati clinici con licenza e percorso di dispositivo medico (requisiti, Vincoli legali)"
+        }
+      ],
+      "values": {},
+      "toComplete": []
+    },
+    {
+      "id": "R13",
+      "text": "In ricetta il principio attivo; il marchio vincola il farmacista solo con la clausola di non sostituibilità e il codice della sintetica motivazione (linee guida del Sistema TS), per un farmaco indicato con l'AIC",
+      "behavior": "block",
+      "status": "active",
+      "sources": [
+        {
+          "title": "DL 95/2012, art. 15, comma 11-bis"
+        },
+        {
+          "title": "Sistema TS, «Ricetta farmaceutica – aggiornamento alla luce dell'art. 15, comma 11-bis del DL 95/2012 e successive modificazioni, riguardante la prescrizione per principio attivo», versione 2.1 del 25/10/2013 (linee guida per la prescrizione del principio attivo), paragrafi 2.2, 2.3 e 3.1.3: i codici da 1 a 4",
+          "url": "https://sistemats1.sanita.finanze.it/portale/documents/20182/33285/Ricetta%20elettronica%20-%20Prescrittore%20-%20%20Linee%20guida%20per%20la%20prescrizione%20del%20principio%20attivo.pdf/6497df7f-bfd4-6046-24ff-1611daa8405e"
+        },
+        {
+          "title": "Sistema TS, «Web services per la trasmissione delle ricette dematerializzate – parte 1: prescrizione», 08/07/2026: nonSost e codMotivazione, «deve essere compilato se nonSost vale 1» (pagina 27)",
+          "url": "https://sistemats1.sanita.finanze.it/portale/documents/20182/81804/20260708_Specifiche%20tecniche%20ricetta%20dematerializzata%20-%20prescrizione/6ed04c7b-471c-a133-0de1-2525abb195b5"
+        },
+        {
+          "title": "Sistema TS, «Descrizione delle anomalie e soluzioni DPCM 26/3/2008», versione 2: avviso 5412, codice della motivazione non corretto (pagina 34)",
+          "url": "https://sistemats1.sanita.finanze.it/portale/documents/20182/33565/Invio%20Telematico%20-%20Prescrittori%20-Manuale%20esplicativo%20codici%20di%20anomalia%20delle%20ricette.pdf/983c4005-537c-3a4d-d9d2-fc3fb36fa118"
+        },
+        {
+          "title": "Scelta del produttore del programma, del 25/11/2026: le parti nazionali della ricetta rossa, con il codice della motivazione di non sostituibilità",
+          "decisions": ["D271", "D273"]
+        }
+      ],
+      "values": {},
+      "toComplete": [],
+      "lists": {
+        "substitutionReasons": [
+          "1=Ipersensibilità, intolleranza, interazione o controindicazione ad eccipienti",
+          "2=Obiettive difficoltà di assunzione",
+          "3=Terapia complessa / Problematiche assistenziali",
+          "4=Non si applica l'art. 15, comma 11-bis, in quanto non si tratta di una prima prescrizione per una patologia cronica o di un nuovo episodio di patologia non cronica"
+        ]
+      }
+    },
+    {
+      "id": "R14",
+      "text": "Ricetta specialistica: tipo di accesso sempre; classe di priorità per il primo accesso; quesito diagnostico",
+      "behavior": "block",
+      "status": "active",
+      "sources": [
+        {
+          "title": "PNGLA e indicazioni regionali"
+        }
+      ],
+      "values": {},
+      "toComplete": []
+    },
+    {
+      "id": "R15",
+      "text": "Promemoria cartaceo oppure, su richiesta del paziente, canale alternativo con recapito e scelta registrata",
+      "behavior": "block",
+      "status": "active",
+      "sources": [
+        {
+          "title": "DM MEF 25/03/2020 e norme successive"
+        }
+      ],
+      "values": {},
+      "toComplete": []
+    },
+    {
+      "id": "R16",
+      "text": "Ricetta o NRE a una persona diversa dal paziente solo se è un delegato registrato",
+      "behavior": "block",
+      "status": "active",
+      "sources": [
+        {
+          "title": "Privacy (GDPR) e deleghe in cartella; da validare con il consulente privacy"
+        }
+      ],
+      "values": {},
+      "toComplete": []
+    },
+    {
+      "id": "R17",
+      "text": "Esenzione per patologia su ricetta specialistica: ogni prestazione deve essere tra quelle associate a quell'esenzione; la visita di controllo, le voci senza codice e le prestazioni con una condizione si segnalano senza bloccare",
+      "behavior": "block",
+      "status": "active",
+      "sources": [
+        {
+          "title": "Decreto del Ministro della sanità 28 maggio 1999, n. 329 (malattie croniche e invalidanti), art. 3, comma 2, letto su Normattiva il 3/12/2026: «Fermi restando i limiti di prescrivibilità di cui alla legge 25 gennaio 1990, n. 8, e successive modificazioni, ciascuna ricetta non può contestualmente recare la prescrizione di prestazioni erogabili in regime di esenzione dalla partecipazione ai sensi del presente regolamento e di altre prestazioni non erogabili in regime di esenzione»",
+          "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:ministero.sanita:decreto:1999-05-28;329~art3"
+        },
+        {
+          "title": "DPCM 12 gennaio 2017 (livelli essenziali di assistenza), art. 53, nel testo aggiornato della pagina del Ministero della salute del 29/9/2026: «Le persone affette dalle malattie croniche e invalidanti individuate dall'allegato 8 al presente decreto hanno diritto all'esenzione dalla partecipazione al costo delle prestazioni sanitarie indicate dal medesimo»",
+          "url": "https://www.salute.gov.it/new/sites/default/files/Testo%20del%20DPCM%2012%20gennaio%202017%20aggiornato.pdf"
+        },
+        {
+          "title": "DPCM 12 gennaio 2017 (livelli essenziali di assistenza), allegato 8, terza parte, nella versione della pagina del Ministero della salute del 29/9/2026: per ogni malattia o condizione le prestazioni con il codice del nomenclatore, la «VISITA DI CONTROLLO necessaria al monitoraggio della malattia, delle complicanze più frequenti ed alla prevenzione degli ulteriori aggravamenti» senza codice («il prescrittore identifica la tipologia di visita richiesta ed il relativo codice tra quelli presenti nel nomenclatore della specialistica ambulatoriale»), le voci senza codice come «LE PRESTAZIONI SANITARIE APPROPRIATE PER IL MONITORAGGIO DELLA MALATTIA…» e le condizioni nella colonna di sinistra, come «In trattamento con farmaci biologici, in aggiunta alle precedenti»",
+          "url": "https://www.salute.gov.it/new/it/tema/livelli-essenziali-di-assistenza/il-dpcm-e-gli-allegati/"
+        },
+        {
+          "title": "Decreto del Ministro della sanità 18 maggio 2001, n. 279 (malattie rare), art. 7, comma 2, letto su Normattiva il 3/12/2026: «Fermi restando i limiti di prescrivibilità previsti dalla vigente normativa, ciascuna ricetta non può contestualmente recare la prescrizione di prestazioni erogabili in regime di esenzione dalla partecipazione al costo e di altre prestazioni»",
+          "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:ministero.sanita:decreto:2001-05-18;279~art7"
+        },
+        {
+          "title": "Decreto del Ministro della sanità 18 maggio 2001, n. 279 (malattie rare), art. 6, comma 1, letto su Normattiva il 3/12/2026: «L'assistito riconosciuto esente ha diritto alle prestazioni di assistenza sanitaria, prescritte con le modalità previste dalla normativa vigente, incluse nei livelli essenziali di assistenza, efficaci ed appropriate per il trattamento ed il monitoraggio della malattia dalla quale è affetto e per la prevenzione degli ulteriori aggravamenti»",
+          "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:ministero.sanita:decreto:2001-05-18;279~art6"
+        },
+        {
+          "title": "Ripasso delle fonti del catalogo e delle esenzioni del 3/12/2026: il termine nazionale della ricetta specialistica e le basi di legge della ricetta in esenzione, lette sulla fonte",
+          "decisions": ["D328"]
+        },
+        {
+          "title": "Prestazioni delle malattie croniche dalla terza parte dell'allegato 8 del DPCM LEA, trascritta il 3/12/2026: che cosa blocca e che cosa si segnala",
+          "decisions": ["D338"]
+        }
+      ],
+      "values": {
+        "annexEntries": 1
+      },
+      "toComplete": [
+        "La trascrizione della terza parte dell'allegato 8 è da controllare sul PDF (docs/banche-dati.md, «Esenzioni del DPCM LEA»)",
+        "La frequenza stampata nell'allegato 8 («Ogni 6 mesi») e le prestazioni alternative («OPPURE») non si controllano: per la frequenza servono le ricette precedenti in esenzione"
+      ]
+    },
+    {
+      "id": "R18",
+      "text": "Prestazione con un codice che non è nel catalogo regionale in uso (per esempio scritto a mano perché il catalogo del programma non è ancora aggiornato): si avvisa e serve un motivo; il controllo finale è del servizio che riceve la ricetta (della Regione o il Sistema TS), sul catalogo che la Regione ha trasmesso al Sistema TS",
+      "behavior": "warn",
+      "status": "active",
+      "sources": [
+        {
+          "title": "Sistema TS, «Web services per la trasmissione delle ricette dematerializzate – parte 1: prescrizione», 08/07/2026, pp. 28 e 40–42, uguali a quelle della versione del 5/12/2024: codProdPrest e codCatalogoPrescr obbligatori per la specialistica; il Sistema TS controlla la coppia sul catalogo della Regione",
+          "url": "https://sistemats1.sanita.finanze.it/portale/documents/20182/81804/20260708_Specifiche%20tecniche%20ricetta%20dematerializzata%20-%20prescrizione/6ed04c7b-471c-a133-0de1-2525abb195b5"
+        },
+        {
+          "title": "Richiesta del produttore del programma, del 18/11/2026: il codice scritto a mano quando l'aggiornamento non c'è ancora",
+          "decisions": ["D154"]
+        }
+      ],
+      "values": {},
+      "toComplete": []
+    },
+    {
+      "id": "R19",
+      "text": "Paziente deceduto nella cartella: la ricetta non si fa",
+      "behavior": "block",
+      "status": "active",
+      "sources": [
+        {
+          "title": "Scelta del produttore del programma, del 19/11/2026: controllo formale sullo stato del paziente nella cartella",
+          "decisions": ["D199"]
+        }
+      ],
+      "values": {},
+      "toComplete": []
+    },
+    {
+      "id": "R20",
+      "text": "Paziente revocato, o temporaneo senza una scelta del medico in corso (scaduta, cessata o mancante): avviso, con un motivo per procedere",
+      "behavior": "warn",
+      "status": "active",
+      "sources": [
+        {
+          "title": "Scelta del produttore del programma, del 19/11/2026: controllo formale sullo stato del paziente e sulla sua scelta del medico",
+          "decisions": ["D199"]
+        }
+      ],
+      "values": {},
+      "toComplete": []
+    },
+    {
+      "id": "R21",
+      "text": "Farmaco nell'elenco AIFA dei farmaci carenti: informazione con la data di inizio, il motivo, la fine presunta e l'equivalente come li dice l'elenco",
+      "behavior": "inform",
+      "status": "active",
+      "sources": [
+        {
+          "title": "AIFA, elenco dei medicinali carenti (pagina «Liste dei farmaci»)",
+          "url": "https://www.aifa.gov.it/liste-dei-farmaci"
+        },
+        {
+          "title": "Scelta del produttore del programma, del 19/11/2026: le carenze dei farmaci nella ricetta e nella terapia",
+          "decisions": ["D202"]
+        }
+      ],
+      "values": {},
+      "toComplete": []
+    },
+    {
+      "id": "R22",
+      "text": "Confezione «Sospesa» nell'anagrafica AIFA delle confezioni in vigore alla data della ricetta: informazione con le parole dell'anagrafica",
+      "behavior": "inform",
+      "status": "active",
+      "sources": [
+        {
+          "title": "AIFA, anagrafica delle confezioni (file «confezioni_fornitura.csv», colonna «STATO_AMMINISTRATIVO») dalla pagina «Liste dei farmaci»",
+          "url": "https://www.aifa.gov.it/liste-dei-farmaci"
+        },
+        {
+          "title": "Scelta del produttore del programma, del 20/11/2026: la regola che informa sulla confezione sospesa alla ricetta, senza fermare e senza chiedere un motivo",
+          "decisions": ["D210"]
+        }
+      ],
+      "values": {},
+      "toComplete": []
+    },
+    {
+      "id": "R23",
+      "text": "Stupefacenti sulla ricetta farmaceutica del SSN: sezione A della tabella dei medicinali sul ricettario ministeriale a ricalco; allegato III-bis solo per la terapia del dolore, con il codice TDL, la posologia e il telefono del medico",
+      "behavior": "block",
+      "status": "active",
+      "sources": [
+        {
+          "title": "Sistema TS, «Web services per la trasmissione delle ricette dematerializzate – parte 1: prescrizione», 08/07/2026, «Nota STUP» (pagine 44 e 45), uguale a quella della versione del 5/12/2024",
+          "url": "https://sistemats1.sanita.finanze.it/portale/documents/20182/81804/20260708_Specifiche%20tecniche%20ricetta%20dematerializzata%20-%20prescrizione/6ed04c7b-471c-a133-0de1-2525abb195b5"
+        },
+        {
+          "title": "Circolare MEF e Ministero della Salute, prot. 5351 del 14/05/2020, «Prescrizioni di medicinali contenenti sostanze stupefacenti o psicotrope con ricetta dematerializzata»",
+          "url": "https://sistemats1.sanita.finanze.it/portale/documents/20182/33285/Prot_DGSISS_5351_2020_circolare+14_05_2020+ricetta+dematerializzata+stup....pdf/9b931a1e-3c64-6fc3-1fc1-9724c4e9cd02"
+        },
+        {
+          "title": "Elenchi «TAB MED SEZ A» (19 codici AIC) e «ALLEGATO III-BIS» (165 codici AIC) allegati alla circolare, dalla circolare FOFI n. 12255 del 18/05/2020",
+          "url": "https://ordinefarmacistigr.it/files/archivio/circolarifofi/2020/12255.pdf"
+        },
+        {
+          "title": "AIFA, anagrafica delle confezioni (file «confezioni_fornitura.csv», colonna «FORNITURA»): «Ricetta Ministeriale a Ricalco» per la sezione A",
+          "url": "https://www.aifa.gov.it/liste-dei-farmaci"
+        },
+        {
+          "title": "Scelta del produttore del programma, del 25/11/2026: le parti nazionali della ricetta rossa, con il controllo degli stupefacenti",
+          "decisions": ["D271", "D272"]
+        },
+        {
+          "title": "DPR 309/1990, allegato III-bis, «Medicinali che usufruiscono delle modalità prescrittive semplificate», nel testo in vigore dall'8/11/2022, letto su Normattiva l'8/12/2026",
+          "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.del.presidente.della.repubblica:1990-10-09;309",
+          "decisions": ["D403"]
+        }
+      ],
+      "values": {},
+      "lists": {
+        "painTherapyExemptions": ["TDL", "TDL01"],
+        "padOnlyIngredients": ["METADONE"],
+        "sectionAAics": [
+          "041889155",
+          "041889104",
+          "041889041",
+          "041438108",
+          "041438084",
+          "041438060",
+          "041438045",
+          "041438021",
+          "035040017",
+          "029610235",
+          "029610223",
+          "029610110",
+          "029610108",
+          "029610096",
+          "029610072",
+          "029610045",
+          "029610033",
+          "029610021",
+          "029610019"
+        ],
+        "annexIIIbisAics": [
+          "044388155",
+          "044388080",
+          "044388015",
+          "044164402",
+          "044164224",
+          "044164135",
+          "044164046",
+          "043927058",
+          "043927033",
+          "043927021",
+          "043927019",
+          "043588159",
+          "043588084",
+          "043588019",
+          "043518051",
+          "043518048",
+          "043518036",
+          "043518024",
+          "043518012",
+          "043426232",
+          "043426093",
+          "043426028",
+          "042415481",
+          "042415467",
+          "042415404",
+          "042415380",
+          "042415327",
+          "042415303",
+          "042415240",
+          "042415226",
+          "042415164",
+          "042415149",
+          "042415087",
+          "042415063",
+          "042415036",
+          "042415024",
+          "042060602",
+          "042060463",
+          "042060323",
+          "042060184",
+          "042060044",
+          "041263272",
+          "041263157",
+          "041263031",
+          "040328041",
+          "040328039",
+          "040328027",
+          "040328015",
+          "039784588",
+          "039784347",
+          "039784261",
+          "039784020",
+          "039542081",
+          "039542079",
+          "039542055",
+          "039542042",
+          "039542028",
+          "039542016",
+          "039359043",
+          "039359031",
+          "039359029",
+          "039359017",
+          "039014269",
+          "039014206",
+          "039014143",
+          "039014081",
+          "039014028",
+          "038736132",
+          "038736118",
+          "038736094",
+          "038736070",
+          "038736056",
+          "038736031",
+          "038660092",
+          "038660078",
+          "038660054",
+          "038660041",
+          "038660039",
+          "038660015",
+          "038407223",
+          "038407159",
+          "038407084",
+          "038407019",
+          "037609132",
+          "037609094",
+          "037609056",
+          "037609017",
+          "037563222",
+          "037563133",
+          "037563095",
+          "037563057",
+          "037563018",
+          "037405228",
+          "037405178",
+          "037405127",
+          "037405077",
+          "037405026",
+          "037396518",
+          "037396393",
+          "037396278",
+          "037396153",
+          "037396037",
+          "036730240",
+          "036730188",
+          "036730075",
+          "036730012",
+          "035568070",
+          "035568043",
+          "035568017",
+          "035399233",
+          "035399219",
+          "035399195",
+          "035399171",
+          "035399157",
+          "035399132",
+          "035399118",
+          "035399094",
+          "035399070",
+          "035399056",
+          "035399031",
+          "035399017",
+          "034435267",
+          "034435192",
+          "034435139",
+          "034435077",
+          "034435014",
+          "033484041",
+          "033484039",
+          "033484027",
+          "033484015",
+          "031507104",
+          "031507041",
+          "031507039",
+          "031507015",
+          "030798045",
+          "030798033",
+          "030798021",
+          "030798019",
+          "030677025",
+          "030677013",
+          "029611124",
+          "029611050",
+          "029611047",
+          "029611035",
+          "029611023",
+          "029212091",
+          "029212089",
+          "029212077",
+          "029212065",
+          "029212053",
+          "025624040",
+          "025624038",
+          "025624026",
+          "025624014",
+          "025215043",
+          "025215029",
+          "025215017",
+          "040423840",
+          "040422901",
+          "040422786",
+          "040422661",
+          "040422545",
+          "040422420",
+          "042318030",
+          "043927045"
+        ],
+        "annexIIIbisSubstances": [
+          "BUPRENORFINA",
+          "CODEINA",
+          "DIIDROCODEINA",
+          "FENTANIL",
+          "FENTANYL",
+          "IDROCODONE",
+          "IDROMORFONE",
+          "METADONE",
+          "MORFINA",
+          "OSSICODONE",
+          "OSSIMORFONE",
+          "SUFENTANIL",
+          "TAPENTADOLO",
+          "TRAMADOLO"
+        ],
+        "sublingualOnlySubstances": ["SUFENTANIL"],
+        "sublingualForms": [
+          "Compressa sublinguale",
+          "Film sublinguale",
+          "Liofilizzato sublinguale",
+          "Spray sublinguale, soluzione"
+        ]
+      },
+      "toComplete": [
+        "Medicinali a base di cannabis dell'allegato III-bis: le preparazioni magistrali non hanno un codice AIC, e nelle confezioni con AIC la sostanza non si riconosce dal nome: domanda per la fermata",
+        "Elenchi aggiornati dopo il 14/05/2020 e altre decodifiche regionali del codice TDL: li tiene il Sistema TS"
+      ]
+    },
+    {
+      "id": "R24",
+      "text": "Prestazione con condizione di erogabilità (DPCM LEA, allegato 4D): in ricetta il numero della nota, con il quesito diagnostico; la nota scritta è quella del codice nel nomenclatore",
+      "behavior": "block",
+      "status": "active",
+      "sources": [
+        {
+          "title": "DPCM 12 gennaio 2017 (livelli essenziali di assistenza), allegato 4, legenda, nella versione della pagina del Ministero della salute del 29/9/2026: «Condizioni di erogabilità» (obbligo per il medico prescrittore di riportare sulla ricetta il numero della nota ed il quesito clinico o diagnostico) e «Indicazioni di appropriatezza prescrittiva» (il solo quesito); allegato 4D, elenco delle note"
+        },
+        {
+          "title": "Sistema TS, «Web services per la trasmissione delle ricette dematerializzate – parte 1: prescrizione», 08/07/2026, pp. 28–29: numeroNota, condErogabilita e approprPrescrittiva, facoltativi",
+          "url": "https://sistemats1.sanita.finanze.it/portale/documents/20182/81804/20260708_Specifiche%20tecniche%20ricetta%20dematerializzata%20-%20prescrizione/6ed04c7b-471c-a133-0de1-2525abb195b5"
+        },
+        {
+          "title": "Scelta del produttore del programma, del 25/11/2026: note di erogabilità, sedute e tariffa nella ricetta specialistica",
+          "decisions": ["D275"]
+        }
+      ],
+      "values": {},
+      "toComplete": [
+        "Le note sono una trascrizione dei PDF del Ministero da controllare (docs/banche-dati.md): finché non è controllata, la regola non ha dati",
+        "Il codice di patologia (campo facoltativo patologia): le specifiche non dicono quale codifica usare, e non si compila"
+      ]
+    },
+    {
+      "id": "R25",
+      "text": "Al più otto prestazioni della stessa branca specialistica sulla stessa ricetta; le visite della categoria «Altre» contano nella branca delle altre prestazioni, e i cicli di medicina fisica e riabilitazione si contano a parte",
+      "behavior": "block",
+      "status": "active",
+      "sources": [
+        {
+          "title": "Decreto-legge n. 382/1989, convertito dalla legge n. 8/1990, art. 1, comma 3, nel testo in vigore dal 1/1/1998 (legge n. 449/1997, art. 35, comma 1), letto su Normattiva il 3/12/2026: «In ogni ricetta possono essere prescritte fino ad un massimo di otto prestazioni della medesima branca»",
+          "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legge:1989-11-25;382"
+        },
+        {
+          "title": "Ministero della salute, «Assistenza specialistica ambulatoriale», pagina aggiornata il 01/10/2026: fino a otto prestazioni della stessa branca specialistica sulla stessa ricetta (leggi n. 724/1994 e n. 449/1997)",
+          "url": "https://www.salute.gov.it/new/it/tema/livelli-essenziali-di-assistenza/assistenza-specialistica-ambulatoriale/"
+        },
+        {
+          "title": "DPCM 12 gennaio 2017 (livelli essenziali di assistenza), allegato 4, legenda, nella versione della pagina del Ministero della salute del 29/9/2026: «Branche specialistiche»; le visite per le quali non è indicata la branca sono nella categoria «altre», si prescrivono con le prestazioni complementari e appartengono alla loro branca"
+        },
+        {
+          "title": "Ripasso delle fonti dei LEA del 3/12/2026: la legge sulle branche letta sulla fonte, le visite «Altre» nella branca delle altre prestazioni, i cicli di medicina fisica e riabilitazione contati a parte",
+          "decisions": ["D327"]
+        },
+        {
+          "title": "Scelta del produttore del programma, del 25/11/2026: «se manca qualcosa, provvedi e integra»",
+          "decisions": ["D275"]
+        }
+      ],
+      "values": {
+        "maxSameBranch": 8
+      },
+      "toComplete": [],
+      "lists": {
+        "otherBranches": ["Altre"],
+        "cycleBranches": ["Medicina fisica e riabilitazione"]
+      }
+    },
+    {
+      "id": "R26",
+      "text": "Nota AIFA della riga, scritta o dalla banca dati, che l'elenco delle note AIFA dice abolita o non ha: informazione",
+      "behavior": "inform",
+      "status": "active",
+      "sources": [
+        {
+          "title": "AIFA, «Elenco Note AIFA», letto il 3/12/2026: 30 note in vigore e 11 segnate «abolita»",
+          "url": "https://www.aifa.gov.it/elenco-note-aifa"
+        },
+        {
+          "title": "AIFA, Nota N01, istituita con la Determina PRES. n. 238/2026 (Gazzetta Ufficiale del 7/3/2026), che abolisce le note 1 e 48",
+          "url": "https://www.aifa.gov.it/nota-n01"
+        },
+        {
+          "title": "Ripasso delle fonti dell'AIFA del 3/12/2026: l'elenco delle note controllato ogni notte, la nota abolita detta alla ricetta senza fermarla",
+          "decisions": ["D326"]
+        }
+      ],
+      "values": {},
+      "lists": {
+        "notesInForce": [
+          "13",
+          "15",
+          "28",
+          "31",
+          "36",
+          "39",
+          "42",
+          "51",
+          "55",
+          "56",
+          "65",
+          "66",
+          "74",
+          "75",
+          "79",
+          "82",
+          "83",
+          "85",
+          "87",
+          "88",
+          "89",
+          "90",
+          "91",
+          "95",
+          "96",
+          "97",
+          "98",
+          "99",
+          "100",
+          "N01"
+        ],
+        "abolishedNotes": ["1", "2", "4", "8", "11", "41", "48", "84", "92", "93", "101"]
+      },
+      "toComplete": [
+        "Le note per farmaco (codice AIC): l'AIFA non pubblica un elenco aperto; la nota della banca dati viene dall'elenco della DPC della regione, perché le liste di classe A e H non hanno la colonna",
+        "Gli elenchi cambiano con una versione nuova delle regole: il giro di ogni notte segnala da verificare ogni nota nuova, abolita o uscita dall'elenco"
+      ]
+    },
+    {
+      "id": "R27",
+      "text": "Prestazioni di branche specialistiche diverse su ricette distinte; le visite della categoria «Altre» vanno con le prestazioni della branca a cui si riferiscono, e una prestazione che sta in più branche con una di queste",
+      "behavior": "block",
+      "status": "active",
+      "sources": [
+        {
+          "title": "Decreto-legge n. 382/1989, convertito dalla legge n. 8/1990, art. 1, comma 3, nel testo in vigore dal 1/1/1998 (legge n. 449/1997, art. 35, comma 1), letto su Normattiva il 3/12/2026: «Le prescrizioni di prestazioni relative a branche specialistiche diverse devono essere formulate su ricette distinte»",
+          "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legge:1989-11-25;382"
+        },
+        {
+          "title": "DPCM 12 gennaio 2017 (livelli essenziali di assistenza), allegato 4, legenda, nella versione della pagina del Ministero della salute del 29/9/2026: «Branche specialistiche»; le visite per le quali non è indicata la branca sono nella categoria «altre», si prescrivono con le prestazioni complementari e appartengono alla loro branca"
+        },
+        {
+          "title": "Ripasso delle fonti dei LEA del 3/12/2026: la legge sulle branche letta sulla fonte, le visite «Altre» nella branca delle altre prestazioni, i cicli di medicina fisica e riabilitazione contati a parte",
+          "decisions": ["D327"]
+        }
+      ],
+      "values": {},
+      "lists": {
+        "otherBranches": ["Altre"]
+      },
+      "toComplete": []
+    },
+    {
+      "id": "R28",
+      "text": "Al più tre cicli di prestazioni di medicina fisica e riabilitazione su ogni ricetta, fino a sei per le condizioni del decreto del 20/10/1998",
+      "behavior": "block",
+      "status": "active",
+      "sources": [
+        {
+          "title": "Decreto-legge n. 382/1989, convertito dalla legge n. 8/1990, art. 1, comma 3, nel testo in vigore dal 1/1/1998 (legge n. 449/1997, art. 35, comma 1), letto su Normattiva il 3/12/2026: le prestazioni di medicina fisica e riabilitazione che recano l'indicazione del ciclo fanno eccezione alle otto prestazioni, e «ciascuna ricetta può contenere fino a tre cicli»",
+          "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legge:1989-11-25;382"
+        },
+        {
+          "title": "Sistema TS, «Web services per la trasmissione delle ricette dematerializzate – parte 1: prescrizione», 08/07/2026, pp. 42–43 («N.SEDUTE»): sono cicliche le prestazioni con le sedute della branca di medicina fisica e riabilitativa, anche se stanno pure in un'altra branca; quantità 1, una riga per ogni ciclo",
+          "url": "https://sistemats1.sanita.finanze.it/portale/documents/20182/81804/20260708_Specifiche%20tecniche%20ricetta%20dematerializzata%20-%20prescrizione/6ed04c7b-471c-a133-0de1-2525abb195b5"
+        },
+        {
+          "title": "Ripasso delle fonti dei LEA del 3/12/2026: la legge sulle branche letta sulla fonte, le visite «Altre» nella branca delle altre prestazioni, i cicli di medicina fisica e riabilitazione contati a parte",
+          "decisions": ["D327"]
+        }
+      ],
+      "values": {
+        "maxCycles": 3
+      },
+      "lists": {
+        "cycleBranches": ["Medicina fisica e riabilitazione"]
+      },
+      "toComplete": []
+    },
+    {
+      "id": "R29",
+      "text": "Da quattro a sei cicli di medicina fisica e riabilitazione sulla stessa ricetta solo per le condizioni patologiche del decreto del 20/10/1998: avviso, con la condizione come motivo",
+      "behavior": "warn",
+      "status": "active",
+      "sources": [
+        {
+          "title": "Decreto del Ministro della sanità 20 ottobre 1998, «Individuazione delle patologie assoggettate a specifiche modalità prescrittive delle prestazioni ambulatoriali di medicina fisica e riabilitazione» (Gazzetta Ufficiale, serie generale, n. 3 del 5/1/1999), art. 1: fino a sei cicli per ricetta per le condizioni patologiche delle lettere a)–e), nei primi trenta o sessanta giorni dalla prima prescrizione del trattamento",
+          "url": "https://www.gazzettaufficiale.it/eli/id/1999/01/05/099A0007/sg"
+        },
+        {
+          "title": "Ripasso delle fonti dei LEA del 3/12/2026: la legge sulle branche letta sulla fonte, le visite «Altre» nella branca delle altre prestazioni, i cicli di medicina fisica e riabilitazione contati a parte",
+          "decisions": ["D327"]
+        }
+      ],
+      "values": {
+        "maxCycles": 6
+      },
+      "toComplete": [
+        "Il decreto vale «fino all'emanazione dei percorsi diagnostici e terapeutici» dell'art. 1, comma 28, della legge n. 662/1996: nella Gazzetta Ufficiale è nel testo originario, e non si è trovato un atto che lo sostituisca. Per questo oltre i tre cicli il programma chiede la condizione come motivo e non ferma la ricetta; la conferma è fra le verifiche della dottoressa del primo studio"
+      ]
+    },
+    {
+      "id": "R30",
+      "text": "Analgesici oppiacei dell'allegato III-bis per la terapia del dolore, con il codice TDL: confezioni per non più di 30 giorni di terapia, al più due medicinali diversi o uno stesso medicinale con due dosaggi",
+      "behavior": "block",
+      "status": "active",
+      "sources": [
+        {
+          "title": "Decreto-legge n. 347/2001, convertito dalla legge n. 405/2001, art. 9, comma 4, nel testo in vigore dal 25/6/2014, letto su Normattiva l'8/12/2026: «Per i farmaci analgesici oppiacei, utilizzati nella terapia del dolore di cui all'articolo 43, comma 3-bis, del testo unico delle leggi in materia di disciplina degli stupefacenti e sostanze psicotrope, di cui al decreto del Presidente della Repubblica 9 ottobre 1990, n. 309, e successive modificazioni, è consentita la prescrizione in un'unica ricetta di un numero di confezioni sufficienti a coprire una terapia massima di trenta giorni»",
+          "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legge:2001-09-18;347~art9",
+          "decisions": ["D402"]
+        },
+        {
+          "title": "DPR 309/1990, art. 43, commi 2 e 4-bis, nel testo in vigore dal 21/5/2014, letto su Normattiva l'8/12/2026: per i medicinali dell'allegato III-bis «la ricetta può comprendere fino a due medicinali diversi tra loro o uno stesso medicinale con due dosaggi differenti per una cura di durata non superiore a trenta giorni»; per il dolore severo, al posto del ricettario a ricalco, «può essere utilizzato il ricettario del Servizio sanitario nazionale»",
+          "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.del.presidente.della.repubblica:1990-10-09;309~art43",
+          "decisions": ["D402"]
+        }
+      ],
+      "values": {
+        "maxTherapyDays": 30,
+        "maxMedicines": 2
+      },
+      "toComplete": [
+        "Unità per confezione e posologia: finché mancano, i giorni di terapia non si calcolano e il limite resta quello di R2"
+      ]
+    },
+    {
+      "id": "R31",
+      "text": "Fino a 3 confezioni per i medicinali delle malattie croniche e rare esenti, per non più di 60 giorni di terapia",
+      "behavior": "block",
+      "status": "active",
+      "sources": [
+        {
+          "title": "Decreto-legge n. 347/2001, convertito dalla legge n. 405/2001, art. 9, comma 1, nel testo in vigore dal 25/6/2014, letto su Normattiva l'8/12/2026: «la prescrizione dei medicinali destinati al trattamento delle patologie individuate dai regolamenti emanati ai sensi dell'articolo 5, comma 1, lettere a) e b), del decreto legislativo 29 aprile 1998, n. 124, è limitata al numero massimo di tre pezzi per ricetta. La prescrizione non può comunque superare i sessanta giorni di terapia»",
+          "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legge:2001-09-18;347~art9",
+          "decisions": ["D402"]
+        }
+      ],
+      "values": {
+        "maxPacks": 3,
+        "maxTherapyDays": 60
+      },
+      "toComplete": [
+        "Unità per confezione e posologia: finché mancano, i giorni di terapia non si calcolano e il limite resta quello di R2",
+        "Con l'esenzione e al più due confezioni oltre i 60 giorni di terapia la regola non blocca: domanda per la fermata"
+      ]
+    },
+    {
+      "id": "R32",
+      "text": "Esenzione per la tutela della maternità sulla ricetta specialistica: con il codice preconcezionale le prestazioni dell’allegato 10A, con il codice della gravidanza la settimana in due cifre e le prestazioni dell’allegato 10B delle fasi cominciate entro quella settimana; le visite periodiche ostetrico-ginecologiche e il training prenatale sono comunque esenti; con le condizioni di rischio la diagnosi o il sospetto diagnostico nella ricetta. I codici di esenzione vengono dalla regione dello studio",
+      "behavior": "block",
+      "status": "active",
+      "sources": [
+        {
+          "title": "DPCM 12 gennaio 2017 (livelli essenziali di assistenza), art. 59, nel testo aggiornato del Ministero della salute: esenti le prestazioni degli allegati 10A e 10B (comma 1), e «comunque» le visite periodiche ostetrico-ginecologiche, i corsi di accompagnamento alla nascita (93.37 training prenatale) e l’assistenza in puerperio; la prescrizione dello specialista è obbligatoria nei casi dei commi 3 e 5 e in quelli indicati negli allegati (comma 2); le prestazioni per i rischi procreativi prescritte dallo specialista (comma 3); per le condizioni patologiche con rischio materno o fetale (comma 4), per la diagnosi prenatale nelle condizioni dell’allegato 10C (comma 5) e con la minaccia d’aborto (comma 6), la ricetta indica la diagnosi o il sospetto diagnostico (comma 7); un colloquio psicologico clinico (comma 8)",
+          "url": "https://www.salute.gov.it/new/sites/default/files/Testo%20del%20DPCM%2012%20gennaio%202017%20aggiornato.pdf",
+          "decisions": ["D425"]
+        },
+        {
+          "title": "DPCM 12 gennaio 2017, allegato 10, nella versione del Ministero della salute: le prestazioni in funzione preconcezionale per la donna, per l’uomo e per la coppia (10A) e quelle per il controllo della gravidanza fisiologica per fase (10B), con la frase finale: «Per le donne che si presentano dopo la 13ª settimana sono escluse dalla partecipazione al costo sia le prestazioni specialistiche relative alle precedenti fasi di gestazione, quando appropriate, sia quelle relative alla settimana di gestazione in corso»",
+          "url": "https://www.salute.gov.it/new/sites/default/files/Allegato%2010%20Prestazioni%20specialistiche%20per%20la%20tutela%20della%20maternita%CC%80.pdf",
+          "decisions": ["D425"]
+        },
+        {
+          "title": "DPCM 12 gennaio 2017, allegato 4, nomenclatore della specialistica ambulatoriale nella versione del Ministero della salute: 89.26.2 VISITA GINECOLOGICA DI CONTROLLO, 89.26.4 VISITA OSTETRICA DI CONTROLLO, 93.37 TRAINING PRENATALE, 94.09 COLLOQUIO PSICOLOGICO CLINICO",
+          "url": "https://www.salute.gov.it/new/sites/default/files/Allegato%204%20Nomenclatore%20prestazioni%20di%20assistenza%20specialistica%20ambulatoriale.pdf",
+          "decisions": ["D425"]
+        }
+      ],
+      "values": {},
+      "lists": {
+        "alwaysExemptServices": [
+          "89.26.2=VISITA GINECOLOGICA DI CONTROLLO",
+          "89.26.4=VISITA OSTETRICA DI CONTROLLO",
+          "93.37=TRAINING PRENATALE"
+        ],
+        "psychologicalInterviewServices": ["94.09=COLLOQUIO PSICOLOGICO CLINICO"]
+      },
+      "toComplete": [
+        "I codici di esenzione della tutela della maternità vengono dalle aggiunte della regione dello studio: senza, la regola non riconosce nessun codice",
+        "L’assistenza in puerperio (art. 59, comma 1) non ha una prestazione propria nel nomenclatore: la regola non la controlla"
+      ]
+    },
+    {
+      "id": "R33",
+      "text": "Ricetta bianca elettronica: i dati che il Sistema TS vuole dal medico (specializzazione delle sue credenziali, numero di iscrizione all’albo, indirizzo e telefono); niente stupefacenti della sezione A né medicinali che non si vendono al pubblico; i medicinali senza obbligo di prescrizione (SOP e OTC) su una ricetta diversa da quelli con obbligo; per i medicinali a prescrizione limitativa la specializzazione clinica del medico; ripetizioni e validità in mesi solo per i medicinali a ricetta ripetibile, al massimo 10 ripetizioni e con una sola confezione",
+      "behavior": "block",
+      "status": "active",
+      "sources": [
+        {
+          "title": "Sistema TS, «Web services per la trasmissione delle ricette elettroniche prescritte su ricetta bianca – parte 1: prescrizione», 12/11/2026: tipologie di ricetta (4.1.2: nella ricetta ripetibile una sola confezione per medicinale, «pena l’esclusione della ripetibilità della vendita» ai sensi del comma 3 dell’art. 88 del decreto legislativo n. 219/2006, e «va tenuto fermo il massimo delle 10 confezioni» anche quando il medico estende la validità; la ricetta non ripetibile si usa una sola volta; i medicinali a prescrizione limitativa li prescrivono solo i centri ospedalieri e gli specialisti, e il medico indica la propria specializzazione clinica); campi obbligatori del medico codSpecializzazione, numIscrizAlbo, indirMedico e telefMedico, e NOTA 1; NOTA 2 (medicinali vendibili al pubblico; «I farmaci classificati come SOP e OTC non possono essere prescritti sulla stessa ricetta elettronica assieme a farmaci classificati con obbligo di prescrizione»); NOTA 4 (stupefacenti delle sezioni B, C, D ed E, esclusa la sezione A, che vuole la ricetta ministeriale a ricalco, ed esclusi i medicinali OSP)",
+          "url": "https://sistemats1.sanita.finanze.it/portale/documents/20182/76248/Specifiche%20tecniche%20ricetta%20elettronica%20non%20a%20carico%20SSN/83afeaa2-55b4-deeb-05dc-312d5e972bca",
+          "decisions": ["D447"]
+        },
+        {
+          "title": "AIFA, anagrafica delle confezioni (dati aperti, CC BY 4.0), colonna «FORNITURA» del 3/12/2026: le parole dei regimi di fornitura degli elenchi della regola, e «prescrizione medica speciale con Ricetta Ministeriale a Ricalco» per la sezione A",
+          "url": "https://www.aifa.gov.it/open-data",
+          "decisions": ["D401", "D447"]
+        }
+      ],
+      "values": {
+        "maxRepeats": 10
+      },
+      "toComplete": [],
+      "lists": {
+        "noPrescriptionRegimes": [
+          "Medicinali non soggetti a prescrizione medica ma non da banco",
+          "Medicinali non soggetti a prescrizione medica, da banco."
+        ],
+        "notSoldToPublicRegimes": [
+          "Medicinali soggetti a prescrizione medica limitativa, utilizzabili esclusivamente in ambiente ospedaliero o in una struttura ad esso assimilabile",
+          "Medicinali soggetti a prescrizione medica limitativa, utilizzabili esclusivamente dallo specialista"
+        ],
+        "limitativeRegimes": [
+          "Medicinali soggetti a prescrizione medica limitativa, vendibili al pubblico su prescrizione di centri ospedalieri o di specialisti",
+          "Medicinali soggetti a prescrizione medica limitativa, da rinnovare volta per volta, vendibili al pubblico su prescrizione di centri ospedalieri o di specialisti"
+        ],
+        "nonRepeatableRegimes": [
+          "Medicinali soggetti a prescrizione medica da rinnovare volta per volta",
+          "Medicinali soggetti a prescrizione medica limitativa, da rinnovare volta per volta, vendibili al pubblico su prescrizione di centri ospedalieri o di specialisti"
+        ]
+      }
+    }
+  ]
+}

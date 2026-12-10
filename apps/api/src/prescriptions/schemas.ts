@@ -43,6 +43,8 @@ const lineSchema = z
     /** Ricetta bianca ripetibile, solo se diverso dalla regola del farmaco (D93). */
     repeatCount: z.number().int().min(0).max(99).nullable().optional(),
     validityMonths: z.number().int().min(1).max(99).nullable().optional(),
+    /** Ricetta bianca: farmaco per la terapia del dolore (tdl, specifiche del Sistema TS; D447). */
+    painTherapy: z.boolean().optional(),
     /**
      * Tipo di terapia segnato sulla riga del farmaco (D283): alla firma il programma crea la terapia
      * o aggiorna quella collegata. Della segreteria è una proposta, che il medico conferma.
@@ -85,6 +87,11 @@ export const draftSchema = z
       d.kind === 'white' || d.lines.every((l) => l.repeatCount == null && l.validityMonths == null),
     { message: 'La ripetibilità si indica solo sulla ricetta bianca', path: ['lines'] },
   )
+  .refine((d) => d.kind === 'white' || d.lines.every((l) => !l.painTherapy), {
+    message:
+      'La terapia del dolore si segna sulla riga solo nella ricetta bianca: nella ricetta del SSN è il codice TDL',
+    path: ['lines'],
+  })
   .refine((d) => !d.raoCondition || (d.kind === 'specialist_ssn' && d.accessType === 'first'), {
     message: 'La condizione RAO vale per la ricetta specialistica del primo accesso',
     path: ['raoCondition'],

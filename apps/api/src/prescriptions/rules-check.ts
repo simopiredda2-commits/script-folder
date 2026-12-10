@@ -29,6 +29,7 @@ import {
 import type { CheckOutcome, SignInput } from './service';
 import { archiveRegion } from '../regions/region';
 import { effectiveChoice } from './therapy-choice';
+import { loadWhiteDoctor, whiteDoctorMissing } from './white-doctor';
 
 export interface RulesCheckDeps {
   db: Database;
@@ -122,6 +123,8 @@ export async function buildRuleContext(
       notSubstitutableCode: l.notSubstitutableCode,
       byActiveIngredient: l.byActiveIngredient,
       posologyText: l.posologyText,
+      repeatCount: l.repeatCount,
+      validityMonths: l.validityMonths,
       therapy: t
         ? {
             id: t.id,
@@ -271,6 +274,20 @@ export async function buildRuleContext(
     confirmedAifaNotes: new Set(input.confirmedAifaNotes),
     reasons: input.reasons,
     ...(actorUserId ? { doctorPhone: await contactPhone(db, actorUserId, p.patientId) } : {}),
+    // La ricetta bianca: i dati che il Sistema TS vuole dal medico che controlla, se è un medico
+    // (R33, D447). La segreteria prepara: i dati del medico si guardano quando controlla lui.
+    ...(p.kind === 'white' && actorUserId ? await whiteDoctorFacts(db, actorUserId) : {}),
+  };
+}
+
+async function whiteDoctorFacts(db: Database, userId: string) {
+  const d = await loadWhiteDoctor(db, userId);
+  if (!d.isDoctor) return {};
+  return {
+    whiteDoctor: {
+      missing: whiteDoctorMissing(d),
+      clinicalSpecialization: d.clinicalSpecialization !== null,
+    },
   };
 }
 

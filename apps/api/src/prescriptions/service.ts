@@ -86,6 +86,7 @@ import {
   type ProposalDecisions,
   type TherapyChoiceInput,
 } from './therapy-choice';
+import { loadWhiteDoctor, whiteDoctorFields } from './white-doctor';
 
 export interface LineInput {
   therapyId?: string | null;
@@ -111,6 +112,8 @@ export interface LineInput {
   posologyText?: string | null;
   repeatCount?: number | null;
   validityMonths?: number | null;
+  /** Ricetta bianca: farmaco per la terapia del dolore (tdl; D447). */
+  painTherapy?: boolean;
   /** Tipo di terapia segnato sulla riga (D283): alla firma crea o aggiorna la terapia. */
   therapyChoice?: TherapyChoiceInput | null;
 }
@@ -554,6 +557,7 @@ export function createPrescriptionService(deps: PrescriptionDeps) {
           posologyText: l.posologyText ?? null,
           repeatCount: l.repeatCount ?? null,
           validityMonths: l.validityMonths ?? null,
+          painTherapy: input.kind === 'white' && (l.painTherapy ?? false),
           ...choiceColumns(l.therapyChoice ? normalizeChoice(l.therapyChoice) : null, proposedBy),
         })),
       );
@@ -989,7 +993,14 @@ export function createPrescriptionService(deps: PrescriptionDeps) {
             )
           : null,
       patientFiscalCode: pt!.fiscalCode,
-      doctor: await doctorInfo(doctorUserId),
+      // La ricetta bianca va al Sistema TS con i dati del medico che le specifiche vogliono (D447).
+      doctor:
+        p.kind === 'white'
+          ? {
+              ...(await doctorInfo(doctorUserId)),
+              ...whiteDoctorFields(await loadWhiteDoctor(db, doctorUserId)),
+            }
+          : await doctorInfo(doctorUserId),
       exemptionCode: p.exemptionCode,
       priority: p.priority,
       accessType: p.accessType,
@@ -1016,6 +1027,7 @@ export function createPrescriptionService(deps: PrescriptionDeps) {
         ...(pain ? { notes: stupNote(l.posologyText, phone) } : {}),
         repeatCount: l.repeatCount,
         validityMonths: l.validityMonths,
+        ...(p.kind === 'white' ? { painTherapy: l.painTherapy } : {}),
       })),
       compiledAt,
       // L'NRE preso dal lotto del medico alla prima firma, se c'è (D269).
