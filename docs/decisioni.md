@@ -5134,3 +5134,17 @@ Fonti lette il 10/12/2026, con le impronte in `docs/provenienze.md`, «Domande p
 - **Quando servirebbe chiedere**: per mostrare il testo, una tabella o una figura di una fonte protetta, o una sua traduzione. Oggi non serve. Se servirà, la richiesta la fa SCRIPT, dopo la partita IVA.
 - La scheda della glicemia a digiuno non rimanda più a condizioni «da leggere»; una prova controlla che nessuna scheda lo faccia.
 - **Non provato**: il parere di un avvocato. Come in D450, le scelte prudenti sono nostre (`docs/avvocato.md`).
+
+**D455 · L'indice alfabetico ICD-9-CM nei codici proposti (10/12/2026).** Dalla fermata del 10/12/2026 (D449, punto 7; domanda 4 della D446: sinonimi e sigle). Le scelte:
+
+- **Trascrizione**: dallo stesso PDF del manuale dell'elenco, già registrato con la sua impronta, con un lettore che non scrive valori a mano (`scripts/icd9cm-indice.py`): 75.150 voci, con le tabelle dell'ipertensione e delle neoplasie colonna per colonna. È da controllare come l'elenco (A8): finché non è controllata non si importa e le proposte usano solo l'elenco. Due refusi corretti (ipertropia, microtropia) e il «+» nel margine di pagina 65 tolto; il resto come stampato (`docs/icd9cm.md`).
+- **Banca dati a sé**: tipo `diagnosi_indice`, tabella `ref_diagnosis_alphabetic` (migrazione 0114, immutabile come le altre), con la sua versione accanto a quella dell'elenco nel registro dei codici proposti.
+- **Le tabelle non danno proposte**: il codice dipende dalla colonna (maligna o benigna, primaria o secondaria), una scelta che resta al medico.
+- **Il codice**: il primo stampato, senza la manifestazione fra quadre; un codice che il catalogo non ha non si propone.
+- **Rimandi**: «V.» sì, se porta a una voce con il codice; «V. anche» no, perché invita a guardare altrove e non dà un sinonimo.
+- **Precedenza dell'indice**: è la via d'ingresso della classificazione. Una parola sola dell'elenco che l'indice ha come voce principale vale come dice l'indice («Prostatite» non è la 131.03 della tricomoniasi).
+- **Prudenza**: meglio nessun codice di un codice generico sbagliato. Tre regole: le parole delle voci sotto scritte dal medico, un altro codice dell'elenco con le stesse parole, il termine «SAI» con una parola in più subito dopo. Una parola che l'indice non distingue lascia il codice della voce, come farebbe chi codifica.
+- **Forme delle parole**: le voci sotto la principale valgono anche al femminile e al plurale, solo per le parole di almeno sei lettere; la voce principale resta intera, perché «parto» non è «parte».
+- **Dimostrazione**: 587 righe vere dell'indice, scelte perché portano ai codici dell'elenco di prova, con le voci sopra e i rimandi.
+- **Fuori**: le sigle (BPCO, IMA) non sono nell'indice: domanda per la fermata, con il servizio esterno della D446.
+- **Non provato**: il controllo dell'indice; le proposte su note vere della dottoressa.

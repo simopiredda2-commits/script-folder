@@ -227,6 +227,14 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Risultati degli esami: accanto agli obiettivi dell’emoglobina glicata, la scheda dei valori nella diagnosi, dal rapporto dell’OMS del 2011, con la soglia in mmol/mol e le condizioni per usarla.',
     ],
   },
+  {
+    version: '0.48.0',
+    date: '2026-12-10',
+    items: [
+      'Codici proposti dalle parole del medico: anche dall’indice alfabetico del manuale ICD-9-CM, con i sinonimi e le voci sotto la principale («Infezione urinaria», «Ipercolesterolemia»). Accanto alla proposta si legge la voce dell’indice da cui viene.',
+      'Quando la frase dice di più di quanto dica la voce, il programma non propone il codice generico: il codice giusto lo sceglie il medico.',
+    ],
+  },
 ];
 
 /**

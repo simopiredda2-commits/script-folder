@@ -6,7 +6,7 @@
 
 - Ricerca delle diagnosi per descrizione o per codice, con o senza punto: nei problemi, nell'anamnesi familiare, nel certificato di malattia e nella causa del decesso. Le parole valgono in qualunque ordine; i titoli dei padri valgono per la ricerca e danno il senso ai titoli brevi («Altro», «Linfonodi»).
 - Il titolo del codice scritto a mano, con un avviso se il codice non è nel catalogo (il Sistema TS rifiuta i codici che non conosce) o se è una categoria con sottocodici, che per la codifica non si usa (nota del DM 28/10/2020 a V07.0).
-- I codici proposti dalle parole del medico (D446), con la proposta accesa dallo studio: nel diario e nel modulo del problema, per i titoli e i termini inclusi scritti per intero, senza le frasi negate, in dubbio o sui familiari. Sceglie il medico.
+- I codici proposti dalle parole del medico (D446), con la proposta accesa dallo studio: nel diario e nel modulo del problema, per i titoli e i termini inclusi scritti per intero, senza le frasi negate, in dubbio o sui familiari; quando è importato, anche con l'indice alfabetico, che ha le parole come le cerca chi codifica (D455, qui sotto). Sceglie il medico.
 - Non suggerisce diagnosi: cerca nella classificazione (regola 3).
 - Il certificato INPS vuole la «Codifica ICD9_CM - 2007» (DM 18/4/2012, disciplinare tecnico). Dal 1/1/2027 ICD-10-IM sostituisce ICD-9-CM nei sistemi informativi sanitari (DM 23/10/2025), dopo una sperimentazione che nel 2026 coinvolge via via tutte le strutture; il Ministero renderà disponibili le tabelle di transcodifica nei due sensi (articolo di OpenSSN del 15/12/2025, segnalato da Simone il 19/11/2026). Per il certificato non risultano ancora specifiche nuove.
 
@@ -177,6 +177,24 @@ Il PDF non elenca questi codici: li definisce con una legenda, nella categoria o
 | E932.1 | Androgeni e congeneri anabolizzanti                                                                                                                                            | 874    |
 
 Controllato tutto, chi ha controllato scrive nome e cognome in `controllato_da` nelle due schede (`.json`). Dal giro successivo dell'aggiornamento il catalogo entra in uso, con il suo nome nella versione.
+
+## L'indice alfabetico (D455)
+
+`icd9cm-2007-indice-alfabetico.csv`, in vigore dal 01/01/2009 con l'elenco: l'indice alfabetico delle malattie e dei traumatismi, letto dal PDF del manuale (pagine 17–417) con `scripts/icd9cm-indice.py`, senza valori scritti a mano. È **da controllare** come l'elenco (A8): finché la scheda non dice chi l'ha controllato non si importa, e i codici proposti usano solo l'elenco.
+
+- **Righe**: 75.150, una per voce stampata, con l'identificativo (l'ordine nel manuale), la voce sopra, il livello dei segni «^», i codici come stampati, i rimandi («V.», «v. anche», «vedi»; 10.244), i 45 riquadri «Nota» con la voce sotto cui stanno, la pagina del PDF e l'origine. 65.092 voci hanno codici: con quello della manifestazione fra quadre, e due volte dove il manuale li stampa due volte («326 326», «Complicanza tardiva» a pagina 169). Dove il manuale stampa due codici senza quadre («Infettiva 136.9 323.61», pagina 21; tre voci a pagina 261) restano tutti e due; le proposte usano il primo.
+- **Tabelle**: l'ipertensione (pagine 220–222, 152 righe, 130 con le tre colonne) e le neoplasie (pagine 270–293, 1.679 righe, 1.581 con le sei colonne) hanno un codice per colonna, «-» dove la colonna è vuota. Le proposte non le usano: lì il codice dipende dalla colonna (maligna o benigna, primaria o secondaria…), che sceglie il medico.
+- **Codici che il catalogo non ha**: 11, stampati così nell'indice (288.89, 307.35, 308.81, 311.11, 729.29, 966.47, V20.03, V23.29, V64.12, V64.13, V64.14). Queste voci non danno proposte.
+- **Diverso dal PDF**: due refusi, con l'origine «corretto»: «Ipertrofia (intermittente) (periodica) 378.31» a pagina 222 è l'ipertropia, «Microtrofia 378.34» a pagina 261 è la microtropia (termine incluso del 378.34). Il «+» stampato nel margine di pagina 65, davanti a «Congiuntivite» sotto «Attinico(a)», non è del testo: la voce resta al suo livello.
+- **Come stampato**: «Rettale V16.0» a pagina 35 ha quattro segni e sta sotto «Renale»; «Con ogni infestazione classificabile in 132.0 e 132.1» ha il codice 132.1 a pagina 187 e 132.3 a pagina 206; i codici dentro il testo della voce («classificabile in 132.0 e 132.1») restano nel testo.
+
+**Nei codici proposti.** Una voce dà i nomi con le sue parole e quelle delle voci sopra: le parentesi sono facoltative, le forme dopo la virgola della stessa parola sono alternative («Diabete, diabetico»; «infetto/a» vale «infetto»), «A o B» sono due forme, «NIA» non conta; una voce principale vale con la sua prima forma. Il codice è il primo stampato, senza la manifestazione; se ha sottocodici, il terminale come per l'elenco. Una voce senza codice usa il rimando «V.» se porta a una voce con il codice («Abactio» → «Aborto, indotto», 637.90); «V. anche» no. Fra i nomi con le stesse parole vince l'indice, e il nome di una parola sola dell'elenco non conta se l'indice ha quella parola come voce principale («Prostatite» è la 601.9, non la 131.03 della tricomoniasi; «Anemia» la 285.9, non la 648.20 della gravidanza). Le parole delle voci sotto la principale valgono anche al femminile e al plurale, per le parole di almeno sei lettere («Infezione urinaria» → «Infezione › Urinario (tratto)», 599.0).
+
+Meglio nessun codice di un codice generico sbagliato: il codice di una voce non si propone se il medico scrive una parola delle voci sotto che il nome non usa («Dolore lombare»: l'indice ha «Dolore › Regione lombare», e il 780.96 della voce «Dolore» è il dolore generalizzato), anche quando la voce principale è stampata su due righe («Emicrania senza aura»); né se la parola dopo, con la prima della frase, è nel nome di un altro codice dell'elenco («Depressione maggiore» è la 296.2, «Cefalea tensiva» la 307.81); né, per un termine «SAI» dell'elenco, se subito dopo c'è una parola che non è del termine («Neoplasia maligna del polmone» non è la 239.9). Una parola che l'indice non distingue lascia il codice della voce, come farebbe chi codifica con l'indice: «Tosse secca» è la 786.2.
+
+Le sigle (BPCO, IMA, TVP) non sono nell'indice: restano senza proposta (domanda per la fermata, `docs/avanzamento.md`).
+
+**Che cosa controllare**: a campione, livelli, codici e rimandi con le pagine del PDF; i due refusi corretti e il «+» di pagina 65; gli 11 codici che il catalogo non ha. Lo controlla chi controlla l'elenco.
 
 ## Aggiornamento
 
