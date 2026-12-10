@@ -175,6 +175,15 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Nei Parametri le classi della pressione delle linee guida ESH 2023, aperte a richiesta.',
     ],
   },
+  {
+    version: '0.43.0',
+    date: '2026-12-10',
+    items: [
+      'Nel diario e nel modulo del problema, «Proponi i codici»: i codici ICD-9-CM del catalogo per le diagnosi scritte nel testo. Il medico sceglie se usarli; il problema nasce solo quando lo salva.',
+      'Le frasi negate, in dubbio o sui familiari non hanno codice. Il testo non esce dal programma.',
+      'La proposta è spenta per difetto: la accende l’amministratore in Strumenti › Studio.',
+    ],
+  },
 ];
 
 /**

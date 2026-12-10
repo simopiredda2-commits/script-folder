@@ -10,8 +10,8 @@ import { plainText } from '@mmg/domain/emphasis';
 import { GLUCOSE_SOURCE_LABELS } from '@mmg/domain/glucose';
 import { AGE_OF_MAJORITY, ageAt } from '@mmg/domain/sick-leave';
 import { ATTACHMENT_MAX_MB } from '@mmg/domain/supplies';
-import { Fragment, useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import {
   ErrorMessage,
   Loading,
@@ -21,6 +21,7 @@ import {
   type DatasetVersion,
 } from '../components/common';
 import { readAttachment } from '../components/Attachments';
+import { CodeProposalsPanel, useCodeProposals, type ChosenCode } from '../components/CodeProposals';
 import { CodeSearch, LoincUcumSearch, type CodeItem } from '../components/CodeSearch';
 import {
   DiagnosisCodeInfo,
@@ -50,6 +51,7 @@ import {
   comma,
 } from '../lib/clinical';
 import { date, money, studioToday } from '../lib/format';
+import { useOptionalSession } from '../lib/session';
 import { usePersistentState } from '../lib/storage';
 import { useApi } from '../lib/useApi';
 import { PatientBanner, type Patient, type Representative, type Summary } from './RecordPage';
@@ -531,12 +533,88 @@ export function ClinicalEntriesPage() {
                 procedures={procedures.data?.voci}
                 canWrite={list.data!.puoScrivere}
                 onChanged={refresh}
+                // Dal codice proposto per la nota del diario al problema nuovo (D446).
+                onProposedProblem={(c) =>
+                  setParams({ tipo: 'problema' }, { replace: true, state: { propostaIcd9: c } })
+                }
               />
             ))}
           </ul>
         )}
       </section>
     </>
+  );
+}
+
+/** Il codice proposto da una nota del diario, che apre il problema nuovo (D446). */
+interface ProposedProblemState {
+  propostaIcd9?: ChosenCode;
+}
+
+/** La proposta dei codici è accesa nello studio (Strumenti › Studio, D446). */
+function useCodeProposalsOn(): boolean {
+  const session = useOptionalSession();
+  return session?.state.status === 'ready' && session.state.me.propostaCodici === true;
+}
+
+/**
+ * «Proponi i codici» nel modulo del problema (D446): dalle parole della descrizione, il codice
+ * scelto entra nel campo, e il problema nasce quando il medico lo salva.
+ */
+function ProblemCodeProposals({
+  patientId,
+  text,
+  useLabel,
+  onUse,
+}: {
+  patientId: string;
+  text: string;
+  useLabel: string;
+  onUse: (c: ChosenCode) => void;
+}) {
+  const codes = useCodeProposals(patientId);
+  const [open, setOpen] = useState(false);
+  const [empty, setEmpty] = useState(false);
+  return (
+    <div className="proposta-codici">
+      <button
+        type="button"
+        className="pulsante pulsante-piatto"
+        aria-expanded={open}
+        onClick={() => {
+          if (open) return setOpen(false);
+          setEmpty(!text.trim());
+          if (!text.trim()) return;
+          setOpen(true);
+          void codes.propose({ testo: text.trim() });
+        }}
+      >
+        <Icon name="cerca" /> <span>{open ? 'Chiudi i codici proposti' : 'Proponi i codici'}</span>
+        {!open && (
+          <>
+            {' '}
+            <span className="visivamente-nascosto">dalla descrizione</span>
+          </>
+        )}
+      </button>
+      {empty && !text.trim() && (
+        <p className="aiuto" role="status">
+          Scrivi prima la descrizione: i codici si propongono dalle sue parole.
+        </p>
+      )}
+      {open && (
+        <CodeProposalsPanel
+          proposals={codes}
+          heading="Descrizione del problema"
+          useLabel={useLabel}
+          onUse={(c) => {
+            setOpen(false);
+            onUse(c);
+          }}
+          after="Il codice scelto entra nel campo; il problema nasce quando lo salvi."
+        />
+      )}
+    </div>
   );
 }
 
@@ -596,6 +674,29 @@ function NewEntryForm({
   );
   const fid = (k: string) => `nuova-${k}`;
   const set = (k: string, v: string | boolean) => setF((x) => ({ ...x, [k]: v }));
+  const codesOn = useCodeProposalsOn();
+  // Il codice proposto da una nota del diario (D446): entra nel problema nuovo, con le parole del
+  // medico come descrizione se è ancora vuota; il problema nasce solo quando lo salva.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const proposed = (location.state as ProposedProblemState | null)?.propostaIcd9;
+  useEffect(() => {
+    if (tipo !== 'problema' || !proposed) return;
+    setF((x) => ({
+      ...x,
+      categoria: 'diagnosi',
+      classificazione: 'ICD-9-CM',
+      codice: proposed.code,
+      codiceIcd9: '',
+      descrizione:
+        typeof x.descrizione === 'string' && x.descrizione.trim()
+          ? x.descrizione
+          : proposed.description,
+    }));
+    // Solo all'arrivo dalla nota: lo stato del percorso si toglie subito.
+    void navigate({ search: location.search }, { replace: true, state: null });
+    document.getElementById(fid('codice'))?.focus();
+  }, [proposed]);
   const str = (k: string) => {
     const v = f[k];
     return typeof v === 'string' ? v : '';
@@ -1081,6 +1182,14 @@ function NewEntryForm({
                   Facoltativo; nel formato ICD-9-CM, per esempio 401.9 o V17.3.
                 </p>
                 <DiagnosisCodeInfo code={str('codice')} />
+                {codesOn && (
+                  <ProblemCodeProposals
+                    patientId={patientId}
+                    text={str('descrizione')}
+                    useLabel="Usa questo codice"
+                    onUse={(c) => set('codice', c.code)}
+                  />
+                )}
                 <DiagnosisSearch
                   onPick={(d) => {
                     set('codice', d.code);
@@ -1121,6 +1230,14 @@ function NewEntryForm({
                   scegli tu, anche fra quelli della tabella di transcodifica.
                 </p>
                 <DiagnosisCodeInfo code={str('codiceIcd9')} />
+                {codesOn && (
+                  <ProblemCodeProposals
+                    patientId={patientId}
+                    text={str('descrizione')}
+                    useLabel="Usa per il Profilo e i certificati"
+                    onUse={(c) => set('codiceIcd9', c.code)}
+                  />
+                )}
                 <DiagnosisSearch
                   label="Cerca il codice ICD-9-CM per descrizione"
                   onPick={(d) => set('codiceIcd9', d.code)}
@@ -2073,10 +2190,16 @@ export function EntryItem({
   canWrite,
   onChanged,
   extra,
+  onProposedProblem,
 }: {
   entry: Entry;
   patientId: string;
   catalog: Catalog | null;
+  /**
+   * Il codice proposto da una nota del diario, scelto con «Aggiungi ai problemi» (D446): la pagina
+   * apre il problema nuovo. Senza, la proposta dei codici non c'è.
+   */
+  onProposedProblem?: (c: ChosenCode) => void;
   /** Altro da mostrare nella voce, dalla pagina che la elenca (la scheda della TAO, D422). */
   extra?: ReactNode;
   /** I problemi del paziente, per cambiare quelli collegati (D315). */
@@ -2096,7 +2219,11 @@ export function EntryItem({
     | 'problems'
     | 'document'
     | 'undocument'
+    | 'codes'
   >('none');
+  // I codici ICD-9-CM proposti dalle parole della nota (D446).
+  const codesOn = useCodeProposalsOn();
+  const codes = useCodeProposals(patientId);
   // I problemi collegati, cambiati dalla scheda (D315).
   const [linked, setLinked] = useState<string[]>((e.problemi ?? []).map((p) => p.id));
   // La data del promemoria, cambiata dalla scheda (D314).
@@ -2276,6 +2403,21 @@ export function EntryItem({
       )}
       {canWrite && !annulled && (
         <div className="azioni">
+          {codesOn && onProposedProblem && e.tipo === 'diario' && (
+            <button
+              type="button"
+              className="pulsante pulsante-piatto"
+              aria-expanded={mode === 'codes'}
+              onClick={() => {
+                if (mode === 'codes') return setMode('none');
+                setMode('codes');
+                void codes.propose({ voce: e.id });
+              }}
+            >
+              <Icon name="cerca" /> <span>Proponi i codici</span>{' '}
+              <span className="visivamente-nascosto">{`per la nota ${when}`}</span>
+            </button>
+          )}
           {documented && (
             <button
               type="button"
@@ -2590,6 +2732,19 @@ export function EntryItem({
             </button>
           )}
         </form>
+      )}
+      {mode === 'codes' && onProposedProblem && (
+        <CodeProposalsPanel
+          proposals={codes}
+          heading={`Nota del diario ${when}`}
+          useLabel="Aggiungi ai problemi"
+          hideExisting
+          onUse={(c) => {
+            setMode('none');
+            onProposedProblem(c);
+          }}
+          after="Il problema nasce solo quando lo salvi, come con il codice cercato a mano."
+        />
       )}
       {mode === 'problems' && (
         <form

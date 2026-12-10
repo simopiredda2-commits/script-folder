@@ -34,6 +34,8 @@ export interface Me {
   anagrafeRegionale?: RegistryWords | null;
   /** Lo studio compila la scheda di morte (Strumenti › Studio, D434): spenta per difetto. */
   schedaDiMorte?: boolean;
+  /** La proposta dei codici ICD-9-CM dalle parole del medico è accesa nello studio (D446). */
+  propostaCodici?: boolean;
   /** Le «Novità» non ancora lette, al primo accesso dopo un aggiornamento (D406). */
   novita?: ReleaseNotesView[];
 }

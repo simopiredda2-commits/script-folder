@@ -1,0 +1,488 @@
+import { type DiagnosisIndex, STOP_WORDS } from './diagnoses';
+import { normalizeSearchText } from './search';
+
+/**
+ * Codici ICD-9-CM proposti dalle parole che il medico ha scritto (D366, D446). Non è una diagnosi
+ * del programma: si propone un codice solo dove le parole di un nome del catalogo (il titolo o un
+ * termine incluso) sono tutte nel testo, vicine; nient'altro. Le frasi con una negazione, un dubbio
+ * o un familiare non danno codici. Il codice si sceglie fra quelli terminali, con le regole della
+ * classificazione: le parole fra parentesi sono facoltative e i titoli «non specificato», «SAI»,
+ * «senza menzione di …» valgono quando il testo non dice di più. Il medico conferma, cambia o
+ * lascia; il problema nasce solo quando lo salva.
+ */
+
+export interface DiagnosisProposal {
+  code: string;
+  description: string;
+  /** I padri, dal più generale. */
+  path: { code: string; description: string }[];
+  /** Le parole del medico, come sono scritte, e dove sono nel testo. */
+  phrase: string;
+  start: number;
+  end: number;
+  /** Il nome del catalogo che le parole contengono: il titolo o un termine incluso, con il codice. */
+  name: { code: string; text: string; kind: 'titolo' | 'termine incluso' };
+}
+
+/** Quante proposte al massimo per un testo. */
+export const MAX_PROPOSALS = 20;
+
+/** Le parole seguite da un numero o da un numero romano: «tipo 2» e «tipo II» sono la stessa. */
+const QUALIFIERS = new Set(['tipo', 'stadio', 'grado', 'classe']);
+const ROMAN: Record<string, string> = { i: '1', ii: '2', iii: '3', iv: '4', v: '5' };
+
+/** Prima delle parole, nella stessa frase: negazione, dubbio, un familiare, una possibilità. */
+const BEFORE = new Set([
+  'non',
+  'no',
+  'nega',
+  'negano',
+  'negato',
+  'negata',
+  'negati',
+  'negate',
+  'negativo',
+  'negativa',
+  'negativi',
+  'negative',
+  'esclude',
+  'escludono',
+  'escludere',
+  'escluso',
+  'esclusa',
+  'esclusi',
+  'escluse',
+  'assenza',
+  'assente',
+  'assenti',
+  'sospetto',
+  'sospetta',
+  'sospetti',
+  'sospette',
+  'dubbio',
+  'dubbia',
+  'probabile',
+  'possibile',
+  'eventuale',
+  'ipotesi',
+  'rischio',
+  'screening',
+  'prevenzione',
+  'familiarita',
+  'familiare',
+  'familiari',
+  'padre',
+  'madre',
+  'genitore',
+  'genitori',
+  'fratello',
+  'fratelli',
+  'sorella',
+  'sorelle',
+  'figlio',
+  'figlia',
+  'figli',
+  'figlie',
+  'nonno',
+  'nonna',
+  'nonni',
+  'zio',
+  'zia',
+  'zii',
+  'cugino',
+  'cugina',
+  'marito',
+  'moglie',
+]);
+
+/** Dopo le parole, nella stessa frase: «esclusa», «negativo», «sospetta». */
+const AFTER = new Set([
+  'escluso',
+  'esclusa',
+  'esclusi',
+  'escluse',
+  'negativo',
+  'negativa',
+  'negativi',
+  'negative',
+  'assente',
+  'assenti',
+  'sospetto',
+  'sospetta',
+  'sospetti',
+  'sospette',
+  'improbabile',
+]);
+
+interface Token {
+  word: string;
+  start: number;
+  end: number;
+  stop: boolean;
+}
+
+/** Le parole di un testo, con la posizione: «tipo 2» e «tipo II» diventano una parola sola. */
+function tokens(text: string): Token[] {
+  const raw: Token[] = [];
+  for (const m of text.matchAll(/[\p{L}\p{M}\p{N}]+/gu)) {
+    const word = normalizeSearchText(m[0]);
+    if (word) raw.push({ word, start: m.index, end: m.index + m[0].length, stop: false });
+  }
+  const out: Token[] = [];
+  for (let i = 0; i < raw.length; i++) {
+    const t = raw[i]!;
+    const next = raw[i + 1];
+    const n = next && (/^[1-5]$/.test(next.word) ? next.word : ROMAN[next.word]);
+    if (QUALIFIERS.has(t.word) && next && n) {
+      out.push({ word: `${t.word}:${n}`, start: t.start, end: next.end, stop: false });
+      i++;
+    } else out.push({ ...t, stop: STOP_WORDS.has(t.word) });
+  }
+  return out;
+}
+
+const words = (text: string) => tokens(text).filter((t) => !t.stop);
+
+interface Name {
+  code: string;
+  text: string;
+  kind: DiagnosisProposal['name']['kind'];
+  required: Set<string>;
+  optional: Set<string>;
+  /** Termine con «SAI» o «NAS»: è il codice delle parole quando non dicono di più. */
+  unspecified: boolean;
+}
+
+/**
+ * Le parole di un nome del catalogo. Fra parentesi tonde o quadre sono facoltative; «SAI» e «NAS»
+ * non contano. Non contano neppure le parole che dicono soltanto che manca un dettaglio: «senza …»,
+ * «non definito se …», «non classificato altrove», «non specificato» in fondo alla prima parte del
+ * titolo, e le parti dopo la virgola come «tipo non specificato» o «sede non specificata». Prima di
+ * «o non specificato» o di «o SAI» l'ultima parola è facoltativa, come in «tipo II o non
+ * specificato» e in «Ipotiroidismo primario o SAI».
+ */
+export function nameWords(text: string): { required: Set<string>; optional: Set<string> } {
+  const optional = new Set<string>();
+  const required = new Set<string>();
+  const plain = text.replace(/\(([^)]*)\)|\[([^\]]*)\]/g, (_m, a?: string, b?: string) => {
+    for (const t of words(a ?? b ?? '')) optional.add(t.word);
+    return ' ';
+  });
+  plain.split(/[,:]/).forEach((part, i) => {
+    let seg = normalizeSearchText(part)
+      .replace(/\b(?:sai|nas)\b/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/(?:^| )senza\b.*$/, '')
+      .replace(/(?:^| )non definit\S* (?:se|come)\b.*$/, '')
+      .replace(/(?:^| )non classificat\S* altrove\b.*$/, '')
+      .trim();
+    if (!seg) return;
+    if (i > 0 && /^(?:\S+ )?(?:o )?non specificat\S*(?: se .*)?$/.test(seg)) return;
+    const orUnspecified = /(?:^| )o non specificat\S*(?: se .*)?$/.test(seg) || / o$/.test(seg);
+    seg = seg
+      .replace(/(?:^| )(?:o )?non specificat\S*(?: se .*)?$/, '')
+      .replace(/(?:^| )non specificat\S*(?= )/g, '')
+      .replace(/ o$/, '')
+      .trim();
+    // «X o non specificato», «X o SAI»: l'ultima parola prima di «o» è facoltativa.
+    const ws = words(seg).map((t) => t.word);
+    const last = orUnspecified ? ws.pop() : undefined;
+    if (last) optional.add(last);
+    for (const w of ws) required.add(w);
+  });
+  for (const w of required) optional.delete(w);
+  return { required, optional };
+}
+
+/**
+ * I termini inclusi di una voce: la colonna e la parte «Incl.:» delle note, fino a «Escl.:». Un
+ * termine che finisce con i due punti si completa con tutti quelli che lo seguono nell'elenco («…
+ * associate a: | ansia | depressione»): da soli non sono termini della voce.
+ */
+export function includedTerms(includedTerms: string | null, notes: string | null): string[] {
+  const lists = [(includedTerms ?? '').split(' | ')];
+  const incl =
+    /(?:^|\|\s*)Incl\.:\s*(.*?)(?=\s*\|\s*(?:Escl\.|Nota\b|Codificare\b|Utilizzare\b)|$)/.exec(
+      notes ?? '',
+    );
+  if (incl?.[1]) lists.push(incl[1].split(' | '));
+  const out: string[] = [];
+  for (const list of lists) {
+    let head: string | null = null;
+    for (const raw of list) {
+      const t = raw.trim();
+      if (!t) continue;
+      if (t.endsWith(':')) {
+        head = `${head ?? ''} ${t.slice(0, -1)}`.trim();
+        continue;
+      }
+      out.push(head === null ? t : `${head} ${t}`);
+    }
+  }
+  return out;
+}
+
+/**
+ * Codici che non si propongono: le cause esterne (E), le complicazioni delle cure (996–999) e i
+ * motivi del contatto (V60–V82: visite di controllo, esami, screening), che non sono problemi.
+ */
+const NOT_PROPOSED = (code: string) =>
+  /^E/i.test(code) || /^99[6-9]/.test(code) || /^V(?:6\d|7\d|8[0-2])/i.test(code);
+
+interface Prepared {
+  names: Name[];
+  /** I nomi per ogni parola obbligatoria. */
+  byWord: Map<string, number[]>;
+  /** Le voci terminali sotto ogni voce, nell'ordine della classificazione. */
+  leaves: Map<string, string[]>;
+  /** Per ogni codice: la posizione nella classificazione, i padri e le parole del titolo. */
+  info: Map<
+    string,
+    {
+      order: number;
+      depth: number;
+      description: string;
+      path: DiagnosisProposal['path'];
+      title: { required: Set<string>; optional: Set<string> };
+      leaf: boolean;
+    }
+  >;
+}
+
+const PREPARED = new WeakMap<DiagnosisIndex, Prepared>();
+
+function prepare(index: DiagnosisIndex): Prepared {
+  const cached = PREPARED.get(index);
+  if (cached) return cached;
+  const names: Name[] = [];
+  const byWord = new Map<string, number[]>();
+  const info: Prepared['info'] = new Map();
+  const leaves = new Map<string, string[]>();
+  for (const e of index.entries) {
+    const { code, description } = e.item;
+    if (NOT_PROPOSED(code)) continue;
+    const title = nameWords(description);
+    const leaf = (index.children.get(code) ?? 0) === 0;
+    info.set(code, {
+      order: e.order,
+      depth: e.path.length,
+      description,
+      path: e.path,
+      title,
+      leaf,
+    });
+    if (leaf)
+      for (const up of [...e.path.map((p) => p.code), code]) {
+        const list = leaves.get(up) ?? [];
+        list.push(code);
+        leaves.set(up, list);
+      }
+    const candidates: [string, Name['kind']][] = [
+      [description, 'titolo'],
+      ...includedTerms(e.item.includedTerms, e.item.notes).map(
+        (t) => [t, 'termine incluso'] as [string, Name['kind']],
+      ),
+    ];
+    const head = [...title.required][0];
+    for (const [text, kind] of candidates) {
+      const w = kind === 'titolo' ? title : nameWords(text);
+      if (!w.required.size) continue;
+      const unspecified = /\b(?:SAI|NAS)\b/.test(text);
+      // Un termine incluso di una parola sola vale con «SAI» o se è la prima parola del titolo:
+      // nell'elenco spesso è il seguito di un altro («Dolore», «Infezione»), non un nome a sé.
+      const [only] = w.required;
+      if (kind !== 'titolo' && w.required.size === 1 && !unspecified && only !== head) continue;
+      const id = names.push({ code, text, kind, unspecified, ...w }) - 1;
+      for (const r of w.required) {
+        const list = byWord.get(r) ?? [];
+        list.push(id);
+        byWord.set(r, list);
+      }
+    }
+  }
+  const prepared = { names, byWord, leaves, info };
+  PREPARED.set(index, prepared);
+  return prepared;
+}
+
+interface Candidate {
+  name: Name;
+  from: number;
+  to: number;
+  coverage: number;
+}
+
+/** Le frasi del testo: si separano con la punteggiatura e con «e». Con «?» la frase è un dubbio. */
+function clauses(text: string, all: Token[]): { tokens: Token[]; doubt: boolean }[] {
+  const out: { tokens: Token[]; doubt: boolean }[] = [];
+  let current: Token[] = [];
+  const close = (doubt: boolean) => {
+    if (current.length) out.push({ tokens: current, doubt });
+    current = [];
+  };
+  for (let i = 0; i < all.length; i++) {
+    const t = all[i]!;
+    const before = i > 0 ? text.slice(all[i - 1]!.end, t.start) : '';
+    if (/[.;:!?\n\r()[\]{},•]/.test(before)) close(before.includes('?'));
+    if (t.word === 'e' || t.word === 'ed') {
+      close(false);
+      continue;
+    }
+    current.push(t);
+  }
+  close(/\?/.test(text.slice(all.at(-1)?.end ?? 0)));
+  return out;
+}
+
+/** Le parole del nome nella frase, vicine: tra l'una e l'altra solo parole del nome o vuote. */
+function place(name: Name, ts: Token[]): Candidate | null {
+  const at = new Map<string, number>();
+  ts.forEach((t, i) => {
+    if (!t.stop && !at.has(t.word)) at.set(t.word, i);
+  });
+  const positions: number[] = [];
+  for (const r of name.required) {
+    const p = at.get(r);
+    if (p === undefined) return null;
+    positions.push(p);
+  }
+  let from = Math.min(...positions);
+  let to = Math.max(...positions);
+  const fits = (t: Token) => t.stop || name.required.has(t.word) || name.optional.has(t.word);
+  for (let i = from; i <= to; i++) if (!fits(ts[i]!)) return null;
+  // Le parole facoltative accanto allargano la frase: «ipertensione arteriosa».
+  const grow = (dir: -1 | 1) => {
+    for (;;) {
+      let k = dir < 0 ? from - 1 : to + 1;
+      while (k >= 0 && k < ts.length && ts[k]!.stop) k += dir;
+      if (k < 0 || k >= ts.length || !name.optional.has(ts[k]!.word)) return;
+      if (dir < 0) from = k;
+      else to = k;
+    }
+  };
+  grow(-1);
+  grow(1);
+  let coverage = 0;
+  for (let i = from; i <= to; i++) if (!ts[i]!.stop) coverage++;
+  return { name, from, to, coverage };
+}
+
+interface Resolved {
+  code: string;
+  /** Parole del titolo del codice che il medico non ha scritto (tolte quelle del nome trovato). */
+  penalty: number;
+  /** Parole della frase che il codice usa. */
+  used: number;
+}
+
+/**
+ * Il codice terminale per il nome trovato: il suo, se non ha sottocodici; altrimenti il sottocodice
+ * che non chiede parole che il medico non ha scritto (tolte quelle del nome e del titolo della sua
+ * voce), poi quello che usa più parole della frase; a parità, il primo della classificazione.
+ */
+function resolve(p: Prepared, c: Candidate, ts: Token[]): Resolved | null {
+  const span = new Set<string>();
+  for (let i = c.from; i <= c.to; i++) if (!ts[i]!.stop) span.add(ts[i]!.word);
+  const clause = new Set(ts.filter((t) => !t.stop).map((t) => t.word));
+  // Le parole del nome trovato e del titolo della sua voce: il termine incluso vale quel titolo.
+  const own = p.info.get(c.name.code);
+  if (!own) return null;
+  const implied = new Set([
+    ...c.name.required,
+    ...c.name.optional,
+    ...own.title.required,
+    ...own.title.optional,
+  ]);
+  const score = (code: string): Resolved & { order: number } => {
+    const l = p.info.get(code)!;
+    let penalty = 0;
+    for (const w of l.title.required) if (!clause.has(w) && !implied.has(w)) penalty++;
+    const used = new Set(span);
+    for (const w of [...l.title.required, ...l.title.optional]) if (clause.has(w)) used.add(w);
+    return { code, penalty, used: used.size, order: l.order };
+  };
+  if (own.leaf) {
+    const r = score(c.name.code);
+    return { code: r.code, penalty: 0, used: r.used };
+  }
+  let best: (Resolved & { order: number }) | null = null;
+  for (const leaf of p.leaves.get(c.name.code) ?? []) {
+    const r = score(leaf);
+    if (
+      !best ||
+      r.penalty < best.penalty ||
+      (r.penalty === best.penalty && r.used > best.used) ||
+      (r.penalty === best.penalty && r.used === best.used && r.order < best.order)
+    )
+      best = r;
+  }
+  return best && { code: best.code, penalty: best.penalty, used: best.used };
+}
+
+/**
+ * I codici proposti per un testo del medico, nell'ordine in cui le parole compaiono. Un codice che
+ * chiede parole che il medico non ha scritto non si propone. Fra i nomi trovati nella stessa frase
+ * vince quello che usa più parole del medico, poi il termine con «SAI», il nome più lungo, il
+ * codice terminale trovato direttamente e il più specifico. Un codice compare una volta sola.
+ */
+export function proposeDiagnoses(index: DiagnosisIndex, text: string): DiagnosisProposal[] {
+  const p = prepare(index);
+  const all = tokens(text);
+  const out: DiagnosisProposal[] = [];
+  const seen = new Set<string>();
+  for (const { tokens: ts, doubt } of clauses(text, all)) {
+    if (doubt) continue;
+    const ids = new Set<number>();
+    for (const t of ts) if (!t.stop) for (const id of p.byWord.get(t.word) ?? []) ids.add(id);
+    const found: { c: Candidate; r: Resolved }[] = [];
+    for (const id of ids) {
+      const c = place(p.names[id]!, ts);
+      const r = c && resolve(p, c, ts);
+      // Un codice che chiede parole che il medico non ha scritto non si propone.
+      if (c && r && r.penalty === 0) found.push({ c, r });
+    }
+    const info = (x: { c: Candidate }) => p.info.get(x.c.name.code)!;
+    found.sort(
+      (a, b) =>
+        b.r.used - a.r.used ||
+        Number(b.c.name.unspecified) - Number(a.c.name.unspecified) ||
+        b.c.coverage - a.c.coverage ||
+        Number(info(b).leaf) - Number(info(a).leaf) ||
+        info(b).depth - info(a).depth ||
+        info(a).order - info(b).order,
+    );
+    const taken: [number, number][] = [];
+    for (const { c, r } of found) {
+      if (taken.some(([f, t]) => c.from <= t && c.to >= f)) continue;
+      taken.push([c.from, c.to]);
+      // Negazioni, dubbi e familiari nella stessa frase: nessun codice.
+      if (ts.slice(0, c.from).some((t) => BEFORE.has(t.word))) continue;
+      if (ts.slice(c.to + 1).some((t) => AFTER.has(t.word))) continue;
+      if (seen.has(r.code)) continue;
+      seen.add(r.code);
+      // La frase prende anche le parole accanto che il codice scelto usa («ipertensione maligna»).
+      const leaf = p.info.get(r.code)!;
+      const uses = (t: Token) =>
+        !t.stop && (leaf.title.required.has(t.word) || leaf.title.optional.has(t.word));
+      const free = (i: number) => !taken.some(([f, t]) => i >= f && i <= t);
+      let { from, to } = c;
+      while (to + 1 < ts.length && uses(ts[to + 1]!) && free(to + 1)) to++;
+      while (from > 0 && uses(ts[from - 1]!) && free(from - 1)) from--;
+      taken[taken.length - 1] = [from, to];
+      const start = ts[from]!.start;
+      const end = ts[to]!.end;
+      out.push({
+        code: r.code,
+        description: leaf.description,
+        path: leaf.path,
+        phrase: text.slice(start, end),
+        start,
+        end,
+        name: { code: c.name.code, text: c.name.text, kind: c.name.kind },
+      });
+      if (out.length >= MAX_PROPOSALS) return out.sort((a, b) => a.start - b.start);
+    }
+  }
+  return out.sort((a, b) => a.start - b.start);
+}

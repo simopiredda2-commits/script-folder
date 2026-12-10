@@ -288,14 +288,17 @@ const deadlinesBody = z
   .strict();
 
 /**
- * Moduli che lo studio compila (D434): la scheda di morte dell'ISTAT la compilano solo alcuni
- * medici, ed è spenta per difetto.
+ * Moduli e strumenti che lo studio usa: la scheda di morte dell'ISTAT, che compilano solo alcuni
+ * medici (D434), e i codici proposti dalle parole del medico (D446). Spenti per difetto.
  */
 const modulesBody = z
   .object({
-    schedaDiMorte: z.boolean({ error: 'Scheda di morte: sì o no' }),
+    schedaDiMorte: z.boolean({ error: 'Scheda di morte: sì o no' }).optional(),
+    /** I codici ICD-9-CM proposti dalle parole del medico (D446): spenti per difetto. */
+    propostaCodici: z.boolean({ error: 'Proposta dei codici: sì o no' }).optional(),
   })
-  .strict();
+  .strict()
+  .refine((m) => Object.keys(m).length > 0, { message: 'Moduli: nessuna scelta' });
 
 const updateBody = z
   .object({
@@ -384,6 +387,7 @@ interface StudioValues {
   giorniPresidi: number | null;
   giorniEsenzioni: number | null;
   schedaDiMorte: boolean;
+  propostaCodici: boolean;
 }
 
 function valuesOf(s: StudioRow): StudioValues {
@@ -413,6 +417,7 @@ function valuesOf(s: StudioRow): StudioValues {
     giorniPresidi: s.supplyWarningDays,
     giorniEsenzioni: s.exemptionWarningDays,
     schedaDiMorte: s.deathCertificates,
+    propostaCodici: s.codeProposals,
   };
 }
 
@@ -443,6 +448,7 @@ const COLUMNS = {
   giorniPresidi: 'supplyWarningDays',
   giorniEsenzioni: 'exemptionWarningDays',
   schedaDiMorte: 'deathCertificates',
+  propostaCodici: 'codeProposals',
 } as const satisfies Record<keyof StudioValues, keyof typeof studio.$inferInsert>;
 
 /**
@@ -728,6 +734,7 @@ export function createStudioAdminService(deps: AdminDeps) {
       },
       moduli: {
         schedaDiMorte: v.schedaDiMorte,
+        propostaCodici: v.propostaCodici,
         schede: await deathCertificateCounts(db, s.id),
       },
       daCompletare: studioGaps(v),

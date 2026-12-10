@@ -77,6 +77,8 @@ export async function guardPatient(
   action: Action,
   logAction: AccessAction,
   resource?: AccessContext['resource'],
+  /** Altro da scrivere nel registro con l'accesso, per esempio il servizio e la versione (D446). */
+  extra?: Record<string, unknown>,
 ) {
   const [p] = await db
     .select()
@@ -93,6 +95,7 @@ export async function guardPatient(
         permesso: action,
         motivo: 'paziente non trovato nello studio',
         paziente: patientId,
+        ...extra,
       },
     });
     throw new HttpError(404, 'Paziente non trovato');
@@ -106,7 +109,7 @@ export async function guardPatient(
     action: logAction,
     outcome: decision.allowed ? 'consentito' : 'negato',
     workstation: actor.workstation,
-    details: { permesso: action, motivo: decision.reason },
+    details: { permesso: action, motivo: decision.reason, ...extra },
   });
   if (!decision.allowed) throw new HttpError(403, decision.reason);
   return { patient: p, context: ctx };

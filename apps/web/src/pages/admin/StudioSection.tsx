@@ -65,6 +65,8 @@ interface StudioView {
   /** I moduli che lo studio compila (D434); assente da un servizio di prima. */
   moduli?: {
     schedaDiMorte: boolean;
+    /** La proposta dei codici ICD-9-CM (D446); assente da un servizio di prima. */
+    propostaCodici?: boolean;
     schede: { daConsegnare: number; consegnate: number };
   };
   daCompletare: string[];
@@ -110,10 +112,11 @@ type Fields = {
   giorniPresidi: string;
   giorniEsenzioni: string;
   schedaDiMorte: boolean;
+  propostaCodici: boolean;
 };
 
 /** I campi scritti: tutti tranne le caselle. */
-type TextField = Exclude<keyof Fields, 'schedaDiMorte'>;
+type TextField = Exclude<keyof Fields, 'schedaDiMorte' | 'propostaCodici'>;
 
 const str = (v: string | number | null) => (v == null ? '' : String(v));
 
@@ -144,6 +147,7 @@ function initial(d: StudioView): Fields {
     giorniPresidi: str(d.scadenze?.giorniPresidi ?? null),
     giorniEsenzioni: str(d.scadenze?.giorniEsenzioni ?? null),
     schedaDiMorte: d.moduli?.schedaDiMorte ?? false,
+    propostaCodici: d.moduli?.propostaCodici ?? false,
   };
 }
 
@@ -271,7 +275,16 @@ function StudioForm({
                       },
                     }
                   : {}),
-                ...(data.moduli ? { moduli: { schedaDiMorte: f.schedaDiMorte } } : {}),
+                ...(data.moduli
+                  ? {
+                      moduli: {
+                        schedaDiMorte: f.schedaDiMorte,
+                        ...(data.moduli.propostaCodici === undefined
+                          ? {}
+                          : { propostaCodici: f.propostaCodici }),
+                      },
+                    }
+                  : {}),
               }
             : {}),
           ...(data.puoModificareIntestazione
@@ -639,6 +652,31 @@ function StudioForm({
             schede da consegnare.
             {(data.moduli.schede.daConsegnare > 0 || data.moduli.schede.consegnate > 0) &&
               ` Nello studio: ${data.moduli.schede.daConsegnare} da consegnare, ${data.moduli.schede.consegnate} consegnate.`}
+          </p>
+        </fieldset>
+      )}
+
+      {data.moduli?.propostaCodici !== undefined && (
+        <fieldset disabled={busy}>
+          <legend>Proposte automatiche</legend>
+          <div className="casella">
+            <input
+              id="studio-proposta-codici"
+              type="checkbox"
+              checked={f.propostaCodici}
+              disabled={readOnly}
+              onChange={(e) => setF((x) => ({ ...x, propostaCodici: e.target.checked }))}
+              aria-describedby="studio-proposta-codici-aiuto"
+            />
+            <label htmlFor="studio-proposta-codici">
+              Proposta dei codici ICD-9-CM dalle parole del medico
+            </label>
+          </div>
+          <p className="aiuto" id="studio-proposta-codici-aiuto">
+            Spenta per difetto. Accesa, nel diario e nei problemi il medico può chiedere i codici
+            del catalogo ICD-9-CM per le diagnosi che ha scritto, e sceglie lui se usarli: il
+            programma non aggiunge niente da solo. Il testo non esce dal programma; ogni richiesta
+            resta nel registro degli accessi.
           </p>
         </fieldset>
       )}

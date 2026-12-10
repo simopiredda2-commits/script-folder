@@ -4982,3 +4982,25 @@ Le domande, con il pulsante, sono state tre.
   - la scheda della pressione nei Parametri sta aperta a richiesta, come le classi del BMI (D383), invece che accanto al grafico come nella bozza: è il posto delle tabelle delle fonti in quella pagina;
   - «Leggi il passo» riproduce il testo solo per la Nota 13, atto pubblico; per le altre il motivo e il collegamento alla fonte.
 - **Non provato**: lettori di schermo; WebKit e Firefox in locale (nella CI sì); le schede confrontate con le fonti da una persona (K22); nella dimostrazione, la scelta del limite (G63).
+
+**D446 · Codici ICD-9-CM proposti dalle parole del medico (10/12/2026).** Secondo pezzo degli strumenti con l'intelligenza artificiale (punto 4, D438), come nella bozza approvata il 5/12/2026 (D366, «2 · Codici ICD-9-CM dal testo del medico»). Rilascio 0.43.0.
+
+- **Cosa c'è**:
+  - «Proponi i codici» su ogni nota del diario e nel modulo del problema, accanto al codice (con ICD-10-IM, per il codice ICD-9-CM del Profilo e dei certificati). Il pannello mostra il testo con le parole evidenziate e «Proposta automatica», con il simbolo e la parola. Per ogni codice: il titolo, i padri, «Dal testo: «…»», il nome del catalogo che le parole contengono (titolo o termine incluso) e «Già fra i problemi aperti». Le azioni: «Aggiungi ai problemi» dal diario, che apre il problema nuovo con il codice; «Usa questo codice» nel modulo, che riempie il campo; «Cambia il codice», con la ricerca del catalogo che parte dalle parole; «Non serve»;
+  - il servizio `POST /api/pazienti/:id/codici-proposti`, dalla voce del diario o del problema o dal testo del modulo (fino a 4000 caratteri). Vuole il permesso di scrivere in cartella; le voci riservate valgono solo per chi le vede; la voce annullata si rifiuta. Nel registro degli accessi `codici_proposti`, anche quando è negato, con il servizio («catalogo ICD-9-CM del programma») e la versione del catalogo;
+  - l'interruttore in Strumenti › Studio, «Proposte automatiche», spento per difetto (D290, D366): colonna `studio.code_proposals` (migrazione 0111); la sessione dice se è acceso;
+  - il motore in `packages/reference/src/diagnosis-proposals.ts`; nella dimostrazione la proposta è accesa, con una nota del primo paziente.
+- **Regole del motore**:
+  - cerca nel catalogo ICD-9-CM in uso (D186) i titoli e i termini inclusi scritti per intero nella stessa frase, con fra l'una e l'altra solo parole del nome o parole vuote; le parole fra parentesi sono facoltative; «SAI», «NAS», «non specificato» e «senza menzione di …» valgono quando il testo non dice di più; «tipo 2» e «tipo II» sono uguali;
+  - dal nome trovato, il codice più specifico che il testo permette; un codice che vuole parole non scritte non si propone («Ipertensione» dà 401.9, non 401.0 maligna);
+  - nessun codice per le frasi negate («non», «esclusa», «negativo»), in dubbio («sospetta», «probabile», «?») o sui familiari («padre», «madre», «familiarità»): la diagnosi la scrive il medico, il programma non la deduce (regola 3);
+  - mai i codici E (cause esterne), 996–999 (complicazioni) e V60–V82 (visite, controlli, screening);
+  - un termine incluso di una sola parola vale solo se è «SAI» o è la prima parola del titolo; un elenco dopo «:» si legge con la parola che lo apre.
+- **Scelte**:
+  - **niente servizio esterno**: nella bozza la nota andava al servizio di intelligenza artificiale, con le condizioni dei referti (D366). Il catalogo basta per i nomi scritti per intero, e il testo non esce dal programma: nessun fornitore e nessuna valutazione d'impatto in più (GDPR, art. 35), come per la lettura dei referti nel browser (D370). Domanda per la fermata: un servizio esterno per sinonimi e sigle;
+  - niente proposta senza le parole del catalogo: sigle e sinonimi («BPCO», «ipercolesterolemia», «gastrite») restano senza. L'indice alfabetico del manuale, che li lega ai codici, non è trascritto: domanda per la fermata se trascriverlo;
+  - la descrizione del problema nuovo, se è vuota, sono le parole del medico con la prima lettera maiuscola (il titolo del catalogo è lungo); con «Cambia il codice» è il titolo, come con la ricerca a mano (D186);
+  - la proposta parte solo dal pulsante: ogni richiesta è una riga nel registro, nessuna lettura in sottofondo;
+  - dalla nota, «Aggiungi ai problemi» manca per un codice già fra i problemi aperti (anche ICD-10-IM, con il codice ICD-9-CM delle uscite); nel modulo il codice si può usare lo stesso, con l'avviso;
+  - i segni del grassetto e dell'evidenziato (D315) si tolgono prima: le parole evidenziate sono quelle che il medico legge.
+- **Non provato**: lettori di schermo; WebKit e Firefox in locale (nella CI sì); quante note vere hanno la proposta giusta: si vede nel collaudo (G64).

@@ -6,6 +6,7 @@
 
 - Ricerca delle diagnosi per descrizione o per codice, con o senza punto: nei problemi, nell'anamnesi familiare, nel certificato di malattia e nella causa del decesso. Le parole valgono in qualunque ordine; i titoli dei padri valgono per la ricerca e danno il senso ai titoli brevi («Altro», «Linfonodi»).
 - Il titolo del codice scritto a mano, con un avviso se il codice non è nel catalogo (il Sistema TS rifiuta i codici che non conosce) o se è una categoria con sottocodici, che per la codifica non si usa (nota del DM 28/10/2020 a V07.0).
+- I codici proposti dalle parole del medico (D446), con la proposta accesa dallo studio: nel diario e nel modulo del problema, per i titoli e i termini inclusi scritti per intero, senza le frasi negate, in dubbio o sui familiari. Sceglie il medico.
 - Non suggerisce diagnosi: cerca nella classificazione (regola 3).
 - Il certificato INPS vuole la «Codifica ICD9_CM - 2007» (DM 18/4/2012, disciplinare tecnico). Dal 1/1/2027 ICD-10-IM sostituisce ICD-9-CM nei sistemi informativi sanitari (DM 23/10/2025), dopo una sperimentazione che nel 2026 coinvolge via via tutte le strutture; il Ministero renderà disponibili le tabelle di transcodifica nei due sensi (articolo di OpenSSN del 15/12/2025, segnalato da Simone il 19/11/2026). Per il certificato non risultano ancora specifiche nuove.
 

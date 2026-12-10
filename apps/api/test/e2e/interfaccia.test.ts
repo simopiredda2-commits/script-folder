@@ -54,6 +54,7 @@ import {
   therapy,
 } from '../../src/db/schema';
 import { withActor } from '../../src/db/tx';
+import { insertEntry } from '../../src/clinical/entries';
 import { startOfStudioDay } from '../../src/http/today-routes';
 import { studioDate } from '../../src/prescriptions/rules-check';
 import {
@@ -3108,6 +3109,9 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await check(page, 'griglia delle glicemie');
     await form.getByRole('button', { name: 'Registra i 2 valori' }).click();
     await form.getByText('2 glicemie registrate.').waitFor();
+    // I valori registrati compaiono sopra il modulo e lo spostano: si aspettano prima di scegliere il
+    // file, perché il clic non cada dove il modulo era prima (caduta con WebKit del 10/12/2026).
+    await page.getByRole('figure', { name: 'Glicemie (mg/dL)' }).waitFor();
     // Il file del glucometro: le colonne proposte, i valori letti con l'ora.
     await form.getByLabel('File del glucometro').check();
     await form.getByLabel('File da leggere').setInputFiles({
@@ -6620,6 +6624,105 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await card.getByText('Comunicazione all’ASL registrata.').waitFor();
     await card.getByText(/: Esito del riscontro di prova, senza cambiamenti\.$/).waitFor();
     await check(page, 'scheda di morte consegnata', true);
+  });
+
+  it('codici ICD-9-CM proposti dalle parole del medico (D446): accesi dallo studio, dalla nota al problema e nel modulo del problema', async () => {
+    // Spenti per difetto: li accende l'amministratore in Strumenti › Studio.
+    const ctx = await browser.newContext({
+      viewport: { width: 1280, height: 900 },
+      locale: 'it-IT',
+    });
+    await ctx.clock.setFixedTime(s.clock.now());
+    const admin = settling(await ctx.newPage());
+    try {
+      await loginInBrowser(admin, 'amministratore');
+      await admin.goto(`${base}/strumenti?sezione=studio`);
+      const toggle = admin.getByLabel('Proposta dei codici ICD-9-CM dalle parole del medico');
+      await expect(toggle.isChecked()).resolves.toBe(false);
+      await toggle.check();
+      await admin.getByRole('button', { name: 'Salva i dati dello studio' }).click();
+      await admin.getByText('Dati e impostazioni dello studio salvati.').waitFor();
+      await check(admin, 'proposta dei codici accesa nello studio', true);
+    } finally {
+      await ctx.close();
+    }
+
+    // Un'ipertensione già fra i problemi aperti: la proposta lo dice e non la aggiunge di nuovo.
+    const titolareId = s.users.titolare.id;
+    await withActor(t.db, titolareId, (tx) =>
+      insertEntry(tx, s.richPatient, titolareId, {
+        tipo: 'problema',
+        data: romeDay(s.clock.now()),
+        descrizione: 'Ipertensione arteriosa della prova dei codici',
+        categoria: 'diagnosi',
+        classificazione: 'ICD-9-CM',
+        codice: '401.9',
+        stato: 'attivo',
+      }),
+    );
+    // Una nota del diario con tre diagnosi, una negata: si propongono le altre due.
+    await gotoNewPage(page, `${base}/pazienti/${s.richPatient}/voci?tipo=diario`);
+    await settle(page);
+    await page
+      .getByLabel('Testo', { exact: true })
+      .fill(
+        'Controllo della prova dei codici. Ipertensione arteriosa nota. Lombalgia da sforzo. Non diabete mellito.',
+      );
+    await page.getByRole('button', { name: 'Registra', exact: true }).click();
+    const note = page.locator('.voce').filter({ hasText: 'Controllo della prova dei codici.' });
+    await note.getByRole('button', { name: /^Proponi i codici per la nota / }).click();
+    const panel = note.getByRole('region', { name: 'Codici proposti' });
+    await panel.locator('mark.evidenza', { hasText: 'Lombalgia' }).waitFor();
+    await panel.getByText('Proposta automatica').waitFor();
+    expect(await panel.locator('mark').allTextContents()).toEqual([
+      'Ipertensione arteriosa',
+      'Lombalgia',
+    ]);
+    const hypertension = panel.getByRole('listitem').filter({ hasText: '401.9' });
+    await hypertension.getByText('Già fra i problemi aperti').waitFor();
+    expect(await hypertension.getByRole('button', { name: /^Aggiungi ai problemi/ }).count()).toBe(
+      0,
+    );
+    await check(page, 'codici proposti dalla nota del diario', true);
+    // «Aggiungi ai problemi» apre il problema nuovo con il codice e le parole del medico; il
+    // problema nasce quando si salva.
+    await panel.getByRole('button', { name: 'Aggiungi ai problemi 724.2' }).click();
+    await page.waitForURL('**/voci?tipo=problema');
+    await settle(page);
+    // Il modulo si riempie dopo il cambio di pagina: si aspetta il valore, non lo si legge una volta.
+    await expect
+      .poll(() => page.getByLabel('Codice ICD-9-CM', { exact: true }).inputValue(), {
+        timeout: 5000,
+      })
+      .toBe('724.2');
+    await expect
+      .poll(() => page.getByLabel('Descrizione', { exact: true }).inputValue(), { timeout: 5000 })
+      .toBe('Lombalgia');
+    await page.getByRole('button', { name: 'Registra', exact: true }).click();
+    await page.getByText('Voce registrata.').waitFor();
+    await page
+      .locator('.voce')
+      .filter({ hasText: 'Lombalgia' })
+      .filter({ hasText: '724.2' })
+      .waitFor();
+
+    // Nel modulo del problema: dalle parole della descrizione, il codice entra nel campo.
+    await page
+      .getByRole('group', { name: 'Classificazione del codice' })
+      .getByLabel('ICD-9-CM', { exact: true })
+      .check();
+    await page.getByLabel('Descrizione', { exact: true }).fill('Ipotiroidismo');
+    await page.getByRole('button', { name: 'Proponi i codici dalla descrizione' }).click();
+    const formPanel = page.getByRole('region', { name: 'Codici proposti' });
+    await formPanel.getByRole('button', { name: 'Usa questo codice 244.9' }).click();
+    await expect
+      .poll(() => page.getByLabel('Codice ICD-9-CM', { exact: true }).inputValue(), {
+        timeout: 5000,
+      })
+      .toBe('244.9');
+    // Il problema non si salva: la bozza si svuota.
+    await page.getByLabel('Descrizione', { exact: true }).fill('');
+    await page.getByLabel('Codice ICD-9-CM', { exact: true }).fill('');
   });
 
   it('nessuna violazione delle regole di sicurezza della pagina in tutte le prove (D407)', () => {
