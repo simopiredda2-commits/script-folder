@@ -1,0 +1,28 @@
+CREATE TYPE "public"."patient_request_source" AS ENUM('studio', 'app');--> statement-breakpoint
+ALTER TYPE "public"."patient_request_kind" ADD VALUE 'referral';--> statement-breakpoint
+CREATE TABLE "ready_link" (
+	"studio_id" uuid PRIMARY KEY NOT NULL,
+	"enabled" boolean DEFAULT false NOT NULL,
+	"base_url" text,
+	"key_enc" "bytea",
+	"updated_at" timestamp with time zone,
+	"updated_by" uuid,
+	"list_sent_at" timestamp with time zone,
+	"list_rows" integer,
+	"list_rejected" integer,
+	"list_error" text,
+	"requests_checked_at" timestamp with time zone,
+	"requests_cursor" text,
+	"requests_error" text,
+	"requests_unmatched" integer
+);
+--> statement-breakpoint
+ALTER TABLE "patient_request" ADD COLUMN "source" "patient_request_source" DEFAULT 'studio' NOT NULL;--> statement-breakpoint
+ALTER TABLE "patient_request" ADD COLUMN "external_id" text;--> statement-breakpoint
+ALTER TABLE "patient_request" ADD COLUMN "app_attachments" jsonb;--> statement-breakpoint
+ALTER TABLE "patient_request" ADD COLUMN "reply_sent_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "patient_request" ADD COLUMN "reply_error" text;--> statement-breakpoint
+ALTER TABLE "ready_link" ADD CONSTRAINT "ready_link_studio_id_studio_id_fk" FOREIGN KEY ("studio_id") REFERENCES "public"."studio"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "ready_link" ADD CONSTRAINT "ready_link_updated_by_app_user_id_fk" FOREIGN KEY ("updated_by") REFERENCES "public"."app_user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "patient_request_external_id_key" ON "patient_request" USING btree ("external_id") WHERE "patient_request"."external_id" is not null;--> statement-breakpoint
+ALTER TABLE "patient_request" ADD CONSTRAINT "patient_request_app_source" CHECK (("patient_request"."source" = 'app') = ("patient_request"."external_id" is not null));

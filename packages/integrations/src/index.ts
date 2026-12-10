@@ -28,3 +28,4 @@ export * from './integrated-care-portal';
 export * from './work-injury/cmi-gateway';
 export * from './work-injury/cmi-gest';
 export * from './work-injury/xml';
+export * from './ready';

@@ -1,5 +1,15 @@
 import { sql } from 'drizzle-orm';
-import { check, index, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  check,
+  index,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { patient } from './patients';
 import { studio } from './studio';
 import { appUser } from './users';
@@ -54,7 +64,19 @@ export const requestKind = pgEnum('patient_request_kind', [
   'certificate',
   'appointment',
   'other',
+  /** L'impegnativa per una visita o un esame chiesto dallo specialista (dall'app, D451). */
+  'referral',
 ]);
+/** Da dove arriva la richiesta: registrata nello studio, o dall'app dello studio (D451). */
+export const requestSource = pgEnum('patient_request_source', ['studio', 'app']);
+
+/** Un allegato della richiesta che resta nell'app finché il medico non lo tiene in cartella. */
+export interface AppRequestAttachment {
+  id: string;
+  nome: string;
+  tipo: string;
+  byte: number;
+}
 export const requestStatus = pgEnum('patient_request_status', [
   'open',
   'in_progress',
@@ -83,9 +105,21 @@ export const patientRequest = pgTable(
     handledBy: uuid().references(() => appUser.id),
     handledAt: timestamp({ withTimezone: true }),
     appointmentId: uuid().references(() => appointment.id),
+    source: requestSource().notNull().default('studio'),
+    /** L'identificativo della richiesta nell'app (D451). */
+    externalId: text(),
+    /** Gli allegati che restano nell'app: nome, tipo e grandezza, senza il contenuto. */
+    appAttachments: jsonb().$type<AppRequestAttachment[]>(),
+    /** La risposta mandata all'app (solo testo, D450): quando, o perché non è arrivata. */
+    replySentAt: timestamp({ withTimezone: true }),
+    replyError: text(),
   },
   (t) => [
     index().on(t.patientId),
+    uniqueIndex('patient_request_external_id_key')
+      .on(t.externalId)
+      .where(sql`${t.externalId} is not null`),
+    check('patient_request_app_source', sql`(${t.source} = 'app') = (${t.externalId} is not null)`),
     check(
       'patient_request_outcome',
       sql`${t.status} <> 'rejected' or coalesce(btrim(${t.outcome}), '') <> ''`,
