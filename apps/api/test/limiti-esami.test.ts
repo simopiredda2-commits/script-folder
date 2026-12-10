@@ -58,7 +58,7 @@ describe('Limite delle schede delle linee guida scelto dal medico (D445)', () =>
   it('le schede si leggono con la sessione: cinque, con la pressione', async () => {
     const res = await call(secretary, 'GET', '/api/schede-linee-guida');
     expect(res.statusCode).toBe(200);
-    const keys = (res.json() as { schede: { chiave: string }[] }).schede.map((c) => c.chiave);
+    const keys = res.json<{ schede: { chiave: string }[] }>().schede.map((c) => c.chiave);
     expect(keys).toContain('ldl-nota13');
     expect(keys).toContain('pressione-esh-2023');
     expect((await s.app.inject({ method: 'GET', url: '/api/schede-linee-guida' })).statusCode).toBe(
@@ -69,7 +69,7 @@ describe('Limite delle schede delle linee guida scelto dal medico (D445)', () =>
   it('il medico sceglie il limite; si legge con gli esami, con chi l’ha scelto', async () => {
     const res = await call(doctor, 'POST', limits(), ldl('alto'));
     expect(res.statusCode, res.body).toBe(201);
-    const exams = (await call(doctor, 'GET', `/api/pazienti/${s.richPatient}/esami`)).json() as {
+    const exams = (await call(doctor, 'GET', `/api/pazienti/${s.richPatient}/esami`)).json<{
       limiti: {
         scheda: string;
         fascia: string;
@@ -79,7 +79,7 @@ describe('Limite delle schede delle linee guida scelto dal medico (D445)', () =>
         sceltoDa: string;
         unita: string;
       }[];
-    };
+    }>();
     expect(exams.limiti).toEqual([
       expect.objectContaining({
         scheda: 'ldl-nota13',
@@ -126,9 +126,9 @@ describe('Limite delle schede delle linee guida scelto dal medico (D445)', () =>
   it('il medico toglie il limite: niente più limiti in vigore; togliere di nuovo è 404', async () => {
     const res = await call(doctor, 'POST', `${limits()}/ldl-nota13/togli`);
     expect(res.statusCode, res.body).toBe(200);
-    const exams = (await call(doctor, 'GET', `/api/pazienti/${s.richPatient}/esami`)).json() as {
+    const exams = (await call(doctor, 'GET', `/api/pazienti/${s.richPatient}/esami`)).json<{
       limiti: unknown[];
-    };
+    }>();
     expect(exams.limiti).toEqual([]);
     expect((await call(doctor, 'POST', `${limits()}/ldl-nota13/togli`)).statusCode).toBe(404);
   });
