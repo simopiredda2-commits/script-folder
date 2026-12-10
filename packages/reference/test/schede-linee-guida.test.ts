@@ -15,11 +15,12 @@ const provenienze = readFileSync(
 /** I numeri scritti nei valori di una fascia («< 130», «100–125», «tra 49 e 58», «≥ 90»). */
 const numbers = (s: string) => [...s.matchAll(/\d+/g)].map((m) => Number(m[0]));
 
-describe('schede delle linee guida (D367, D372–D374, D445)', () => {
-  it('ci sono le cinque schede, con le fasce nell’ordine della fonte', () => {
+describe('schede delle linee guida (D367, D372–D374, D445, D453)', () => {
+  it('ci sono le sei schede, con le fasce nell’ordine della fonte', () => {
     expect(cards.map((c) => `${c.chiave} ${c.forma}`)).toEqual([
       'filtrato-kdigo-2024 banda',
       'glicemia-digiuno-iss banda',
+      'hba1c-diagnosi-oms-2011 banda',
       'hba1c-obiettivi-sid-amd obiettivi',
       'ldl-nota13 obiettivi',
       'pressione-esh-2023 pressione',
@@ -49,6 +50,29 @@ describe('schede delle linee guida (D367, D372–D374, D445)', () => {
       '160–179|100–109',
       '≥ 180|≥ 110',
     ]);
+  });
+
+  it('la glicata nella diagnosi: soglia dell’OMS in mmol/mol, accanto agli obiettivi (D453)', () => {
+    const d = card('hba1c-diagnosi-oms-2011');
+    const o = card('hba1c-obiettivi-sid-amd');
+    expect(d.forma).toBe('banda');
+    expect(d.fasce.map((f) => ('valori' in f ? `${f.valori} ${f.nome}` : ''))).toEqual([
+      '< 48 ',
+      '≥ 48 diabete',
+    ]);
+    // La fascia del diabete non dà un limite: il limite si sceglie sotto la soglia.
+    expect(d.fasce.map((f) => ('limite' in f ? (f.limite?.testo ?? null) : null))).toEqual([
+      '< 48 mmol/mol',
+      null,
+    ]);
+    // Stessi esami della scheda degli obiettivi: il referto della glicata le mostra tutte e due.
+    expect(d.esami).toEqual(o.esami);
+    // La soglia viene dall'OMS, i mmol/mol dalla linea guida SID e AMD letta per gli obiettivi.
+    expect(d.fonti.map((f) => f.atto)).toEqual(['WHO/NMH/CHP/CPM/11.1', o.fonti[0]!.atto]);
+    expect(d.fonti[1]!.sha256).toBe(o.fonti[0]!.sha256);
+    expect('motivo' in d.passo).toBe(true);
+    // La gravidanza non è nella fonte: le note che vede il medico non la nominano.
+    expect(d.note.join(' ')).not.toMatch(/gravidanza/u);
   });
 
   it('ogni documento ha l’impronta, scritta anche in docs/provenienze.md, e nessuno ha controllato', () => {

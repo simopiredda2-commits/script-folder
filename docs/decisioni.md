@@ -5113,3 +5113,13 @@ Fonti lette il 10/12/2026, con le impronte in `docs/provenienze.md`, «Domande p
 - **Tabella dei dispositivi** dell'avanzato (pagina 2, un'immagine con i codici ISO): si compila a mano, con i pezzi e la sigla del medico su ogni riga. Compilarla dal programma è una domanda per la fermata.
 - Restano vuote le tre domande per lo specialista e «Medullolesi/spina bifida», che sono dello specialista.
 - **Non provato**: la stampa su carta (controllata a vista sul PDF a 100 dpi); il modulo accettato dall'ASL.
+
+**D453 · La scheda dell'emoglobina glicata nella diagnosi (10/12/2026).** Dalla fermata del 10/12/2026 (D445, D449), accanto alla glicemia a digiuno. Le scelte:
+
+- **Fonte**: il rapporto dell'OMS del 2011 sull'HbA1c nella diagnosi del diabete (WHO/NMH/CHP/CPM/11.1), scaricato dall'archivio dell'OMS con l'MD5 dichiarato dall'archivio. La soglia è ≥ 6,5%, con un dosaggio sotto controlli di qualità rigorosi, standardizzato sui valori di riferimento internazionali, e senza condizioni che impediscano una misura accurata.
+- **mmol/mol**: il rapporto scrive solo la percentuale. I 48 mmol/mol li scrive la linea guida SID e AMD già letta per gli obiettivi (raccomandazione 1.2.2, «6.5% (48 mmol/mol)»), riscaricata con la stessa impronta. La scheda è in mmol/mol come i referti, con la percentuale della fonte accanto alle fasce.
+- **Fasce**: «< 48», senza nome, e «≥ 48», diabete. Sotto la soglia il rapporto non dà indicazioni, per mancanza di prove: niente fascia del rischio. Il limite che il medico può scegliere è «< 48 mmol/mol» (D369); la fascia del diabete non ne ha.
+- **Note**: con parole nostre, la conferma con un secondo esame nelle persone senza sintomi, i glucometri e i kit monouso da evitare, e i fattori dell'allegato 1 che alterano il valore. Il rapporto è «all rights reserved»: il testo non si riproduce né si traduce, e il passo dà il motivo.
+- **Gravidanza**: la D445 diceva «escluse le donne in gravidanza», ma il rapporto non ne parla. La scheda non lo scrive (regola sui valori presi dalla fonte).
+- La scheda si mostra con gli stessi esami di quella degli obiettivi: il referto della glicata le ha tutte e due, «Obiettivi nel diabete di tipo 2» e «Valori nella diagnosi».
+- **Non provato**: la scheda nell'interfaccia con un referto vero; si vede nelle prove della dimostrazione.
