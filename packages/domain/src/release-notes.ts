@@ -157,6 +157,15 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Nell’importazione da altri programmi lo ZIP della nostra esportazione si importa a qualsiasi dimensione: prima i dati, poi i file degli allegati, uno per volta.',
     ],
   },
+  {
+    version: '0.41.0',
+    date: '2026-12-10',
+    items: [
+      'Più sicurezza sul server: il programma lavora sul database con un utente che non può spegnere le protezioni del registro degli accessi e della storia delle modifiche.',
+      'La chiave che protegge il secondo fattore e le credenziali dei servizi si può cambiare senza che nessuno debba rifarli.',
+      'Dalla distinta delle prestazioni aggiuntive si stampano i moduli delle prestazioni soggette ad autorizzazione, uno per assistito, voce e autorizzazione, da far firmare all’assistito accanto alla data di ogni esecuzione.',
+    ],
+  },
 ];
 
 /**

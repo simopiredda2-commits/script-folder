@@ -98,6 +98,32 @@ describe('configurazione del server (D407)', () => {
     expect(nginx).toContain(`proxy_pass http://127.0.0.1:${env.API_PORT};`);
   });
 
+  it('le migrazioni le applica il proprietario delle tabelle, il servizio usa il suo ruolo (D442)', () => {
+    const vars = (file: string) =>
+      Object.fromEntries(
+        read(file)
+          .split('\n')
+          .filter((l) => /^[A-Z_]+=/.test(l))
+          .map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]),
+      );
+    const service = vars('deploy/esempi/servizio.env');
+    const migrations = vars('deploy/esempi/migrazioni.env');
+    const documented = read('.env.example');
+    for (const name of Object.keys(migrations))
+      expect(documented, name).toMatch(new RegExp(`\\b${name}\\b`));
+    const user = (url: string) => new URL(url).username;
+    expect(user(migrations.DATABASE_URL!)).not.toBe(user(service.DATABASE_URL!));
+    expect(migrations.APP_UTENTE_SERVIZIO).toBe(user(service.DATABASE_URL!));
+    const release = read('deploy/rilascio');
+    const at = (text: string) => release.indexOf(text);
+    expect(at('. /srv/mmg/segreti/servizio.env')).toBeGreaterThan(-1);
+    expect(at('. /srv/mmg/segreti/migrazioni.env')).toBeGreaterThan(
+      at('. /srv/mmg/segreti/servizio.env'),
+    );
+    expect(at('. /srv/mmg/segreti/migrazioni.env')).toBeLessThan(at('pnpm db:migrate'));
+    expect(read('deploy/systemd/mmg-servizio.service')).not.toContain('migrazioni.env');
+  });
+
   it('nginx lascia passare gli allegati e i file da importare più grandi che il servizio accetta', () => {
     const [, mb] = /client_max_body_size (\d+)m;/.exec(read('deploy/nginx/mmg.conf'))!;
     expect(Number(mb) * 1024 * 1024).toBeGreaterThanOrEqual(

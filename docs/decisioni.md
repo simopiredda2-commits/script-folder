@@ -4910,3 +4910,55 @@ Le domande, con il pulsante, sono state tre.
   - nessuna dipendenza nuova.
 - **Non fatto**: i dati oltre i 16 MiB del tetto anche senza i file, cioè un archivio con molte decine di migliaia di pazienti: si vedrà con archivi veri. I CSV dello ZIP non si reimportano: l'importazione legge `esportazione.json`.
 - **Non provato**: un archivio vero di centinaia di MB nel browser vero (collaudo T5).
+
+**D442 · Punti per la produzione, prima parte: il cambio della chiave dei segreti e il ruolo del servizio nel database.** Dai punti che la D324 lasciava al programma, nell'ordine della D438. Il modulo dell'allegato S per le prestazioni aggiuntive soggette ad autorizzazione è nella seconda parte (D443); il modello per gli ausili per l'assorbenza aspetta la risposta su quale si usa (D443).
+
+- **Cambio della chiave dei segreti** (`pnpm --filter @mmg/api segreti:chiave`):
+  - i sei campi cifrati del database (secondo fattore degli utenti e in attivazione, credenziali e sessioni dei servizi, accessi regionali e con SPID o CIE in corso) si aprono con la chiave di oggi e si cifrano di nuovo con quella nuova, con la stessa chiave derivata e gli stessi dati legati del programma, in una transazione sola;
+  - le funzioni della chiave derivata e dei dati legati sono quelle del programma, esportate dai loro moduli: il cambio non le riscrive;
+  - prima `--mostra`, poi `--conferma`, con il servizio fermo e dopo un salvataggio; la chiave nuova sta in `APP_ENCRYPTION_KEY_NUOVA`, mai sulla riga di comando;
+  - un secondo giro non cambia niente; un segreto che non si apre con nessuna delle due chiavi resta com'è e si conta;
+  - una riga nel registro degli accessi, con i soli numeri;
+  - una prova confronta l'elenco dei campi con le colonne `_enc` del database: un campo cifrato nuovo dimenticato la fa cadere;
+  - la chiave di prima si tiene finché scadono i salvataggi fatti prima del cambio (`docs/procedure/malware-ransomware.md`).
+- **Ruolo del servizio** (`APP_UTENTE_SERVIZIO`):
+  - in produzione il servizio si collega con `mmg_servizio`, che legge e scrive i dati ma non è il proprietario delle tabelle: non spegne né toglie i trigger, non cambia, toglie o svuota le tabelle, non crea trigger, non tocca l'elenco delle migrazioni;
+  - le migrazioni le applica `mmg`, il proprietario, con `migrazioni.env`; dopo ogni giro `pnpm db:migrate` rinnova i permessi, e quelli delle tabelle nuove vengono da soli (privilegi per difetto);
+  - così anche i comandi dal server che applicano le migrazioni o spengono i trigger (`studio:crea`, `banche-dati:*`, `studio:cancella`);
+  - una prova fa girare con il ruolo del servizio tutto lo scenario delle prove, accesso compreso, e controlla che i comandi vietati siano rifiutati;
+  - in sviluppo l'utente `mmg` ha anche CREATEROLE, perché la prova crea il ruolo e lo toglie.
+- **Scelta**: il servizio non si rifiuta di partire se si collega come proprietario. Lo direbbe solo in produzione, e il controllo starebbe in un posto che le prove non vedono: basta la configurazione di `deploy/`, con la sua prova.
+- **Restano**: dopo un ripristino, i numeri già usati nelle ore perse (NRE dei lotti, identificativo progressivo dei certificati di infortunio) e le ricette rosse stampate in quelle ore: da completare con gli enti (D324).
+- **Non provato**: su un server vero, con i due ruoli e il cambio della chiave.
+
+**D443 · Punti per la produzione, seconda parte: il modulo delle prestazioni aggiuntive soggette ad autorizzazione.** Segue la D442, nello stesso blocco e nel rilascio 0.41.0.
+
+- **La fonte**:
+  - l'ACN della medicina generale 2022-2024, allegato 6, comma 5, letto di nuovo sul supplemento della Gazzetta (pagina 146, stessa impronta `299f781f…` del 20/11/2026), vuole con la distinta «la autorizzazione ed il modulo riepilogativo regionale di prestazioni multiple autorizzate»;
+  - il modulo della regione dello studio non è pubblico;
+  - il vecchio accordo nazionale, reso esecutivo con il DPR 28/7/2000, n. 270, aveva lo schema nazionale nell'allegato S. Letto sulla Gazzetta Ufficiale n. 230 del 2/10/2000, S.O. n. 165, pagina 149: titolo, Regione, Azienda, medico, assistito con via, città e codice regionale, tipo di prestazione, tabella di 20 righe con numero, data di esecuzione e firma dell'assistito, data e firma;
+  - la copia dell'AGENAS è il testo dell'accordo prima del DPR, con lo stesso allegato S, ma non è la fonte.
+- **Che cosa fa il programma**:
+  - dalla distinta del mese, «Moduli delle prestazioni autorizzate (PDF)»: un modulo per assistito, voce e autorizzazione, con lo schema dell'allegato S;
+  - le date delle esecuzioni del mese sono già scritte, e per una quantità maggiore di 1 c'è anche la quantità; le righe che restano sono vuote;
+  - oltre 20 esecuzioni il modulo continua su un'altra pagina, con il numero progressivo che prosegue;
+  - in più rispetto allo schema, una riga con gli estremi dell'autorizzazione, che il comma 5 vuole con la distinta, e in fondo la fonte, con la nota che il modulo della Regione lo sostituisce;
+  - il codice regionale dell'assistito, la data e la firma del medico si scrivono a mano: oggi «codice regionale» non ha una definizione scritta, e il programma non lo inventa;
+  - una riga nel registro degli accessi per ogni assistito del modulo.
+- **Scelte**:
+  - si stampa dalla distinta del mese, perché il comma 5 vuole il modulo con la distinta;
+  - non c'è una stampa dalla cartella prima delle esecuzioni: se serve per farlo firmare a ogni esecuzione, si aggiunge alla prossima fermata.
+- **Ausili per l'assorbenza**: non fatti.
+  - La pagina della Regione da qui non si apre. La sua copia del 27/4/2025 nell'archivio del web, letta con Firecrawl, elenca solo la richiesta di autorizzazione dell'assistito (Word, 39 KB, della D.D. 5/4/2019, n. 245), che nell'archivio non c'è.
+  - I modelli di prescrizione del medico, «avanzato» (ASL CN2, 12/12/2019) e «semplificato» (ASL CN1), sono delle ASL: quale si usa lo dicono Simone e la dottoressa, o l'ASL. Domanda in `docs/avanzamento.md`.
+- **Non provato**: il modulo stampato su carta e la sua accettazione da parte dell'ASL.
+
+**D444 · La pagina del collaudo si rifà dal documento.** Nello stesso blocco della D442 e della D443, per ripubblicare la pagina del collaudo (D262) una volta per blocco (D438) senza riscriverla a mano.
+
+- **Cosa c'è**: `pnpm --filter @mmg/brand collaudo:pagina -- --uscita DIR` scrive in `DIR/index.html` la pagina intera da `docs/collaudo.md`: le parti, le voci con chi, dove, che cosa guardare e quando, gli elenchi puntati delle voci, i documenti del repository come collegamenti, i caratteri del progetto dentro la pagina (regola 8), il nome del prodotto e il segno da `packages/brand`. Si pubblica sulla pagina che c'è già: gli esiti restano nel suo database, una riga per codice di voce.
+- **Scelte**:
+  - il generatore si ferma, con il codice della voce, se a una voce manca chi, dove o che cosa guardare, o se una riga non è un campo: il documento resta la sola fonte;
+  - il filtro «Chi» si chiama «La dottoressa», come il documento dopo la D439, e conta solo chi è nominato prima dei due punti (la scheda di morte la compila un altro medico);
+  - un filtro salvato nel browser con un valore che non c'è più torna a «Tutti», invece di lasciare la pagina vuota.
+  - la frase che spiega «Quando» viene dal paragrafo «Quando.» del documento: nomina i servizi della regione, che il nucleo non nomina (D292).
+- **Non provato**: la pagina pubblicata con gli esiti di prima, che si guarda dopo la pubblicazione.

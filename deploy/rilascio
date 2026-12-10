@@ -60,6 +60,9 @@ if [ "$primo" = no ]; then systemctl start mmg-salvataggio.service; fi
   set -a
   # shellcheck disable=SC1091
   . /srv/mmg/segreti/servizio.env
+  # Le migrazioni le applica il proprietario delle tabelle, non il ruolo del servizio (D442).
+  # shellcheck disable=SC1091
+  . /srv/mmg/segreti/migrazioni.env
   set +a
   cd "$dir" && corepack pnpm db:migrate
 )

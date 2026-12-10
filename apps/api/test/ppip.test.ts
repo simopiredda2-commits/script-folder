@@ -12,10 +12,12 @@ import { accessLog, doctorProfile, patient, ppipRecord, referenceDataset } from 
 import { withActor } from '../src/db/tx';
 import { buildExport } from '../src/export/export';
 import { DISTINTA_FIELDS, formatById, loadFormats } from '../src/ppip/formats';
-import { reportDeadline, sendMonth, totalOf } from '../src/ppip/service';
+import { authorizedGroups, renderAuthorizedForms } from '../src/ppip/authorized-form';
+import { reportDeadline, sendMonth, totalOf, type DistintaRow } from '../src/ppip/service';
 import { importReferenceData } from '../src/reference/importer';
 import { importPpipCatalog } from './helpers/ppip';
 import { createScenario, login, SCENARIO_REGION, type Scenario } from './helpers/scenario';
+import { pdfText } from './helpers/pdf-text';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
 
 interface Voce {
@@ -328,6 +330,90 @@ describe('prestazioni aggiuntive (PPIP, D212)', () => {
         )
       ).statusCode,
     ).toBe(400);
+  });
+
+  it('modulo delle prestazioni con l’autorizzazione: lo schema dell’allegato S, un modulo per assistito, voce e autorizzazione (D443)', async () => {
+    const url = (mese: string) =>
+      `/api/archivi/${s.archives.titolare}/ppip/moduli-autorizzate?mese=${mese}`;
+    const res = await req('titolare', 'GET', url('2026-10'));
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.headers['content-type']).toBe('application/pdf');
+    const text = (await pdfText(res.rawPayload)).replace(/\s+/g, ' ');
+    expect(text).toContain(
+      'MODULO RIEPILOGATIVO DELLE PRESTAZIONI AGGIUNTIVE SINGOLE O MULTIPLE SOGGETTE AD AUTORIZZAZIONE',
+    );
+    expect(text).toContain(`REGIONE ${SCENARIO_REGION} Azienda n. ASL di prova Dott.`);
+    expect(text).toContain(`Sig. ${pt.lastName} ${pt.firstName} via`);
+    expect(text).toContain(`città ${pt.residenceTown}`);
+    expect(text).toContain('Tipo di prestazione effettuata: B2 –');
+    expect(text).toContain('Autorizzazione: Distretto, autorizzazione n. 12 del 01/10/2026');
+    expect(text).toContain(
+      'n. progr. Data di esecuzione Firma dell’assistito 1 07/10/2026 (quantità 3) 2 3',
+    );
+    expect(text).toContain('DPR 28/7/2000, n. 270');
+    // Le prestazioni senza autorizzazione non hanno il modulo.
+    expect(text.match(/MODULO RIEPILOGATIVO/g)).toHaveLength(1);
+    const logged = await t.db
+      .select({ p: accessLog.patientId })
+      .from(accessLog)
+      .where(eq(accessLog.action, 'moduli_ppip_autorizzate'));
+    expect(logged.map((l) => l.p)).toEqual([pt.id]);
+    const none = await req('titolare', 'GET', url('2026-09'));
+    expect(none.statusCode).toBe(404);
+    expect(none.json().errore).toBe(
+      'Nel mese non ci sono prestazioni con gli estremi dell’autorizzazione',
+    );
+    expect((await req('collega', 'GET', url('2026-10'))).statusCode).toBe(403);
+  });
+
+  it('modulo con più di 20 esecuzioni: pagine in più, il numero progressivo continua (D443)', async () => {
+    const row = (patientId: string, cognome: string, codice: string, data: string) =>
+      ({
+        id: data,
+        patientId,
+        pazienteNellArchivio: true,
+        data,
+        cognome,
+        nome: 'Prova',
+        indirizzo: null,
+        codiceFiscale: 'X',
+        codice,
+        sezione: 'B',
+        descrizione: 'Voce di prova',
+        quantita: 1,
+        luogo: 'A domicilio',
+        autorizzazione: `Autorizzazione ${codice}`,
+        compensoUnitario: null,
+        importo: null,
+        inviata: false,
+        inInvioDal: null,
+        protocolloInvio: null,
+        importata: false,
+      }) satisfies DistintaRow;
+    const days = Array.from({ length: 21 }, (_, i) => `2026-10-${String(31 - i).padStart(2, '0')}`);
+    const groups = authorizedGroups(
+      [
+        ...days.map((d) => row('p2', 'Zeta', 'B1', d)),
+        row('p1', 'Alfa', 'B2', '2026-10-02'),
+        { ...row('p1', 'Alfa', 'B1', '2026-10-03'), autorizzazione: null },
+      ],
+      new Map(),
+    );
+    expect(groups.map((g) => [g.name, g.code, g.executions.length])).toEqual([
+      ['Alfa Prova', 'B2', 1],
+      ['Zeta Prova', 'B1', 21],
+    ]);
+    expect(groups[1]!.executions[0]!.date).toBe('2026-10-11');
+    const pdf = await renderAuthorizedForms(
+      { month: '2026-10', region: null, asl: null, doctor: 'Medico di prova', groups },
+      new Date('2026-11-20T11:00:00Z'),
+    );
+    const pages = (await pdfText(pdf)).split('\n').map((p) => p.replace(/\s+/g, ' '));
+    expect(pages).toHaveLength(3);
+    expect(pages[0]).toContain('distinta di ottobre 2026 MODULO');
+    expect(pages[0]).toContain('REGIONE ____________________ Azienda n. ____________________');
+    expect(pages[2]).toContain('pagina 2 di 2');
+    expect(pages[2]).toContain('21 31/10/2026 22 ');
   });
 
   it('invio: solo il titolare, solo un mese finito; poi le prestazioni non si annullano più qui', async () => {

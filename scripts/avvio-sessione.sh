@@ -48,10 +48,13 @@ if command -v pg_lsclusters >/dev/null 2>&1; then
     fi
     pg_isready -q -h localhost -p "$DB_PORT" -t 15
 
-    # 2. Utente e database (CREATEDB serve ai test, che creano database temporanei)
+    # 2. Utente e database (CREATEDB serve ai test, che creano database temporanei; CREATEROLE alla
+    #    prova del ruolo del servizio, che ne crea uno e lo toglie, D442)
     if [ "$(as_postgres psql -qtAX -c "SELECT 1 FROM pg_roles WHERE rolname = '${DB_USER}'")" != "1" ]; then
       log "creo l'utente ${DB_USER}"
-      as_postgres psql -q -v ON_ERROR_STOP=1 -c "CREATE ROLE ${DB_USER} LOGIN CREATEDB PASSWORD '${DB_PASSWORD}'"
+      as_postgres psql -q -v ON_ERROR_STOP=1 -c "CREATE ROLE ${DB_USER} LOGIN CREATEDB CREATEROLE PASSWORD '${DB_PASSWORD}'"
+    elif [ "$(as_postgres psql -qtAX -c "SELECT rolcreaterole FROM pg_roles WHERE rolname = '${DB_USER}'")" != "t" ]; then
+      as_postgres psql -q -v ON_ERROR_STOP=1 -c "ALTER ROLE ${DB_USER} CREATEROLE"
     fi
     if [ "$(as_postgres psql -qtAX -c "SELECT 1 FROM pg_database WHERE datname = '${DB_NAME}'")" != "1" ]; then
       log "creo il database ${DB_NAME}"

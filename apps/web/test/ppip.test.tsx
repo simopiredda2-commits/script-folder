@@ -466,6 +466,12 @@ describe('distinta del mese nell’archivio (D212)', () => {
     expect(csv.getAttribute('href')).toBe(
       '/api/archivi/a1/ppip/esportazione?mese=2026-10&formato=acn-allegato-6',
     );
+    // Con una prestazione autorizzata, il modulo da far firmare all’assistito (D443).
+    expect(
+      screen
+        .getByRole('link', { name: 'Moduli delle prestazioni autorizzate (PDF)' })
+        .getAttribute('href'),
+    ).toBe('/api/archivi/a1/ppip/moduli-autorizzate?mese=2026-10');
     expect(
       screen.getByText(/Invio simulato: il collegamento vero si scrive quando Regione e ASL/),
     ).toBeTruthy();

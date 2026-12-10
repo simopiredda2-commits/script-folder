@@ -159,7 +159,19 @@ Senza il controllo il catalogo non si usa.
 
 - **Il formato della distinta dell'ASL**: un formato nuovo in `apps/api/distinte/ppip-formati.json`, con le colonne scelte fra i campi di una riga della distinta. Compare da solo nella pagina. Una prova controlla che ogni colonna usi un campo che esiste.
 - **L'invio vero**: un'implementazione dell'interfaccia `AdditionalServicesPortal` (`packages/integrations/src/additional-services-portal.ts`), al posto del simulatore in `apps/api/src/app.ts`. Il resto del ciclo non cambia: distinta, esito, protocollo, invii registrati.
-- **Il modulo regionale delle prestazioni multiple autorizzate** (comma 5): non c'è, perché il modello non è pubblico; si aggiunge quando la Regione lo manda. Oggi la distinta porta gli estremi dell'autorizzazione di ogni prestazione.
+- **Il modulo regionale delle prestazioni multiple autorizzate** (comma 5): il modello della Regione non è pubblico; quando la Regione lo manda, prende il posto di quello di oggi (`apps/api/src/ppip/authorized-form.ts`). Oggi il programma stampa lo schema dell'allegato S del vecchio accordo nazionale (D443, qui sotto), e la distinta porta gli estremi dell'autorizzazione di ogni prestazione.
+
+## Il modulo delle prestazioni soggette ad autorizzazione (D443)
+
+Dalla distinta del mese, «Moduli delle prestazioni autorizzate (PDF)»: un modulo per assistito, voce e autorizzazione, da far firmare all'assistito accanto alla data di ogni esecuzione e da mandare all'ASL con la distinta e l'autorizzazione (comma 5). Lo schema è quello dell'allegato S dell'accordo nazionale reso esecutivo con il DPR 28/7/2000, n. 270 (GU n. 230 del 2/10/2000, S.O. n. 165, pagina 149), finché la Regione non dà il suo:
+
+- titolo, Regione, Azienda (l'ASL del titolare dell'archivio), medico;
+- assistito con via e città della residenza; il codice regionale si scrive a mano;
+- tipo di prestazione, cioè codice e descrizione della voce, e, in più rispetto allo schema, gli estremi dell'autorizzazione;
+- tabella di 20 righe con numero progressivo, data di esecuzione (già scritta per le esecuzioni del mese, con la quantità se è più di 1) e firma dell'assistito; oltre 20 esecuzioni, una pagina in più con il numero che continua;
+- data e firma del medico, a mano; in fondo, la fonte.
+
+Ogni stampa lascia una riga nel registro degli accessi per ogni assistito.
 
 ## Come provarlo
 
@@ -190,7 +202,7 @@ Senza il controllo il catalogo non si usa.
 
 ## Che cosa non è provato
 
-- **L'invio vero, il formato dell'ASL e il modulo delle prestazioni multiple**: non si conoscono.
+- **L'invio vero, il formato dell'ASL e il modulo regionale delle prestazioni multiple**: non si conoscono. Il modulo stampato sullo schema dell'allegato S non è stato provato con l'ASL.
 - **Il confronto della trascrizione con gli atti** da parte di una seconda persona: è il controllo qui sopra.
 - **Le prestazioni della sezione C** di un accordo aziendale: oggi nessuna.
 - **Le condizioni di una voce** (paziente in ADI, studio con il frigorifero o con gli impianti fissi, autorizzazione complessiva delle vaccinazioni): il programma non le controlla. Le note della voce le ricordano a chi registra.

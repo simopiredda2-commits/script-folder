@@ -292,8 +292,11 @@ export function PpipReportPage() {
           prima, con data, nome, cognome, indirizzo e codice fiscale dell’assistito (ACN della
           medicina generale 2022-2024, allegato 6, comma 4). Per le prestazioni soggette ad
           autorizzazione vanno con la distinta anche l’autorizzazione e il modulo regionale delle
-          prestazioni multiple autorizzate (comma 5). Se l’accordo integrativo della regione prevede
-          la rendicontazione su supporto digitale, come farla lo dicono Regione e ASL.
+          prestazioni multiple autorizzate (comma 5): finché la Regione non dà il suo, il programma
+          stampa lo schema dell’allegato S del vecchio accordo nazionale, un modulo per assistito,
+          voce e autorizzazione, da far firmare all’assistito a ogni esecuzione. Se l’accordo
+          integrativo della regione prevede la rendicontazione su supporto digitale, come farla lo
+          dicono Regione e ASL.
         </p>
       </form>
 
@@ -476,6 +479,15 @@ export function PpipReportPage() {
               >
                 <Icon name="archivio" /> <span>Scarica la distinta in CSV</span>
               </a>
+              {x.righe.some((r) => r.autorizzazione) && (
+                <a
+                  className="pulsante"
+                  href={`/api/archivi/${own.id}/ppip/moduli-autorizzate?mese=${x.mese}`}
+                  download
+                >
+                  <Icon name="stampa" /> <span>Moduli delle prestazioni autorizzate (PDF)</span>
+                </a>
+              )}
             </div>
             <p className="aiuto">
               {x.formati.find((f) => f.id === format)?.fonte} Ogni scaricamento resta nel registro
