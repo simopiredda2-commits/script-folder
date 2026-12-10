@@ -773,6 +773,22 @@ Stato del lavoro, tappa per tappa. Una sessione nuova riparte da qui e da `CLAUD
     5. l'indice alfabetico ICD-9-CM.
 
     Poi la fermata di Ready!, alla fine le istruzioni del programma.
+- **10/12/2026: fermata di Ready!** (D449). Simone ha letto il progetto e ha dato il via, con le risposte consigliate:
+  - versione completa: un solo programma per lo studio;
+  - calendario in Ready!, gestito dall'Agenda;
+  - email e cellulare nell'elenco;
+  - ordine del progetto.
+
+  Il medico non installa niente; Ready! non cambia e funziona da solo. Le domande per l'avvocato le chiudiamo noi.
+  - **Fatto**: pagina del progetto aggiornata con le decisioni.
+  - **Prossimo passo** (D449), nella sessione nuova:
+    1. R33 per i farmaci a prescrizione limitativa;
+    2. le domande per l'avvocato;
+    3. Ready!;
+    4. i modelli per l'assorbenza;
+    5. la glicata nella diagnosi;
+    6. M8;
+    7. l'indice alfabetico ICD-9-CM.
 
 **Che cosa resta aperto (20/11/2026).** Tutto quello che si poteva fare da qui è fatto o è una domanda della fermata. Resta, per chi lo sblocca:
 
@@ -2311,7 +2327,7 @@ Durante la tappa 11 (terzo giro):
 
 ## Domande per la prossima fermata
 
-**Fermata per l'Agenda e Ready!** (D438, 10/12/2026), con i pulsanti, quando Simone ha letto il progetto (pagina privata): l'ordine degli scambi; dove sta il calendario quando lo studio ha tutti e due i programmi (consigliato: in Ready!, che Folder legge); email e cellulare nell'elenco dei pazienti; il via al progetto. Le domande per l'avvocato sono in `docs/avvocato.md`, paragrafo 10.
+**Fermata per l'Agenda e Ready!** (D438, 10/12/2026): fatta il 10/12/2026, risposte in D449.
 
 **Domande aperte dei blocchi del 10/12/2026** (D443–D447): fatte con i pulsanti il 10/12/2026, risposte in D448.
 
