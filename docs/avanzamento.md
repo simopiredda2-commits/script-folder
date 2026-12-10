@@ -726,7 +726,9 @@ Stato del lavoro, tappa per tappa. Una sessione nuova riparte da qui e da `CLAUD
   - **Come provarlo**: `packages/brand/test/collaudo.test.ts` (4 prove: tutte le voci del documento con i loro campi, le voci sbagliate che fermano il generatore, il markdown in HTML, la pagina intera con i caratteri dentro e il «Quando» preso dal documento); la pagina generata aperta in Chromium, con i filtri e i caratteri.
   - **Sabotaggi**: 4 nel registro, rossi e poi verdi.
   - **Caduta**: la prima corsa completa è caduta sulla prova dei nomi regionali (D292): la frase su «Quando» nominava due servizi della regione nel generatore. Ora la frase viene dal documento.
-  - **Non provato**: la pagina pubblicata con gli esiti di prima.
+  - **Non provato**: con gli esiti salvati: alla pubblicazione il database della pagina non ne aveva nessuno.
+  - **Unione** (10/12/2026): la #154 è unita (`d51a8aa`), con le prove verdi sul commit `b53671c` (32 su 32); la prima corsa, sul commit `fe82b46`, era caduta sulla prova dei nomi regionali, come in locale (qui sopra). Dimostrazione pubblicata (versione `1796873475-8e32`): cambiano il codice (`index-JxFoJTZp.js` al posto di `index-BiqsUHgf.js`), le quattro parti del database e `index.html`, con le impronte uguali alla costruzione e la prova nel browser verde (58 prove); porta l'Agenda (D440), gli archivi grandi (D441) e i moduli delle prestazioni autorizzate (D443). Pagina del collaudo pubblicata dal generatore (versione `1796873490-4cc3`), con le 115 voci e il filtro «La dottoressa».
+  - **Prossimo passo** (D438): gli strumenti con l'intelligenza artificiale (punto 4), prima le schede degli esami con il grafico nel tempo, le schede delle linee guida e il limite scelto dal medico (D367–D369, D372–D374); il collegamento con Ready! dopo il via di Simone al progetto.
 
 **Che cosa resta aperto (20/11/2026).** Tutto quello che si poteva fare da qui è fatto o è una domanda della fermata. Resta, per chi lo sblocca:
 
