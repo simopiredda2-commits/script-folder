@@ -1,0 +1,68 @@
+{
+  "chiave": "hba1c-obiettivi-sid-amd",
+  "versione": "2025-10-27",
+  "titolo": "Obiettivi nel diabete di tipo 2",
+  "fonte_breve": "SID e AMD, «La terapia del diabete mellito di tipo 2», Sistema Nazionale Linee Guida dell’ISS, aggiornamento del 27/10/2025 · raccomandazioni 1.1, 1.2.1 e 1.2.2",
+  "forma": "obiettivi",
+  "esami": {
+    "loinc": ["59261-8"],
+    "nomi": ["glicata", "\\bhba1c\\b", "\\ba1c\\b"],
+    "esclusi": [],
+    "unita": "mmol/mol"
+  },
+  "fasce": [
+    {
+      "chiave": "r11",
+      "valori": "tra 49 e 58",
+      "nome": "Con farmaci associati a ipoglicemia",
+      "dettaglio": "raccomandazione 1.1 · 6,6–7,5%",
+      "tinta": 2,
+      "limite": {
+        "op": "tra",
+        "min": 49,
+        "max": 58,
+        "testo": "tra 49 e 58 mmol/mol",
+        "nome": "raccomandazione 1.1"
+      }
+    },
+    {
+      "chiave": "r121",
+      "valori": "< 53",
+      "nome": "Con farmaci non associati a ipoglicemia",
+      "dettaglio": "raccomandazione 1.2.1, «si raccomanda» · 7,0%",
+      "tinta": 3,
+      "limite": { "op": "<", "max": 53, "testo": "< 53 mmol/mol", "nome": "raccomandazione 1.2.1" }
+    },
+    {
+      "chiave": "r122",
+      "valori": "≤ 48",
+      "nome": "Con farmaci non associati a ipoglicemia",
+      "dettaglio": "raccomandazione 1.2.2, «si suggerisce» · 6,5%",
+      "tinta": 4,
+      "limite": { "op": "≤", "max": 48, "testo": "≤ 48 mmol/mol", "nome": "raccomandazione 1.2.2" }
+    }
+  ],
+  "note": [
+    "Emoglobina glicata in mmol/mol; in percentuale come nella fonte. Quale raccomandazione vale lo stabilisce il medico, dalla terapia."
+  ],
+  "passo": { "motivo": "la linea guida non dichiara una licenza" },
+  "fonti": [
+    {
+      "titolo": "La terapia del diabete mellito di tipo 2, linea guida della Società Italiana di Diabetologia (SID) e dell’Associazione Medici Diabetologi (AMD)",
+      "ente": "Istituto Superiore di Sanità, Sistema Nazionale Linee Guida",
+      "atto": "Linea guida 379, aggiornamento del 27/10/2025",
+      "url": "https://www.iss.it/documents/20126/8331678/LG_379_diabete_tipo2_ed2025.pdf",
+      "pagine": "raccomandazioni 1.1, 1.2.1 e 1.2.2",
+      "data": "2025-10-27",
+      "letto_il": "2026-12-06",
+      "sha256": "8f6fe323e79f6d50491dad505884b2eb4e9f439b6161f0ecf28e52a979b49cae"
+    }
+  ],
+  "licenza": "La linea guida non dichiara una licenza: si riportano i valori delle raccomandazioni, con la citazione; il passo non si riproduce.",
+  "note_trascrizione": [
+    "Il 6/12/2026 il sito dell’ISS ha respinto lo scaricamento da qui: letta la copia identica, con la stessa impronta, pubblicata dalla SID (https://www.siditalia.it/pdf/LG-379-diabete-tipo2-ed2025.pdf)."
+  ],
+  "scritto_da": "SCRIPT, trascrizione dalla fonte",
+  "scritto_il": "2026-12-10",
+  "controllato_da": null
+}

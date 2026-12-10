@@ -22,7 +22,7 @@ const DAY = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const TEXT = z.string().trim().min(1);
 
 /** Un documento della fonte: dove si legge, quando l'abbiamo letto e l'impronta della nostra copia. */
-const sourceDocSchema = z
+export const sourceDocSchema = z
   .object({
     titolo: TEXT,
     ente: TEXT,
@@ -71,7 +71,7 @@ const itemSchema = z
     message: 'due risposte con la stessa chiave',
   });
 
-const provenance = {
+export const provenance = {
   fonti: z.array(sourceDocSchema).min(1),
   licenza: TEXT,
   note_trascrizione: z.array(TEXT).default([]),

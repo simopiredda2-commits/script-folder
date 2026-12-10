@@ -9,6 +9,7 @@ export * from './diagnoses';
 export * from './exemptions';
 export * from './files';
 export * from './governance';
+export * from './guideline-cards';
 export * from './home-care';
 export * from './influenza';
 export * from './icd10im';

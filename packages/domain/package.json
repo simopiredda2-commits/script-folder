@@ -21,6 +21,7 @@
     "./prescribed": "./src/prescribed.ts",
     "./supplies": "./src/supplies.ts",
     "./source-table": "./src/source-table.ts",
+    "./lab-cards": "./src/lab-cards.ts",
     "./release": "./src/release.ts",
     "./agenda": "./src/agenda.ts"
   },

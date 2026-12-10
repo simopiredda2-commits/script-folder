@@ -1,0 +1,85 @@
+{
+  "chiave": "ldl-nota13",
+  "versione": "determina-dg-26-2023",
+  "titolo": "Obiettivi dell’LDL per classe di rischio",
+  "fonte_breve": "Nota 13 dell’AIFA, aggiornata dalla determina DG 26/2023 · tabella delle categorie di rischio, pagina 2",
+  "forma": "obiettivi",
+  "esami": {
+    "loinc": ["13457-7", "18262-6", "2089-1"],
+    "nomi": ["\\bldl\\b"],
+    "esclusi": ["\\bhdl\\b", "rapporto"],
+    "unita": "mg/dL"
+  },
+  "fasce": [
+    {
+      "chiave": "medio",
+      "valori": "< 130",
+      "nome": "Rischio medio",
+      "dettaglio": "score 2-3%",
+      "tinta": 1,
+      "limite": { "op": "<", "max": 130, "testo": "< 130 mg/dL", "nome": "rischio medio" }
+    },
+    {
+      "chiave": "moderato",
+      "valori": "< 115",
+      "nome": "Rischio moderato",
+      "dettaglio": "score 4-5%",
+      "tinta": 2,
+      "limite": { "op": "<", "max": 115, "testo": "< 115 mg/dL", "nome": "rischio moderato" }
+    },
+    {
+      "chiave": "alto",
+      "valori": "< 100",
+      "nome": "Rischio alto",
+      "dettaglio": "score >5% <10%",
+      "tinta": 3,
+      "limite": { "op": "<", "max": 100, "testo": "< 100 mg/dL", "nome": "rischio alto" }
+    },
+    {
+      "chiave": "moltoalto",
+      "valori": "< 70",
+      "nome": "Rischio molto alto",
+      "dettaglio": "score ≥10% · riduzione di almeno il 50% del colesterolo LDL",
+      "tinta": 4,
+      "limite": { "op": "<", "max": 70, "testo": "< 70 mg/dL", "nome": "rischio molto alto" }
+    }
+  ],
+  "note": [
+    "Colesterolo LDL in mg/dL. La classe di rischio la stabilisce il medico, con i criteri della Nota."
+  ],
+  "passo": {
+    "dove": "Nota 13 dell’AIFA, pagina 2: le prime due colonne della tabella, come sono stampate",
+    "testo": [
+      "Classificazione dei pazienti — Target terapeutico (Colesterolo LDL in mg/dL)",
+      "Pazienti con rischio medio: score 2-3% — Colesterolo LDL <130",
+      "Pazienti con rischio moderato: score 4-5% — Colesterolo LDL <115",
+      "Pazienti con rischio alto: score >5% <10% — Colesterolo LDL <100",
+      "Pazienti con rischio molto alto: score ≥10% — Colesterolo LDL <70 (riduzione di almeno il 50% del colesterolo LDL)"
+    ]
+  },
+  "fonti": [
+    {
+      "titolo": "Nota 13",
+      "ente": "Agenzia Italiana del Farmaco",
+      "url": "https://www.aifa.gov.it/documents/20142/1728026/nota-13.pdf",
+      "pagine": "2",
+      "letto_il": "2026-12-06",
+      "sha256": "83c327ea2fe8d757afd21488bafce50810dcd3667b5772e89104c5c008731a18"
+    },
+    {
+      "titolo": "Aggiornamento della Nota 13 (il nome del file dice «19_01_2013»)",
+      "ente": "Agenzia Italiana del Farmaco",
+      "atto": "Determina DG n. 26/2023",
+      "url": "https://www.aifa.gov.it/documents/20142/1728026/Determina_19_01_2013_nota13.pdf",
+      "letto_il": "2026-12-06",
+      "sha256": "e1daa0984725d3f38192240cad028132216d330d02f0be376ddb0575579f5568"
+    }
+  ],
+  "licenza": "Atto dell’AIFA, escluso dalla protezione del diritto d’autore (legge 633/1941, art. 5): il passo si riproduce, con la citazione.",
+  "note_trascrizione": [
+    "Valori, classi e passo dalla tabella di pagina 2 della Nota, letta sul file ufficiale il 6/12/2026 per la bozza (D367, D372); nel passo le due colonne sono unite da una lineetta."
+  ],
+  "scritto_da": "SCRIPT, trascrizione dalla fonte",
+  "scritto_il": "2026-12-10",
+  "controllato_da": null
+}

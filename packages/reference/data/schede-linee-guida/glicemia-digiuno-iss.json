@@ -1,0 +1,77 @@
+{
+  "chiave": "glicemia-digiuno-iss",
+  "versione": "2026-12-10",
+  "titolo": "Valori nella diagnosi",
+  "fonte_breve": "Istituto Superiore di Sanità, EpiCentro, pagina «Diabete», paragrafo «Diagnosi»",
+  "forma": "banda",
+  "esami": {
+    "loinc": ["1558-6", "2345-7"],
+    "nomi": ["glucosio", "glicemia"],
+    "esclusi": [
+      "\\d",
+      "urin",
+      "carico",
+      "ogtt",
+      "\\bpost",
+      "prandial",
+      "curva",
+      "\\bmin",
+      "\\bdopo\\b",
+      "liquor",
+      "capillar"
+    ],
+    "unita": "mg/dL"
+  },
+  "fasce": [
+    {
+      "chiave": "sotto-100",
+      "valori": "< 100",
+      "nome": "",
+      "tinta": 1,
+      "limite": {
+        "op": "<",
+        "max": 100,
+        "testo": "< 100 mg/dL",
+        "nome": "fascia < 100"
+      }
+    },
+    {
+      "chiave": "ifg",
+      "valori": "100–125",
+      "nome": "alterata glicemia a digiuno (IFG)",
+      "tinta": 3,
+      "limite": {
+        "op": "≤",
+        "max": 125,
+        "testo": "≤ 125 mg/dL",
+        "nome": "fascia 100–125"
+      }
+    },
+    { "chiave": "diabete", "valori": "≥ 126", "nome": "diabete", "tinta": 5 }
+  ],
+  "note": [
+    "Glicemia a digiuno in mg/dL: il digiuno è la mancata assunzione di cibo da almeno 8 ore.",
+    "Fra i criteri della diagnosi anche una glicemia casuale ≥ 200 mg/dL con i sintomi del diabete, o ≥ 200 mg/dL durante la curva da carico (OGTT, con 75 g di glucosio).",
+    "Fra 100 e 125 mg/dL la fonte parla di «pre-diabete»: un rischio elevato di sviluppare la malattia, non una situazione di malattia."
+  ],
+  "passo": {
+    "motivo": "le condizioni d’uso del sito dell’ISS sono da leggere: la pagina delle note legali non risponde da qui"
+  },
+  "fonti": [
+    {
+      "titolo": "Diabete, paragrafo «Diagnosi»",
+      "ente": "Istituto Superiore di Sanità, EpiCentro",
+      "url": "https://www.epicentro.iss.it/diabete/",
+      "letto_il": "2026-12-10",
+      "sha256": "1697c9ec1176248f89493d4b256b45378a09d71f9051d73e40d2f34d770086c2"
+    }
+  ],
+  "licenza": "Pagina dell’Istituto Superiore di Sanità: si riportano le soglie, con la citazione; il passo non si riproduce finché non si leggono le condizioni d’uso del sito (voce M8 del collaudo).",
+  "note_trascrizione": [
+    "Glicemia a digiuno ≥ 126 mg/dL e alterata glicemia a digiuno fra 100 e 125 mg/dL come nella pagina; la fascia «< 100» è quella sotto i 100, che la pagina non nomina.",
+    "Al posto degli Standard italiani AMD-SID del 2018 della bozza (D372), che vietano di riprodurne qualsiasi parte senza l’autorizzazione di AMD e SID: stesse soglie, da una fonte pubblica (D445)."
+  ],
+  "scritto_da": "SCRIPT, trascrizione dalla fonte",
+  "scritto_il": "2026-12-10",
+  "controllato_da": null
+}
