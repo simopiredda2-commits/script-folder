@@ -88,7 +88,25 @@ describe('SAR simulato: le credenziali della Regione (REL-STC-01 V08; D266, D300
     );
     expect(sar.receivedAuth.at(-1)?.software).toBe('MIOAPPLICATIVO_301');
     const ts = new SimulatedGateway('sistema_ts');
-    expect((await ts.send({ ...message, kind: 'white' }, auth)).outcome).toBe('accepted');
+    // La ricetta bianca, con i dati del medico che lo schema del Sistema TS vuole (D447).
+    const white: PrescriptionMessage = {
+      ...message,
+      kind: 'white',
+      doctor: {
+        ...message.doctor,
+        fiscalCode: 'MRCLNE70A41X001X',
+        orderNumber: 'ALBO-PROVA-1',
+        tsSpecialization: 'F',
+        address: {
+          street: 'Via di Prova 1',
+          postalCode: '00000',
+          municipality: 'Comune di prova',
+          province: 'TO',
+        },
+        phone: '000 0000000',
+      },
+    };
+    expect((await ts.send(white, auth)).outcome).toBe('accepted');
   });
 });
 
