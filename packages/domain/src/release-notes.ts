@@ -253,7 +253,7 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
     version: '0.51.0',
     date: '2026-12-10',
     items: [
-      'Farmaci e prestazioni: «Cerca nelle fonti», se lo studio la accende in Strumenti › Studio. Cerca le parole della domanda negli atti ufficiali e nelle schede del programma, nelle schede tecniche dei farmaci e nelle linee guida dell’Istituto Superiore di Sanità, e mostra i passi trovati con la fonte, la data e il collegamento: non scrive risposte. Nella domanda non si scrivono dati dei pazienti: con un codice fiscale o con il nome e il cognome di un paziente dello studio la ricerca non parte.',
+      'Farmaci e prestazioni: «Cerca nelle fonti», se lo studio la accende in Strumenti › Studio. Cerca le parole della domanda negli atti ufficiali, nelle schede tecniche dei farmaci e nelle linee guida dell’ISS e mostra i passi trovati, con la fonte, la data e il collegamento: non scrive risposte. Con un codice fiscale o il nome e il cognome di un paziente la ricerca non parte.',
     ],
   },
 ];

@@ -75,7 +75,7 @@ const MEDICINALS_PER_INGREDIENT = 3;
 const DRUG_WORDS = 3;
 
 const AIFA_REASON =
-  'Il testo della scheda tecnica si legge sul sito dell’AIFA: nel programma non si riporta (D391).';
+  'Il testo della scheda tecnica si legge sul sito dell’AIFA: nel programma non si riporta.';
 const ISS_REASON =
   'Il testo e il riassunto si leggono sul sito dell’Istituto Superiore di Sanità: nel programma non si riportano.';
 
