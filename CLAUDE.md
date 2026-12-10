@@ -208,6 +208,16 @@ Che cosa resta, in quest'ordine (D268, D306):
 
 **Dopo la fermata del 9/12/2026** (D432): il collegamento dello scanner dagli «Allegati» (fatto, D433); su richiesta di Simone, il menu della cartella a gruppi con «Certificati e moduli» e la scheda di morte accesa dallo studio (fatti, D434). Poi, dalla fermata sul certificato introduttivo (D435), un solo blocco: il certificato introduttivo di prima della riforma (`docs/invalidita-civile.md`, «Il certificato di prima»), che serve fino al 31/12/2027 a chi ha almeno 70 anni e tutte e due le condizioni (messaggio INPS n. 1377/2026; fatto, D436), e le aggiunte al certificato: registrazione, preparazione e allegati (fatte, D437). Poi, in quest'ordine (D438): l'Agenda e Ready! (l'Agenda dello studio e le richieste dei pazienti fatte, D440; il collegamento con Ready! dopo il via di Simone al progetto); gli archivi grandi (D398; fatti, D441); i punti per la produzione (D324), con il modello della Regione per gli ausili per l'assorbenza e il modulo per le prestazioni aggiuntive soggette ad autorizzazione; gli strumenti con l'intelligenza artificiale (punto 4). Il file XML dell'INPS non è in programma: se arrivano le specifiche, si decide allora (D435). Le istruzioni del programma (menu «Aiuto» diviso per menu, con il «?» in ogni pagina e il PDF dagli stessi testi, e le visite guidate animate sull'interfaccia vera) si fanno alla fine, dopo le funzioni.
 
+**Dopo la fermata del 10/12/2026** (D448), in una sessione nuova e in quest'ordine:
+
+1. i farmaci a prescrizione limitativa sempre bloccati nella ricetta bianca del medico di medicina generale (R33);
+2. i due modelli della Regione per gli ausili per l'assorbenza, «avanzato» per l'RSA e «semplificato» per il domicilio (`packages/regions/piemonte/data/moduli/`);
+3. la scheda dell'emoglobina glicata nella diagnosi, dal rapporto dell'OMS del 2011;
+4. le condizioni d'uso delle fonti delle schede (M8): le chiudiamo noi, senza scrivere agli enti, guardando che cosa fanno gli altri programmi;
+5. l'indice alfabetico del manuale ICD-9-CM per sigle e sinonimi. È un lavoro lungo.
+
+La fermata di Ready! si fa quando Simone ha letto il progetto.
+
 **Ready!** (D78, D396, D438): modulo di prenotazione collegato al programma e anche prodotto a sé. Si fa con l'Agenda prima della messa in produzione, dopo il blocco del certificato introduttivo, con un simulatore di Ready! sulle interfacce che manda Simone; la prova del collegamento con i servizi veri resta al primo studio.
 
 **Dimostrazione e collaudo**: la dimostrazione nel browser è l'artifact https://claude.ai/artifact/Md4KFYrVagjLdnNewSMzCQ (D221); la pagina del collaudo è https://claude.ai/artifact/X58AnakriJzqaApLjHa5kR (D262). Il collaudo si fa anche un po' alla volta, tranne le voci legate al SAR e ad AURA, che si fanno dopo l'integrazione; gli esiti si leggono quando Simone lo dice, poi le correzioni che ne vengono.

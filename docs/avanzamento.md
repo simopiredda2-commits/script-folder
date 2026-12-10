@@ -755,6 +755,24 @@ Stato del lavoro, tappa per tappa. Una sessione nuova riparte da qui e da `CLAUD
   - **Non provato**: il Sistema TS vero (regola 7); lettori di schermo; WebKit e Firefox in locale.
   - **Prossimo passo** (D438): la fermata con le domande aperte («Domande per la prossima fermata»); il collegamento con Ready! dopo il via di Simone al progetto.
 - **10/12/2026, unione della #157**: pull request #157 unita (commit `13067d2`) con le prove su GitHub verdi sul commit `67d2822`, al primo giro; su `main` verdi anche «CI» (giri 1148 e 1149) e «Vulnerabilità» (giri 410 e 411). Dimostrazione costruita da `67d2822`, che ha lo stesso contenuto di `main` dopo l'unione, e ripubblicata (versione `1796886772-79f8`; cambiano il codice, la pagina e le quattro parti del database, con le impronte uguali alla costruzione); pagina del collaudo con la voce G65 (versione `1796886775-634c`), gli esiti segnati restano. Il branch riparte da `main`.
+- **10/12/2026: fermata** (D448). Risposte di Simone con i pulsanti:
+  - assorbenza: i due modelli mandati da Simone, «avanzato» per l'RSA e «semplificato» per il domicilio;
+  - ricetta bianca su carta: resta come oggi;
+  - farmaci a prescrizione limitativa: sempre bloccati per il medico di medicina generale;
+  - sinonimi: si trascrive l'indice alfabetico ICD-9-CM;
+  - fonti delle schede (M8): le chiudiamo noi, senza scrivere agli enti, guardando che cosa fanno gli altri programmi;
+  - emoglobina glicata nella diagnosi: dal rapporto dell'OMS del 2011;
+  - Ready!: Simone legge prima il progetto;
+  - sessione nuova: sì.
+  - **Fatto**: i due PDF in `packages/regions/piemonte/data/moduli/`, con le impronte e la provenienza; la prova delle provenienze accetta i moduli delle regioni solo con l'impronta (sabotaggio nel registro).
+  - **Prossimo passo**, nella sessione nuova (D448, punto 8):
+    1. R33 per i farmaci a prescrizione limitativa;
+    2. i due modelli per l'assorbenza, dopo il confronto con la fonte ufficiale;
+    3. la scheda dell'emoglobina glicata nella diagnosi;
+    4. le condizioni d'uso delle fonti (M8);
+    5. l'indice alfabetico ICD-9-CM.
+
+    Poi la fermata di Ready!, alla fine le istruzioni del programma.
 
 **Che cosa resta aperto (20/11/2026).** Tutto quello che si poteva fare da qui è fatto o è una domanda della fermata. Resta, per chi lo sblocca:
 
@@ -2295,7 +2313,7 @@ Durante la tappa 11 (terzo giro):
 
 **Fermata per l'Agenda e Ready!** (D438, 10/12/2026), con i pulsanti, quando Simone ha letto il progetto (pagina privata): l'ordine degli scambi; dove sta il calendario quando lo studio ha tutti e due i programmi (consigliato: in Ready!, che Folder legge); email e cellulare nell'elenco dei pazienti; il via al progetto. Le domande per l'avvocato sono in `docs/avvocato.md`, paragrafo 10.
 
-**Domande aperte dei blocchi del 10/12/2026** (D443–D447), da fare con i pulsanti alla prossima fermata, insieme a quella dell'Agenda e di Ready!:
+**Domande aperte dei blocchi del 10/12/2026** (D443–D447): fatte con i pulsanti il 10/12/2026, risposte in D448.
 
 1. **Ausili per l'assorbenza** (D443, «Che cosa resta aperto», voce 7): quale modello di prescrizione del medico si usa, l'«avanzato» (copia dell'ASL CN2 del 12/12/2019) o il «semplificato» (ASL CN1)? Lo dicono Simone e la dottoressa, o l'ASL.
 2. **Condizioni d'uso delle fonti delle schede** (D445, voce M8 del collaudo): pagina dell'ISS, KDIGO (CC BY-NC-ND 4.0, senza uso commerciale), ESH e SID-AMD, per mostrare i valori e riprodurre i passi. Dalla risposta dipende anche la ricerca nelle fonti (D366, terzo strumento).
@@ -8212,6 +8230,7 @@ Ogni controllo nuovo viene rotto apposta (`scripts/sabotaggio.sh`), deve diventa
 | D447: nel messaggio i dati del medico per la ricetta bianca                                                   | Dati del medico tolti dal messaggio                                                                                                    | Rosso, poi verde                                                                                                                                                                                                                                                                                                 |
 | D447: nel database solo le lettere del Sistema TS                                                             | «Q» e «f» ammesse dal vincolo                                                                                                          | Rosso, poi verde                                                                                                                                                                                                                                                                                                 |
 | D447: la lettera scelta nella pagina va al servizio                                                           | Lettera vuota nella richiesta                                                                                                          | Rosso, poi verde                                                                                                                                                                                                                                                                                                 |
+| D448: un modulo di una regione vale solo con l'impronta del suo SHA256SUMS                                    | Impronta cambiata                                                                                                                      | Rosso, poi verde                                                                                                                                                                                                                                                                                                 |
 
 ## Storia dei blocchi (da CLAUDE.md, 3/12/2026)
 

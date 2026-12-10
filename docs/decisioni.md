@@ -5022,3 +5022,34 @@ Le domande, con il pulsante, sono state tre.
   - il promemoria resta quello del SAC: «l'unico promemoria della Ricetta Bianca Elettronica che il medico può rilasciare al paziente è quello prodotto dal SAC».
 - **Non provato**: il Sistema TS vero (regola 7); i casi del kit con un servizio di collaudo; lettori di schermo; WebKit e Firefox in locale (nella CI sì).
 - **Domande per la fermata**: la ricetta bianca su carta della legge n. 207/2024, art. 1, commi 317 e 318 (comunicazione FNOMCeO n. 6 del 10/1/2025); se i medici di medicina generale prescrivono farmaci a prescrizione limitativa con la specializzazione clinica.
+
+**D448 · Fermata del 10/12/2026: risposte alle domande dei blocchi D443–D447.** Con i pulsanti, una per una.
+
+1. **Ausili per l'assorbenza**: Simone ha mandato i due modelli che usa la dottoressa: l'«avanzato» (Allegato A, 4 pagine, con la tabella dei dispositivi) per i pazienti in RSA e il «semplificato» (3 pagine, una scansione) per i pazienti a domicilio. Si fanno tutti e due, scelti da dove vive il paziente, nel pacchetto del Piemonte.
+   - I PDF, in bianco e senza dati di pazienti (controllati a vista), sono in `packages/regions/piemonte/data/moduli/`, copiati senza cambiarli, con le impronte in `SHA256SUMS` e la provenienza in `LEGGIMI.md` e in `docs/provenienze.md`.
+   - La prova delle provenienze accetta un modulo di una regione (`packages/regions/<chiave>/data/moduli/`) solo con l'impronta del suo `SHA256SUMS`; sabotaggio nel registro.
+   - Prima di stamparli, il confronto con la fonte ufficiale della Regione, che da qui non si apre (regola sui file che servono).
+2. **Ricetta bianca su carta**: resta come oggi: i dati da ricopiare, nessun modulo su carta fatto dal programma.
+3. **Farmaci a prescrizione limitativa**: «Vale comunque per qualunque MMG: in quanto medico di medicina generale resta bloccato. La sua esperienza clinica non conta come specializzazione.»
+   - R33 li blocca sempre nella ricetta bianca, con o senza la specializzazione clinica, in una versione nuova delle regole.
+   - La specializzazione clinica resta un campo facoltativo dello schema del Sistema TS.
+4. **Sigle e sinonimi dei codici proposti** (D446): si trascrive l'indice alfabetico del manuale ICD-9-CM del Ministero. È un lavoro lungo.
+5. **Condizioni d'uso delle fonti delle schede** (D445, voce M8): «trova il modo per evitare di scrivere agli enti. Valuta se siamo costretti a chiedere, ma vorrei assolutamente evitare. E capiamo i concorrenti cosa fanno. Chiudi tu questa task».
+   - Si valuta se il permesso serve davvero: valori e citazioni con il collegamento, parafrasi, nessuna copia.
+   - Si guarda che cosa fanno gli altri programmi per i medici di medicina generale, dalle loro pagine pubbliche e senza copiare nulla (regola 2).
+   - Si sceglie e si scrive la scelta. Nessuna lettera agli enti.
+6. **Emoglobina glicata nella diagnosi** (D445): la fonte principale è il rapporto dell'OMS del 2011 sull'HbA1c nella diagnosi del diabete, che ha introdotto l'HbA1c come test diagnostico e si consulta gratis.
+   - Fissa la soglia a ≥ 6,5% (≥ 48 mmol/mol) per il diabete di tipo 2 negli adulti, escluse le donne in gravidanza.
+   - Non raccomanda l'HbA1c per individuare chi è ad alto rischio.
+   - Ha un allegato sui fattori che alterano l'HbA1c o la sua misura e uno sui metodi di dosaggio: servono per la parte «quando non usarla».
+   - È © OMS 2011, senza una licenza aperta: si cita e si parafrasa, non si copia.
+   - Titolo, testo e impronta si verificano sul documento dell'OMS.
+7. **Ready!**: Simone non ha letto il progetto e chiede di vederlo. Il collegamento e un riassunto sono nel messaggio del 10/12/2026; la fermata di Ready! si fa dopo la lettura.
+8. **Sessione nuova**: sì. Ordine del lavoro:
+   1. R33 per i farmaci a prescrizione limitativa;
+   2. i due modelli per l'assorbenza;
+   3. la scheda dell'emoglobina glicata nella diagnosi;
+   4. le condizioni d'uso delle fonti (M8), chiuse da noi;
+   5. l'indice alfabetico ICD-9-CM.
+
+   Poi la fermata di Ready!, quando Simone ha letto il progetto. Alla fine le istruzioni del programma.
