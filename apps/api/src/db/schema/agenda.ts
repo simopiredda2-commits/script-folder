@@ -85,12 +85,41 @@ export interface AppRequestAttachment {
   /** La voce della cartella in cui il medico l'ha tenuto, se l'ha tenuto. */
   voceId?: string;
 }
+/**
+ * Gli stati della richiesta, come in Ready! (D461): da trattare, per il medico, in attesa del
+ * paziente, trattata, non accolta. La presa in carico non è uno stato: è chi e quando.
+ */
 export const requestStatus = pgEnum('patient_request_status', [
   'open',
-  'in_progress',
+  'for_doctor',
+  'waiting_patient',
   'done',
   'rejected',
 ]);
+
+/** Un messaggio della conversazione dopo il testo della richiesta (D461). */
+export interface RequestMessage {
+  /** L'identificativo del messaggio nell'app, per quelli che vengono da lì. */
+  id?: string;
+  da: 'paziente' | 'studio';
+  /** Chi ha scritto, come si mostra; vuoto per il paziente stesso. */
+  autore: string | null;
+  testo: string;
+  /** ISO 8601. */
+  il: string;
+}
+
+/**
+ * Che cosa ha preparato il pulsante dell'IA da una richiesta (D462): le bozze di ricetta per il
+ * medico, chi le ha fatte preparare e quando. Serve a non prepararle due volte.
+ */
+export interface RequestAssist {
+  /** ISO 8601. */
+  il: string;
+  da: string;
+  ricette: string[];
+  farmaci: string[];
+}
 
 /**
  * Richiesta del paziente: ripetizione di terapie, certificati, appuntamenti. La registra la
@@ -121,6 +150,17 @@ export const patientRequest = pgTable(
     /** La risposta mandata all'app (solo testo, D450): quando, o perché non è arrivata. */
     replySentAt: timestamp({ withTimezone: true }),
     replyError: text(),
+    /** Presa in carico (D461): chi e quando; lo stato non cambia. */
+    takenBy: uuid().references(() => appUser.id),
+    takenAt: timestamp({ withTimezone: true }),
+    /** Entro quando trattarla, come dice l'app (D461); le richieste registrate nello studio no. */
+    dueAt: timestamp({ withTimezone: true }),
+    /** Chi l'ha scritta nell'app, se non è il paziente: un familiare, chi lo assiste (D461). */
+    writtenBy: text(),
+    /** La conversazione dopo il testo: domande dello studio e risposte del paziente (D461). */
+    messages: jsonb().$type<RequestMessage[]>(),
+    /** Le ricette preparate con il pulsante dell'IA, da convalidare dal medico (D462). */
+    assisted: jsonb().$type<RequestAssist[]>(),
   },
   (t) => [
     index().on(t.patientId),

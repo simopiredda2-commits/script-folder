@@ -360,7 +360,9 @@ export type AccessAction =
   /** I codici ICD-9-CM proposti dalle parole del medico (D446): con il catalogo e la versione. */
   | 'codici_proposti'
   /** «Cerca nelle fonti» (D460): senza paziente e senza la domanda, con le fonti e le versioni. */
-  | 'ricerca_fonti';
+  | 'ricerca_fonti'
+  /** Il pulsante dell'IA su una richiesta (D462): la proposta e le ricette preparate. */
+  | 'richiesta_ia';
 
 export interface AccessEntry {
   studioId?: string | null;

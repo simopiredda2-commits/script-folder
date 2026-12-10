@@ -228,17 +228,23 @@ export function registerTodayRoutes(
         : null;
 
     const requestArchives = await visibleArchives(db, actor, 'patient_request.manage');
-    const openRequests = requestArchives.length
-      ? ((
-          await db
-            .select({ n: count() })
-            .from(patientRequest)
-            .innerJoin(patient, eq(patient.id, patientRequest.patientId))
-            .where(
-              and(inArray(patient.archiveId, requestArchives), eq(patientRequest.status, 'open')),
-            )
-        )[0]?.n ?? 0)
+    // Le richieste da trattare e quelle passate al medico, come le schede di Ready! (D461).
+    const requestCounts = requestArchives.length
+      ? await db
+          .select({ status: patientRequest.status, n: count() })
+          .from(patientRequest)
+          .innerJoin(patient, eq(patient.id, patientRequest.patientId))
+          .where(
+            and(
+              inArray(patient.archiveId, requestArchives),
+              inArray(patientRequest.status, ['open', 'for_doctor']),
+            ),
+          )
+          .groupBy(patientRequest.status)
       : null;
+    const requestCount = (s: string) =>
+      requestCounts ? (requestCounts.find((c) => c.status === s)?.n ?? 0) : null;
+    const openRequests = requestCount('open');
 
     // Piani che scadono entro i giorni di avviso di R5, letti dalle regole in vigore oggi.
     const r5 = rulesetAt(date).rules.find((r) => r.id === 'R5');
@@ -706,6 +712,7 @@ export function registerTodayRoutes(
         // Le ricette rosse del medico che chiedono un'occhiata (D270): le sue, se firma.
         ricetteRosse: signArchives.length ? await countRedToFollow(db, actor.userId, now()) : null,
         richiesteAperte: openRequests,
+        richiestePerIlMedico: requestCount('for_doctor'),
         pianiInScadenza: plans,
         giorniAvvisoPiani: warnDays,
         // Presidi ed esenzioni in scadenza, con i giorni di preavviso dello studio (D314). Null a

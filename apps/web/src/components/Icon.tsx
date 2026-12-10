@@ -41,6 +41,13 @@ const PATHS = {
   grassetto: ['M7 4h6a4 4 0 0 1 0 8H7z', 'M7 12h7a4 4 0 0 1 0 8H7z'],
   evidenzia: ['M14 5l5 5-8 8H6v-5z', 'M12 7l5 5', 'M4 21h16'],
   elenco: ['M9 6h11', 'M9 12h11', 'M9 18h11', 'M4 6h.01', 'M4 12h.01', 'M4 18h.01'],
+  /** Le richieste dei pazienti (D461): un fumetto con le righe del messaggio. */
+  richieste: ['M4 5h16v11h-9l-5 4v-4H4z', 'M8 9h8', 'M8 12h5'],
+  /** Il pulsante dell'IA sulle richieste (D462): una stella a quattro punte e una piccola. */
+  ia: [
+    'M10 3l1.6 4.4L16 9l-4.4 1.6L10 15l-1.6-4.4L4 9l4.4-1.6z',
+    'M18 14l.8 2.2L21 17l-2.2.8L18 20l-.8-2.2L15 17l2.2-.8z',
+  ],
 } as const;
 
 export type IconName = keyof typeof PATHS;

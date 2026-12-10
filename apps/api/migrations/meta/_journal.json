@@ -820,6 +820,20 @@
       "when": 1796920231254,
       "tag": "0116_ricerca_fonti",
       "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1796922856774,
+      "tag": "0117_richieste_come_ready",
+      "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1796923509291,
+      "tag": "0118_richieste_ia",
+      "breakpoints": true
     }
   ]
 }

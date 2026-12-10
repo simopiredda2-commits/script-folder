@@ -895,6 +895,8 @@ export function ExamsPage() {
   const readings = useApi<ReadingList>(`/api/pazienti/${id}/letture-referti`);
   // La lettura da aprire, da «Oggi» (?lettura=…) o dall'elenco.
   const [opening, setOpening] = useState<string | null>(() => params.get('lettura'));
+  // Il referto letto con il pulsante dell'IA da un allegato di una richiesta (D462).
+  const [fromRequest] = useState<string | null>(() => params.get('richiesta'));
   if (record.loading && !record.data) return <Loading what="dati della cartella" />;
   if (!record.data) return <ErrorMessage error={record.error} />;
   const p = record.data.paziente;
@@ -940,6 +942,13 @@ export function ExamsPage() {
         }
       />
       <PatientBanner patient={p} />
+      {fromRequest && (
+        <p className="nota-ia">
+          <Icon name="ia" /> Il referto è l’allegato di una richiesta del paziente, letto con l’IA:
+          i valori si controllano con il file prima di registrarli.{' '}
+          <Link to={`/richieste?scheda=tutte&richiesta=${fromRequest}`}>Torna alla richiesta</Link>
+        </p>
+      )}
       {/* Qui i risultati; la prescrizione degli esami sta in un'altra pagina (D279, D282). */}
       {!resultsHidden && (
         <p className="tenue">

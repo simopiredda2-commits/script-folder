@@ -237,7 +237,7 @@ describe('collegamento con l’app dello studio (D451)', () => {
     const attachmentId = mine[0]!.allegatiApp![0]!.id;
 
     // Presa in carico: l'app lo sa.
-    await call('segreteria', 'POST', `/api/richieste/${id}/stato`, { stato: 'in_progress' });
+    await call('segreteria', 'POST', `/api/richieste/${id}/presa-in-carico`);
     expect(sim.state.richieste.get(asked.id)?.presaInCaricoIl).not.toBeNull();
 
     // L'allegato si apre; in cartella lo tiene il medico, una volta sola.
@@ -329,6 +329,63 @@ describe('collegamento con l’app dello studio (D451)', () => {
       richiesta: asked.id,
       risposta: { esito: 'non_accolto' },
     });
+  });
+
+  it('le richieste come in Ready! (D461): chi ha scritto, scadenza, per il medico, la risposta del paziente', async () => {
+    const [uno] = sim.state.assistiti;
+    const asked = sim.addRequest({
+      codiceFiscale: uno!.codiceFiscale,
+      cognome: uno!.cognome,
+      nome: uno!.nome,
+      testo: 'La ricetta della pressione',
+      scrittoDa: 'La figlia',
+    });
+    await s.app.readyRequests.syncAll();
+    interface Item {
+      id: string;
+      stato: string;
+      origine: string;
+      scrittaDa: string | null;
+      scadenza: string | null;
+      messaggi: { da: string; testo: string }[];
+    }
+    const tab = async (scheda: string) =>
+      (await call('segreteria', 'GET', `/api/richieste?scheda=${scheda}`)).json<{
+        richieste: Item[];
+      }>().richieste;
+    const mine = (await tab('da_trattare')).find((r) => r.scrittaDa === 'La figlia')!;
+    expect(mine.scadenza).toBe(asked.scadenza);
+
+    // Per il medico e di nuovo da trattare: anche nell'app.
+    await call('segreteria', 'POST', `/api/richieste/${mine.id}/stato`, { stato: 'for_doctor' });
+    expect(sim.state.richieste.get(asked.id)?.stato).toBe('per_medico');
+    await call('titolare', 'POST', `/api/richieste/${mine.id}/stato`, { stato: 'open' });
+    expect(sim.state.richieste.get(asked.id)?.stato).toBe('da_trattare');
+
+    // La domanda al paziente; la risposta arriva dall'app e la richiesta torna da trattare.
+    await call('segreteria', 'POST', `/api/richieste/${mine.id}/al-paziente`, {
+      testo: 'Quante confezioni?',
+    });
+    expect((await tab('attesa')).map((r) => r.id)).toContain(mine.id);
+    sim.patientReplies(asked.id, 'Due confezioni, grazie');
+    await s.app.readyRequests.syncAll();
+    const back = (await tab('da_trattare')).find((r) => r.id === mine.id)!;
+    expect(back.messaggi.map((m) => [m.da, m.testo])).toEqual([
+      ['studio', 'Quante confezioni?'],
+      ['paziente', 'Due confezioni, grazie'],
+    ]);
+
+    // Trattata: la risposta arriva nell'app, e la richiesta non si riapre.
+    await call('segreteria', 'POST', `/api/richieste/${mine.id}/stato`, {
+      stato: 'done',
+      esito: 'Pronta in farmacia',
+    });
+    expect(sim.state.richieste.get(asked.id)?.stato).toBe('trattato');
+    const reopen = await call('segreteria', 'POST', `/api/richieste/${mine.id}/stato`, {
+      stato: 'open',
+    });
+    expect(reopen.statusCode).toBe(409);
+    expect((await tab('trattate')).map((r) => r.id)).toContain(mine.id);
   });
 
   it('scambio 4: l’Agenda mostra il calendario dell’app e prenota, sposta e annulla prima lì', async () => {

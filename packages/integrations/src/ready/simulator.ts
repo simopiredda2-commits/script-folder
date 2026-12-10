@@ -37,8 +37,16 @@ export interface ReadySimulator {
     files?: { nome: string; tipo: string; dati: Uint8Array }[],
   ): ReadyRequest;
   addAppointment(a: Omit<ReadyAppointment, 'id'>): ReadyAppointment;
+  /** Chi ha scritto la richiesta risponde a una domanda dello studio (D461): torna da trattare. */
+  patientReplies(requestId: string, testo: string): void;
   close(): Promise<void>;
 }
+
+/**
+ * La scadenza del simulatore: 48 ore dopo l'arrivo. È una scelta del simulatore per le prove, non
+ * la regola di Ready!, che la scrive nella richiesta (D461).
+ */
+export const SIMULATOR_DUE_HOURS = 48;
 
 /**
  * Il simulatore dell'app dello studio (D451): un piccolo servizio sul computer stesso, con le
@@ -143,6 +151,16 @@ export async function startReadySimulator(options: {
         r.cambiataIl = r.presaInCaricoIl;
         return done(200, {});
       }
+      if (method === 'POST' && parts[2] === 'stato' && parts.length === 3) {
+        const { stato } = json() as { stato?: string };
+        if (stato !== 'da_trattare' && stato !== 'per_medico')
+          return done(400, { errore: 'stato non valido' });
+        if (r.stato === 'trattato' || r.stato === 'non_accolto')
+          return done(409, { errore: 'richiesta già chiusa' });
+        r.stato = stato;
+        r.cambiataIl = now().toISOString();
+        return done(200, {});
+      }
       if (method === 'POST' && parts[2] === 'risposta' && parts.length === 3) {
         const a = json() as Partial<ReadyAnswer>;
         if (
@@ -154,6 +172,15 @@ export async function startReadySimulator(options: {
         state.risposte.push({ richiesta: r.id, risposta: a as ReadyAnswer });
         r.stato = a.esito!;
         r.cambiataIl = now().toISOString();
+        // La domanda al paziente entra nella conversazione (D461).
+        if (a.esito === 'attesa_paziente')
+          (r.messaggi ??= []).push({
+            id: randomUUID(),
+            da: 'studio',
+            autore: a.autore!,
+            testo: a.testo!,
+            il: r.cambiataIl,
+          });
         return done(200, {});
       }
       return done(404, { errore: 'chiamata sconosciuta' });
@@ -267,11 +294,30 @@ export async function startReadySimulator(options: {
         arrivataIl: at,
         cambiataIl: at,
         presaInCaricoIl: null,
+        scrittoDa: null,
+        scadenza: new Date(
+          Date.parse(r.arrivataIl ?? at) + SIMULATOR_DUE_HOURS * 3_600_000,
+        ).toISOString(),
+        messaggi: [],
         ...r,
         allegati,
       };
       state.richieste.set(request.id, request);
       return request;
+    },
+    patientReplies(requestId, testo) {
+      const r = state.richieste.get(requestId);
+      if (!r) throw new Error('richiesta sconosciuta');
+      const at = now().toISOString();
+      (r.messaggi ??= []).push({
+        id: randomUUID(),
+        da: 'paziente',
+        autore: r.scrittoDa ?? `${r.nome} ${r.cognome}`,
+        testo,
+        il: at,
+      });
+      r.stato = 'da_trattare';
+      r.cambiataIl = at;
     },
     addAppointment(a) {
       const created = { ...a, id: randomUUID() };

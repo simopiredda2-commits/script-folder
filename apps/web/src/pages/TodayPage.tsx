@@ -63,6 +63,8 @@ interface Today {
     /** Ricette rosse del medico da seguire: scartate, ferme o con l'annullamento non riuscito (D270). */
     ricetteRosse?: number | null;
     richiesteAperte: number | null;
+    /** Le richieste passate al medico, come la scheda di Ready! (D461). */
+    richiestePerIlMedico?: number | null;
     pianiInScadenza: {
       pazienteId: string;
       nome: string;
@@ -362,9 +364,18 @@ export function TodayPage() {
             {code.richiesteAperte !== null && (
               <li>
                 <Link to="/richieste" className="coda">
-                  <Icon name="elenco" />
-                  <span>Richieste dei pazienti aperte</span>
+                  <Icon name="richieste" />
+                  <span>Richieste dei pazienti da trattare</span>
                   <strong>{code.richiesteAperte}</strong>
+                </Link>
+              </li>
+            )}
+            {!!code.richiestePerIlMedico && (
+              <li>
+                <Link to="/richieste?scheda=per_medico" className="coda">
+                  <Icon name="richieste" />
+                  <span>Richieste dei pazienti per il medico</span>
+                  <strong>{code.richiestePerIlMedico}</strong>
                 </Link>
               </li>
             )}

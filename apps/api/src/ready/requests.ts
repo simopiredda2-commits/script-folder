@@ -13,6 +13,7 @@ import {
   readyListArchive,
   reportDetail,
   type AppRequestAttachment,
+  type RequestMessage,
 } from '../db/schema';
 import { withActor, type Tx } from '../db/tx';
 import { inCareAt } from '../governance/engine';
@@ -50,6 +51,29 @@ export const NRE_IN_REPLY =
 const validDate = (iso: string) => (Number.isNaN(Date.parse(iso)) ? null : new Date(iso));
 
 const FINAL = new Set(['trattato', 'non_accolto']);
+/** Gli stati della cartella delle richieste ancora da lavorare (D461). */
+const WORKING = new Set(['open', 'for_doctor', 'waiting_patient']);
+
+/** La conversazione dell'app nella forma della cartella: testo pulito, date che si leggono. */
+function appMessages(r: ReadyRequest): RequestMessage[] | null {
+  if (!Array.isArray(r.messaggi)) return null;
+  return r.messaggi
+    .filter((m) => (m.da === 'paziente' || m.da === 'studio') && m.testo?.trim())
+    .map((m) => ({
+      id: m.id,
+      da: m.da,
+      autore: m.autore?.trim().slice(0, 200) || null,
+      testo: m.testo.trim().slice(0, 2000),
+      il: validDate(m.il)?.toISOString() ?? new Date(0).toISOString(),
+    }))
+    .slice(-100);
+}
+
+/** Il paziente ha risposto: l'ultimo messaggio è suo, dopo una domanda dello studio. */
+export function patientAnswered(messages: readonly RequestMessage[]): boolean {
+  const last = messages.at(-1);
+  return last?.da === 'paziente' && messages.some((m) => m.da === 'studio');
+}
 
 /**
  * Le richieste dei pazienti dall'app dello studio (Ready!, scambio 3, D449, D451). La cartella le
@@ -102,6 +126,10 @@ export function createReadyRequests(deps: { db: Database; now: () => Date; ready
       .select()
       .from(patientRequest)
       .where(and(eq(patientRequest.externalId, r.id), eq(patientRequest.patientId, patientId)));
+    const fromApp = appMessages(r);
+    const due = r.scadenza ? validDate(r.scadenza) : undefined;
+    const writer =
+      r.scrittoDa === undefined ? undefined : r.scrittoDa?.trim().slice(0, 200) || null;
     if (!existing) {
       // Una richiesta già chiusa nell'app (per esempio rilette dall'inizio) non si apre qui.
       if (FINAL.has(r.stato)) return 'ignorata' as const;
@@ -111,11 +139,22 @@ export function createReadyRequests(deps: { db: Database; now: () => Date; ready
           patientId,
           kind: r.tipo === 'farmaci' ? 'therapy_repeat' : 'referral',
           text: r.testo.trim().slice(0, 2000) || null,
+          // Come nell'app (D461): per il medico, in attesa del paziente o da trattare.
+          status:
+            r.stato === 'per_medico'
+              ? 'for_doctor'
+              : r.stato === 'attesa_paziente'
+                ? 'waiting_patient'
+                : 'open',
           createdAt: validDate(r.arrivataIl) ?? at,
           createdBy: null,
           source: 'app',
           externalId: r.id,
           appAttachments: attachments,
+          dueAt: due ?? null,
+          writtenBy: writer ?? null,
+          messages: fromApp?.length ? fromApp : null,
+          takenAt: r.presaInCaricoIl ? (validDate(r.presaInCaricoIl) ?? null) : null,
         })
         .returning({ id: patientRequest.id });
       await logAccess(tx, {
@@ -134,14 +173,42 @@ export function createReadyRequests(deps: { db: Database; now: () => Date; ready
       const voceId = kept.get(a.id);
       return voceId ? { ...a, voceId } : a;
     });
+    // La conversazione è quella dell'app; un'app senza conversazione cambia il testo, che entra
+    // come risposta del paziente (D461).
+    const before = existing.messages ?? [];
+    const text = r.testo.trim().slice(0, 2000);
+    const lastPatient = [
+      existing.text,
+      ...before.filter((m) => m.da === 'paziente').map((m) => m.testo),
+    ].at(-1);
+    const messages =
+      fromApp ??
+      (text && text !== lastPatient
+        ? [
+            ...before,
+            {
+              da: 'paziente' as const,
+              autore: existing.writtenBy,
+              testo: text,
+              il: (validDate(r.cambiataIl) ?? at).toISOString(),
+            },
+          ]
+        : before);
     // Chiusa nell'app da chi la usa da sé: qui si chiude anche, senza un'altra risposta.
-    const closedThere =
-      FINAL.has(r.stato) && (existing.status === 'open' || existing.status === 'in_progress');
+    const closedThere = FINAL.has(r.stato) && WORKING.has(existing.status);
+    // Il paziente ha risposto alla domanda: torna da trattare, come in Ready!.
+    const answered =
+      existing.status === 'waiting_patient' &&
+      (r.stato === 'da_trattare' || patientAnswered(messages)) &&
+      messages.length > before.length;
     await tx
       .update(patientRequest)
       .set({
-        text: r.testo.trim().slice(0, 2000) || null,
         appAttachments: merged,
+        messages: messages.length ? messages : null,
+        ...(due !== undefined ? { dueAt: due } : {}),
+        ...(writer !== undefined ? { writtenBy: writer } : {}),
+        ...(answered && !closedThere ? { status: 'open' as const } : {}),
         ...(closedThere
           ? {
               status: r.stato === 'trattato' ? ('done' as const) : ('rejected' as const),
@@ -248,7 +315,7 @@ export function createReadyRequests(deps: { db: Database; now: () => Date; ready
    * non risponde, l'errore resta sulla richiesta e la risposta riparte al giro dopo; il cambio
    * nella cartella vale comunque.
    */
-  async function reply(requestId: string): Promise<void> {
+  async function reply(requestId: string, previous?: string): Promise<void> {
     const loaded = await loadRequest(requestId);
     if (!loaded || loaded.r.source !== 'app' || !loaded.r.externalId) return;
     const { r, studioId } = loaded;
@@ -259,12 +326,16 @@ export function createReadyRequests(deps: { db: Database; now: () => Date; ready
     const client = ready.clientOf(await ready.linkOf(studioId));
     if (!client) return setError('Il collegamento con l’app è spento');
     try {
-      if (r.status === 'in_progress') {
-        try {
-          await client.takeRequest(externalId);
-        } catch (err) {
-          if (!(err instanceof ReadyError && err.status === 409)) throw err;
-        }
+      // Per il medico, o di nuovo da trattare dal medico o dall'attesa del paziente: lo stato
+      // nell'app (D461).
+      if (
+        r.status === 'for_doctor' ||
+        (r.status === 'open' && (previous === 'for_doctor' || previous === 'waiting_patient'))
+      ) {
+        await client.moveRequest(
+          externalId,
+          r.status === 'for_doctor' ? 'per_medico' : 'da_trattare',
+        );
         await db
           .update(patientRequest)
           .set({ replyError: null })
@@ -291,6 +362,26 @@ export function createReadyRequests(deps: { db: Database; now: () => Date; ready
       });
     } catch (err) {
       await setError(err instanceof ReadyError ? err.message : 'Risposta non arrivata all’app');
+    }
+  }
+
+  /** La presa in carico nell'app (D461): già presa lì non è un errore. */
+  async function take(requestId: string): Promise<void> {
+    const loaded = await loadRequest(requestId);
+    if (!loaded || loaded.r.source !== 'app' || !loaded.r.externalId) return;
+    const client = ready.clientOf(await ready.linkOf(loaded.studioId));
+    const setError = async (replyError: string | null) => {
+      await db.update(patientRequest).set({ replyError }).where(eq(patientRequest.id, loaded.r.id));
+    };
+    if (!client) return setError('Il collegamento con l’app è spento');
+    try {
+      await client.takeRequest(loaded.r.externalId);
+      await setError(null);
+    } catch (err) {
+      if (err instanceof ReadyError && err.status === 409) return setError(null);
+      await setError(
+        err instanceof ReadyError ? err.message : 'Presa in carico non arrivata all’app',
+      );
     }
   }
 
@@ -327,7 +418,7 @@ export function createReadyRequests(deps: { db: Database; now: () => Date; ready
     return { ...loaded, externalId: loaded.r.externalId, client };
   }
 
-  /** Una domanda al paziente nell'app («attesa del paziente»): la richiesta resta da fare. */
+  /** Una domanda al paziente nell'app: la richiesta è «in attesa del paziente» (D461). */
   async function askPatient(
     actor: Actor & { workstation?: string },
     requestId: string,
@@ -350,12 +441,22 @@ export function createReadyRequests(deps: { db: Database; now: () => Date; ready
     } catch (err) {
       throw new HttpError(502, err instanceof ReadyError ? err.message : 'Domanda non arrivata');
     }
+    if (m.r.status === 'done' || m.r.status === 'rejected')
+      throw new HttpError(409, 'La richiesta è già chiusa');
+    // Nella conversazione subito; alla lettura dopo arriva quella dell'app, con la domanda.
     await db
       .update(patientRequest)
       .set({
-        status: 'in_progress',
-        handledBy: m.r.handledBy ?? actor.userId,
-        outcome: `Chiesto al paziente: ${testo}`.slice(0, 2000),
+        status: 'waiting_patient',
+        messages: [
+          ...(m.r.messages ?? []),
+          {
+            da: 'studio',
+            autore: me?.name ?? null,
+            testo: testo.slice(0, 2000),
+            il: now().toISOString(),
+          },
+        ],
       })
       .where(eq(patientRequest.id, m.r.id));
     await logAccess(db, {
@@ -459,7 +560,7 @@ export function createReadyRequests(deps: { db: Database; now: () => Date; ready
     return { voceId };
   }
 
-  return { sync, syncAll, reply, retryReplies, askPatient, openAttachment, keepAttachment };
+  return { sync, syncAll, reply, take, retryReplies, askPatient, openAttachment, keepAttachment };
 }
 
 export type ReadyRequests = ReturnType<typeof createReadyRequests>;

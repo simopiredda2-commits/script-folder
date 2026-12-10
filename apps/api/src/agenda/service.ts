@@ -1,17 +1,29 @@
-import { APPOINTMENT_DURATIONS } from '@mmg/domain';
-import { and, asc, desc, eq, gt, inArray, lt, ne, sql } from 'drizzle-orm';
+import { APPOINTMENT_DURATIONS, fiscalCodeFacts } from '@mmg/domain';
+import { and, asc, desc, eq, gt, ilike, inArray, lt, ne, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { logAccess, logAccessForPatients } from '../audit/access-log';
 import type { Actor } from '../auth/service';
 import type { Database } from '../db/client';
-import { appointment, appUser, patient, patientRequest, readyLink } from '../db/schema';
+import {
+  appointment,
+  appUser,
+  archive,
+  doctorProfile,
+  patient,
+  patientRequest,
+  readyLink,
+  type RequestMessage,
+} from '../db/schema';
 import { HttpError } from '../http/errors';
 import { visibleArchives } from '../patients/access';
 import { studioDate } from '../prescriptions/rules-check';
 import { containsNre, NRE_IN_REPLY } from '../ready/requests';
 
 const MS_PER_MINUTE = 60_000;
+
+/** Trattata o non accolta: la richiesta è chiusa. */
+const closingStatus = (s: string) => s === 'done' || s === 'rejected';
 
 const isDoctor = (actor: Actor) =>
   actor.roles.some((r) => r === 'owner_doctor' || r === 'substitute_doctor');
@@ -94,8 +106,56 @@ const requestInput = z
 
 const requestStatusInput = z
   .object({
-    stato: z.enum(['open', 'in_progress', 'done', 'rejected']),
+    stato: z.enum(['open', 'for_doctor', 'done', 'rejected']),
     esito: z.string().trim().max(2000).nullable().optional(),
+  })
+  .strict();
+
+const conversationInput = z
+  .object({ testo: z.string().trim().min(1, 'Scrivi il messaggio').max(2000) })
+  .strict();
+
+/** Le schede di Ready! (D461) e i loro stati; «Tutte» senza. */
+const REQUEST_TABS = [
+  'da_trattare',
+  'per_medico',
+  'attesa',
+  'trattate',
+  'non_accolte',
+  'tutte',
+] as const;
+const TAB_STATUS: Record<
+  (typeof REQUEST_TABS)[number],
+  readonly ('open' | 'for_doctor' | 'waiting_patient' | 'done' | 'rejected')[] | null
+> = {
+  da_trattare: ['open'],
+  per_medico: ['for_doctor'],
+  attesa: ['waiting_patient'],
+  trattate: ['done'],
+  non_accolte: ['rejected'],
+  tutte: null,
+};
+/** Gli stati delle richieste ancora da lavorare. */
+const OPEN_STATUSES: ('open' | 'for_doctor' | 'waiting_patient')[] = [
+  'open',
+  'for_doctor',
+  'waiting_patient',
+];
+/** «In scadenza»: scade entro un giorno, o è già scaduta (D461). */
+export const DUE_SOON_MS = 24 * 60 * 60 * 1000;
+
+const requestQuery = z
+  .object({
+    scheda: z.enum(REQUEST_TABS).default('da_trattare'),
+    paziente: z.string().trim().min(1).max(100).optional(),
+    pazienteId: z.uuid().optional(),
+    testo: z.string().trim().min(1).max(200).optional(),
+    dal: z.iso.date().optional(),
+    al: z.iso.date().optional(),
+    tipo: z.enum(['therapy_repeat', 'referral', 'certificate', 'appointment', 'other']).optional(),
+    scadenza: z.enum(['1']).optional(),
+    allegati: z.enum(['1']).optional(),
+    tutte: z.enum(['1']).optional(),
   })
   .strict();
 
@@ -139,8 +199,10 @@ export async function refreshQuickly(
 export function createAgendaService(deps: {
   db: Database;
   now: () => Date;
-  /** Dopo un cambio di stato di una richiesta dell'app: la risposta al paziente (D451). */
-  onAppRequestStatus?: (requestId: string) => Promise<void>;
+  /** Dopo un cambio di stato di una richiesta dell'app: lo stato e la risposta nell'app (D451, D461). */
+  onAppRequestStatus?: (requestId: string, previous: string) => Promise<void>;
+  /** Dopo la presa in carico di una richiesta dell'app (D461). */
+  onAppRequestTaken?: (requestId: string) => Promise<void>;
   /** Il calendario dell'app dello studio, che con il collegamento acceso è quello vero (D451). */
   appCalendar?: AppCalendar;
 }) {
@@ -572,15 +634,24 @@ export function createAgendaService(deps: {
       return { id: row.id };
     },
 
+    /** La richiesta, se chi chiede ne gestisce l'archivio (per il pulsante dell'IA, D462). */
+    manageable: (actor: Actor, id: string) => manageableRequest(actor, id),
     /**
-     * Le richieste dei pazienti (D440): aperte e in lavorazione, dalla più vecchia; con `tutte`
-     * anche le ultime chiuse. Il testo può dire terapie: una riga del registro per paziente.
+     * I numeri delle schede da lavorare, per il menu e per le notifiche sul dispositivo (D461):
+     * senza dati dei pazienti, e senza una riga nel registro.
+     */
+    requestCounts: (actor: Actor) => countRequests(actor),
+
+    /**
+     * Le richieste dei pazienti come in Ready! (D440, D461): una scheda per stato, con i filtri
+     * di Ready! (paziente, testo, dal, al, tipo, in scadenza, con allegati). Nelle schede da
+     * lavorare prima quelle che scadono, poi le più vecchie; nelle chiuse e in «Tutte» le ultime
+     * 200. I numeri delle schede da lavorare valgono senza filtri. Il testo può dire terapie: una
+     * riga del registro per paziente.
      */
     async requests(actor: Actor & { workstation?: string }, query: unknown) {
-      const q = z
-        .object({ tutte: z.enum(['1']).optional() })
-        .strict()
-        .parse(query ?? {});
+      const q = requestQuery.parse(query ?? {});
+      const tab = q.tutte ? 'tutte' : q.scheda;
       const archives = await visibleArchives(db, actor, 'patient_request.manage');
       if (archives.length === 0)
         throw new HttpError(
@@ -589,15 +660,23 @@ export function createAgendaService(deps: {
         );
       const recorder = alias(appUser, 'recorder');
       const handler = alias(appUser, 'handler');
-      const open = inArray(patientRequest.status, ['open', 'in_progress']);
+      const taker = alias(appUser, 'taker');
+      const statuses = TAB_STATUS[tab];
+      const working = tab === 'da_trattare' || tab === 'per_medico' || tab === 'attesa';
+      const like = q.paziente ? `%${q.paziente}%` : undefined;
       const rows = await db
         .select({
           r: patientRequest,
           nome: patient.firstName,
           cognome: patient.lastName,
           dataNascita: patient.birthDate,
+          codiceFiscale: patient.fiscalCode,
+          cellulare: patient.phone,
+          email: patient.email,
+          archiveId: patient.archiveId,
           registrataDa: recorder.displayName,
           gestitaDa: handler.displayName,
+          presaDa: taker.displayName,
           appuntamentoInizio: appointment.startsAt,
           appuntamentoStato: appointment.status,
         })
@@ -605,28 +684,70 @@ export function createAgendaService(deps: {
         .innerJoin(patient, eq(patient.id, patientRequest.patientId))
         .leftJoin(recorder, eq(recorder.id, patientRequest.createdBy))
         .leftJoin(handler, eq(handler.id, patientRequest.handledBy))
+        .leftJoin(taker, eq(taker.id, patientRequest.takenBy))
         .leftJoin(appointment, eq(appointment.id, patientRequest.appointmentId))
         .where(
           and(
             eq(patient.studioId, actor.studioId),
             inArray(patient.archiveId, archives),
-            q.tutte ? undefined : open,
+            statuses ? inArray(patientRequest.status, [...statuses]) : undefined,
+            q.pazienteId ? eq(patient.id, q.pazienteId) : undefined,
+            like
+              ? or(
+                  ilike(sql`${patient.lastName} || ' ' || ${patient.firstName}`, like),
+                  ilike(sql`${patient.firstName} || ' ' || ${patient.lastName}`, like),
+                  ilike(patient.fiscalCode, like),
+                )
+              : undefined,
+            q.testo
+              ? or(
+                  ilike(patientRequest.text, `%${q.testo}%`),
+                  ilike(sql`coalesce(${patientRequest.messages}::text, '')`, `%${q.testo}%`),
+                )
+              : undefined,
+            q.dal
+              ? sql`(${patientRequest.createdAt} at time zone 'Europe/Rome')::date >= ${q.dal}`
+              : undefined,
+            q.al
+              ? sql`(${patientRequest.createdAt} at time zone 'Europe/Rome')::date <= ${q.al}`
+              : undefined,
+            q.tipo ? eq(patientRequest.kind, q.tipo) : undefined,
+            q.scadenza
+              ? and(
+                  inArray(patientRequest.status, OPEN_STATUSES),
+                  lt(patientRequest.dueAt, new Date(now().getTime() + DUE_SOON_MS)),
+                )
+              : undefined,
+            q.allegati
+              ? sql`jsonb_array_length(coalesce(${patientRequest.appAttachments}, '[]'::jsonb)) > 0`
+              : undefined,
           ),
         )
         .orderBy(
-          q.tutte ? desc(patientRequest.createdAt) : asc(patientRequest.createdAt),
+          ...(working
+            ? [sql`${patientRequest.dueAt} asc nulls last`, asc(patientRequest.createdAt)]
+            : [desc(patientRequest.createdAt)]),
           asc(patientRequest.id),
         )
-        .limit(q.tutte ? 200 : 1000);
+        .limit(working ? 1000 : 200);
+      const doctors = await doctorsOfArchives(archives);
       await logAccessForPatients(db, [...new Set(rows.map((r) => r.r.patientId))], {
         studioId: actor.studioId,
         userId: actor.userId,
         action: 'elenco_richieste',
         outcome: 'consentito',
         workstation: actor.workstation,
-        details: q.tutte ? { tutte: true } : {},
+        details: {
+          scheda: tab,
+          ...(q.paziente || q.testo || q.pazienteId ? { filtri: true } : {}),
+        },
       });
       return {
+        scheda: tab,
+        // I numeri delle schede da lavorare, senza filtri, come in Ready!.
+        conteggi: await countRequests(actor),
+        // Per il nome della scheda «Per il Dott. …»: i medici degli archivi visti.
+        medici: [...new Set(doctors.values())],
         richieste: rows.map((r) => ({
           id: r.r.id,
           paziente: {
@@ -634,6 +755,9 @@ export function createAgendaService(deps: {
             nome: r.nome,
             cognome: r.cognome,
             dataNascita: r.dataNascita,
+            codiceFiscale: r.codiceFiscale,
+            cellulare: r.cellulare,
+            email: r.email,
           },
           tipo: r.r.kind,
           testo: r.r.text,
@@ -642,8 +766,16 @@ export function createAgendaService(deps: {
           registrataIl: r.r.createdAt,
           // Senza chi l'ha registrata viene da fuori dello studio, come Ready!.
           registrataDa: r.registrataDa,
+          scrittaDa: r.r.writtenBy,
           gestitaDa: r.gestitaDa,
           gestitaIl: r.r.handledAt,
+          presaInCaricoDa: r.presaDa,
+          presaInCaricoIl: r.r.takenAt,
+          scadenza: r.r.dueAt,
+          messaggi: r.r.messages ?? [],
+          // Le ricette preparate con il pulsante dell'IA, da convalidare dal medico (D462).
+          preparate: r.r.assisted ?? [],
+          perIlMedico: doctors.get(r.archiveId) ?? null,
           appuntamento: r.r.appointmentId
             ? { id: r.r.appointmentId, inizio: r.appuntamentoInizio, stato: r.appuntamentoStato }
             : null,
@@ -659,7 +791,6 @@ export function createAgendaService(deps: {
         app: await appState(actor.studioId),
       };
     },
-
     /** Registra una richiesta arrivata allo studio: al telefono, di persona, per posta (D440). */
     async addRequest(actor: Actor & { workstation?: string }, body: unknown) {
       const input = requestInput.parse(body);
@@ -692,22 +823,19 @@ export function createAgendaService(deps: {
       });
       return { id: row!.id };
     },
-
-    /** In lavorazione, fatta, rifiutata con l'esito, o di nuovo aperta (D440). */
+    /**
+     * Da trattare, per il medico, trattata con l'esito, non accolta con il motivo, o di nuovo da
+     * trattare (D440, D461). «In attesa del paziente» si mette con la domanda al paziente.
+     */
     async setRequestStatus(actor: Actor & { workstation?: string }, rawId: unknown, body: unknown) {
       const id = z.uuid().parse(rawId);
       const input = requestStatusInput.parse(body);
-      const archives = await visibleArchives(db, actor, 'patient_request.manage');
-      const [r] = await db
-        .select({ r: patientRequest, archiveId: patient.archiveId })
-        .from(patientRequest)
-        .innerJoin(patient, eq(patient.id, patientRequest.patientId))
-        .where(and(eq(patientRequest.id, id), eq(patient.studioId, actor.studioId)));
-      if (!r) throw new HttpError(404, 'Richiesta non trovata');
-      if (!archives.includes(r.archiveId))
-        throw new HttpError(403, 'Il paziente è di un archivio di cui non gestisci le richieste');
+      const r = await manageableRequest(actor, id);
       if (input.stato === 'rejected' && !input.esito)
-        throw new HttpError(400, 'Scrivi perché la richiesta non si fa: lo si dice al paziente');
+        throw new HttpError(
+          400,
+          'Scrivi perché la richiesta non è accolta: lo si dice al paziente',
+        );
       // Dall'app l'esito va al paziente: sempre scritto, mai con il numero della ricetta (D450).
       const fromApp = r.r.source === 'app';
       if (fromApp && input.stato === 'done' && !(input.esito ?? r.r.outcome))
@@ -716,13 +844,21 @@ export function createAgendaService(deps: {
         throw new HttpError(400, NRE_IN_REPLY);
       if (input.stato !== 'done' && r.r.appointmentId)
         throw new HttpError(409, 'La richiesta ha già il suo appuntamento: si cambia dall’agenda');
-      const closing = input.stato === 'done' || input.stato === 'rejected';
+      if (input.stato === 'for_doctor' && r.r.status !== 'open')
+        throw new HttpError(409, 'Al medico va una richiesta da trattare');
+      // Nell'app la risposta è definitiva, come in Ready!: il paziente, se serve, ne scrive un'altra.
+      if (fromApp && r.r.replySentAt && !closingStatus(input.stato))
+        throw new HttpError(
+          409,
+          'La risposta è già arrivata al paziente nell’app: la richiesta non si riapre',
+        );
+      const closing = closingStatus(input.stato);
       await db
         .update(patientRequest)
         .set({
           status: input.stato,
           outcome: input.esito === undefined ? r.r.outcome : input.esito || null,
-          handledBy: input.stato === 'open' ? null : actor.userId,
+          handledBy: closing ? actor.userId : null,
           handledAt: closing ? now() : null,
         })
         .where(eq(patientRequest.id, id));
@@ -735,8 +871,155 @@ export function createAgendaService(deps: {
         workstation: actor.workstation,
         details: { richiestaId: id, prima: r.r.status, dopo: input.stato },
       });
-      if (fromApp && input.stato !== r.r.status) await deps.onAppRequestStatus?.(id);
+      if (fromApp && input.stato !== r.r.status) await deps.onAppRequestStatus?.(id, r.r.status);
+      return { id };
+    },
+    /** Presa in carico (D461): chi la tratta, perché non si tratti due volte; lo stato resta. */
+    async takeRequest(actor: Actor & { workstation?: string }, rawId: unknown) {
+      const id = z.uuid().parse(rawId);
+      const r = await manageableRequest(actor, id);
+      if (r.r.status === 'done' || r.r.status === 'rejected')
+        throw new HttpError(409, 'La richiesta è già chiusa');
+      await db
+        .update(patientRequest)
+        .set({ takenBy: actor.userId, takenAt: now() })
+        .where(eq(patientRequest.id, id));
+      await logAccess(db, {
+        studioId: actor.studioId,
+        userId: actor.userId,
+        patientId: r.r.patientId,
+        action: 'richiesta_stato',
+        outcome: 'consentito',
+        workstation: actor.workstation,
+        details: { richiestaId: id, presaInCarico: true, prima: r.r.takenBy ? 'presa' : 'libera' },
+      });
+      if (r.r.source === 'app') await deps.onAppRequestTaken?.(id);
+      return { id };
+    },
+    /**
+     * Le richieste registrate nello studio (D461): la domanda fatta al paziente, al telefono o di
+     * persona, e la sua risposta, nella conversazione. Per quelle dell'app la domanda passa dall'app.
+     */
+    async deskConversation(
+      actor: Actor & { workstation?: string },
+      rawId: unknown,
+      who: 'studio' | 'paziente',
+      body: unknown,
+    ) {
+      const id = z.uuid().parse(rawId);
+      const { testo } = conversationInput.parse(body);
+      const r = await manageableRequest(actor, id);
+      if (r.r.source === 'app')
+        throw new HttpError(409, 'La richiesta viene dall’app: la domanda al paziente passa da lì');
+      if (who === 'studio' && r.r.status !== 'open' && r.r.status !== 'for_doctor')
+        throw new HttpError(409, 'Al paziente si chiede per una richiesta da trattare');
+      if (who === 'paziente' && r.r.status !== 'waiting_patient')
+        throw new HttpError(409, 'La richiesta non aspetta il paziente');
+      const [me] = await db
+        .select({ name: appUser.displayName })
+        .from(appUser)
+        .where(eq(appUser.id, actor.userId));
+      const message: RequestMessage = {
+        da: who,
+        autore: who === 'studio' ? (me?.name ?? null) : null,
+        testo,
+        il: now().toISOString(),
+      };
+      await db
+        .update(patientRequest)
+        .set({
+          status: who === 'studio' ? 'waiting_patient' : 'open',
+          messages: [...(r.r.messages ?? []), message],
+        })
+        .where(eq(patientRequest.id, id));
+      await logAccess(db, {
+        studioId: actor.studioId,
+        userId: actor.userId,
+        patientId: r.r.patientId,
+        action: 'richiesta_stato',
+        outcome: 'consentito',
+        workstation: actor.workstation,
+        details: {
+          richiestaId: id,
+          prima: r.r.status,
+          dopo: who === 'studio' ? 'waiting_patient' : 'open',
+          messaggio: who,
+        },
+      });
       return { id };
     },
   };
+
+  /** La richiesta, per chi gestisce le richieste dell'archivio del paziente. */
+  /** I numeri delle schede da lavorare, senza filtri (D461). */
+  async function countRequests(actor: Actor) {
+    const archives = await visibleArchives(db, actor, 'patient_request.manage');
+    if (archives.length === 0)
+      throw new HttpError(403, 'Le richieste dei pazienti le gestiscono i medici e la segreteria');
+    const counted = await db
+      .select({ status: patientRequest.status, n: sql<number>`count(*)::int` })
+      .from(patientRequest)
+      .innerJoin(patient, eq(patient.id, patientRequest.patientId))
+      .where(
+        and(
+          eq(patient.studioId, actor.studioId),
+          inArray(patient.archiveId, archives),
+          inArray(patientRequest.status, OPEN_STATUSES),
+        ),
+      )
+      .groupBy(patientRequest.status);
+    const count = (st: string) => counted.find((c) => c.status === st)?.n ?? 0;
+    return {
+      da_trattare: count('open'),
+      per_medico: count('for_doctor'),
+      attesa: count('waiting_patient'),
+    };
+  }
+
+  async function manageableRequest(actor: Actor, id: string) {
+    const archives = await visibleArchives(db, actor, 'patient_request.manage');
+    const [r] = await db
+      .select({ r: patientRequest, archiveId: patient.archiveId })
+      .from(patientRequest)
+      .innerJoin(patient, eq(patient.id, patientRequest.patientId))
+      .where(and(eq(patientRequest.id, id), eq(patient.studioId, actor.studioId)));
+    if (!r) throw new HttpError(404, 'Richiesta non trovata');
+    if (!archives.includes(r.archiveId))
+      throw new HttpError(403, 'Il paziente è di un archivio di cui non gestisci le richieste');
+    return r;
+  }
+
+  /**
+   * Il medico di ogni archivio, come lo dice la scheda di Ready! («il Dott. Bianchi», «la Dott.ssa
+   * Marchi»): il titolo dal sesso scritto nel codice fiscale; senza, il nome intero.
+   */
+  async function doctorsOfArchives(archives: string[]) {
+    const rows = await db
+      .select({
+        id: archive.id,
+        nome: doctorProfile.firstName,
+        cognome: doctorProfile.lastName,
+        codiceFiscale: doctorProfile.fiscalCode,
+        utente: appUser.displayName,
+      })
+      .from(archive)
+      .innerJoin(appUser, eq(appUser.id, archive.ownerUserId))
+      .leftJoin(doctorProfile, eq(doctorProfile.userId, archive.ownerUserId))
+      .where(inArray(archive.id, archives));
+    return new Map(rows.map((d) => [d.id, doctorPhrase(d)]));
+  }
+}
+
+/** «il Dott. Bianchi», «la Dott.ssa Marchi», o «il medico Elena Marchi» senza il sesso. */
+export function doctorPhrase(d: {
+  nome: string | null;
+  cognome: string | null;
+  codiceFiscale: string | null;
+  utente: string;
+}): string {
+  const sex = d.codiceFiscale ? fiscalCodeFacts(d.codiceFiscale)?.sex : undefined;
+  if (d.cognome && sex === 'F') return `la Dott.ssa ${d.cognome}`;
+  if (d.cognome && sex === 'M') return `il Dott. ${d.cognome}`;
+  const name = d.nome && d.cognome ? `${d.nome} ${d.cognome}` : d.utente;
+  return `il medico ${name}`;
 }

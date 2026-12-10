@@ -15,17 +15,23 @@ export const APPOINTMENT_STATUS_LABEL = {
 } as const;
 
 /** Tipi e stati delle richieste dei pazienti, con le parole dell'interfaccia (D440). */
+/** Che cosa chiede il paziente, con le parole di Ready! (D461): «Ricetta», non «Ripetizione». */
 export const PATIENT_REQUEST_KIND_LABEL = {
-  therapy_repeat: 'Ripetizione delle terapie',
+  therapy_repeat: 'Ricetta',
   certificate: 'Certificato',
   appointment: 'Appuntamento',
   other: 'Altro',
   referral: 'Impegnativa',
 } as const;
 
+/**
+ * Gli stati delle richieste con le parole delle schede di Ready! (D461, richiesta di Simone del
+ * 10/12/2026): «Fatta» e «Non si fa» non avevano un linguaggio appropriato.
+ */
 export const PATIENT_REQUEST_STATUS_LABEL = {
-  open: 'Aperta',
-  in_progress: 'In lavorazione',
-  done: 'Fatta',
-  rejected: 'Non si fa',
+  open: 'Da trattare',
+  for_doctor: 'Per il medico',
+  waiting_patient: 'In attesa del paziente',
+  done: 'Trattata',
+  rejected: 'Non accolta',
 } as const;
