@@ -5005,7 +5005,7 @@ Le domande, con il pulsante, sono state tre.
   - i segni del grassetto e dell'evidenziato (D315) si tolgono prima: le parole evidenziate sono quelle che il medico legge.
 - **Non provato**: lettori di schermo; WebKit e Firefox in locale (nella CI sì); quante note vere hanno la proposta giusta: si vede nel collaudo (G64).
 
-**D447 · Ricetta bianca elettronica secondo le specifiche del Sistema TS del 12/11/2026 (10/12/2026).** Le specifiche «Web services per la trasmissione delle prescrizioni non a carico del SSN – parte 1: prescrizione» del 12/11/2026, con il kit del 25/11/2026 (`docs/provenienze.md`), rifatte sul programma. Rilascio 0.44.0, migrazione 0112, regole 2026-12-10.1.
+**D447 · Ricetta bianca elettronica secondo le specifiche del Sistema TS del 12/11/2026 (10/12/2026).** Le specifiche «Web services per la trasmissione delle ricette elettroniche prescritte su ricetta bianca – parte 1: prescrizione» del 12/11/2026, con il kit del 25/11/2026 (`docs/provenienze.md`), rifatte sul programma. Rilascio 0.44.0, migrazione 0112, regole 2026-12-10.1.
 
 - **Cosa c'è**:
   - nel profilo del medico, in «Recapiti di studio», i dati che lo schema vuole e che il programma non aveva: il numero di iscrizione all'albo (`numIscrizAlbo`), la lettera della specializzazione delle credenziali del Sistema TS (`codSpecializzazione`, 14 lettere; F per il medico di medicina generale, con un vincolo nel database) e la specializzazione clinica (`specialClinica`), facoltativa. Servizio `PUT /api/profilo/ricetta-bianca`, solo il medico; nel registro i nomi dei campi cambiati, mai i valori;
