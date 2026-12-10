@@ -114,6 +114,14 @@ export type AccessAction =
   | 'promemoria_terapia'
   /** L'elenco di tutti i promemoria del medico, anche futuri (D391): una riga per paziente. */
   | 'elenco_promemoria'
+  /** Appuntamento prenotato, cambiato o con lo stato cambiato nell'agenda (D440). */
+  | 'agenda_prenotazione'
+  | 'agenda_modifica'
+  | 'agenda_stato'
+  /** Richieste dei pazienti (D440): l'elenco, una riga per paziente; registrazione e stato. */
+  | 'elenco_richieste'
+  | 'richiesta_registrazione'
+  | 'richiesta_stato'
   /** La ricerca dei pazienti con i criteri del medico (D392): una riga per paziente trovato. */
   | 'ricerca_pazienti'
   /** La stampa dell'elenco dei trovati (D394, punto 13): una riga per paziente trovato. */
