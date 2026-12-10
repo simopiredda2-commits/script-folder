@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
+import { APPOINTMENT_DURATIONS } from '@mmg/domain';
 import { z } from 'zod';
 import { logAccess } from '../audit/access-log';
 import type { Database } from '../db/client';
@@ -22,6 +23,29 @@ const toggleBody = z.object({ attivo: z.boolean() });
 const requestParams = z.object({ richiestaId: z.uuid() });
 const attachmentParams = requestParams.extend({ allegatoId: z.string().min(1).max(200) });
 const askBody = z.object({ testo: z.string().max(2000) });
+const clock = z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/, 'Ora nel formato HH:MM');
+const calendarBody = z
+  .object({
+    orari: z
+      .array(z.object({ giorno: z.number().int().min(1).max(7), dalle: clock, alle: clock }))
+      .max(21),
+    tipi: z
+      .array(
+        z.object({
+          motivo: z.enum(['visita', 'referti']),
+          durata: z
+            .number()
+            .int()
+            .refine((d) => (APPOINTMENT_DURATIONS as readonly number[]).includes(d), {
+              message: 'Durata non prevista',
+            }),
+          prenotabile: z.boolean(),
+        }),
+      )
+      .min(1)
+      .max(2),
+  })
+  .strict();
 
 /**
  * L'app dello studio (Ready!, D449, D451). Scambio 1: l'elenco degli assistiti in carico, in un
@@ -90,6 +114,17 @@ export function registerReadyRoutes(
   app.post('/api/studio/app/prova', async (req) => {
     admin(req.actor!.roles);
     return ready.test(req.actor!);
+  });
+
+  /**
+   * Versione completa: le fasce e i tipi di appuntamento del calendario dell'app, che si
+   * impostano da qui. Li legge chi vede il collegamento, li cambia l'amministratore.
+   */
+  app.get('/api/studio/app/calendario', async (req) => ready.calendar(req.actor!.studioId));
+
+  app.put('/api/studio/app/calendario', async (req) => {
+    admin(req.actor!.roles);
+    return ready.saveCalendar(req.actor!, calendarBody.parse(req.body));
   });
 
   /** L'elenco mandato subito, dall'amministratore (per esempio dopo aver acceso il collegamento). */

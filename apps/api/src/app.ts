@@ -784,7 +784,7 @@ export function buildApp({
     ...(integratedCarePortal ? { portal: integratedCarePortal } : {}),
     ...(sendTimeoutMs !== undefined ? { sendTimeoutMs } : {}),
   });
-  registerSearchRoutes(app, { db, now: now ?? (() => new Date()) });
+  registerSearchRoutes(app, { db, now: now ?? (() => new Date()), ready: readyService });
   registerStudioListRoutes(app, adminDeps);
   // Pannello amministrativo del paziente e importazione da altri programmi (tappa 15).
   registerPatientAdminRoutes(app, adminDeps);

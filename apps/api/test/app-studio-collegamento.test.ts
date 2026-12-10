@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { buildFiscalCode } from '@mmg/domain';
 import { startReadySimulator, type ReadySimulator } from '@mmg/integrations';
-import { and, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { accessLog, patient, patientChoice, readyLink } from '../src/db/schema';
 import { withActor } from '../src/db/tx';
@@ -419,6 +419,105 @@ describe('collegamento con l’app dello studio (D451)', () => {
     });
     // Nelle note dell'app niente passa: il motivo soltanto.
     expect(JSON.stringify(sim.state.appuntamenti.get(inApp.id))).not.toContain('note');
+  });
+
+  it('versione completa: le fasce e i tipi del calendario dell’app si impostano dalla cartella', async () => {
+    await call('amministratore', 'PUT', '/api/studio/app', { attivo: true, indirizzo: sim.url });
+    const read = await call('segreteria', 'GET', '/api/studio/app/calendario');
+    expect(read.json()).toEqual(sim.state.impostazioni);
+
+    const tipi = [
+      { motivo: 'visita', durata: 20, prenotabile: true },
+      { motivo: 'referti', durata: 10, prenotabile: false },
+    ];
+    const orari = [
+      { giorno: 3, dalle: '15:00', alle: '18:00' },
+      { giorno: 1, dalle: '09:00', alle: '12:00' },
+    ];
+    const url = '/api/studio/app/calendario';
+    for (const who of ['titolare', 'segreteria'])
+      expect((await call(who, 'PUT', url, { orari, tipi })).statusCode).toBe(403);
+    const overlap = await call('amministratore', 'PUT', url, {
+      orari: [...orari, { giorno: 3, dalle: '17:30', alle: '19:00' }],
+      tipi,
+    });
+    expect(overlap.statusCode).toBe(400);
+    expect(overlap.json<{ errore: string }>().errore).toContain('mercoledì');
+    for (const bad of [
+      { orari, tipi: [{ ...tipi[0], durata: 17 }] },
+      { orari: [{ giorno: 8, dalle: '09:00', alle: '12:00' }], tipi },
+      { orari, tipi: [tipi[0], tipi[0]] },
+    ])
+      expect((await call('amministratore', 'PUT', url, bad)).statusCode).toBe(400);
+    expect(sim.state.impostazioni.tipi).not.toEqual(tipi);
+
+    const saved = await call('amministratore', 'PUT', url, { orari, tipi });
+    expect(saved.statusCode).toBe(200);
+    expect(sim.state.impostazioni).toEqual({ orari: [orari[1], orari[0]], tipi });
+    const [logged] = await t.db
+      .select()
+      .from(accessLog)
+      .where(and(eq(accessLog.studioId, s.studioId), eq(accessLog.action, 'amministrazione')))
+      .orderBy(desc(accessLog.id))
+      .limit(1);
+    expect(logged).toMatchObject({ outcome: 'riuscito', details: { azione: 'calendario_app' } });
+
+    await call('amministratore', 'PUT', '/api/studio/app', { attivo: false, indirizzo: sim.url });
+    expect((await call('segreteria', 'GET', url)).statusCode).toBe(409);
+    await call('amministratore', 'PUT', '/api/studio/app', { attivo: true, indirizzo: sim.url });
+  });
+
+  it('versione completa: il titolare manda un messaggio ai pazienti trovati, senza NRE', async () => {
+    await call('amministratore', 'PUT', '/api/studio/app', { attivo: true, indirizzo: sim.url });
+    const auto = `/api/archivi/${s.archives.titolare}/elenco-app/automatico`;
+    await call('titolare', 'PUT', auto, { attivo: true });
+    await call('amministratore', 'POST', '/api/studio/app/elenco');
+    const criteri = { eta_min: 110 };
+    const url = '/api/ricerche/messaggio-app';
+    const testo = 'Lo studio resta chiuso il 24 dicembre.';
+    for (const who of ['segreteria', 'amministratore'])
+      expect((await call(who, 'POST', url, { criteri, testo })).statusCode).toBe(403);
+    // Il collega cerca solo nel suo archivio: i pazienti del titolare non li raggiunge.
+    const other = await call('collega', 'POST', url, { criteri, testo });
+    expect(other.json()).toEqual({ errore: 'Nessun paziente trovato' });
+    const nre = await call('titolare', 'POST', url, { criteri, testo: 'Ricetta 010A01234567890' });
+    expect(nre.statusCode).toBe(400);
+    expect((await call('titolare', 'POST', url, { criteri, testo: ' ' })).statusCode).toBe(400);
+    expect(sim.state.messaggi).toHaveLength(0);
+
+    const sent = await call('titolare', 'POST', url, { criteri, testo });
+    expect(sent.statusCode).toBe(200);
+    expect(sent.json()).toEqual({ trovati: 2, inviati: 2, destinatari: 2 });
+    expect(sim.state.messaggi).toEqual([
+      { codiciFiscali: sim.state.assistiti.map((p) => p.codiceFiscale).sort(), testo },
+    ]);
+    const logs = await t.db
+      .select()
+      .from(accessLog)
+      .where(and(eq(accessLog.studioId, s.studioId), eq(accessLog.action, 'messaggio_gruppo_app')));
+    expect(logs.filter((l) => l.patientId !== null)).toHaveLength(2);
+    expect(logs.find((l) => l.outcome === 'riuscito')).toMatchObject({
+      details: { testo, inviati: 2, destinatari: 2 },
+    });
+
+    // L'archivio che non manda l'elenco: i suoi pazienti l'app non li conosce.
+    await call('titolare', 'PUT', auto, { attivo: false });
+    expect((await call('titolare', 'POST', url, { criteri, testo })).statusCode).toBe(409);
+    await call('titolare', 'PUT', auto, { attivo: true });
+    await call('amministratore', 'PUT', '/api/studio/app', { attivo: false, indirizzo: sim.url });
+    const logged = async () =>
+      (
+        await t.db
+          .select({ id: accessLog.id })
+          .from(accessLog)
+          .where(eq(accessLog.action, 'messaggio_gruppo_app'))
+      ).length;
+    const before = await logged();
+    // Con il collegamento spento la ricerca non parte: nessuna riga nel registro.
+    expect((await call('titolare', 'POST', url, { criteri, testo })).statusCode).toBe(409);
+    expect(await logged()).toBe(before);
+    expect(sim.state.messaggi).toHaveLength(1);
+    await call('amministratore', 'PUT', '/api/studio/app', { attivo: true, indirizzo: sim.url });
   });
 
   it('il numero della ricetta si riconosce anche a gruppi; i telefoni no', () => {

@@ -77,6 +77,23 @@ export interface ReadyAppointment {
 
 export type NewReadyAppointment = Omit<ReadyAppointment, 'id' | 'stato'>;
 
+/**
+ * Le impostazioni del calendario dell'app, che nella versione completa si cambiano dalla
+ * cartella: le fasce in cui i pazienti prenotano e i tipi di appuntamento con la durata.
+ */
+export interface ReadySettings {
+  /** Giorno della settimana (1 lunedì … 7 domenica), dalle e alle («HH:MM», ora di Roma). */
+  orari: { giorno: number; dalle: string; alle: string }[];
+  /** Un tipo per motivo, con la durata in minuti e se il paziente lo prenota da sé. */
+  tipi: { motivo: 'visita' | 'referti'; durata: number; prenotabile: boolean }[];
+}
+
+/** Un messaggio dello studio ai pazienti di un gruppo; la notifica non dice il contenuto. */
+export interface ReadyMessage {
+  codiciFiscali: string[];
+  testo: string;
+}
+
 /** Le chiamate che la cartella fa all'app. */
 export interface ReadyClient {
   /** Prova del collegamento: l'app risponde con la sua versione. */
@@ -94,6 +111,11 @@ export interface ReadyClient {
   createAppointment(a: NewReadyAppointment): Promise<ReadyAppointment>;
   moveAppointment(id: string, inizio: string, durata: number): Promise<ReadyAppointment>;
   cancelAppointment(id: string): Promise<void>;
+  /** Versione completa: le impostazioni del calendario dell'app. */
+  settings(): Promise<ReadySettings>;
+  saveSettings(s: ReadySettings): Promise<ReadySettings>;
+  /** Versione completa: un messaggio ai pazienti di un gruppo; quanti lo riceveranno. */
+  sendMessage(m: ReadyMessage): Promise<{ destinatari: number }>;
 }
 
 /** Una chiamata che l'app ha rifiutato o non ha ricevuto (stato 0: non raggiunta). */

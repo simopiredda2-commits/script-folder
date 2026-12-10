@@ -2,7 +2,14 @@ import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { verifyCall } from './signature';
-import type { ReadyAnswer, ReadyAppointment, ReadyPatient, ReadyRequest } from './types';
+import type {
+  ReadyAnswer,
+  ReadyAppointment,
+  ReadyMessage,
+  ReadyPatient,
+  ReadyRequest,
+  ReadySettings,
+} from './types';
 
 /** Un codice fiscale di persona fisica, anche con le lettere dell'omocodia. */
 const FISCAL_CODE =
@@ -14,6 +21,9 @@ export interface ReadySimulatorState {
   allegati: Map<string, { nome: string; tipo: string; dati: Uint8Array }>;
   risposte: { richiesta: string; risposta: ReadyAnswer }[];
   appuntamenti: Map<string, ReadyAppointment>;
+  impostazioni: ReadySettings;
+  /** I messaggi ai gruppi, con i soli destinatari che sono nell'elenco dell'app. */
+  messaggi: ReadyMessage[];
   /** Ogni chiamata ricevuta, con l'esito, senza il contenuto: il registro dell'app. */
   chiamate: { metodo: string; percorso: string; esito: number }[];
 }
@@ -50,6 +60,14 @@ export async function startReadySimulator(options: {
     allegati: new Map(),
     risposte: [],
     appuntamenti: new Map(),
+    impostazioni: {
+      orari: [{ giorno: 1, dalle: '09:00', alle: '12:00' }],
+      tipi: [
+        { motivo: 'visita', durata: 15, prenotabile: true },
+        { motivo: 'referti', durata: 10, prenotabile: true },
+      ],
+    },
+    messaggi: [],
     chiamate: [],
   };
 
@@ -139,6 +157,53 @@ export async function startReadySimulator(options: {
         return done(200, {});
       }
       return done(404, { errore: 'chiamata sconosciuta' });
+    }
+
+    if (parts[0] === 'impostazioni' && parts.length === 1) {
+      if (method === 'GET') return done(200, state.impostazioni);
+      if (method === 'PUT') {
+        const s = json() as Partial<ReadySettings>;
+        const time = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
+        const okHours =
+          Array.isArray(s.orari) &&
+          s.orari.every(
+            (o) =>
+              Number.isInteger(o.giorno) &&
+              o.giorno >= 1 &&
+              o.giorno <= 7 &&
+              time.test(o.dalle) &&
+              time.test(o.alle) &&
+              o.dalle < o.alle,
+          );
+        const okKinds =
+          Array.isArray(s.tipi) &&
+          s.tipi.every(
+            (k) =>
+              (k.motivo === 'visita' || k.motivo === 'referti') &&
+              Number.isInteger(k.durata) &&
+              k.durata > 0 &&
+              typeof k.prenotabile === 'boolean',
+          );
+        if (!okHours || !okKinds) return done(400, { errore: 'impostazioni non valide' });
+        state.impostazioni = { orari: s.orari!, tipi: s.tipi! };
+        return done(200, state.impostazioni);
+      }
+    }
+
+    if (method === 'POST' && parts[0] === 'messaggi' && parts.length === 1) {
+      const m = json() as Partial<ReadyMessage>;
+      const text = typeof m.testo === 'string' ? m.testo.trim() : '';
+      if (
+        !Array.isArray(m.codiciFiscali) ||
+        !m.codiciFiscali.every((c) => FISCAL_CODE.test(c)) ||
+        !text ||
+        text.length > 1000
+      )
+        return done(400, { errore: 'messaggio non valido' });
+      const known = new Set(state.assistiti.map((p) => p.codiceFiscale));
+      const to = [...new Set(m.codiciFiscali)].filter((c) => known.has(c));
+      state.messaggi.push({ codiciFiscali: to, testo: text });
+      return done(200, { destinatari: to.length });
     }
 
     if (parts[0] === 'appuntamenti') {

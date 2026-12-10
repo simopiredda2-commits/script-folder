@@ -7,6 +7,7 @@ import {
   readyBaseUrl,
   type ReadyClient,
   type ReadyPatient,
+  type ReadySettings,
 } from '@mmg/integrations';
 import { logAccess } from '../audit/access-log';
 import type { Database } from '../db/client';
@@ -42,6 +43,8 @@ const INTERNAL_HOST =
 const hashOf = (rows: ReadyPatient[]) =>
   createHash('sha256').update(JSON.stringify(rows)).digest('hex');
 const EMPTY_HASH = hashOf([]);
+
+const DAYS = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'];
 
 /** I testi dei motivi per cui l'app ha scartato righe, contati: senza i dati dei pazienti. */
 function rejectedSummary(scartati: { motivo: string }[]) {
@@ -346,7 +349,105 @@ export function createReadyService(deps: {
     return { incluso: on };
   }
 
-  return { linkOf, clientOf, settings, save, test, sendList, sendLists, lastListAt, setArchive };
+  /** Un errore dell'app come risposta: un rifiuto dell'app (4xx) è 409, il resto 502. */
+  const appFailure = (err: unknown, what: string) =>
+    new HttpError(
+      err instanceof ReadyError && err.status >= 400 && err.status < 500 ? 409 : 502,
+      err instanceof ReadyError ? `${what}: ${err.message}` : `${what}: l’app non risponde`,
+    );
+
+  async function onClient(studioId: string) {
+    const client = clientOf(await linkOf(studioId));
+    if (!client) throw new HttpError(409, 'Il collegamento con l’app è spento');
+    return client;
+  }
+
+  /** Versione completa: le fasce e i tipi di appuntamento del calendario dell'app, dall'app. */
+  async function calendar(studioId: string): Promise<ReadySettings> {
+    const client = await onClient(studioId);
+    try {
+      return await client.settings();
+    } catch (err) {
+      throw appFailure(err, 'Impostazioni dell’app non lette');
+    }
+  }
+
+  /**
+   * Le impostazioni del calendario dell'app, scritte dall'amministratore dalla cartella: fasce che
+   * non si sovrappongono nello stesso giorno, un tipo per motivo. Nel registro le impostazioni
+   * mandate, che non hanno dati dei pazienti.
+   */
+  async function saveCalendar(actor: ReadyActor, s: ReadySettings) {
+    const hours = [...s.orari].sort(
+      (a, b) => a.giorno - b.giorno || a.dalle.localeCompare(b.dalle),
+    );
+    for (const [i, h] of hours.entries()) {
+      const day = DAYS[h.giorno - 1];
+      if (h.dalle >= h.alle)
+        throw new HttpError(400, `La fascia di ${day} finisce prima di cominciare`);
+      const prev = hours[i - 1];
+      if (prev && prev.giorno === h.giorno && prev.alle > h.dalle)
+        throw new HttpError(
+          400,
+          `Due fasce di ${day} si sovrappongono: ${prev.dalle}–${prev.alle} e ${h.dalle}–${h.alle}`,
+        );
+    }
+    if (new Set(s.tipi.map((t) => t.motivo)).size !== s.tipi.length)
+      throw new HttpError(400, 'Un solo tipo di appuntamento per motivo');
+    const client = await onClient(actor.studioId);
+    const sent: ReadySettings = { orari: hours, tipi: s.tipi };
+    const entry = {
+      studioId: actor.studioId,
+      userId: actor.userId,
+      action: 'amministrazione' as const,
+      workstation: actor.workstation ?? null,
+    };
+    try {
+      const saved = await client.saveSettings(sent);
+      await logAccess(db, {
+        ...entry,
+        outcome: 'riuscito',
+        details: { area: 'app_studio', azione: 'calendario_app', ...sent },
+      });
+      return saved;
+    } catch (err) {
+      const failure = appFailure(err, 'Impostazioni non salvate nell’app');
+      await logAccess(db, {
+        ...entry,
+        outcome: 'fallito',
+        details: { area: 'app_studio', azione: 'calendario_app', errore: failure.message },
+      });
+      throw failure;
+    }
+  }
+
+  /**
+   * Versione completa: un messaggio ai pazienti di un gruppo (D451). L'app lo consegna solo agli
+   * assistiti del suo elenco, e la sua notifica non dice il contenuto.
+   */
+  async function sendMessage(studioId: string, codes: string[], text: string) {
+    const client = await onClient(studioId);
+    try {
+      return await client.sendMessage({ codiciFiscali: codes, testo: text });
+    } catch (err) {
+      throw appFailure(err, 'Messaggio non mandato');
+    }
+  }
+
+  return {
+    linkOf,
+    clientOf,
+    settings,
+    save,
+    test,
+    sendList,
+    sendLists,
+    lastListAt,
+    setArchive,
+    calendar,
+    saveCalendar,
+    sendMessage,
+  };
 }
 
 export type ReadyService = ReturnType<typeof createReadyService>;

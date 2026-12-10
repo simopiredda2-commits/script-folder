@@ -8,7 +8,9 @@ import {
   type ReadyClient,
   type ReadyListResult,
   type ReadyPatient,
+  type ReadyMessage,
   type ReadyRequest,
+  type ReadySettings,
 } from './types';
 
 /** Il limite degli allegati dell'app: 5 MB. */
@@ -145,5 +147,17 @@ export class HttpReadyClient implements ReadyClient {
 
   async cancelAppointment(id: string) {
     await this.call('DELETE', `appuntamenti/${encodeURIComponent(id)}`);
+  }
+
+  settings() {
+    return this.json<ReadySettings>('GET', 'impostazioni');
+  }
+
+  saveSettings(s: ReadySettings) {
+    return this.json<ReadySettings>('PUT', 'impostazioni', s);
+  }
+
+  sendMessage(m: ReadyMessage) {
+    return this.json<{ destinatari: number }>('POST', 'messaggi', m);
   }
 }
