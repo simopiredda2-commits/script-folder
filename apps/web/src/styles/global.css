@@ -2776,7 +2776,8 @@ textarea[aria-invalid='true'] {
 
 .consegne summary,
 .malattie-rare summary,
-.consegna-distinta summary {
+.consegna-distinta summary,
+.dati-da-copiare > summary {
   display: flex;
   align-items: center;
   min-height: var(--size-min-target);

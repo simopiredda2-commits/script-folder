@@ -1088,9 +1088,10 @@ export function createDisabilityCertificateService(deps: DisabilityCertificateDe
   }
 
   /** Un documento dell'invio, com'è arrivato. */
-  async function readSendingDocument(actor: Actor, id: string, attachmentId: string) {
+  async function readSendingDocument(actor: Actor, id: string, rawAttachmentId: unknown) {
     const r = await load(id, actor.studioId);
     await guard(actor, r.patientId, 'lettura_documento_certificato_introduttivo');
+    const attachmentId = z.uuid().parse(rawAttachmentId);
     const [row] = await db
       .select({ a: attachment, c: attachmentContent })
       .from(attachment)
@@ -1114,11 +1115,12 @@ export function createDisabilityCertificateService(deps: DisabilityCertificateDe
   async function removeSendingDocument(
     actor: Actor,
     id: string,
-    attachmentId: string,
+    rawAttachmentId: unknown,
     body: unknown,
   ) {
     const r = await load(id, actor.studioId);
     await guardOwn(actor, r, 'togli_documento_certificato_introduttivo');
+    const attachmentId = z.uuid().parse(rawAttachmentId);
     const { motivo } = discardBody.parse(body ?? {});
     const rows = await withActor(db, actor.userId, (tx) =>
       tx

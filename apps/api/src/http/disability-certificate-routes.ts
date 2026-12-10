@@ -4,7 +4,8 @@ import { FILE_BODY_LIMIT } from '../clinical/followup';
 import type { createDisabilityCertificateService } from '../disability-certificate/service';
 
 const params = z.object({ id: z.uuid() });
-const docParams = z.object({ id: z.uuid(), allegatoId: z.uuid() });
+/** Il documento dell'invio, da controllare nel servizio dopo la guardia. */
+const allegato = (params: unknown): unknown => (params as { allegatoId?: unknown }).allegatoId;
 
 /**
  * Certificati medici introduttivi per l'INPS (D427). Tutte le rotte su un certificato passano dalla
@@ -50,8 +51,8 @@ export function registerDisabilityCertificateRoutes(
     async (req) => service.addSendingDocument(req.actor!, id(req.params), req.body),
   );
   app.get('/api/certificati-introduttivi/:id/documenti/:allegatoId', scoped, async (req, reply) => {
-    const p = docParams.parse(req.params);
-    const out = await service.readSendingDocument(req.actor!, p.id, p.allegatoId);
+    // Il documento si legge dopo la guardia, che scrive il registro anche quando nega (D437).
+    const out = await service.readSendingDocument(req.actor!, id(req.params), allegato(req.params));
     return reply
       .header('content-type', out.mediaType)
       .header('content-disposition', `inline; filename*=UTF-8''${encodeURIComponent(out.name)}`)
@@ -60,8 +61,12 @@ export function registerDisabilityCertificateRoutes(
       .send(out.content);
   });
   app.post('/api/certificati-introduttivi/:id/documenti/:allegatoId/togli', scoped, async (req) => {
-    const p = docParams.parse(req.params);
-    return service.removeSendingDocument(req.actor!, p.id, p.allegatoId, req.body);
+    return service.removeSendingDocument(
+      req.actor!,
+      id(req.params),
+      allegato(req.params),
+      req.body,
+    );
   });
   // Un'immagine fra gli allegati trasformata in PDF, per il servizio dell'INPS (D437).
   app.post('/api/certificati-introduttivi/:id/pdf-da-immagine', scoped, async (req, reply) =>
