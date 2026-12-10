@@ -414,8 +414,8 @@ Per la dottoressa, con Simone. Si guarda se il lavoro di tutti i giorni si fa in
 ### G66 · Modelli della Regione per gli ausili per l'assorbenza
 
 - **Chi**: la dottoressa
-- **Dove**: nella dimostrazione, la cartella di un paziente, «Certificati e moduli» › «Altri certificati»: «Prescrizione degli ausili per l'assorbenza, modello semplificato (paziente a domicilio)» e «… modello avanzato (paziente in RSA)»; D452
-- **Che cosa guardare**: i dati e le X cadono nei loro punti del modulo della Regione? Il giudizio sull'incontinenza lo sceglie lei; si stampano solo le pagine della prescrizione. Nel modello avanzato la tabella dei dispositivi resta a mano (domanda della fermata). Poi la stampa su carta, e che cosa dice l'ASL.
+- **Dove**: nella dimostrazione, la cartella di un paziente, «Certificati e moduli» › «Altri certificati»: «Prescrizione degli ausili per l'assorbenza, modello semplificato (paziente a domicilio)» e «… modello avanzato (paziente in RSA)»; D452, D458
+- **Che cosa guardare**: i dati e le X cadono nei loro punti del modulo della Regione? Il giudizio sull'incontinenza lo sceglie lei; si stampano solo le pagine della prescrizione. Nel modello avanzato, dopo il giudizio, la tabella dei dispositivi mostra solo i prodotti che la tabella 3 della D.G.R. 22-6627/2023 ammette per quella classe, e i pezzi cadono nella colonna «Pezzi prescritti»; la sigla resta a mano. Per i pazienti solo fecali, cateterizzati o entero-urostomizzati il programma segue la tabella 3, senza traverse, mentre la nota del modulo dice «2 pannoloni mutandina tg. grande ed una traversa al giorno»: va bene così? Poi la stampa su carta, e che cosa dice l'ASL.
 
 ## Parte 2 · Contenuti da controllare
 
@@ -461,7 +461,7 @@ Per la dottoressa, o per chi lei indica. Una trascrizione entra nel programma so
 
 - **Chi**: la dottoressa
 - **Dove**: «Strumenti › Modelli dei certificati»
-- **Che cosa guardare**: sportivo non agonistico e porto d'armi dagli atti ufficiali; il certificato anamnestico per la patente, proposto e segnato «da verificare» con la sua base di legge (D158, D160); il Mod. 500 – Medico dell'INAIL, che si stampa sul PDF ufficiale: le parole dei campi sullo schermo e le note per il medico, prese dalla circolare INAIL n. 6/2021 e dal modulo (D321); nello sportivo non agonistico la nota sui bambini da 0 a 6 anni, dal decreto del 28/2/2018 (D344); per gli studi del Piemonte il modulo di consenso informato alle vaccinazioni della D.D. 579/2026, con le note per il medico sulla piattaforma della Regione (D347).
+- **Che cosa guardare**: sportivo non agonistico e porto d'armi dagli atti ufficiali; il certificato anamnestico per la patente, proposto e segnato «da verificare» con la sua base di legge (D158, D160); il Mod. 500 – Medico dell'INAIL, che si stampa sul PDF ufficiale: le parole dei campi sullo schermo e le note per il medico, prese dalla circolare INAIL n. 6/2021 e dal modulo (D321); nello sportivo non agonistico la nota sui bambini da 0 a 6 anni, dal decreto del 28/2/2018 (D344); per gli studi del Piemonte il modulo di consenso informato alle vaccinazioni della D.D. 579/2026, con le note per il medico sulla piattaforma della Regione (D347); per gli studi del Piemonte la tabella dei dispositivi del modello avanzato per l'assorbenza, trascritta dall'immagine del modulo con i massimi per classe della tabella 3 della D.G.R. 22-6627/2023 (`packages/regions/piemonte/data/moduli/assorbenza-dispositivi.csv`, D458).
 
 ### K8 · Testi delle variazioni e dei registri AIFA
 

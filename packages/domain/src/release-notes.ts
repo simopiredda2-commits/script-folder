@@ -235,6 +235,13 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Quando la frase dice di più di quanto dica la voce, il programma non propone il codice generico: il codice giusto lo sceglie il medico.',
     ],
   },
+  {
+    version: '0.49.0',
+    date: '2026-12-10',
+    items: [
+      'Ausili per l’assorbenza, modello avanzato: la tabella dei dispositivi la compila il programma. Dopo il giudizio si vedono solo i dispositivi che la Regione ammette per quella classe, raccolti per prodotto; i pezzi si stampano nella colonna «Pezzi prescritti» del modulo. La sigla su ogni riga resta a mano.',
+    ],
+  },
 ];
 
 /**

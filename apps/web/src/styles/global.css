@@ -823,6 +823,35 @@ legend {
   width: 100%;
 }
 
+/* Le righe di una tabella del modulo, una per dispositivo (D458): il nome a sinistra, i pezzi a destra. */
+.riquadro-campi {
+  margin: 0 0 1rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.riquadro-campi legend {
+  padding: 0 0.25rem;
+  font-weight: 600;
+}
+
+.riquadro-campi .campo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6rem;
+  gap: 0.25rem 1rem;
+  align-items: center;
+  margin-bottom: 0.25rem;
+}
+
+.riquadro-campi .campo label {
+  font-weight: 400;
+}
+
+.riquadro-campi .campo .aiuto {
+  grid-column: 1 / -1;
+}
+
 /* Ricerca --------------------------------------------------------------------------------- */
 
 .ricerca {

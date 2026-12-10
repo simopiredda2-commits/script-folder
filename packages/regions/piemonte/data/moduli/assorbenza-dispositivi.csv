@@ -1,0 +1,67 @@
+codice_iso;descrizione;livello;formato;gravissima;grave;media;lieve;medullolesi;fecale;nota
+09.30.21.002;Pannolone a mutandina con sistema integrato di fissaggio;Media;extragrande;2;2;0;0;2;2;
+09.30.21.003;Pannolone a mutandina con sistema integrato di fissaggio;Media;grande;2;2;0;0;2;2;
+09.30.21.006;Pannolone a mutandina con sistema integrato di fissaggio;Media;medio;2;2;0;0;2;2;
+09.30.21.009;Pannolone a mutandina con sistema integrato di fissaggio;Media;piccolo;2;2;0;0;2;2;
+09.30.21.023;Pannolone a mutandina totalmente traspirante con sistema integrato di fissaggio;Grave;extragrande;4;3;2;0;4;1;
+09.30.21.024;Pannolone a mutandina totalmente traspirante con sistema integrato di fissaggio;Grave;grande;4;3;2;0;4;1;
+09.30.21.025;Pannolone a mutandina totalmente traspirante con sistema integrato di fissaggio;Grave;medio;4;3;2;0;4;1;
+09.30.21.026;Pannolone a mutandina totalmente traspirante con sistema integrato di fissaggio;Grave;piccolo;4;3;2;0;4;1;
+09.30.21.011;Pannolone a mutandina totalmente traspirante con sistema integrato di fissaggio;Gravissima;extragrande;4;2;0;0;4;0;
+09.30.21.019;Pannolone a mutandina totalmente traspirante con sistema integrato di fissaggio;Gravissima;grande;4;2;0;0;4;0;
+09.30.21.020;Pannolone a mutandina totalmente traspirante con sistema integrato di fissaggio;Gravissima;medio;4;2;0;0;4;0;
+09.30.21.021;Pannolone a mutandina totalmente traspirante con sistema integrato di fissaggio;Gravissima;piccolo;4;2;0;0;4;0;
+09.30.21.030;Pannolone a mutandina traspirante con sistema di fissaggio integrato a cintura;Media;extra grande;0;2;3;0;4;0;
+09.30.21.027;Pannolone a mutandina traspirante con sistema di fissaggio integrato a cintura;Media;grande;0;2;3;0;4;0;
+09.30.21.028;Pannolone a mutandina traspirante con sistema di fissaggio integrato a cintura;Media;medio;0;2;3;0;4;0;
+09.30.21.029;Pannolone a mutandina traspirante con sistema di fissaggio integrato a cintura;Media;piccolo;0;2;3;0;4;0;
+09.30.21.013;Pannolone a mutandina traspirante con sistema di fissaggio integrato a cintura;Grave;extra grande;2;4;0;0;4;0;
+09.30.21.012;Pannolone a mutandina traspirante con sistema di fissaggio integrato a cintura;Grave;grande;2;4;0;0;4;0;
+09.30.21.015;Pannolone a mutandina traspirante con sistema di fissaggio integrato a cintura;Grave;medio;2;4;0;0;4;0;
+09.30.21.018;Pannolone a mutandina traspirante con sistema di fissaggio integrato a cintura;Grave;piccolo;2;4;0;0;4;0;
+09.30.21.031;Pannolone a mutandina traspirante con sistema di fissaggio integrato a cintura;Gravissima;extragrande;4;2;0;0;4;0;
+09.30.21.032;Pannolone a mutandina traspirante con sistema di fissaggio integrato a cintura;Gravissima;grande;4;2;0;0;4;0;
+09.30.21.033;Pannolone a mutandina traspirante con sistema di fissaggio integrato a cintura;Gravissima;medio;4;2;0;0;4;0;
+09.30.21.034;Pannolone a mutandina traspirante con sistema di fissaggio integrato a cintura;Gravissima;piccolo;4;2;0;0;4;0;
+09.30.18.056;Assorbente sagomato senza sistema integrato di fissaggio;;elevato assorbimento/maxi;4;3;0;0;4;0;
+09.30.18.048;Assorbente sagomato senza sistema integrato di fissaggio;;grande/super;3;4;0;0;4;0;
+09.30.18.051;Assorbente sagomato senza sistema integrato di fissaggio;;medio/extra;0;2;3;2;4;0;
+09.30.18.054;Assorbente sagomato senza sistema integrato di fissaggio;;piccolo/mini /plus;0;0;3;2;4;0;
+09.30.18.065;Assorbente sagomato senza sistema integrato di fissaggio per incontinenza leggera donna;;elevato assorbimento/maxi;0;0;3;2;4;0;
+09.30.18.062;Assorbente sagomato senza sistema integrato di fissaggio per incontinenza leggera donna;;grande/super;0;0;3;2;4;0;
+09.30.18.063;Assorbente sagomato senza sistema integrato di fissaggio per incontinenza leggera donna;;medio/extra;0;0;3;2;4;0;
+09.30.18.064;Assorbente sagomato senza sistema integrato di fissaggio per incontinenza leggera donna;;piccolo/mini/plus;0;0;0;2;4;0;
+09.30.18.058;Assorbente sagomato senza sistema integrato di fissaggio per incontinenza leggera uomo;;livello/formula 1;0;0;0;2;4;0;
+09.30.18.057;Assorbente sagomato senza sistema integrato di fissaggio per incontinenza leggera uomo;;livello/formula 2;0;4;3;1;4;0;
+09.30.18.066;Assorbente sagomato senza sistema integrato di fissaggio per incontinenza leggera uomo;;livello/formula 3;4;3;0;0;4;0;
+09.30.04.061;Pannolone rettangolare;senza barriera;;5;4;2;0;5;0;
+09.30.04.060;Pannolone rettangolare;con barriera;;5;4;2;0;5;0;
+09.30.39.003;Sistema di fissaggio per pannolini ed assorbenti;;extra grande;0,1;0,1;0,1;0,1;0,1;0,1;
+09.30.39.006;Sistema di fissaggio per pannolini ed assorbenti;;grande;0,1;0,1;0,1;0,1;0,1;0,1;
+09.30.39.009;Sistema di fissaggio per pannolini ed assorbenti;;medio;0,1;0,1;0,1;0,1;0,1;0,1;
+09.30.39.012;Sistema di fissaggio per pannolini ed assorbenti;;piccolo;0,1;0,1;0,1;0,1;0,1;0,1;
+09.30.24.072;Mutanda pannolone (Tipo pull on);Leggera;extra grande;0;0;0;1;0;0;
+09.30.24.066;Mutanda pannolone (Tipo pull on);Leggera;grande;0;0;0;1;0;0;
+09.30.24.067;Mutanda pannolone (Tipo pull on);Leggera;medio;0;0;0;1;0;0;
+09.30.24.068;Mutanda pannolone (Tipo pull on);Leggera;piccolo;0;0;0;1;0;0;
+09.30.24.073;Mutanda pannolone (Tipo pull on);Media;extra grande;0;0;2;0;4;1;
+09.30.24.069;Mutanda pannolone (Tipo pull on);Media;grande;0;0;2;0;4;1;
+09.30.24.070;Mutanda pannolone (Tipo pull on);Media;medio;0;0;2;0;4;1;
+09.30.24.071;Mutanda pannolone (Tipo pull on);Media;piccolo;0;0;2;0;4;1;
+09.30.24.074;Mutanda pannolone (Tipo pull on);Grave;extra grande;0;3;0;0;4;0;
+09.30.24.063;Mutanda pannolone (Tipo pull on);Grave;grande;0;3;0;0;4;0;
+09.30.24.064;Mutanda pannolone (Tipo pull on);Grave;medio;0;3;0;0;4;0;
+09.30.24.065;Mutanda pannolone (Tipo pull on);Grave;piccolo;0;3;0;0;4;0;
+09.30.24.075;Mutanda pannolone (Tipo pull on);Gravissima;extra grande;3;0;0;0;4;0;
+09.30.24.076;Mutanda pannolone (Tipo pull on);Gravissima;grande;3;0;0;0;4;0;
+09.30.24.077;Mutanda pannolone (Tipo pull on);Gravissima;medio;3;0;0;0;4;0;
+09.30.24.078;Mutanda pannolone (Tipo pull on);Gravissima;piccolo;3;0;0;0;4;0;
+09.30.42.003;Traversa salvamaterasso;;80 x 180 cm circa;1;1;0;0;1;0;traverse solo per classi di incontinenza di gravità maggiore
+09.30.42.006;Traversa salvamaterasso;;60 x 90 cm circa;1;1;0;0;1;0;traverse solo per classi di incontinenza di gravità maggiore
+09.30.12.042;Pannolino a mutandina per bambini con sistema integrato di fissaggio;;da 7 a 14-18 KG circa;;;;;;;prodotti prescrivibili in piano semplificato dai 2 fino ai18 anni di età, nel numero massimo di 4 pezzi al giorno
+09.30.12.045;Pannolino a mutandina per bambini con sistema integrato di fissaggio;;da 11-15 a 22-25 KG circa;;;;;;;prodotti prescrivibili in piano semplificato dai 2 fino ai18 anni di età, nel numero massimo di 4 pezzi al giorno
+09.30.12.046;Pannolino a mutandina per bambini con sistema integrato di fissaggio;;15-30 KG circa;;;;;;;prodotti prescrivibili in piano semplificato dai 2 fino ai18 anni di età, nel numero massimo di 4 pezzi al giorno
+09.30.12.047;Pannolino a mutandina per bambini tipo pull on;;da 8 a 15 KG circa;;;;;;;prodotti prescrivibili in piano semplificato dai 2 fino ai18 anni di età, nel numero massimo di 4 pezzi al giorno
+09.30.12.048;Pannolino a mutandina per bambini tipo pull on;;da 12 a 18 KG circa;;;;;;;prodotti prescrivibili in piano semplificato dai 2 fino ai18 anni di età, nel numero massimo di 4 pezzi al giorno
+09.30.12.049;Pannolino a mutandina per bambini tipo pull on;;15 +;;;;;;;prodotti prescrivibili in piano semplificato dai 2 fino ai18 anni di età, nel numero massimo di 4 pezzi al giorno
+09.30.12.050;Pannolino a mutandina per bambini tipo pull on;;circa 25+;;;;;;;prodotti prescrivibili in piano semplificato dai 2 fino ai18 anni di età, nel numero massimo di 4 pezzi al giorno

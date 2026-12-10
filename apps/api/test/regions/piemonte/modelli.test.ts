@@ -1,4 +1,5 @@
 import { templateIssues, type CertificateTemplate } from '@mmg/domain';
+import { readFileSync } from 'node:fs';
 import { eq } from 'drizzle-orm';
 import { PDFDocument } from 'pdf-lib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -261,6 +262,101 @@ describe('ausili per l’assorbenza sui modelli della Regione (D452)', () => {
     expect(pdf.count).toBe(1);
     expect(pdf.text).toContain(`${p!.lastName} ${p!.firstName}`);
     expect(pdf.text).toContain('Firma e Timbro');
+  });
+
+  it('la tabella dei dispositivi dell’avanzato (D458): le righe trascritte, nei loro punti, per classe', () => {
+    const t = template('ausili-assorbenza-rsa');
+    const csv = readFileSync(
+      new URL(
+        '../../../../../packages/regions/piemonte/data/moduli/assorbenza-dispositivi.csv',
+        import.meta.url,
+      ),
+      'utf-8',
+    );
+    const [head, ...rows] = csv
+      .trim()
+      .split('\n')
+      .map((l) => l.split(';'));
+    const col = (row: string[], name: string) => row[head!.indexOf(name)]!;
+    const fields = t.fields.filter((f) => f.key.startsWith('pezzi_'));
+    const texts = t.officialForm!.texts.filter((x) => x.value.startsWith('{{campo.pezzi_'));
+    expect([rows.length, fields.length, texts.length]).toEqual([66, 66, 66]);
+    // La colonna della tabella 3 per ogni giudizio: i pazienti solo fecali, i cateterizzati e gli
+    // entero-urostomizzati hanno quella dell'incontinenza fecale (D.G.R. 22-6627/2023, punto 4.2).
+    const column: Record<string, string> = {
+      Lieve: 'lieve',
+      Media: 'media',
+      Grave: 'grave',
+      Gravissima: 'gravissima',
+      Cateterizzato: 'fecale',
+      'Incontinenza solo fecale': 'fecale',
+      'Entero-urostomizzato': 'fecale',
+    };
+    const judgements = t.fields.find((f) => f.key === 'giudizio')!.options!;
+    rows.forEach((row, i) => {
+      const code = col(row, 'codice_iso');
+      const f = fields[i]!;
+      expect(f.key).toBe(`pezzi_${code.replaceAll('.', '_')}`);
+      expect(f.label).toContain(`(${code})`);
+      expect(f.group).toBe(`${col(row, 'descrizione')}: pezzi prescritti`);
+      // I prodotti per bambini non hanno massimi per classe: valgono con ogni giudizio.
+      const child = judgements.every((j) => col(row, column[j]!) === '');
+      const allowed = child
+        ? judgements
+        : judgements.filter((j) => !['', '0'].includes(col(row, column[j]!)));
+      expect(allowed.length).toBeGreaterThan(0);
+      expect(f.onlyWhen).toEqual({ field: 'giudizio', values: allowed });
+      expect(texts[i]!.value).toBe(`{{campo.${f.key}}}`);
+    });
+    // Dall'alto in basso, nella colonna «Pezzi prescritti» della pagina 2, una riga ogni 9 punti
+    // almeno, dentro la tabella.
+    const spots = texts.map((x) => x.spots![0]!);
+    expect(new Set(spots.map((s) => `${s.page} ${s.x} ${s.width} ${s.size}`))).toEqual(
+      new Set(['2 425.5 43.8 8']),
+    );
+    spots.slice(1).forEach((s, i) => expect(spots[i]!.y - s.y).toBeGreaterThanOrEqual(9));
+    expect(spots[0]!.y).toBeLessThan(754.5);
+    expect(spots.at(-1)!.y).toBeGreaterThan(118.6);
+    expect(templateIssues(t)).toEqual([]);
+  });
+
+  it('l’avanzato con la tabella (D458): i pezzi nelle righe della classe, non nelle altre', async () => {
+    const spotOf = (code: string) =>
+      template('ausili-assorbenza-rsa').officialForm!.texts.find(
+        (x) => x.label === `Pezzi prescritti, ${code}`,
+      )!.spots![0];
+    const res = await issue(
+      'ausili-assorbenza-rsa',
+      valori({ giudizio: 'Grave', pezzi_09_30_21_024: '75', pezzi_09_30_42_003: '30' }),
+    );
+    expect(res.statusCode, res.body).toBe(201);
+    const { id } = res.json<{ id: string }>();
+    const [row] = await t.db
+      .select()
+      .from(templateCertificate)
+      .where(eq(templateCertificate.id, id));
+    expect(row!.officialForm!.placed).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ text: '75', spot: spotOf('09.30.21.024') }),
+        expect.objectContaining({ text: '30', spot: spotOf('09.30.42.003') }),
+      ]),
+    );
+    expect((await pages(id)).text).toMatch(/\b75\b/);
+    // La mutanda di livello «Leggera» è solo della classe lieve; la traversa delle classi gravi.
+    const off = await issue(
+      'ausili-assorbenza-rsa',
+      valori({ giudizio: 'Grave', pezzi_09_30_24_072: '30' }),
+    );
+    expect(problems(off)).toEqual([
+      'livello Leggera, extra grande (09.30.24.072): si compila solo con «Lieve» in «Giudizio diagnostico finale»',
+    ]);
+    const fecal = await issue(
+      'ausili-assorbenza-rsa',
+      valori({ giudizio: 'Incontinenza solo fecale', pezzi_09_30_42_006: '30' }),
+    );
+    expect(problems(fecal)).toEqual([
+      '60 x 90 cm circa (09.30.42.006): si compila solo con «Grave» o «Gravissima» in «Giudizio diagnostico finale»',
+    ]);
   });
 
   it('l’avanzato: le pagine 1 e 2, con «Definitiva» segnata per l’incontinenza irreversibile', async () => {

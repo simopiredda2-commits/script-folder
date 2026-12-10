@@ -309,7 +309,9 @@ export async function layoutOfficialForm(
           return g;
         });
     let placed: { size: number; parts: string[] } | null = null;
-    for (const size of SIZES) {
+    // Un punto può avere una misura più piccola, per le righe basse di una tabella (D458).
+    const most = Math.min(...(x.spots ?? []).map((s) => s.size ?? SIZES[0]!), SIZES[0]!);
+    for (const size of SIZES.filter((n) => n <= most)) {
       const parts = fit(text, slots, font, size);
       if (parts) {
         placed = { size, parts };

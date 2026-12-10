@@ -8,12 +8,12 @@
     "publication": "Bollettino Ufficiale della Regione Piemonte n. 14 del 06/04/2023",
     "url": "https://www.regione.piemonte.it/governo/bollettino/abbonati/2023/14/attach/dda1400000738_10100.pdf",
     "checkedOn": "2026-12-10",
-    "note": "Si stampa sulla copia del modulo che usa lo studio (packages/regions/piemonte/data/moduli/), con lo stesso testo dell’allegato A (982 parole su 982). Il modulo non ha campi da compilare: i testi e le X si scrivono nei loro punti. Si stampano le pagine 1 e 2: gli strumenti (pagine 3 e 4) «sono ad uso del prescrittore e non sono da allegare al piano terapeutico». La tabella dei dispositivi della pagina 2, con i pezzi prescritti e la sigla del medico, si compila a mano. Le tre domande per il medico specialista e la casella «Medullolesi/spina bifida (ad indicazione solo specialistica)» restano vuote. Atti successivi letti il 10/12/2026, nessuno cambia il modello: D.G.R. 12-7878 dell’11/12/2023, D.G.R. 12-694 del 30/12/2024."
+    "note": "Si stampa sulla copia del modulo che usa lo studio (packages/regions/piemonte/data/moduli/), con lo stesso testo dell’allegato A (982 parole su 982). Il modulo non ha campi da compilare: i testi e le X si scrivono nei loro punti. Si stampano le pagine 1 e 2: gli strumenti (pagine 3 e 4) «sono ad uso del prescrittore e non sono da allegare al piano terapeutico». Nella tabella dei dispositivi della pagina 2 il programma scrive i pezzi prescritti, riga per riga, solo nelle righe dei dispositivi che la tabella 3 della D.G.R. 22-6627/2023 ammette per la classe di gravità scelta (D458); la sigla del medico su ogni riga resta a mano. Le tre domande per il medico specialista e la casella «Medullolesi/spina bifida (ad indicazione solo specialistica)» restano vuote. Atti successivi letti il 10/12/2026, nessuno cambia il modello: D.G.R. 12-7878 dell’11/12/2023, D.G.R. 12-694 del 30/12/2024."
   },
   "validityMonths": null,
   "forDoctor": [
     "Il modello avanzato «potrà essere utilizzato anche dai MMG/PLS» quando ritengono «di dover dettagliare le loro indicazioni oltre l’identificazione della classe di gravità»; le loro prescrizioni «non potranno prevedere la prescrizione integrata di articoli non previsti per la classe di gravità dell’assistito» (D.G.R. 22-6627/2023, allegato 1, punto 5.2.2). Lo studio lo usa per i pazienti in RSA.",
-    "La tabella dei dispositivi (pagina 2) si compila a mano: «è sufficiente identificare il codice ISO e il quantitativo necessario al paziente» (D.G.R. 22-6627/2023, allegato 1, punto 5.2.1), con la sigla del medico.",
+    "La tabella dei dispositivi (pagina 2): «è sufficiente identificare il codice ISO e il quantitativo necessario al paziente» (D.G.R. 22-6627/2023, allegato 1, punto 5.2.1). Il programma mostra, dopo il giudizio, solo le righe che la tabella 3 della stessa D.G.R. ammette per quella classe; per i pazienti solo fecali, cateterizzati o entero-urostomizzati la colonna dell’incontinenza fecale. I pezzi si scrivono nella colonna «Pezzi prescritti»; la sigla del medico su ogni riga resta a mano.",
     "«La prescrizione di ausili è possibile solo in caso di incontinenza stabilizzata e/o irreversibile. In caso di incontinenza stabilizzata la prescrizione ha una durata annuale, salvo diverse indicazioni del prescrittore. Nel caso l’incontinenza sia irreversibile la prescrizione si intende definitiva» (modulo della Regione).",
     "«Per i pazienti affetti solo da incontinenza fecale, oppure cateterizzati (a dimora o a intermittenza) oppure entero-urostomizzati, NON è necessario procedere con la compilazione del questionario» (strumenti del modulo)."
   ],
@@ -159,6 +159,941 @@
         "field": "durata",
         "value": "Numero di mesi"
       }
+    },
+    {
+      "key": "pezzi_09_30_21_002",
+      "label": "livello Media, extragrande (09.30.21.002)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolone a mutandina con sistema integrato di fissaggio: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": [
+          "Grave",
+          "Gravissima",
+          "Cateterizzato",
+          "Incontinenza solo fecale",
+          "Entero-urostomizzato"
+        ]
+      }
+    },
+    {
+      "key": "pezzi_09_30_21_003",
+      "label": "livello Media, grande (09.30.21.003)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolone a mutandina con sistema integrato di fissaggio: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": [
+          "Grave",
+          "Gravissima",
+          "Cateterizzato",
+          "Incontinenza solo fecale",
+          "Entero-urostomizzato"
+        ]
+      }
+    },
+    {
+      "key": "pezzi_09_30_21_006",
+      "label": "livello Media, medio (09.30.21.006)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolone a mutandina con sistema integrato di fissaggio: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": [
+          "Grave",
+          "Gravissima",
+          "Cateterizzato",
+          "Incontinenza solo fecale",
+          "Entero-urostomizzato"
+        ]
+      }
+    },
+    {
+      "key": "pezzi_09_30_21_009",
+      "label": "livello Media, piccolo (09.30.21.009)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolone a mutandina con sistema integrato di fissaggio: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": [
+          "Grave",
+          "Gravissima",
+          "Cateterizzato",
+          "Incontinenza solo fecale",
+          "Entero-urostomizzato"
+        ]
+      }
+    },
+    {
+      "key": "pezzi_09_30_21_023",
+      "label": "livello Grave, extragrande (09.30.21.023)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolone a mutandina totalmente traspirante con sistema integrato di fissaggio: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": [
+          "Media",
+          "Grave",
+          "Gravissima",
+          "Cateterizzato",
+          "Incontinenza solo fecale",
+          "Entero-urostomizzato"
+        ]
+      }
+    },
+    {
+      "key": "pezzi_09_30_21_024",
+      "label": "livello Grave, grande (09.30.21.024)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolone a mutandina totalmente traspirante con sistema integrato di fissaggio: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": [
+          "Media",
+          "Grave",
+          "Gravissima",
+          "Cateterizzato",
+          "Incontinenza solo fecale",
+          "Entero-urostomizzato"
+        ]
+      }
+    },
+    {
+      "key": "pezzi_09_30_21_025",
+      "label": "livello Grave, medio (09.30.21.025)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolone a mutandina totalmente traspirante con sistema integrato di fissaggio: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": [
+          "Media",
+          "Grave",
+          "Gravissima",
+          "Cateterizzato",
+          "Incontinenza solo fecale",
+          "Entero-urostomizzato"
+        ]
+      }
+    },
+    {
+      "key": "pezzi_09_30_21_026",
+      "label": "livello Grave, piccolo (09.30.21.026)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolone a mutandina totalmente traspirante con sistema integrato di fissaggio: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": [
+          "Media",
+          "Grave",
+          "Gravissima",
+          "Cateterizzato",
+          "Incontinenza solo fecale",
+          "Entero-urostomizzato"
+        ]
+      }
+    },
+    {
+      "key": "pezzi_09_30_21_011",
+      "label": "livello Gravissima, extragrande (09.30.21.011)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolone a mutandina totalmente traspirante con sistema integrato di fissaggio: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Grave", "Gravissima"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_21_019",
+      "label": "livello Gravissima, grande (09.30.21.019)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolone a mutandina totalmente traspirante con sistema integrato di fissaggio: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Grave", "Gravissima"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_21_020",
+      "label": "livello Gravissima, medio (09.30.21.020)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolone a mutandina totalmente traspirante con sistema integrato di fissaggio: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Grave", "Gravissima"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_21_021",
+      "label": "livello Gravissima, piccolo (09.30.21.021)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolone a mutandina totalmente traspirante con sistema integrato di fissaggio: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Grave", "Gravissima"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_21_030",
+      "label": "livello Media, extra grande (09.30.21.030)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolone a mutandina traspirante con sistema di fissaggio integrato a cintura: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Media", "Grave"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_21_027",
+      "label": "livello Media, grande (09.30.21.027)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolone a mutandina traspirante con sistema di fissaggio integrato a cintura: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Media", "Grave"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_21_028",
+      "label": "livello Media, medio (09.30.21.028)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolone a mutandina traspirante con sistema di fissaggio integrato a cintura: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Media", "Grave"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_21_029",
+      "label": "livello Media, piccolo (09.30.21.029)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolone a mutandina traspirante con sistema di fissaggio integrato a cintura: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Media", "Grave"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_21_013",
+      "label": "livello Grave, extra grande (09.30.21.013)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolone a mutandina traspirante con sistema di fissaggio integrato a cintura: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Grave", "Gravissima"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_21_012",
+      "label": "livello Grave, grande (09.30.21.012)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolone a mutandina traspirante con sistema di fissaggio integrato a cintura: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Grave", "Gravissima"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_21_015",
+      "label": "livello Grave, medio (09.30.21.015)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolone a mutandina traspirante con sistema di fissaggio integrato a cintura: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Grave", "Gravissima"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_21_018",
+      "label": "livello Grave, piccolo (09.30.21.018)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolone a mutandina traspirante con sistema di fissaggio integrato a cintura: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Grave", "Gravissima"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_21_031",
+      "label": "livello Gravissima, extragrande (09.30.21.031)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolone a mutandina traspirante con sistema di fissaggio integrato a cintura: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Grave", "Gravissima"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_21_032",
+      "label": "livello Gravissima, grande (09.30.21.032)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolone a mutandina traspirante con sistema di fissaggio integrato a cintura: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Grave", "Gravissima"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_21_033",
+      "label": "livello Gravissima, medio (09.30.21.033)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolone a mutandina traspirante con sistema di fissaggio integrato a cintura: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Grave", "Gravissima"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_21_034",
+      "label": "livello Gravissima, piccolo (09.30.21.034)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolone a mutandina traspirante con sistema di fissaggio integrato a cintura: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Grave", "Gravissima"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_18_056",
+      "label": "elevato assorbimento/maxi (09.30.18.056)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Assorbente sagomato senza sistema integrato di fissaggio: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Grave", "Gravissima"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_18_048",
+      "label": "grande/super (09.30.18.048)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Assorbente sagomato senza sistema integrato di fissaggio: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Grave", "Gravissima"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_18_051",
+      "label": "medio/extra (09.30.18.051)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Assorbente sagomato senza sistema integrato di fissaggio: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Lieve", "Media", "Grave"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_18_054",
+      "label": "piccolo/mini /plus (09.30.18.054)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Assorbente sagomato senza sistema integrato di fissaggio: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Lieve", "Media"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_18_065",
+      "label": "elevato assorbimento/maxi (09.30.18.065)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Assorbente sagomato senza sistema integrato di fissaggio per incontinenza leggera donna: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Lieve", "Media"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_18_062",
+      "label": "grande/super (09.30.18.062)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Assorbente sagomato senza sistema integrato di fissaggio per incontinenza leggera donna: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Lieve", "Media"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_18_063",
+      "label": "medio/extra (09.30.18.063)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Assorbente sagomato senza sistema integrato di fissaggio per incontinenza leggera donna: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Lieve", "Media"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_18_064",
+      "label": "piccolo/mini/plus (09.30.18.064)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Assorbente sagomato senza sistema integrato di fissaggio per incontinenza leggera donna: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Lieve"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_18_058",
+      "label": "livello/formula 1 (09.30.18.058)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Assorbente sagomato senza sistema integrato di fissaggio per incontinenza leggera uomo: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Lieve"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_18_057",
+      "label": "livello/formula 2 (09.30.18.057)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Assorbente sagomato senza sistema integrato di fissaggio per incontinenza leggera uomo: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Lieve", "Media", "Grave"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_18_066",
+      "label": "livello/formula 3 (09.30.18.066)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Assorbente sagomato senza sistema integrato di fissaggio per incontinenza leggera uomo: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Grave", "Gravissima"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_04_061",
+      "label": "senza barriera (09.30.04.061)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolone rettangolare: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Media", "Grave", "Gravissima"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_04_060",
+      "label": "con barriera (09.30.04.060)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolone rettangolare: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Media", "Grave", "Gravissima"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_39_003",
+      "label": "extra grande (09.30.39.003)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Sistema di fissaggio per pannolini ed assorbenti: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": [
+          "Lieve",
+          "Media",
+          "Grave",
+          "Gravissima",
+          "Cateterizzato",
+          "Incontinenza solo fecale",
+          "Entero-urostomizzato"
+        ]
+      }
+    },
+    {
+      "key": "pezzi_09_30_39_006",
+      "label": "grande (09.30.39.006)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Sistema di fissaggio per pannolini ed assorbenti: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": [
+          "Lieve",
+          "Media",
+          "Grave",
+          "Gravissima",
+          "Cateterizzato",
+          "Incontinenza solo fecale",
+          "Entero-urostomizzato"
+        ]
+      }
+    },
+    {
+      "key": "pezzi_09_30_39_009",
+      "label": "medio (09.30.39.009)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Sistema di fissaggio per pannolini ed assorbenti: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": [
+          "Lieve",
+          "Media",
+          "Grave",
+          "Gravissima",
+          "Cateterizzato",
+          "Incontinenza solo fecale",
+          "Entero-urostomizzato"
+        ]
+      }
+    },
+    {
+      "key": "pezzi_09_30_39_012",
+      "label": "piccolo (09.30.39.012)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Sistema di fissaggio per pannolini ed assorbenti: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": [
+          "Lieve",
+          "Media",
+          "Grave",
+          "Gravissima",
+          "Cateterizzato",
+          "Incontinenza solo fecale",
+          "Entero-urostomizzato"
+        ]
+      }
+    },
+    {
+      "key": "pezzi_09_30_24_072",
+      "label": "livello Leggera, extra grande (09.30.24.072)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Mutanda pannolone (Tipo pull on): pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Lieve"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_24_066",
+      "label": "livello Leggera, grande (09.30.24.066)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Mutanda pannolone (Tipo pull on): pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Lieve"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_24_067",
+      "label": "livello Leggera, medio (09.30.24.067)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Mutanda pannolone (Tipo pull on): pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Lieve"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_24_068",
+      "label": "livello Leggera, piccolo (09.30.24.068)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Mutanda pannolone (Tipo pull on): pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Lieve"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_24_073",
+      "label": "livello Media, extra grande (09.30.24.073)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Mutanda pannolone (Tipo pull on): pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Media", "Cateterizzato", "Incontinenza solo fecale", "Entero-urostomizzato"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_24_069",
+      "label": "livello Media, grande (09.30.24.069)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Mutanda pannolone (Tipo pull on): pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Media", "Cateterizzato", "Incontinenza solo fecale", "Entero-urostomizzato"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_24_070",
+      "label": "livello Media, medio (09.30.24.070)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Mutanda pannolone (Tipo pull on): pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Media", "Cateterizzato", "Incontinenza solo fecale", "Entero-urostomizzato"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_24_071",
+      "label": "livello Media, piccolo (09.30.24.071)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Mutanda pannolone (Tipo pull on): pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Media", "Cateterizzato", "Incontinenza solo fecale", "Entero-urostomizzato"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_24_074",
+      "label": "livello Grave, extra grande (09.30.24.074)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Mutanda pannolone (Tipo pull on): pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Grave"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_24_063",
+      "label": "livello Grave, grande (09.30.24.063)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Mutanda pannolone (Tipo pull on): pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Grave"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_24_064",
+      "label": "livello Grave, medio (09.30.24.064)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Mutanda pannolone (Tipo pull on): pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Grave"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_24_065",
+      "label": "livello Grave, piccolo (09.30.24.065)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Mutanda pannolone (Tipo pull on): pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Grave"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_24_075",
+      "label": "livello Gravissima, extra grande (09.30.24.075)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Mutanda pannolone (Tipo pull on): pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Gravissima"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_24_076",
+      "label": "livello Gravissima, grande (09.30.24.076)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Mutanda pannolone (Tipo pull on): pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Gravissima"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_24_077",
+      "label": "livello Gravissima, medio (09.30.24.077)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Mutanda pannolone (Tipo pull on): pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Gravissima"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_24_078",
+      "label": "livello Gravissima, piccolo (09.30.24.078)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Mutanda pannolone (Tipo pull on): pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Gravissima"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_42_003",
+      "label": "80 x 180 cm circa (09.30.42.003)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Traversa salvamaterasso: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Grave", "Gravissima"]
+      },
+      "help": "Tabella 3 della D.G.R. 22-6627/2023: «traverse solo per classi di incontinenza di gravità maggiore»."
+    },
+    {
+      "key": "pezzi_09_30_42_006",
+      "label": "60 x 90 cm circa (09.30.42.006)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Traversa salvamaterasso: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": ["Grave", "Gravissima"]
+      }
+    },
+    {
+      "key": "pezzi_09_30_12_042",
+      "label": "da 7 a 14-18 KG circa (09.30.12.042)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolino a mutandina per bambini con sistema integrato di fissaggio: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": [
+          "Lieve",
+          "Media",
+          "Grave",
+          "Gravissima",
+          "Cateterizzato",
+          "Incontinenza solo fecale",
+          "Entero-urostomizzato"
+        ]
+      },
+      "help": "Tabella 3 della D.G.R. 22-6627/2023: «prodotti prescrivibili in piano semplificato dai 2 fino ai18 anni di età, nel numero massimo di 4 pezzi al giorno»."
+    },
+    {
+      "key": "pezzi_09_30_12_045",
+      "label": "da 11-15 a 22-25 KG circa (09.30.12.045)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolino a mutandina per bambini con sistema integrato di fissaggio: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": [
+          "Lieve",
+          "Media",
+          "Grave",
+          "Gravissima",
+          "Cateterizzato",
+          "Incontinenza solo fecale",
+          "Entero-urostomizzato"
+        ]
+      }
+    },
+    {
+      "key": "pezzi_09_30_12_046",
+      "label": "15-30 KG circa (09.30.12.046)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolino a mutandina per bambini con sistema integrato di fissaggio: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": [
+          "Lieve",
+          "Media",
+          "Grave",
+          "Gravissima",
+          "Cateterizzato",
+          "Incontinenza solo fecale",
+          "Entero-urostomizzato"
+        ]
+      }
+    },
+    {
+      "key": "pezzi_09_30_12_047",
+      "label": "da 8 a 15 KG circa (09.30.12.047)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolino a mutandina per bambini tipo pull on: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": [
+          "Lieve",
+          "Media",
+          "Grave",
+          "Gravissima",
+          "Cateterizzato",
+          "Incontinenza solo fecale",
+          "Entero-urostomizzato"
+        ]
+      },
+      "help": "Tabella 3 della D.G.R. 22-6627/2023: «prodotti prescrivibili in piano semplificato dai 2 fino ai18 anni di età, nel numero massimo di 4 pezzi al giorno»."
+    },
+    {
+      "key": "pezzi_09_30_12_048",
+      "label": "da 12 a 18 KG circa (09.30.12.048)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolino a mutandina per bambini tipo pull on: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": [
+          "Lieve",
+          "Media",
+          "Grave",
+          "Gravissima",
+          "Cateterizzato",
+          "Incontinenza solo fecale",
+          "Entero-urostomizzato"
+        ]
+      }
+    },
+    {
+      "key": "pezzi_09_30_12_049",
+      "label": "15 + (09.30.12.049)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolino a mutandina per bambini tipo pull on: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": [
+          "Lieve",
+          "Media",
+          "Grave",
+          "Gravissima",
+          "Cateterizzato",
+          "Incontinenza solo fecale",
+          "Entero-urostomizzato"
+        ]
+      }
+    },
+    {
+      "key": "pezzi_09_30_12_050",
+      "label": "circa 25+ (09.30.12.050)",
+      "type": "numero",
+      "required": false,
+      "max": 3,
+      "group": "Pannolino a mutandina per bambini tipo pull on: pezzi prescritti",
+      "onlyWhen": {
+        "field": "giudizio",
+        "values": [
+          "Lieve",
+          "Media",
+          "Grave",
+          "Gravissima",
+          "Cateterizzato",
+          "Incontinenza solo fecale",
+          "Entero-urostomizzato"
+        ]
+      }
     }
   ],
   "body": [],
@@ -280,6 +1215,930 @@
           }
         ],
         "value": "{{rilascio.data}}"
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.21.002",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 747.1,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_21_002}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.21.003",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 737.9,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_21_003}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.21.006",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 728.5,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_21_006}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.21.009",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 719.1,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_21_009}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.21.023",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 709.9,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_21_023}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.21.024",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 700.6,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_21_024}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.21.025",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 691.2,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_21_025}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.21.026",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 681.9,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_21_026}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.21.011",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 672.6,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_21_011}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.21.019",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 663.2,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_21_019}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.21.020",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 653.9,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_21_020}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.21.021",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 644.6,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_21_021}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.21.030",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 635.3,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_21_030}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.21.027",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 625.9,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_21_027}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.21.028",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 616.6,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_21_028}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.21.029",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 607.4,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_21_029}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.21.013",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 598.0,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_21_013}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.21.012",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 588.6,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_21_012}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.21.015",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 579.4,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_21_015}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.21.018",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 570.1,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_21_018}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.21.031",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 560.7,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_21_031}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.21.032",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 551.4,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_21_032}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.21.033",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 542.1,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_21_033}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.21.034",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 532.7,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_21_034}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.18.056",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 520.7,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_18_056}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.18.048",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 508.9,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_18_048}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.18.051",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 499.6,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_18_051}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.18.054",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 490.3,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_18_054}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.18.065",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 478.4,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_18_065}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.18.062",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 466.4,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_18_062}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.18.063",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 457.1,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_18_063}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.18.064",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 447.9,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_18_064}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.18.058",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 438.5,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_18_058}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.18.057",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 429.1,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_18_057}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.18.066",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 419.9,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_18_066}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.04.061",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 410.6,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_04_061}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.04.060",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 401.2,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_04_060}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.39.003",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 391.9,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_39_003}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.39.006",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 382.6,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_39_006}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.39.009",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 373.2,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_39_009}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.39.012",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 363.9,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_39_012}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.24.072",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 354.6,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_24_072}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.24.066",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 345.4,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_24_066}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.24.067",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 336.0,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_24_067}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.24.068",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 326.6,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_24_068}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.24.073",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 317.4,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_24_073}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.24.069",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 308.0,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_24_069}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.24.070",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 298.6,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_24_070}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.24.071",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 289.4,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_24_071}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.24.074",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 280.1,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_24_074}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.24.063",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 270.7,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_24_063}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.24.064",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 261.4,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_24_064}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.24.065",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 252.1,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_24_065}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.24.075",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 242.7,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_24_075}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.24.076",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 233.4,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_24_076}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.24.077",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 224.1,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_24_077}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.24.078",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 214.9,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_24_078}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.42.003",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 205.5,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_42_003}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.42.006",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 196.1,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_42_006}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.12.042",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 184.2,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_12_042}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.12.045",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 169.7,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_12_045}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.12.046",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 157.9,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_12_046}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.12.047",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 148.5,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_12_047}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.12.048",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 139.1,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_12_048}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.12.049",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 129.9,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_12_049}}",
+        "optional": true
+      },
+      {
+        "label": "Pezzi prescritti, 09.30.12.050",
+        "spots": [
+          {
+            "page": 2,
+            "x": 425.5,
+            "y": 120.5,
+            "width": 43.8,
+            "size": 8
+          }
+        ],
+        "value": "{{campo.pezzi_09_30_12_050}}",
+        "optional": true
       }
     ],
     "marks": [
