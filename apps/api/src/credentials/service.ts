@@ -100,9 +100,15 @@ export const REGIONAL_REQUEST_MINUTES = 10;
 const isDoctor = (roles: readonly Role[]) =>
   roles.includes('owner_doctor') || roles.includes('substitute_doctor');
 
-const credentialKey = (appKey: Buffer) => deriveKey(appKey, 'credenziali-dei-servizi');
-const aad = (kind: 'credenziali' | 'sessione', userId: string, service: CredentialService) =>
-  Buffer.from(`${kind}:${userId}:${service}`);
+/** Chiave e dati legati delle credenziali, delle sessioni e degli accessi regionali (anche D442). */
+export const credentialKey = (appKey: Buffer) => deriveKey(appKey, 'credenziali-dei-servizi');
+export const credentialAad = (
+  kind: 'credenziali' | 'sessione',
+  userId: string,
+  service: CredentialService,
+) => Buffer.from(`${kind}:${userId}:${service}`);
+const aad = credentialAad;
+export const regionalPkceAad = (userId: string) => Buffer.from(`pkce:${userId}`);
 
 function seal(key: Buffer, userId: string, service: CredentialService, secret: Secret): Buffer {
   return encryptSecret(
@@ -740,7 +746,7 @@ export function createCredentialService(deps: CredentialDeps) {
   }
 
   const stateHash = (state: string) => createHash('sha256').update(state).digest('hex');
-  const pkceAad = (userId: string) => Buffer.from(`pkce:${userId}`);
+  const pkceAad = regionalPkceAad;
 
   /** Il servizio della regione dello studio con l'accesso con SPID o CIE, o 404. */
   async function strongAccessOf(actor: Actor, slug: string) {

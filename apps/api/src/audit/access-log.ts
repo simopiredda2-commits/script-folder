@@ -157,6 +157,7 @@ export type AccessAction =
   | 'annullamento_ppip'
   | 'distinta_ppip'
   | 'esportazione_distinta_ppip'
+  | 'moduli_ppip_autorizzate'
   | 'invio_distinta_ppip'
   | 'consegna_distinta_ppip'
   | 'esito_distinta_ppip'

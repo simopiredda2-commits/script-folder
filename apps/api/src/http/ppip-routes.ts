@@ -11,6 +11,7 @@ import type { Database } from '../db/client';
 import { archive, patient, studio } from '../db/schema';
 import { withActor } from '../db/tx';
 import { guardPatient, loadArchiveContext, visibleArchives } from '../patients/access';
+import { authorizedForms, renderAuthorizedForms } from '../ppip/authorized-form';
 import { distintaCsv, formatById, loadFormats } from '../ppip/formats';
 import {
   annulPpip,
@@ -301,6 +302,37 @@ export function registerPpipRoutes(
       `attachment; filename="distinta-ppip-${mese}-${format.id}.csv"`,
     );
     return distintaCsv(rows, format);
+  });
+
+  // Il modulo da far controfirmare all'assistito per le prestazioni con l'autorizzazione (D443).
+  app.get('/api/archivi/:id/ppip/moduli-autorizzate', async (req, reply) => {
+    const actor = req.actor!;
+    const { id } = params.parse(req.params);
+    await guardArchive(actor, id, 'ppip.report', 'moduli_ppip_autorizzate');
+    const { mese } = monthQuery.parse(req.query ?? {});
+    const forms = await authorizedForms(db, id, mese);
+    if (!forms.groups.length) {
+      throw new HttpError(
+        404,
+        'Nel mese non ci sono prestazioni con gli estremi dell’autorizzazione',
+      );
+    }
+    await logAccessForPatients(db, [...new Set(forms.groups.map((g) => g.patientId))], {
+      studioId: actor.studioId,
+      userId: actor.userId,
+      action: 'moduli_ppip_autorizzate',
+      outcome: 'consentito',
+      workstation: actor.workstation,
+      details: { archivio: id, mese, moduli: forms.groups.length },
+    });
+    const pdf = await renderAuthorizedForms(forms, now());
+    reply.header('content-type', 'application/pdf');
+    reply.header(
+      'content-disposition',
+      `attachment; filename="prestazioni-autorizzate-${mese}.pdf"`,
+    );
+    reply.header('cache-control', 'no-store');
+    return reply.send(Buffer.from(pdf));
   });
 
   app.post('/api/archivi/:id/ppip/invio', async (req) => {

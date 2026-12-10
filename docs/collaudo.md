@@ -295,7 +295,7 @@ Per la dottoressa, con Simone. Si guarda se il lavoro di tutti i giorni si fa in
 
 - **Chi**: la dottoressa, con Simone
 - **Dove**: utente `sostituto` (le «Novità» in «Oggi» al primo accesso); poi chiunque: dal nome in alto, «Novità»; il numero della versione in fondo alla pagina; `docs/decisioni.md`, D406
-- **Che cosa guardare**: le «Novità» delle ultime versioni (0.40.0, 0.39.0, 0.38.0, 0.37.0, 0.36.0, 0.35.0, 0.34.0, 0.33.1, 0.33.0, 0.32.0, 0.31.0, 0.30.0, 0.29.0 e 0.28.0) in cima a «Oggi», dalla più nuova, e solo lì: si capiscono senza spiegazioni? «Ho letto» le toglie, e al prossimo accesso non tornano; la pagina «Novità» le tiene tutte. L’avviso di una versione nuova e gli avvisi di SCRIPT (manutenzioni e cambiamenti in arrivo) nella dimostrazione non si vedono, perché il programma non cambia versione: si guardano sul servizio vero (T6). (D406)
+- **Che cosa guardare**: le «Novità» delle ultime versioni (0.41.0, 0.40.0, 0.39.0, 0.38.0, 0.37.0, 0.36.0, 0.35.0, 0.34.0, 0.33.1, 0.33.0, 0.32.0, 0.31.0, 0.30.0, 0.29.0 e 0.28.0) in cima a «Oggi», dalla più nuova, e solo lì: si capiscono senza spiegazioni? «Ho letto» le toglie, e al prossimo accesso non tornano; la pagina «Novità» le tiene tutte. L’avviso di una versione nuova e gli avvisi di SCRIPT (manutenzioni e cambiamenti in arrivo) nella dimostrazione non si vedono, perché il programma non cambia versione: si guardano sul servizio vero (T6). (D406)
 
 ### G47 · File salvati dalla dimostrazione
 
@@ -627,7 +627,7 @@ Quando arrivano le risposte, ogni voce diventa lavoro da fare qui, con le sue pr
 
 - **Chi**: Simone, con la Regione e l'ASL
 - **Dove**: `docs/ppip.md`
-- **Che cosa guardare**: canale e formato della distinta; il modulo regionale delle prestazioni multiple; l'eventuale accordo aziendale; come l'ASL tratta una prestazione eseguita dopo la nuova scelta del paziente e prima di «Sposta» (D240).
+- **Che cosa guardare**: canale e formato della distinta; il modulo regionale delle prestazioni multiple, e se nel frattempo l'ASL accetta quello stampato dalla distinta sullo schema dell'allegato S (D443); l'eventuale accordo aziendale; come l'ASL tratta una prestazione eseguita dopo la nuova scelta del paziente e prima di «Sposta» (D240).
 
 ### E7 · Presidi all'ASL
 

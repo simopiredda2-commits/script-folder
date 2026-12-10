@@ -13,7 +13,7 @@ Il contratto finisce per qualunque causa (recesso, risoluzione, scadenza) in un 
 
 ## La cancellazione
 
-Si fa in una finestra di manutenzione annunciata come le altre ([Rilasci e aggiornamenti del programma](aggiornamenti.md)): il servizio si ferma per tutti gli studi. Sul server, dalla cartella del rilascio in uso (`/opt/mmg/attuale`) e con l'ambiente del servizio, come per `pnpm studio:crea` ([Messa in produzione](messa-in-produzione.md)):
+Si fa in una finestra di manutenzione annunciata come le altre ([Rilasci e aggiornamenti del programma](aggiornamenti.md)): il servizio si ferma per tutti gli studi. Sul server, dalla cartella del rilascio in uso (`/opt/mmg/attuale`) e con l'ambiente del servizio e, sopra, quello delle migrazioni (`/srv/mmg/segreti/migrazioni.env`), come per `pnpm studio:crea` ([Messa in produzione](messa-in-produzione.md)): la cancellazione spegne i trigger e riscrive le tabelle, e questo lo può fare solo il proprietario delle tabelle (D442).
 
 1. `pnpm studio:cancella -- --elenco`: gli studi, con l'identificativo, gli utenti e i pazienti. Si controlla che sia lo studio giusto.
 2. `pnpm studio:cancella -- --studio ID --mostra`: che cosa si cancella, tabella per tabella; le righe del registro degli accessi che restano svuotate; la storia delle modifiche che si toglie; gli utenti che restano come tracce nei registri di altri studi; lo spazio libero che serve per riscrivere le tabelle (`df -h` sul disco dei dati). Non cambia niente.

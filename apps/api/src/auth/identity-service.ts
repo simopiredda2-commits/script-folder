@@ -83,7 +83,9 @@ export type ReturnFailure = (typeof RETURN_FAILURES)[number];
 export const RECOVERY_EXPIRED = 'Ripristino scaduto o già concluso: ricomincia dall’inizio';
 
 const stateHash = (state: string) => createHash('sha256').update(state).digest('hex');
-const verifierAad = (purpose: string) => Buffer.from(`identita:${purpose}`);
+/** I dati legati del verificatore di un accesso con SPID o CIE (anche D442). */
+export const identityVerifierAad = (purpose: string) => Buffer.from(`identita:${purpose}`);
+const verifierAad = identityVerifierAad;
 
 const startBody = z
   .object({
