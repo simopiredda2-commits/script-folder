@@ -6686,12 +6686,15 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await panel.getByRole('button', { name: 'Aggiungi ai problemi 724.2' }).click();
     await page.waitForURL('**/voci?tipo=problema');
     await settle(page);
-    await expect(page.getByLabel('Codice ICD-9-CM', { exact: true }).inputValue()).resolves.toBe(
-      '724.2',
-    );
-    await expect(page.getByLabel('Descrizione', { exact: true }).inputValue()).resolves.toBe(
-      'Lombalgia',
-    );
+    // Il modulo si riempie dopo il cambio di pagina: si aspetta il valore, non lo si legge una volta.
+    await expect
+      .poll(() => page.getByLabel('Codice ICD-9-CM', { exact: true }).inputValue(), {
+        timeout: 5000,
+      })
+      .toBe('724.2');
+    await expect
+      .poll(() => page.getByLabel('Descrizione', { exact: true }).inputValue(), { timeout: 5000 })
+      .toBe('Lombalgia');
     await page.getByRole('button', { name: 'Registra', exact: true }).click();
     await page.getByText('Voce registrata.').waitFor();
     await page
@@ -6709,9 +6712,11 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await page.getByRole('button', { name: 'Proponi i codici dalla descrizione' }).click();
     const formPanel = page.getByRole('region', { name: 'Codici proposti' });
     await formPanel.getByRole('button', { name: 'Usa questo codice 244.9' }).click();
-    await expect(page.getByLabel('Codice ICD-9-CM', { exact: true }).inputValue()).resolves.toBe(
-      '244.9',
-    );
+    await expect
+      .poll(() => page.getByLabel('Codice ICD-9-CM', { exact: true }).inputValue(), {
+        timeout: 5000,
+      })
+      .toBe('244.9');
     // Il problema non si salva: la bozza si svuota.
     await page.getByLabel('Descrizione', { exact: true }).fill('');
     await page.getByLabel('Codice ICD-9-CM', { exact: true }).fill('');
