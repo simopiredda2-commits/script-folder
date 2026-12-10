@@ -366,8 +366,18 @@ export async function createScenario(
   // faceva cadere a caso la prova della cartella stampata (giro 1070 di «CI»).
   const today = studioDate(clock.now());
   const adultFrom = today < '2025-01-01' ? today : '2025-01-01';
+  // Nessun omonimo per caso: i nomi cambiano a ogni giro, e due pazienti con lo stesso nome
+  // facevano cadere le prove che cercano il paziente per nome (prove complete del 10/12/2026: la
+  // richiesta allo sportello, i referti da confermare, il paziente deceduto). Gli omonimi che
+  // servono li mette la prova che li vuole (D68).
+  const homonyms = (list: typeof generated) =>
+    new Set(list.map((p) => `${p.lastName} ${p.firstName}`)).size < list.length;
   let generated = generatePatients({ seed: `scenario-${suffix}`, count: 8 });
-  for (let n = 1; ageAt(generated[0]!.birthDate, adultFrom) < AGE_OF_MAJORITY; n++) {
+  for (
+    let n = 1;
+    ageAt(generated[0]!.birthDate, adultFrom) < AGE_OF_MAJORITY || homonyms(generated);
+    n++
+  ) {
     generated = generatePatients({ seed: `scenario-${suffix}-${n}`, count: 8 });
   }
   const people = generated.map((p) => ({
