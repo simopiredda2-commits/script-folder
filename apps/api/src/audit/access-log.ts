@@ -330,7 +330,10 @@ export type AccessAction =
   | 'lettura_referto_preparata'
   | 'lettura_letture_referti'
   | 'lettura_referto_confermata'
-  | 'lettura_referto_scartata';
+  | 'lettura_referto_scartata'
+  /** Il limite di una scheda delle linee guida scelto o tolto dal medico (D445). */
+  | 'limite_esame_scelto'
+  | 'limite_esame_tolto';
 
 export interface AccessEntry {
   studioId?: string | null;

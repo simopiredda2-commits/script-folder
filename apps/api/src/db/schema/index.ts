@@ -30,6 +30,7 @@ export * from './disability-certificate';
 export * from './ss3-certificate';
 export * from './death-certificate';
 export * from './lab-readings';
+export * from './lab-limits';
 export * from './searches';
 export * from './service';
 export * from './phone-scan';
