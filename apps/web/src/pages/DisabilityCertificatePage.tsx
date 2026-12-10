@@ -2,6 +2,8 @@ import {
   DISABILITY_ASSESSMENT_LABELS,
   DISABILITY_ASSESSMENTS,
   DISABILITY_ASSOCIATIONS,
+  DISABILITY_CERTIFICATE_KIND_LABELS,
+  DISABILITY_CERTIFICATE_KINDS,
   DISABILITY_DECLARATION_LABELS,
   DISABILITY_DECLARATIONS,
   DISABILITY_DOMICILE_KIND_LABELS,
@@ -9,8 +11,12 @@ import {
   DISABILITY_ICD9_MAX,
   DISABILITY_REPRESENTATIVE_ROLE_LABELS,
   DISABILITY_REPRESENTATIVE_ROLES,
+  DISABILITY_SENDING_DOCUMENT_ROLE_LABELS,
+  DISABILITY_SENDING_DOCUMENT_ROLES,
+  DISABILITY_SENDING_DOCUMENT_TYPES,
   DISABILITY_TEXT_MAX,
   emptyPreReform,
+  INPS_DISABILITY_SERVICE_URL,
   isElderly,
   isMinor,
   oldProcedure,
@@ -19,10 +25,12 @@ import {
   type DisabilityCertificateInput,
   type DisabilityProcedure,
   type DisabilityRepresentativeRole,
+  type DisabilitySendingDocumentRole,
 } from '@mmg/domain/disability-certificate';
 import { instantOfRomeInput, romeInput } from '@mmg/domain/infectious-disease';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
+import { readAttachment } from '../components/Attachments';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
 import { Icd9Codes } from '../components/Icd9Codes';
 import { Icon } from '../components/Icon';
@@ -172,6 +180,7 @@ export function DisabilityCertificatePage() {
                 mine={c.medicoId === me}
                 editing={c.id === open?.id}
                 onEdit={() => setOpenId(c.id)}
+                onOpen={setOpenId}
                 onChange={list.reload}
               />
             ))}
@@ -246,6 +255,8 @@ function DisabilityCertificateForm({
     preReform: { ...emptyPreReform(), ...stored.preReform },
   };
   const old = c.procedure === 'pre_reform';
+  // L'integrativo preparato dal certificato inviato: anagrafica, rappresentante e procedura sono quelli (D437).
+  const linked = c.kind === 'supplementary' && !!c.integrates?.certificateId;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [issues, setIssues] = useState<WorkInjuryIssue[]>([]);
@@ -362,14 +373,58 @@ function DisabilityCertificateForm({
       }}
     >
       <h2 id="titolo-modulo-introduttivo">
-        {old
-          ? 'Certificato medico introduttivo di prima della riforma'
-          : 'Certificato medico introduttivo'}
+        Certificato medico {c.kind === 'supplementary' ? 'integrativo' : 'introduttivo'}
+        {old ? ' di prima della riforma' : ''}
       </h2>
       <p className="tenue">
         Medico certificatore: {c.doctor.firstName} {c.doctor.lastName}
       </p>
-      {old && (
+      {linked ? (
+        <p>
+          Integra il certificato n. <span className="codice">{c.integrates?.inpsNumber}</span>:
+          anagrafica, rappresentante legale e procedura sono quelli del certificato inviato.
+        </p>
+      ) : (
+        <fieldset disabled={busy} className="senza-bordo">
+          <fieldset className="scelta-in-riga">
+            <legend>Tipo di certificato</legend>
+            {DISABILITY_CERTIFICATE_KINDS.map((kind) => (
+              <div className="casella" key={kind}>
+                <input
+                  type="radio"
+                  id={k(`tipo-${kind}`)}
+                  name={k('tipo')}
+                  checked={c.kind === kind}
+                  onChange={() =>
+                    set({
+                      kind,
+                      integrates:
+                        kind === 'supplementary'
+                          ? { certificateId: null, inpsNumber: c.integrates?.inpsNumber ?? null }
+                          : null,
+                    })
+                  }
+                />
+                <label htmlFor={k(`tipo-${kind}`)}>
+                  {DISABILITY_CERTIFICATE_KIND_LABELS[kind]}
+                </label>
+              </div>
+            ))}
+          </fieldset>
+          {c.kind === 'supplementary' && (
+            <Text
+              id={k('integra-numero')}
+              label="Numero del certificato che integra"
+              help="Il numero che l’INPS ha dato al certificato inviato prima."
+              max={60}
+              narrow
+              value={c.integrates?.inpsNumber}
+              onChange={(v) => set({ integrates: { certificateId: null, inpsNumber: v } })}
+            />
+          )}
+        </fieldset>
+      )}
+      {old && !linked && (
         <div className="azioni">
           <button
             type="button"
@@ -383,335 +438,337 @@ function DisabilityCertificateForm({
       )}
       <fieldset disabled={busy} className="senza-bordo">
         {old ? (
-          <PreReformSections c={c} set={set} k={k} />
+          <PreReformSections c={c} set={set} k={k} locked={linked} />
         ) : (
           <>
-            <Section id={k('anagrafica')} title="Passaggio 1 – Anagrafica">
-              <p className="aiuto">
-                Proposti dalla cartella: si correggono qui, la cartella resta com’è.
-              </p>
-              <div className="campi-in-riga">
-                <Text
-                  id={k('cognome')}
-                  label="Cognome"
-                  max={200}
-                  value={p.lastName}
-                  onChange={(v) => setPatient({ lastName: v })}
-                />
-                <Text
-                  id={k('nome')}
-                  label="Nome"
-                  max={200}
-                  value={p.firstName}
-                  onChange={(v) => setPatient({ firstName: v })}
-                />
-              </div>
-              <div className="campi-in-riga">
-                <Text
-                  id={k('codice-fiscale')}
-                  label="Codice fiscale"
-                  max={16}
-                  narrow
-                  value={p.fiscalCode}
-                  onChange={(v) => setPatient({ fiscalCode: v })}
-                />
-                <Text
-                  id={k('nascita')}
-                  label="Data di nascita"
-                  type="date"
-                  narrow
-                  value={p.birthDate}
-                  onChange={(v) => setPatient({ birthDate: v })}
-                />
-                <Text
-                  id={k('luogo-nascita')}
-                  label="Luogo di nascita"
-                  max={200}
-                  value={p.birthPlace}
-                  onChange={(v) => setPatient({ birthPlace: v })}
-                />
-              </div>
-              <div className="campi-in-riga">
-                <Text
-                  id={k('cellulare')}
-                  label={minor ? 'Cellulare del rappresentante legale' : 'Cellulare'}
-                  max={40}
-                  narrow
-                  value={p.mobile}
-                  onChange={(v) => setPatient({ mobile: v })}
-                  help="Solo cifre, con il + davanti per un numero estero."
-                />
-                <Text
-                  id={k('email')}
-                  label={minor ? 'Email del rappresentante legale' : 'Email'}
-                  type="email"
-                  max={200}
-                  value={p.email}
-                  onChange={(v) => setPatient({ email: v })}
-                />
-                <Text
-                  id={k('pec')}
-                  label="PEC"
-                  type="email"
-                  max={200}
-                  value={p.pec}
-                  onChange={(v) => setPatient({ pec: v })}
-                />
-              </div>
-              <Text
-                id={k('tessera')}
-                label="Numero di identificazione della tessera sanitaria"
-                max={40}
-                value={p.healthCardNumber}
-                onChange={(v) => setPatient({ healthCardNumber: v })}
-                help="Sul retro della tessera: di solito 20 cifre."
-              />
-              <fieldset>
-                <legend>Documento d’identità</legend>
-                <div className="campi-in-riga">
-                  <Text
-                    id={k('documento-tipo')}
-                    label="Tipo di documento"
-                    max={100}
-                    value={p.document.kind}
-                    onChange={(v) => setIdDocument({ kind: v })}
-                    help="Per esempio carta d’identità, patente, passaporto."
-                  />
-                  <Text
-                    id={k('documento-numero')}
-                    label="Numero del documento"
-                    max={60}
-                    value={p.document.number}
-                    onChange={(v) => setIdDocument({ number: v })}
-                  />
-                  <Text
-                    id={k('documento-ente')}
-                    label="Rilasciato da"
-                    max={200}
-                    value={p.document.issuedBy}
-                    onChange={(v) => setIdDocument({ issuedBy: v })}
-                  />
-                </div>
-                <div className="campi-in-riga">
-                  <Text
-                    id={k('documento-emissione')}
-                    label="Data di emissione"
-                    type="date"
-                    narrow
-                    value={p.document.issuedOn}
-                    onChange={(v) => setIdDocument({ issuedOn: v })}
-                  />
-                  <Text
-                    id={k('documento-scadenza')}
-                    label="Data di scadenza"
-                    type="date"
-                    narrow
-                    value={p.document.expiresOn}
-                    onChange={(v) => setIdDocument({ expiresOn: v })}
-                  />
-                </div>
-              </fieldset>
-              <fieldset>
-                <legend>Residenza</legend>
-                <div className="campi-in-riga">
-                  <Text
-                    id={k('residenza-via')}
-                    label="Indirizzo"
-                    max={200}
-                    value={p.residence.street}
-                    onChange={(v) => setResidence({ street: v })}
-                  />
-                  <Text
-                    id={k('residenza-civico')}
-                    label="Numero civico"
-                    max={20}
-                    narrow
-                    value={p.residence.number}
-                    onChange={(v) => setResidence({ number: v })}
-                  />
-                </div>
-                <div className="campi-in-riga">
-                  <Text
-                    id={k('residenza-comune')}
-                    label="Comune"
-                    max={200}
-                    value={p.residence.town}
-                    onChange={(v) => setResidence({ town: v })}
-                  />
-                  <Text
-                    id={k('residenza-provincia')}
-                    label="Provincia (sigla)"
-                    max={60}
-                    narrow
-                    value={p.residence.province}
-                    onChange={(v) => setResidence({ province: v })}
-                  />
-                  <Text
-                    id={k('residenza-cap')}
-                    label="CAP"
-                    max={20}
-                    narrow
-                    value={p.residence.postalCode}
-                    onChange={(v) => setResidence({ postalCode: v })}
-                  />
-                </div>
-              </fieldset>
-              <div className="casella">
-                <input
-                  type="checkbox"
-                  id={k('domicilio-diverso')}
-                  checked={p.domicile !== null}
-                  onChange={(ev) =>
-                    setPatient({
-                      domicile: ev.target.checked ? { ...emptyAddress(), facility: null } : null,
-                    })
-                  }
-                />
-                <label htmlFor={k('domicilio-diverso')}>
-                  Domicilio diverso dalla residenza, o in una struttura residenziale
-                </label>
-              </div>
-              {p.domicile && (
-                <fieldset>
-                  <legend>Domicilio</legend>
-                  <div className="campi-in-riga">
-                    <Text
-                      id={k('domicilio-via')}
-                      label="Indirizzo del domicilio"
-                      max={200}
-                      value={domicile.street}
-                      onChange={(v) => setDomicile({ street: v })}
-                    />
-                    <Text
-                      id={k('domicilio-civico')}
-                      label="Numero civico del domicilio"
-                      max={20}
-                      narrow
-                      value={domicile.number}
-                      onChange={(v) => setDomicile({ number: v })}
-                    />
-                  </div>
-                  <div className="campi-in-riga">
-                    <Text
-                      id={k('domicilio-comune')}
-                      label="Comune del domicilio"
-                      max={200}
-                      value={domicile.town}
-                      onChange={(v) => setDomicile({ town: v })}
-                    />
-                    <Text
-                      id={k('domicilio-provincia')}
-                      label="Provincia del domicilio (sigla)"
-                      max={60}
-                      narrow
-                      value={domicile.province}
-                      onChange={(v) => setDomicile({ province: v })}
-                    />
-                    <Text
-                      id={k('domicilio-cap')}
-                      label="CAP del domicilio"
-                      max={20}
-                      narrow
-                      value={domicile.postalCode}
-                      onChange={(v) => setDomicile({ postalCode: v })}
-                    />
-                  </div>
-                  <Text
-                    id={k('domicilio-struttura')}
-                    label="Struttura residenziale (facoltativa)"
-                    max={200}
-                    value={domicile.facility}
-                    onChange={(v) => setDomicile({ facility: v })}
-                  />
-                </fieldset>
-              )}
-            </Section>
-
-            <Section id={k('rappresentante')} title="Passaggio 2 – Rappresentante legale">
-              {minor && (
+            <fieldset disabled={linked} className="senza-bordo">
+              <Section id={k('anagrafica')} title="Passaggio 1 – Anagrafica">
                 <p className="aiuto">
-                  Paziente minorenne: servono i dati del rappresentante legale; cellulare ed email
-                  del passaggio 1 sono i suoi.
+                  Proposti dalla cartella: si correggono qui, la cartella resta com’è.
                 </p>
-              )}
-              <div className="casella">
-                <input
-                  type="checkbox"
-                  id={k('ha-rappresentante')}
-                  checked={r !== null}
-                  onChange={(ev) =>
-                    set({ representative: ev.target.checked ? emptyRepresentative() : null })
-                  }
+                <div className="campi-in-riga">
+                  <Text
+                    id={k('cognome')}
+                    label="Cognome"
+                    max={200}
+                    value={p.lastName}
+                    onChange={(v) => setPatient({ lastName: v })}
+                  />
+                  <Text
+                    id={k('nome')}
+                    label="Nome"
+                    max={200}
+                    value={p.firstName}
+                    onChange={(v) => setPatient({ firstName: v })}
+                  />
+                </div>
+                <div className="campi-in-riga">
+                  <Text
+                    id={k('codice-fiscale')}
+                    label="Codice fiscale"
+                    max={16}
+                    narrow
+                    value={p.fiscalCode}
+                    onChange={(v) => setPatient({ fiscalCode: v })}
+                  />
+                  <Text
+                    id={k('nascita')}
+                    label="Data di nascita"
+                    type="date"
+                    narrow
+                    value={p.birthDate}
+                    onChange={(v) => setPatient({ birthDate: v })}
+                  />
+                  <Text
+                    id={k('luogo-nascita')}
+                    label="Luogo di nascita"
+                    max={200}
+                    value={p.birthPlace}
+                    onChange={(v) => setPatient({ birthPlace: v })}
+                  />
+                </div>
+                <div className="campi-in-riga">
+                  <Text
+                    id={k('cellulare')}
+                    label={minor ? 'Cellulare del rappresentante legale' : 'Cellulare'}
+                    max={40}
+                    narrow
+                    value={p.mobile}
+                    onChange={(v) => setPatient({ mobile: v })}
+                    help="Solo cifre, con il + davanti per un numero estero."
+                  />
+                  <Text
+                    id={k('email')}
+                    label={minor ? 'Email del rappresentante legale' : 'Email'}
+                    type="email"
+                    max={200}
+                    value={p.email}
+                    onChange={(v) => setPatient({ email: v })}
+                  />
+                  <Text
+                    id={k('pec')}
+                    label="PEC"
+                    type="email"
+                    max={200}
+                    value={p.pec}
+                    onChange={(v) => setPatient({ pec: v })}
+                  />
+                </div>
+                <Text
+                  id={k('tessera')}
+                  label="Numero di identificazione della tessera sanitaria"
+                  max={40}
+                  value={p.healthCardNumber}
+                  onChange={(v) => setPatient({ healthCardNumber: v })}
+                  help="Sul retro della tessera: di solito 20 cifre."
                 />
-                <label htmlFor={k('ha-rappresentante')}>
-                  Il paziente ha un rappresentante legale
-                </label>
-              </div>
-              {r && (
-                <>
-                  <div className="campo campo-stretto">
-                    <label htmlFor={k('qualita')}>In qualità di</label>
-                    <select
-                      id={k('qualita')}
-                      value={r.role ?? ''}
-                      onChange={(ev) =>
-                        setRepresentative({
-                          role: (ev.target.value || null) as DisabilityRepresentativeRole | null,
-                        })
-                      }
-                    >
-                      <option value="">Da scegliere</option>
-                      {DISABILITY_REPRESENTATIVE_ROLES.map((role) => (
-                        <option key={role} value={role}>
-                          {DISABILITY_REPRESENTATIVE_ROLE_LABELS[role]}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                <fieldset>
+                  <legend>Documento d’identità</legend>
                   <div className="campi-in-riga">
                     <Text
-                      id={k('rappresentante-cognome')}
-                      label="Cognome del rappresentante"
-                      max={200}
-                      value={r.lastName}
-                      onChange={(v) => setRepresentative({ lastName: v })}
+                      id={k('documento-tipo')}
+                      label="Tipo di documento"
+                      max={100}
+                      value={p.document.kind}
+                      onChange={(v) => setIdDocument({ kind: v })}
+                      help="Per esempio carta d’identità, patente, passaporto."
                     />
                     <Text
-                      id={k('rappresentante-nome')}
-                      label="Nome del rappresentante"
+                      id={k('documento-numero')}
+                      label="Numero del documento"
+                      max={60}
+                      value={p.document.number}
+                      onChange={(v) => setIdDocument({ number: v })}
+                    />
+                    <Text
+                      id={k('documento-ente')}
+                      label="Rilasciato da"
                       max={200}
-                      value={r.firstName}
-                      onChange={(v) => setRepresentative({ firstName: v })}
+                      value={p.document.issuedBy}
+                      onChange={(v) => setIdDocument({ issuedBy: v })}
                     />
                   </div>
                   <div className="campi-in-riga">
                     <Text
-                      id={k('rappresentante-cf')}
-                      label="Codice fiscale del rappresentante"
-                      max={16}
-                      narrow
-                      value={r.fiscalCode}
-                      onChange={(v) => setRepresentative({ fiscalCode: v })}
-                    />
-                    <Text
-                      id={k('rappresentante-nascita')}
-                      label="Data di nascita del rappresentante"
+                      id={k('documento-emissione')}
+                      label="Data di emissione"
                       type="date"
                       narrow
-                      value={r.birthDate}
-                      onChange={(v) => setRepresentative({ birthDate: v })}
+                      value={p.document.issuedOn}
+                      onChange={(v) => setIdDocument({ issuedOn: v })}
                     />
                     <Text
-                      id={k('rappresentante-luogo')}
-                      label="Luogo di nascita del rappresentante"
-                      max={200}
-                      value={r.birthPlace}
-                      onChange={(v) => setRepresentative({ birthPlace: v })}
+                      id={k('documento-scadenza')}
+                      label="Data di scadenza"
+                      type="date"
+                      narrow
+                      value={p.document.expiresOn}
+                      onChange={(v) => setIdDocument({ expiresOn: v })}
                     />
                   </div>
-                </>
-              )}
-            </Section>
+                </fieldset>
+                <fieldset>
+                  <legend>Residenza</legend>
+                  <div className="campi-in-riga">
+                    <Text
+                      id={k('residenza-via')}
+                      label="Indirizzo"
+                      max={200}
+                      value={p.residence.street}
+                      onChange={(v) => setResidence({ street: v })}
+                    />
+                    <Text
+                      id={k('residenza-civico')}
+                      label="Numero civico"
+                      max={20}
+                      narrow
+                      value={p.residence.number}
+                      onChange={(v) => setResidence({ number: v })}
+                    />
+                  </div>
+                  <div className="campi-in-riga">
+                    <Text
+                      id={k('residenza-comune')}
+                      label="Comune"
+                      max={200}
+                      value={p.residence.town}
+                      onChange={(v) => setResidence({ town: v })}
+                    />
+                    <Text
+                      id={k('residenza-provincia')}
+                      label="Provincia (sigla)"
+                      max={60}
+                      narrow
+                      value={p.residence.province}
+                      onChange={(v) => setResidence({ province: v })}
+                    />
+                    <Text
+                      id={k('residenza-cap')}
+                      label="CAP"
+                      max={20}
+                      narrow
+                      value={p.residence.postalCode}
+                      onChange={(v) => setResidence({ postalCode: v })}
+                    />
+                  </div>
+                </fieldset>
+                <div className="casella">
+                  <input
+                    type="checkbox"
+                    id={k('domicilio-diverso')}
+                    checked={p.domicile !== null}
+                    onChange={(ev) =>
+                      setPatient({
+                        domicile: ev.target.checked ? { ...emptyAddress(), facility: null } : null,
+                      })
+                    }
+                  />
+                  <label htmlFor={k('domicilio-diverso')}>
+                    Domicilio diverso dalla residenza, o in una struttura residenziale
+                  </label>
+                </div>
+                {p.domicile && (
+                  <fieldset>
+                    <legend>Domicilio</legend>
+                    <div className="campi-in-riga">
+                      <Text
+                        id={k('domicilio-via')}
+                        label="Indirizzo del domicilio"
+                        max={200}
+                        value={domicile.street}
+                        onChange={(v) => setDomicile({ street: v })}
+                      />
+                      <Text
+                        id={k('domicilio-civico')}
+                        label="Numero civico del domicilio"
+                        max={20}
+                        narrow
+                        value={domicile.number}
+                        onChange={(v) => setDomicile({ number: v })}
+                      />
+                    </div>
+                    <div className="campi-in-riga">
+                      <Text
+                        id={k('domicilio-comune')}
+                        label="Comune del domicilio"
+                        max={200}
+                        value={domicile.town}
+                        onChange={(v) => setDomicile({ town: v })}
+                      />
+                      <Text
+                        id={k('domicilio-provincia')}
+                        label="Provincia del domicilio (sigla)"
+                        max={60}
+                        narrow
+                        value={domicile.province}
+                        onChange={(v) => setDomicile({ province: v })}
+                      />
+                      <Text
+                        id={k('domicilio-cap')}
+                        label="CAP del domicilio"
+                        max={20}
+                        narrow
+                        value={domicile.postalCode}
+                        onChange={(v) => setDomicile({ postalCode: v })}
+                      />
+                    </div>
+                    <Text
+                      id={k('domicilio-struttura')}
+                      label="Struttura residenziale (facoltativa)"
+                      max={200}
+                      value={domicile.facility}
+                      onChange={(v) => setDomicile({ facility: v })}
+                    />
+                  </fieldset>
+                )}
+              </Section>
+
+              <Section id={k('rappresentante')} title="Passaggio 2 – Rappresentante legale">
+                {minor && (
+                  <p className="aiuto">
+                    Paziente minorenne: servono i dati del rappresentante legale; cellulare ed email
+                    del passaggio 1 sono i suoi.
+                  </p>
+                )}
+                <div className="casella">
+                  <input
+                    type="checkbox"
+                    id={k('ha-rappresentante')}
+                    checked={r !== null}
+                    onChange={(ev) =>
+                      set({ representative: ev.target.checked ? emptyRepresentative() : null })
+                    }
+                  />
+                  <label htmlFor={k('ha-rappresentante')}>
+                    Il paziente ha un rappresentante legale
+                  </label>
+                </div>
+                {r && (
+                  <>
+                    <div className="campo campo-stretto">
+                      <label htmlFor={k('qualita')}>In qualità di</label>
+                      <select
+                        id={k('qualita')}
+                        value={r.role ?? ''}
+                        onChange={(ev) =>
+                          setRepresentative({
+                            role: (ev.target.value || null) as DisabilityRepresentativeRole | null,
+                          })
+                        }
+                      >
+                        <option value="">Da scegliere</option>
+                        {DISABILITY_REPRESENTATIVE_ROLES.map((role) => (
+                          <option key={role} value={role}>
+                            {DISABILITY_REPRESENTATIVE_ROLE_LABELS[role]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="campi-in-riga">
+                      <Text
+                        id={k('rappresentante-cognome')}
+                        label="Cognome del rappresentante"
+                        max={200}
+                        value={r.lastName}
+                        onChange={(v) => setRepresentative({ lastName: v })}
+                      />
+                      <Text
+                        id={k('rappresentante-nome')}
+                        label="Nome del rappresentante"
+                        max={200}
+                        value={r.firstName}
+                        onChange={(v) => setRepresentative({ firstName: v })}
+                      />
+                    </div>
+                    <div className="campi-in-riga">
+                      <Text
+                        id={k('rappresentante-cf')}
+                        label="Codice fiscale del rappresentante"
+                        max={16}
+                        narrow
+                        value={r.fiscalCode}
+                        onChange={(v) => setRepresentative({ fiscalCode: v })}
+                      />
+                      <Text
+                        id={k('rappresentante-nascita')}
+                        label="Data di nascita del rappresentante"
+                        type="date"
+                        narrow
+                        value={r.birthDate}
+                        onChange={(v) => setRepresentative({ birthDate: v })}
+                      />
+                      <Text
+                        id={k('rappresentante-luogo')}
+                        label="Luogo di nascita del rappresentante"
+                        max={200}
+                        value={r.birthPlace}
+                        onChange={(v) => setRepresentative({ birthPlace: v })}
+                      />
+                    </div>
+                  </>
+                )}
+              </Section>
+            </fieldset>
 
             {elderly && (
               <Section
@@ -734,7 +791,7 @@ function DisabilityCertificateForm({
                   value={c.elderly.functionalDecline}
                   onChange={(v) => set({ elderly: { ...c.elderly, functionalDecline: v } })}
                 />
-                {oldProcedure(c, today) && (
+                {oldProcedure(c, today) && !linked && (
                   <div className="azioni">
                     <button
                       type="button"
@@ -1096,6 +1153,7 @@ function DisabilityCertificateCard({
   mine,
   editing,
   onEdit,
+  onOpen,
   onChange,
 }: {
   r: DisabilityCertificate;
@@ -1103,6 +1161,8 @@ function DisabilityCertificateCard({
   mine: boolean;
   editing: boolean;
   onEdit: () => void;
+  /** Apre nel modulo il certificato appena preparato (l'integrativo, D437). */
+  onOpen: (id: string) => void;
   onChange: () => void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -1112,6 +1172,8 @@ function DisabilityCertificateCard({
   const [sentAt, setSentAt] = useState(() => romeInput(Date.now()));
   const [number, setNumber] = useState('');
   const [reason, setReason] = useState('');
+  const [removing, setRemoving] = useState<DisabilitySendingDocumentRole | null>(null);
+  const [removeReason, setRemoveReason] = useState('');
   const doneRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (done) doneRef.current?.focus();
@@ -1144,12 +1206,19 @@ function DisabilityCertificateCard({
   return (
     <li className="scheda-certificato" aria-labelledby={k('titolo')}>
       <h3 id={k('titolo')}>
-        Certificato introduttivo{r.procedura.previgente ? ' di prima della riforma' : ''} del{' '}
+        Certificato {r.tipo === 'supplementary' ? 'integrativo' : 'introduttivo'}
+        {r.procedura.previgente ? ' di prima della riforma' : ''} del{' '}
         {date(c.doctor.date ?? r.creatoIl)}
       </h3>
       <p>
         <span className={`stato stato-${r.stato}`}>{r.etichettaStato}</span>
       </p>
+      {r.integra && (
+        <p>
+          Integra il certificato n.{' '}
+          <span className="codice">{r.integra.numero ?? 'da indicare'}</span>
+        </p>
+      )}
       {codes && (
         <p className="tenue">
           ICD-9-CM <span className="codice">{codes}</span>
@@ -1190,6 +1259,24 @@ function DisabilityCertificateCard({
             <Icon name="stampa" /> <span>Scheda per il servizio dell’INPS (PDF)</span>
           </a>
         )}
+        {mine && r.integrativoPreparabile && !editing && (
+          <button
+            type="button"
+            className="pulsante"
+            disabled={busy}
+            onClick={() =>
+              void run(async () => {
+                const n = await api<DisabilityCertificate>(`${base}/integrativo`, {
+                  method: 'POST',
+                });
+                onOpen(n.id);
+                return 'Preparato il certificato integrativo: si completa nel modulo in alto.';
+              })
+            }
+          >
+            <Icon name="aggiungi" /> <span>Prepara il certificato integrativo</span>
+          </button>
+        )}
       </div>
 
       {mine && r.inviabile && !editing && (
@@ -1221,6 +1308,14 @@ function DisabilityCertificateCard({
             </div>
           </div>
           <div className="azioni">
+            <a
+              className="pulsante"
+              href={INPS_DISABILITY_SERVICE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Icon name="apri" /> <span>Apri il servizio dell’INPS</span>
+            </a>
             <button
               type="button"
               className="pulsante pulsante-primario"
@@ -1238,6 +1333,110 @@ function DisabilityCertificateCard({
               <Icon name="fatto" /> <span>Registra l’invio</span>
             </button>
           </div>
+        </fieldset>
+      )}
+
+      {r.invio && (
+        <fieldset disabled={busy}>
+          <legend>Documenti dell’invio</legend>
+          <p className="aiuto">
+            Il certificato scaricato dal servizio dell’INPS, in PDF, e la ricevuta firmata, in PDF,
+            JPEG o PNG.
+          </p>
+          <ul className="elenco-semplice">
+            {DISABILITY_SENDING_DOCUMENT_ROLES.map((role) => {
+              const d = r.documentiInvio[role];
+              const label = DISABILITY_SENDING_DOCUMENT_ROLE_LABELS[role];
+              return (
+                <li key={role}>
+                  <p>
+                    {label}:{' '}
+                    {d ? (
+                      <>
+                        <a href={`${base}/documenti/${d.id}`} target="_blank" rel="noopener">
+                          {d.nome}
+                        </a>{' '}
+                        <span className="tenue">
+                          ({kB(d.dimensione)}, {dateTime(d.il)})
+                        </span>
+                      </>
+                    ) : (
+                      <span className="tenue">non allegato</span>
+                    )}
+                  </p>
+                  {mine && r.documentiAllegabili && (
+                    <div className="campo">
+                      <label htmlFor={k(`documento-${role}`)}>
+                        {d ? 'Sostituisci' : 'Allega'} – {label}
+                      </label>
+                      <input
+                        id={k(`documento-${role}`)}
+                        type="file"
+                        accept={DISABILITY_SENDING_DOCUMENT_TYPES[role].join(',')}
+                        onChange={(ev) => {
+                          const file = ev.target.files?.[0];
+                          ev.target.value = '';
+                          if (file)
+                            void run(async () => {
+                              await api(`${base}/documenti`, {
+                                method: 'POST',
+                                body: { ruolo: role, file: await readAttachment(file) },
+                              });
+                              return `${label}: allegato.`;
+                            });
+                        }}
+                      />
+                    </div>
+                  )}
+                  {mine && r.documentiAllegabili && d && removing !== role && (
+                    <div className="azioni">
+                      <button
+                        type="button"
+                        className="pulsante"
+                        onClick={() => {
+                          setRemoving(role);
+                          setRemoveReason('');
+                        }}
+                      >
+                        <Icon name="annulla" /> <span>Togli il documento</span>
+                      </button>
+                    </div>
+                  )}
+                  {mine && r.documentiAllegabili && d && removing === role && (
+                    <div className="campo">
+                      <label htmlFor={k(`togli-${role}`)}>Motivo per togliere il documento</label>
+                      <div className="campo-con-pulsante">
+                        <input
+                          id={k(`togli-${role}`)}
+                          maxLength={500}
+                          value={removeReason}
+                          onChange={(ev) => setRemoveReason(ev.target.value)}
+                        />
+                        <button
+                          type="button"
+                          className="pulsante"
+                          disabled={busy || removeReason.trim().length < 3}
+                          onClick={() =>
+                            void run(async () => {
+                              await api(`${base}/documenti/${d.id}/togli`, {
+                                method: 'POST',
+                                body: { motivo: removeReason.trim() },
+                              });
+                              setRemoving(null);
+                              setRemoveReason('');
+                              return `${label}: tolto, resta registrato con il motivo.`;
+                            })
+                          }
+                        >
+                          <Icon name="annulla" /> <span>Togli</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         </fieldset>
       )}
 

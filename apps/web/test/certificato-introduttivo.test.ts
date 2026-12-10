@@ -13,6 +13,8 @@ import { bodyOf, isPdf } from '../src/lib/disability-certificate';
 function certificate(): DisabilityCertificateInput {
   return {
     procedure: 'reform',
+    kind: 'introductory',
+    integrates: null,
     patient: {
       lastName: 'Verdi',
       firstName: 'Marta',
@@ -99,5 +101,17 @@ describe('certificato medico introduttivo: il corpo per il servizio (D427)', () 
     expect(isPdf({ nome: 'relazione.pdf', tipo: 'application/octet-stream' })).toBe(true);
     expect(isPdf({ nome: 'scansione', tipo: 'application/pdf' })).toBe(true);
     expect(isPdf({ nome: 'foto.jpg', tipo: 'image/jpeg' })).toBe(false);
+  });
+});
+
+describe('certificato integrativo (D437)', () => {
+  it('manda solo il numero: il collegamento al certificato inviato lo fa il programma', () => {
+    const b = bodyOf({
+      ...certificate(),
+      kind: 'supplementary',
+      integrates: { certificateId: 'collegato', inpsNumber: '0001' },
+    });
+    expect(b.certificato.kind).toBe('supplementary');
+    expect(b.certificato.integrates).toEqual({ inpsNumber: '0001' });
   });
 });

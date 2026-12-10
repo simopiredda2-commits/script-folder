@@ -1,4 +1,8 @@
 import type {
+  DisabilityCertificateKind,
+  DisabilitySendingDocumentRole,
+} from '@mmg/domain/disability-certificate';
+import type {
   DisabilityAddress,
   DisabilityCertificateInput,
   DisabilityCertificateStatus,
@@ -43,6 +47,14 @@ export interface DisabilityCertificate {
   modificabile: boolean;
   scartabile: boolean;
   inviabile: boolean;
+  /** Introduttivo o integrativo (D437): l'integrativo preparato da un certificato inviato è collegato. */
+  tipo: DisabilityCertificateKind;
+  etichettaTipo: string;
+  integra: { certificatoId: string | null; numero: string | null } | null;
+  /** Il certificato scaricato dal servizio dell'INPS e la ricevuta firmata (D437). */
+  documentiInvio: Record<DisabilitySendingDocumentRole, PatientAttachment | null>;
+  documentiAllegabili: boolean;
+  integrativoPreparabile: boolean;
 }
 
 /** Un allegato del paziente che il medico vede: fra questi sceglie la documentazione. */
@@ -103,6 +115,8 @@ export function bodyOf(c: DisabilityCertificateInput) {
         },
       },
       representative: r ? { ...r, birthDate: day(r.birthDate) } : null,
+      // Il collegamento al certificato inviato lo fa solo il programma (D437): si manda il numero.
+      integrates: c.integrates ? { inpsNumber: c.integrates.inpsNumber } : null,
       documents: c.documents.map((d) => ({ attachmentId: d.attachmentId })),
       doctor: {
         orderNumber: c.doctor.orderNumber,

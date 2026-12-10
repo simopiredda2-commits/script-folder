@@ -129,10 +129,13 @@ export function PreReformSections({
   c,
   set,
   k,
+  locked = false,
 }: {
   c: DisabilityCertificateInput;
   set: Set;
   k: (s: string) => string;
+  /** L'integrativo collegato: i dati del soggetto sono quelli del certificato inviato (D437). */
+  locked?: boolean;
 }) {
   const p = c.patient;
   const pr = c.preReform;
@@ -186,105 +189,107 @@ export function PreReformSections({
         />
       </Section>
 
-      <Section id={k('soggetto')} title="Sezione 1 – Dati del soggetto">
-        <p className="aiuto">
-          Proposti dalla cartella; il servizio dell’INPS li prende dai suoi archivi: si controllano.
-          La cartella resta com’è.
-        </p>
-        <div className="campi-in-riga">
-          <Text
-            id={k('prima-codice-fiscale')}
-            label="Codice fiscale"
-            max={16}
-            narrow
-            value={p.fiscalCode}
-            onChange={(v) => setPatient({ fiscalCode: v })}
-          />
-          <Text
-            id={k('prima-cognome')}
-            label="Cognome"
-            max={200}
-            value={p.lastName}
-            onChange={(v) => setPatient({ lastName: v })}
-          />
-          <Text
-            id={k('prima-nome')}
-            label="Nome"
-            max={200}
-            value={p.firstName}
-            onChange={(v) => setPatient({ firstName: v })}
-          />
-        </div>
-        <fieldset className="scelta-in-riga">
-          <legend>Sesso</legend>
-          {(['M', 'F'] as const).map((x) => (
-            <div className="casella" key={x}>
-              <input
-                type="radio"
-                id={k(`prima-sesso-${x}`)}
-                name={k('prima-sesso')}
-                checked={pr.sex === x}
-                onChange={() => setPr({ sex: x })}
-              />
-              <label htmlFor={k(`prima-sesso-${x}`)}>{x}</label>
-            </div>
-          ))}
-        </fieldset>
-        <div className="campi-in-riga">
-          <Text
-            id={k('prima-nascita')}
-            label="Data di nascita"
-            type="date"
-            narrow
-            value={p.birthDate}
-            onChange={(v) => setPatient({ birthDate: v })}
-          />
-          <Text
-            id={k('prima-luogo-nascita')}
-            label="Luogo di nascita"
-            max={200}
-            value={p.birthPlace}
-            onChange={(v) => setPatient({ birthPlace: v })}
-          />
-        </div>
-        <AddressFields
-          id={k('prima-residenza')}
-          of="della residenza"
-          value={p.residence}
-          onChange={(patch) => setPatient({ residence: { ...p.residence, ...patch } })}
-        />
-        <Text
-          id={k('prima-asl')}
-          label="ASL di appartenenza"
-          max={200}
-          value={pr.asl}
-          onChange={(v) => setPr({ asl: v })}
-        />
-        <div className="casella">
-          <input
-            type="checkbox"
-            id={k('prima-domicilio-diverso')}
-            checked={p.domicile !== null}
-            onChange={(ev) =>
-              setPatient({
-                domicile: ev.target.checked ? { ...emptyAddress(), facility: null } : null,
-              })
-            }
-          />
-          <label htmlFor={k('prima-domicilio-diverso')}>Domicilio diverso dalla residenza</label>
-        </div>
-        {p.domicile && (
-          <fieldset>
-            <legend>Domicilio</legend>
-            <AddressFields
-              id={k('prima-domicilio')}
-              of="del domicilio"
-              value={domicile}
-              onChange={(patch) => setPatient({ domicile: { ...domicile, ...patch } })}
+      <fieldset disabled={locked} className="senza-bordo">
+        <Section id={k('soggetto')} title="Sezione 1 – Dati del soggetto">
+          <p className="aiuto">
+            Proposti dalla cartella; il servizio dell’INPS li prende dai suoi archivi: si
+            controllano. La cartella resta com’è.
+          </p>
+          <div className="campi-in-riga">
+            <Text
+              id={k('prima-codice-fiscale')}
+              label="Codice fiscale"
+              max={16}
+              narrow
+              value={p.fiscalCode}
+              onChange={(v) => setPatient({ fiscalCode: v })}
             />
+            <Text
+              id={k('prima-cognome')}
+              label="Cognome"
+              max={200}
+              value={p.lastName}
+              onChange={(v) => setPatient({ lastName: v })}
+            />
+            <Text
+              id={k('prima-nome')}
+              label="Nome"
+              max={200}
+              value={p.firstName}
+              onChange={(v) => setPatient({ firstName: v })}
+            />
+          </div>
+          <fieldset className="scelta-in-riga">
+            <legend>Sesso</legend>
+            {(['M', 'F'] as const).map((x) => (
+              <div className="casella" key={x}>
+                <input
+                  type="radio"
+                  id={k(`prima-sesso-${x}`)}
+                  name={k('prima-sesso')}
+                  checked={pr.sex === x}
+                  onChange={() => setPr({ sex: x })}
+                />
+                <label htmlFor={k(`prima-sesso-${x}`)}>{x}</label>
+              </div>
+            ))}
           </fieldset>
-        )}
-      </Section>
+          <div className="campi-in-riga">
+            <Text
+              id={k('prima-nascita')}
+              label="Data di nascita"
+              type="date"
+              narrow
+              value={p.birthDate}
+              onChange={(v) => setPatient({ birthDate: v })}
+            />
+            <Text
+              id={k('prima-luogo-nascita')}
+              label="Luogo di nascita"
+              max={200}
+              value={p.birthPlace}
+              onChange={(v) => setPatient({ birthPlace: v })}
+            />
+          </div>
+          <AddressFields
+            id={k('prima-residenza')}
+            of="della residenza"
+            value={p.residence}
+            onChange={(patch) => setPatient({ residence: { ...p.residence, ...patch } })}
+          />
+          <Text
+            id={k('prima-asl')}
+            label="ASL di appartenenza"
+            max={200}
+            value={pr.asl}
+            onChange={(v) => setPr({ asl: v })}
+          />
+          <div className="casella">
+            <input
+              type="checkbox"
+              id={k('prima-domicilio-diverso')}
+              checked={p.domicile !== null}
+              onChange={(ev) =>
+                setPatient({
+                  domicile: ev.target.checked ? { ...emptyAddress(), facility: null } : null,
+                })
+              }
+            />
+            <label htmlFor={k('prima-domicilio-diverso')}>Domicilio diverso dalla residenza</label>
+          </div>
+          {p.domicile && (
+            <fieldset>
+              <legend>Domicilio</legend>
+              <AddressFields
+                id={k('prima-domicilio')}
+                of="del domicilio"
+                value={domicile}
+                onChange={(patch) => setPatient({ domicile: { ...domicile, ...patch } })}
+              />
+            </fieldset>
+          )}
+        </Section>
+      </fieldset>
 
       <Section id={k('clinici')} title="Sezione 2 – Elementi clinici">
         <Text
