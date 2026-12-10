@@ -5078,3 +5078,17 @@ Scelte prese qui:
   7. l'indice alfabetico ICD-9-CM.
 
   Ready! va subito dopo le domande per l'avvocato perché Simone lo vuole prima della messa in produzione (D438).
+
+**D450 · Domande per l'avvocato chiuse da noi (10/12/2026).** Su richiesta di Simone (D449): «chiudi tu tutte le domande per l'avvocato, con la scelta più prudente, le fonti e il motivo». Non è il parere di un avvocato: se SCRIPT ne chiede uno e cambia una scelta, cambiano programma e contratti. Le scelte, in `docs/avvocato.md`:
+
+- **AFT**: il consenso resta; in più un accordo di contitolarità fra i medici (art. 26 GDPR), con la bozza in `docs/contratti/accordo-contitolarita.md`. Gli allegati restano fuori dalla scheda condivisa (minimizzazione).
+- **Documento nella cartella sbagliata**: la scelta di oggi (D397); il nome del file resta nello storico che nessuno cambia, per non aprire una porta all'alterazione del registro.
+- **ICD-10-IM**: niente file nel programma senza il permesso scritto. La licenza CC BY-NC-ND 4.0 permette di riprodurre solo per scopi non commerciali, e il programma è a pagamento.
+- **AIFA**: solo collegamenti trasparenti, come oggi.
+- **GDS**: le 15 domande sono una nostra traduzione dalla forma breve inglese, che l'autore dichiara di pubblico dominio. La traduzione italiana del 1985 con il copyright non si usa più. **MMSE**: fuori senza licenza; il punteggio si scrive nel diario.
+- **Importazione dal programma di oggi**: solo i file che il medico esporta o stampa, letti con i lettori generali; nessuna analisi del programma. La base sono i dati del titolare (art. 28, par. 3, lett. g), non l'art. 20.
+- **Contratti**: il limite della 15.1 resta (art. 1229 c.c.). L'articolo 21 si allarga a 8.2, 8.3, 10.2, 13.1 e 13.2 (art. 1341, secondo comma). Aruba si usa solo con la clausola del terzo beneficiario (clausola 7.7, lettera e), chiesta per iscritto prima del primo studio; senza, si cambia fornitore. SCRIPT si assicura per la responsabilità civile e i rischi informatici. La conservazione dopo la fine del contratto resta al medico.
+- **Dispositivo medico**: il confine di oggi; ogni funzione nuova si confronta prima con `docs/dispositivo-medico.md`.
+- **Ready!**: un solo accordo sul trattamento, con lo scambio descritto nell'allegato II. L'informativa dell'app dice che le richieste passano alla cartella. Gli elenchi scelti con dati sanitari li fa solo il medico, per cura e prevenzione, con un messaggio neutro. Ready! cancella gli allegati dopo la presa in carico e la chiusura. Nell'app la risposta è solo testo: niente promemoria, numeri della ricetta o documenti clinici.
+
+Fonti lette il 10/12/2026, con le impronte in `docs/provenienze.md`, «Domande per l'avvocato chiuse il 10/12/2026».

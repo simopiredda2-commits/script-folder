@@ -188,6 +188,15 @@ Le parti stabiliscono nell'allegato III tutti gli altri elementi che il respons
 
 **Natura del trattamento.** Conservazione e consultazione dei dati sull'infrastruttura del servizio; organizzazione ed elaborazione per le funzioni del programma (ricerche, stampe, controlli formali dei documenti); trasmissione ai servizi pubblici (ricetta elettronica, anagrafe degli assistiti, certificati all'INPS e all'INAIL, Fascicolo sanitario elettronico) quando l'utente la comanda; ricezione dai servizi pubblici dei dati che il medico chiede; salvataggio e ripristino; assistenza; esportazione; cancellazione.
 
+**Scambio con Ready!** (D449, D450). Solo se lo studio accende il collegamento con Ready!, il suo modulo di prenotazione. Ready! e la cartella si parlano da server a server, con HTTPS e la firma HMAC-SHA256 di ogni messaggio; chiama sempre la cartella. Passano:
+
+- l'elenco degli assistiti per l'app: codice fiscale, cognome, nome, posta elettronica e cellulare;
+- elenchi di soli codici fiscali per gli avvisi: quelli scelti con dati sanitari li costruisce solo il medico, per la cura e la prevenzione, con un messaggio che non dice il criterio;
+- le richieste dei pazienti, con i loro allegati, e le risposte dello studio, solo testo: niente promemoria, numeri della ricetta o documenti clinici;
+- gli appuntamenti, nei due versi.
+
+Ogni scambio va nel registro degli accessi. Ready! cancella gli allegati quando la richiesta è presa in carico nella cartella e chiusa. Se Ready! sta su un'infrastruttura diversa da quella del servizio, il suo fornitore si aggiunge come sub-responsabile nell'allegato IV, con le regole della clausola 7.7.
+
 **Finalità.** Fornire al medico titolare la cartella clinica e gli strumenti per la sua attività di medico di medicina generale: cura degli assistiti, prescrizione, certificazione e adempimenti verso il Servizio sanitario nazionale e gli enti, secondo le sue istruzioni.
 
 **Durata.** La durata del contratto del servizio, più i 30 giorni per l'esportazione dopo la sua fine e i tempi di cancellazione dell'articolo 13 delle condizioni del servizio.
