@@ -3109,6 +3109,9 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await check(page, 'griglia delle glicemie');
     await form.getByRole('button', { name: 'Registra i 2 valori' }).click();
     await form.getByText('2 glicemie registrate.').waitFor();
+    // I valori registrati compaiono sopra il modulo e lo spostano: si aspettano prima di scegliere il
+    // file, perché il clic non cada dove il modulo era prima (caduta con WebKit del 10/12/2026).
+    await page.getByRole('figure', { name: 'Glicemie (mg/dL)' }).waitFor();
     // Il file del glucometro: le colonne proposte, i valori letti con l'ora.
     await form.getByLabel('File del glucometro').check();
     await form.getByLabel('File da leggere').setInputFiles({
