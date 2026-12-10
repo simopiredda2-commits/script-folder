@@ -64,6 +64,19 @@ export interface InterruptedHints {
 }
 
 /**
+ * Le richieste dei pazienti arrivate dall'app dello studio simulata (ready.ts, D461, D462): il
+ * paziente di ognuna.
+ */
+export interface RequestHints {
+  /** Una ricetta con due farmaci nominati, uno con una lettera in meno. */
+  ricetta: string;
+  /** «Le solite medicine», scritta dalla figlia, con la conversazione. */
+  solite: string;
+  /** Un'impegnativa con il referto del laboratorio in PDF. */
+  referto: string;
+}
+
+/**
  * La fase dell'avvio in cui parte il database: da qui il lavoro è tutto nel browser, senza rete, e
  * il ponte controlla che vada avanti (D358).
  */
@@ -82,6 +95,7 @@ export type FromWorker =
       registry: RegistryHints;
       aft: AftHints;
       interrupted: InterruptedHints;
+      requests: RequestHints;
       password: string;
       ms: number;
     }

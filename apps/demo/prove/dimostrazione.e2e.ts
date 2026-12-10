@@ -2640,6 +2640,42 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     expect(read.formato).toBeTruthy();
   });
 
+  it('richieste dall’app dello studio (D461, D462): come in Ready!, la proposta dell’IA, il referto negli esami', async () => {
+    await login('medico');
+    await go('/richieste');
+    await f.getByRole('heading', { level: 1, name: 'Richieste dei pazienti' }).waitFor();
+    const card = (text: string) => f.locator('.richiesta-scheda').filter({ hasText: text });
+    const detail = f.locator('.richiesta-dettaglio');
+    // «Le solite medicine», scritta dalla figlia: in scadenza, con la risposta alla domanda.
+    const usual = card('le solite medicine');
+    await usual.getByText('Scritta da Chiara, la figlia').waitFor();
+    await usual.getByText('Il paziente ha risposto').waitFor();
+    await usual.getByText(/^In scadenza: /).waitFor();
+    // Due farmaci nominati, uno con una lettera in meno: l'IA li propone tutti e due.
+    await card('mi servirebbe la ricetta').locator('.richiesta-apri').click();
+    await detail.getByRole('button', { name: 'Prepara con l’IA' }).click();
+    const proposal = detail.getByRole('form', { name: 'Ricette da preparare' });
+    await proposal.getByRole('button', { name: 'Prepara le ricette per il medico' }).waitFor();
+    expect(await proposal.getByRole('checkbox', { checked: true }).count()).toBe(2);
+    await expectAccessible('richieste, proposta dell’IA');
+    await proposal.getByRole('button', { name: 'Prepara le ricette per il medico' }).click();
+    await f
+      .getByText(/ricett[ae] preparat[ae] per il medico, che le convalida con la firma/)
+      .waitFor();
+    // Il referto allegato all'impegnativa: letto nel browser, i valori negli esami.
+    await go('/richieste');
+    await card('Allego gli esami del sangue').locator('.richiesta-apri').click();
+    await detail.getByRole('button', { name: 'Prepara con l’IA' }).click();
+    await detail.getByRole('button', { name: 'Leggi il referto: esami-del-sangue.pdf' }).click();
+    await f.getByText(/Il referto è l’allegato di una richiesta del paziente/).waitFor({
+      timeout: 30_000,
+    });
+    await f.getByRole('button', { name: 'Conferma e registra' }).click();
+    await f.getByRole('cell', { name: /^104 mg\/dl/ }).waitFor();
+    await f.getByRole('link', { name: 'Torna alla richiesta' }).click();
+    await detail.getByText('Allego gli esami del sangue', { exact: false }).waitFor();
+  });
+
   it('in tutto il giro nessun errore della pagina e del servizio', async () => {
     const serviceErrors = await f.evaluate(
       () => (window as Window & { __errori?: string[] }).__errori ?? [],

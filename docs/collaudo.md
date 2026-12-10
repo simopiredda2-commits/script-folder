@@ -423,6 +423,18 @@ Per la dottoressa, con Simone. Si guarda se il lavoro di tutti i giorni si fa in
 - **Dove**: nella dimostrazione, «Farmaci e prestazioni», scheda «Cerca nelle fonti»; in Strumenti › Studio, «Ricerca nelle fonti»; D460
 - **Che cosa guardare**: domande come le farebbe lei, per esempio «morbillo segnalazione», «paracetamolo gravidanza», «nota 13», «BPCO»: i passi trovati servono, e mancano passi che si aspettava? Negli atti il testo con le parole evidenziate; delle schede tecniche la sezione e il collegamento dell'AIFA, dove il farmaco lo ha; delle linee guida dell'ISS il titolo e il collegamento. Scrivere un codice fiscale, o il nome e il cognome di un paziente: la ricerca non parte. Spegnere la ricerca nello studio: la scheda sparisce.
 
+### G68 · Richieste dei pazienti come in Ready!
+
+- **Chi**: la dottoressa e la segreteria
+- **Dove**: nella dimostrazione, il menu «Richieste», subito dopo «Oggi»; D461
+- **Che cosa guardare**: le schede, i filtri, le schede delle richieste e il dettaglio a destra sono come in Ready!? Le parole («Da trattare», «Per il Dott. …», «In attesa del paziente», «Trattata», «Non accolta») vanno bene? Con «Aggiorna da Ready!» arrivano le richieste dell'app: le ore che restano, «In scadenza», «Il paziente ha risposto», la conversazione. «Passa al Dott. …», poi «Chiedi al paziente» e «Trattata» o «Non accolta» con l'esito. L'invito ad attivare le notifiche: sul PC dello studio, sul tablet. Manca qualcosa che in Ready! usate?
+
+### G69 · Il pulsante dell'IA nelle richieste
+
+- **Chi**: la dottoressa e la segreteria
+- **Dove**: nella dimostrazione, «Richieste», la richiesta «Le solite terapie del mese, grazie», «Prepara con l’IA»; poi una richiesta con un referto allegato; D462
+- **Che cosa guardare**: le terapie proposte sono quelle che il paziente chiede? Scrivere richieste come le scrivono i pazienti, con i nomi dei farmaci sbagliati o abbreviati, più farmaci in un messaggio, «le solite»: che cosa trova e che cosa no. Le terapie che la segreteria non può preparare dicono perché. «Prepara le ricette per il medico»: la richiesta passa al medico e le ricette sono in «Ricette», da firmare. «Leggi il referto»: i valori arrivano negli esami, da controllare, e «Torna alla richiesta» riporta alla richiesta. Servirebbe anche per le impegnative?
+
 ## Parte 2 · Contenuti da controllare
 
 Per la dottoressa, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).

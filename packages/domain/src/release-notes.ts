@@ -256,6 +256,13 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Farmaci e prestazioni: «Cerca nelle fonti», se lo studio la accende in Strumenti › Studio. Cerca le parole della domanda negli atti ufficiali, nelle schede tecniche dei farmaci e nelle linee guida dell’ISS e mostra i passi trovati, con la fonte, la data e il collegamento: non scrive risposte. Con un codice fiscale o il nome e il cognome di un paziente la ricerca non parte.',
     ],
   },
+  {
+    version: '0.52.0',
+    date: '2026-12-10',
+    items: [
+      'Richieste dei pazienti nel menu «Richieste», dopo «Oggi», come in Ready!: schede, filtri, ore che restano, conversazione con il paziente e stati «Da trattare», «Per il medico», «In attesa del paziente», «Trattata», «Non accolta». In ogni richiesta «Prepara con l’IA»: propone le terapie nominate e le prepara da firmare per il medico, o legge il referto allegato negli esami.',
+    ],
+  },
 ];
 
 /**
