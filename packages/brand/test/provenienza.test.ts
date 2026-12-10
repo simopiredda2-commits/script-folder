@@ -91,6 +91,21 @@ const OFFICIAL_FORMS = 'apps/api/modelli/moduli/';
 const OFFICIAL_FORMS_NAMES = namesIn(`${OFFICIAL_FORMS}SHA256SUMS`);
 
 /**
+ * Moduli di una regione nel suo pacchetto (regola 9), mandati da Simone (D448), copiati senza
+ * modifiche: valgono solo se il contenuto ha l'impronta del `SHA256SUMS` della loro cartella.
+ */
+const REGION_FORMS = /^packages\/regions\/([a-z0-9-]+)\/data\/moduli\/([^/]+)$/;
+function regionFormSum(key: string, name: string): string | undefined {
+  const sums = join(repoRoot, `packages/regions/${key}/data/moduli/SHA256SUMS`);
+  if (!existsSync(sums)) return undefined;
+  for (const line of readFileSync(sums, 'utf-8').split('\n')) {
+    const m = /^([0-9a-f]{64}) [ *](.+)$/.exec(line.trim());
+    if (m && m[2] === name) return m[1];
+  }
+  return undefined;
+}
+
+/**
  * Le immagini inventate delle prove nel browser, disegnate da noi (`genera.ts`), con l'impronta:
  * un'immagine cambiata, o un'altra messa al suo posto, non ha provenienza (D371).
  */
@@ -135,6 +150,15 @@ function originOf(path: string, shots: Set<string>, examples: Set<string>): stri
     OFFICIAL_FORMS_NAMES.has(path.slice(OFFICIAL_FORMS.length))
   )
     return 'modulo ufficiale di un ente (apps/api/modelli/moduli/LEGGIMI.md)';
+  const regionForm = REGION_FORMS.exec(path);
+  if (
+    regionForm &&
+    regionFormSum(regionForm[1]!, regionForm[2]!) ===
+      createHash('sha256')
+        .update(readFileSync(join(repoRoot, path)))
+        .digest('hex')
+  )
+    return `modulo di una regione (packages/regions/${regionForm[1]}/data/moduli/LEGGIMI.md)`;
   if (path.startsWith(OCR_MODEL) && OCR_MODEL_SUMS.has(path.slice(OCR_MODEL.length)))
     return 'modello del riconoscimento del testo, Apache-2.0 (apps/web/ocr/LEGGIMI.md)';
   if (

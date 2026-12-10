@@ -5021,4 +5021,60 @@ Le domande, con il pulsante, sono state tre.
   - quando controlla la segreteria, i dati del medico non si sanno ancora: R33 li controlla alla firma;
   - il promemoria resta quello del SAC: «l'unico promemoria della Ricetta Bianca Elettronica che il medico può rilasciare al paziente è quello prodotto dal SAC».
 - **Non provato**: il Sistema TS vero (regola 7); i casi del kit con un servizio di collaudo; lettori di schermo; WebKit e Firefox in locale (nella CI sì).
-- **Domande per la fermata**: la ricetta bianca su carta della legge n. 207/2024, c. 317; se i medici di medicina generale prescrivono farmaci a prescrizione limitativa con la specializzazione clinica.
+- **Domande per la fermata**: la ricetta bianca su carta della legge n. 207/2024, art. 1, commi 317 e 318 (comunicazione FNOMCeO n. 6 del 10/1/2025); se i medici di medicina generale prescrivono farmaci a prescrizione limitativa con la specializzazione clinica.
+
+**D448 · Fermata del 10/12/2026: risposte alle domande dei blocchi D443–D447.** Con i pulsanti, una per una.
+
+1. **Ausili per l'assorbenza**: Simone ha mandato i due modelli che usa la dottoressa: l'«avanzato» (Allegato A, 4 pagine, con la tabella dei dispositivi) per i pazienti in RSA e il «semplificato» (3 pagine, una scansione) per i pazienti a domicilio. Si fanno tutti e due, scelti da dove vive il paziente, nel pacchetto del Piemonte.
+   - I PDF, in bianco e senza dati di pazienti (controllati a vista), sono in `packages/regions/piemonte/data/moduli/`, copiati senza cambiarli, con le impronte in `SHA256SUMS` e la provenienza in `LEGGIMI.md` e in `docs/provenienze.md`.
+   - La prova delle provenienze accetta un modulo di una regione (`packages/regions/<chiave>/data/moduli/`) solo con l'impronta del suo `SHA256SUMS`; sabotaggio nel registro.
+   - Prima di stamparli, il confronto con la fonte ufficiale della Regione, che da qui non si apre (regola sui file che servono).
+2. **Ricetta bianca su carta**: resta come oggi: i dati da ricopiare, nessun modulo su carta fatto dal programma.
+3. **Farmaci a prescrizione limitativa**: «Vale comunque per qualunque MMG: in quanto medico di medicina generale resta bloccato. La sua esperienza clinica non conta come specializzazione.»
+   - R33 li blocca sempre nella ricetta bianca, con o senza la specializzazione clinica, in una versione nuova delle regole.
+   - La specializzazione clinica resta un campo facoltativo dello schema del Sistema TS.
+4. **Sigle e sinonimi dei codici proposti** (D446): si trascrive l'indice alfabetico del manuale ICD-9-CM del Ministero. È un lavoro lungo.
+5. **Condizioni d'uso delle fonti delle schede** (D445, voce M8): «trova il modo per evitare di scrivere agli enti. Valuta se siamo costretti a chiedere, ma vorrei assolutamente evitare. E capiamo i concorrenti cosa fanno. Chiudi tu questa task».
+   - Si valuta se il permesso serve davvero: valori e citazioni con il collegamento, parafrasi, nessuna copia.
+   - Si guarda che cosa fanno gli altri programmi per i medici di medicina generale, dalle loro pagine pubbliche e senza copiare nulla (regola 2).
+   - Si sceglie e si scrive la scelta. Nessuna lettera agli enti.
+6. **Emoglobina glicata nella diagnosi** (D445): la fonte principale è il rapporto dell'OMS del 2011 sull'HbA1c nella diagnosi del diabete, che ha introdotto l'HbA1c come test diagnostico e si consulta gratis.
+   - Fissa la soglia a ≥ 6,5% (≥ 48 mmol/mol) per il diabete di tipo 2 negli adulti, escluse le donne in gravidanza.
+   - Non raccomanda l'HbA1c per individuare chi è ad alto rischio.
+   - Ha un allegato sui fattori che alterano l'HbA1c o la sua misura e uno sui metodi di dosaggio: servono per la parte «quando non usarla».
+   - È © OMS 2011, senza una licenza aperta: si cita e si parafrasa, non si copia.
+   - Titolo, testo e impronta si verificano sul documento dell'OMS.
+7. **Ready!**: Simone non ha letto il progetto e chiede di vederlo. Il collegamento e un riassunto sono nel messaggio del 10/12/2026; la fermata di Ready! si fa dopo la lettura.
+8. **Sessione nuova**: sì. Ordine del lavoro:
+   1. R33 per i farmaci a prescrizione limitativa;
+   2. i due modelli per l'assorbenza;
+   3. la scheda dell'emoglobina glicata nella diagnosi;
+   4. le condizioni d'uso delle fonti (M8), chiuse da noi;
+   5. l'indice alfabetico ICD-9-CM.
+
+   Poi la fermata di Ready!, quando Simone ha letto il progetto. Alla fine le istruzioni del programma.
+
+**D449 · Fermata di Ready! del 10/12/2026: via al progetto d'integrazione.** Simone ha letto il progetto (pagina privata su claude.ai) e ha scritto: «Ready! non deve cambiare i connotati, vorrei inoltre evitare che il medico installi ulteriori cose al fine di poter usare assieme Folder e Ready, che ripeto, deve poter funzionare autonomamente per chi non sarà utente di Folder. Allo stesso modo, deve essere perfettamente integrato in Folder nella versione Full, che se possibile chiederei possa essere un unico applicativo». Ha chiesto anche di chiudere da noi tutte le domande per l'avvocato.
+
+Risposte con i pulsanti, tutte quelle consigliate:
+
+1. **Versione completa: un solo programma per lo studio.** Medico e segreteria lavorano solo nel programma, con un solo accesso: richieste, appuntamenti, messaggi e impostazioni di Ready! stanno nei suoi menu, e il programma parla con Ready! dal server. I pazienti usano Ready! come oggi.
+2. **Calendario**: resta quello di Ready!, dove prenotano i pazienti. L'Agenda lo mostra e lo cambia (lo scambio 4 va nei due sensi), senza doppioni.
+3. **Contatti**: nell'elenco degli assistiti passano anche email e cellulare, quando sono in cartella.
+4. **Via**, nell'ordine del progetto: gli scambi 1 e 2, che riguardano solo il programma; poi l'elenco automatico (5), le richieste (3) e gli appuntamenti (4), provati con un simulatore di Ready!.
+
+Scelte prese qui:
+
+- **Niente da installare**: il collegamento è tra i due server; nella versione completa lo prepara SCRIPT quando attiva lo studio (indirizzo e chiave), e il medico non fa niente.
+- **Ready! resta com'è**: le aggiunte sono chiamate spente per difetto, che chi usa Ready! da solo non vede. Il codice di Ready! non si tocca da qui; quello che serve a Ready! si scrive nella pagina del progetto, in una sezione a parte per la sua sessione.
+- **Domande per l'avvocato**: le chiudiamo noi, tutte (`docs/avvocato.md`, comprese quelle di Ready!), con la scelta più prudente, le fonti e il motivo, come per D394. Non è il parere di un avvocato, e lo si scrive.
+- **Ordine del lavoro**, che aggiorna quello di D448, punto 8:
+  1. R33 per i farmaci a prescrizione limitativa (piccolo);
+  2. le domande per l'avvocato, perché la consegna del promemoria nell'app ferma lo scambio 3;
+  3. Ready!: scambi 1, 2, 5, 3, 4 e le impostazioni di Ready! dalla versione completa;
+  4. i due modelli per l'assorbenza;
+  5. la scheda dell'emoglobina glicata nella diagnosi;
+  6. le condizioni d'uso delle fonti (M8);
+  7. l'indice alfabetico ICD-9-CM.
+
+  Ready! va subito dopo le domande per l'avvocato perché Simone lo vuole prima della messa in produzione (D438).
