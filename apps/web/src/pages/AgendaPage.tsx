@@ -31,11 +31,14 @@ interface Appointment {
   motivoAnnullamento: string | null;
   paziente: { id: string; nome: string; cognome: string; dataNascita: string } | null;
   altroArchivio: boolean;
-  prenotatoDa: string;
+  /** Vuoto se l'ha prenotato il paziente nell'app dello studio (D451). */
+  prenotatoDa: string | null;
   prenotatoIl: string;
   cambiatoDa: string | null;
   cambiatoIl: string | null;
   richiestaId: string | null;
+  /** Nel calendario dell'app dello studio (D451). */
+  app?: boolean;
 }
 
 interface AgendaDay {
@@ -44,6 +47,8 @@ interface AgendaDay {
   medico: { id: string; nome: string } | null;
   medici: { id: string; nome: string }[];
   appuntamenti: Appointment[];
+  /** Il calendario dell'app, con il collegamento acceso: se non si è riletto, perché. */
+  app?: { errore: string | null } | null;
 }
 
 interface Overlap {
@@ -493,7 +498,8 @@ function AppointmentRow({
           </span>
         )}
         <span className="agenda-nota">
-          Prenotato da {a.prenotatoDa}
+          {a.prenotatoDa ? `Prenotato da ${a.prenotatoDa}` : 'Prenotato nell’app dello studio'}
+          {a.app && a.prenotatoDa && ', anche nell’app'}
           {a.cambiatoDa && `, cambiato da ${a.cambiatoDa}`}
           {a.richiestaId && ', su richiesta del paziente'}
         </span>
@@ -678,6 +684,12 @@ export function AgendaPage() {
         {d.giorno === d.oggi && ' (oggi)'}
         {d.medico && ` · ${d.medico.nome}`}
       </p>
+      {d.app?.errore && (
+        <p className="tenue" role="status">
+          Calendario dell’app non riletto: {d.app.errore}. Gli appuntamenti sono quelli dell’ultima
+          lettura.
+        </p>
+      )}
       <div className="giorno-agenda" role="group" aria-label="Giorno e medico">
         <button type="button" className="pulsante" onClick={() => go(plusDays(d.giorno, -1))}>
           <Icon name="indietro" /> <span>Giorno prima</span>

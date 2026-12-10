@@ -101,11 +101,48 @@ const requestStatusInput = z
 
 type Row = typeof appointment.$inferSelect;
 
+/** Il calendario dell'app dello studio visto dall'Agenda (scambio 4, D451). */
+export interface AppCalendar {
+  refresh(studioId: string, from: string, to: string): Promise<{ errore: string | null } | null>;
+  create(
+    studioId: string,
+    patientId: string | null,
+    startsAt: Date,
+    minutes: number,
+  ): Promise<string | null>;
+  move(studioId: string, externalId: string, startsAt: Date, minutes: number): Promise<void>;
+  cancel(studioId: string, externalId: string): Promise<void>;
+}
+
+/** Il calendario dell'app riletto all'apertura, senza far aspettare l'Agenda più di tanto. */
+export async function refreshQuickly(
+  calendar: AppCalendar | undefined,
+  studioId: string,
+  from: string,
+  to: string,
+) {
+  if (!calendar) return null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const slow = new Promise<{ errore: string }>((resolve) => {
+    timer = setTimeout(
+      () => resolve({ errore: 'Il calendario dell’app risponde lento: si rilegge fra poco' }),
+      3000,
+    );
+  });
+  try {
+    return await Promise.race([calendar.refresh(studioId, from, to), slow]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export function createAgendaService(deps: {
   db: Database;
   now: () => Date;
   /** Dopo un cambio di stato di una richiesta dell'app: la risposta al paziente (D451). */
   onAppRequestStatus?: (requestId: string) => Promise<void>;
+  /** Il calendario dell'app dello studio, che con il collegamento acceso è quello vero (D451). */
+  appCalendar?: AppCalendar;
 }) {
   const { db, now } = deps;
 
@@ -266,9 +303,18 @@ export function createAgendaService(deps: {
         ? await checkDoctor(actor, q.medico)
         : (doctors.find((d) => d.id === actor.userId) ?? doctors[0] ?? null);
       if (!doctor)
-        return { giorno: date, oggi: today, medico: null, medici: doctors, appuntamenti: [] };
+        return {
+          giorno: date,
+          oggi: today,
+          medico: null,
+          medici: doctors,
+          appuntamenti: [],
+          app: null,
+        };
       const from = studioInstant(date, '00:00');
       const to = studioInstant(plusDays(date, 1), '00:00');
+      // Con il collegamento acceso il calendario è quello dell'app: prima si rilegge.
+      const app = await refreshQuickly(deps.appCalendar, actor.studioId, date, date);
       const booker = alias(appUser, 'booker');
       const changer = alias(appUser, 'changer');
       const rows = await db
@@ -283,7 +329,7 @@ export function createAgendaService(deps: {
         })
         .from(appointment)
         .leftJoin(patient, eq(patient.id, appointment.patientId))
-        .innerJoin(booker, eq(booker.id, appointment.createdBy))
+        .leftJoin(booker, eq(booker.id, appointment.createdBy))
         .leftJoin(changer, eq(changer.id, appointment.updatedBy))
         .where(
           and(
@@ -332,8 +378,12 @@ export function createAgendaService(deps: {
             cambiatoDa: r.cambiatoDa,
             cambiatoIl: r.a.updatedAt,
             richiestaId: requests.find((x) => x.appointmentId === r.a.id)?.id ?? null,
+            // Nel calendario dell'app; prenotato dal paziente se viene da lì (D451).
+            app: r.a.externalId !== null,
+            origine: r.a.source,
           };
         }),
+        app,
       };
     },
 
@@ -349,45 +399,61 @@ export function createAgendaService(deps: {
       const startsAt = studioInstant(input.giorno, input.ora);
       const endsAt = new Date(startsAt.getTime() + input.durata * MS_PER_MINUTE);
       await refuseOverlap(input.medicoId, startsAt, endsAt, input.sovrapponi);
-      const id = await db.transaction(async (tx) => {
-        if (input.richiestaId) {
-          const [r] = await tx
-            .select()
-            .from(patientRequest)
-            .where(eq(patientRequest.id, input.richiestaId))
-            .for('update');
-          if (!r || r.patientId !== input.pazienteId)
-            throw new HttpError(404, 'Richiesta non trovata per questo paziente');
-          if (r.status === 'done' || r.status === 'rejected')
-            throw new HttpError(409, 'La richiesta è già chiusa');
-        }
-        const [row] = await tx
-          .insert(appointment)
-          .values({
-            studioId: actor.studioId,
-            patientId: input.pazienteId,
-            doctorUserId: input.medicoId,
-            startsAt,
-            endsAt,
-            kind: input.tipo,
-            notes: input.note || null,
-            createdBy: actor.userId,
-            createdAt: now(),
-          })
-          .returning({ id: appointment.id });
-        if (input.richiestaId)
-          await tx
-            .update(patientRequest)
-            .set({
-              status: 'done',
-              appointmentId: row!.id,
-              handledBy: actor.userId,
-              handledAt: now(),
-              outcome: `Prenotato il ${input.giorno.split('-').reverse().join('/')} alle ${input.ora}`,
+      // Prima nell'app: se l'orario lì è preso, non si prenota (D451).
+      const externalId =
+        (await deps.appCalendar?.create(
+          actor.studioId,
+          input.pazienteId ?? null,
+          startsAt,
+          input.durata,
+        )) ?? null;
+      const id = await db
+        .transaction(async (tx) => {
+          if (input.richiestaId) {
+            const [r] = await tx
+              .select()
+              .from(patientRequest)
+              .where(eq(patientRequest.id, input.richiestaId))
+              .for('update');
+            if (!r || r.patientId !== input.pazienteId)
+              throw new HttpError(404, 'Richiesta non trovata per questo paziente');
+            if (r.status === 'done' || r.status === 'rejected')
+              throw new HttpError(409, 'La richiesta è già chiusa');
+          }
+          const [row] = await tx
+            .insert(appointment)
+            .values({
+              studioId: actor.studioId,
+              patientId: input.pazienteId,
+              doctorUserId: input.medicoId,
+              startsAt,
+              endsAt,
+              kind: input.tipo,
+              notes: input.note || null,
+              createdBy: actor.userId,
+              createdAt: now(),
+              externalId,
             })
-            .where(eq(patientRequest.id, input.richiestaId));
-        return row!.id;
-      });
+            .returning({ id: appointment.id });
+          if (input.richiestaId)
+            await tx
+              .update(patientRequest)
+              .set({
+                status: 'done',
+                appointmentId: row!.id,
+                handledBy: actor.userId,
+                handledAt: now(),
+                outcome: `Prenotato il ${input.giorno.split('-').reverse().join('/')} alle ${input.ora}`,
+              })
+              .where(eq(patientRequest.id, input.richiestaId));
+          return row!.id;
+        })
+        .catch(async (err: unknown) => {
+          // Prenotato nell'app ma non qui: si annulla anche lì, per non lasciare un orario preso.
+          if (externalId)
+            await deps.appCalendar?.cancel(actor.studioId, externalId).catch(() => undefined);
+          throw err;
+        });
       await logAgenda(actor, input.pazienteId, 'agenda_prenotazione', {
         appuntamentoId: id,
         medicoId: input.medicoId,
@@ -430,6 +496,13 @@ export function createAgendaService(deps: {
         startsAt.getTime() !== row.startsAt.getTime() ||
         endsAt.getTime() !== row.endsAt.getTime();
       if (moved) await refuseOverlap(doctorId, startsAt, endsAt, input.sovrapponi, row.id);
+      if (row.externalId && deps.appCalendar && (moved || input.durata !== undefined))
+        await deps.appCalendar.move(
+          actor.studioId,
+          row.externalId,
+          startsAt,
+          Math.round((endsAt.getTime() - startsAt.getTime()) / MS_PER_MINUTE),
+        );
       await db
         .update(appointment)
         .set({
@@ -471,6 +544,16 @@ export function createAgendaService(deps: {
         await refuseOverlap(row.doctorUserId, row.startsAt, row.endsAt, input.sovrapponi, row.id);
       if (input.stato === 'done' && row.startsAt.getTime() > now().getTime())
         throw new HttpError(409, 'Un appuntamento che non è ancora cominciato non è fatto');
+      // Nell'app: annullato anche lì; un appuntamento disdetto nell'app non torna prenotato.
+      if (row.externalId && input.stato === 'booked')
+        throw new HttpError(
+          409,
+          'Nell’app un appuntamento annullato non torna: prenotane uno nuovo',
+        );
+      if (row.externalId && input.stato === 'cancelled') {
+        if (!deps.appCalendar) throw new HttpError(409, 'L’appuntamento è dell’app');
+        await deps.appCalendar.cancel(actor.studioId, row.externalId);
+      }
       await db
         .update(appointment)
         .set({

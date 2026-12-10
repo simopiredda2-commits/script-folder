@@ -225,10 +225,10 @@ describe('collegamento con l’app dello studio (D451)', () => {
     expect((await call('segreteria', 'POST', '/api/richieste/aggiorna')).json()).toMatchObject({
       nuove: 0,
     });
-    const list = (await call('segreteria', 'GET', '/api/richieste')).json() as {
+    const list = (await call('segreteria', 'GET', '/api/richieste')).json<{
       richieste: { id: string; origine: string; tipo: string; allegatiApp?: { id: string }[] }[];
       app: { nonAbbinate: number } | null;
-    };
+    }>();
     const mine = list.richieste.filter((r) => r.origine === 'app');
     expect(mine).toHaveLength(1);
     expect(mine[0]).toMatchObject({ tipo: 'therapy_repeat', registrataDa: null });
@@ -294,9 +294,9 @@ describe('collegamento con l’app dello studio (D451)', () => {
       testo: 'Visita cardiologica chiesta dallo specialista',
     });
     await s.app.readyRequests.syncAll();
-    const list = (await call('titolare', 'GET', '/api/richieste')).json() as {
+    const list = (await call('titolare', 'GET', '/api/richieste')).json<{
       richieste: { id: string; tipo: string; origine: string }[];
-    };
+    }>();
     const req = list.richieste.find((r) => r.origine === 'app' && r.tipo === 'referral')!;
 
     // Prima una domanda al paziente: resta da fare, l'app attende il paziente.
@@ -313,12 +313,12 @@ describe('collegamento con l’app dello studio (D451)', () => {
       esito: 'La visita la prescrive lo specialista',
     });
     expect(closed.statusCode).toBe(200);
-    const pending = (await call('titolare', 'GET', '/api/richieste?tutte=1')).json() as {
+    const pending = (await call('titolare', 'GET', '/api/richieste?tutte=1')).json<{
       richieste: {
         id: string;
         rispostaApp?: { inviataIl: string | null; errore: string | null };
       }[];
-    };
+    }>();
     expect(pending.richieste.find((r) => r.id === req.id)?.rispostaApp).toEqual({
       inviataIl: null,
       errore: 'Il collegamento con l’app è spento',
@@ -329,6 +329,96 @@ describe('collegamento con l’app dello studio (D451)', () => {
       richiesta: asked.id,
       risposta: { esito: 'non_accolto' },
     });
+  });
+
+  it('scambio 4: l’Agenda mostra il calendario dell’app e prenota, sposta e annulla prima lì', async () => {
+    const [due, uno] = [...sim.state.assistiti].sort((a, b) => a.cognome.localeCompare(b.cognome));
+    // Invio Due, Invio Uno: in ordine di cognome.
+    const fromApp = sim.addAppointment({
+      codiceFiscale: due!.codiceFiscale,
+      cognome: due!.cognome,
+      nome: due!.nome,
+      inizio: '2026-12-11T08:00:00.000Z',
+      durata: 20,
+      motivo: 'referti',
+      stato: 'confermato',
+    });
+    sim.addAppointment({
+      codiceFiscale: 'RSSMRA80A01H501U',
+      cognome: 'Fuori',
+      nome: 'Elenco',
+      inizio: '2026-12-11T09:00:00.000Z',
+      durata: 15,
+      motivo: 'visita',
+      stato: 'in_attesa',
+    });
+    type Day = {
+      appuntamenti: {
+        id: string;
+        stato: string;
+        note: string | null;
+        paziente: { cognome: string } | null;
+        prenotatoDa: string | null;
+        app: boolean;
+        motivoAnnullamento: string | null;
+      }[];
+      app: { errore: string | null } | null;
+    };
+    const agenda = `/api/agenda?giorno=2026-12-11&medico=${s.users.titolare.id}`;
+    const first = (await call('segreteria', 'GET', agenda)).json<Day>();
+    expect(first.app).toEqual({ errore: null });
+    expect(
+      first.appuntamenti.map((a) => [a.paziente?.cognome ?? null, a.note, a.prenotatoDa]),
+    ).toEqual([
+      ['Invio Due', 'Dall’app: referti', null],
+      [null, 'Occupato dall’app', null],
+    ]);
+
+    // Prenotato dalla cartella: prima nell'app, con codice fiscale, cognome e nome.
+    const ids = await t.db
+      .select({ id: patient.id, cognome: patient.lastName })
+      .from(patient)
+      .where(eq(patient.studioId, s.studioId));
+    const unoId = ids.find((p) => p.cognome === uno!.cognome)!.id;
+    const booked = await call('segreteria', 'POST', '/api/agenda', {
+      medicoId: s.users.titolare.id,
+      pazienteId: unoId,
+      giorno: '2026-12-11',
+      ora: '11:00',
+      durata: 15,
+      tipo: 'office',
+      note: null,
+    });
+    expect(booked.statusCode, booked.body).toBe(201);
+    const inApp = [...sim.state.appuntamenti.values()].find(
+      (a) => a.codiceFiscale === uno!.codiceFiscale,
+    )!;
+    expect(inApp).toMatchObject({
+      inizio: '2026-12-11T10:00:00.000Z',
+      durata: 15,
+      stato: 'confermato',
+    });
+    const id = booked.json<{ id: string }>().id;
+
+    // Spostato e annullato: anche nell'app; annullato non torna prenotato.
+    const moved = await call('segreteria', 'POST', `/api/agenda/${id}/modifica`, { ora: '12:00' });
+    expect(moved.statusCode, moved.body).toBe(200);
+    expect(sim.state.appuntamenti.get(inApp.id)?.inizio).toBe('2026-12-11T11:00:00.000Z');
+    await call('segreteria', 'POST', `/api/agenda/${id}/stato`, { stato: 'cancelled' });
+    expect(sim.state.appuntamenti.get(inApp.id)?.stato).toBe('disdetto');
+    expect(
+      (await call('segreteria', 'POST', `/api/agenda/${id}/stato`, { stato: 'booked' })).statusCode,
+    ).toBe(409);
+
+    // Disdetto dal paziente nell'app: annullato anche nell'Agenda, alla lettura dopo.
+    sim.state.appuntamenti.get(fromApp.id)!.stato = 'disdetto';
+    const after = (await call('segreteria', 'GET', agenda)).json<Day>();
+    expect(after.appuntamenti.find((a) => a.paziente?.cognome === 'Invio Due')).toMatchObject({
+      stato: 'cancelled',
+      motivoAnnullamento: 'Disdetto nell’app',
+    });
+    // Nelle note dell'app niente passa: il motivo soltanto.
+    expect(JSON.stringify(sim.state.appuntamenti.get(inApp.id))).not.toContain('note');
   });
 
   it('il numero della ricetta si riconosce anche a gruppi; i telefoni no', () => {

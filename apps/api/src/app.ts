@@ -27,6 +27,7 @@ import { registerAuthRoutes, SESSION_COOKIE } from './http/auth-routes';
 import { registerIdentityRoutes } from './http/identity-routes';
 import { registerRegistryRoutes } from './http/regional-registry-routes';
 import { registerReadyRoutes } from './http/ready-routes';
+import { createReadyAppointments } from './ready/appointments';
 import { createReadyRequests, type ReadyRequests } from './ready/requests';
 import { createReadyService, type ReadyClientFactory, type ReadyService } from './ready/service';
 import { unrefTimer } from './timers';
@@ -639,7 +640,6 @@ export function buildApp({
     registryNamesOf: async (studioId: string) => (await registryService.forStudio(studioId)).names,
   });
   registerDoctorProfileRoutes(app, db, now ?? (() => new Date()));
-  registerTodayRoutes(app, db, now ?? (() => new Date()), reference);
   const readyService = createReadyService({
     db,
     encryptionKey: config.encryptionKey,
@@ -652,14 +652,21 @@ export function buildApp({
     now: now ?? (() => new Date()),
     ready: readyService,
   });
+  const readyAppointments = createReadyAppointments({
+    db,
+    now: now ?? (() => new Date()),
+    ready: readyService,
+  });
   registerAgendaRoutes(
     app,
     createAgendaService({
       db,
       now: now ?? (() => new Date()),
       onAppRequestStatus: (id) => readyRequests.reply(id),
+      appCalendar: readyAppointments,
     }),
   );
+  registerTodayRoutes(app, db, now ?? (() => new Date()), reference, readyAppointments);
   registerTherapyRoutes(app, db, now ?? (() => new Date()), reference);
   registerClinicalRoutes(app, db, now ?? (() => new Date()), reference);
   registerPrivacyRoutes(app, db, now ?? (() => new Date()));
@@ -727,6 +734,7 @@ export function buildApp({
       .sendLists('cambio', readyError)
       .then(() => readyRequests.syncAll(readyError))
       .then(() => readyRequests.retryReplies())
+      .then(() => readyAppointments.refreshAll(readyError))
       .catch(readyError)
       .finally(() => {
         readyRun = null;

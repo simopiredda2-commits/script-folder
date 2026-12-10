@@ -333,8 +333,7 @@ export function createReadyService(deps: {
           .update(readyLink)
           .set({ requestsCursor: null })
           .where(eq(readyLink.studioId, actor.studioId));
-      }
-      else await tx.delete(readyListArchive).where(eq(readyListArchive.archiveId, archiveId));
+      } else await tx.delete(readyListArchive).where(eq(readyListArchive.archiveId, archiveId));
       await logAccess(tx, {
         studioId: actor.studioId,
         userId: actor.userId,

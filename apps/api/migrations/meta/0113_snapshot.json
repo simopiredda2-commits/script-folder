@@ -1,5 +1,5 @@
 {
-  "id": "d2c19e55-4ce0-4a98-90ab-e64bde7a8bc7",
+  "id": "b16a7551-12ef-4122-864a-765754ee1767",
   "prevId": "ae8da427-091a-487c-be10-428a9f3f6fff",
   "version": "7",
   "dialect": "postgresql",
@@ -5732,7 +5732,7 @@
           "name": "created_by",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -5750,6 +5750,20 @@
         "updated_by": {
           "name": "updated_by",
           "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source": {
+          "name": "source",
+          "type": "record_source",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'studio'"
+        },
+        "external_id": {
+          "name": "external_id",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         }
@@ -5772,6 +5786,28 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "appointment_external_id_key": {
+          "name": "appointment_external_id_key",
+          "columns": [
+            {
+              "expression": "studio_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "external_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"appointment\".\"external_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -5936,7 +5972,7 @@
         },
         "source": {
           "name": "source",
-          "type": "patient_request_source",
+          "type": "record_source",
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": true,
@@ -22386,6 +22422,14 @@
         "no_show"
       ]
     },
+    "public.record_source": {
+      "name": "record_source",
+      "schema": "public",
+      "values": [
+        "studio",
+        "app"
+      ]
+    },
     "public.patient_request_kind": {
       "name": "patient_request_kind",
       "schema": "public",
@@ -22395,14 +22439,6 @@
         "appointment",
         "other",
         "referral"
-      ]
-    },
-    "public.patient_request_source": {
-      "name": "patient_request_source",
-      "schema": "public",
-      "values": [
-        "studio",
-        "app"
       ]
     },
     "public.patient_request_status": {

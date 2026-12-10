@@ -165,6 +165,8 @@ export type AccessAction =
    * al paziente (l'esito, senza il testo); un allegato aperto o tenuto in cartella dal medico.
    */
   | 'lettura_richieste_app'
+  /** Il calendario dell'app riletto (scambio 4): i giorni e quanti appuntamenti. */
+  | 'lettura_calendario_app'
   | 'risposta_app'
   | 'lettura_allegato_app'
   | 'allegato_app_in_cartella'
