@@ -693,9 +693,9 @@ function NewEntryForm({
           ? x.descrizione
           : proposed.description,
     }));
+    // Solo all'arrivo dalla nota: lo stato del percorso si toglie subito.
     void navigate({ search: location.search }, { replace: true, state: null });
     document.getElementById(fid('codice'))?.focus();
-    // Solo all'arrivo dalla nota: lo stato del percorso si toglie subito.
   }, [proposed]);
   const str = (k: string) => {
     const v = f[k];
