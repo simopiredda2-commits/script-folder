@@ -155,7 +155,29 @@ interface Name {
   optional: Set<string>;
   /** Termine con «SAI» o «NAS»: è il codice delle parole quando non dicono di più. */
   unspecified: boolean;
+  /** Per una voce dell'indice alfabetico: le radici delle parole delle voci sotto, che dicono di più. */
+  refine?: ReadonlySet<string>;
+  /** Le radici delle parole delle voci sotto la principale: valgono anche al femminile o al plurale. */
+  stems?: ReadonlySet<string>;
 }
+
+/**
+ * La radice di una parola di almeno sei lettere, senza la vocale finale («urinario», «urinaria»,
+ * «urinarie» → «urinari»; «croniche» → «cronic»): le sottovoci dell'indice sono al maschile
+ * singolare, il medico le accorda. Le parole più corte restano come sono («parto», «parte»).
+ */
+export function stem(word: string): string {
+  if (word.length < 6) return word;
+  if (/[cg]h[ei]$/.test(word)) return word.slice(0, -2);
+  return /[aeio]$/.test(word) ? word.slice(0, -1) : word;
+}
+
+/** L'inizio di una parola lunga, per riconoscerla in un'altra forma («tensiva», «tensione»). */
+const near = (word: string) => (word.length >= 6 ? word.slice(0, 5) : word);
+
+/** La parola è del nome, anche accordata se è di una sottovoce dell'indice. */
+const ofName = (name: Name, word: string) =>
+  name.required.has(word) || name.optional.has(word) || !!name.stems?.has(stem(word));
 
 /**
  * Le parole di un nome del catalogo. Fra parentesi tonde o quadre sono facoltative; «SAI» e «NAS»
@@ -244,6 +266,8 @@ interface Prepared {
   names: Name[];
   /** I nomi per ogni parola obbligatoria. */
   byWord: Map<string, number[]>;
+  /** I nomi del catalogo per l'inizio di ogni loro parola (vedi near). */
+  byNear: Map<string, number[]>;
   /** Le voci terminali sotto ogni voce, nell'ordine della classificazione. */
   leaves: Map<string, string[]>;
   /** Per ogni codice: la posizione nella classificazione, i padri e le parole del titolo. */
@@ -314,6 +338,14 @@ function prepare(index: DiagnosisIndex): Prepared {
   // Con l'indice alfabetico una parola sola vale come dice l'indice: il nome del catalogo di una
   // parola che l'indice ha come voce principale non conta («Ipertrofia», 527.1, è il titolo di
   // un codice sotto le ghiandole salivari; nell'indice «Ipertrofia» non ha codice).
+  const byNear = new Map<string, number[]>();
+  names.forEach((n, id) => {
+    for (const w of new Set([...n.required, ...n.optional].map(near))) {
+      const list = byNear.get(w) ?? [];
+      list.push(id);
+      byNear.set(w, list);
+    }
+  });
   const heads = addAlphabetic(index.alphabetic, info, names, byWord);
   for (const [w, ids] of byWord) {
     if (!heads.has(w)) continue;
@@ -322,7 +354,7 @@ function prepare(index: DiagnosisIndex): Prepared {
       ids.filter((id) => names[id]!.kind === 'indice alfabetico' || names[id]!.required.size > 1),
     );
   }
-  const prepared = { names, byWord, leaves, info };
+  const prepared = { names, byWord, byNear, leaves, info };
   PREPARED.set(index, prepared);
   return prepared;
 }
@@ -373,12 +405,16 @@ function orForms(text: string): string[] {
 /**
  * Le forme di una voce dell'indice alfabetico (D455), ognuna da leggere con nameWords. «NIA» (non
  * indicato altrove) non conta, come «SAI». Le forme della stessa parola separate dalla virgola sono
- * alternative («Diabete, diabetico»); le altre parti dopo la virgola sono tutte necessarie
+ * alternative («Diabete, diabetico», «Infezione, infetto/a»); le altre parti dopo la virgola sono tutte necessarie
  * («Abrami, malattia di»). Due parole unite da «o» sono alternative («Acuta o subacuta»).
  */
 export function indexTermForms(term: string, firstOnly = false): string[] {
-  const parens = term.match(PARENS) ?? [];
-  let plain = term.replace(PARENS, ' ').replace(/\bNIA\b/g, ' ');
+  const parens: string[] = [...(term.match(PARENS) ?? [])];
+  // «infetto/a», «diarroico/a»: la desinenza dopo la barra è della stessa parola.
+  let plain = term
+    .replace(PARENS, ' ')
+    .replace(/\bNIA\b/g, ' ')
+    .replace(/(?<=\p{L})\/\p{L}{1,2}\b/gu, '');
   // Una parentesi che il manuale non chiude: fino in fondo è facoltativa.
   const open = plain.indexOf('(');
   if (open >= 0) {
@@ -410,7 +446,8 @@ export function indexTermForms(term: string, firstOnly = false): string[] {
  * quadre; per una voce senza codice, quello della voce a cui rimanda con «V.» («Abactio - V.
  * aborto, indotto»), se il rimando porta a una voce con il codice. «V. anche» invita a guardare
  * altrove: non dà un sinonimo. Una voce principale vale con la sua prima forma: «Diabete», non
- * «diabetico» da solo. Le righe delle tabelle dell'ipertensione e delle neoplasie non danno nomi:
+ * «diabetico» da solo. Il codice di una voce non vale se la frase ha una parola necessaria delle
+ * voci sotto che il nome non usa: il medico ha detto di più («Dolore lombare»). Le righe delle tabelle dell'ipertensione e delle neoplasie non danno nomi:
  * lì il codice dipende dalla colonna (maligna o benigna, primaria o secondaria…), una scelta che
  * resta al medico. Né i codici che il catalogo non ha o che non si propongono.
  */
@@ -425,6 +462,8 @@ function addAlphabetic(
   const byId = new Map(rows.map((r) => [r.identifier, r]));
   const children = new Map<string, AlphabeticRow[]>();
   const mains = new Map<string, AlphabeticRow>();
+  /** Le voci principali con la stessa parola («Emicrania 346.9», «Emicrania (idiopatica)»). */
+  const byHead = new Map<string, AlphabeticRow[]>();
   const head = (term: string) =>
     normalizeSearchText((term.replace(PARENS, ' ').split(',')[0] ?? '').replace(/[()]/g, ' '));
   for (const r of rows) {
@@ -436,6 +475,7 @@ function addAlphabetic(
     } else {
       const h = head(r.term);
       if (!mains.has(h)) mains.set(h, r);
+      byHead.set(h, [...(byHead.get(h) ?? []), r]);
       if (/^\S+$/.test(h)) heads.add(h);
     }
   }
@@ -481,31 +521,62 @@ function addAlphabetic(
     }
     return list;
   };
+  // Le parole necessarie delle voci sotto una voce, a ogni livello: se il medico ne scrive una,
+  // ha detto di più di quanto dica la voce («Dolore lombare» non è il dolore generalizzato).
+  const refines = new Map<string, Set<string>>();
+  const refineOf = (row: AlphabeticRow): Set<string> => {
+    let set = refines.get(row.identifier);
+    if (set) return set;
+    set = new Set();
+    refines.set(row.identifier, set);
+    // Una voce principale ripetuta vale con le voci sotto tutte le sue righe.
+    const tops = row.parentIdentifier ? [row] : (byHead.get(head(row.term)) ?? [row]);
+    for (const k of tops.flatMap((top) => children.get(top.identifier) ?? [])) {
+      for (const f of formsOf(k, false))
+        for (const w of f.required) if (!LINKS.includes(w)) set.add(stem(w));
+      for (const w of refineOf(k)) set.add(w);
+    }
+    return set;
+  };
   const seen = new Set<string>();
   const add = (row: AlphabeticRow, code: string, text: string) => {
     const path = pathOf(row);
-    let combos: { required: Set<string>; optional: Set<string> }[] = [
-      { required: new Set(), optional: new Set(path.length > 1 ? LINKS : []) },
+    let combos: { required: Set<string>; optional: Set<string>; stems: Set<string> }[] = [
+      { required: new Set(), optional: new Set(path.length > 1 ? LINKS : []), stems: new Set() },
     ];
-    for (const r of path) {
+    path.forEach((r, i) => {
       combos = combos
         .flatMap((c) =>
           formsOf(r, path.length === 1).map((f) => ({
             required: new Set([...c.required, ...f.required]),
             optional: new Set([...c.optional, ...f.optional]),
+            stems:
+              i === 0
+                ? c.stems
+                : new Set([...c.stems, ...[...f.required, ...f.optional].map(stem)]),
           })),
         )
         .slice(0, MAX_FORMS);
-    }
+    });
     const unspecified = /\b(?:SAI|NAS)\b/.test(row.term);
-    for (const { required, optional } of combos) {
+    const refine = refineOf(row);
+    for (const { required, optional, stems } of combos) {
       if (!required.size) continue;
       for (const w of required) optional.delete(w);
       const key = `${code}|${[...required].sort().join(' ')}|${[...optional].sort().join(' ')}`;
       if (seen.has(key)) continue;
       seen.add(key);
       const id =
-        names.push({ code, text, kind: 'indice alfabetico', unspecified, required, optional }) - 1;
+        names.push({
+          code,
+          text,
+          kind: 'indice alfabetico',
+          unspecified,
+          required,
+          optional,
+          ...(refine.size ? { refine } : {}),
+          ...(stems.size ? { stems } : {}),
+        }) - 1;
       for (const w of required) {
         const list = byWord.get(w) ?? [];
         list.push(id);
@@ -535,6 +606,41 @@ function addAlphabetic(
   }
   return heads;
 }
+
+/** La frase ha una parola delle voci sotto la voce dell'indice che il nome non usa. */
+const refined = (name: Name, ts: Token[]) =>
+  !!name.refine &&
+  ts.some((t) => !t.stop && name.refine!.has(stem(t.word)) && !ofName(name, t.word));
+
+/**
+ * Una voce dell'indice non vale se la parola del medico dopo, con la prima della frase, è nel nome
+ * di un altro codice del catalogo: «Depressione maggiore» è la 296.2 («Depressione maggiore,
+ * episodio singolo»), non la 311 della voce «Depressione»; «Cefalea tensiva» la 307.81 («Cefalea
+ * da tensione»), non la 784.0. Il codice giusto lo sceglie il medico.
+ */
+function otherCode(p: Prepared, c: Candidate, code: string, ts: Token[]): boolean {
+  if (c.name.kind !== 'indice alfabetico') return false;
+  let k = c.to + 1;
+  while (k < ts.length && ts[k]!.stop) k++;
+  const next = ts[k];
+  if (!next || ofName(c.name, next.word)) return false;
+  const head = near(ts[c.from]!.word);
+  const after = near(next.word);
+  return (p.byNear.get(head) ?? []).some((id) => {
+    const n = p.names[id]!;
+    if (n.code.startsWith(code) || code.startsWith(n.code)) return false;
+    return [...n.required, ...n.optional].some((w) => near(w) === after);
+  });
+}
+
+/**
+ * Un nome con «SAI» o «NAS» vale quando il testo non dice di più: non se subito dopo c'è una parola
+ * che non è del nome («Neoplasia maligna del polmone» non è la neoplasia SAI).
+ */
+const saysMore = (c: Candidate, ts: Token[]) => {
+  const next = ts[c.to + 1];
+  return c.name.unspecified && !!next && !next.stop;
+};
 
 interface Candidate {
   name: Name;
@@ -568,25 +674,27 @@ function clauses(text: string, all: Token[]): { tokens: Token[]; doubt: boolean 
 /** Le parole del nome nella frase, vicine: tra l'una e l'altra solo parole del nome o vuote. */
 function place(name: Name, ts: Token[]): Candidate | null {
   const at = new Map<string, number>();
+  const atStem = new Map<string, number>();
   ts.forEach((t, i) => {
     if (!t.stop && !at.has(t.word)) at.set(t.word, i);
+    if (!t.stop && !atStem.has(stem(t.word))) atStem.set(stem(t.word), i);
   });
   const positions: number[] = [];
   for (const r of name.required) {
-    const p = at.get(r);
+    const p = at.get(r) ?? (name.stems?.has(stem(r)) ? atStem.get(stem(r)) : undefined);
     if (p === undefined) return null;
     positions.push(p);
   }
   let from = Math.min(...positions);
   let to = Math.max(...positions);
-  const fits = (t: Token) => t.stop || name.required.has(t.word) || name.optional.has(t.word);
+  const fits = (t: Token) => t.stop || ofName(name, t.word);
   for (let i = from; i <= to; i++) if (!fits(ts[i]!)) return null;
   // Le parole facoltative accanto allargano la frase: «ipertensione arteriosa».
   const grow = (dir: -1 | 1) => {
     for (;;) {
       let k = dir < 0 ? from - 1 : to + 1;
       while (k >= 0 && k < ts.length && ts[k]!.stop) k += dir;
-      if (k < 0 || k >= ts.length || !name.optional.has(ts[k]!.word)) return;
+      if (k < 0 || k >= ts.length || !ofName(name, ts[k]!.word)) return;
       if (dir < 0) from = k;
       else to = k;
     }
@@ -670,8 +778,17 @@ export function proposeDiagnoses(index: DiagnosisIndex, text: string): Diagnosis
     for (const id of ids) {
       const c = place(p.names[id]!, ts);
       const r = c && resolve(p, c, ts);
-      // Un codice che chiede parole che il medico non ha scritto non si propone.
-      if (c && r && r.penalty === 0) found.push({ c, r });
+      // Un codice che chiede parole che il medico non ha scritto non si propone; neppure quello di
+      // una voce dell'indice quando la frase ha parole delle voci sotto che il nome non usa.
+      if (
+        c &&
+        r &&
+        r.penalty === 0 &&
+        !refined(c.name, ts) &&
+        !saysMore(c, ts) &&
+        !otherCode(p, c, r.code, ts)
+      )
+        found.push({ c, r });
     }
     const info = (x: { c: Candidate }) => p.info.get(x.c.name.code)!;
     found.sort(

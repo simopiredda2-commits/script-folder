@@ -56,6 +56,8 @@ describe('schede delle linee guida (D367, D372–D374, D445, D453, D454)', () =>
     const d = card('hba1c-diagnosi-oms-2011');
     const o = card('hba1c-obiettivi-sid-amd');
     expect(d.forma).toBe('banda');
+    if (d.forma === 'pressione' || o.forma === 'pressione')
+      throw new Error('non è una scheda d’esame');
     expect(d.fasce.map((f) => ('valori' in f ? `${f.valori} ${f.nome}` : ''))).toEqual([
       '< 48 ',
       '≥ 48 diabete',

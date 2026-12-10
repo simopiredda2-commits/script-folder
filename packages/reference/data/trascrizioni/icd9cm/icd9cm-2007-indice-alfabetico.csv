@@ -9536,16 +9536,16 @@ identificativo;padre;livello;voce;codici;rimando;nota;tabella;pagina_pdf;origine
 09535;09534;2;Causata da altre radiazioni, tranne quelle solari;692.82;;;;65;come stampato
 09536;09534;2;Cronica NIA;692.74;;;;65;come stampato
 09537;09533;1;Cheratite;370.24;;;;65;come stampato
-09538;;0;+ - Congiuntivite;370.24;;;;65;come stampato
-09539;09538;1;Dermatite (causata dal sole) (V. anche dermatite, attinica);692.70;;;;65;come stampato
+09538;09533;1;Congiuntivite;370.24;;;;65;come stampato
+09539;09533;1;Dermatite (causata dal sole) (V. anche dermatite, attinica);692.70;;;;65;come stampato
 09540;09539;2;Causata da;;;;;65;come stampato
 09541;09540;3;Radiazioni ultraviolette, tranne quelle solari;692.82;;;;65;come stampato
 09542;09541;4;Solari NIA;692.70;;;;65;come stampato
 09543;09540;3;Raggi Roentgen o da sostanza radioattiva;692.82;;;;65;come stampato
-09544;09538;1;Elastosi solare;692.74;;;;65;come stampato
-09545;09538;1;Granuloma;692.73;;;;65;come stampato
-09546;09538;1;Oftalmia;370.24;;;;65;come stampato
-09547;09538;1;Reticuloide;692.73;;;;65;come stampato
+09544;09533;1;Elastosi solare;692.74;;;;65;come stampato
+09545;09533;1;Granuloma;692.73;;;;65;come stampato
+09546;09533;1;Oftalmia;370.24;;;;65;come stampato
+09547;09533;1;Reticuloide;692.73;;;;65;come stampato
 09548;;0;Attinocutite NIA;692.70;v. anche dermatite, attinica;;;65;come stampato
 09549;;0;Attinodermatite NIA;692.70;v. anche dermatite, attinica;;;65;come stampato
 09550;;0;Attinoneurite;357.89;;;;65;come stampato

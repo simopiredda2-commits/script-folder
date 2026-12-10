@@ -173,6 +173,10 @@ def read_columns(pdf: str) -> list[Entry]:
             if texts == ['continua:']:
                 after_continua = True
                 continue
+            # Un «+» nel margine, davanti ai segni (a pagina 65, «Congiuntivite» sotto «Attinico»):
+            # non è del testo della voce.
+            if len(texts) > 1 and texts[0] == '+' and texts[1].startswith('^'):
+                texts = texts[1:]
             # Il livello: i segni «^» davanti, anche attaccati («^^»); a metà riga «^» è un trattino.
             marks = 0
             while marks < len(texts) and set(texts[marks]) == {'^'}:

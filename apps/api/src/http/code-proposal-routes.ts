@@ -54,7 +54,8 @@ export function registerCodeProposalRoutes(
       const actor = req.actor!;
       const { id } = params.parse(req.params);
       const date = studioDate(now());
-      const versions = await reference.versions(date, ['diagnosi']);
+      // Il catalogo e, se c'è, l'indice alfabetico (D455): tutti e due nel registro.
+      const versions = await reference.versions(date, ['diagnosi', 'diagnosi_indice']);
       const { context } = await guardPatient(
         db,
         actor,

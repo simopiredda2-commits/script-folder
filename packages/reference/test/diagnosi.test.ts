@@ -111,14 +111,16 @@ describe('codici ICD-9-CM', () => {
 });
 
 describe('catalogo d’esempio e aggiunte COVID-19 (D186)', () => {
-  it('due schede della stessa serie, controllate, con la data dell’atto', () => {
+  it('due schede della stessa serie e l’indice alfabetico (D455), controllate, con la data dell’atto', () => {
     expect(invalid).toEqual([]);
     expect(
       found.map((f) => [f.path, f.sheet.serie, f.sheet.in_vigore_dal, f.sheet.solo_modifiche]),
     ).toEqual([
       ['covid19-prova.json', 'icd9cm-diagnosi', '2021-02-02', true],
       ['diagnosi-prova.json', 'icd9cm-diagnosi', '2009-01-01', false],
+      ['indice-prova.json', 'icd9cm-indice-alfabetico', '2009-01-01', false],
     ]);
+    expect(found.every((f) => f.sheet.controllato_da === 'Seconda persona di prova')).toBe(true);
   });
 
   it('il catalogo si legge senza problemi e la struttura è completa', () => {
