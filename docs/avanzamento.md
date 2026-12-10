@@ -764,7 +764,7 @@ Stato del lavoro, tappa per tappa. Una sessione nuova riparte da qui e da `CLAUD
   - emoglobina glicata nella diagnosi: dal rapporto dell'OMS del 2011;
   - Ready!: Simone legge prima il progetto;
   - sessione nuova: sì.
-  - **Fatto**: i due PDF in `packages/regions/piemonte/data/moduli/`, con le impronte e la provenienza; la prova delle provenienze accetta i moduli delle regioni solo con l'impronta (sabotaggio nel registro).
+  - **Fatto**: i due PDF in `packages/regions/piemonte/data/moduli/`, con le impronte e la provenienza; la prova delle provenienze accetta i moduli delle regioni solo con l'impronta (sabotaggio nel registro). Prove su GitHub verdi sul commit `159aa5f`, anche quelle del programma per lo scanner.
   - **Prossimo passo**, nella sessione nuova (D448, punto 8):
     1. R33 per i farmaci a prescrizione limitativa;
     2. i due modelli per l'assorbenza, dopo il confronto con la fonte ufficiale;
