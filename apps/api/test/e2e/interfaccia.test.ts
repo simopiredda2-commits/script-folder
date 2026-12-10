@@ -840,7 +840,14 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
 
   it('il menu ha simbolo e nome insieme (D67)', async () => {
     const items = page.locator('nav[aria-label="Sezioni"] a');
-    for (const label of ['Oggi', 'Pazienti', 'Ricette', 'Farmaci e prestazioni', 'Archivio']) {
+    for (const label of [
+      'Oggi',
+      'Agenda',
+      'Pazienti',
+      'Ricette',
+      'Farmaci e prestazioni',
+      'Archivio',
+    ]) {
       const item = items.filter({ hasText: label });
       await expect(item.locator('svg[aria-hidden="true"]').count()).resolves.toBe(1);
     }
@@ -1769,6 +1776,92 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await check(page, 'ricette da firmare', true);
     await page.getByRole('button', { name: 'Firma e invia' }).first().click();
     await page.getByText(/Ricetta inviata per/).waitFor();
+  });
+
+  it('agenda e richieste (D440): la segreteria registra e prenota; il medico sposta e annulla', async () => {
+    const tomorrow = studioDayFrom(s.clock.now(), 1);
+    const ctx = await browser.newContext({
+      viewport: { width: 1024, height: 768 },
+      locale: 'it-IT',
+    });
+    await ctx.clock.setFixedTime(s.clock.now());
+    const sec = settling(await ctx.newPage());
+    try {
+      await loginInBrowser(sec, 'segreteria');
+      await sec.getByRole('link', { name: /Richieste dei pazienti aperte/ }).click();
+      await sec.getByRole('heading', { level: 1, name: 'Richieste dei pazienti' }).waitFor();
+      await sec.getByText('Nessuna richiesta da fare.').waitFor();
+      await sec.getByLabel('Cerca il paziente: cognome, nome o codice fiscale').fill(lastName);
+      await sec.getByRole('button', { name: 'Cerca', exact: true }).click();
+      await sec
+        .getByRole('button', { name: new RegExp(`^${lastName} ${firstName}, nato/a il`) })
+        .click();
+      await sec.getByLabel('Che cosa chiede').selectOption({ label: 'Appuntamento' });
+      await sec
+        .getByLabel('Richiesta, con le parole del paziente')
+        .fill('Chiede una visita di controllo');
+      await sec.getByRole('button', { name: 'Registra la richiesta' }).click();
+      await sec.getByText(`Richiesta di ${lastName} ${firstName} registrata.`).waitFor();
+      await sec.getByText('Chiede una visita di controllo').waitFor();
+      await check(sec, 'richieste dei pazienti', true);
+      await sec.getByRole('button', { name: 'Prenota nell’agenda' }).click();
+      await sec.getByRole('heading', { level: 1, name: 'Agenda' }).waitFor();
+      // La segreteria sceglie il medico; la richiesta resta con il paziente scelto.
+      await sec
+        .getByLabel('Medico', { exact: true })
+        .selectOption({ label: 'Dott.ssa Elena Marchi' });
+      await sec
+        .getByRole('heading', { level: 2, name: 'Prenota per Dott.ssa Elena Marchi' })
+        .waitFor();
+      await sec
+        .getByText(new RegExp(`^${lastName} ${firstName}`))
+        .first()
+        .waitFor();
+      await sec.getByLabel('Giorno', { exact: true }).fill(tomorrow);
+      await sec.getByLabel('Ora', { exact: true }).fill('09:00');
+      await sec.getByRole('button', { name: 'Prenota', exact: true }).click();
+      await sec.getByText(/: prenotato .* alle 09:00\.$/).waitFor();
+      // Un impegno alla stessa ora: l'orario è occupato, si prenota solo confermando.
+      await gotoNewPage(sec, `${base}/agenda?giorno=${tomorrow}&medico=${s.users.titolare.id}`);
+      await sec.getByLabel('Senza paziente: un impegno del medico').check();
+      await sec.getByLabel('Ora', { exact: true }).fill('09:00');
+      await sec.getByLabel('Durata').selectOption({ label: '30 minuti' });
+      await sec.getByLabel('Nota: l’impegno (obbligatoria)').fill('Riunione dell’AFT');
+      await sec.getByRole('button', { name: 'Prenota', exact: true }).click();
+      await sec.getByRole('group', { name: 'Orario già occupato' }).waitFor();
+      await check(sec, 'agenda, orario già occupato', true);
+      await sec.getByRole('button', { name: 'Sì, prenota lo stesso' }).click();
+      await sec.getByText('Impegno: prenotato', { exact: false }).waitFor();
+      await sec.locator('.agenda-voce').filter({ hasText: 'Riunione dell’AFT' }).waitFor();
+      await check(sec, 'agenda della segreteria', true);
+      await sec.goto(`${base}/richieste`);
+      await sec.getByText('Nessuna richiesta da fare.').waitFor();
+      await sec.getByLabel('Anche le richieste chiuse, le ultime 200').check();
+      await sec.getByText(/Prenotato il .* alle 09:00$/).waitFor();
+    } finally {
+      await ctx.close();
+    }
+    // Il medico vede la sua giornata, sposta l'appuntamento e annulla l'impegno.
+    await gotoNewPage(page, `${base}/agenda?giorno=${tomorrow}`);
+    const row = page.locator('.agenda-voce').filter({ hasText: `${lastName} ${firstName}` });
+    await row.getByText('Prenotato da Lucia Bassi, su richiesta del paziente').waitFor();
+    await row.getByRole('button', { name: 'Sposta' }).click();
+    const move = page.getByRole('form', { name: 'Sposta l’appuntamento' });
+    await move.getByLabel('Ora').fill('10:00');
+    await check(page, 'agenda del medico, sposta', true);
+    await move.getByRole('button', { name: 'Sposta', exact: true }).click();
+    await page.getByText(/^Appuntamento spostato: .* alle 10:00\.$/).waitFor();
+    const meeting = page.locator('.agenda-voce').filter({ hasText: 'Riunione dell’AFT' });
+    await meeting.getByRole('button', { name: 'Annulla l’appuntamento' }).click();
+    await page.getByLabel('Motivo (facoltativo)').fill('Riunione rinviata');
+    await page.getByRole('button', { name: 'Sì, annulla l’appuntamento' }).click();
+    await meeting.getByText('Annullato', { exact: true }).waitFor();
+    await meeting.getByText(': Riunione rinviata').waitFor();
+    await check(page, 'agenda del medico', true);
+    // Dall'appuntamento si apre la cartella.
+    await row.getByRole('link', { name: `${lastName} ${firstName}` }).click();
+    await page.waitForURL(`${base}/pazienti/${s.richPatient}`);
+    await page.getByRole('heading', { name: 'Terapia in corso' }).waitFor();
   });
 
   it('tipo di terapia sulla riga (D283): la segreteria propone, il medico conferma; un farmaco nuovo diventa terapia', async () => {

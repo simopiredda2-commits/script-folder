@@ -26,13 +26,14 @@ interface TodayCounts {
 
 const NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/', label: 'Oggi', icon: 'oggi', end: true },
+  { to: '/agenda', label: 'Agenda', icon: 'agenda' },
   { to: '/pazienti', label: 'Pazienti', icon: 'pazienti' },
   { to: '/ricette', label: 'Ricette', icon: 'ricette' },
   { to: '/banche-dati', label: 'Farmaci e prestazioni', icon: 'farmaci' },
 ];
 
 /** Le voci che servono solo a chi ha un ruolo clinico: medico, sostituto, segreteria. */
-const CLINICAL_ONLY = new Set(['/pazienti', '/ricette']);
+const CLINICAL_ONLY = new Set(['/agenda', '/pazienti', '/ricette']);
 
 /**
  * Cartelle aperte insieme (D68): una scheda per paziente, che riporta all'ultima pagina vista.

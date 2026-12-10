@@ -1096,6 +1096,111 @@ legend {
   gap: 0.25rem;
 }
 
+/* Agenda (D440) --------------------------------------------------------------------------- */
+
+/* Giorno prima e dopo, il giorno scelto e il medico, su una riga che va a capo. */
+.giorno-agenda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.giorno-agenda .campo {
+  margin: 0;
+}
+
+/* L'ora di fine sotto quella d'inizio, più piccola. */
+.agenda-fine {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+/* Un impegno o il paziente di un altro archivio: niente cartella da aprire. */
+.agenda-impegno {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-min-target);
+  font-weight: 600;
+}
+
+/* Fatto, annullato, non presentato: la riga resta, con lo stato scritto, più tenue. */
+.agenda-chiusa .agenda-ora,
+.agenda-chiusa .agenda-chi > a,
+.agenda-chiusa .agenda-impegno {
+  color: var(--color-text-muted);
+}
+
+.agenda-azioni-riga,
+.sposta-appuntamento {
+  grid-column: 1 / -1;
+}
+
+.agenda-azioni-riga {
+  justify-content: flex-start;
+}
+
+.paziente-scelto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.cerca-paziente .elenco-semplice .pulsante {
+  text-align: left;
+}
+
+/* Richieste dei pazienti (D440). */
+.richieste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.richiesta {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.richiesta p {
+  margin: 0.25rem 0;
+}
+
+.richiesta-testa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.richiesta-testa a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-min-target);
+  font-weight: 600;
+}
+
+/* Aperta o in lavorazione: l'evidenziatore, sfondo giallo e testo scuro, con la parola (D69). */
+.etichetta-evidenza {
+  background: var(--color-mark);
+  color: var(--color-on-mark);
+  font-weight: 600;
+}
+
+.richiesta-testo {
+  white-space: pre-wrap;
+}
+
+.richiesta-azioni {
+  justify-content: flex-start;
+  margin-top: 0.25rem;
+}
+
 .sposta-promemoria {
   grid-column: 1 / -1;
   display: flex;

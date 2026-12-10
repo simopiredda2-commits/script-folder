@@ -56,6 +56,8 @@ import { InfectiousDiseasePage } from './pages/InfectiousDiseasePage';
 import { OccupationalDiseasePage } from './pages/OccupationalDiseasePage';
 import { TherapyForm } from './pages/TherapyForm';
 import { TodayPage } from './pages/TodayPage';
+import { AgendaPage } from './pages/AgendaPage';
+import { RequestsPage } from './pages/RequestsPage';
 import { NewPatientPage } from './pages/NewPatientPage';
 import { PatientLayout } from './components/PatientLayout';
 import { PatientAdminPage } from './pages/PatientAdminPage';
@@ -117,6 +119,8 @@ function Screens() {
             <Route path="farmaci/storico" element={<DrugHistoryPage />} />
             <Route path="visite-ed-esami" element={<PrescribedServicesPage />} />
           </Route>
+          <Route path="/agenda" element={<AgendaPage />} />
+          <Route path="/richieste" element={<RequestsPage />} />
           <Route path="/ricette" element={<SignQueuePage />} />
           <Route path="/promemoria" element={<RemindersPage />} />
           <Route path="/banche-dati" element={<DataSearchPage />} />

@@ -1,3 +1,4 @@
+import { APPOINTMENT_DURATIONS } from '@mmg/domain';
 import { and, asc, desc, eq, gt, inArray, lt, ne, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
@@ -10,11 +11,6 @@ import { visibleArchives } from '../patients/access';
 import { studioDate } from '../prescriptions/rules-check';
 
 const MS_PER_MINUTE = 60_000;
-
-/** Durate proposte nel modulo, in minuti (D440): scelta del produttore, non clinica. */
-export const APPOINTMENT_DURATIONS = [10, 15, 20, 30, 45, 60, 90, 120] as const;
-
-const DOCTOR_ROLES = ['owner_doctor', 'substitute_doctor'] as const;
 
 const isDoctor = (actor: Actor) =>
   actor.roles.some((r) => r === 'owner_doctor' || r === 'substitute_doctor');
@@ -623,5 +619,3 @@ export function createAgendaService(deps: { db: Database; now: () => Date }) {
     },
   };
 }
-
-export { DOCTOR_ROLES };
