@@ -54,6 +54,7 @@ import {
   therapy,
 } from '../../src/db/schema';
 import { withActor } from '../../src/db/tx';
+import { insertEntry } from '../../src/clinical/entries';
 import { startOfStudioDay } from '../../src/http/today-routes';
 import { studioDate } from '../../src/prescriptions/rules-check';
 import {
@@ -6643,37 +6644,60 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       await ctx.close();
     }
 
-    // Una nota del diario con due diagnosi, una negata: si propone solo l'altra.
+    // Un'ipertensione già fra i problemi aperti: la proposta lo dice e non la aggiunge di nuovo.
+    const titolareId = s.users.titolare.id;
+    await withActor(t.db, titolareId, (tx) =>
+      insertEntry(tx, s.richPatient, titolareId, {
+        tipo: 'problema',
+        data: romeDay(s.clock.now()),
+        descrizione: 'Ipertensione arteriosa della prova dei codici',
+        categoria: 'diagnosi',
+        classificazione: 'ICD-9-CM',
+        codice: '401.9',
+        stato: 'attivo',
+      }),
+    );
+    // Una nota del diario con tre diagnosi, una negata: si propongono le altre due.
     await gotoNewPage(page, `${base}/pazienti/${s.richPatient}/voci?tipo=diario`);
     await settle(page);
     await page
       .getByLabel('Testo', { exact: true })
-      .fill('Controllo della prova dei codici. Ipertensione arteriosa nota. Non diabete mellito.');
+      .fill(
+        'Controllo della prova dei codici. Ipertensione arteriosa nota. Lombalgia da sforzo. Non diabete mellito.',
+      );
     await page.getByRole('button', { name: 'Registra', exact: true }).click();
     const note = page.locator('.voce').filter({ hasText: 'Controllo della prova dei codici.' });
     await note.getByRole('button', { name: /^Proponi i codici per la nota / }).click();
     const panel = note.getByRole('region', { name: 'Codici proposti' });
-    await panel.locator('mark.evidenza', { hasText: 'Ipertensione arteriosa' }).waitFor();
+    await panel.locator('mark.evidenza', { hasText: 'Lombalgia' }).waitFor();
     await panel.getByText('Proposta automatica').waitFor();
-    expect(await panel.locator('mark').count()).toBe(1);
+    expect(await panel.locator('mark').allTextContents()).toEqual([
+      'Ipertensione arteriosa',
+      'Lombalgia',
+    ]);
+    const hypertension = panel.getByRole('listitem').filter({ hasText: '401.9' });
+    await hypertension.getByText('Già fra i problemi aperti').waitFor();
+    expect(await hypertension.getByRole('button', { name: /^Aggiungi ai problemi/ }).count()).toBe(
+      0,
+    );
     await check(page, 'codici proposti dalla nota del diario', true);
     // «Aggiungi ai problemi» apre il problema nuovo con il codice e le parole del medico; il
     // problema nasce quando si salva.
-    await panel.getByRole('button', { name: 'Aggiungi ai problemi 401.9' }).click();
+    await panel.getByRole('button', { name: 'Aggiungi ai problemi 724.2' }).click();
     await page.waitForURL('**/voci?tipo=problema');
     await settle(page);
     await expect(page.getByLabel('Codice ICD-9-CM', { exact: true }).inputValue()).resolves.toBe(
-      '401.9',
+      '724.2',
     );
     await expect(page.getByLabel('Descrizione', { exact: true }).inputValue()).resolves.toBe(
-      'Ipertensione arteriosa',
+      'Lombalgia',
     );
     await page.getByRole('button', { name: 'Registra', exact: true }).click();
     await page.getByText('Voce registrata.').waitFor();
     await page
       .locator('.voce')
-      .filter({ hasText: 'Ipertensione arteriosa' })
-      .filter({ hasText: '401.9' })
+      .filter({ hasText: 'Lombalgia' })
+      .filter({ hasText: '724.2' })
       .waitFor();
 
     // Nel modulo del problema: dalle parole della descrizione, il codice entra nel campo.

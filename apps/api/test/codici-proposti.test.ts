@@ -40,7 +40,7 @@ describe('Codici proposti dalle parole del medico (D446)', () => {
       testo: NOTE,
     });
     expect(res.statusCode, res.body).toBe(201);
-    note = (res.json() as { id: string }).id;
+    note = res.json<{ id: string }>().id;
   });
 
   afterAll(async () => {
@@ -137,7 +137,7 @@ describe('Codici proposti dalle parole del medico (D446)', () => {
     expect(res.statusCode, res.body).toBe(200);
     expect(res.json().proposte).toMatchObject([{ codice: '250.00', giaFraIProblemi: true }]);
     // Dal problema salvato: la sua descrizione.
-    const fromProblem = await propose(doctor, { voce: (problem.json() as { id: string }).id });
+    const fromProblem = await propose(doctor, { voce: problem.json<{ id: string }>().id });
     expect(fromProblem.json().proposte).toMatchObject([
       { codice: '250.00', giaFraIProblemi: true },
     ]);
@@ -145,11 +145,9 @@ describe('Codici proposti dalle parole del medico (D446)', () => {
 
   it('nulla si scrive in cartella: le voci restano quelle di prima', async () => {
     const count = async () =>
-      (
-        (await call(doctor, 'GET', `/api/pazienti/${s.richPatient}/voci?tipo=problema`)).json() as {
-          voci: unknown[];
-        }
-      ).voci.length;
+      (await call(doctor, 'GET', `/api/pazienti/${s.richPatient}/voci?tipo=problema`)).json<{
+        voci: unknown[];
+      }>().voci.length;
     const before = await count();
     expect((await propose(doctor, { testo: 'Fibrillazione atriale. Gotta.' })).statusCode).toBe(
       200,
@@ -163,7 +161,7 @@ describe('Codici proposti dalle parole del medico (D446)', () => {
     expect((await propose(doctor, { voce: note, testo: 'Gotta' })).statusCode).toBe(400);
     expect((await propose(doctor, { testo: 'x'.repeat(4001) })).statusCode).toBe(400);
     const allergy = await call(doctor, 'GET', `/api/pazienti/${s.richPatient}/voci?tipo=allergia`);
-    const allergyId = (allergy.json() as { voci: { id: string }[] }).voci[0]!.id;
+    const allergyId = allergy.json<{ voci: { id: string }[] }>().voci[0]!.id;
     expect((await propose(doctor, { voce: allergyId })).statusCode).toBe(400);
   });
 
