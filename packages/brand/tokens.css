@@ -38,6 +38,12 @@
   --color-therapy-origin: #5B2C91;
   --color-therapy-origin-surface: #E8DCFA;
   --color-therapy-origin-edge: #7445B3;
+  --color-guideline1: #ECF1FE;
+  --color-guideline2: #AEBFEE;
+  --color-guideline3: #7D93DB;
+  --color-guideline4: #536CCB;
+  --color-guideline5: #3348B2;
+  --color-guideline6: #1E2B77;
   --font-display: 'Special Gothic Expanded One', 'IBM Plex Sans', system-ui, sans-serif;
   --font-text: 'IBM Plex Sans', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;

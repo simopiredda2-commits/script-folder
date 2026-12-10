@@ -4962,3 +4962,23 @@ Le domande, con il pulsante, sono state tre.
   - un filtro salvato nel browser con un valore che non c'è più torna a «Tutti», invece di lasciare la pagina vuota.
   - la frase che spiega «Quando» viene dal paragrafo «Quando.» del documento: nomina i servizi della regione, che il nucleo non nomina (D292).
 - **Non provato**: la pagina pubblicata con gli esiti di prima, che si guarda dopo la pubblicazione.
+
+**D445 · Esami nel tempo, schede delle linee guida e limite scelto dal medico (10/12/2026).** Primo pezzo degli strumenti con l'intelligenza artificiale (punto 4, D438), come approvato alla fermata del 6/12/2026 (D374): le schede degli esami con l'andamento (D368), le schede delle linee guida (D367, D373) e il limite scelto dal medico (D369, punto 2; D374). Rilascio 0.42.0.
+
+- **Cosa c'è**:
+  - in «Risultati degli esami», sopra la tabella, «Esami nel tempo»: una scheda per esame (nome e unità) con l'ultimo valore, la data, l'intervallo del referto, i segni e il grafico piccolo; aperta, il grafico con le date, i punti fuori dall'intervallo del referto a rombo e il limite a puntini, i valori di ogni referto, la scheda della linea guida e la scelta del limite;
+  - cinque schede in `packages/reference/data/schede-linee-guida/`, con fonte, versione, licenza e impronta in `docs/provenienze.md`: LDL dalla Nota 13 (determina DG 26/2023), emoglobina glicata dalla linea guida SID-AMD del 2025, glicemia a digiuno dalla pagina «Diabete» di EpiCentro dell'ISS, filtrato glomerulare dalla KDIGO 2024; la pressione dalla tabella 1 dell'ESH 2023, nei Parametri;
+  - il limite per il paziente: lo sceglie solo chi scrive in cartella, fra i limiti della scheda, con «Salva il limite»; resta con chi, quando, la versione della scheda e i numeri della fascia; uno per scheda; si cambia scegliendone un altro, si toglie con «Nessun limite». Nel database non si modifica e non si cancella; è nell'esportazione (`lab_limit`) e nel registro degli accessi (`limite_esame_scelto`, `limite_esame_tolto`), anche quando è negato;
+  - le sei tinte delle fasce come colori del marchio (`guideline1`–`guideline6`), con il contrasto del testo e fra le fasce vicine provato (D373);
+  - nella dimostrazione un paziente con tre referti di LDL, glicemia ed emoglobina glicata.
+- **Scelte**:
+  - la glicemia a digiuno dalla pagina dell'ISS invece degli Standard italiani 2018 della bozza, che vietano la riproduzione: i valori sono gli stessi (100–125 alterata glicemia a digiuno, da 126 diabete);
+  - la scheda dell'emoglobina glicata nella diagnosi (42–48 e da 48) non c'è: veniva dagli Standard 2018 e non si è trovata una fonte pubblica da usare; domanda in M8;
+  - una scheda va con un esame solo con la stessa unità: con il codice LOINC, se l'esame lo ha; altrimenti con le parole del nome, senza quelle escluse (carico, post-prandiale, urine, clearance);
+  - i limiti della glicemia («< 100», «≤ 125») e del filtrato («≥» l'inizio di G1–G4) sono i numeri delle fasce della fonte; nessun limite per «≥ 126» e per G5; la pressione non ha limiti (D369, punto 3);
+  - il limite si salva con il pulsante, non alla scelta dell'opzione: con le frecce della tastiera si passerebbe per ogni limite, e ognuno resterebbe nella storia;
+  - se la scheda cambia dopo la scelta, il limite resta com'era, con l'avviso, finché il medico non lo sceglie sulla scheda nuova; il servizio rifiuta una scelta fatta sulla versione vecchia;
+  - le schede degli esami solo per gli esami con almeno un valore numerico; gli altri restano nella tabella;
+  - la scheda della pressione nei Parametri sta aperta a richiesta, come le classi del BMI (D383), invece che accanto al grafico come nella bozza: è il posto delle tabelle delle fonti in quella pagina;
+  - «Leggi il passo» riproduce il testo solo per la Nota 13, atto pubblico; per le altre il motivo e il collegamento alla fonte.
+- **Non provato**: lettori di schermo; WebKit e Firefox in locale (nella CI sì); le schede confrontate con le fonti da una persona (K22); nella dimostrazione, la scelta del limite (G63).

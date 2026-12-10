@@ -295,7 +295,7 @@ Per la dottoressa, con Simone. Si guarda se il lavoro di tutti i giorni si fa in
 
 - **Chi**: la dottoressa, con Simone
 - **Dove**: utente `sostituto` (le «Novità» in «Oggi» al primo accesso); poi chiunque: dal nome in alto, «Novità»; il numero della versione in fondo alla pagina; `docs/decisioni.md`, D406
-- **Che cosa guardare**: le «Novità» delle ultime versioni (0.41.0, 0.40.0, 0.39.0, 0.38.0, 0.37.0, 0.36.0, 0.35.0, 0.34.0, 0.33.1, 0.33.0, 0.32.0, 0.31.0, 0.30.0, 0.29.0 e 0.28.0) in cima a «Oggi», dalla più nuova, e solo lì: si capiscono senza spiegazioni? «Ho letto» le toglie, e al prossimo accesso non tornano; la pagina «Novità» le tiene tutte. L’avviso di una versione nuova e gli avvisi di SCRIPT (manutenzioni e cambiamenti in arrivo) nella dimostrazione non si vedono, perché il programma non cambia versione: si guardano sul servizio vero (T6). (D406)
+- **Che cosa guardare**: le «Novità» delle ultime versioni (0.42.0, 0.41.0, 0.40.0, 0.39.0, 0.38.0, 0.37.0, 0.36.0, 0.35.0, 0.34.0, 0.33.1, 0.33.0, 0.32.0, 0.31.0, 0.30.0, 0.29.0 e 0.28.0) in cima a «Oggi», dalla più nuova, e solo lì: si capiscono senza spiegazioni? «Ho letto» le toglie, e al prossimo accesso non tornano; la pagina «Novità» le tiene tutte. L’avviso di una versione nuova e gli avvisi di SCRIPT (manutenzioni e cambiamenti in arrivo) nella dimostrazione non si vedono, perché il programma non cambia versione: si guardano sul servizio vero (T6). (D406)
 
 ### G47 · File salvati dalla dimostrazione
 
@@ -392,6 +392,12 @@ Per la dottoressa, con Simone. Si guarda se il lavoro di tutti i giorni si fa in
 - **Chi**: la segreteria e la dottoressa
 - **Dove**: nel menu «Agenda», anche nella dimostrazione, sul computer e sul tablet; da «Oggi», «Apri l’agenda» e «Richieste dei pazienti aperte»; D440
 - **Che cosa guardare**: la segreteria sceglie il medico e il giorno e prenota un paziente: si trova in fretta? Le durate proposte (10, 15, 20, 30, 45, 60, 90 e 120 minuti, 15 per difetto) vanno bene? Un orario già preso chiede conferma, dicendo con chi: il messaggio si capisce? Un impegno senza paziente vuole la nota. La dottoressa vede la sua giornata, apre la cartella dal nome, sposta un appuntamento, lo segna fatto o «non si è presentato» quando è cominciato, o lo annulla con il motivo. Nelle richieste: la segreteria registra una richiesta arrivata al telefono, la prende in carico, la chiude come fatta o «non si fa» con l'esito; una richiesta di appuntamento si prenota dall'agenda e si chiude da sola. Mancano la vista della settimana, gli orari di lavoro e la stampa della giornata: servono subito?
+
+### G63 · Esami nel tempo e limite scelto dal medico
+
+- **Chi**: la dottoressa; poi la segreteria
+- **Dove**: nella dimostrazione, «Risultati degli esami» del paziente con LDL, glicemia ed emoglobina glicata in tre referti; nei Parametri, «Classi della pressione misurata in ambulatorio»; D445
+- **Che cosa guardare**: le schede degli esami, con l'ultimo valore, l'intervallo del referto, i segni e l'andamento: si leggono a colpo d'occhio? Aperto un esame, il grafico, i valori dei referti e la scheda della linea guida, con «Leggi il passo». Scegliere un limite dell'LDL, per esempio «< 100 mg/dL · rischio alto», e salvarlo: la fascia diventa gialla, i valori sopra il limite sono segnati, sotto c'è chi l'ha scelto e quando; poi «Nessun limite». La segreteria legge il limite ma non lo sceglie. Le parole e i colori delle schede vanno bene?
 
 ## Parte 2 · Contenuti da controllare
 
@@ -537,6 +543,12 @@ Per la dottoressa, o per chi lei indica. Una trascrizione entra nel programma so
 - **Dove**: `packages/reference/data/trascrizioni/documentazione-disabilita/dm-2025-04-10-94.csv`; la Gazzetta Ufficiale n. 147 del 27/6/2025, pagine 16–17, 35 e 54 (18–19, 37 e 56 del PDF); `docs/banche-dati.md`, «Documentazione del certificato introduttivo (DM 94/2025)»
 - **Che cosa guardare**: le 45 voci confrontate con i punti 2.1 e 2.2 delle tre parti (diabete mellito di tipo 2, disturbo dello spettro autistico, sclerosi multipla), con i livelli delle voci annidate; le categorie ICD-9-CM che il programma usa per riconoscere la patologia (250 senza il tipo I, 299, 340) vanno bene? Poi il nome in «controllato da» (A8): finché manca, il programma non mostra la documentazione (D427).
 
+### K22 · Schede delle linee guida accanto agli esami
+
+- **Chi**: la dottoressa, o chi lei indica
+- **Dove**: `packages/reference/data/schede-linee-guida/`; le fonti in `docs/provenienze.md` (Nota 13 dell'AIFA, linea guida SID-AMD del 2025, pagina «Diabete» di EpiCentro dell'ISS, KDIGO 2024, ESH 2023); nel programma, aperto un esame in «Risultati degli esami»; D445
+- **Che cosa guardare**: valori, nomi e note di ogni scheda confrontati con la fonte; i limiti che il medico può scegliere (LDL, emoglobina glicata, glicemia a digiuno, filtrato) sono quelli giusti? Gli esami a cui va ogni scheda (codici LOINC e parole del nome): manca un modo in cui i laboratori dello studio scrivono questi esami? Poi il nome in «controllato da».
+
 ## Parte 3 · Decisioni e materiali di Simone
 
 ### M1 · Consulente privacy
@@ -585,7 +597,7 @@ Per la dottoressa, o per chi lei indica. Una trascrizione entra nel programma so
 
 - **Chi**: Simone
 - **Dove**: `docs/provenienze.md`
-- **Che cosa guardare**: le condizioni d'uso di ogni banca dati pubblica, da scrivere prima del lancio; la licenza dei file ufficiali del Ministero per il Fascicolo (D131); le condizioni dell'ISTAT.
+- **Che cosa guardare**: le condizioni d'uso di ogni banca dati pubblica, da scrivere prima del lancio; la licenza dei file ufficiali del Ministero per il Fascicolo (D131); le condizioni dell'ISTAT; per le schede delle linee guida (D445), le condizioni della pagina dell'ISS (le note legali da qui non si aprono), della KDIGO (CC BY-NC-ND 4.0, che esclude l'uso commerciale), dell'ESH e della SID-AMD, per mostrare i valori e riprodurre i passi; una fonte pubblica per i valori dell'emoglobina glicata nella diagnosi, che oggi mancano.
 
 ## Parte 4 · Dagli enti
 

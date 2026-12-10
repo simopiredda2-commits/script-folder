@@ -23,3 +23,16 @@ export function LabFlag({ position }: { position: LabPosition }) {
     </span>
   );
 }
+
+/**
+ * Il segno del valore fuori dal limite scelto dal medico (D445): simbolo e parola nel colore degli
+ * avvisi, con il limite scritto per intero, perché il limite è del medico e non del referto.
+ */
+export function LimitFlag({ position, limit }: { position: LabPosition; limit: string }) {
+  return (
+    <span className="esame-segno esame-segno-limite">
+      <Icon name="avviso" size={16} />
+      {SHORT[position]} il limite scelto: {limit}
+    </span>
+  );
+}

@@ -166,6 +166,15 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Dalla distinta delle prestazioni aggiuntive si stampano i moduli delle prestazioni soggette ad autorizzazione, uno per assistito, voce e autorizzazione, da far firmare all’assistito accanto alla data di ogni esecuzione.',
     ],
   },
+  {
+    version: '0.42.0',
+    date: '2026-12-10',
+    items: [
+      'In «Risultati degli esami» gli esami nel tempo: una scheda per esame con l’ultimo valore e l’andamento; aperta, il grafico, i valori dei referti e, per LDL, emoglobina glicata, glicemia a digiuno e filtrato glomerulare, la scheda della linea guida, uguale per tutti i pazienti.',
+      'Il medico può scegliere per il paziente uno dei limiti della scheda: il valore fuori dal limite è segnato, con chi ha scelto il limite e quando. Il programma non sceglie limiti.',
+      'Nei Parametri le classi della pressione delle linee guida ESH 2023, aperte a richiesta.',
+    ],
+  },
 ];
 
 /**

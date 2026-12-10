@@ -70,10 +70,12 @@ export function SourceTableView({ table }: { table: SourceTable }) {
 }
 
 /** Da dove viene il testo: i documenti della fonte, la licenza, chi l'ha trascritto e controllato. */
-export function SourceProvenance({ p }: { p: Provenance }) {
+export function SourceProvenance({ p, level = 3 }: { p: Provenance; level?: 3 | 4 | 5 }) {
+  // Il titolo un livello sotto quello di chi la mostra: una scheda delle linee guida ha l'h4 (D445).
+  const Heading = `h${level}` as const;
   return (
     <div className="fonte-scala">
-      <h3>{p.fonti.length > 1 ? 'Fonti' : 'Fonte'}</h3>
+      <Heading>{p.fonti.length > 1 ? 'Fonti' : 'Fonte'}</Heading>
       {/* Una frase per documento: il collegamento sta nella frase, e la pagina si apre a parte. */}
       {p.fonti.map((f) => (
         <p key={f.url}>
