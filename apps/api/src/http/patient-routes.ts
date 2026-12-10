@@ -1,3 +1,4 @@
+import { Readable } from 'node:stream';
 import { unseenLockCount } from '../auth/account-locks';
 import {
   ACTIVE_PROBLEM_KINDS,
@@ -37,8 +38,8 @@ import {
 } from '../db/schema';
 import { withActor, type Tx } from '../db/tx';
 import { advancedCodesOf } from '../clinical/supplies';
-import { buildCsvZip } from '../export/csv';
 import { buildExport } from '../export/export';
+import { exportJsonBytes, exportZipBytes } from '../export/stream';
 import {
   PRINTED_EXTENSIONS,
   PRINTED_FORMATS,
@@ -64,6 +65,11 @@ import {
 } from '../reference/lookup';
 import { HttpError } from './errors';
 import { unreadNotesFor } from '../service-info/release-notes';
+
+/** I pezzi dell'esportazione come Buffer, per la risposta (D441). */
+async function* buffers(chunks: AsyncIterable<Uint8Array>): AsyncGenerator<Buffer> {
+  for await (const c of chunks) yield Buffer.from(c.buffer, c.byteOffset, c.byteLength);
+}
 
 const idParams = z.object({ id: z.uuid() });
 
@@ -759,19 +765,22 @@ export function registerPatientRoutes(
       },
     });
     if (!target || !decision.allowed) throw new HttpError(403, decision.reason);
+    // Senza il contenuto dei file: si legge un file per volta mentre si scrive (D441).
     const doc = await buildExport(db, target.id, new Date(), {
       attachmentFiles: files === 'con-file',
+      contents: false,
     });
     const day = doc.generato_il.slice(0, 10);
     if (format === 'csv') {
       reply.header('content-type', 'application/zip');
       const name = `esportazione-${day}${files === 'senza-file' ? '-senza-file' : ''}-csv.zip`;
       reply.header('content-disposition', `attachment; filename="${name}"`);
-      return reply.send(Buffer.from(buildCsvZip(doc)));
+      return reply.send(Readable.from(buffers(exportZipBytes(db, doc))));
     }
     const name = `esportazione-${day}${files === 'senza-file' ? '-senza-file' : ''}.json`;
+    reply.header('content-type', 'application/json; charset=utf-8');
     reply.header('content-disposition', `attachment; filename="${name}"`);
-    return doc;
+    return reply.send(Readable.from(buffers(exportJsonBytes(db, doc))));
   });
 
   /**

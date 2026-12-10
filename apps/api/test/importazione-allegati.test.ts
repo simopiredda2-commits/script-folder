@@ -12,6 +12,7 @@ import {
 } from '../src/db/schema';
 import { withActor } from '../src/db/tx';
 import { PendingAttachments } from '../src/import/store';
+import { storedEntry, zipEntries } from '../../web/src/pages/import/zip-entries';
 import { createScenario, login, type Scenario } from './helpers/scenario';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
 
@@ -293,6 +294,63 @@ describe('allegati delle voci nell’importazione della nostra esportazione (D39
       const bare = await importInto(target, doctor, withoutFiles);
       expect(bare.allegati).toBeNull();
       expect(bare.note.join(' ')).toMatch(/Esportazione senza i file degli allegati/);
+    } finally {
+      await target.app.close();
+    }
+  });
+
+  it('esportazione in ZIP (D441): i dati da esportazione.json, poi i file dalle cartelle dello ZIP', async () => {
+    const target = await createScenario(t.db);
+    try {
+      const res = await source.app.inject({
+        method: 'GET',
+        url: '/api/esportazione?formato=csv',
+        headers: { cookie: await login(source, 'titolare') },
+      });
+      expect(res.statusCode).toBe(200);
+      // Come la pagina: lo ZIP non si legge tutto; si prendono solo le voci che servono.
+      const zip = new Blob([new Uint8Array(res.rawPayload)]);
+      const items = (await zipEntries(zip))!;
+      const json = await (await storedEntry(zip, items.get('esportazione.json')!)).text();
+      const doc = JSON.parse(json) as ExportDoc & Record<string, unknown>;
+      expect(doc.allegati.every((f) => f.contenuto_base64 === null)).toBe(true);
+      // Lo storico e il registro dello studio d'origine non si importano: la pagina li toglie.
+      const data = JSON.stringify({ ...doc, storico_modifiche: [], registro_accessi: [] });
+      const doctor = await login(target, 'titolare');
+      const run = await importInto(target, doctor, data);
+      expect(run.note.join(' ')).toMatch(/2 file arrivano dopo i dati, uno per uno/);
+      const waiting = run.allegati!.daCaricare;
+      expect(waiting.map((w) => w.nome).sort()).toEqual([
+        'Piano terapeutico.pdf',
+        'Referto della prestazione.pdf',
+      ]);
+      for (const w of waiting) {
+        const name = [...items.keys()].find((n) => n.startsWith(`allegati/${w.allegato}-`))!;
+        const file = await storedEntry(zip, items.get(name)!);
+        const sent = await target.app.inject({
+          method: 'POST',
+          url: `/api/importazioni/${run.id}/allegati`,
+          headers: { cookie: doctor },
+          payload: {
+            allegato: w.allegato,
+            contenuto: Buffer.from(await file.arrayBuffer()).toString('base64'),
+          },
+        });
+        expect(sent.statusCode, sent.body).toBe(200);
+      }
+      const { rows } = await attachmentsOf(target);
+      const contents = await t.db
+        .select()
+        .from(attachmentContent)
+        .where(
+          inArray(
+            attachmentContent.attachmentId,
+            rows.map((r) => r.id),
+          ),
+        );
+      expect(contents.map((c) => Buffer.from(c.content).toString()).sort()).toEqual(
+        [pdf('piano'), pdf('prestazione')].map((b) => b.toString()).sort(),
+      );
     } finally {
       await target.app.close();
     }
