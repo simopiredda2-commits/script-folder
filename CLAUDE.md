@@ -219,6 +219,12 @@ Che cosa resta, in quest'ordine (D268, D306):
 6. le condizioni d'uso delle fonti delle schede (M8): le chiudiamo noi, senza scrivere agli enti, guardando che cosa fanno gli altri programmi;
 7. l'indice alfabetico del manuale ICD-9-CM per sigle e sinonimi. È un lavoro lungo.
 
+**Dopo la fermata del 10/12/2026, dopo la #159** (D457), in una sessione nuova e in quest'ordine:
+
+1. la tabella dei dispositivi del modello avanzato per l'assorbenza (pagina 2, circa 70 righe con i codici ISO, un'immagine nel PDF) compilata dal programma, con i pezzi e solo le righe della classe di gravità del paziente: prima la valutazione; se supera un pezzo del blocco, resta a mano e lo si dice alla fermata;
+2. le sigle nei codici proposti (BPCO, IMA, TVP), come elenco di dati: per ogni sigla la parola intera da una fonte ufficiale e la voce dell'indice alfabetico con il codice, controllato dalla dottoressa (A8);
+3. poi l'ordine della D438: i punti per la produzione (D324) e gli strumenti con l'intelligenza artificiale (punto 4).
+
 **Ready!** (D78, D396, D438, D449): modulo di prenotazione collegato al programma e anche prodotto a sé. Progetto approvato il 10/12/2026 (D449), nella pagina privata https://claude.ai/artifact/YEYcFWyFdvp8Es19m3NtoG. Le regole:
 
 - Ready! non cambia e funziona da solo per chi non ha il programma.
