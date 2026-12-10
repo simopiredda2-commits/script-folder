@@ -225,6 +225,13 @@ Che cosa resta, in quest'ordine (D268, D306):
 2. le sigle nei codici proposti (BPCO, IMA, TVP), come elenco di dati: per ogni sigla la parola intera da una fonte ufficiale e la voce dell'indice alfabetico con il codice, controllato dalla dottoressa (A8); fatte il 10/12/2026, 12 sigle (D459);
 3. poi l'ordine della D438: i punti per la produzione (D324), ripassati il 10/12/2026: nel programma non resta niente da fare da qui; poi gli strumenti con l'intelligenza artificiale (punto 4), dove la ricerca nelle fonti è fatta (D460). Il blocco è unito con la pull request #161. Poi, su richiesta di Simone, le richieste dei pazienti come in Ready!, nel menu «Richieste» dopo «Oggi», con il pulsante dell'IA per ogni richiesta, che propone le ricette da firmare o legge il referto allegato (D461, D462); fatte e unite con la pull request #162.
 
+**Dopo la fermata del 10/12/2026, dopo la #162** (D463), in una sessione nuova e in quest'ordine:
+
+1. le impegnative dal pulsante dell'IA delle richieste: le visite e gli esami già prescritti al paziente e nominati nel testo, proposti da ripetere come nella ri-prescrizione (D375); mai nuovi (regola 3), il medico firma;
+2. le istruzioni del programma: menu «Aiuto» diviso per menu, con il «?» in ogni pagina e il PDF dagli stessi testi, e le visite guidate animate sull'interfaccia vera.
+
+Le schede tecniche dell'AIFA e le linee guida dell'ISS restano con il collegamento; le aggiunte allo scambio con Ready! le fa la sessione di Ready!.
+
 **Ready!** (D78, D396, D438, D449): modulo di prenotazione collegato al programma e anche prodotto a sé. Progetto approvato il 10/12/2026 (D449), nella pagina privata https://claude.ai/artifact/YEYcFWyFdvp8Es19m3NtoG. Le regole:
 
 - Ready! non cambia e funziona da solo per chi non ha il programma.

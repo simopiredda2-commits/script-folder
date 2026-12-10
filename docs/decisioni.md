@@ -5224,5 +5224,12 @@ Nelle prove nessuna chiamata esce dal computer. Il messaggio del client che chie
 - **Confine con il dispositivo medico**: il programma confronta parole e nomi, non decide niente sul paziente; le terapie le sceglie chi prepara e le firma il medico (regola 5). Le terapie riservate le vede solo chi le può leggere.
 - **Niente servizi esterni**: il confronto si fa nel programma, senza intelligenza artificiale generativa; la lettura dei referti è quella che c'è già.
 - **Registro**: l'apertura della proposta (azione `richiesta_ia`, con l'accesso alla cartella) e la preparazione, con il numero delle ricette e delle terapie, mai i nomi dei farmaci.
-- **Limiti**: per certificati, impegnative, appuntamenti e altro il pulsante dice «Per questa richiesta l’IA non ha niente da preparare: si tratta a mano.», salvo i referti allegati. Le impegnative dalle visite e dagli esami scritti nella richiesta sono una domanda per la fermata.
+- **Limiti**: per certificati, impegnative, appuntamenti e altro il pulsante dice «Per questa richiesta l’IA non ha niente da preparare: si tratta a mano.», salvo i referti allegati. Le impegnative dalle visite e dagli esami scritti nella richiesta sono una domanda per la fermata: sì, dalle già prescritte al paziente (D463).
 - **Non provato**: richieste vere dei pazienti, con i nomi scritti come li scrivono loro (G69).
+
+**D463 · Risposte della fermata del 10/12/2026, dopo la #162.** Tutte le risposte consigliate.
+
+1. **Schede tecniche dell'AIFA e linee guida dell'ISS in «Cerca nelle fonti»** (D460): si lascia il collegamento alla fonte, come la D391; nessuna lettera da mandare.
+2. **Impegnative dal pulsante dell'IA delle richieste** (D462): sì, dalle visite e dagli esami già prescritti al paziente e nominati nel testo della richiesta, proposti da ripetere come nella ri-prescrizione (D375). Mai visite o esami nuovi (regola 3); chi prepara sceglie, il medico firma.
+3. **Aggiunte allo scambio con Ready!** (D461): vanno bene come sono scritte nella pagina del progetto di Ready!; le fa la sessione di Ready!. Qui il simulatore le ha già; la prova con il Ready! vero resta al primo studio.
+4. **Prossimo blocco**: in una sessione nuova, prima le impegnative del punto 2, poi le istruzioni del programma (menu «Aiuto» diviso per menu, il «?» in ogni pagina, il PDF dagli stessi testi, le visite guidate sull'interfaccia vera).
