@@ -494,7 +494,7 @@ async function catalogInfoFor(code: string): Promise<CatalogInfo | null> {
 }
 
 /**
- * «Rinnova» una ricetta già fatta (D278, richiesta della Dr.ssa Rocca): le sue righe vanno nella
+ * «Rinnova» una ricetta già fatta (D278, richiesta della dottoressa): le sue righe vanno nella
  * ricetta in corso del paziente, da rivedere e firmare. Non si manda niente.
  * - Le righe già in ricetta non si ripetono.
  * - Con la ricetta in corso vuota vanno anche tipo, esenzione e, per la specialistica, accesso,

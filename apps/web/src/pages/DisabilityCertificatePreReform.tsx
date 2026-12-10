@@ -14,7 +14,7 @@ import {
 } from '@mmg/domain/disability-certificate';
 import { Icd9Codes } from '../components/Icd9Codes';
 import { Section, Text, YesNo } from '../components/InailForm';
-import { emptyAddress } from '../lib/disability-certificate';
+import { emptyAddress, type ProblemCode } from '../lib/disability-certificate';
 
 /** Il servizio dell'INPS non dice il massimo dei testi del certificato di prima: un tetto largo. */
 const LONG = 4 * DISABILITY_TEXT_MAX;
@@ -129,10 +129,16 @@ export function PreReformSections({
   c,
   set,
   k,
+  locked = false,
+  problems = [],
 }: {
   c: DisabilityCertificateInput;
   set: Set;
   k: (s: string) => string;
+  /** I problemi attivi del paziente con il codice ICD-9-CM (D437). */
+  problems?: ProblemCode[];
+  /** L'integrativo collegato: i dati del soggetto sono quelli del certificato inviato (D437). */
+  locked?: boolean;
 }) {
   const p = c.patient;
   const pr = c.preReform;
@@ -161,148 +167,169 @@ export function PreReformSections({
     </div>
   );
 
+  // L'integrativo di prima: la diagnosi, le risposte per l'indennità di accompagnamento e la
+  // richiesta di visita domiciliare (circolare INPS n. 42/2025, par. 1.2; D437).
+  const supplementary = c.kind === 'supplementary';
+
   return (
     <>
-      <Section
-        id={k('non-autosufficienza')}
-        title="Condizione di non autosufficienza (legge 20 aprile 2026, n. 50)"
-      >
-        <p className="aiuto">
-          Il certificato di prima vale fino al 31/12/2027 per chi ha almeno 70 anni con tutte e due
-          le condizioni (messaggio INPS n. 1377/2026). Dopo l’invio il paziente presenta la domanda
-          amministrativa entro 90 giorni, con il numero del certificato.
-        </p>
-        <YesNo
-          id={k('prima-cronica')}
-          label="Almeno una patologia cronica"
-          value={c.elderly.chronicDisease}
-          onChange={(v) => set({ elderly: { ...c.elderly, chronicDisease: v } })}
-        />
-        <YesNo
-          id={k('prima-autonomia')}
-          label="Condizioni cliniche con la progressiva riduzione delle funzioni fisiologiche e il rischio di perdita dell’autonomia (art. 27, c. 2, del D.Lgs. 29/2024)"
-          value={c.elderly.functionalDecline}
-          onChange={(v) => set({ elderly: { ...c.elderly, functionalDecline: v } })}
-        />
-      </Section>
+      {supplementary ? (
+        <Section id={k('integrativo-prima')} title="Certificato integrativo">
+          <p className="aiuto">
+            L’integrativo di prima si trasmette se la domanda è già presentata e abbinata al
+            certificato introduttivo: per chiedere la visita domiciliare, almeno 5 giorni prima
+            della visita ambulatoriale, o per inserire, integrare o rettificare le risposte per
+            l’indennità di accompagnamento (circolare INPS n. 42/2025, par. 1.2).
+          </p>
+        </Section>
+      ) : (
+        <Section
+          id={k('non-autosufficienza')}
+          title="Condizione di non autosufficienza (legge 20 aprile 2026, n. 50)"
+        >
+          <p className="aiuto">
+            Il certificato di prima vale fino al 31/12/2027 per chi ha almeno 70 anni con tutte e
+            due le condizioni (messaggio INPS n. 1377/2026). Dopo l’invio il paziente presenta la
+            domanda amministrativa entro 90 giorni, con il numero del certificato.
+          </p>
+          <YesNo
+            id={k('prima-cronica')}
+            label="Almeno una patologia cronica"
+            value={c.elderly.chronicDisease}
+            onChange={(v) => set({ elderly: { ...c.elderly, chronicDisease: v } })}
+          />
+          <YesNo
+            id={k('prima-autonomia')}
+            label="Condizioni cliniche con la progressiva riduzione delle funzioni fisiologiche e il rischio di perdita dell’autonomia (art. 27, c. 2, del D.Lgs. 29/2024)"
+            value={c.elderly.functionalDecline}
+            onChange={(v) => set({ elderly: { ...c.elderly, functionalDecline: v } })}
+          />
+        </Section>
+      )}
 
-      <Section id={k('soggetto')} title="Sezione 1 – Dati del soggetto">
-        <p className="aiuto">
-          Proposti dalla cartella; il servizio dell’INPS li prende dai suoi archivi: si controllano.
-          La cartella resta com’è.
-        </p>
-        <div className="campi-in-riga">
-          <Text
-            id={k('prima-codice-fiscale')}
-            label="Codice fiscale"
-            max={16}
-            narrow
-            value={p.fiscalCode}
-            onChange={(v) => setPatient({ fiscalCode: v })}
-          />
-          <Text
-            id={k('prima-cognome')}
-            label="Cognome"
-            max={200}
-            value={p.lastName}
-            onChange={(v) => setPatient({ lastName: v })}
-          />
-          <Text
-            id={k('prima-nome')}
-            label="Nome"
-            max={200}
-            value={p.firstName}
-            onChange={(v) => setPatient({ firstName: v })}
-          />
-        </div>
-        <fieldset className="scelta-in-riga">
-          <legend>Sesso</legend>
-          {(['M', 'F'] as const).map((x) => (
-            <div className="casella" key={x}>
-              <input
-                type="radio"
-                id={k(`prima-sesso-${x}`)}
-                name={k('prima-sesso')}
-                checked={pr.sex === x}
-                onChange={() => setPr({ sex: x })}
-              />
-              <label htmlFor={k(`prima-sesso-${x}`)}>{x}</label>
-            </div>
-          ))}
-        </fieldset>
-        <div className="campi-in-riga">
-          <Text
-            id={k('prima-nascita')}
-            label="Data di nascita"
-            type="date"
-            narrow
-            value={p.birthDate}
-            onChange={(v) => setPatient({ birthDate: v })}
-          />
-          <Text
-            id={k('prima-luogo-nascita')}
-            label="Luogo di nascita"
-            max={200}
-            value={p.birthPlace}
-            onChange={(v) => setPatient({ birthPlace: v })}
-          />
-        </div>
-        <AddressFields
-          id={k('prima-residenza')}
-          of="della residenza"
-          value={p.residence}
-          onChange={(patch) => setPatient({ residence: { ...p.residence, ...patch } })}
-        />
-        <Text
-          id={k('prima-asl')}
-          label="ASL di appartenenza"
-          max={200}
-          value={pr.asl}
-          onChange={(v) => setPr({ asl: v })}
-        />
-        <div className="casella">
-          <input
-            type="checkbox"
-            id={k('prima-domicilio-diverso')}
-            checked={p.domicile !== null}
-            onChange={(ev) =>
-              setPatient({
-                domicile: ev.target.checked ? { ...emptyAddress(), facility: null } : null,
-              })
-            }
-          />
-          <label htmlFor={k('prima-domicilio-diverso')}>Domicilio diverso dalla residenza</label>
-        </div>
-        {p.domicile && (
-          <fieldset>
-            <legend>Domicilio</legend>
-            <AddressFields
-              id={k('prima-domicilio')}
-              of="del domicilio"
-              value={domicile}
-              onChange={(patch) => setPatient({ domicile: { ...domicile, ...patch } })}
+      <fieldset disabled={locked} className="senza-bordo">
+        <Section id={k('soggetto')} title="Sezione 1 – Dati del soggetto">
+          <p className="aiuto">
+            Proposti dalla cartella; il servizio dell’INPS li prende dai suoi archivi: si
+            controllano. La cartella resta com’è.
+          </p>
+          <div className="campi-in-riga">
+            <Text
+              id={k('prima-codice-fiscale')}
+              label="Codice fiscale"
+              max={16}
+              narrow
+              value={p.fiscalCode}
+              onChange={(v) => setPatient({ fiscalCode: v })}
             />
+            <Text
+              id={k('prima-cognome')}
+              label="Cognome"
+              max={200}
+              value={p.lastName}
+              onChange={(v) => setPatient({ lastName: v })}
+            />
+            <Text
+              id={k('prima-nome')}
+              label="Nome"
+              max={200}
+              value={p.firstName}
+              onChange={(v) => setPatient({ firstName: v })}
+            />
+          </div>
+          <fieldset className="scelta-in-riga">
+            <legend>Sesso</legend>
+            {(['M', 'F'] as const).map((x) => (
+              <div className="casella" key={x}>
+                <input
+                  type="radio"
+                  id={k(`prima-sesso-${x}`)}
+                  name={k('prima-sesso')}
+                  checked={pr.sex === x}
+                  onChange={() => setPr({ sex: x })}
+                />
+                <label htmlFor={k(`prima-sesso-${x}`)}>{x}</label>
+              </div>
+            ))}
           </fieldset>
-        )}
-      </Section>
+          <div className="campi-in-riga">
+            <Text
+              id={k('prima-nascita')}
+              label="Data di nascita"
+              type="date"
+              narrow
+              value={p.birthDate}
+              onChange={(v) => setPatient({ birthDate: v })}
+            />
+            <Text
+              id={k('prima-luogo-nascita')}
+              label="Luogo di nascita"
+              max={200}
+              value={p.birthPlace}
+              onChange={(v) => setPatient({ birthPlace: v })}
+            />
+          </div>
+          <AddressFields
+            id={k('prima-residenza')}
+            of="della residenza"
+            value={p.residence}
+            onChange={(patch) => setPatient({ residence: { ...p.residence, ...patch } })}
+          />
+          <Text
+            id={k('prima-asl')}
+            label="ASL di appartenenza"
+            max={200}
+            value={pr.asl}
+            onChange={(v) => setPr({ asl: v })}
+          />
+          <div className="casella">
+            <input
+              type="checkbox"
+              id={k('prima-domicilio-diverso')}
+              checked={p.domicile !== null}
+              onChange={(ev) =>
+                setPatient({
+                  domicile: ev.target.checked ? { ...emptyAddress(), facility: null } : null,
+                })
+              }
+            />
+            <label htmlFor={k('prima-domicilio-diverso')}>Domicilio diverso dalla residenza</label>
+          </div>
+          {p.domicile && (
+            <fieldset>
+              <legend>Domicilio</legend>
+              <AddressFields
+                id={k('prima-domicilio')}
+                of="del domicilio"
+                value={domicile}
+                onChange={(patch) => setPatient({ domicile: { ...domicile, ...patch } })}
+              />
+            </fieldset>
+          )}
+        </Section>
+      </fieldset>
 
       <Section id={k('clinici')} title="Sezione 2 – Elementi clinici">
-        <Text
-          id={k('prima-anamnesi')}
-          label="Anamnesi (facoltativa)"
-          area
-          max={LONG}
-          value={c.history}
-          onChange={(v) => set({ history: v })}
-        />
-        <Text
-          id={k('prima-obiettivita')}
-          label="Obiettività (facoltativa)"
-          area
-          max={LONG}
-          value={pr.objectivity}
-          onChange={(v) => setPr({ objectivity: v })}
-        />
+        {!supplementary && (
+          <>
+            <Text
+              id={k('prima-anamnesi')}
+              label="Anamnesi (facoltativa)"
+              area
+              max={LONG}
+              value={c.history}
+              onChange={(v) => set({ history: v })}
+            />
+            <Text
+              id={k('prima-obiettivita')}
+              label="Obiettività (facoltativa)"
+              area
+              max={LONG}
+              value={pr.objectivity}
+              onChange={(v) => setPr({ objectivity: v })}
+            />
+          </>
+        )}
         <Text
           id={k('prima-diagnosi')}
           label="Diagnosi"
@@ -315,49 +342,54 @@ export function PreReformSections({
           id={k('prima-codice')}
           legend={`Codici ICD-9-CM (fino a ${DISABILITY_ICD9_MAX})`}
           codes={c.icd9}
+          fromProblems={problems}
           onChange={(icd9) => set({ icd9 })}
         />
       </Section>
 
-      <Section id={k('ulteriori')} title="Ulteriori elementi di rilievo">
-        <Text
-          id={k('prima-specificazione')}
-          label="Ulteriore specificazione della patologia (facoltativa)"
-          area
-          max={LONG}
-          value={pr.furtherSpecification}
-          onChange={(v) => setPr({ furtherSpecification: v })}
-        />
-        <Text
-          id={k('prima-terapia')}
-          label="Terapia (facoltativa)"
-          area
-          max={LONG}
-          value={pr.therapy}
-          onChange={(v) => setPr({ therapy: v })}
-        />
-      </Section>
+      {!supplementary && (
+        <>
+          <Section id={k('ulteriori')} title="Ulteriori elementi di rilievo">
+            <Text
+              id={k('prima-specificazione')}
+              label="Ulteriore specificazione della patologia (facoltativa)"
+              area
+              max={LONG}
+              value={pr.furtherSpecification}
+              onChange={(v) => setPr({ furtherSpecification: v })}
+            />
+            <Text
+              id={k('prima-terapia')}
+              label="Terapia (facoltativa)"
+              area
+              max={LONG}
+              value={pr.therapy}
+              onChange={(v) => setPr({ therapy: v })}
+            />
+          </Section>
 
-      <Section id={k('fine')} title="Il certificato è rilasciato ai fini della domanda di">
-        <fieldset>
-          <legend>Uno o più</legend>
-          {PRE_REFORM_PURPOSES.map((x) => (
-            <div className="casella" key={x}>
-              <input
-                type="checkbox"
-                id={k(`prima-fine-${x}`)}
-                checked={pr.purposes.includes(x)}
-                onChange={(ev) =>
-                  setPr({
-                    purposes: toggled(pr.purposes, x, ev.target.checked, PRE_REFORM_PURPOSES),
-                  })
-                }
-              />
-              <label htmlFor={k(`prima-fine-${x}`)}>{PRE_REFORM_PURPOSE_LABELS[x]}</label>
-            </div>
-          ))}
-        </fieldset>
-      </Section>
+          <Section id={k('fine')} title="Il certificato è rilasciato ai fini della domanda di">
+            <fieldset>
+              <legend>Uno o più</legend>
+              {PRE_REFORM_PURPOSES.map((x) => (
+                <div className="casella" key={x}>
+                  <input
+                    type="checkbox"
+                    id={k(`prima-fine-${x}`)}
+                    checked={pr.purposes.includes(x)}
+                    onChange={(ev) =>
+                      setPr({
+                        purposes: toggled(pr.purposes, x, ev.target.checked, PRE_REFORM_PURPOSES),
+                      })
+                    }
+                  />
+                  <label htmlFor={k(`prima-fine-${x}`)}>{PRE_REFORM_PURPOSE_LABELS[x]}</label>
+                </div>
+              ))}
+            </fieldset>
+          </Section>
+        </>
+      )}
 
       <Section id={k('si-certifica')} title="Si certifica che la persona è">
         <Answer
@@ -372,42 +404,53 @@ export function PreReformSections({
           value={pr.dailyLife}
           onChange={(v) => setPr({ dailyLife: v })}
         />
-        <fieldset>
-          <legend>Le altre attestazioni (facoltative)</legend>
-          {declaration('neoplasia')}
-          {declaration('gravita')}
-          {declaration('intrasportabilita')}
-        </fieldset>
-        <YesNo
-          id={k('prima-anffas')}
-          label="Affetta da patologia di competenza ANFFAS"
-          value={pr.anffas}
-          onChange={(v) => setPr({ anffas: v })}
-        />
+        {supplementary ? (
+          <fieldset>
+            <legend>Richiesta di visita domiciliare (facoltativa)</legend>
+            {declaration('intrasportabilita')}
+          </fieldset>
+        ) : (
+          <>
+            <fieldset>
+              <legend>Le altre attestazioni (facoltative)</legend>
+              {declaration('neoplasia')}
+              {declaration('gravita')}
+              {declaration('intrasportabilita')}
+            </fieldset>
+            <YesNo
+              id={k('prima-anffas')}
+              label="Affetta da patologia di competenza ANFFAS"
+              value={pr.anffas}
+              onChange={(v) => setPr({ anffas: v })}
+            />
+          </>
+        )}
       </Section>
 
-      <Section id={k('segnalazioni')} title="Segnalazioni">
-        <Icd9Codes
-          id={k('prima-codice-intellettiva')}
-          legend="Patologie di disabilità intellettiva e/o relazionale (codice ICD-9-CM, facoltativo)"
-          searchLabel="Cerca il codice della disabilità intellettiva e/o relazionale"
-          codes={pr.intellectualDisability ? [pr.intellectualDisability] : []}
-          max={1}
-          onChange={(codes) => setPr({ intellectualDisability: codes[0] ?? null })}
-        />
-        <fieldset>
-          <legend>Art. 41 della legge 183/2010 (facoltativo)</legend>
-          {declaration('fatto_di_terzi')}
-        </fieldset>
-        <Text
-          id={k('prima-specialista')}
-          label="Specialista in commissione (facoltativo)"
-          max={300}
-          value={pr.commissionSpecialist}
-          onChange={(v) => setPr({ commissionSpecialist: v })}
-          help="Solo se il servizio dell’INPS lo chiede per la regione di residenza del paziente."
-        />
-      </Section>
+      {!supplementary && (
+        <Section id={k('segnalazioni')} title="Segnalazioni">
+          <Icd9Codes
+            id={k('prima-codice-intellettiva')}
+            legend="Patologie di disabilità intellettiva e/o relazionale (codice ICD-9-CM, facoltativo)"
+            searchLabel="Cerca il codice della disabilità intellettiva e/o relazionale"
+            codes={pr.intellectualDisability ? [pr.intellectualDisability] : []}
+            max={1}
+            onChange={(codes) => setPr({ intellectualDisability: codes[0] ?? null })}
+          />
+          <fieldset>
+            <legend>Art. 41 della legge 183/2010 (facoltativo)</legend>
+            {declaration('fatto_di_terzi')}
+          </fieldset>
+          <Text
+            id={k('prima-specialista')}
+            label="Specialista in commissione (facoltativo)"
+            max={300}
+            value={pr.commissionSpecialist}
+            onChange={(v) => setPr({ commissionSpecialist: v })}
+            help="Solo se il servizio dell’INPS lo chiede per la regione di residenza del paziente."
+          />
+        </Section>
+      )}
 
       <Section id={k('medico-curante')} title="Medico curante">
         <div className="campi-in-riga">

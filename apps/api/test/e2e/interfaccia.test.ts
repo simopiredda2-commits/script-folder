@@ -6224,6 +6224,33 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await card.getByText(/^Inviato all’INPS il .+ · numero INPS-PROVA-1$/).waitFor();
     expect(await card.getByRole('button', { name: 'Modifica' }).count()).toBe(0);
     await check(page, 'certificato introduttivo inviato', true);
+
+    // I dati da copiare nel servizio dell'INPS (D437), campo per campo. Senza gli appunti del
+    // browser il testo si seleziona: la prova accetta i due esiti.
+    const fields = card.locator('details.dati-da-copiare');
+    await fields.locator('summary').click();
+    await fields.getByRole('button', { name: 'Copia: Cognome' }).first().click();
+    await fields
+      .getByRole('status')
+      .filter({ hasText: /^(Copiato: Cognome\.|Gli appunti non si raggiungono: .+)$/ })
+      .waitFor({ state: 'attached' });
+
+    // Il certificato scaricato dal servizio si lega al certificato inviato.
+    await card.getByLabel('Allega – Certificato scaricato dal servizio dell’INPS').setInputFiles({
+      name: 'certificato-inps.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4\n% certificato di prova\n%%EOF\n', 'latin1'),
+    });
+    await card.getByText('Certificato scaricato dal servizio dell’INPS: allegato.').waitFor();
+    await card.getByRole('link', { name: 'certificato-inps.pdf' }).waitFor();
+    await card.getByLabel('Sostituisci – Certificato scaricato dal servizio dell’INPS').waitFor();
+    await check(page, 'certificato introduttivo, dati da copiare e documenti dell’invio', true);
+
+    // L'integrativo si prepara dal certificato inviato, con il suo numero.
+    await card.getByRole('button', { name: 'Prepara il certificato integrativo' }).click();
+    const supplementary = page.getByRole('form', { name: 'Certificato medico integrativo' });
+    await supplementary.getByText(/^Integra il certificato n\. INPS-PROVA-1/).waitFor();
+    await check(page, 'certificato integrativo preparato', true);
   });
 
   it('certificato medico mod. SS3 per l’INPS (D428): modulo, scheda, Oggi e invio registrato con il termine della domanda', async () => {

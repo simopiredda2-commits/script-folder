@@ -50,7 +50,7 @@ Le scelte prese senza Simone, ognuna con il motivo e con che cosa toccare per ca
 
 **D21 · Sostituto e colleghi non esportano e non leggono il registro.** I dati sono del titolare; il sostituto lavora sull'archivio, firma a nome suo, ma l'esportazione completa e il registro degli accessi restano al titolare.
 
-**D22 · Segreteria con il minimo indispensabile.** Anagrafiche, agenda, richieste, terapie non riservate (per preparare le ripetizioni), bozze di ripetizione solo di terapie croniche, promemoria. Niente riepilogo clinico (allergie, problemi): i requisiti non lo chiedono e «Cosa deve poter fare la segreteria» è ancora una domanda aperta per Chiara.
+**D22 · Segreteria con il minimo indispensabile.** Anagrafiche, agenda, richieste, terapie non riservate (per preparare le ripetizioni), bozze di ripetizione solo di terapie croniche, promemoria. Niente riepilogo clinico (allergie, problemi): i requisiti non lo chiedono e «Cosa deve poter fare la segreteria» è ancora una domanda aperta per la dottoressa.
 
 **D23 · Registro protetto dal database.** Trigger che rifiutano modifica, cancellazione e svuotamento; numero progressivo e impronta SHA-256 di ogni riga legata alla precedente, verificabili con `mmg_access_log_verify()`. Chi possiede le tabelle può spegnere i trigger: la catena serve a scoprirlo. In produzione il servizio dovrà collegarsi con un utente del database che non possiede le tabelle (annotato in avanzamento: richiede la configurazione del server).
 
@@ -58,7 +58,7 @@ Le scelte prese senza Simone, ognuna con il motivo e con che cosa toccare per ca
 
 **D25 · Dettagli delle voci cliniche in tabelle separate.** Una tabella per tipo invece di un campo JSON: vincoli nel database e revisione più semplice.
 
-**D26 · Dati dimostrativi inventati, medici compresi.** Lo studio e i medici dei dati dimostrativi hanno nomi inventati (non quello della Dr.ssa Rocca). Le password sono casuali e mostrate una sola volta da `pnpm db:seed`.
+**D26 · Dati dimostrativi inventati, medici compresi.** Lo studio e i medici dei dati dimostrativi hanno nomi inventati (non quello della dottoressa). Le password sono casuali e mostrate una sola volta da `pnpm db:seed`.
 
 **D27 · Chiave di cifratura di sviluppo fuori dal repository.** L'hook la crea in `~/.config/mmg/` con permessi 600 e la esporta nella sessione. In produzione arriverà da un archivio di segreti.
 
@@ -179,7 +179,7 @@ Le scelte prese senza Simone, ognuna con il motivo e con che cosa toccare per ca
 **D78 · Ready! e una versione «Full»: proposta, da decidere.** Simone chiede se tutte le funzioni di Ready! possano entrare nel prodotto, in una versione «Full», e come gestire la palette. Proposta, senza lavori finché non decide:
 
 - **Si può.** Il modello del prodotto ha già appuntamenti e richieste dei pazienti, e i requisiti prevedono la prenotazione online dei pazienti in fase 2.
-- **«Full» come integrazione, non come riscrittura.** Il prodotto con Ready! dentro come modulo di prenotazione: un solo accesso per lo studio, l'elenco degli assistiti passato da solo, appuntamenti e richieste che arrivano in «Oggi». Ready! resta vendibile da solo agli studi con altri gestionali. Riscriverlo nel prodotto vorrebbe dire due codici per la stessa cosa (PHP e TypeScript) da tenere allineati, e toccare un prodotto che parte da Chiara l'1/12.
+- **«Full» come integrazione, non come riscrittura.** Il prodotto con Ready! dentro come modulo di prenotazione: un solo accesso per lo studio, l'elenco degli assistiti passato da solo, appuntamenti e richieste che arrivano in «Oggi». Ready! resta vendibile da solo agli studi con altri gestionali. Riscriverlo nel prodotto vorrebbe dire due codici per la stessa cosa (PHP e TypeScript) da tenere allineati, e toccare un prodotto che parte dalla dottoressa l'1/12.
 - **Separazione anche nella «Full».** L'app dei pazienti resta un servizio esposto a parte, con i soli dati che le servono; dall'app la cartella non si raggiunge. Una richiesta di ripetizione delle terapie passa subito alla cartella e non resta nell'app.
 - **Palette con due pubblici.** Interfaccia dello studio: blu di SCRIPT, evidenziatore giallo e colori di stato (D69). App dei pazienti: lo stile e la palette che lo studio sceglie in Ready!, dalle combinazioni con i contrasti già misurati. In comune, i colori di stato con lo stesso significato ovunque (rosso errore e blocco, arancio attenzione, verde fatto, blu informazione) e i token in un solo posto (`packages/brand`). Il giallo resta un segnale per lo studio: ai pazienti non compare come avviso.
 - **Da decidere prima di lavorarci:** integrazione o riscrittura; quando (dopo il lancio di Ready! dall'1/12); prezzi, contratti art. 28 e informative per la versione «Full».
@@ -210,12 +210,12 @@ Simone ha visto in `docs/interfaccia.md` che cosa mancava e ha scelto «Terapia 
 
 ## Risposte della fermata «terapia e collegamenti» (18/11/2026)
 
-**D89 · Campi suggeriti da chi usa Next².** Risposta di Simone alla domanda su D87: «prendi spunto anche dai campi. Se sono obbligatori o necessari, non c'è violazione di copyright. Io e Chiara, che siamo utenti di Next², possiamo chiederti di implementarli perché, secondo la nostra conoscenza e necessità, riteniamo servano». La regola 2 di `CLAUDE.md` è aggiornata così. Le schermate mandate da Simone o dalla Dr.ssa Rocca possono suggerire campi e funzioni, che diventano richieste loro. I campi obbligatori si verificano sulle specifiche pubbliche, che restano la fonte dei nomi e dei valori ammessi. Gli elenchi di valori vengono dalla fonte pubblica quando c'è, altrimenti si scrivono da noi. Non si copiano impaginazione, testi, codice, documentazione o dati di Next², e le schermate non entrano nel repository (contengono anche dati veri: regola 1). Supera D87 per la parte sui campi.
+**D89 · Campi suggeriti da chi usa Next².** Risposta di Simone alla domanda su D87: «prendi spunto anche dai campi. Se sono obbligatori o necessari, non c'è violazione di copyright. Io e la dottoressa, che siamo utenti di Next², possiamo chiederti di implementarli perché, secondo la nostra conoscenza e necessità, riteniamo servano». La regola 2 di `CLAUDE.md` è aggiornata così. Le schermate mandate da Simone o dalla dottoressa possono suggerire campi e funzioni, che diventano richieste loro. I campi obbligatori si verificano sulle specifiche pubbliche, che restano la fonte dei nomi e dei valori ammessi. Gli elenchi di valori vengono dalla fonte pubblica quando c'è, altrimenti si scrivono da noi. Non si copiano impaginazione, testi, codice, documentazione o dati di Next², e le schermate non entrano nel repository (contengono anche dati veri: regola 1). Supera D87 per la parte sui campi.
 
 **D90 · Secondo giro: ordine dei blocchi.** Simone: «fai tutto, nell'ordine che ritieni giusto e opportuno». L'ordine scelto:
 
 1. **Tappa 7 – Promemoria e invio.** Chiude il ciclo della ricetta già fatto, ed è nella versione 1 dei requisiti («stampa dei promemoria»). Serve ogni giorno. Canali e deleghe ci sono già (R15, R16).
-2. **Tappa 8 – Certificati INPS.** Sono nella versione 1 e usano dati già in cartella (lavoro, residenza, diagnosi ICD). Terza fermata: promemoria e certificati si guardano con la Dr.ssa Rocca, con i modelli e le fonti.
+2. **Tappa 8 – Certificati INPS.** Sono nella versione 1 e usano dati già in cartella (lavoro, residenza, diagnosi ICD). Terza fermata: promemoria e certificati si guardano con la dottoressa, con i modelli e le fonti.
 3. **Tappa 9 – Voci cliniche.** Completano la cartella e non dipendono da nulla di esterno.
 4. **Tappa 10 – Presidi e seguito delle prestazioni.** Vengono per ultimi perché prima vanno trovate e verificate le fonti: codici dei presidi, campi del catalogo regionale. Fermata finale del secondo giro.
 
@@ -243,7 +243,7 @@ Branch `tappe-7-8` e `tappe-9-10`, con una pull request ciascuno. Restano dopo: 
 
 ## Tappa 8 – Certificati INPS (18/11/2026)
 
-Domanda della Dr.ssa Rocca, tramite Simone: in Next² ha configurato, oltre all’accesso al programma, le credenziali del Sistema TS (certificati di malattia) e le credenziali RUPAR. Verificato sulle fonti ufficiali:
+Domanda della dottoressa, tramite Simone: in Next² ha configurato, oltre all’accesso al programma, le credenziali del Sistema TS (certificati di malattia) e le credenziali RUPAR. Verificato sulle fonti ufficiali:
 
 - Regione Piemonte, SIRPED: specifiche del SAR per i prescrittori (`servizi.regione.piemonte.it/media/1019`), piano dei test per le cartelle cliniche, V02 (`media/1036`), autenticazione forte, versione 4.0 del 2/3/2026 (`media/3354`).
 - Sistema TS: specifiche per i certificati di malattia, versione 3.2; disciplinare tecnico della ricetta bianca, 1/12/2022; autenticazione forte per la ricetta SSN, versione 1.1 del 3/6/2025; autenticazione forte per i web service, versione 1.1 del 12/1/2026.
@@ -284,7 +284,7 @@ Le regole:
 
 **D103 · Registrazione del programma presso la Regione.** Per i due fattori la Regione assegna al programma un codice del gestionale all’avvio dell’autocertificazione (SIRPED, autenticazione forte, 4.2.1, campo `infoAggiuntive` «APP»). Il medico deve essere censito nel configuratore regionale con i suoi profili. È una pratica esterna: è annotata tra quelle da avviare con i collaudi, e il codice resta un parametro vuoto, da completare.
 
-**D104 · Net Medica Italia: che cosa si sa, che cosa si propone.** Lo ha chiesto la Dr.ssa Rocca. Il sito non è raggiungibile da questa sessione, quindi le informazioni vengono solo dai risultati di ricerca:
+**D104 · Net Medica Italia: che cosa si sa, che cosa si propone.** Lo ha chiesto la dottoressa. Il sito non è raggiungibile da questa sessione, quindi le informazioni vengono solo dai risultati di ricerca:
 
 - È la società di innovazione tecnologica della FIMMG.
 - Un programma sul PC dello studio, NetDesk, manda i dati della cartella a un cloud con un database unico «standardizzato». I colleghi dell’AFT lo consultano anche se usano programmi diversi.
@@ -352,7 +352,7 @@ Il testo non si corregge: si annulla la voce con un motivo e se ne scrive una nu
 
 **D113 · Parametri: unità fisse, solo controlli formali.** Unità di ogni parametro: mmHg, kg, cm, kg/m², mg/dL, %. Si accettano la virgola e il punto, al più due decimali. Controlli: numero maggiore di zero, e la saturazione non oltre 100 (è una percentuale). Nessun intervallo «normale», nessun giudizio sul valore (regola 3, come D71 per gli esami). Il BMI si scrive come valore: calcolarlo dal peso e dall'altezza è un calcolo clinico, che R12 esclude dalla prima versione; è una domanda per la fermata finale. La glicemia solo in mg/dL; altre unità, se servono, con una serie a parte (il grafico non mescola le scale).
 
-**D114 · Codice dei problemi.** ICD-9-CM, facoltativo, nel formato dello schema del Sistema TS già usato per il certificato (D105): stessa regola, un solo controllo. Il programma non ha il catalogo ICD-9-CM, quindi non si cerca per descrizione. Da completare: la tabella ufficiale ICD-9-CM 2007 del Ministero della salute, da importare come le altre banche dati, se Simone e la Dr.ssa Rocca la vogliono.
+**D114 · Codice dei problemi.** ICD-9-CM, facoltativo, nel formato dello schema del Sistema TS già usato per il certificato (D105): stessa regola, un solo controllo. Il programma non ha il catalogo ICD-9-CM, quindi non si cerca per descrizione. Da completare: la tabella ufficiale ICD-9-CM 2007 del Ministero della salute, da importare come le altre banche dati, se Simone e la dottoressa la vogliono.
 
 **D115 · Consensi del Fascicolo come nel DM 7 settembre 2023.** Letto sulla Gazzetta Ufficiale (GU n. 249 del 24/10/2023). Le modifiche dell'11/11/2025 (GU n. 286 del 10/12/2025) toccano gli art. 22 e 27-bis e l'allegato D, non gli art. 8 e 9. Quelle del 30/12/2024 non le ho lette nel testo: secondo il decreto del 2025 hanno inserito l'art. 27-bis. La consultazione da parte di terzi si consente separatamente:
 
@@ -383,7 +383,7 @@ In cartella: un'espressione per riga (dato o negato, con la data e chi l'ha espr
 - JSON: sezione `allegati` con il contenuto in base64 e l'impronta;
 - ZIP: i file nella cartella `allegati/`, con l'indice `allegati.csv` e le impronte nel manifesto.
 
-Il limite di 5 MB è una nostra scelta, da rivedere con la Dr.ssa Rocca se i referti scansionati sono più grandi.
+Il limite di 5 MB è una nostra scelta, da rivedere con la dottoressa se i referti scansionati sono più grandi.
 
 **D122 · Seguito delle prestazioni.** Vale per le prestazioni della ricetta specialistica inviata o stampata. Per ogni prestazione si registrano data di esecuzione, struttura, esito e referto. Per i cicli (quantità maggiore di 1) si registrano le sedute, numerate fino a quelle prescritte, una per numero. Lo scrive il medico e lo legge chi legge il diario: l'esito è un dato clinico. Il referto è anche una voce «referto» della cronologia. Si annulla con un motivo, e con l'esecuzione si annulla il suo referto. Controlli: la data non è nel futuro e non viene prima della prescrizione. L'acquisizione dei referti strutturati dal Fascicolo resta da verificare (requisiti, «Esami di laboratorio»).
 
@@ -513,7 +513,7 @@ Al rilascio il programma mette i dati del paziente (dalla cartella) e del medico
 
 Il certificato rilasciato si conserva com'era: testo, campi, fonte e versione del modello, impaginazione. Non si modifica: si annulla una volta, con un motivo (protezione nel database). Il PDF si rifà identico dal certificato conservato.
 
-Se il modello fissa una validità in mesi, «valido fino al» è il giorno prima della stessa data, tanti mesi dopo. È un'interpretazione, da confermare con la Dr.ssa Rocca.
+Se il modello fissa una validità in mesi, «valido fino al» è il giorno prima della stessa data, tanti mesi dopo. È un'interpretazione, da confermare con la dottoressa.
 
 **D145 · Impaginazione scelta dal medico.** Simone: il professionista imposta caratteri, intestazione e dimensione. Si sceglie:
 
@@ -564,7 +564,7 @@ Da ora una prova su tutto il codice (`packages/brand/test/provenienza.test.ts`) 
   - I nomi delle confezioni restano dove sono il punto della schermata: ricerca ed equivalenti (10), controlli della ricetta (07), terapia dalla banca dati (12 e 13). Quelle schermate servono alla documentazione, non al sito.
 - **Difetto messo in luce.** Nel promemoria, una riga per principio attivo stampa solo il principio attivo, senza dosaggio né confezione (schermata 18). La descrizione giusta è quella AIFA del gruppo di equivalenza. È nelle liste di classe (colonna «Descrizione gruppo») ma non è ancora importata: da correggere, con le specifiche del promemoria alla mano.
 
-**D150 · Quadri clinici dimostrativi credibili per l'età.** La Dr.ssa Rocca: un paziente nato nel 1995 difficilmente prende la metformina, è più credibile l'insulina. Simone: «nelle screenshot tieni conto delle condizioni che effettivamente un paziente sia probabile possa avere».
+**D150 · Quadri clinici dimostrativi credibili per l'età.** La dottoressa: un paziente nato nel 1995 difficilmente prende la metformina, è più credibile l'insulina. Simone: «nelle screenshot tieni conto delle condizioni che effettivamente un paziente sia probabile possa avere».
 
 - **Quadri per età e sesso** (`apps/api/src/db/demo.ts`). Il seed sceglie il quadro clinico così:
   - sotto i 40 anni: diabete tipo 1 con insulina glargine e insulina aspart per gli uomini, ipotiroidismo con levotiroxina per le donne;
@@ -702,7 +702,7 @@ Nel testo dell'atto c'è un'incoerenza: le premesse dicono che l'allegato B vale
 
   «Unità sanitaria locale n.», «Regione» e «Numero tesserino assistito» sono voci del 1998. Restano come nell'atto, compilate dal medico; il tesserino è facoltativo, finché non si conferma con l'ASL che cosa scrivere oggi.
 
-- **Anamnestico per la patente**: nessun modello nazionale. L'art. 119, comma 3, del Codice della strada chiede solo che la certificazione tenga conto dei «precedenti morbosi del richiedente dichiarati da un certificato medico rilasciato da un medico di fiducia». Il modello proposto seguirà la struttura dei PDF mandati da Simone, con un testo nostro da far controllare a Chiara. Quei PDF però non sono più in questa sessione: servono di nuovo, oppure il modulo che usa Chiara.
+- **Anamnestico per la patente**: nessun modello nazionale. L'art. 119, comma 3, del Codice della strada chiede solo che la certificazione tenga conto dei «precedenti morbosi del richiedente dichiarati da un certificato medico rilasciato da un medico di fiducia». Il modello proposto seguirà la struttura dei PDF mandati da Simone, con un testo nostro da far controllare alla dottoressa. Quei PDF però non sono più in questa sessione: servono di nuovo, oppure il modulo che usa la dottoressa.
 
 **D159 · Il catalogo regionale in vigore, trascritto dai PDF e da controllare.** Simone ha mandato il PDF della D.D. 590/A1400B/2026 del 20/9/2026 (BU n. 38 del 24/09/2026) in tre parti: testo, allegato A intero (il catalogo, 194 pagine) e allegato B. Il catalogo vale per le ricette prescritte dal 21/09/2026. Scelte:
 
@@ -728,7 +728,7 @@ Non provato: il catalogo vero nelle schermate e nelle ricette, perché non è an
 - **Niente giudizio di idoneità.** Uno dei moduli chiede al medico «compatibile/incompatibile con la guida». Il certificato riporta l'anamnesi; il giudizio spetta al medico accertatore o alla Commissione medica locale, e la nota stampata lo dice.
 - **Validità tre mesi**, dalla scheda del Ministero della Salute («in data non anteriore ai tre mesi precedenti»), che dice anche che serve solo per il primo rilascio e il primo rinnovo.
 
-Da verificare con la Dr.ssa Rocca prima dell'uso: il testo, i gruppi e le «altre malattie». È una domanda per la fermata, insieme ai moduli che usa oggi.
+Da verificare con la dottoressa prima dell'uso: il testo, i gruppi e le «altre malattie». È una domanda per la fermata, insieme ai moduli che usa oggi.
 
 **D161 · Condivisione del riepilogo tra i medici dell'AFT che usano il programma (tappa 12).** Tra chi usa il nostro programma, la condivisione della medicina di gruppo si estende all'AFT (D104, D110), con le regole del dossier sanitario: il medico curante decide, il paziente consente, si vede il minimo, ogni accesso resta registrato. Scelte:
 
@@ -836,9 +836,9 @@ Prove d'attacco delle revisioni rovesciate (l'attacco deve fallire), prove con r
 - **Primo titolare confermato dal server**: chi gestisce il servizio riconosce il medico di persona, con un documento e il codice regionale, e lo annota fuori dal programma (procedura in `docs/amministrazione.md`).
 - **Voci importate**: entrano subito nel Profilo sanitario sintetico e nel riepilogo dell'AFT, come oggi, con il segno della provenienza.
 - **Ricette fatte con altri programmi**: contano nelle regole R11 e R6, e il messaggio dice che c'è una ricetta fatta con un altro programma (D176). Da costruire.
-- **Catalogo regionale** (D159): lo controlla la Dr.ssa Rocca con il catalogo dell'ASL, dalla lista di `docs/catalogo-regionale.md`.
+- **Catalogo regionale** (D159): lo controlla la dottoressa con il catalogo dell'ASL, dalla lista di `docs/catalogo-regionale.md`.
 - **AFT** (D161): il collega vede la scheda intera non riservata (diario, esami, storico), sempre con il consenso del paziente e il motivo, invece del solo riepilogo. Da costruire; niente voci riservate o oscurate, come oggi.
-- **Modello proposto della patente** (D160): lo verifica la Dr.ssa Rocca; fino ad allora resta «da verificare».
+- **Modello proposto della patente** (D160): lo verifica la dottoressa; fino ad allora resta «da verificare».
 - **Elenchi dello studio** (D175): risposta «solo i medici e l'amministratore». Interpretata così: scrivono tutti gli elenchi i medici titolari, il sostituto con un'autorizzazione attiva sull'archivio di un titolare dello studio, e l'amministratore; la segreteria li legge. Oggi il sostituto scrive anche senza autorizzazione. Da costruire; da correggere se l'intenzione era un'altra.
 
 Le altre domande annotate nei documenti (stampa diretta, campi facoltativi non validi nell'importazione, soglie degli avvisi, salvataggi cifrati, scadenza della password temporanea e le altre) restano con la scelta di oggi.
@@ -853,14 +853,14 @@ Le altre domande annotate nei documenti (stampa diretta, campi facoltativi non v
 
 **D186 · Diagnosi ICD-9-CM: il catalogo dal manuale, da controllare (tappa 17).** Simone ha mandato l'estrazione dal PDF del manuale del Ministero (versione italiana 2007, elenco sistematico delle diagnosi), poi rivista con un controllo esterno, e ha chiesto di chiudere la questione. Scelte:
 
-- **Trascrizione da controllare (A8).** Dati estratti da un PDF: entrano come trascrizione (`packages/reference/data/trascrizioni/icd9cm/`) e il programma li usa solo dopo il controllo di una persona. Lo fa la Dr.ssa Rocca (Simone, 19/11/2026), con l'elenco di `docs/icd9cm.md`; fino ad allora la ricerca dice che il catalogo non è in uso e il codice si scrive a mano.
+- **Trascrizione da controllare (A8).** Dati estratti da un PDF: entrano come trascrizione (`packages/reference/data/trascrizioni/icd9cm/`) e il programma li usa solo dopo il controllo di una persona. Lo fa la dottoressa (Simone, 19/11/2026), con l'elenco di `docs/icd9cm.md`; fino ad allora la ricerca dice che il catalogo non è in uso e il codice si scrive a mano.
 - **Correzioni solo con una prova.** Codici e titoli sbagliati nel PDF si correggono quando lo dicono lo stesso PDF (codici paralleli, legende, note, indice) e il significato del codice nell'elenco ufficiale ICD-9-CM del 2007 (CMS); senza prova la riga resta come stampata. 41 righe corrette (dal controllo esterno, dalla simulazione o da tutti e due), 3 ricostruite dal testo del PDF, E978 fuori (nessun testo italiano).
 - **Codici dalle legende.** Il PDF definisce la quinta cifra di 531–535 e la quarta di E800–E841 solo con una legenda: per la codifica servono i codici completi, che si compongono con le parole della legenda stampata (395 codici, segnati come composti).
 - **COVID-19.** Il DM 28/10/2020 (GU n. 26 dell'1/2/2021) entra come atto che modifica il catalogo (D157), dal 2/2/2021: 24 codici nuovi, esclusioni e note su 18 codici. V07.0 diventa una categoria.
 - **Ricerca e campi.** Ricerca per parole in qualunque ordine o per codice (con o senza punto), con i titoli dei padri, nei problemi, nell'anamnesi familiare, nel certificato di malattia e nella causa del decesso; il codice scritto a mano mostra il titolo, o un avviso se non è nel catalogo o se è una categoria (per la codifica si usa il codice più specifico: nota del DM 28/10/2020). Nessun blocco: è la classificazione, non un suggerimento diagnostico (regola 3).
 - **Controlli all'importazione.** Ogni codice una volta; il padre di ogni sottocodice è il codice senza l'ultima cifra e c'è, anche dopo un atto che modifica il catalogo.
 - **Aggiornamento.** La pagina del manuale del Ministero entra fra le fonti controllate ogni notte (`salute_icd9cm`); un decreto nuovo si trascrive come atto che modifica il catalogo. ICD-10-IM resta un tipo da fare, quando servirà ai certificati e al Fascicolo.
-- **Simulazione del controllo.** Chiesta da Simone («puoi fare una simulazione anche tu»): confronto dei codici con l'elenco della CMS e controlli sui titoli; il confronto titolo per titolo con molti agenti è stato avviato e poi fermato, perché il controllo vero lo fa Chiara. Le procedure (interventi) non entrano: il medico di famiglia non le codifica.
+- **Simulazione del controllo.** Chiesta da Simone («puoi fare una simulazione anche tu»): confronto dei codici con l'elenco della CMS e controlli sui titoli; il confronto titolo per titolo con molti agenti è stato avviato e poi fermato, perché il controllo vero lo fa la dottoressa. Le procedure (interventi) non entrano: il medico di famiglia non le codifica.
 
 Prove (pacchetto, servizio, interfaccia) e otto sabotaggi.
 
@@ -907,10 +907,10 @@ Prove e sabotaggi.
 
 **D191 · Risposte della fermata dopo la tappa 17 (19/11/2026).** Domande con il pulsante a Simone:
 
-- **Via** all'unione della pull request #9 (tappe 16 e 17), con la CI verde: «ok Via: Unisci. Le verifiche le facciamo alla fine». Unita. Le verifiche di Simone e della Dr.ssa Rocca (cataloghi da controllare, prove sui dispositivi veri) si fanno alla fine, tutte insieme; fino ad allora i cataloghi da controllare restano fuori dal database, come proposto.
+- **Via** all'unione della pull request #9 (tappe 16 e 17), con la CI verde: «ok Via: Unisci. Le verifiche le facciamo alla fine». Unita. Le verifiche di Simone e della dottoressa (cataloghi da controllare, prove sui dispositivi veri) si fanno alla fine, tutte insieme; fino ad allora i cataloghi da controllare restano fuori dal database, come proposto.
 - **Chi aggiorna banche dati e trascrizioni**: «adottiamo la soluzione più facile e semplice per tutti». Interpretata come la proposta consigliata: il fornitore, una volta per tutti gli studi del servizio, con un medico che controlla le trascrizioni (A8). È la più semplice per gli studi, che non fanno nulla, e tutti lavorano con gli stessi dati. Lo studio vede com'è andato l'ultimo aggiornamento; il pulsante «Aggiorna adesso» non è più dell'amministratore dello studio (D192; poi rimesso al via della #10, D194). Da correggere se l'intenzione era un'altra.
 - **Soglie dei tentativi** (D188): «Vanno bene così». Le attese (5 password dalla postazione, 20 dall'indirizzo, da 2 secondi a 15 minuti, una provenienza dimenticata dopo un giorno) e le soglie del conto (50 password, 5 codici) restano queste e non sono più segnate come provvisorie: si riguardano se in studio danno fastidio.
-- **Esenzioni** (D190): «Li scarico io». Simone manda il PDF della D.D. 1167/2022 dal Bollettino (elenco regionale esenzioni–prestazioni, per R17) e un'estrazione dell'allegato 7 (malattie rare), come per l'ICD-9-CM; poi la trascrizione, che controlla la Dr.ssa Rocca. Fino ad allora R17 resta «non verificabile» e le malattie rare restano fuori dal catalogo.
+- **Esenzioni** (D190): «Li scarico io». Simone manda il PDF della D.D. 1167/2022 dal Bollettino (elenco regionale esenzioni–prestazioni, per R17) e un'estrazione dell'allegato 7 (malattie rare), come per l'ICD-9-CM; poi la trascrizione, che controlla la dottoressa. Fino ad allora R17 resta «non verificabile» e le malattie rare restano fuori dal catalogo.
 
 Restano annotati: nome e impronta del PDF del manuale ICD-9-CM (poi indicato da Simone e registrato in `docs/provenienze.md`), l'accreditamento del programma per SPID e CIE.
 
@@ -944,7 +944,7 @@ Prove (servizio, browser con accessibilità) e un sabotaggio.
 - **Una riga per codice**, 370 (116 gruppi e 254 malattie), nella serie `lea-esenzioni-malattie-rare`, dal 30/10/2026 come l'allegato 8 (gli aggiornamenti delle malattie rare del 2026 valgono in Piemonte da quella data, D.D. 710/2026, punto 7; data da verificare).
 - **Che cosa entra nelle colonne**: nome della malattia o del gruppo; esempi e sinonimi, separati da « | »; le malattie del gruppo che il PDF elenca con il loro codice («… (codice RN1200)»), in una colonna a parte; sezione e sottosezione; pagina del PDF.
 - **Una correzione**: in RNG262 il PDF distanzia le lettere («D I S G E N E S I A G O N A D I C A»); il testo vero si prende dalla stessa pagina letta con pdftotext («DISGENESIA GONADICA»).
-- **Da controllare** prima di entrare nel catalogo (A8), come l'allegato 8: lo controlla la Dr.ssa Rocca alla fine (D191).
+- **Da controllare** prima di entrare nel catalogo (A8), come l'allegato 8: lo controlla la dottoressa alla fine (D191).
 
 Prove e quattro sabotaggi.
 
@@ -1003,7 +1003,7 @@ Prove (servizio, interfaccia, browser con accessibilità) e sabotaggi.
   - **Fuori, per ora.** Il giro di notte non trova i nuovi assistiti di cui la notifica non è arrivata: servirebbe l'elenco degli assistiti di un medico, se le specifiche AURA--SER-01 lo danno (da completare). Un paziente che c'è già in un altro archivio dello studio si allinea soltanto: non cambia archivio.
 - **Il giro di ogni notte comprende anche i temporanei**, che hanno scelte a tempo, anche da AURA.
 - **Paziente temporaneo in un passo solo.** In «Nuovo paziente» lo stato si sceglie: in carico o temporaneo. Per il temporaneo servono le date della scelta, dal giorno (per difetto oggi) fino alla scadenza. La scelta è del titolare dell'archivio, inserita a mano, e si registra nella stessa transazione del paziente. Si rifiutano il temporaneo senza scadenza, la scadenza prima della scelta e la scelta senza il temporaneo.
-- **Stato del paziente alla ricetta**: due regole nuove nei dati (versione 2026-11-19.2), come R18 (D154). Non sono nei requisiti: la fonte scritta nei dati è questa scelta di Simone, da validare con la Dr.ssa Rocca come le altre (validata: no).
+- **Stato del paziente alla ricetta**: due regole nuove nei dati (versione 2026-11-19.2), come R18 (D154). Non sono nei requisiti: la fonte scritta nei dati è questa scelta di Simone, da validare con la dottoressa come le altre (validata: no).
   - **R19, paziente deceduto: blocca.** La bozza e la ripetizione delle terapie si rifiutano subito (409), e la pagina della ricetta lo dice con il rimedio (correggere lo stato nei dati amministrativi, se è sbagliato). Una bozza fatta prima si ferma ai controlli prima dell'invio, e un motivo non basta.
   - **R20, paziente revocato, o temporaneo senza una scelta in corso** (scaduta, cessata, futura o mancante): avviso con un motivo per procedere, come gli altri avvisi (tappa 4), e il motivo resta nel controllo. Il temporaneo con la scelta che vale non dà avvisi, fino al giorno della scadenza compreso. Contano le scelte non annullate, a mano o da AURA.
   - La testata della cartella dice «deceduto il …» con la data.
@@ -1053,7 +1053,7 @@ Prove (servizio, interfaccia, browser con accessibilità) e sabotaggi.
   - Gli equivalenti vengono dalle liste di classe e dalla lista di trasparenza, con la differenza dal riferimento e la carenza in due colonne.
   - L'elenco «Banche dati dei farmaci in uso» (A6) della ricerca, della terapia e della ricetta nomina anche le due liste, con la data della versione.
 - **Carenza alla data.** Per ogni AIC vale la carenza dell'elenco in vigore alla data: la più recente fra quelle cominciate; se nessuna è cominciata, la prima prevista. Il testo è quello dell'elenco: «nell'elenco AIFA dei farmaci carenti dal 02/11/2026 (Cessata commercializzazione definitiva); equivalente secondo l'elenco: sì», oppure «carenza prevista dal …», con la fine presunta se c'è.
-- **R21, farmaco carente: solo informazione** (versione 2026-11-19.3 delle regole). Una regola nuova nei dati, come R18–R20: la fonte scritta è l'elenco AIFA e questa scelta di Simone, da validare con la Dr.ssa Rocca (validata: no). Vale per ogni ricetta con il farmaco, anche bianca, perché la carenza non dipende dal SSN. Non ferma l'invio e non chiede un motivo: la ricetta resta valida, il farmacista può avere scorte o un equivalente.
+- **R21, farmaco carente: solo informazione** (versione 2026-11-19.3 delle regole). Una regola nuova nei dati, come R18–R20: la fonte scritta è l'elenco AIFA e questa scelta di Simone, da validare con la dottoressa (validata: no). Vale per ogni ricetta con il farmaco, anche bianca, perché la carenza non dipende dal SSN. Non ferma l'invio e non chiede un motivo: la ricetta resta valida, il farmacista può avere scorte o un equivalente.
 - **Avviso di carenza sui farmaci in terapia.** Le terapie non concluse con l'AIC mostrano «Farmaco carente: …» in cartella; la scheda della terapia aggiunge le indicazioni AIFA e l'annotazione dell'elenco, con le sue parole. Il programma non suggerisce alternative (regola 3).
 - **A7 per le carenze: «Farmaci in terapia carenti» in Oggi, fra le cose da fare.** I farmaci delle terapie in corso che sono nell'elenco in vigore oggi, ognuno con i pazienti che lo prendono e il collegamento alla loro cartella. Lo vede chi legge le terapie dell'archivio, anche la segreteria che prepara le ripetizioni; le terapie riservate solo chi le legge. Come i piani in scadenza, è una vista calcolata: compare quando l'elenco nuovo è importato e sparisce quando il farmaco esce dall'elenco o la terapia si conclude. Le terapie sospese non ci sono, ma la loro scheda mostra la carenza. Gli altri casi di A7 (nota, classe, piano, ritiro) restano da progettare.
 - **Ditte nelle schermate.** La carenza è di una confezione, quindi ha il nome della ditta (per esempio «AMLODIPINA TEVA ITALIA»). Le schermate che la mostrano servono alla documentazione, non al sito di SCRIPT, come le 07, 10, 12 e 13 (D149). Le terapie dimostrative restano per principio attivo, senza AIC: nei dati dimostrativi nessuna terapia risulta carente.
@@ -1225,7 +1225,7 @@ Prove (`packages/brand/test/logo-scelto.test.ts`):
 
 Sei sabotaggi. Guardato a vista nei due temi a 16, 32 e 64 px. Non provato: l'icona su un tablet vero, e le favicon in Safari.
 
-**D215 · Risposte della fermata dopo l'unione della #18.** Via alla #19, unita. Il controllo delle 17 voci trascritte delle PPIP e il modo in cui la Dr.ssa Rocca manda oggi la distinta si fanno alla fine, con le altre verifiche (`docs/avanzamento.md`, «Che cosa resta aperto», B2). Fino al controllo, il catalogo vero delle PPIP resta spento (A8). Il resto aspetta i file di Simone (allegati 2 e 3 dei LEA) e le risposte di Regione, ASL e CSI.
+**D215 · Risposte della fermata dopo l'unione della #18.** Via alla #19, unita. Il controllo delle 17 voci trascritte delle PPIP e il modo in cui la dottoressa manda oggi la distinta si fanno alla fine, con le altre verifiche (`docs/avanzamento.md`, «Che cosa resta aperto», B2). Fino al controllo, il catalogo vero delle PPIP resta spento (A8). Il resto aspetta i file di Simone (allegati 2 e 3 dei LEA) e le risposte di Regione, ASL e CSI.
 
 **D216 · Modifiche del 2026 ai LEA, verificate sulla Gazzetta (D124).** I due decreti sono nella GU n. 227 del 30/9/2026, serie generale, che si scarica da gazzettaufficiale.it: il DPCM 7 agosto 2026 alle pagine 20–22, il DM 3 agosto 2026 alle pagine 43–47. Entrambi entrano in vigore il trentesimo giorno dopo la pubblicazione, cioè il 30/10/2026. La Gazzetta pubblica gli articoli; gli allegati sono sulla pagina LEA del Ministero (avvertenza in fondo a ciascun decreto), che da qui risponde con un controllo anti-robot.
 
@@ -1608,7 +1608,7 @@ Che cosa si è cambiato:
 
 Non provati: WebKit, che qui non c'è; la causa della ripartenza mancata su main, che si vedrà dal testo della pagina se succede di nuovo. Le prove dell'interfaccia usano una sola sessione del browser: se WebKit perde di nuovo il processo di rete in un'altra prova, quelle dopo cadono ancora a catena.
 
-**D235 · Risposte della fermata dopo l'unione della #26.** Via alla #27, unita con le verifiche su GitHub verdi: la ricetta e il certificato di malattia fermi «in invio» (D233), anche nella dimostrazione, e le due prove instabili con WebKit (D234). Dopo l'unione la pausa che Simone aveva già scelto («Ricetta, poi pausa»): si aspettano i file dei LEA (C2) e le risposte di Regione, ASL e CSI (A). Le verifiche di Simone e della Dr.ssa Rocca si fanno alla fine (B).
+**D235 · Risposte della fermata dopo l'unione della #26.** Via alla #27, unita con le verifiche su GitHub verdi: la ricetta e il certificato di malattia fermi «in invio» (D233), anche nella dimostrazione, e le due prove instabili con WebKit (D234). Dopo l'unione la pausa che Simone aveva già scelto («Ricetta, poi pausa»): si aspettano i file dei LEA (C2) e le risposte di Regione, ASL e CSI (A). Le verifiche di Simone e della dottoressa si fanno alla fine (B).
 
 **D236 · I file dei LEA del 2026: allegato 2 trascritto, allegati 7 e 8 confrontati con i decreti.** Il 21/11/2026 Simone ha mandato il DPCM 7/8/2026 con gli allegati e il DM 3/8/2026 in tre parti (`docs/provenienze.md`). Con questi file, come diceva C2:
 
@@ -1623,7 +1623,7 @@ Scelte prese da me:
 3. **Quantità**: nel CSV, come stampate, ma non importate. Il tipo di banca dati non le ha, e un controllo del fabbisogno contro le quantità massime è una scelta per la fermata.
 4. **Il prodotto della prescrizione di presidi arriva a 500 caratteri** (prima 300): la voce più lunga dell'allegato 2 ne ha 401. La colonna del database è già un testo senza limite.
 5. **Le medicazioni del gruppo 04.49** restano nella categoria «Dispositivi medici monouso», che ha l'allegato 2. Se debbano stare anche in «Medicazioni avanzate», con la regola dello specialista (D123), è una domanda per la fermata.
-6. **Dimostrazione** (D224): i nomenclatori degli allegati 2 e 3 si vedono prima del controllo. Così Simone e la Dr.ssa Rocca li guardano dove servono, nella scheda Presidi. La copia della dimostrazione scrive, al posto di chi li ha controllati, «nessuno: copia della dimostrazione, ancora da controllare (A8)», e il riquadro lo dice. Nel programma vero restano fuori fino al controllo.
+6. **Dimostrazione** (D224): i nomenclatori degli allegati 2 e 3 si vedono prima del controllo. Così Simone e la dottoressa li guardano dove servono, nella scheda Presidi. La copia della dimostrazione scrive, al posto di chi li ha controllati, «nessuno: copia della dimostrazione, ancora da controllare (A8)», e il riquadro lo dice. Nel programma vero restano fuori fino al controllo.
 
 Prove: trascrizione (`packages/reference/test/lea.test.ts`), importazione nel database con il servizio e la registrazione della voce più lunga (`apps/api/test/nomenclatore-presidi.test.ts`), scheda dei presidi (`apps/web/test/presidi.test.tsx`), dimostrazione nel browser. 14 sabotaggi, nel registro di `docs/avanzamento.md`.
 
@@ -1632,7 +1632,7 @@ Non provato: il controllo di una persona sulle 87 righe e sul confronto con i de
 **D237 · Risposte della fermata dopo l'unione della #27.** Via alla #28, unita con le verifiche su GitHub verdi (D236). Le altre risposte di Simone:
 
 - **Quantità dell'allegato 2**: «Mostrarla accanto alla voce». Quando si sceglie una voce dal nomenclatore, il programma scrive la quantità stampata nell'allegato, con l'intestazione della sua colonna, senza controlli sul fabbisogno.
-- **Medicazioni del gruppo 04.49**: Simone ha scritto «decide il medico (che nel ns caso sarà la Dr.ssa Rocca, in altri sarà il titolare dell'ambulatorio)». Quindi quali voci sono medicazioni avanzate lo sceglie il medico titolare, per il suo archivio. Per quelle vale la regola dello specialista (D123): prima prescrizione dello specialista, poi il medico di famiglia per al massimo 6 mesi.
+- **Medicazioni del gruppo 04.49**: Simone ha scritto «decide il medico (che nel ns caso sarà la dottoressa, in altri sarà il titolare dell'ambulatorio)». Quindi quali voci sono medicazioni avanzate lo sceglie il medico titolare, per il suo archivio. Per quelle vale la regola dello specialista (D123): prima prescrizione dello specialista, poi il medico di famiglia per al massimo 6 mesi.
 - **Dopo l'unione**: «Revisione dalla #26 alla #28». Una revisione indipendente del codice unito dalla #26 alla #28, come quella della #25 (D231), con le correzioni dei difetti veri.
 
 Si fanno nello stesso branch, ripartito da `main`: prima le due modifiche, poi la revisione. La revisione guarda anche il codice nuovo di questo blocco, che andrà nella stessa pull request.
@@ -1656,7 +1656,7 @@ Scelte prese da me:
 
 Prove: trascrizione e mappatura (`packages/reference/test/lea.test.ts`), regola (`packages/domain/test/presidi.test.ts`), servizio (`apps/api/test/nomenclatore-presidi.test.ts`), registro (`apps/api/test/archivio-autorizzazioni.test.ts`), interfaccia (`apps/web/test/medicazioni-avanzate.test.tsx`), dimostrazione nel browser. I sabotaggi sono nel registro di `docs/avanzamento.md`.
 
-Non provato: il controllo di una persona su quantità e intestazioni (con le 87 righe, A8); quali medicazioni la Dr.ssa Rocca sceglierà; WebKit e Firefox solo nella CI.
+Non provato: il controllo di una persona su quantità e intestazioni (con le 87 righe, A8); quali medicazioni la dottoressa sceglierà; WebKit e Firefox solo nella CI.
 
 **D239 · Revisione dalla #26 alla #28 e correzioni.** Come chiesto alla fermata (D237), quattro revisori indipendenti hanno letto il codice unito dalla #26 alla #28 e quello nuovo di D238: invii fermi «in invio» (A), servizio (B), interfaccia e dimostrazione (C), presidi (D). I revisori erano quattro agenti che hanno solo letto il codice; le correzioni le ho fatte io. Gli agenti li ho decisi io, senza un via esplicito di Simone: alla sua domanda del 21/11/2026 («chi ha autorizzato gli agenti?») la regola di `CLAUDE.md` è diventata «agenti e workflow solo con il via di Simone». Ho verificato ogni segnalazione sul codice e, dove serviva, con una prova. V vuol dire vera e corretta; N non è un difetto o non si corregge, con il motivo; F è una domanda per la fermata.
 
@@ -1739,7 +1739,7 @@ Non provato:
 **D240 · Risposte della fermata dopo la #29.** Simone ha risposto il 21/11/2026, con il pulsante:
 
 1. **Via alla #29**: unita a `main` con le verifiche su GitHub verdi.
-2. **I 6 mesi delle medicazioni avanzate** (D2): «Lo verifichiamo noi». Resta come oggi: ogni prescrizione del medico di famiglia dura al più 6 mesi (D123). È fra le verifiche di Simone e della Dr.ssa Rocca, in `docs/avanzamento.md` («Che cosa resta aperto»).
+2. **I 6 mesi delle medicazioni avanzate** (D2): «Lo verifichiamo noi». Resta come oggi: ogni prescrizione del medico di famiglia dura al più 6 mesi (D123). È fra le verifiche di Simone e della dottoressa, in `docs/avanzamento.md` («Che cosa resta aperto»).
 3. **Prestazioni aggiuntive dopo «Sposta»** (B-F): «Secondo le regole». Ho letto le fonti:
    - ACN della medicina generale 2022-2024, allegato 6, comma 4: il medico manda «il riepilogo delle prestazioni eseguite nel corso del mese precedente»; comma 6: «per le prestazioni rese, al medico spettano compensi»;
    - ACN, art. 40, comma 1: la nuova scelta del cittadino «ai fini assistenziali, ha effetto immediato». L'art. 42 riguarda le quote per assistiti, non le prestazioni aggiuntive;
@@ -1984,21 +1984,21 @@ Non provato: la validità sul promemoria con un collaudo del Sistema TS; la dimo
 - **Via**: pull request #36 unita con le verifiche su GitHub verdi (14 su 14).
 - **Che cosa entra**: l'anagrafica intera delle confezioni di AIFA letta il 20/11/2026, 160.100 righe, senza cambiare un byte: il contenuto ha l'impronta del file scaricato (`7c6f00ec…`). Fino alla D257 c'erano le 13.053 confezioni con un codice AIC nelle liste di classe A e H; ora anche le altre 147.047, che nelle liste del 30/6/2026 non ci sono: 68.474 con obbligo di prescrizione, 78.568 senza (di cui 2.532 da banco e 74.301 omeopatici), 5 senza regime scritto. Sono la classe C, i farmaci senza obbligo di ricetta e le confezioni non rimborsate della richiesta; le liste restano quelle del 30/6/2026. Gli omeopatici entrano anche loro: sono nell'anagrafica che il programma vero importa, e la richiesta era tutto il resto. Restano le 13 confezioni d'esempio delle prove e delle simulazioni.
 - **Peso**: il file compresso nel repository passa da 0,6 a 3,3 MB; il database della dimostrazione da 12 a 28 MB compresso (83 MB aperto nel browser), in quattro parti di 12 MB al massimo (D260). La dimostrazione scarica circa 58 MB la prima volta, entro i 64 MB di una pubblicazione dell'artifact: la costruzione ora stampa il totale e lo segnala se li supera. Una ricerca di farmaci scorre tutte le confezioni: con lo stesso motore del browser, in Node, circa 0,4 secondi, contro pochi centesimi con le sole classi A e H. Non si è aggiunto un indice per la ricerca di parole dentro i nomi: servirebbe un'estensione di Postgres in più anche nel programma vero, per un costo che lì, con Postgres nativo, è piccolo.
-- **R8 sulla ricetta SSN**: con la banca dati intera, un farmaco fuori dagli elenchi di classe A e H, per esempio l'alprazolam, che è tutto fuori, passava la R8 senza una parola. La classe C non si deduce dall'assenza (D59), e nemmeno dal regime di fornitura: nell'anagrafica 24 confezioni di classe A sono senza obbligo di prescrizione. Scelta: la R8 **informa**, come per il farmaco che la banca dati non ha (D42): «non è negli elenchi AIFA dei farmaci di classe A e H in vigore; la banca dati non dice se è a carico del SSN. Se non lo è, si prescrive su ricetta bianca». Non blocca e non chiede un motivo; come ogni informazione ferma il passo unico finché il medico non conferma (D256). Il servizio porta alla regola la classe degli elenchi in vigore alla data della ricetta (`listedClass`): senza elenchi in vigore la regola tace; per la classe H non cambia nulla. Vale anche nel programma vero, che importa l'anagrafica intera. Da confermare con la Dr.ssa Rocca, come le altre regole.
+- **R8 sulla ricetta SSN**: con la banca dati intera, un farmaco fuori dagli elenchi di classe A e H, per esempio l'alprazolam, che è tutto fuori, passava la R8 senza una parola. La classe C non si deduce dall'assenza (D59), e nemmeno dal regime di fornitura: nell'anagrafica 24 confezioni di classe A sono senza obbligo di prescrizione. Scelta: la R8 **informa**, come per il farmaco che la banca dati non ha (D42): «non è negli elenchi AIFA dei farmaci di classe A e H in vigore; la banca dati non dice se è a carico del SSN. Se non lo è, si prescrive su ricetta bianca». Non blocca e non chiede un motivo; come ogni informazione ferma il passo unico finché il medico non conferma (D256). Il servizio porta alla regola la classe degli elenchi in vigore alla data della ricetta (`listedClass`): senza elenchi in vigore la regola tace; per la classe H non cambia nulla. Vale anche nel programma vero, che importa l'anagrafica intera. Da confermare con la dottoressa, come le altre regole.
 - **Collaudo finale** (la seconda parte della risposta): `docs/collaudo.md` raccoglie in 43 voci, divise in cinque parti, ciò che resta da guardare: una giornata di lavoro nella dimostrazione (G1–G16), i contenuti da controllare (K1–K8), decisioni e materiali di Simone (M1–M8), le risposte degli enti (E1–E7), le prove tecniche che restano (T1–T4). Vengono da «Che cosa resta aperto» e dai punti «da confermare» dei documenti. La pagina del collaudo (https://claude.ai/artifact/X58AnakriJzqaApLjHa5kR) è fatta dallo stesso documento, con lo stesso testo; per ogni voce si segna «Va bene», «Da correggere» o «Non ancora», con una nota. Gli esiti stanno nel database dell'artifact, con chi li ha segnati e quando: li vedono tutti quelli che aprono la pagina e Claude li rilegge, così non serve copiarli. Scrive chi ha la pagina condivisa come «Collaboratore» o più; chi la può solo vedere legge. La pagina non sta nel repository: si rifà dal documento.
 - **Regime di fornitura in vista**: la colonna FORNITURA dell'anagrafica era importata ma non si vedeva. Ora si legge accanto al farmaco, con le parole di AIFA, nella ricerca della ricetta, della scheda della terapia e di «Farmaci e prestazioni»: per un farmaco fuori dagli elenchi è ciò che dice se serve la ricetta.
 
 **D262 · Unione della #37 e collaudo adesso, tranne le voci legate a SAR e AURA.** Risposte di Simone con il pulsante (24/11/2026): «Unisci (Consigliato)» per la #37; alla domanda su come fare il collaudo Simone ha chiesto se convenisse aspettare l'integrazione con il SAR («SER» nel messaggio) e con AURA o farlo subito. Dopo la risposta (solo poche voci dipendono dai due servizi; le altre, compresi i controlli dei contenuti, non cambiano con l'integrazione), ha scelto «Adesso, il resto dopo (Consigliato)».
 
 - **Via**: pull request #37 unita con le 14 verifiche su GitHub verdi. Una prova della dimostrazione con WebKit, «invii senza risposta», era caduta in uno dei due giri: dopo il clic sul conto «Invii senza risposta» in Oggi la sezione della pagina Ricette non c'era, mentre il servizio rispondeva con i dati giusti. È la stessa prova già caduta così con WebKit (D234, D239); nell'altro giro, con lo stesso codice, era verde. Rilanciata una volta, come da regola, è passata. Nell'errore ora ci sono anche l'indirizzo e il testo della pagina, per capire la prossima volta se il clic non ha portato alla pagina Ricette.
-- **Collaudo adesso**: Simone e la Dr.ssa Rocca fanno ora le voci che non dipendono dal SAR e da AURA, segnando gli esiti nella pagina del collaudo. Le voci legate ai due servizi hanno nel documento e nella pagina la riga «Quando»: G11, G14, E1 ed E2 si fanno dopo l'integrazione, con i servizi veri; di G2 e G4 si guarda adesso tutto tranne le notizie di AURA e l'invio al SAR, che si rifanno dopo. La pagina ha un filtro per «Adesso» e «Dopo l'integrazione».
+- **Collaudo adesso**: Simone e la dottoressa fanno ora le voci che non dipendono dal SAR e da AURA, segnando gli esiti nella pagina del collaudo. Le voci legate ai due servizi hanno nel documento e nella pagina la riga «Quando»: G11, G14, E1 ed E2 si fanno dopo l'integrazione, con i servizi veri; di G2 e G4 si guarda adesso tutto tranne le notizie di AURA e l'invio al SAR, che si rifanno dopo. La pagina ha un filtro per «Adesso» e «Dopo l'integrazione».
 - **Intanto**: le schermate di `docs/schermate/` rifatte tutte con il programma di oggi; 70 cambiano, 6 restano uguali. Oltre al regime di fornitura accanto al farmaco (D261) mostrano i cambiamenti dalla #35 in poi, che non avevano ancora: le bozze in Ricette e in Oggi, il blocco in cima ai controlli, i codici AIC delle terapie dimostrative (D259), la versione nuova delle regole. Il programma che fotografa cercava una terapia con l'amlodipina senza codice AIC, che dalla D259 non c'è più: ora prende la prima terapia in corso con l'amlodipina. Nel Profilo sanitario le terapie, che hanno il codice AIC, entrano spuntate: la descrizione della schermata in `docs/interfaccia.md` lo dice.
 
 **D263 · Unione della #38; gli esiti del collaudo si leggono quando Simone lo dice.** Risposte di Simone con il pulsante (24/11/2026).
 
 - **Via**: «Unisci (Consigliato)». Pull request #38 unita (63bb217) con le 14 verifiche su GitHub verdi e le 2084 prove verdi anche qui.
 - **Tempi del collaudo**: Simone ha chiesto se il collaudo si può fare nei prossimi giorni. Sì, anche un po' alla volta: la pagina del collaudo e la dimostrazione restano agli stessi indirizzi, ogni esito si salva appena segnato, e «Ricomincia da capo» nella dimostrazione non tocca gli esiti.
-- **Lettura degli esiti**: «Quando ve lo dico». Simone e la Dr.ssa Rocca scrivono qui quando hanno segnato un gruppo di voci; allora si leggono gli esiti dalla pagina e si correggono le voci «Da correggere», ognuna con la sua prova. Nessun controllo automatico. Il 24/11/2026, dopo l'unione, la pagina non aveva ancora esiti.
+- **Lettura degli esiti**: «Quando ve lo dico». Simone e la dottoressa scrivono qui quando hanno segnato un gruppo di voci; allora si leggono gli esiti dalla pagina e si correggono le voci «Da correggere», ognuna con la sua prova. Nessun controllo automatico. Il 24/11/2026, dopo l'unione, la pagina non aveva ancora esiti.
 
 **D264 · Catalogo regionale: la D.D. 444/2025 non serve, la D.G.R. 40-3255 conferma la trascrizione.** Simone ha chiesto il 25/11/2026: «Abbiamo già il catalogo delle prestazioni versione 444/2025?».
 
@@ -2311,7 +2311,7 @@ Tutto nello stesso branch, con una sola pull request alla fine.
 - **Domande per il CSI** 11 e 12: l'autocertificazione SIRPED di una società senza ancora medici; specifiche, ambiente di prova e collaudo del SIAP per un fornitore che arriva dopo l'AP26_003, e quale versione del DataSet 3 vale.
 - **Non provato**: niente da provare, perché non c'è codice.
 
-**D278 · «Rinnova» una ricetta già fatta.** Richiesta della Dr.ssa Rocca, riferita da Simone il 25/11/2026: «implementare una funzione per rinnovare una ricetta già fatta ed evitare di fare ogni volta una nuova ricetta».
+**D278 · «Rinnova» una ricetta già fatta.** Richiesta della dottoressa, riferita da Simone il 25/11/2026: «implementare una funzione per rinnovare una ricetta già fatta ed evitare di fare ogni volta una nuova ricetta».
 
 - **Che cosa c'era**:
   - «Ripeti le terapie scelte» nel riepilogo, per le terapie croniche in corso;
@@ -2326,7 +2326,7 @@ Tutto nello stesso branch, con una sola pull request alla fine.
   - **Le terapie**: la riga resta collegata solo a una terapia ancora in corso.
   - **Quando non si rinnova.** Se la ricetta in corso non è finita (bozza, da firmare, in invio o in errore), il programma lo dice e non tocca niente. Se è finita (inviata, annullata o stampata su ricetta rossa) si ricomincia da capo, come con «Nuova ricetta da capo». Per le ricette ancora in corso rimanda alla pagina Ricette, per i presidi alla pagina Presidi, che ha già «Rinnova» (tappa 10).
 - **Prove**: `apps/web/test/rinnova.test.ts` e, nel browser, «Rinnova» della ricetta specialistica dalla cronologia (`apps/api/test/e2e/interfaccia.test.ts`).
-- **Non provato**: con la Dr.ssa Rocca, se la ricetta rinnovata è quella che si aspetta.
+- **Non provato**: con la dottoressa, se la ricetta rinnovata è quella che si aspetta.
 
 **D279 · Dove si prescrivono gli esami.** Domanda di Simone del 25/11/2026: come si prescrivono gli esami del sangue. Si prescrivono in «Specialistica», dal catalogo regionale. Il menu «Esami» della cartella è per i risultati, e lì non si capiva.
 
@@ -2452,10 +2452,10 @@ Tutto nello stesso branch, con una sola pull request alla fine.
   - Gli altri fattori non hanno il valore codificato e vogliono il testo, come prima.
   - Le voci importate da altri programmi entrano anche senza il valore codificato: il programma non lo ricava dal testo, il medico lo completa.
   - Nel database è la colonna `smoking_status` dei fattori di rischio (migrazione 0057); la voce letta dalla cartella lo restituisce.
-- **Da fare, nello stesso blocco**: il codice STS.11 dello studio con il tipo di struttura, il codice dell'AFT e l'UCCP; il contatto come registrazione a sé, ricavato dagli atti e confermato dal medico; poi il modulo con un simulatore. Prima, su richiesta della Dr.ssa Rocca, le RAO (D285).
+- **Da fare, nello stesso blocco**: il codice STS.11 dello studio con il tipo di struttura, il codice dell'AFT e l'UCCP; il contatto come registrazione a sé, ricavato dagli atti e confermato dal medico; poi il modulo con un simulatore. Prima, su richiesta della dottoressa, le RAO (D285).
 - **Non provato**: il formato vero del CSI, che non c'è ancora.
 
-**D285 · Le RAO nella ricetta specialistica (domanda della Dr.ssa Rocca del 26/11/2026).** Chiara ha chiesto se il programma ha le RAO (Raggruppamenti di Attesa Omogenei), che per ogni prestazione legano le condizioni cliniche alla classe di priorità. Non le ha: il medico sceglie la classe da sé, e R14 controlla solo che ci sia per il primo accesso. Risposte di Simone con il pulsante:
+**D285 · Le RAO nella ricetta specialistica (domanda della dottoressa del 26/11/2026).** la dottoressa ha chiesto se il programma ha le RAO (Raggruppamenti di Attesa Omogenei), che per ogni prestazione legano le condizioni cliniche alla classe di priorità. Non le ha: il medico sceglie la classe da sé, e R14 controlla solo che ci sia per il primo accesso. Risposte di Simone con il pulsante:
 
 - **Quando**: «Adesso, poi il SIAP (Consigliata)». Si chiude il fumo codificato del SIAP, poi le RAO in una pull request a sé, poi si riprende il SIAP.
 - **Come**: «Il medico sceglie la condizione (Consigliata)». Accanto alla prestazione c'è l'elenco delle condizioni RAO per classe; il medico sceglie quella del paziente e il programma mette la classe corrispondente, che il medico può cambiare. Senza la scelta del medico la classe resta vuota.
@@ -2466,7 +2466,7 @@ Tutto nello stesso branch, con una sola pull request alla fine.
   - la D.D. 10/04/2019 n. 259 della Regione Piemonte per la gastroenterologia;
   - la «Guida alla lettura» della Regione (2023), con le prestazioni monitorate e i loro codici;
   - la nota della Direzione Sanità del 24/04/2024 sui percorsi di tutela: l'ASL verifica l'appropriatezza della prescrizione anche rispetto al modello RAO.
-- **Da verificare**: quali tabelle valgono oggi in Piemonte per ogni prestazione. Le determine regionali sono del 2019, il manuale AGENAS del 2020; per una prestazione con una tabella regionale vale quella, per le altre il manuale, finché la Regione o l'ASL non dicono altro. È una domanda per la Dr.ssa Rocca e per l'ASL.
+- **Da verificare**: quali tabelle valgono oggi in Piemonte per ogni prestazione. Le determine regionali sono del 2019, il manuale AGENAS del 2020; per una prestazione con una tabella regionale vale quella, per le altre il manuale, finché la Regione o l'ASL non dicono altro. È una domanda per la dottoressa e per l'ASL.
 
 - **Costruito il 26/11/2026** (dettagli in `docs/rao.md`):
   - **Dati**: le 77 tabelle del manuale di AGENAS e le tabelle delle due determine sono in `packages/reference/data/rao`, «da controllare», con l'impronta del PDF. Il manuale è la versione pubblicata oggi da AGENAS; il piano nazionale delle liste d'attesa in vigore, 2026-2028, rimanda a quello.
@@ -2567,8 +2567,8 @@ Tutto nello stesso branch, con una sola pull request alla fine.
   - La **quantità** è il numero di atti con quel dettaglio (per una prestazione aggiuntiva, quante ne sono registrate), al più 9: il campo ha una cifra. Al più 15 attività per contatto, come il tracciato.
 - **Modalità**: dal diario (studio, domicilio, televisita come telemedicina, telefono come online o telefono); con più note vale la prima di domicilio, studio, televisita, telefono; senza note, la visita del certificato di malattia (domiciliare o ambulatoriale); altrimenti «Non noto».
 - **Regime**: ciclo di scelta. L'attività oraria non è nel programma.
-- **Tipologia di accesso**: programmato se il paziente aveva un appuntamento quel giorno; diretto se c'è una nota del diario senza appuntamento; altrimenti non noto. Da confermare con la Dr.ssa Rocca (`docs/siap.md`).
-- **Problema**: il programma non sa per quale problema è avvenuto il contatto. Propone il codice generico V70.0, «Esame medico generale di routine in un servizio di cura» (l'esempio del Ministero è «V70 esame medico generale»; il codice con la cifra dopo il punto è quello dell'elenco ICD-9-CM), con lo stato «Non noto». Il medico sceglie fra i problemi attivi del paziente con il codice ICD-9-CM; allora lo stato viene dal problema (quesito aperto: sospetto; cronico: associato alla patologia cronica; gli altri: in evoluzione, da confermare con la Dr.ssa Rocca) e la data di apertura è l'inizio del problema.
+- **Tipologia di accesso**: programmato se il paziente aveva un appuntamento quel giorno; diretto se c'è una nota del diario senza appuntamento; altrimenti non noto. Da confermare con la dottoressa (`docs/siap.md`).
+- **Problema**: il programma non sa per quale problema è avvenuto il contatto. Propone il codice generico V70.0, «Esame medico generale di routine in un servizio di cura» (l'esempio del Ministero è «V70 esame medico generale»; il codice con la cifra dopo il punto è quello dell'elenco ICD-9-CM), con lo stato «Non noto». Il medico sceglie fra i problemi attivi del paziente con il codice ICD-9-CM; allora lo stato viene dal problema (quesito aperto: sospetto; cronico: associato alla patologia cronica; gli altri: in evoluzione, da confermare con la dottoressa) e la data di apertura è l'inizio del problema.
 - **Progressivo**: alla conferma, il numero del contatto nel giorno, nello studio, dal primo in poi. Il Ministero lo vuole dopo il codice della struttura (6 caratteri più 4 cifre); per il disciplinare e per il CSI conta i contatti dell'assistito o del medico (domanda 12 per il CSI). Il codice della struttura e il tipo si fermano nel contatto alla conferma.
 - **Dopo la conferma**: un atto nuovo dello stesso paziente, medico e giorno, o un atto contato e poi annullato, fa vedere il contatto «da aggiornare»; aggiornandolo entrano le prestazioni degli atti nuovi, sommate a quelle di prima (per il SIAP sarà una variazione). Un contatto scartato, con il motivo, non si ripropone; non si cancella (storico e divieto di cancellazione nel database) e si può confermare di nuovo. Lo scarto libera il progressivo, che la conferma dopo può riprendere: nessun contatto è ancora partito.
 - **Chi**: il medico per i suoi contatti (permesso nuovo `siap.contacts`, anche al sostituto per i contatti suoi); la segreteria no (regola 5). Si vedono i pazienti degli archivi su cui il medico lavora oggi; i contatti di un paziente passato poi a un altro archivio si confermano prima del passaggio. Il periodo di una lettura è al più di 31 giorni.
@@ -2630,7 +2630,7 @@ Tutto nello stesso branch, con una sola pull request alla fine.
 - **Fuori dal dispositivo medico, senza consulente esterno.** Le voci della zona di confine si chiudono con la lettura più prudente (`docs/dispositivo-medico.md`, «Le scelte prudenti»):
   - gli elenchi di pazienti da richiamare (dietro un indicatore, per un controllo, una cura, una vaccinazione o uno screening) non si costruiscono; gli elenchi di atti già fatti, per rendicontare (vaccinati, inviati allo screening, prestazioni), sì: sono registri;
   - la ricerca con i criteri scritti dal medico sì, senza criteri clinici già pronti forniti dal programma;
-  - R11 resta: conta date e quantità delle ricette e non usa dati clinici. Il testo della sua fonte, «da validare con la Dr.ssa Rocca e con il consulente regolatorio (MDR)», cambia con la prossima versione delle regole, che viene con lo spostamento delle regole nel pacchetto regionale (D292);
+  - R11 resta: conta date e quantità delle ricette e non usa dati clinici. Il testo della sua fonte, «da validare con la dottoressa e con il consulente regolatorio (MDR)», cambia con la prossima versione delle regole, che viene con lo spostamento delle regole nel pacchetto regionale (D292);
   - le RAO restano (D285): la condizione la sceglie il medico, la classe è quella dell'atto;
   - gli strumenti con l'intelligenza artificiale di D290 restano come deciso: convertono e codificano senza interpretare, e la ricerca nelle linee guida non usa i dati del paziente;
   - i valori fuori dall'intervallo del referto restano senza giudizio (D71).
@@ -2667,7 +2667,7 @@ Tutto nello stesso branch, con una sola pull request alla fine.
   - R9 ha come fonte «Anagrafe regionale degli assistiti e catalogo delle esenzioni»;
   - R18 dice che il controllo finale è del servizio che riceve la ricetta (della Regione o il Sistema TS);
   - in R4, R10 e R23 le cose da completare non nominano la regione.
-- **R11**: la fonte è «Buona pratica, da validare con la Dr.ssa Rocca (fuori dal dispositivo medico, D294)», senza il consulente regolatorio. Il comportamento non cambia.
+- **R11**: la fonte è «Buona pratica, da validare con la dottoressa (fuori dal dispositivo medico, D294)», senza il consulente regolatorio. Il comportamento non cambia.
 - **Aggiunte del Piemonte**, versione 2026-11-26.1, in `packages/regions/piemonte/data/regole/`:
   - R1: il testo e i giorni della specialistica, 60 e 180 (D.D. 710/2026, punto 4; D260), con le loro fonti;
   - R5: l'elenco regionale dei farmaci PHT in DPC;
@@ -2880,7 +2880,7 @@ In più, rileggendo il pezzo di AURA: lo script delle schermate (`apps/api/test/
 - **Sezioni del Profilo per il caso 476**: «Segui l'ordine più appropriato, poi mi dici cosa manca e vediamo se andare avanti».
   - Scelta dell'ordine: prima le sezioni con i dati già nella cartella (esenzioni, vaccinazioni, gravidanze e parto; gli esami per il caso 477), poi le altre (protesi, impianti e ausili; piani di cura; trattamenti e procedure; visite e ricoveri; assenso o dissenso alla donazione degli organi; reti di patologia).
   - Finite le prime, si dice a Simone che cosa manca e lui decide se andare avanti.
-  - La verifica clinica della Dr.ssa Rocca si fa alla fine, come le altre (B).
+  - La verifica clinica della dottoressa si fa alla fine, come le altre (B).
 - **Eccezione per `voc.xsd`** nella prova del nome: confermata, stretta (D305).
 - **Numerazione dei rilasci**: X.Y.Z con le aree toccate. 1.0.0 al primo accreditamento; Y per le funzioni nuove, Z per le correzioni. Per ogni rilascio:
   - l'elenco delle aree toccate, che serve anche per la Lombardia (Allegato 3);
@@ -2927,7 +2927,7 @@ In più, rileggendo il pezzo di AURA: lo script delle schermate (`apps/api/test/
   - reti di patologia.
 - **Numerazione dei rilasci** (D306): `PROGRAM_VERSION` in `packages/domain/src/release.ts`, oggi 0.1.0, letta dal servizio per il token del Gateway e da `accreditamento:prova`; registro in `docs/rilasci.md`, con le aree toccate e l'impronta dei moduli del Gateway. Una prova vuole la versione nel formato X.Y.Z e uguale all'ultima del registro.
 - **Prova di provenienza**: tempo massimo di 30 secondi. Legge tutti i file del repository: da sola dura meno di un secondo, ma con le prove pesanti in parallelo ha superato i 5 secondi di difetto, due volte l'1/12/2026.
-- **Non provato**: il Gateway vero; la sua trasformazione dei documenti in FHIR con valori come testo e codici «OTH» e «UNK»; i dati veri della Dr.ssa Rocca nelle sezioni nuove (verifica clinica alla fine).
+- **Non provato**: il Gateway vero; la sua trasformazione dei documenti in FHIR con valori come testo e codici «OTH» e «UNK»; i dati veri della dottoressa nelle sezioni nuove (verifica clinica alla fine).
 
 **D308 · Profilo: le sei sezioni che mancano al caso 476 e i dati in codice.** Domande dell'1/12/2026, dopo l'unione della #55. D306 diceva: «poi mi dici cosa manca e vediamo se andare avanti». Simone ha risposto con il pulsante.
 
@@ -2954,7 +2954,7 @@ In più, rileggendo il pezzo di AURA: lo script delle schermate (`apps/api/test/
   - la rendicontazione dell'AIR e il governo clinico, con prima la bozza grafica;
   - gli strumenti con l'intelligenza artificiale che non decidono.
 
-  Aspettano altri: il CSI (SIAP, AURA vera, parti del SAR e del Fascicolo regionale), Sogei (certificati di test, dopo la costituzione di SCRIPT), la partita IVA, ARIA, le verifiche della Dr.ssa Rocca.
+  Aspettano altri: il CSI (SIAP, AURA vera, parti del SAR e del Fascicolo regionale), Sogei (certificati di test, dopo la costituzione di SCRIPT), la partita IVA, ARIA, le verifiche della dottoressa.
 
 - **Tempi dati a Simone**, sul passo dei giorni prima: un pezzo medio ha preso fra 1 ora e 20 e 1 ora e 50, dall'inizio all'unione. Le stime:
   - sei sezioni: 4–6 ore;
@@ -3002,7 +3002,7 @@ In più, rileggendo il pezzo di AURA: lo script delle schermate (`apps/api/test/
 - **Rilascio 0.2.0**: funzioni nuove; l'impronta dei moduli del Gateway cambia (`docs/rilasci.md`). Una prova nuova vuole che l'impronta scritta nell'ultima riga del registro sia quella dei moduli di oggi: prima il registro poteva restare con l'impronta del rilascio di prima e dichiarare equivalente un rilascio che non lo è.
 - **Non provato**:
   - il Gateway vero, anche con il codice «altro» delle reti e il dizionario della CND;
-  - le voci vere della Dr.ssa Rocca;
+  - le voci vere della dottoressa;
   - il catalogo delle reti di patologia del Piemonte.
 
 **D310 · Profilo: i dati in codice (vaccino, gravidanze, esami).** Risposta di Simone dell'1/12/2026 (D308): la seconda pull request, «Vaccino da AIFA, Gravidanze in numeri, Esami con LOINC e UCUM». Fonti lette:
@@ -3028,7 +3028,7 @@ In più, rileggendo il pezzo di AURA: lo script delle schermate (`apps/api/test/
 - **Rilascio 0.3.0**: funzioni nuove; l'impronta dei moduli del Gateway cambia (`docs/rilasci.md`).
 - **Non provato**:
   - il Gateway vero con i codici LOINC, le unità UCUM e i vaccini in AIC;
-  - le voci vere della Dr.ssa Rocca.
+  - le voci vere della dottoressa.
 
 **D311 · ICD-10-IM: elenco e transcodifica come banche dati, il problema in ICD-10-IM con il codice ICD-9-CM per le uscite.** Prima delle lacune del nucleo (C8), come deciso alla fermata dell'1/12/2026 (D306). Fonti lette l'1/12/2026, con un servizio che legge le pagine perché il sito del Ministero blocca questo ambiente:
 
@@ -3113,7 +3113,7 @@ Le scelte:
 - **Importazione ed esportazione**: la colonna «Stato» accetta i sei stati; nella reimportazione lo stato torna com'era. Nell'AFT lo stato è nell'etichetta del Profilo.
 - **Rilascio 0.6.0**: il CDA2 del Profilo cambia, l'impronta dei moduli del Gateway è nuova.
 - **Non fatto**: stati per età o per decorso diversi da quelli chiesti; la gravità del problema, che la guida ha (modello 434) e il programma no.
-- **Non provato**: il Profilo con un problema non attivo davanti al Gateway vero; la lettura dei sei stati da parte della Dr.ssa Rocca.
+- **Non provato**: il Profilo con un problema non attivo davanti al Gateway vero; la lettura dei sei stati da parte della dottoressa.
 
 **D314 · Oggi: lo scadenzario del medico, presidi ed esenzioni in scadenza.** Quarta delle lacune del nucleo (C8), con la risposta della fermata dell'1/12/2026 (D306) sullo scadenzario dei controlli (F6.4.5): «Ok ma applicabile anche con integrazione di ready», cioè la data «Promemoria il», scelta dal medico sulla voce, in Oggi come agenda del medico, costruita in modo che possa passare all'agenda di Ready! (D78). Con lei l'avviso dei presidi in scadenza (F6.5.2, «visibile anche al personale di studio», verifiche nel codice di `docs/lombardia.md` §9) e una coda dei requisiti che mancava: «Esenzioni in scadenza» (requisiti, «La giornata di lavoro», «Code di lavoro»).
 
@@ -3135,7 +3135,7 @@ Le scelte:
 - **Esportazione**: le colonne nuove sono nelle righe delle loro tabelle (`clinical_entry.reminder_done_at`, `reminder_done_by`); il formato resta alla versione 2.
 - **Rilascio 0.7.0**: funzioni nuove; il CDA2 del Profilo non cambia, l'impronta dei moduli del Gateway resta quella della 0.6.0.
 - **Non fatto**: un elenco a parte di tutti i promemoria, anche futuri (si vedono sulle voci); rimandare un promemoria da Oggi senza aprire la voce; il collegamento con Ready!.
-- **Non provato**: lo scadenzario con l'agenda vera dello studio e con Ready!; quanti giorni di preavviso vuole la Dr.ssa Rocca per presidi ed esenzioni.
+- **Non provato**: lo scadenzario con l'agenda vera dello studio e con Ready!; quanti giorni di preavviso vuole la dottoressa per presidi ed esenzioni.
 
 **D315 · Cronologia per problema, diagnosi e periodo; la nota del paziente; l'evidenza nel testo.** Quinta delle lacune del nucleo (C8, D306), dalle verifiche nel codice del confronto con la Lombardia (`docs/lombardia.md` §9): F3.2 «ordinare e filtrare gli episodi per data, tipo, diagnosi, problema» (la cronologia si filtrava solo per tipo), F6.1.1 «note in un campo unico di testo formattabile e aggiornabile» (non c'era: il `notes` dello schema è dei consensi), F6.2.4 e F6.4.6 «parti di testo messe in evidenza con colori o simboli» (c'era sulle terapie, non nel testo). I requisiti del programma chiedono la cronologia unica in ordine di data; il resto viene dai requisiti lombardi, che valgono per ogni regione.
 
@@ -3364,7 +3364,7 @@ Come il programma legge le parole della legge:
 - **Il decreto del 1998 vale «fino all'emanazione dei percorsi diagnostici e terapeutici»** della legge n. 662/1996 (art. 1, comma 28).
   - Nella Gazzetta Ufficiale è nel testo originario; Normattiva non lo ha. Il 3/12/2026 non si è trovato un atto che lo sostituisca.
   - Per questo da quattro a sei cicli il programma non ferma la ricetta, ma chiede il motivo: il medico scrive la condizione (la lettera del decreto), e il motivo resta registrato con la ricetta. Oltre sei la ricetta si ferma.
-  - La conferma che il decreto si applica ancora è fra le verifiche della Dr.ssa Rocca (`docs/avanzamento.md`, «Che cosa resta aperto»).
+  - La conferma che il decreto si applica ancora è fra le verifiche della dottoressa (`docs/avanzamento.md`, «Che cosa resta aperto»).
   - Il programma non conosce la condizione del paziente e non ne propone una (regola 3): dice che cosa chiede il decreto e chiede.
 - **Versione 2026-12-03.2 delle regole**, in vigore dal 3/12/2026. Le ricette di prima restano controllabili con le regole di allora: R25 senza le visite «Altre» e senza le voci in più branche, nessuna R27, R28 o R29.
 - **Rilascio 0.19.0**: funzioni nuove (R27, R28, R29; nell'importazione delle banche dati più file d'origine per una trascrizione e i documenti letti senza dati; in `sync/` la fonte dei LEA). Nessuna migrazione. Non tocca i moduli del Gateway.
@@ -3427,7 +3427,7 @@ Con le regole, nello stesso pezzo, i file dei LEA legati alla pagina del Ministe
 - La tabella non entra nel repository, perché le condizioni d'uso non sono scritte: è registrata con l'impronta in `docs/provenienze.md`. Lo ZIP in CSV della stessa pagina non si scarica da qui (il sito risponde con una pagina di verifica). Non serve: ogni differenza è decisa sul manuale.
 - **ICD-10-IM**: pagine e file letti e registrati l'1/12/2026 (D311), con la data della pagina (13/02/2026). A due giorni di distanza non si rileggono (D329); `sync/` controlla la pagina ogni notte (`salute_nsis_class`).
 - **Rilascio 0.20.1**: correzione di dati. Nessuna migrazione. Non tocca i moduli del Gateway.
-- Il catalogo resta da controllare dalla Dr.ssa Rocca (`docs/icd9cm.md`, «Che cosa controllare»).
+- Il catalogo resta da controllare dalla dottoressa (`docs/icd9cm.md`, «Che cosa controllare»).
 
 **D331 · Fonti del Sistema TS ripassate sulla fonte ufficiale (3/12/2026)**
 
@@ -3537,7 +3537,7 @@ Con le regole, nello stesso pezzo, i file dei LEA legati alla pagina del Ministe
 
 - **Dalla versione 2026-12-04.1** R1 ha un valore a parte per la ricetta dei presidi (`devicesValidityDays`), vuoto, con la nota «da completare» (`docs/regole.md`). Con il valore vuoto R1 tace sulla ricetta dei presidi, invece di darle un termine senza fonte. Le altre regole sono quelle della 2026-12-03.5.
 - **Le versioni di prima** restano come erano, così i controlli di allora restano verificabili.
-- **Domanda per la fermata**: qual è il termine della ricetta dei presidi in Piemonte, e dove è scritto; per la Dr.ssa Rocca o per l'ASL.
+- **Domanda per la fermata**: qual è il termine della ricetta dei presidi in Piemonte, e dove è scritto; per la dottoressa o per l'ASL.
 
 **D346 · La colonna «LEA N / LEA R» del catalogo non serve alle esenzioni (4/12/2026).** Punto 7 della parte D (D328). La colonna dice se la voce del catalogo è dei LEA nazionali o regionali. Letta dal PDF della D.D. 590 con le coordinate del testo (`pdftotext -bbox`): 140 codici «LEA R», in 146 righe, e nessuno è negli elenchi delle prestazioni della terza parte dell'allegato 8 (D338). Le voci nuove della D.D. 710 con un codice dell'allegato 8 sono tutte «LEA N». Per R17 la colonna non cambierebbe niente, quindi non si importa. Si guarda di nuovo a ogni atto nuovo del catalogo.
 
@@ -3596,7 +3596,7 @@ Rilascio 0.24.0, non equivalente: i moduli del CDA2 sono cambiati, impronta nuov
 - **Il riepilogo del mese è per archivio, con il CSV in formati descritti come dati** (`apps/api/distinte/domiciliari-formati.json`, come per le prestazioni aggiuntive): «acn-riepilogo», una riga per assistenza e paziente con il numero degli accessi, come chiede l'art. 6; «registro-accessi», una riga per accesso con ore, voci e importo. Il formato del portale della Regione e quello che vorrà l'ASL si aggiungono lì quando si sapranno. Nel riepilogo e nel CSV non c'è il testo della nota (minimizzazione); ogni lettura e ogni scaricamento restano nel registro degli accessi, paziente per paziente.
 - **Chi lo legge.** Il titolare dell'archivio e la segreteria, che prepara (`home_visits.report`); non chi ha solo l'accesso concesso all'archivio, come per la distinta delle prestazioni aggiuntive. Nessun invio dal programma: il riepilogo si consegna fuori, finché Regione e ASL non diranno come.
 - **Esportazione e importazione.** `home_visit_detail` è nell'esportazione completa; la reimportazione riporta la nota del diario, non le ore e le voci, e le note della lettura dicono quanti accessi restano nell'esportazione.
-- **Che cosa non è provato.** Il portale della Regione per l'ADP-PID e il formato del riepilogo per il Distretto; se l'ASL della Dr.ssa Rocca chiede altro. Sono domande in `docs/avanzamento.md`, «Che cosa resta aperto». Documento: `docs/rendicontazione.md`.
+- **Che cosa non è provato.** Il portale della Regione per l'ADP-PID e il formato del riepilogo per il Distretto; se l'ASL della dottoressa chiede altro. Sono domande in `docs/avanzamento.md`, «Che cosa resta aperto». Documento: `docs/rendicontazione.md`.
 
 **D354 · Elenco dei vaccinati antinfluenzali: categorie della stagione, stagione e categoria nella vaccinazione, elenco per archivio (4/12/2026).** Secondo pezzo del punto 2 di `CLAUDE.md`, la rendicontazione dell'accordo integrativo (D287). L'AIR 2024 del Piemonte (D.G.R. 31-8647/2024, art. 37, punto 7) chiede l'elenco nominativo dei vaccinati sul portale indicato dalla Regione, con la data di nascita e, fino a 64 anni, la categoria di rischio, entro il 31 gennaio dell'anno dopo; il compenso è quello dell'allegato 6 dell'ACN.
 
@@ -3830,7 +3830,7 @@ Caduta della CI nel giro 901, sullo stesso commit verde nel giro 902. Nella prov
 
 3. **Il limite scelto dal medico** (proposta di D369, punto 2): per l'LDL e l'emoglobina glicata, dove la fonte dà obiettivi, il medico sceglie un limite della scheda; il programma segna «Sopra» o «Sotto il limite scelto», lo disegna nel grafico e scrive chi l'ha scelto, quando e da quale fonte. Il programma non calcola la classe di rischio e non propone il limite. Per le soglie della diagnosi e per il filtrato non si sceglie niente: non sono obiettivi.
 4. **«Leggi il passo»** mostra il testo solo dove si può riprodurre: la Nota 13, atto pubblico. Per le altre fonti il motivo e il collegamento: KDIGO ha la licenza CC BY-NC-ND 4.0, che esclude l'uso commerciale; la linea guida SID-AMD non dichiara una licenza; l'articolo dell'ESH ha tutti i diritti riservati; gli Standard 2018 vietano di riprodurne qualsiasi parte senza l'autorizzazione di AMD e SID. Per gli Standard la domanda della voce M8 del collaudo riguarda anche i valori; in alternativa, un'altra fonte pubblica con gli stessi criteri.
-5. **La pressione con l'ESH 2023**: è la linea guida della società europea dell'ipertensione, con sei classi della pressione misurata in ambulatorio. La linea guida dell'ESC del 2024 usa tre categorie (non elevata, elevata, ipertensione), lette per ora su due articoli che la riassumono. Quale mostrare è una domanda per la Dr.ssa Rocca alla fermata.
+5. **La pressione con l'ESH 2023**: è la linea guida della società europea dell'ipertensione, con sei classi della pressione misurata in ambulatorio. La linea guida dell'ESC del 2024 usa tre categorie (non elevata, elevata, ipertensione), lette per ora su due articoli che la riassumono. Quale mostrare è una domanda per la dottoressa alla fermata.
 6. **La prima parte della bozza** dice che la lettura dei referti è costruita, nel browser (D370, D371), e il referto d'esempio ha anche glucosio e filtrato; la variante della ricerca con il riassunto è segnata come scartata (D366, punto 2).
 
 Provata con Chromium a 1280, 720 e 400 px: nessun errore, nessuno scorrimento orizzontale, schede, limite e passi funzionano. Non provati: WebKit, Firefox, lettori di schermo e la pagina dentro la cornice di claude.ai.
@@ -3869,7 +3869,7 @@ Provata con Chromium a 1280, 720 e 400 px: nessun errore, nessuno scorrimento or
   - «Prepara la ricetta che segue» si può con la ricetta in corso finita (inviata, annullata o stampata) o vuota. Riprende accesso, priorità, quesito, esenzione, canale del promemoria e oscuramento di quella di prima, da controllare: per un gruppo di esami diviso in due sono gli stessi. «Togli le ricette che seguono» le lascia.
   - Niente bozze create dal servizio: nella pagina «Ricette» le bozze si firmano o si annullano e non si modificano, e il medico deve poter rivedere ogni ricetta prima della firma.
 - **Prove**: `packages/rules/test/divisione.test.ts`, `apps/api/test/prestazioni-di-nuovo.test.ts`, `apps/web/test/di-nuovo.test.ts` e, nel browser, il percorso dalla pagina alla ricetta che segue (`apps/api/test/e2e/interfaccia.test.ts`). Sabotaggi, tutti rossi e poi verdi: la divisione senza R25; la divisione che non ferma gli avvisi; la guardia del servizio sulla lettura delle terapie; le voci fra le ricette che seguono ripetute; le voci messe nella ricetta in corso già preparata; nel browser, «Prepara la ricetta che segue» attivo prima che la ricetta in corso sia firmata.
-- **Non provato**: con la Dr.ssa Rocca, sui gruppi di esami veri e sul catalogo vero. I pacchetti dello studio (D175) restano su una ricetta: la divisione si può dare anche a loro, ed è una domanda per la fermata.
+- **Non provato**: con la dottoressa, sui gruppi di esami veri e sul catalogo vero. I pacchetti dello studio (D175) restano su una ricetta: la divisione si può dare anche a loro, ed è una domanda per la fermata.
 
 **D376 · Allegati sulla singola voce: farmaci, visite ed esami (6/12/2026).** Domanda di Simone: «sulla scheda dei pazienti, che siano farmaci o prestazioni o esami), aprendo la singola voce con il "+" su Next2 si apre il menu dove si possono inserire anche allegati (ad es il referto dello specialista che giustifica la richiesta) da file o da scansione. All'inizio avevo mandato delle screen di esempio, ne hai tenuto conto?». Nelle note risultano le schermate del 18/11/2026, quelle dei cataloghi: il menu della voce non era fra le richieste annotate. Poi Simone ha mandato due schermate della scheda di un farmaco di Next², con la parte degli allegati: un elenco con data, ora, nome e dimensione, e i comandi per allegare un file, scansionare, aprire, cambiare il nome e cancellare. Lette solo nella conversazione e non salvate (D89): ne viene la funzione; nomi, testi e impaginazione sono nostri. I requisiti la prevedono già («Allegati: referti e documenti in PDF o immagine»; gli allegati fra i campi comuni della voce clinica). Oggi si allegano solo il referto dell'esecuzione nel seguito (D122) e il file del referto di laboratorio letto (D370, D371).
 
@@ -3938,7 +3938,7 @@ Provata con Chromium a 1280, 720 e 400 px: nessun errore, nessuno scorrimento or
 | Accessi territoriali                  | Diario clinico                                                                                                          | Tipo di contatto dal testo (visita ambulatoriale, contatto telefonico), data e ora, testo e nota.                                                                                                                                                                                                                                                                                                                                                                                             |
 | Revoche                               | Per difetto non si importano                                                                                            | La scelta del medico viene dall'anagrafe regionale (D197).                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
-- **Che cosa non c'è nella stampa**: problemi e diagnosi, allergie, diario, parametri (pressione, peso), vaccinazioni, anamnesi patologica e familiare. Se il programma di oggi non le stampa, l'importazione porterebbe solo una parte della cartella. Lo guarda la Dr.ssa Rocca: se la stampa può avere anche quelle sezioni, o se c'è un'esportazione completa. Un esempio si legge come questo, con un paziente di prova o con il consenso.
+- **Che cosa non c'è nella stampa**: problemi e diagnosi, allergie, diario, parametri (pressione, peso), vaccinazioni, anamnesi patologica e familiare. Se il programma di oggi non le stampa, l'importazione porterebbe solo una parte della cartella. Lo guarda la dottoressa: se la stampa può avere anche quelle sezioni, o se c'è un'esportazione completa. Un esempio si legge come questo, con un paziente di prova o con il consenso.
 - **Che cosa si costruisce.**
   1. Messaggi giusti fin dal primo passo: «è una pagina HTML», non un XML; un PDF che non è un referto va al lettore delle cartelle stampate.
   2. Un lettore di documenti HTML a sezioni, generale, che non nomina il programma d'origine (D147, D173): un foglio per titolo e una riga per voce; le parti divise dal separatore e le colonne «Etichetta: valore»; le note rientrate attaccate alla voce sopra; i sottotitoli con una data come colonna delle righe sotto. Legge anche uno ZIP di documenti, uno per paziente. L'HTML si legge come testo, senza script, con i tetti di `limits.ts`.
@@ -3951,7 +3951,7 @@ Provata con Chromium a 1280, 720 e 400 px: nessun errore, nessuno scorrimento or
 - **Non provato**: la lettura vera, che non c'è ancora.
 - **Ordine** (Simone, 6/12/2026: «Prima le cartelle PDF/HTML»): è il primo lavoro della sessione nuova; poi gli allegati (D376 con D380) e il progetto Diabete (D381). I due file di Simone si rimandano in quella sessione.
 
-**D380 · Esportazione con o senza i file degli allegati (6/12/2026).** Dalla Dr.ssa Rocca, tramite Simone: il programma usato oggi non esporta gli allegati, «ed è una grave mancanza. Noi dobbiamo prevederlo (con l'opzione di volerli allegare o meno)».
+**D380 · Esportazione con o senza i file degli allegati (6/12/2026).** Dalla dottoressa, tramite Simone: il programma usato oggi non esporta gli allegati, «ed è una grave mancanza. Noi dobbiamo prevederlo (con l'opzione di volerli allegare o meno)».
 
 - **Oggi** l'esportazione ha sempre i file degli allegati (D121): nel JSON in base64 con l'impronta, nel CSV nella cartella `allegati/` con l'indice; anche i file delle letture dei referti (D371).
 - **Che cosa si aggiunge.** Nella pagina Archivio si sceglie «Con i file degli allegati», che resta la scelta per difetto, oppure «Senza i file: solo l'elenco».
@@ -3961,7 +3961,7 @@ Provata con Chromium a 1280, 720 e 400 px: nessun errore, nessuno scorrimento or
 - **Dai programmi che non li esportano** gli allegati non arrivano: dopo l'importazione si aggiungono a mano, con i comandi di D376.
 - **Quando**: con D376, nella stessa pull request. Prove con e senza file, impronte e manifesto, reimportazione; sabotaggi.
 
-**D381 · Il progetto Diabete mandato dal programma, senza passare dal portale (6/12/2026).** Domanda di Simone: «nel governo clinico viene lavorato anche il "progetto Diabete" vero? in modo che il professionista non debba andare, nel caso di Chiara, sul portale ECWMED».
+**D381 · Il progetto Diabete mandato dal programma, senza passare dal portale (6/12/2026).** Domanda di Simone: «nel governo clinico viene lavorato anche il "progetto Diabete" vero? in modo che il professionista non debba andare, nel caso della dottoressa, sul portale ECWMED».
 
 - **Che cosa c'è** (D365). Il cruscotto conta i diabetici di tipo 2 in gestione integrata, calcola gli 11 LAP con i punti e la fascia, e mette fra le scadenze la dichiarazione del 30 settembre.
 - **Che cosa manca.** I dati di ogni paziente (la scheda A1 dell'accordo del 2008) vanno ancora scritti a mano nel portale della Regione. In «Che cosa resta aperto», A, l'invio era da chiedere al CSI e all'ASL.
@@ -3980,7 +3980,7 @@ Provata con Chromium a 1280, 720 e 400 px: nessun errore, nessuno scorrimento or
 
 - **Che cosa serve.**
   - Da Simone, per SCRIPT, la richiesta al CSI: le specifiche del servizio del portale per i programmi delle cartelle, per i dati della gestione integrata del diabete, le prestazioni aggiuntive e le vaccinazioni, con l'ambiente di prova e le credenziali.
-  - Dalla Dr.ssa Rocca, una schermata della scheda di un paziente del progetto sul portale, anche vuota o con i dati coperti, per i campi di oggi; e se manda già dal portale le prestazioni aggiuntive.
+  - Dalla dottoressa, una schermata della scheda di un paziente del progetto sul portale, anche vuota o con i dati coperti, per i campi di oggi; e se manda già dal portale le prestazioni aggiuntive.
 - **Ordine**: dopo le cartelle stampate (D379) e gli allegati (D376 con D380), prima del telefono come scanner (D377).
 
 **D382 · I calcoli clinici dell'altro programma restano fuori (6/12/2026).** Domanda di Simone, con il manuale utente del modulo dei calcoli del programma usato oggi (revisione 1.0 del 3/2/2026): «noi tutto questo lo prevediamo, vero?». Il manuale è letto solo nella conversazione e non salvato (D89).
@@ -4161,7 +4161,7 @@ Provata con Chromium a 1280, 720 e 400 px: nessun errore, nessuno scorrimento or
 13. **Elenco dei trovati** (D392): stampa e CSV, per chi può fare la ricerca; ogni stampa e ogni CSV nel registro degli accessi, come le altre uscite di elenchi.
 14. **Lettere e avvocato**: le bozze sono in `docs/lettere.md` (Regione, Commissione LEA, AIFA due volte, Ministero e Friuli Venezia Giulia per ICD-10-IM); le domande dalla 15 alla 19 per il CSI sono in `docs/avanzamento.md`, «Domande nuove per il CSI»; le domande per l'avvocato in `docs/avvocato.md`.
 
-Restano per Simone, con il pulsante: il fornitore (D393); la costituzione di SCRIPT; chi manda le lettere e quando; quando mandare il documento all'avvocato; ICD-10-IM per difetto dal 1/1/2027 (con la Dr.ssa Rocca); banca dati dei farmaci con licenza o permesso dell'AIFA (C5, D391); Ready! «Full» (D78); un'esportazione completa dal programma di oggi (C4).
+Restano per Simone, con il pulsante: il fornitore (D393); la costituzione di SCRIPT; chi manda le lettere e quando; quando mandare il documento all'avvocato; ICD-10-IM per difetto dal 1/1/2027 (con la dottoressa); banca dati dei farmaci con licenza o permesso dell'AIFA (C5, D391); Ready! «Full» (D78); un'esportazione completa dal programma di oggi (C4).
 
 **D395 · Secondo giro della fermata del 7/12/2026: Aruba Cloud con lo spazio che cresce, lettere subito, contratti da qui.** Risposte di Simone con il pulsante:
 
@@ -4171,19 +4171,19 @@ Restano per Simone, con il pulsante: il fornitore (D393); la costituzione di SCR
   - **Prezzi del Virtual Data Center**: CS O2A4 (2 vCPU, 4 GB) 17,52 euro al mese più IVA; CS O4A8 (4 vCPU, 8 GB) 33,58; indirizzo IPv4 pubblico 3,65; Backup Agentless 0,0219 per GB; snapshot dei volumi 0,0365 per GB. Il servizio è certificato ISO 27001, nei data center di Aruba in Italia (Rating 4).
   - **Configurazione proposta per il primo studio**, da comprare dopo la partita IVA: Virtual Data Center a Bergamo con un CS O2A4, Postgres 16 sul server, dati su un Block Storage Performance da 50 GB da ingrandire quando serve, salvataggi cifrati sull'Object Storage in un'altra regione italiana, un IPv4 pubblico. Spesa: fra 25,50 e 27 euro al mese più IVA, con 100 GB di salvataggi (1,10 euro), secondo la variante del disco, che si sceglie con la scheda tecnica all'attivazione. Con più studi si passa al CS O4A8 senza rifare il server. Il Cloud VPS costerebbe meno (5,49 euro), ma il suo disco non cresce: la condizione di Simone porta al Virtual Data Center.
 - **SCRIPT**: «A breve». Acquisti, contratti, permessi e richieste come fornitore partono con la partita IVA.
-- **Lettere**: «Segnalazioni ora». Le lettere 1, 2 e 3 (Regione, Commissione LEA, AIFA per la Nota 97) le mandano subito Simone o la Dr.ssa Rocca, da una casella PEC; la 4 e la 5 (permessi dell'AIFA e per ICD-10-IM) le manda SCRIPT dopo la partita IVA, come le domande per il CSI. Indirizzi letti il 7/12/2026 sulle pagine ufficiali: Regione Piemonte, Direzione Sanità (A1400B, la sigla della D.D. 590/A1400B/2026), PEC sanita@cert.regione.piemonte.it; Ministero della Salute, Direzione generale della programmazione e dell'edilizia sanitaria, presso cui opera la segreteria tecnico-scientifica della Commissione LEA, PEC dgprog@postacert.sanita.it (la pagina «Richiesta di aggiornamento dei LEA» la indica per le informazioni sui moduli; le richieste di modifica dei LEA vanno con i moduli in rete 2.1–2.3, ma la lettera 2 non chiede una modifica: segnala tre punti del testo); AIFA, PEC protocollo@pec.aifa.gov.it.
+- **Lettere**: «Segnalazioni ora». Le lettere 1, 2 e 3 (Regione, Commissione LEA, AIFA per la Nota 97) le mandano subito Simone o la dottoressa, da una casella PEC; la 4 e la 5 (permessi dell'AIFA e per ICD-10-IM) le manda SCRIPT dopo la partita IVA, come le domande per il CSI. Indirizzi letti il 7/12/2026 sulle pagine ufficiali: Regione Piemonte, Direzione Sanità (A1400B, la sigla della D.D. 590/A1400B/2026), PEC sanita@cert.regione.piemonte.it; Ministero della Salute, Direzione generale della programmazione e dell'edilizia sanitaria, presso cui opera la segreteria tecnico-scientifica della Commissione LEA, PEC dgprog@postacert.sanita.it (la pagina «Richiesta di aggiornamento dei LEA» la indica per le informazioni sui moduli; le richieste di modifica dei LEA vanno con i moduli in rete 2.1–2.3, ma la lettera 2 non chiede una modifica: segnala tre punti del testo); AIFA, PEC protocollo@pec.aifa.gov.it.
 - **Avvocato e contratti**: «I contratti me li redigi tu, le domande per l'avvocato più avanti, ma tu chiudi tutto ciò che puoi chiudere senza l'avvocato». I contratti di SCRIPT con gli studi si scrivono da qui in `docs/contratti/`: condizioni del servizio, accordo sul trattamento dei dati (art. 28 GDPR) con le misure di sicurezza (art. 32) e i sub-responsabili, livelli di servizio. Sono bozze: le firma SCRIPT dopo la partita IVA, e l'avvocato le rilegge con le domande di `docs/avvocato.md`. Ciò che si chiude senza l'avvocato è chiuso in D394; le scelte che aspettano il suo parere restano quelle prudenti di oggi.
 
-Restano, al terzo giro: ICD-10-IM per difetto dal 1/1/2027 (con la Dr.ssa Rocca); banca dati dei farmaci con licenza o permesso dell'AIFA (C5); Ready! «Full» (D78); esportazione completa dal programma di oggi (C4).
+Restano, al terzo giro: ICD-10-IM per difetto dal 1/1/2027 (con la dottoressa); banca dati dei farmaci con licenza o permesso dell'AIFA (C5); Ready! «Full» (D78); esportazione completa dal programma di oggi (C4).
 
-**D396 · Terzo giro della fermata del 7/12/2026: ICD-10-IM per difetto, farmaci senza licenza dove si può, Ready! anche da solo, esportazione fatta dalla Dr.ssa Rocca.** Risposte di Simone con il pulsante:
+**D396 · Terzo giro della fermata del 7/12/2026: ICD-10-IM per difetto, farmaci senza licenza dove si può, Ready! anche da solo, esportazione fatta dalla dottoressa.** Risposte di Simone con il pulsante:
 
 1. **ICD-10-IM per difetto dal 1/1/2027** nei problemi nuovi, con il codice ICD-9-CM scelto dal medico per Profilo, SIAP e certificato: sì. Il programma lo fa già (D311, `docs/icd10im.md`); i file veri del Ministero entrano con il permesso o con il parere dell'avvocato (`docs/lettere.md`, lettera 5; `docs/avvocato.md`, punto 4).
 2. **Banca dati dei farmaci** (C5, D391): «Se si può senza licenza, altrimenti metti in conto l'iter che serve». Si parte dalle fonti senza licenza: i dati aperti dell'AIFA e le altre fonti pubbliche ufficiali. Per ogni dato che oggi manca si verifica sulla fonte che cosa copre e a quali condizioni d'uso: forma farmaceutica (R3), classe e regime di fornitura (R8), unità per confezione (R11), note AIFA per confezione, sezioni 4.3 e 4.5 della scheda tecnica. Le condizioni di R4 vengono dal testo di legge, non da una banca dati. Per ciò che le fonti aperte non coprono, l'iter: la lettera 4 all'AIFA; se non basta, la licenza di una banca dati (per esempio Farmadati, già nei requisiti), con il preventivo dopo la partita IVA. Esito, iter e tempi in `docs/banche-dati.md`.
 3. **Ready! «Full»** (D78): «Può entrare in Folder, come da precedenti disposizioni, ma anche restare da solo». Si fa come proposto in D78: modulo di prenotazione collegato al programma, non riscritto; Ready! resta vendibile da solo agli studi con altri gestionali. Quando: dopo la messa in produzione con il primo studio, con l'Agenda (C3), perché il collegamento fra due servizi si prova con i servizi veri; le interfacce di Ready! si chiedono quando si comincia. Prezzi, contratti art. 28 e informative della versione «Full» si aggiungono ai contratti di SCRIPT (D395).
-4. **Esportazione completa dal programma di oggi** (C4): «Chiara può esportare in autonomia tutto». La Dr.ssa Rocca fa da sola l'esportazione completa; il file resta nello studio e si legge con l'importazione, con il profilo che costruisce lei (D173). Nel repository nessun file e nessun profilo dell'altro programma (regola 2; `docs/avvocato.md`, punto 7). Si prova alla fine (B): se il formato è uno che l'importazione non legge, si aggiunge il lettore del formato, non un profilo dell'altro programma.
+4. **Esportazione completa dal programma di oggi** (C4): «La dottoressa può esportare in autonomia tutto». La dottoressa fa da sola l'esportazione completa; il file resta nello studio e si legge con l'importazione, con il profilo che costruisce lei (D173). Nel repository nessun file e nessun profilo dell'altro programma (regola 2; `docs/avvocato.md`, punto 7). Si prova alla fine (B): se il formato è uno che l'importazione non legge, si aggiunge il lettore del formato, non un profilo dell'altro programma.
 
-Con questo la fermata del 7/12/2026 è chiusa: ogni domanda ha una risposta. A Simone e alla Dr.ssa Rocca restano le lettere 1, 2 e 3 (`docs/lettere.md`).
+Con questo la fermata del 7/12/2026 è chiusa: ogni domanda ha una risposta. A Simone e alla dottoressa restano le lettere 1, 2 e 3 (`docs/lettere.md`).
 
 **D397 · «Sposta in un'altra cartella» per il documento del paziente sbagliato: come è fatto (7/12/2026).** È il punto 5 di D394. Le scelte non dette lì:
 
@@ -4323,7 +4323,7 @@ Con questo la fermata del 7/12/2026 è chiusa: ogni domanda ha una risposta. A S
 **D410 · La scheda dei pazienti in gestione integrata del diabete, dal programma al portale (8/12/2026).** Lavoro del D381, ripreso dopo le PEC mandate da Simone («ho inviato le pec, procedi», 8/12/2026). La scheda è quella dell'allegato A1 dell'accordo regionale del 21/7/2008 (D.G.R. 40-9920/2008, Bollettino n. 45 del 6/11/2008, p. 43); la D.G.R. 4/8/2009, n. 36-11958 (Bollettino n. 34 del 27/8/2009), scaricata dal Bollettino e uguale alla copia dell'ISS, affida la rete informatica della gestione integrata. Le scelte:
 
 - **La scheda come dato.** Nel catalogo del governo clinico un'area può avere una `scheda`: titolo, fonte, popolazione per nome, giorno entro cui si manda, testata e campi. I campi sono di quattro tipi: ingresso nella rete di patologia, esame (per nome, con i codici LOINC del file), misure (una o più, unite con «/»), a mano (con la lunghezza massima). Le misure si controllano al caricamento, come quelle degli indicatori. La scheda del Piemonte sta nel file della gestione integrata del pacchetto (regola 9); il nucleo non nomina la regione.
-- **I campi sono quelli dell'allegato A1**, non quelli del portale di oggi, che non sono pubblici: data di arruolamento, emoglobina glicata, colesterolo LDL, pressione, BMI, circonferenza addominale, albuminuria, creatininemia, CAD di riferimento; in testata distretto, équipe o AFT, medico e totale degli assistiti. L'A1 stampa «macroalbuminuria»: il campo usa l'esame della microalbuminuria, che chiedono gli allegati A e D, con la nota. «CAD» negli atti non è sciolto: campo a mano. L'elenco dei campi della schermata di un altro programma non si è usato (regola 2). Il confronto con la scheda del portale lo fa la Dr.ssa Rocca; le specifiche dell'invio le dà il CSI.
+- **I campi sono quelli dell'allegato A1**, non quelli del portale di oggi, che non sono pubblici: data di arruolamento, emoglobina glicata, colesterolo LDL, pressione, BMI, circonferenza addominale, albuminuria, creatininemia, CAD di riferimento; in testata distretto, équipe o AFT, medico e totale degli assistiti. L'A1 stampa «macroalbuminuria»: il campo usa l'esame della microalbuminuria, che chiedono gli allegati A e D, con la nota. «CAD» negli atti non è sciolto: campo a mano. L'elenco dei campi della schermata di un altro programma non si è usato (regola 2). Il confronto con la scheda del portale lo fa la dottoressa; le specifiche dell'invio le dà il CSI.
 - **L'anno della scheda** va dal 1° agosto al 31 luglio e la scheda si manda entro il 31 luglio (D381). Resta di un anno anche quando il periodo dei punteggi è di due (dall'1/8/2024 al 31/7/2026); il gruppo (équipe o AFT) è quello del periodo dei punteggi in cui l'anno comincia. Si guarda l'anno in corso o quello prima.
 - **Il valore** è l'ultimo dell'anno della scheda fino al giorno del conteggio (la fine dell'anno, o oggi), come è scritto in cartella, con l'unità e il giorno; quello che manca si segna «manca», con il simbolo e la parola. Nessun confronto con i LAP o con limiti (regola 3).
 - **Chi c'è**: la popolazione della gestione integrata il giorno del conteggio, fra i pazienti in carico. Chi non legge le voci riservate (la segreteria) non vede i pazienti che entrano per una voce riservata né i valori riservati; chi esce per una voce riservata, come la gravidanza, esce per tutti.
@@ -4334,11 +4334,11 @@ Con questo la fermata del 7/12/2026 è chiusa: ogni domanda ha una risposta. A S
 - **Scadenza**: nel cruscotto, per ogni area con la scheda, la scheda dell'anno entro il 31 luglio, con il numero dei pazienti e di quelli con la scheda inviata: solo numeri.
 - **Che cosa non si fa**: l'elenco mensile di chi entra e di chi esce dalla gestione integrata (accordo, p. 39) e la scheda annuale di follow-up dell'allegato A; il collegamento vero con il portale, che aspetta le specifiche del CSI.
 
-**D411 · La scheda della gestione integrata con i campi di ECWMED (8/12/2026).** Simone e la Dr.ssa Rocca, sul portale: «Sono su ECWMED, che schermate ti servono?». Hanno mandato schermate, le esportazioni in Excel e tre documenti del portale; quello che se ne ricava è in `docs/governo-clinico.md`, «ECWMED, il portale della gestione integrata». La navigazione dalla sessione no: il portale mostra dati veri dei pazienti (regola 1). Le scelte:
+**D411 · La scheda della gestione integrata con i campi di ECWMED (8/12/2026).** Simone e la dottoressa, sul portale: «Sono su ECWMED, che schermate ti servono?». Hanno mandato schermate, le esportazioni in Excel e tre documenti del portale; quello che se ne ricava è in `docs/governo-clinico.md`, «ECWMED, il portale della gestione integrata». La navigazione dalla sessione no: il portale mostra dati veri dei pazienti (regola 1). Le scelte:
 
 - **Gli indicatori restano**: gli 11 LAP del portale, con soglie e punti, sono quelli del cruscotto (D365).
-- **L'invio resta** (D381): il portale riceve anche dai programmi delle cartelle; la Dr.ssa Rocca scrive a mano perché il programma di oggi non manda. Simulatore finché il CSI non dà le specifiche.
-- **I campi si allineano a ECWMED**, con la testata e la pagina «Esami» dell'8/12/2026 (`docs/governo-clinico.md`): in testata epoca di insorgenza, ultima visita in diabetologia, data di chiusura, terapia in corso, altri esami rilevanti, problemi aperti, fumo e i due consensi; fra gli esami, oltre a quelli dell'A1, glicemia, peso, altezza, uricemia, colesterolo totale, HDL e trigliceridi dalla cartella, e i campi di testo (esame delle urine, autocontrollo, rinforzo educativo, AST, ALT, GGT, emocromo, rischio cardiovascolare, ECG, fondo oculare, esami obiettivi, ispezione del piede, diario, terapia). Quello che la cartella ha si prende dalla cartella, il resto si scrive a mano; la Dr.ssa Rocca scrive tutto. Il CAD è il centro che segue il paziente, come nell'intestazione del portale.
+- **L'invio resta** (D381): il portale riceve anche dai programmi delle cartelle; la dottoressa scrive a mano perché il programma di oggi non manda. Simulatore finché il CSI non dà le specifiche.
+- **I campi si allineano a ECWMED**, con la testata e la pagina «Esami» dell'8/12/2026 (`docs/governo-clinico.md`): in testata epoca di insorgenza, ultima visita in diabetologia, data di chiusura, terapia in corso, altri esami rilevanti, problemi aperti, fumo e i due consensi; fra gli esami, oltre a quelli dell'A1, glicemia, peso, altezza, uricemia, colesterolo totale, HDL e trigliceridi dalla cartella, e i campi di testo (esame delle urine, autocontrollo, rinforzo educativo, AST, ALT, GGT, emocromo, rischio cardiovascolare, ECG, fondo oculare, esami obiettivi, ispezione del piede, diario, terapia). Quello che la cartella ha si prende dalla cartella, il resto si scrive a mano; la dottoressa scrive tutto. Il CAD è il centro che segue il paziente, come nell'intestazione del portale.
 - **Unità del portale come dati del pacchetto**, con un controllo formale prima dell'invio: un valore con un'unità diversa da quella del portale si segnala con il simbolo e la parola, e il medico decide. L'HbA1c va in mmol/mol o in %, come è scritta. Il programma non converte i valori da un'unità all'altra e non calcola BMI e LDL, che il portale calcola con «calcola» (D127, D382; regola 3). I limiti dei valori della guida del 2012 oggi non si vedono e non si usano.
 - **Dimostrazione e collaudo** si aggiornano dopo questo lavoro, una volta sola per D410 e D411.
 
@@ -4717,7 +4717,7 @@ Scelte:
 - **Le prestazioni** non hanno terapia: le loro righe restano senza colore.
 - **Una sola etichetta S o H in breve** per l'elenco dei farmaci prescritti e per la ricetta.
 - **Versione 0.33.1**, con le «Novità». I moduli del CDA2 e del Gateway non cambiano (stessa impronta).
-- **Non provato**: con la Dr.ssa Rocca, che i colori sulla riga aperta, con i campi del farmaco, si leggano bene; il controllo di accessibilità della prova nel browser li trova leggibili.
+- **Non provato**: con la dottoressa, che i colori sulla riga aperta, con i campi del farmaco, si leggano bene; il controllo di accessibilità della prova nel browser li trova leggibili.
 - Lavoro fatto dalla sessione, senza workflow né agenti.
 
 **D430 · Scheda di morte dell'ISTAT, modelli D4 e D4bis (9/12/2026).** Il quarto modulo del punto 1 di D385: la scheda di morte dell'ISTAT, con cui il medico che ha assistito la persona denuncia al comune la causa di morte «entro 24 ore dall'accertamento del decesso» (DPR 285/1990, art. 1), sui modelli D4 e D4bis dell'edizione 2026. Il modello è ancora di carta: la circolare dell'ISTAT per il 2026 conferma l'obbligo e la trasmissione al Sistema TS del DM 1/4/2025 non è partita. Fonti, impronte e che cosa si è letto in `docs/provenienze.md`, «Scheda di morte (ISTAT)»; il funzionamento in `docs/scheda-di-morte.md`.
@@ -4757,7 +4757,7 @@ Scelte:
 - **Istruzioni del programma** (richiesta di Simone del 9/12/2026): un menu «Aiuto» diviso come i menu del programma, con un «?» in ogni pagina che apre il capitolo di quella pagina, e il PDF generato dagli stessi testi. Le indicazioni animate sono visite guidate sull'interfaccia vera, con i pazienti inventati: una freccia o una cornice che lampeggia sul campo, il puntatore che si muove, il testo che si scrive nel campo, «Avanti» e «Indietro». Ogni passo ha il testo per i lettori dello schermo, le animazioni si fermano e rispettano «riduci movimento», le schermate le rifanno le prove nel browser. Si fanno **alla fine**, dopo le funzioni.
 - **Sessione nuova** dopo la fermata.
 - **Ordine di adesso**: il collegamento dello scanner dagli «Allegati» con l'abbinamento; poi gli strumenti con l'intelligenza artificiale (D366, D372–D374); il file XML dell'INPS quando arriva lo ZIP; alla fine le istruzioni del programma.
-- **Abilitazione all'INPS** (dopo la fermata). Simone: «Ovviamente la dr.ssa Chiara Rocca è abilitata ai servizi INPS, esercita già da tempo!». La domanda cade: tolta dal collaudo (E17), dalle note del certificato introduttivo e del mod. SS3 (D427, D428) e da `docs/invalidita-previdenziale.md`. Restano da leggere nel servizio le voci dei menu (E16, E17).
+- **Abilitazione all'INPS** (dopo la fermata). Simone: «Ovviamente la dottoressa è abilitata ai servizi INPS, esercita già da tempo!». La domanda cade: tolta dal collaudo (E17), dalle note del certificato introduttivo e del mod. SS3 (D427, D428) e da `docs/invalidita-previdenziale.md`. Restano da leggere nel servizio le voci dei menu (E16, E17).
 
 **D433 · Lo scanner del PC dagli «Allegati», con l'abbinamento (9/12/2026).** Seconda parte del programma per lo scanner (D378, D419), con il canale scelto alla fermata (D432): il programma sul PC si abbina allo studio una volta, come il telefono (D418), e le scansioni passano dal nostro servizio.
 
@@ -4770,7 +4770,7 @@ Scelte:
 - **Non provato**: scanner veri su Windows e sul Mac, i proxy degli studi, il programma firmato. La prova del programma costruito con il servizio vero è `apps/api/test/e2e/scanner-programma.ts`, a mano su Linux con lo scanner simulato (`docs/scanner.md`).
 - Lavoro fatto dalla sessione, senza workflow né agenti.
 
-**D434 · Menu della cartella a gruppi e scheda di morte accesa dallo studio (9/12/2026).** Richiesta di Simone del 9/12/2026: «Chiara non fa la scheda di morte, la fanno solo in alcune ASL e in guardia medica. Direi, per questioni di sensibilità, di inserire questa scheda in un menu più ampio». Le risposte con il pulsante sono della sessione precedente: il menu con i titoli di gruppo e la scheda accesa dallo studio.
+**D434 · Menu della cartella a gruppi e scheda di morte accesa dallo studio (9/12/2026).** Richiesta di Simone del 9/12/2026: «La dottoressa non fa la scheda di morte, la fanno solo in alcune ASL e in guardia medica. Direi, per questioni di sensibilità, di inserire questa scheda in un menu più ampio». Le risposte con il pulsante sono della sessione precedente: il menu con i titoli di gruppo e la scheda accesa dallo studio.
 
 - **Menu**: in testa le scorciatoie per prescrivere (Nuova ricetta, Visite ed esami da prescrivere, Certificati) e il Riepilogo; poi sei gruppi con il titolo. Clinica: Voci cliniche, Scale e punteggi. Misure ed esami: Parametri, Glicemie del paziente, Risultati degli esami. Terapie: Piani terapeutici, Terapia anticoagulante (TAO), Presidi. Prestazioni: Visite ed esami prescritti, Seguito delle prestazioni, Prestazioni aggiuntive. Documenti: Certificati e moduli, Profilo sanitario sintetico, Fascicolo regionale. Paziente: Dati amministrativi, Privacy, Registro degli accessi. Ogni gruppo è un elenco con il nome del suo titolo, per chi usa un lettore di schermo. Nella colonna il titolo sta sopra le voci; nella striscia (tablet in verticale, finestre strette) sta piccolo davanti alle voci, con un filo prima. Un gruppo senza voci per chi usa la pagina non si vede.
 - **Certificati e moduli**: una voce sola per i sette moduli, che resta evidenziata nelle loro pagine. La pagina li divide per ente: INPS (certificato di malattia, certificato introduttivo, certificato SS3), INAIL (infortunio sul lavoro, malattia professionale), ASL (malattia infettiva), Comune (scheda di morte), Modelli (altri certificati), ognuno con una riga che dice a che cosa serve. I certificati di malattia restano anche fra le scorciatoie. La segreteria vede solo «Altri certificati», con l'avviso che gli altri contengono dati sanitari.
@@ -4817,3 +4817,31 @@ Le domande, con il pulsante, sono state tre.
 - **Lo specialista in commissione** è un campo libero senza controlli: il servizio lo chiede per i residenti di una sola regione, e una regola regionale andrebbe nel suo pacchetto (regola 9).
 - **Il certificato di prima per chi ha meno di 70 anni**, fuori dalle province della sperimentazione fino al 31/12/2026, non si prepara: tre settimane, e il programma non tiene l'elenco delle province (D427).
 - **La scheda e l'invio**: la scheda nell'ordine del modulo, con il riferimento alla legge 50/2026, al messaggio 1377 e alla circolare 42; dopo l'invio la domanda entro 90 giorni e la ricevuta da consegnare al paziente (circolare 42/2025, par. 1.3). Il certificato integrativo, anche quello di prima (messaggio n. 1263/2016), viene con le aggiunte A e B.
+
+**D437 · Le aggiunte al certificato introduttivo: registrazione, preparazione e allegati.** Secondo pezzo del blocco di D435, con le risposte della fermata del 9/12/2026. Fonti: la circolare INPS n. 42 del 17/2/2025, par. 1.2, che riporta il messaggio n. 1263/2016 sull'integrativo di prima (la nostra copia, riscaricata il 10/12/2026, è identica), e il messaggio n. 1980/2025. Scelte:
+
+- **Il tipo** (`kind`: introduttivo o integrativo) e **il certificato integrato** (`integrates`: il numero dell'INPS e, se è stato scritto nel programma, il suo identificativo), nel contenuto della riga: una riga di prima si legge come introduttivo.
+- **L'integrativo si prepara da un certificato inviato**, solo dal medico che l'ha scritto: una bozza nuova con i dati di quello inviato e il suo numero. Restano vuoti i giudizi, che il medico dà di nuovo: le due condizioni dei 70 anni, l'informazione al paziente, le attestazioni, la valutazione agli atti e, nel certificato di prima, deambulazione, atti quotidiani e ANFFAS. L'integrativo di un integrativo integra lo stesso introduttivo; senza il numero dell'introduttivo è un problema.
+- **L'integrativo di prima** ha solo ciò che il messaggio n. 1263/2016 gli lascia: diagnosi e codici, le risposte per l'indennità di accompagnamento e la richiesta di visita domiciliare, da fare almeno 5 giorni prima della visita ambulatoriale (avviso). Senza nessuna delle tre è un problema; le altre voci non ci sono.
+- **Il servizio dell'INPS si apre in una scheda nuova**: il programma non lo chiama e non gli manda dati (regola 7). Nella scheda del certificato, «Dati da copiare nel servizio dell'INPS», per sezione, con «Copia» per ogni dato presente.
+- **I documenti dell'invio**: il certificato scaricato dal servizio (PDF) e la ricevuta firmata dal paziente (PDF, JPEG o PNG), uno per tipo, solo su un certificato inviato. Un file nuovo prende il posto del vecchio, che resta nello storico come tolto. Sono allegati del paziente con il certificato come proprietario: il database (migrazione 0108) li lega solo a un certificato inviato dello stesso paziente e non li sposta né li cancella. Non stanno fra gli allegati delle voci; vanno nell'esportazione.
+- **Preparazione**: i codici ICD-9-CM proposti dai problemi attivi del paziente che hanno un codice (per quelli in ICD-10-IM, il codice ICD-9-CM scelto dal medico, D311), uno per clic; documento e tessera sanitaria ripresi dall'ultimo certificato non scartato del paziente.
+- **Allegati**: un'immagine JPEG o PNG di una voce diventa un PDF A4 (orizzontale se l'immagine è larga), allegato nuovo della stessa voce; l'immagine resta. Il servizio dell'INPS accetta solo PDF.
+- **Il file XML dell'INPS** resta fuori (D435).
+
+**D438 · Agenda e Ready! prima della messa in produzione; lavoro più veloce.** Risposte di Simone del 10/12/2026, con il pulsante.
+
+- **Ordine**: dopo il blocco del certificato introduttivo (D435), l'Agenda e Ready!; poi gli archivi grandi (D398), i punti per la produzione (D324), gli strumenti con l'intelligenza artificiale e, alla fine, le istruzioni. Cambia D396, punto 3: l'unico vincolo era provare il collegamento con i servizi veri, e quella prova resta al primo studio; il collegamento si costruisce prima, con un simulatore di Ready!.
+- **Interfacce di Ready!**: le manda Simone (codice o documentazione).
+- **Ciò che non dipende da noi, ricontrollato il 10/12/2026**: si possono fare il modello della Regione per gli ausili per l'assorbenza (copia dell'ASL CN2 del 12/12/2019; la pagina della Regione che dice se è quello in uso da qui non si apre) e il modulo da far controfirmare all'assistito per le prestazioni aggiuntive soggette ad autorizzazione (schema dell'allegato S dei vecchi accordi nazionali, finché la Regione non dà il suo). Vanno con i punti per la produzione. Per il resto non c'è niente di pubblico.
+- **Velocità**: una pull request per blocco; dimostrazione e pagina del collaudo ripubblicate una volta per blocco; mentre GitHub prova un commit si lavora al pezzo dopo, e ogni caduta si lavora appena arriva (cambia D304; l'unione resta con le prove verdi, D275); note brevi: fatto, non provato, scelte.
+- **Agenti e workflow**: no, salvo indicazione di Simone.
+
+**D439 · Il repository resta pubblico; nessun nome vero.** Risposte di Simone del 10/12/2026: «lasciamo come oggi» e, con il pulsante, togliere il nome.
+
+- **Perché pubblico**: privato, le prove su GitHub supererebbero la quota gratuita (D304); Simone non vuole pagarle.
+- **Fatto**: il nome della dottoressa del primo studio è tolto da tutti i file, codice, prove e dati delle regole compresi. Nei documenti si scrive «la dottoressa», nelle regole «la dottoressa del primo studio», nei prototipi un medico inventato; tolto anche l'indirizzo di prenotazione del primo studio. Le copie dei requisiti e dei prototipi cambiano solo in questo.
+- **Storia**: i commit vecchi conservano il nome. Riscriverla non si può annullare, rompe le differenze delle pull request chiuse e non tocca le copie già fatte: non si fa.
+- **Da qui in poi**: nessun nome vero di medici, studi o pazienti nel repository (CLAUDE.md, regola 1); il progetto d'integrazione con Ready! sta in una pagina privata.
+- **Email di Simone**: compare nei commit di unione fatti dal suo account; per nasconderla, «Keep my email addresses private» nelle impostazioni delle email di GitHub (lo fa Simone).
+- **Non provato**: nessuna prova automatica cerca il nome, perché dovrebbe contenerlo.

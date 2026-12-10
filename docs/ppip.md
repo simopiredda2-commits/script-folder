@@ -198,6 +198,6 @@ Senza il controllo il catalogo non si usa.
 - **Il pagamento dei compensi**: lo fa l'ASL, entro il secondo mese dopo l'invio (comma 7), e il programma non lo segue.
 - **Due prestazioni uguali lo stesso giorno** per lo stesso paziente: il programma non avvisa, perché la stessa voce può servire più volte nello stesso giorno (per questo c'è la quantità). Chi controlla la distinta le vede una accanto all'altra (D232).
 - **Il CSV è la distinta intera del mese**, anche con le prestazioni già partite, ognuna con il suo stato: si sceglie che cosa caricare quando l'ASL dirà come vuole il file.
-- **Le prestazioni importate** (D364): file veri di altri programmi e il modo in cui dicono che una prestazione è già partita; la regola per difetto sulla scadenza del mese è da vedere con la Dr.ssa Rocca.
+- **Le prestazioni importate** (D364): file veri di altri programmi e il modo in cui dicono che una prestazione è già partita; la regola per difetto sulla scadenza del mese è da vedere con la dottoressa.
 - **I numeri del simulatore** ripartono da capo a ogni avvio del servizio: valgono solo nelle prove.
 - **Il campo del mese come testo**: la prova dell'interfaccia controlla la lettura di AAAA-MM e MM/AAAA, non il campo in un browser senza il selettore del mese.

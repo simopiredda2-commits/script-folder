@@ -73,6 +73,54 @@ export type DisabilityProcedure = (typeof DISABILITY_PROCEDURES)[number];
  */
 export const PRE_REFORM_LAST_DAY = '2027-12-31';
 
+/**
+ * Il servizio online dell'INPS «Certificato medico introduttivo - Invalidità civile», come lo apre
+ * la scheda del servizio sul sito dell'INPS (aggiornata il 28/10/2026, letta il 9/12/2026). Il
+ * servizio sceglie da sé il certificato della riforma o quello di prima. Il programma lo apre in
+ * una scheda nuova del browser: non lo chiama e non gli manda dati (D435, D437).
+ */
+export const INPS_DISABILITY_SERVICE_URL =
+  'https://serviziweb2.inps.it/AS0207/CertInvCivJBWEB/servlet/LoginServlet';
+
+/** Il tipo di certificato che il servizio dell'INPS chiede: introduttivo o integrativo (D437). */
+export const DISABILITY_CERTIFICATE_KINDS = ['introductory', 'supplementary'] as const;
+export type DisabilityCertificateKind = (typeof DISABILITY_CERTIFICATE_KINDS)[number];
+export const DISABILITY_CERTIFICATE_KIND_LABELS: Record<DisabilityCertificateKind, string> = {
+  introductory: 'Introduttivo',
+  supplementary: 'Integrativo',
+};
+
+/**
+ * Il certificato introduttivo che l'integrativo integra (D437): il numero che l'INPS gli ha dato e,
+ * se è stato scritto nel programma, il suo identificativo.
+ */
+export interface DisabilityIntegrated {
+  certificateId: string | null;
+  inpsNumber: string | null;
+}
+
+/**
+ * I documenti dell'invio legati al certificato (D435, D437): il certificato che il servizio
+ * dell'INPS fa scaricare dopo l'invio e la ricevuta firmata dal paziente.
+ */
+export const DISABILITY_SENDING_DOCUMENT_ROLES = ['inps_certificate', 'signed_receipt'] as const;
+export type DisabilitySendingDocumentRole = (typeof DISABILITY_SENDING_DOCUMENT_ROLES)[number];
+export const DISABILITY_SENDING_DOCUMENT_ROLE_LABELS: Record<
+  DisabilitySendingDocumentRole,
+  string
+> = {
+  inps_certificate: 'Certificato scaricato dal servizio dell’INPS',
+  signed_receipt: 'Ricevuta firmata dal paziente',
+};
+/** Il certificato dell'INPS è un PDF; la ricevuta firmata anche una fotografia o una scansione. */
+export const DISABILITY_SENDING_DOCUMENT_TYPES: Record<
+  DisabilitySendingDocumentRole,
+  readonly ('application/pdf' | 'image/jpeg' | 'image/png')[]
+> = {
+  inps_certificate: ['application/pdf'],
+  signed_receipt: ['application/pdf', 'image/jpeg', 'image/png'],
+};
+
 /** «Il presente certificato è rilasciato ai fini della domanda di:» (certificato di prima). */
 export const PRE_REFORM_PURPOSES = [
   'invalidita',
@@ -266,6 +314,10 @@ export const emptyPreReform = (): DisabilityPreReform => ({
 export interface DisabilityCertificateInput {
   /** Il certificato della riforma o quello di prima (D436). */
   procedure: DisabilityProcedure;
+  /** Introduttivo o integrativo (D437): i certificati scritti prima sono introduttivi. */
+  kind: DisabilityCertificateKind;
+  /** Per l'integrativo, il certificato introduttivo che integra; per l'introduttivo, null. */
+  integrates: DisabilityIntegrated | null;
   patient: DisabilityPatient;
   /** Per il minore, l'interdetto, l'inabilitato, chi ha l'amministratore di sostegno. */
   representative: DisabilityRepresentative | null;
@@ -499,6 +551,21 @@ function checkElderlyAnswers(c: DisabilityCertificateInput, add: IssueSink) {
     );
 }
 
+/**
+ * L'integrativo dice quale certificato integra: il numero che l'INPS ha dato al certificato
+ * introduttivo (D437).
+ */
+function checkIntegrated(c: DisabilityCertificateInput, add: IssueSink) {
+  if (c.kind !== 'supplementary') return;
+  const n = c.integrates?.inpsNumber;
+  if (blank(n))
+    add(
+      'integra',
+      'Certificato integrativo: manca il numero del certificato introduttivo che integra',
+    );
+  else checkText(n, 'integra', 'Numero del certificato introduttivo', add, 60);
+}
+
 export interface DisabilityCheck {
   /** Da correggere: il servizio dell'INPS non lascia proseguire. */
   problems: WorkInjuryIssue[];
@@ -521,6 +588,8 @@ export function checkDisabilityCertificate(
   const warn: IssueSink = (field, message) => warnings.push({ field, message });
   const { today } = ctx;
   if (c.procedure === 'pre_reform') return checkPreReformCertificate(c, ctx);
+  const supplementary = c.kind === 'supplementary';
+  checkIntegrated(c, add);
 
   // Passaggio 4, in fondo: il giorno del certificato conta per l'età e per il documento.
   const d = c.doctor;
@@ -528,87 +597,102 @@ export function checkDisabilityCertificate(
   if (dayOk && d.date! > today) add('medico.data', 'Data del certificato: non dopo oggi');
   const day = certificateDay(c, today);
 
+  // Passaggi 1 e 2. Nell'integrativo anagrafica, residenza e domicilio sono quelli del certificato
+  // introduttivo e non si cambiano (messaggio INPS n. 1980/2025): i loro controlli non contano, e
+  // un documento d'identità scaduto dopo il certificato introduttivo non ferma l'integrativo.
+  const personal: IssueSink = supplementary ? () => undefined : add;
+  const personalWarn: IssueSink = supplementary ? () => undefined : warn;
+
   // Passaggio 1: anagrafica.
   const p = c.patient;
-  const birthOk = checkIdentity(p, day, add);
+  const birthOk = checkIdentity(p, day, personal);
   const minor = birthOk && ageOn(p.birthDate!, day) < 18;
   const mobileOf = minor ? 'Cellulare del rappresentante legale' : 'Cellulare';
-  if (blank(p.mobile)) add('paziente.cellulare', `Manca il ${mobileOf.toLowerCase()}`);
+  if (blank(p.mobile)) personal('paziente.cellulare', `Manca il ${mobileOf.toLowerCase()}`);
   else if (!/^\+?\d{6,15}$/.test(p.mobile!.replace(/[\s./-]/g, '')))
-    add('paziente.cellulare', `${mobileOf}: solo cifre, con il + davanti per un numero estero`);
+    personal(
+      'paziente.cellulare',
+      `${mobileOf}: solo cifre, con il + davanti per un numero estero`,
+    );
   if (!blank(p.email) && !EMAIL.test(p.email!.trim()))
-    add('paziente.email', 'Email: indirizzo non valido');
-  if (!blank(p.pec) && !EMAIL.test(p.pec!.trim())) add('paziente.pec', 'PEC: indirizzo non valido');
+    personal('paziente.email', 'Email: indirizzo non valido');
+  if (!blank(p.pec) && !EMAIL.test(p.pec!.trim()))
+    personal('paziente.pec', 'PEC: indirizzo non valido');
   if (blank(p.healthCardNumber))
-    add('paziente.tessera', 'Manca il numero di identificazione della tessera sanitaria');
+    personal('paziente.tessera', 'Manca il numero di identificazione della tessera sanitaria');
   else if (!/^\d{20}$/.test(p.healthCardNumber!.replace(/\s/g, '')))
-    warn(
+    personalWarn(
       'paziente.tessera',
       'Tessera sanitaria: il numero di identificazione ha di solito 20 cifre (sul retro della tessera)',
     );
 
   const doc = p.document;
-  if (blank(doc.kind)) add('documento.tipo', 'Documento d’identità: manca il tipo');
-  if (blank(doc.number)) add('documento.numero', 'Documento d’identità: manca il numero');
+  if (blank(doc.kind)) personal('documento.tipo', 'Documento d’identità: manca il tipo');
+  if (blank(doc.number)) personal('documento.numero', 'Documento d’identità: manca il numero');
   if (blank(doc.issuedBy))
-    add('documento.rilasciatoDa', 'Documento d’identità: manca chi l’ha rilasciato');
+    personal('documento.rilasciatoDa', 'Documento d’identità: manca chi l’ha rilasciato');
   const issuedOk = checkDay(
     doc.issuedOn,
     'documento.emissione',
     'la data di emissione del documento',
-    add,
+    personal,
     true,
   );
   if (issuedOk && doc.issuedOn! > today)
-    add('documento.emissione', 'Data di emissione del documento: non dopo oggi');
+    personal('documento.emissione', 'Data di emissione del documento: non dopo oggi');
   if (issuedOk && birthOk && doc.issuedOn! < p.birthDate!)
-    add('documento.emissione', 'Data di emissione del documento: non prima della nascita');
+    personal('documento.emissione', 'Data di emissione del documento: non prima della nascita');
   const expiryOk = checkDay(
     doc.expiresOn,
     'documento.scadenza',
     'la data di scadenza del documento',
-    add,
+    personal,
     true,
   );
   if (expiryOk && doc.expiresOn! < day)
-    add('documento.scadenza', 'Documento d’identità scaduto: ne serve uno valido');
+    personal('documento.scadenza', 'Documento d’identità scaduto: ne serve uno valido');
   if (issuedOk && expiryOk && doc.expiresOn! <= doc.issuedOn!)
-    add('documento.scadenza', 'Data di scadenza del documento: dopo quella di emissione');
+    personal('documento.scadenza', 'Data di scadenza del documento: dopo quella di emissione');
 
-  checkAddress(p.residence, 'residenza', 'Residenza', add);
+  checkAddress(p.residence, 'residenza', 'Residenza', personal);
   if (p.domicile) {
-    checkAddress(p.domicile, 'domicilio', 'Domicilio', add);
-    checkText(p.domicile.facility, 'domicilio.struttura', 'Struttura residenziale', add, 200);
+    checkAddress(p.domicile, 'domicilio', 'Domicilio', personal);
+    checkText(p.domicile.facility, 'domicilio.struttura', 'Struttura residenziale', personal, 200);
   }
 
   // Passaggio 2: il rappresentante legale.
   const r = c.representative;
   if (minor && !r)
-    add('rappresentante', 'Paziente minorenne: servono i dati del rappresentante legale');
+    personal('rappresentante', 'Paziente minorenne: servono i dati del rappresentante legale');
   if (r) {
     if (!r.role || !(DISABILITY_REPRESENTATIVE_ROLES as readonly string[]).includes(r.role))
-      add('rappresentante.qualita', 'Rappresentante legale: manca in qualità di che cosa');
-    if (blank(r.lastName)) add('rappresentante.cognome', 'Rappresentante legale: manca il cognome');
-    if (blank(r.firstName)) add('rappresentante.nome', 'Rappresentante legale: manca il nome');
+      personal('rappresentante.qualita', 'Rappresentante legale: manca in qualità di che cosa');
+    if (blank(r.lastName))
+      personal('rappresentante.cognome', 'Rappresentante legale: manca il cognome');
+    if (blank(r.firstName)) personal('rappresentante.nome', 'Rappresentante legale: manca il nome');
     if (!blank(r.fiscalCode) && !checkFiscalCode(r.fiscalCode!).valid)
-      add('rappresentante.codiceFiscale', 'Rappresentante legale: codice fiscale non valido');
+      personal('rappresentante.codiceFiscale', 'Rappresentante legale: codice fiscale non valido');
     if (
       checkDay(
         r.birthDate,
         'rappresentante.nascita',
         'la data di nascita del rappresentante legale',
-        add,
+        personal,
         true,
       ) &&
       r.birthDate! > today
     )
-      add('rappresentante.nascita', 'Data di nascita del rappresentante legale: non dopo oggi');
+      personal(
+        'rappresentante.nascita',
+        'Data di nascita del rappresentante legale: non dopo oggi',
+      );
     if (blank(r.birthPlace))
-      add('rappresentante.luogoNascita', 'Rappresentante legale: manca il luogo di nascita');
+      personal('rappresentante.luogoNascita', 'Rappresentante legale: manca il luogo di nascita');
   }
 
   // Dai 70 anni: le due condizioni della legge 50/2026; con tutte e due, il certificato di prima.
-  if (birthOk && ageOn(p.birthDate!, day) >= DISABILITY_ELDERLY_AGE) {
+  // L'integrativo segue la procedura del certificato introduttivo.
+  if (!supplementary && birthOk && ageOn(p.birthDate!, day) >= DISABILITY_ELDERLY_AGE) {
     checkElderlyAnswers(c, add);
     if (oldProcedure(c, today))
       add(
@@ -617,8 +701,8 @@ export function checkDisabilityCertificate(
       );
   }
 
-  // Passaggio 3: diagnosi.
-  if (!c.informed)
+  // Passaggio 3: diagnosi. L'integrativo non avvia il procedimento: niente informazione.
+  if (!supplementary && !c.informed)
     add(
       'informato',
       'Informare il paziente che il certificato avvia il procedimento della valutazione di base della disabilità',
@@ -707,16 +791,28 @@ function checkPreReformCertificate(
 ): DisabilityCheck {
   const problems: WorkInjuryIssue[] = [];
   const add: IssueSink = (field, message) => problems.push({ field, message });
+  const warnings: WorkInjuryIssue[] = [];
+  const warn: IssueSink = (field, message) => warnings.push({ field, message });
   const { today } = ctx;
+  const supplementary = c.kind === 'supplementary';
+  checkIntegrated(c, add);
   const d = c.doctor;
   const dayOk = checkDay(d.date, 'medico.data', 'la data del certificato', add, true);
   if (dayOk && d.date! > today) add('medico.data', 'Data del certificato: non dopo oggi');
   const day = certificateDay(c, today);
+  // Il messaggio n. 1377/2026 dice del certificato introduttivo; dell'integrativo dopo quella data
+  // non dice niente: un avviso, non un problema (D437).
   if (day > PRE_REFORM_LAST_DAY)
-    add(
-      'procedura',
-      'Il certificato di prima della riforma vale fino al 31/12/2027 (messaggio INPS n. 1377/2026)',
-    );
+    if (supplementary)
+      warn(
+        'procedura',
+        'Il certificato di prima della riforma vale fino al 31/12/2027 (messaggio INPS n. 1377/2026): per un integrativo dopo quella data, controllare nel servizio dell’INPS',
+      );
+    else
+      add(
+        'procedura',
+        'Il certificato di prima della riforma vale fino al 31/12/2027 (messaggio INPS n. 1377/2026)',
+      );
 
   // La condizione di non autosufficienza: almeno 70 anni e le due condizioni.
   const p = c.patient;
@@ -726,12 +822,16 @@ function checkPreReformCertificate(
       'procedura',
       'Il certificato di prima della riforma vale per chi ha almeno 70 anni alla data del certificato (legge 50/2026)',
     );
-  checkElderlyAnswers(c, add);
-  if (c.elderly.chronicDisease === false || c.elderly.functionalDecline === false)
-    add(
-      'procedura',
-      'Senza tutte e due le condizioni vale il certificato della riforma (legge 50/2026)',
-    );
+  // L'integrativo segue la procedura del certificato introduttivo: le due condizioni non si
+  // ripetono.
+  if (!supplementary) {
+    checkElderlyAnswers(c, add);
+    if (c.elderly.chronicDisease === false || c.elderly.functionalDecline === false)
+      add(
+        'procedura',
+        'Senza tutte e due le condizioni vale il certificato della riforma (legge 50/2026)',
+      );
+  }
 
   // Sezione 1: i dati del soggetto.
   const pr = c.preReform;
@@ -755,8 +855,24 @@ function checkPreReformCertificate(
   for (const [value, field, label] of texts) checkText(value, field, label, add, null);
   checkCodes(c, ctx.knownCodes, add);
 
-  // Il fine della domanda e le attestazioni.
-  if (pr.purposes.length === 0)
+  // Il fine della domanda e le attestazioni. L'integrativo di prima serve solo a chiedere la
+  // visita domiciliare o a inserire, integrare o rettificare le risposte per l'indennità di
+  // accompagnamento (circolare INPS n. 42/2025, par. 1.2; messaggio n. 1263/2016; D437).
+  if (supplementary) {
+    warn(
+      'procedura',
+      'L’integrativo di prima si trasmette se la domanda è già presentata e abbinata al certificato introduttivo; la visita domiciliare si chiede almeno 5 giorni prima della visita ambulatoriale (circolare INPS n. 42/2025, par. 1.2)',
+    );
+    if (
+      pr.walking === null &&
+      pr.dailyLife === null &&
+      !c.declarations.includes('intrasportabilita')
+    )
+      add(
+        'certifica',
+        'L’integrativo di prima serve a chiedere la visita domiciliare o a dare le risposte per l’indennità di accompagnamento (circolare INPS n. 42/2025, par. 1.2)',
+      );
+  } else if (pr.purposes.length === 0)
     add('finalita', 'Manca il fine della domanda: invalidità civile, cecità, sordità o le altre');
   for (const x of pr.purposes)
     if (!(PRE_REFORM_PURPOSES as readonly string[]).includes(x))
@@ -774,15 +890,21 @@ function checkPreReformCertificate(
     ],
   ] as const) {
     const v = pr[key];
-    if (v === null) add(field, `Dire se la persona è ${label}`);
-    else if (!(PRE_REFORM_ANSWERS as readonly string[]).includes(v))
+    if (v === null) {
+      if (!supplementary) add(field, `Dire se la persona è ${label}`);
+    } else if (!(PRE_REFORM_ANSWERS as readonly string[]).includes(v))
       add(field, `Risposta non prevista: ${v}`);
   }
-  if (pr.anffas === null)
+  if (pr.anffas === null && !supplementary)
     add('anffas', 'Dire se la persona è affetta da patologia di competenza ANFFAS');
   for (const x of c.declarations)
     if (!(PRE_REFORM_DECLARATIONS as readonly string[]).includes(x))
       add('certifica', `Attestazione non prevista nel certificato di prima: ${x}`);
+    else if (supplementary && x !== 'intrasportabilita')
+      add(
+        'certifica',
+        `Nell’integrativo di prima c’è solo la richiesta di visita domiciliare, non: ${PRE_REFORM_DECLARATION_LABELS[x as PreReformDeclaration]}`,
+      );
   if (pr.intellectualDisability) {
     if (blank(pr.intellectualDisability.code))
       add(
@@ -793,7 +915,39 @@ function checkPreReformCertificate(
   }
 
   checkDoctor(d, add);
-  return { problems, warnings: [] };
+  return { problems, warnings };
+}
+
+/**
+ * Il certificato integrativo preparato da un certificato inviato (D435, D437): gli stessi dati,
+ * senza i giudizi del medico, che si danno di nuovo. Restano anagrafica, recapiti, documento e
+ * tessera, residenza e domicilio, rappresentante legale, accertamenti richiesti, anamnesi, decorso,
+ * diagnosi e codici, elezione di domicilio, servizi proattivi, documentazione e, nel certificato di
+ * prima, sesso, ASL, obiettività, specificazione, terapia, fini della domanda, codice della
+ * disabilità intellettiva e specialista. Si tolgono le due condizioni dei 70 anni, l'informazione
+ * al paziente, le attestazioni, la valutazione agli atti e, nel certificato di prima, la
+ * deambulazione, gli atti quotidiani e l'ANFFAS. L'integrativo di un integrativo integra lo stesso
+ * certificato introduttivo.
+ */
+export function supplementaryFrom(
+  sent: DisabilityCertificateInput,
+  integrated: { certificateId: string; inpsNumber: string },
+  doctor: DisabilityCertificateInput['doctor'],
+): DisabilityCertificateInput {
+  return {
+    ...sent,
+    kind: 'supplementary',
+    integrates:
+      sent.kind === 'supplementary' && sent.integrates?.inpsNumber
+        ? { ...sent.integrates }
+        : { ...integrated },
+    elderly: { chronicDisease: null, functionalDecline: null },
+    informed: false,
+    declarations: [],
+    recordsOnly: false,
+    preReform: { ...sent.preReform, walking: null, dailyLife: null, anffas: null },
+    doctor: { ...doctor },
+  };
 }
 
 /**
@@ -855,13 +1009,21 @@ export const DISABILITY_CERTIFICATE_STATUS_LABELS: Record<DisabilityCertificateS
   discarded: 'Scartato',
 };
 
-export type DisabilityCertificateEvent = 'edit' | 'record_sending' | 'discard';
+export type DisabilityCertificateEvent =
+  | 'edit'
+  | 'record_sending'
+  | 'discard'
+  /** Allegare o togliere i documenti dell'invio (D437). */
+  | 'sending_documents'
+  /** Preparare il certificato integrativo (D437). */
+  | 'prepare_supplementary';
 export type DisabilityCertificateTransition =
   { ok: true; to: DisabilityCertificateStatus } | { ok: false; reason: string };
 
 /**
- * Bozza: si modifica, si registra l'invio, si scarta. Inviato: niente più; l'INPS non annulla un
- * certificato trasmesso, si manda un certificato integrativo (FAQ n. 8). Scartato: niente più.
+ * Bozza: si modifica, si registra l'invio, si scarta. Inviato: non si modifica più; l'INPS non
+ * annulla un certificato trasmesso, si manda un certificato integrativo (FAQ n. 8), e si allegano
+ * il certificato scaricato dal servizio e la ricevuta firmata (D437). Scartato: niente più.
  */
 export function disabilityCertificateTransition(
   from: DisabilityCertificateStatus,
@@ -870,13 +1032,23 @@ export function disabilityCertificateTransition(
   if (from === 'draft') {
     if (event === 'edit') return { ok: true, to: 'draft' };
     if (event === 'record_sending') return { ok: true, to: 'sent' };
-    return { ok: true, to: 'discarded' };
-  }
-  if (from === 'sent')
+    if (event === 'discard') return { ok: true, to: 'discarded' };
     return {
       ok: false,
       reason:
-        'Certificato già inviato all’INPS: non si modifica né si scarta; per correggerlo si manda un certificato integrativo',
+        event === 'sending_documents'
+          ? 'Il certificato dell’INPS e la ricevuta si allegano dopo aver registrato l’invio'
+          : 'Il certificato integrativo si prepara da un certificato inviato',
     };
+  }
+  if (from === 'sent')
+    if (event === 'sending_documents' || event === 'prepare_supplementary')
+      return { ok: true, to: 'sent' };
+    else
+      return {
+        ok: false,
+        reason:
+          'Certificato già inviato all’INPS: non si modifica né si scarta; per correggerlo si manda un certificato integrativo',
+      };
   return { ok: false, reason: 'Certificato scartato: non si modifica' };
 }

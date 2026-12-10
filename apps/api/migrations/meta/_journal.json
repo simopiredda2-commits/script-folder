@@ -757,6 +757,13 @@
       "when": 1796835694552,
       "tag": "0107_scheda_di_morte_dello_studio",
       "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1796857339481,
+      "tag": "0108_documenti_del_certificato_introduttivo",
+      "breakpoints": true
     }
   ]
 }

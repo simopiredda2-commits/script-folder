@@ -6,13 +6,13 @@ Nov 17, 2026 · @Simone
 
 ## Scopo e principi
 
-Costruiamo una cartella clinica in cloud per medici di medicina generale, partendo dal Piemonte e dallo studio della Dr.ssa Chiara Rocca. Nome del prodotto: **Folder**.
+Costruiamo una cartella clinica in cloud per medici di medicina generale, partendo dal Piemonte e dal primo studio. Nome del prodotto: **Folder**.
 
 **La promessa.** Le azioni di ogni giorno richiedono meno passaggi: ripetere una terapia, preparare una ricetta, inviare un certificato INPS. La cartella si legge a colpo d'occhio e funziona da PC e da tablet.
 
 **Principi**
 
-- **Sviluppo indipendente.** I requisiti nascono da come lavora Chiara e dalle specifiche pubbliche di Regione, Sistema TS, INPS e FSE. Mai da schermate, documentazione o dati di altri software.
+- **Sviluppo indipendente.** I requisiti nascono da come lavora la dottoressa e dalle specifiche pubbliche di Regione, Sistema TS, INPS e FSE. Mai da schermate, documentazione o dati di altri software.
 - **Nessun dato reale in sviluppo.** Prototipi, test e demo usano solo pazienti inventati.
 - **Niente IA al centro.** Il valore sta in velocità, chiarezza e integrazioni affidabili, non in funzioni costruite attorno all'intelligenza artificiale.
 - **I dati sono del medico.** Esportazione completa in formato aperto, in qualsiasi momento.
@@ -108,7 +108,7 @@ Le regole che discendono da una norma bloccano l'invio della ricetta SSN e non h
 | R8 | Classe e regime di fornitura | Classificazione AIFA, dalla banca dati | Classe e tipo di ricetta richiesto | **Blocca** su ricetta SSN i farmaci non a carico del SSN o non prescrivibili dal medico di medicina generale |
 | R9 | Esenzione valida | Anagrafe regionale AURA e catalogo esenzioni | Codice e validità alla data | **Blocca** esenzioni scadute o inesistenti; la correlazione con la patologia la attesta il medico |
 | R10 | Controlli formali del Sistema TS | [Specifiche tecniche della ricetta, prescrizione](https://sistemats1.sanita.finanze.it/portale/documents/20182/81804/20241205_Specifiche%20tecniche%20ricetta%20dematerializzata%20-%20prescrizione/7cfbbd34-e929-d051-d5b2-629232f3d79e) e documento dei controlli | Ogni campo del messaggio | Ripetuti in locale prima dell'invio, così l'errore si vede subito e non dopo un rifiuto |
-| R11 | Contatore delle confezioni | Buona pratica, da validare con Chiara e con il consulente regolatorio (MDR) | Posologia, unità per confezione, ricette inviate | **Avvisa** se la nuova ricetta arriva troppo presto rispetto alla copertura delle precedenti; si procede solo con un motivo, registrato |
+| R11 | Contatore delle confezioni | Buona pratica, da validare con la dottoressa e con il consulente regolatorio (MDR) | Posologia, unità per confezione, ricette inviate | **Avvisa** se la nuova ricetta arriva troppo presto rispetto alla copertura delle precedenti; si procede solo con un motivo, registrato |
 | R12 | Dose rispetto all'RCP, interazioni, linee guida cliniche | Dati clinici con licenza e percorso di dispositivo medico | — | **Non nella prima versione.** Si mostra la posologia dell'RCP come riferimento, senza giudizi automatici (vedi Vincoli legali) |
 | R13 | Prima prescrizione con più equivalenti disponibili: in ricetta il principio attivo; il marchio vincola il farmacista solo con clausola di non sostituibilità e sintetica motivazione | DL 95/2012, art. 15, comma 11-bis (vedi Scheda della terapia) | Gruppo di equivalenza, opzione Non sostituibile, motivazione | Blocca la clausola di non sostituibilità senza motivazione; la ricetta riporta sempre il principio attivo |
 | R14 | Ricetta specialistica: tipo di accesso sempre; classe di priorità per il primo accesso; quesito diagnostico | PNGLA e indicazioni regionali (vedi Specialistica, esami e accessi domiciliari) | Tipo di accesso, priorità, quesito | Blocca l'invio se uno dei tre manca |
@@ -116,14 +116,14 @@ Le regole che discendono da una norma bloccano l'invio della ricetta SSN e non h
 | R16 | Ricetta o NRE a una persona diversa dal paziente solo se è un delegato registrato | Privacy (GDPR) e deleghe in cartella; da validare con il consulente privacy | Deleghe del paziente | Blocca l'invio a recapiti che non sono del paziente né di un delegato |
 | R17 | Esenzione per patologia su ricetta specialistica: ogni prestazione deve essere tra quelle associate a quell'esenzione | Allegato 8-bis del DPCM LEA e atti regionali; in Piemonte il SAR lo controlla e blocca dal 28/06/2022 (D.D. 1167/2022, vedi Banche dati e aggiornamento quotidiano) | Esenzione del paziente e associazioni esenzione–prestazioni dell'elenco regionale | Blocca l'invio se l'esenzione non copre una prestazione; propone di spostarla su una ricetta senza esenzione o di usare un'altra esenzione valida del paziente |
 
-**Come si calcola il contatore (R11).** Copertura in giorni = unità per confezione × confezioni ÷ unità al giorno della posologia. Esempio: Ramipril 5 mg da 28 compresse, una al giorno, ricetta del 21/10: copre fino al 17/11 compreso. Proposta da decidere con Chiara: avviso se la nuova ricetta arriva prima dell'80% della copertura. Si contano le ricette inviate; se il SAR comunicherà le erogazioni, si conteranno quelle.
+**Come si calcola il contatore (R11).** Copertura in giorni = unità per confezione × confezioni ÷ unità al giorno della posologia. Esempio: Ramipril 5 mg da 28 compresse, una al giorno, ricetta del 21/10: copre fino al 17/11 compreso. Proposta da decidere con la dottoressa: avviso se la nuova ricetta arriva prima dell'80% della copertura. Si contano le ricette inviate; se il SAR comunicherà le erogazioni, si conteranno quelle.
 
 **Come garantiamo il rigore**
 
 - Ogni regola è un dato versionato: identificativo, testo, fonte con data, valori, comportamento, data di efficacia.
 - Ogni regola ha test automatici sui casi limite (es. 2 e 3 confezioni, piano che scade oggi, nota non confermata). Se un test fallisce, non si rilascia.
 - Ogni ricetta conserva la versione delle regole con cui è stata controllata, così resta verificabile anche dopo un cambio di norma.
-- Prima dell'uso con pazienti reali, Chiara valida ogni regola e un consulente verifica i riferimenti normativi.
+- Prima dell'uso con pazienti reali, la dottoressa valida ogni regola e un consulente verifica i riferimenti normativi.
 
 **Norme in evoluzione.** L'art. 62 della legge 182/2025 prevede la ricetta ripetibile fino a 12 mesi per i cronici, ma a fine giugno 2026 il decreto attuativo non era ancora stato adottato ([Osservatorio Malattie Rare](https://www.osservatoriomalattierare.it/news/politiche-socio-sanitarie/23156-ricetta-annuale-per-i-pazienti-cronici-dopo-sei-mesi-il-decreto-attuativo-non-e-ancora-arrivato)); un articolo aggiornato a settembre 2026 la indicava ancora come non operativa ([DBMedica](https://www.dbmedica.it/news/ricette-bianche-digitali-2026-cosa-devono-fare-gli-specialisti/)). Il modello dati la prevede già; si attiva solo con il decreto e le specifiche del Sistema TS.
 
@@ -207,7 +207,7 @@ La ricetta specialistica ha campi obbligatori suoi: tipo di accesso, classe di p
 
 **Accessi domiciliari**
 
-- Registro degli accessi a domicilio: data, ora di inizio e fine, tipo di assistenza, attività svolte, per la rendicontazione prevista dagli accordi con l'ASL. Tipi e regole da verificare con Chiara e con l'ASL.
+- Registro degli accessi a domicilio: data, ora di inizio e fine, tipo di assistenza, attività svolte, per la rendicontazione prevista dagli accordi con l'ASL. Tipi e regole da verificare con la dottoressa e con l'ASL.
 
 **Certificati INPS, dettaglio**
 
@@ -283,7 +283,7 @@ Banche dati e tabelle di codici si aggiornano da sole ogni notte, senza interven
 
 **Regole di aggiornamento**
 
-Sono proposte, da validare con Chiara.
+Sono proposte, da validare con la dottoressa.
 
 | ID | Regola | Comportamento | Stato |
 | --- | --- | --- | --- |
@@ -328,7 +328,7 @@ Sicurezza e continuità vengono prima di ogni funzione: un ambulatorio fermo o u
 
 Quattro vincoli decidono cosa si può fare e in che ordine. Vanno verificati con professionisti prima del primo utilizzo con pazienti reali; questa sezione non è una consulenza legale.
 
-- **Licenza del software attuale di Chiara.** Il contratto di licenza di Next² vieta il reverse engineering e qualsiasi analisi finalizzata a riprodurne contenuti (art. 7), impone di proteggerne contenuti e documentazione (art. 9) e prevede risoluzione e penale pari a tre volte il canone (art. 11). Regola: nessuna schermata, documentazione o dato di Next² come fonte di progetto. Le schermate già ricevute vanno cancellate, e ogni requisito di questo documento va confermato da Chiara in base alla sua pratica; ciò che non conferma, esce. Revisione di un avvocato prima del lancio.
+- **Licenza del software attuale della dottoressa.** Il contratto di licenza di Next² vieta il reverse engineering e qualsiasi analisi finalizzata a riprodurne contenuti (art. 7), impone di proteggerne contenuti e documentazione (art. 9) e prevede risoluzione e penale pari a tre volte il canone (art. 11). Regola: nessuna schermata, documentazione o dato di Next² come fonte di progetto. Le schermate già ricevute vanno cancellate, e ogni requisito di questo documento va confermato dalla dottoressa in base alla sua pratica; ciò che non conferma, esce. Revisione di un avvocato prima del lancio.
 - **Privacy (GDPR).** Il medico è titolare dei dati dei suoi pazienti; il fornitore del software è responsabile del trattamento (art. 28). Servono contratto di nomina, registro dei trattamenti, valutazione d'impatto, e va valutata la nomina di un responsabile della protezione dei dati.
 - **Dispositivo medico (MDR).** Funzioni che aiutano la decisione clinica, come calcoli di rischio o avvisi su dosaggi e interazioni, possono rendere il software un dispositivo medico. Prima versione senza calcolatori clinici né avvisi decisionali; valutazione con un consulente regolatorio prima di aggiungerli.
 - **Collaudi e accreditamenti.** Regione Piemonte (SAR e AURA), Sistema TS (ricette e certificati) e FSE 2.0 richiedono credenziali di test e il superamento di prove. Per firmare contratti con loro e con la banca dati farmaci serve una società o almeno una partita IVA.
@@ -363,19 +363,19 @@ Le code di lavoro non sono tabelle ma viste calcolate (es. piani terapeutici che
 
 ## Priorità
 
-La prima versione è quella che permette a Chiara di lasciare il software attuale; tutto il resto viene dopo. I tempi dipendono soprattutto dai collaudi esterni, non dalla scrittura del codice.
+La prima versione è quella che permette alla dottoressa di lasciare il software attuale; tutto il resto viene dopo. I tempi dipendono soprattutto dai collaudi esterni, non dalla scrittura del codice.
 
 **Prototipo (settimane)**
 
 - Oggi, elenco pazienti, cartella, diario, terapie, ricette in bozza, agenda.
-- Solo dati inventati; serve a validare l'uso con Chiara.
+- Solo dati inventati; serve a validare l'uso con la dottoressa.
 
-**Versione 1 (uso reale nello studio di Chiara)**
+**Versione 1 (uso reale nello studio della dottoressa)**
 
 - Ricette farmaceutiche e specialistiche via SAR, con il flusso segreteria → firma del medico.
 - AURA: anagrafica, scelte e revoche, esenzioni.
 - Certificati di malattia INPS.
-- Banca dati farmaci, piani terapeutici e tutte le regole di prescrizione R1–R11, compresi contatore delle confezioni e vincoli dei piani: il software attuale di Chiara le ha già, quindi sono il minimo.
+- Banca dati farmaci, piani terapeutici e tutte le regole di prescrizione R1–R11, compresi contatore delle confezioni e vincoli dei piani: il software attuale della dottoressa le ha già, quindi sono il minimo.
 - Ruoli, registro accessi, backup, stampa dei promemoria.
 - Importazione dei dati dal software attuale.
 - Fascicolo Sanitario Elettronico (Profilo Sanitario Sintetico), appena l'accreditamento lo permette.
@@ -389,9 +389,9 @@ La prima versione è quella che permette a Chiara di lasciare il software attual
 
 ## Domande aperte
 
-Le risposte di Chiara decidono le priorità; quelle di Regione e Sistema TS decidono i tempi.
+Le risposte della dottoressa decidono le priorità; quelle di Regione e Sistema TS decidono i tempi.
 
-**Per Chiara**
+**Per la dottoressa**
 
 - [ ] Quali sono le 10 azioni che fai più spesso in una giornata, e quanto tempo ti prendono oggi?
 - [ ] Cosa ti rallenta o ti irrita di più nel lavoro al computer?
@@ -411,7 +411,7 @@ Le risposte di Chiara decidono le priorità; quelle di Regione e Sistema TS deci
 - [ ] Kit di sviluppo e credenziali di test per ricette e certificati INPS.
 - [ ] Percorso e tempi di accreditamento al Fascicolo Sanitario Elettronico 2.0.
 
-**Per Evolus (la chiede Chiara, come cliente)**
+**Per Evolus (la chiede la dottoressa, come cliente)**
 
 - [ ] In che formato vengono consegnati i dati alla fine del contratto? Si può avere un'esportazione completa già adesso?
 

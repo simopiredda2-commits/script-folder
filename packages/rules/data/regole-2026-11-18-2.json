@@ -3,7 +3,7 @@
   "effectiveFrom": "2026-11-18",
   "valuesSource": "docs/requisiti.md, sezione «Regole di prescrizione», revisione 45 del 18/11/2026; R11 solo informativo per scelta di Simone alla seconda fermata (18/11/2026)",
   "validated": false,
-  "validationNote": "Prima dell'uso con pazienti reali la Dr.ssa Rocca valida ogni regola e un consulente verifica i riferimenti normativi (requisiti, «Come garantiamo il rigore»).",
+  "validationNote": "Prima dell'uso con pazienti reali la dottoressa del primo studio valida ogni regola e un consulente verifica i riferimenti normativi (requisiti, «Come garantiamo il rigore»).",
   "rules": [
     {
       "id": "R1",
@@ -188,14 +188,14 @@
       "status": "active",
       "sources": [
         {
-          "title": "Buona pratica, da validare con la Dr.ssa Rocca e con il consulente regolatorio (MDR)"
+          "title": "Buona pratica, da validare con la dottoressa del primo studio e con il consulente regolatorio (MDR)"
         }
       ],
       "values": {
         "coverageThreshold": 0.8
       },
       "toComplete": [
-        "Soglia dell'80%: proposta dei requisiti, da confermare con la Dr.ssa Rocca",
+        "Soglia dell'80%: proposta dei requisiti, da confermare con la dottoressa del primo studio",
         "Unità per confezione dalla banca dati farmaci: finché mancano, il contatore non si calcola"
       ]
     },

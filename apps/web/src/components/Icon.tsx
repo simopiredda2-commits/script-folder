@@ -33,6 +33,7 @@ const PATHS = {
   espandi: ['M4 4h16v16H4z', 'M12 8v8', 'M8 12h8'],
   comprimi: ['M4 4h16v16H4z', 'M8 12h8'],
   annulla: ['M6 6l12 12', 'M18 6L6 18'],
+  copia: ['M9 9h11v11H9z', 'M5 15H4V4h11v1'],
   archivio: ['M4 4h16v5H4z', 'M5 9v11h14V9', 'M10 13h4'],
   strumenti: ['M4 7h9', 'M17 7h3', 'M15 5v4', 'M4 17h3', 'M11 17h9', 'M9 15v4'],
   /** L'evidenza nel testo (D315): grassetto, evidenziatore, elenco. */

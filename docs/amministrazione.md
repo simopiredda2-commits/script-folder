@@ -195,7 +195,7 @@ Risposte di Simone alla fermata dopo la tappa 15 in D181: quelle sui poteri dell
 - **Salvataggi:** i requisiti mettono i backup cifrati giornalieri nella versione 1; oggi il programma non li fa.
 - **Blocco per inattività:** su tutte le postazioni o solo su quelle condivise, come dicono i requisiti?
 - **Tempo di attesa:** libero da 1 a 60 secondi con un avviso, o fermo agli 8 secondi della Regione (V06, 3.5.2)?
-- **Soglie degli avvisi:** chi le decide (la Dr.ssa Rocca con il consulente privacy)?
+- **Soglie degli avvisi:** chi le decide (la dottoressa con il consulente privacy)?
 
 ## Che cosa non è stato provato
 

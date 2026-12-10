@@ -108,10 +108,10 @@ Per ogni paziente in gestione integrata del diabete, i dati della scheda dell'al
 
 ## ECWMED, il portale della gestione integrata (D411)
 
-Letto l'8/12/2026 con Simone e la Dr.ssa Rocca: schermate del portale, le due esportazioni in Excel (solo le intestazioni delle colonne) e tre documenti che il portale distribuisce. Schermate e file hanno dati veri e restano fuori dal repository (regola 1); qui ci sono solo campi, unità e regole.
+Letto l'8/12/2026 con Simone e la dottoressa: schermate del portale, le due esportazioni in Excel (solo le intestazioni delle colonne) e tre documenti che il portale distribuisce. Schermate e file hanno dati veri e restano fuori dal repository (regola 1); qui ci sono solo campi, unità e regole.
 
 - **Che cos'è**: «Portale della Salute della ASL TO5, servizi WEB, Medici di Medicina Generale – Pediatri di Libera Scelta, ECWMED», versione 5.4, di Systems Technology, sul dominio `sistemapiemonte.it` (istanza dell'ASL TO5); il modulo del diabete viene da quello dell'ASL VCO (pagina di aiuto `diabetologia_aslvco_help`). Si entra con il codice medico regionale e la password del portale. Menu: Area MMG & PLS, Scelte e revoca, G.I. Diabete (Pazienti diabetici, Situazione esami, Indicatori, Conteggi, Aiuto), Gestione Vaccinazioni, Prestazioni MMG, Fragili Caldo, Interrogazione Fascicolo.
-- **Chi scrive**: il medico, non il diabetologo. La Dr.ssa Rocca scrive a mano tutti gli esami, anche quelli che l'A1 non chiede, perché il programma che usa oggi non li manda. Il portale riceve anche dai programmi delle cartelle (D381; nella guida del 2012 una terapia risulta «Importato da quick»).
+- **Chi scrive**: il medico, non il diabetologo. La dottoressa scrive a mano tutti gli esami, anche quelli che l'A1 non chiede, perché il programma che usa oggi non li manda. Il portale riceve anche dai programmi delle cartelle (D381; nella guida del 2012 una terapia risulta «Importato da quick»).
 - **Scheda del paziente** («Gestione integrata del diabete mellito tipo 2 – LEAD – Scheda individuale del Paziente», pagina dell'8/12/2026): in alto il paziente, il centro che lo segue («in cura presso il centro di …», con il codice della tessera) e il medico con il codice regionale. Testata: data di arruolamento, epoca di insorgenza del diabete, ultima visita in diabetologia, data di chiusura (date); terapia in corso (diabetologica e non), altri esami rilevanti eseguiti, problemi aperti (testo); fumo, consenso informato, autorizzazione al trattamento dei dati (sì o no). Pulsanti: stampa della lettera di consenso, della scheda di segnalazione e della scheda individuale, «Scarica esami in Xls», «Esami», «Salvataggio dati testata», «Elimina questa scheda». La scheda si chiude dal medico, o da sola se il paziente cambia medico; si riapre togliendo la data di chiusura (guida del 2012).
 - **Esami** (pagina dell'8/12/2026): colonne esame, data, valore e diabetologia; «Inserisci nuovi esami alla data …» e «Salva tutti gli esami della scheda». Ogni esame ha la sua data; il portale tiene lo storico (il grafico accanto al nome), propone l'ultima data e colora di rosso le date prima dell'anno in corso. Gli esami, nell'ordine, con l'unità o il tipo:
   - glicemia (mg/dl); HbA1c (mmol/mol, oppure in %: due caselle); esame delle urine (scelta e testo); pressione arteriosa massima e minima (mmHg); verifica dell'autocontrollo glicemico (testo, solo se fatta); rinforzo educativo (testo, con l'argomento);
@@ -181,7 +181,7 @@ Il formato è come quello degli altri CSV del programma: separatore «;», BOM e
   - i codici della BPCO e dell'osteoporosi;
   - se l'ASL vuole i conteggi in un formato suo.
   - per la gestione integrata del diabete: la fine del periodo (31 luglio) e il giorno dei dati (30 luglio), l'unità degli importi della tabella, se i LAP valgono così anche per l'AFT, come si mandano i dati per paziente (D365).
-- **Dr.ssa Rocca** (B10):
+- **La dottoressa** (B10):
   - le definizioni di chi si conta;
   - i 24 mesi per peso e pressione e i 18 anni per la completezza;
   - per la gestione integrata del diabete: i codici del tipo 2, il nome della rete, i 12 mesi per BMI e circonferenza, il profilo lipidico, gli ipertesi da 401 a 405, gli esami con il codice LOINC (D365).

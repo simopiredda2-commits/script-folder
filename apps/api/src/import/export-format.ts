@@ -307,6 +307,14 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
         const d = details[kind].get(text(e.id));
         return d ? [{ e, d }] : [];
       });
+  // I documenti dell'invio dei certificati introduttivi (D437), come i certificati.
+  const sendingDocuments = rows('attachment').filter(
+    (a) => a.disability_certificate_id && !a.removed_at,
+  ).length;
+  if (sendingDocuments)
+    notes.push(
+      `${sendingDocuments} documenti dell’invio dei certificati introduttivi: non si importano da qui (restano nell’esportazione)`,
+    );
   const reports = active.filter((e) => e.kind === 'report').length;
   if (reports)
     notes.push(

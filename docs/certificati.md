@@ -45,7 +45,7 @@ Il medico prepara, controlla e invia il certificato all'INPS tramite il Sistema 
 | Reperibilità              | Nominativo presso l'abitazione e indirizzo, solo se diversi dalla residenza | XSD, `reperibilita`; allegato A       |
 | Regione e ASL del medico  | Codici dell'elenco del Ministero: la regione dello studio, l'ASL del medico | XSD, `codiceRegione`, `codiceAsl`     |
 
-Giornata lavorata, trauma e agevolazioni, che Simone e la Dr.ssa Rocca avevano chiesto, sono verificati sullo schema XSD (D91) e sulla circolare n. 113/2013. Entrano nei requisiti con queste fonti.
+Giornata lavorata, trauma e agevolazioni, che Simone e la dottoressa avevano chiesto, sono verificati sullo schema XSD (D91) e sulla circolare n. 113/2013. Entrano nei requisiti con queste fonti.
 
 **Nel modulo, accanto ai campi** (D325):
 

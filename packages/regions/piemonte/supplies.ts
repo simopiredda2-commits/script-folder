@@ -8,7 +8,7 @@ import type { RegionalSupplyRules } from '@mmg/domain';
  * piano di automonitoraggio glicemico (PAG).
  *
  * Se i 6 mesi valgano per ogni prescrizione del medico di famiglia, come fa il programma, o in tutto
- * dalla prima prescrizione dello specialista, lo verificano Simone e la Dr.ssa Rocca (D240).
+ * dalla prima prescrizione dello specialista, lo verificano Simone e la dottoressa (D240).
  */
 const VADEMECUM = 'Regione Piemonte, vademecum per i malati cronici (2023), cap. 6';
 

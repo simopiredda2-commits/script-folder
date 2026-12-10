@@ -58,7 +58,7 @@ describe('aggiunte del Piemonte alle regole (D296)', () => {
     // R11: la fonte senza il consulente regolatorio (D294).
     expect(old('R11').sources[0]!.title).toMatch(/consulente regolatorio \(MDR\)/);
     expect(rule('R11')!.sources[0]!.title).toBe(
-      'Buona pratica, da validare con la Dr.ssa Rocca (fuori dal dispositivo medico, D294)',
+      'Buona pratica, da validare con la dottoressa del primo studio (fuori dal dispositivo medico, D294)',
     );
     // Che cosa manca: le parole della Regione dopo quelle nazionali.
     expect(rule('R4')!.toComplete.at(-1)).toMatch(/regole del Piemonte/);

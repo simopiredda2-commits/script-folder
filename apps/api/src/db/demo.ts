@@ -205,7 +205,7 @@ export const PROFILES = {
 
 /**
  * I quadri possibili per età e sesso, tra cui il seed sceglie: condizioni probabili a quell'età
- * (la Dr.ssa Rocca: un trentenne con il diabete è più credibilmente di tipo 1, con l'insulina; D150).
+ * (la dottoressa: un trentenne con il diabete è più credibilmente di tipo 1, con l'insulina; D150).
  */
 export function profilesFor(age: number, sex: 'F' | 'M'): readonly DemoProfile[] {
   if (age < 40) return [sex === 'M' ? PROFILES.diabetes1 : PROFILES.hypothyroidism];

@@ -83,7 +83,7 @@ describe('dati dimostrativi del seed', () => {
         if (age >= 40) expect(list, `${age} ${sex}`).not.toContain('250.01');
       }
     }
-    // Un trentenne con il diabete: tipo 1, con l'insulina (la Dr.ssa Rocca).
+    // Un trentenne con il diabete: tipo 1, con l'insulina (la dottoressa).
     expect(codes(30, 'M')).toEqual(['250.01']);
     expect(PROFILES.diabetes1.therapies.map((t) => t.therapy.activeIngredient)).toEqual([
       'INSULINA GLARGINE',

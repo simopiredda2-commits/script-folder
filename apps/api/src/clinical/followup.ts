@@ -82,6 +82,12 @@ export type AttachmentOwner =
   | { therapyId: string }
   | { itemKind: 'farmaco' | 'prestazione'; itemKey: string; itemLabel: string };
 
+/** Un documento dell'invio di un certificato introduttivo (D437). */
+export interface SendingDocumentOwner {
+  disabilityCertificateId: string;
+  disabilityCertificateRole: 'inps_certificate' | 'signed_receipt';
+}
+
 /**
  * Salva un allegato: metadati, impronta e contenuto nel database. La data è quella di adesso, o
  * quella dello studio d'origine per un allegato importato con la nostra esportazione (D398).
@@ -89,7 +95,7 @@ export type AttachmentOwner =
 export async function storeAttachment(
   tx: Tx,
   patientId: string,
-  owner: AttachmentOwner,
+  owner: AttachmentOwner | SendingDocumentOwner,
   f: FileMeta,
   bytes: Buffer,
   createdBy: string | null,
