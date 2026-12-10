@@ -4,6 +4,7 @@ import { identityVerifierAad } from '../auth/identity-service';
 import { credentialAad, credentialKey, regionalPkceAad } from '../credentials/service';
 import type { Database } from '../db/client';
 import type { CredentialService } from '@mmg/domain';
+import { readyAad, readyKey } from '../ready/service';
 import { decryptSecret, encryptSecret } from './secrets';
 
 /**
@@ -79,6 +80,14 @@ export const ENCRYPTED_FIELDS: readonly EncryptedField[] = [
     extra: ['purpose'],
     key: (k) => k,
     aad: (r) => identityVerifierAad(r.purpose!),
+  },
+  {
+    name: 'Chiave dell’app dello studio',
+    table: 'ready_link',
+    column: 'key_enc',
+    keys: ['studio_id'],
+    key: readyKey,
+    aad: (r) => readyAad(r.studio_id!),
   },
 ];
 

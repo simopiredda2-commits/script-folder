@@ -7,7 +7,7 @@ import { emailForApp, mobileForApp } from '../src/ready/app-list';
 import { createScenario, login, type Scenario } from './helpers/scenario';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
 
-const lines = (body: string) => body.replace(/^﻿/, '').trimEnd().split('\r\n');
+const lines = (body: string) => body.replace(/^\uFEFF/, '').trimEnd().split('\r\n');
 
 /**
  * L'app dello studio (Ready!, D449, D451). Scambio 1: il file degli assistiti in carico, con le
@@ -85,7 +85,8 @@ describe('file per l’app dello studio (D451)', () => {
       headers: { cookie: cookies.titolare! },
     });
     expect(list.json()).toEqual({
-      archivi: [{ id: s.archives.titolare, nome: expect.any(String) }],
+      archivi: [{ id: s.archives.titolare, nome: expect.any(String), automatico: false }],
+      collegamento: false,
     });
     const res = await s.app.inject({
       method: 'GET',
@@ -138,7 +139,7 @@ describe('file per l’app dello studio (D451)', () => {
       url: '/api/app-studio/archivi',
       headers: { cookie: cookies.segreteria! },
     });
-    expect(seg.json()).toEqual({ archivi: [] });
+    expect(seg.json()).toEqual({ archivi: [], collegamento: false });
   });
 
   it('scambio 2: i soli codici fiscali dei trovati, con un nome di file neutro', async () => {

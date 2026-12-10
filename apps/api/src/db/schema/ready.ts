@@ -1,6 +1,6 @@
-import { boolean, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { studio } from './studio';
-import { appUser, bytea } from './users';
+import { appUser, archive, bytea } from './users';
 
 /**
  * Il collegamento dello studio con la sua app delle prenotazioni e delle richieste (Ready!, D449,
@@ -22,6 +22,8 @@ export const readyLink = pgTable('ready_link', {
   listRows: integer(),
   listRejected: integer(),
   listError: text(),
+  /** L'impronta dell'ultimo elenco arrivato all'app: si manda di nuovo solo se cambia. */
+  listHash: text(),
   /** Le richieste lette dall'app (scambio 3): quando, fino a che ora dell'app, con quale errore. */
   requestsCheckedAt: timestamp({ withTimezone: true }),
   requestsCursor: text(),
@@ -29,3 +31,24 @@ export const readyLink = pgTable('ready_link', {
   /** Le richieste dell'app di pazienti che lo studio non ha in carico, all'ultima lettura. */
   requestsUnmatched: integer(),
 });
+
+/**
+ * Gli archivi che mandano il loro elenco all'app (scambio 5): lo sceglie il titolare per il suo
+ * archivio, come ogni esportazione (D21, D451). Senza riga l'archivio non manda niente.
+ */
+export const readyListArchive = pgTable(
+  'ready_list_archive',
+  {
+    archiveId: uuid()
+      .primaryKey()
+      .references(() => archive.id),
+    studioId: uuid()
+      .notNull()
+      .references(() => studio.id),
+    enabledAt: timestamp({ withTimezone: true }).notNull(),
+    enabledBy: uuid()
+      .notNull()
+      .references(() => appUser.id),
+  },
+  (t) => [index().on(t.studioId)],
+);

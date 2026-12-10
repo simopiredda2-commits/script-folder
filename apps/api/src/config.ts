@@ -58,6 +58,12 @@ export interface Config {
    */
   regionalSoftwareCodes?: Readonly<Record<string, string>>;
   /**
+   * L'ora del giro di ogni notte che manda l'elenco degli assistiti all'app dello studio
+   * (APP_ELENCO_APP, «03:15», ora di Roma; D451). Vuota: nessun giro di notte; l'elenco parte
+   * comunque dopo un cambio, se lo studio ha acceso il collegamento.
+   */
+  appListTime?: string;
+  /**
    * La cartella dell'interfaccia costruita (`apps/web/dist`), da APP_INTERFACCIA: in produzione il
    * servizio serve anche le pagine (D407). Vuota in sviluppo e nelle prove: le pagine le serve Vite.
    */
@@ -170,6 +176,18 @@ export function registryTimesOf(
   return out;
 }
 
+/** L'ora del giro di notte dell'elenco per l'app: un'ora sbagliata ferma l'avvio. */
+export function appListTimeOf(env: NodeJS.ProcessEnv): { appListTime?: string } {
+  const time = env.APP_ELENCO_APP?.trim();
+  if (!time) return {};
+  try {
+    parseTime(time);
+  } catch (err) {
+    throw new Error(`APP_ELENCO_APP=${time}: ${(err as Error).message}`, { cause: err });
+  }
+  return { appListTime: time };
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const databaseUrl = env.DATABASE_URL;
   if (!databaseUrl) {
@@ -195,6 +213,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     environment: environmentOf(env.APP_AMBIENTE),
     trustedProxies: trustedProxiesOf(env.APP_PROXY_FIDATI),
     regionalSoftwareCodes: regionalSoftwareCodesOf(env),
+    ...appListTimeOf(env),
     ...(env.APP_INTERFACCIA?.trim() ? { webDir: env.APP_INTERFACCIA.trim() } : {}),
   };
 }

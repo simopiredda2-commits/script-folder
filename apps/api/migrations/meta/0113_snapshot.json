@@ -1,5 +1,5 @@
 {
-  "id": "96ef38ae-568a-4277-87da-0c0c3ad01a2b",
+  "id": "f037c566-b124-432e-b860-a4e11974b264",
   "prevId": "ae8da427-091a-487c-be10-428a9f3f6fff",
   "version": "7",
   "dialect": "postgresql",
@@ -21796,6 +21796,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "list_hash": {
+          "name": "list_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "requests_checked_at": {
           "name": "requests_checked_at",
           "type": "timestamp with time zone",
@@ -21842,6 +21848,99 @@
           "tableTo": "app_user",
           "columnsFrom": [
             "updated_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.ready_list_archive": {
+      "name": "ready_list_archive",
+      "schema": "",
+      "columns": {
+        "archive_id": {
+          "name": "archive_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "studio_id": {
+          "name": "studio_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "enabled_at": {
+          "name": "enabled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "enabled_by": {
+          "name": "enabled_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "ready_list_archive_studio_id_index": {
+          "name": "ready_list_archive_studio_id_index",
+          "columns": [
+            {
+              "expression": "studio_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "ready_list_archive_archive_id_archive_id_fk": {
+          "name": "ready_list_archive_archive_id_archive_id_fk",
+          "tableFrom": "ready_list_archive",
+          "tableTo": "archive",
+          "columnsFrom": [
+            "archive_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "ready_list_archive_studio_id_studio_id_fk": {
+          "name": "ready_list_archive_studio_id_studio_id_fk",
+          "tableFrom": "ready_list_archive",
+          "tableTo": "studio",
+          "columnsFrom": [
+            "studio_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "ready_list_archive_enabled_by_app_user_id_fk": {
+          "name": "ready_list_archive_enabled_by_app_user_id_fk",
+          "tableFrom": "ready_list_archive",
+          "tableTo": "app_user",
+          "columnsFrom": [
+            "enabled_by"
           ],
           "columnsTo": [
             "id"

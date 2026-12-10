@@ -10,10 +10,12 @@ import {
   appUser,
   authChallenge,
   identityRequest,
+  readyLink,
   regionalAuthorizationRequest,
   serviceCredential,
   serviceSession,
 } from '../src/db/schema';
+import { readyAad, readyKey } from '../src/ready/service';
 import { ENCRYPTED_FIELDS, rotateSecretsKey } from '../src/security/key-rotation';
 import { decryptSecret, encryptSecret } from '../src/security/secrets';
 import { createScenario, login, PASSWORD, type Scenario } from './helpers/scenario';
@@ -65,6 +67,16 @@ describe('cambio della chiave dei segreti (D442)', () => {
       redirectUri: '/ritorno',
       createdAt: new Date(),
       expiresAt: later,
+    });
+    // La chiave dell'app dello studio (D451), cifrata come la cifra il programma.
+    await t.db.insert(readyLink).values({
+      studioId: s.studioId,
+      baseUrl: 'https://app.esempio.it/',
+      keyEnc: encryptSecret(
+        readyKey(s.encryptionKey),
+        Buffer.from('chiave-app'),
+        readyAad(s.studioId),
+      ),
     });
   });
 
@@ -133,6 +145,10 @@ describe('cambio della chiave dei segreti (D442)', () => {
     expect(
       decryptSecret(newKey, identity!.verifierEnc, identityVerifierAad('recovery')).toString(),
     ).toBe('verificatore-identita');
+    const [link] = await t.db.select().from(readyLink);
+    expect(
+      decryptSecret(readyKey(newKey), link!.keyEnc!, readyAad(link!.studioId)).toString(),
+    ).toBe('chiave-app');
 
     // Un secondo giro non cambia niente; la riga del registro dice quanti, senza i segreti.
     const again = await rotateSecretsKey(t.db, s.encryptionKey, newKey, true);

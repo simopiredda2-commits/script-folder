@@ -3,22 +3,39 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { logAccess } from '../audit/access-log';
 import type { Database } from '../db/client';
-import { archive } from '../db/schema';
+import { archive, readyLink, readyListArchive } from '../db/schema';
 import { visibleArchives } from '../patients/access';
 import { studioDate } from '../prescriptions/rules-check';
 import { appListCsv, appListRows } from '../ready/app-list';
+import type { ReadyService } from '../ready/service';
 import { HttpError } from './errors';
 
 const PERMISSION = 'patient_app_list.export' as const;
 const idParams = z.object({ id: z.uuid() });
+const settingsBody = z.object({
+  attivo: z.boolean(),
+  indirizzo: z.string().max(500).nullish(),
+  chiave: z.string().max(500).nullish(),
+});
+const toggleBody = z.object({ attivo: z.boolean() });
 
 /**
  * L'app dello studio (Ready!, D449, D451). Scambio 1: l'elenco degli assistiti in carico, in un
  * CSV che l'importazione di Ready! legge già. Il file non resta nel programma: si fa a richiesta e
  * si scarica. Nel registro chi, quando, l'archivio e quante righe, senza il contenuto.
  */
-export function registerReadyRoutes(app: FastifyInstance, deps: { db: Database; now: () => Date }) {
-  const { db, now } = deps;
+export function registerReadyRoutes(
+  app: FastifyInstance,
+  deps: { db: Database; now: () => Date; ready: ReadyService },
+) {
+  const { db, now, ready } = deps;
+  const admin = (roles: readonly string[]) => {
+    if (!roles.includes('administrator'))
+      throw new HttpError(
+        403,
+        'Il collegamento con l’app lo imposta l’amministratore dello studio',
+      );
+  };
 
   /** Gli archivi di cui l'utente scarica l'elenco: per il titolare, il suo. */
   app.get('/api/app-studio/archivi', async (req) => {
@@ -26,12 +43,56 @@ export function registerReadyRoutes(app: FastifyInstance, deps: { db: Database; 
     const ids = await visibleArchives(db, actor, PERMISSION);
     const rows = ids.length
       ? await db
-          .select({ id: archive.id, nome: archive.name })
+          .select({ id: archive.id, nome: archive.name, incluso: readyListArchive.archiveId })
           .from(archive)
+          .leftJoin(readyListArchive, eq(readyListArchive.archiveId, archive.id))
           .where(and(eq(archive.studioId, actor.studioId), inArray(archive.id, ids)))
           .orderBy(asc(archive.name))
       : [];
-    return { archivi: rows };
+    const [link] = await db
+      .select({ attivo: readyLink.enabled })
+      .from(readyLink)
+      .where(eq(readyLink.studioId, actor.studioId));
+    return {
+      archivi: rows.map((r) => ({ id: r.id, nome: r.nome, automatico: r.incluso !== null })),
+      collegamento: link?.attivo ?? false,
+    };
+  });
+
+  /**
+   * Scambio 5: il titolare sceglie se il suo archivio manda l'elenco all'app ogni notte e dopo
+   * un cambio. Come lo scaricamento, solo per il suo archivio.
+   */
+  app.put('/api/archivi/:id/elenco-app/automatico', async (req) => {
+    const actor = req.actor!;
+    const archiveId = idParams.parse(req.params).id;
+    const b = toggleBody.parse(req.body);
+    if (!(await visibleArchives(db, actor, PERMISSION)).includes(archiveId))
+      throw new HttpError(403, 'L’invio dell’elenco lo sceglie il titolare dell’archivio');
+    return ready.setArchive(actor, archiveId, b.attivo);
+  });
+
+  /** Il collegamento dello studio con l'app: indirizzo, chiave (mai mostrata), ultimo elenco. */
+  app.get('/api/studio/app', async (req) => ({
+    ...(await ready.settings(req.actor!.studioId)),
+    puoModificare: req.actor!.roles.includes('administrator'),
+  }));
+
+  app.put('/api/studio/app', async (req) => {
+    admin(req.actor!.roles);
+    return ready.save(req.actor!, settingsBody.parse(req.body));
+  });
+
+  app.post('/api/studio/app/prova', async (req) => {
+    admin(req.actor!.roles);
+    return ready.test(req.actor!);
+  });
+
+  /** L'elenco mandato subito, dall'amministratore (per esempio dopo aver acceso il collegamento). */
+  app.post('/api/studio/app/elenco', async (req) => {
+    admin(req.actor!.roles);
+    const r = await ready.sendList(req.actor!.studioId, 'a_mano', req.actor);
+    return r ?? { righe: 0, ricevuti: 0, scartati: [] };
   });
 
   app.get('/api/archivi/:id/elenco-app', async (req, reply) => {

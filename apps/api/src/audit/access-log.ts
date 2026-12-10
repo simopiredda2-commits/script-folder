@@ -154,6 +154,12 @@ export type AccessAction =
    */
   | 'esportazione_elenco_app'
   | 'esportazione_codici_fiscali_app'
+  /**
+   * L'elenco mandato all'app dello studio (scambio 5): perché, quanti archivi e righe, quante
+   * l'app ne ha ricevute; e il titolare che accende o spegne l'invio del suo archivio.
+   */
+  | 'invio_elenco_app'
+  | 'elenco_app_automatico'
   | 'lettura_presidi'
   | 'nuovo_presidio'
   | 'rinnovo_presidio'

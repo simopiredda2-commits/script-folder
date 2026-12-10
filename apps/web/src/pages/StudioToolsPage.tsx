@@ -18,6 +18,7 @@ import { PrintSection } from './admin/PrintSection';
 import { ScannersSection } from './admin/ScannersSection';
 import { ServiceSection } from './admin/ServiceSection';
 import { StudioSection } from './admin/StudioSection';
+import { AppLinkPanel } from './admin/AppLinkPanel';
 import { UsersSection } from './admin/UsersSection';
 import { AftSection } from './AftSection';
 import { DataUpdatesSection } from './DataUpdatesSection';
@@ -117,7 +118,12 @@ export function StudioToolsPage() {
           </button>
         ))}
       </div>
-      {current.key === 'studio' && <StudioSection />}
+      {current.key === 'studio' && (
+        <>
+          <StudioSection />
+          <AppLinkPanel />
+        </>
+      )}
       {current.key === 'utenti' && <UsersSection />}
       {current.key === 'conferme' && <ConfirmUsersSection />}
       {current.key === 'stampa' && <PrintSection />}

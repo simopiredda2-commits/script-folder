@@ -1,0 +1,208 @@
+import { randomBytes } from 'node:crypto';
+import { buildFiscalCode } from '@mmg/domain';
+import { startReadySimulator, type ReadySimulator } from '@mmg/integrations';
+import { and, eq } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { accessLog, patient, patientChoice, readyLink } from '../src/db/schema';
+import { withActor } from '../src/db/tx';
+import { createReadyService } from '../src/ready/service';
+import { createScenario, login, type Scenario } from './helpers/scenario';
+import { createTestDatabase, type TestDatabase } from './helpers/test-db';
+
+const KEY = 'chiave-di-prova-dello-studio-0123456789';
+
+/**
+ * Il collegamento con l'app dello studio (Ready!, D449, D451), scambio 5: l'amministratore dà
+ * l'indirizzo e la chiave, che si salva cifrata e non torna mai indietro; il titolare sceglie se
+ * il suo archivio manda l'elenco; l'elenco parte firmato, a mano, dopo un cambio e di notte, e
+ * nell'app prende il posto del precedente. Nel registro nessun dato dei pazienti.
+ */
+describe('collegamento con l’app dello studio (D451)', () => {
+  let t: TestDatabase;
+  let s: Scenario;
+  let sim: ReadySimulator;
+  const cookies: Record<string, string> = {};
+  const call = (who: string, method: 'GET' | 'PUT' | 'POST', url: string, payload?: object) =>
+    s.app.inject({
+      method,
+      url,
+      headers: { cookie: cookies[who]! },
+      ...(payload ? { payload } : {}),
+    });
+  const listCalls = () =>
+    sim.state.chiamate.filter((c) => c.metodo === 'PUT' && c.percorso.endsWith('/elenco')).length;
+
+  const now = () => new Date('2026-12-10T10:00:00Z');
+
+  beforeAll(async () => {
+    t = await createTestDatabase();
+    sim = await startReadySimulator({ key: KEY, now });
+    s = await createScenario(t.db, {}, { clockAt: now() });
+    for (const who of ['titolare', 'collega', 'segreteria', 'amministratore'] as const)
+      cookies[who] = await login(s, who);
+    const rows = await withActor(t.db, s.users.titolare.id, (tx) =>
+      tx
+        .insert(patient)
+        .values(
+          [
+            ['Invio Uno', 'F', '3331234567', 'uno@esempio.it', '1916-05-04'],
+            ['Invio Due', 'M', null, null, '1916-05-05'],
+          ].map(([surname, sex, phone, email, birth]) => ({
+            studioId: s.studioId,
+            archiveId: s.archives.titolare,
+            firstName: 'Prova',
+            lastName: surname!,
+            sex: sex as 'M' | 'F',
+            birthDate: birth!,
+            fiscalCode: buildFiscalCode({
+              surname: surname!,
+              name: 'Prova',
+              sex: sex as 'M' | 'F',
+              birthDate: birth!,
+              placeCode: 'X001',
+            }),
+            phone,
+            email,
+          })),
+        )
+        .returning({ id: patient.id }),
+    );
+    await t.db.insert(patientChoice).values(
+      rows.map((r) => ({
+        patientId: r.id,
+        doctorUserId: s.users.titolare.id,
+        chosenOn: '2020-01-01',
+        source: 'manual' as const,
+      })),
+    );
+  });
+  afterAll(async () => {
+    await s?.app.close();
+    await sim?.close();
+    await t?.drop();
+  });
+
+  it('solo l’amministratore imposta il collegamento; la chiave si salva cifrata e non si mostra', async () => {
+    const body = { attivo: true, indirizzo: sim.url, chiave: KEY };
+    expect((await call('titolare', 'PUT', '/api/studio/app', body)).statusCode).toBe(403);
+    expect(
+      (await call('amministratore', 'PUT', '/api/studio/app', { ...body, chiave: 'corta' }))
+        .statusCode,
+    ).toBe(400);
+    const saved = await call('amministratore', 'PUT', '/api/studio/app', body);
+    expect(saved.statusCode).toBe(200);
+    expect(saved.body).not.toContain(KEY);
+    expect(saved.json()).toMatchObject({ attivo: true, indirizzo: sim.url, chiaveSalvata: true });
+    const [row] = await t.db.select().from(readyLink).where(eq(readyLink.studioId, s.studioId));
+    expect(row!.keyEnc!.toString('utf8')).not.toContain(KEY);
+    const logs = await t.db
+      .select()
+      .from(accessLog)
+      .where(and(eq(accessLog.studioId, s.studioId), eq(accessLog.action, 'amministrazione')));
+    expect(JSON.stringify(logs)).not.toContain(KEY);
+    expect(logs.some((l) => (l.details as { area?: string }).area === 'app_studio')).toBe(true);
+
+    const test = await call('amministratore', 'POST', '/api/studio/app/prova');
+    expect(test.json()).toMatchObject({ riuscita: true });
+  });
+
+  it('la prova del collegamento dice quando la chiave non è quella dell’app', async () => {
+    const wrong = await startReadySimulator({
+      key: 'un-altra-chiave-0123456789-0123456789',
+      now,
+    });
+    try {
+      await call('amministratore', 'PUT', '/api/studio/app', {
+        attivo: false,
+        indirizzo: wrong.url,
+        chiave: KEY,
+      });
+      const test = await call('amministratore', 'POST', '/api/studio/app/prova');
+      expect(test.json()).toEqual({
+        riuscita: false,
+        errore: 'L’app ha risposto 401: firma non valida',
+      });
+    } finally {
+      await wrong.close();
+      // Di nuovo il simulatore giusto; la chiave salvata resta quella di prima.
+      await call('amministratore', 'PUT', '/api/studio/app', { attivo: true, indirizzo: sim.url });
+    }
+  });
+
+  it('l’elenco lo manda l’archivio il cui titolare l’ha scelto, e solo quando cambia', async () => {
+    // Nessun archivio ancora: a mano si dice che cosa manca.
+    const none = await call('amministratore', 'POST', '/api/studio/app/elenco');
+    expect(none.statusCode).toBe(409);
+
+    const url = `/api/archivi/${s.archives.titolare}/elenco-app/automatico`;
+    for (const who of ['collega', 'segreteria', 'amministratore'])
+      expect((await call(who, 'PUT', url, { attivo: true })).statusCode).toBe(403);
+    expect((await call('titolare', 'PUT', url, { attivo: true })).json()).toEqual({
+      incluso: true,
+    });
+    const archives = (await call('titolare', 'GET', '/api/app-studio/archivi')).json();
+    expect(archives).toMatchObject({ collegamento: true, archivi: [{ automatico: true }] });
+
+    const sent = await call('amministratore', 'POST', '/api/studio/app/elenco');
+    expect(sent.json()).toEqual({ righe: 2, ricevuti: 2, scartati: [] });
+    expect(sim.state.assistiti.map((a) => a.cognome).sort()).toEqual(['Invio Due', 'Invio Uno']);
+    expect(sim.state.assistiti.find((a) => a.cognome === 'Invio Uno')).toMatchObject({
+      email: 'uno@esempio.it',
+      cellulare: '3331234567',
+    });
+
+    // Senza cambi il controllo non manda niente; dopo un cambio l'elenco riparte.
+    const before = listCalls();
+    await s.app.readyService.sendLists('cambio');
+    expect(listCalls()).toBe(before);
+    await withActor(t.db, s.users.titolare.id, (tx) =>
+      tx
+        .update(patient)
+        .set({ email: 'due@esempio.it' })
+        .where(and(eq(patient.lastName, 'Invio Due'), eq(patient.studioId, s.studioId))),
+    );
+    await s.app.readyService.sendLists('cambio');
+    expect(listCalls()).toBe(before + 1);
+    expect(sim.state.assistiti.find((a) => a.cognome === 'Invio Due')?.email).toBe(
+      'due@esempio.it',
+    );
+
+    // Nel registro motivo, archivi e righe; nessun dato dei pazienti.
+    const logs = await t.db
+      .select()
+      .from(accessLog)
+      .where(and(eq(accessLog.studioId, s.studioId), eq(accessLog.action, 'invio_elenco_app')));
+    expect(logs.map((l) => (l.details as { motivo: string }).motivo)).toEqual(['a_mano', 'cambio']);
+    expect(JSON.stringify(logs.map((l) => l.details))).not.toMatch(/Invio|esempio\.it|3331234567/);
+
+    // Il titolare spegne l'invio: l'elenco nell'app si svuota, poi non parte più niente.
+    await call('titolare', 'PUT', url, { attivo: false });
+    await s.app.readyService.sendLists('cambio');
+    expect(sim.state.assistiti).toEqual([]);
+    const after = listCalls();
+    await s.app.readyService.sendLists('notte');
+    await s.app.readyService.sendLists('cambio');
+    expect(listCalls()).toBe(after);
+  });
+
+  it('in produzione l’indirizzo è https e non della rete interna', async () => {
+    const ready = createReadyService({
+      db: t.db,
+      encryptionKey: randomBytes(32),
+      now: () => new Date('2026-12-10T10:00:00Z'),
+      allowLocal: false,
+    });
+    const actor = { userId: s.users.amministratore.id, studioId: s.studioId };
+    for (const indirizzo of [
+      sim.url,
+      'https://localhost/app/',
+      'https://10.1.2.3/app/',
+      'https://192.168.0.10/app/',
+      'https://[::1]/app/',
+      'https://utente:segreto@app.esempio.it/',
+    ])
+      await expect(ready.save(actor, { attivo: true, indirizzo, chiave: KEY })).rejects.toThrow(
+        /https|credenziali/,
+      );
+  });
+});
