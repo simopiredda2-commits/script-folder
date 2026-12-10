@@ -212,9 +212,13 @@ function segno(repoRoot: string, file: string): string {
 
 /** La pagina intera, con i caratteri dentro: nessuna risorsa da fuori (regola 8). */
 export function renderCollaudoPage(repoRoot: string): string {
-  const { parti, voci } = parseCollaudo(
-    readFileSync(join(repoRoot, 'docs', 'collaudo.md'), 'utf8'),
-  );
+  const doc = readFileSync(join(repoRoot, 'docs', 'collaudo.md'), 'utf8');
+  const { parti, voci } = parseCollaudo(doc);
+  // Che cosa vuol dire «Quando» lo dice il documento: qui il nucleo non nomina i servizi della
+  // regione (D292).
+  const quando = /^\*\*Quando\.\*\* (.+)$/m.exec(doc);
+  if (!quando) throw new Error('Collaudo: nel documento manca il paragrafo «Quando.»');
+  const quandoIntro = inlineHtml(quando[1]!.trim());
   const dati = JSON.stringify({ parti, voci }).replace(/</g, '\\u003c');
   return `<!DOCTYPE html>
 <html lang="it">
@@ -244,7 +248,7 @@ ${CSS}
       <li>Per ogni voce si sceglie l'esito: <strong>Va bene</strong>, <strong>Da correggere</strong> (scrivendo nella nota che cosa non va) o <strong>Non ancora</strong> (scrivendo che cosa manca).</li>
       <li>Gli esiti si salvano subito e li vede chiunque apra questa pagina. Claude li rilegge: ogni «Da correggere» diventa una correzione, con la sua prova.</li>
       <li>Si prova nella dimostrazione, con pazienti inventati: utenti e password sono nel suo riquadro «Dimostrazione». Non scrivere dati di persone vere, nemmeno nelle note.</li>
-      <li>Il collaudo si fa adesso. Le voci con la riga «Quando» dipendono dal SAR o da AURA: si fanno, o si rifanno in parte, dopo l'integrazione con i servizi veri. Il filtro «Quando» le separa.</li>
+      <li>${quandoIntro} Il filtro «Quando» le separa.</li>
     </ul>
     <div class="azioni">
       <a class="pulsante primario" href="${DEMO}" target="_blank" rel="noreferrer">Apri la dimostrazione</a>

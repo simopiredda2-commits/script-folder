@@ -4960,4 +4960,5 @@ Le domande, con il pulsante, sono state tre.
   - il generatore si ferma, con il codice della voce, se a una voce manca chi, dove o che cosa guardare, o se una riga non è un campo: il documento resta la sola fonte;
   - il filtro «Chi» si chiama «La dottoressa», come il documento dopo la D439, e conta solo chi è nominato prima dei due punti (la scheda di morte la compila un altro medico);
   - un filtro salvato nel browser con un valore che non c'è più torna a «Tutti», invece di lasciare la pagina vuota.
+  - la frase che spiega «Quando» viene dal paragrafo «Quando.» del documento: nomina i servizi della regione, che il nucleo non nomina (D292).
 - **Non provato**: la pagina pubblicata con gli esiti di prima, che si guarda dopo la pubblicazione.
