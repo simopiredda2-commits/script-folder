@@ -185,6 +185,13 @@ Quando la ricetta SSN farmaceutica o specialistica non ha esito dal SAR, la Regi
 - I codici della maternità non si registrano fra le esenzioni del paziente: R9 e R17 li lasciano alla R32.
 - Senza l'allegato 10 in uso (A8) R32 controlla il codice e dice che le prestazioni non le controlla.
 
+## Ricetta bianca elettronica secondo le specifiche del 12/11/2026 (D447)
+
+- **Dati del medico** (in «Recapiti di studio», li scrive il medico): numero di iscrizione all'albo, lettera della specializzazione delle credenziali del Sistema TS (F per il medico di medicina generale) e, solo per i farmaci a prescrizione limitativa, la specializzazione clinica. Con loro vanno nel messaggio il codice fiscale, l'indirizzo e il telefono dello studio (li scrive l'amministratore in Strumenti › Studio; il telefono del medico vale se è un numero italiano), il codice della regione e quello dell'ASL.
+- **Terapia del dolore**: su ogni farmaco della ricetta bianca la casella dice al Sistema TS se è prescritto per la terapia del dolore (`tdl`).
+- **R33** ferma la ricetta (`docs/regole.md`): dati del medico che mancano; stupefacenti della sezione A, che vanno sulla ricetta a ricalco; farmaci che non si vendono al pubblico; farmaci senza obbligo di prescrizione (SOP, OTC) insieme a quelli con l'obbligo; farmaci a prescrizione limitativa senza la specializzazione clinica; ripetizioni sui farmaci a ricetta non ripetibile; più di 10 ripetizioni; ripetizioni con più di una confezione. I limiti della sezione E li controlla il Sistema TS.
+- **Simulatore**: un messaggio fuori dallo schema torna rifiutato, come l'«Errore non gestito» del kit.
+
 ## Da completare (servono le specifiche e le credenziali di collaudo)
 
 - Numeri del simulatore: gli NRE dei lotti simulati hanno la forma delle specifiche, con il raggruppamento «ZZ» (D269); NRBE e NRE dei simulatori senza lotti sono di fantasia e cominciano con `SIM`, non nella forma delle specifiche (che si controlla solo quando il medico scrive il numero a mano, D259). Formato del codice di autenticazione e del PIN-NRBE: da prendere dalle specifiche di collaudo.

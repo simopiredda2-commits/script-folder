@@ -584,6 +584,10 @@ export async function buildExport(
       codice_regionale: a.profile?.regionalCode ?? null,
       asl: a.profile?.asl ?? null,
       codice_asl: a.profile?.aslCode ?? null,
+      // I dati che il medico scrive per la ricetta bianca elettronica (D447).
+      numero_iscrizione_albo: a.profile?.orderNumber ?? null,
+      specializzazione_sistema_ts: a.profile?.tsSpecialization ?? null,
+      specializzazione_clinica: a.profile?.clinicalSpecialization ?? null,
     },
     tabelle: tables,
     colonne,

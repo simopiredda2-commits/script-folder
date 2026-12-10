@@ -1,6 +1,6 @@
 import { SimulatedGateway, tsPhone } from '@mmg/integrations';
 import type { DrugFacts } from '@mmg/rules';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { accessLog, prescriptionLine } from '../src/db/schema';
 import { createRulesCheck } from '../src/prescriptions/rules-check';
@@ -225,5 +225,21 @@ describe('ricetta bianca elettronica (D447)', () => {
         message: expect.stringMatching(/non dice il regime di fornitura/),
       }),
     ]);
+  });
+  it('nel database la lettera è una di quelle del Sistema TS', async () => {
+    const violated = async (letter: string) => {
+      try {
+        await t.db.execute(
+          sql`update doctor_profile set ts_specialization = ${letter} where user_id = ${s.users.titolare.id}`,
+        );
+        return null;
+      } catch (e) {
+        const err = e as { constraint?: string; cause?: { constraint?: string } };
+        return err.cause?.constraint ?? err.constraint ?? null;
+      }
+    };
+    expect(await violated('Q')).toBe('doctor_profile_ts_specialization_check');
+    expect(await violated('f')).toBe('doctor_profile_ts_specialization_check');
+    expect(await violated('F')).toBeNull();
   });
 });

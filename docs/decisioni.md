@@ -5004,3 +5004,21 @@ Le domande, con il pulsante, sono state tre.
   - dalla nota, «Aggiungi ai problemi» manca per un codice già fra i problemi aperti (anche ICD-10-IM, con il codice ICD-9-CM delle uscite); nel modulo il codice si può usare lo stesso, con l'avviso;
   - i segni del grassetto e dell'evidenziato (D315) si tolgono prima: le parole evidenziate sono quelle che il medico legge.
 - **Non provato**: lettori di schermo; WebKit e Firefox in locale (nella CI sì); quante note vere hanno la proposta giusta: si vede nel collaudo (G64).
+
+**D447 · Ricetta bianca elettronica secondo le specifiche del Sistema TS del 12/11/2026 (10/12/2026).** Le specifiche «Web services per la trasmissione delle prescrizioni non a carico del SSN – parte 1: prescrizione» del 12/11/2026, con il kit del 25/11/2026 (`docs/provenienze.md`), rifatte sul programma. Rilascio 0.44.0, migrazione 0112, regole 2026-12-10.1.
+
+- **Cosa c'è**:
+  - nel profilo del medico, in «Recapiti di studio», i dati che lo schema vuole e che il programma non aveva: il numero di iscrizione all'albo (`numIscrizAlbo`), la lettera della specializzazione delle credenziali del Sistema TS (`codSpecializzazione`, 14 lettere; F per il medico di medicina generale, con un vincolo nel database) e la specializzazione clinica (`specialClinica`), facoltativa. Servizio `PUT /api/profilo/ricetta-bianca`, solo il medico; nel registro i nomi dei campi cambiati, mai i valori;
+  - nel messaggio al Sistema TS anche l'indirizzo dello studio (`indirMedico`, «via|CAP|comune|provincia») e il telefono (`telefMedico`, «+39|numero»): il telefono del medico, se è un numero italiano, altrimenti quello dello studio; il codice della regione e quello dell'ASL del medico (NOTA 1);
+  - su ogni farmaco della ricetta bianca la casella «Terapia del dolore» (`tdl`, obbligatorio nello schema), colonna `prescription_line.pain_therapy`; nella ricetta del SSN il servizio la rifiuta: lì è il codice TDL;
+  - il simulatore del Sistema TS rifiuta, come «Errore non gestito» del kit, il messaggio che non rispetta lo schema (dati del medico, da 1 a 99 righe, quantità da 1 a 99);
+  - la regola **R33**, che blocca: i dati del medico che mancano; lo stupefacente della sezione A (ricalco); i farmaci che l'anagrafica AIFA dice non vendibili al pubblico; SOP e OTC con i farmaci con obbligo di prescrizione sulla stessa ricetta (NOTA 2); il farmaco a prescrizione limitativa senza la specializzazione clinica; ripetizioni e validità sui farmaci a ricetta non ripetibile; più di 10 ripetizioni; le ripetizioni con più di una confezione (d.lgs. 219/2006, art. 88, c. 3). Senza il regime di fornitura nell'anagrafica dice che non è verificabile, senza bloccare;
+  - i dati nuovi nell'esportazione (`medico`) e nella dimostrazione.
+- **Scelte**:
+  - il numero di iscrizione all'albo e la specializzazione li scrive il medico, come i recapiti: il programma non li prende da altre fonti;
+  - i limiti della sezione E (3 ripetizioni, 30 giorni) restano al Sistema TS: non ci sono dati aperti che dicano per AIC quali confezioni sono in sezione E, che dipende da composizione e dose;
+  - la validità oltre i 6 mesi è una scelta del medico: nessun controllo;
+  - quando controlla la segreteria, i dati del medico non si sanno ancora: R33 li controlla alla firma;
+  - il promemoria resta quello del SAC: «l'unico promemoria della Ricetta Bianca Elettronica che il medico può rilasciare al paziente è quello prodotto dal SAC».
+- **Non provato**: il Sistema TS vero (regola 7); i casi del kit con un servizio di collaudo; lettori di schermo; WebKit e Firefox in locale (nella CI sì).
+- **Domande per la fermata**: la ricetta bianca su carta della legge n. 207/2024, c. 317; se i medici di medicina generale prescrivono farmaci a prescrizione limitativa con la specializzazione clinica.

@@ -184,6 +184,15 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'La proposta è spenta per difetto: la accende l’amministratore in Strumenti › Studio.',
     ],
   },
+  {
+    version: '0.44.0',
+    date: '2026-12-10',
+    items: [
+      'Ricetta bianca elettronica come la vogliono le specifiche del Sistema TS del 12/11/2026: in «Recapiti di studio» il medico scrive il numero di iscrizione all’albo, la lettera della specializzazione delle sue credenziali del Sistema TS e, se serve, la specializzazione clinica.',
+      'Su ogni farmaco della ricetta bianca c’è la casella «Terapia del dolore».',
+      'Prima dell’invio il programma controlla i dati del medico e dello studio, i farmaci che la ricetta bianca non ammette e le ripetizioni (regola R33).',
+    ],
+  },
 ];
 
 /**

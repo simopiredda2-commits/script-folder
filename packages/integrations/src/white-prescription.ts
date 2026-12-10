@@ -107,7 +107,9 @@ export function whiteDoctorProblems(d: WhiteDoctorData): string[] {
       'l’indirizzo dello studio: via e numero civico, CAP di 5 cifre, comune e sigla della provincia',
     );
   if (!tsPhone(d.phone))
-    problems.push('un telefono italiano del medico o dello studio (le cifre, anche con +39 davanti)');
+    problems.push(
+      'un telefono italiano del medico o dello studio (le cifre, anche con +39 davanti)',
+    );
   return problems;
 }
 

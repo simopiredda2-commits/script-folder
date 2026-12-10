@@ -102,7 +102,9 @@ describe('ricetta bianca: dati del medico per il Sistema TS (specifiche del 12/1
     expect(missing.outcome).toBe('rejected');
     if (missing.outcome === 'rejected') {
       expect(missing.code).toBe('SIM-SCHEMA');
-      expect(missing.message).toMatch(/^Errore non gestito: .*numero di iscrizione all’albo.*telefono/);
+      expect(missing.message).toMatch(
+        /^Errore non gestito: .*numero di iscrizione all’albo.*telefono/,
+      );
     }
     expect(whiteSchemaProblems(white({ lines: [{ drugName: 'X', quantity: 100 }] }))).toEqual([
       'riga 1: la quantità da 1 a 99',

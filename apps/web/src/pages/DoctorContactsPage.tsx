@@ -18,6 +18,16 @@ interface Contacts {
   codiceFiscale: string | null;
   /** Correzione dell'amministratore che aspetta il medico (D181). */
   correzioneCodiceFiscale: { proposto: string; da: string | null; il: string | null } | null;
+  /** I dati per la ricetta bianca elettronica e che cosa manca ancora per mandarla (D447). */
+  ricettaBianca: WhiteData & { manca: string[] };
+  /** Le lettere della specializzazione delle credenziali del Sistema TS. */
+  specializzazioniTs: { codice: string; nome: string }[];
+}
+
+interface WhiteData {
+  numeroIscrizioneAlbo: string;
+  specializzazioneTs: string;
+  specializzazioneClinica: string;
 }
 
 type EditableKey = 'nome' | 'cognome' | 'telefono' | 'email' | 'pec';
@@ -50,6 +60,10 @@ export function DoctorContactsPage() {
   const [fiscalBusy, setFiscalBusy] = useState(false);
   const [fiscalError, setFiscalError] = useState<ApiError | null>(null);
   const [fiscalDone, setFiscalDone] = useState<string[] | null>(null);
+  const [whiteDraft, setWhiteDraft] = useState<Partial<WhiteData>>({});
+  const [whiteBusy, setWhiteBusy] = useState(false);
+  const [whiteError, setWhiteError] = useState<ApiError | null>(null);
+  const [whiteSaved, setWhiteSaved] = useState(false);
 
   if (!isDoctor)
     return (
@@ -61,6 +75,7 @@ export function DoctorContactsPage() {
   if (current.loading && !current.data) return <Loading what="recapiti di studio" />;
   if (!current.data) return <ErrorMessage error={current.error} />;
   const value = (k: EditableKey) => draft[k] ?? current.data![k];
+  const whiteValue = (k: keyof WhiteData) => whiteDraft[k] ?? current.data!.ricettaBianca[k];
 
   /** Conferma o rifiuta la correzione che ha davanti: se nel frattempo è cambiata, il servizio no. */
   async function decide(what: 'conferma' | 'rifiuta', proposto: string) {
@@ -103,7 +118,33 @@ export function DoctorContactsPage() {
     }
   }
 
+  /** I dati per la ricetta bianca: vanno in ogni ricetta che il medico firma, come li scrive. */
+  async function submitWhite(e: FormEvent) {
+    e.preventDefault();
+    setWhiteBusy(true);
+    setWhiteError(null);
+    setWhiteSaved(false);
+    try {
+      await api('/api/profilo/ricetta-bianca', {
+        method: 'PUT',
+        body: {
+          numeroIscrizioneAlbo: whiteValue('numeroIscrizioneAlbo'),
+          specializzazioneTs: whiteValue('specializzazioneTs'),
+          specializzazioneClinica: whiteValue('specializzazioneClinica'),
+        },
+      });
+      setWhiteDraft({});
+      setWhiteSaved(true);
+      current.reload();
+    } catch (err) {
+      setWhiteError(err instanceof ApiError ? err : new ApiError(0, 'Servizio non raggiungibile'));
+    } finally {
+      setWhiteBusy(false);
+    }
+  }
+
   const missing = current.data.mancaPerIlProfilo;
+  const whiteMissing = current.data.ricettaBianca.manca;
   const correction = current.data.correzioneCodiceFiscale;
   return (
     <>
@@ -215,6 +256,92 @@ export function DoctorContactsPage() {
         </fieldset>
         <ErrorMessage error={error} />
         {saved && <Notice kind="fatto">Recapiti salvati.</Notice>}
+      </form>
+      <form
+        className="riquadro"
+        onSubmit={(e) => void submitWhite(e)}
+        aria-labelledby="titolo-ricetta-bianca"
+      >
+        <h2 id="titolo-ricetta-bianca">
+          <Icon name="ricette" /> Dati per la ricetta bianca elettronica
+        </h2>
+        <fieldset disabled={whiteBusy}>
+          <legend className="visivamente-nascosto">Dati per la ricetta bianca elettronica</legend>
+          <p className="aiuto">
+            Il Sistema TS li vuole in ogni ricetta bianca elettronica, con l’indirizzo e il telefono
+            dello studio. La lettera è quella della specializzazione delle tue credenziali del
+            Sistema TS. La specializzazione clinica serve solo ai farmaci a prescrizione limitativa,
+            che prescrivono i centri ospedalieri e gli specialisti.
+          </p>
+          {whiteMissing.length > 0 ? (
+            <Notice kind="avviso">
+              <p>Per mandare la ricetta bianca elettronica manca:</p>
+              <ul>
+                {whiteMissing.map((m) => (
+                  <li key={m}>{m}</li>
+                ))}
+              </ul>
+              <p>
+                L’indirizzo e il telefono dello studio li scrive l’amministratore in Strumenti ›
+                Studio.
+              </p>
+            </Notice>
+          ) : (
+            <Notice kind="fatto">Ci sono i dati che la ricetta bianca elettronica richiede.</Notice>
+          )}
+          <div className="campi-in-riga">
+            <div className="campo">
+              <label htmlFor="bianca-albo">Numero di iscrizione all’albo</label>
+              <input
+                id="bianca-albo"
+                maxLength={40}
+                autoComplete="off"
+                value={whiteValue('numeroIscrizioneAlbo')}
+                onChange={(e) =>
+                  setWhiteDraft((d) => ({ ...d, numeroIscrizioneAlbo: e.target.value }))
+                }
+              />
+            </div>
+            <div className="campo">
+              <label htmlFor="bianca-lettera">
+                Specializzazione nelle credenziali del Sistema TS
+              </label>
+              <select
+                id="bianca-lettera"
+                value={whiteValue('specializzazioneTs')}
+                onChange={(e) =>
+                  setWhiteDraft((d) => ({ ...d, specializzazioneTs: e.target.value }))
+                }
+              >
+                <option value="">Da scegliere</option>
+                {current.data.specializzazioniTs.map((x) => (
+                  <option key={x.codice} value={x.codice}>
+                    {x.codice} · {x.nome}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="campo">
+              <label htmlFor="bianca-clinica">Specializzazione clinica (facoltativa)</label>
+              <input
+                id="bianca-clinica"
+                maxLength={100}
+                autoComplete="off"
+                value={whiteValue('specializzazioneClinica')}
+                onChange={(e) =>
+                  setWhiteDraft((d) => ({ ...d, specializzazioneClinica: e.target.value }))
+                }
+              />
+            </div>
+          </div>
+          <div className="azioni">
+            <button type="submit" className="pulsante pulsante-primario">
+              <Icon name="fatto" /> <span>Salva i dati per la ricetta bianca</span>
+            </button>
+          </div>
+        </fieldset>
+        <ErrorMessage error={whiteError} />
+        {whiteSaved && <Notice kind="fatto">Dati per la ricetta bianca salvati.</Notice>}
       </form>
     </>
   );

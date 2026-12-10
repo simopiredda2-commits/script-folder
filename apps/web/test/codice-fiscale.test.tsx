@@ -54,6 +54,13 @@ describe('codice fiscale corretto dall’amministratore (tappa 16, D181)', () =>
       email: '',
       pec: '',
       mancaPerIlProfilo: [],
+      ricettaBianca: {
+        numeroIscrizioneAlbo: 'ALBO-PROVA-1',
+        specializzazioneTs: 'F',
+        specializzazioneClinica: '',
+        manca: [],
+      },
+      specializzazioniTs: [{ codice: 'F', nome: 'Medico di medicina generale' }],
       codiceFiscale: pending ? OLD_CF : NEW_CF,
       correzioneCodiceFiscale: pending
         ? { proposto: NEW_CF, da: 'Andrea Conti', il: '2026-11-19T09:00:00.000Z' }
