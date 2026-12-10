@@ -53,6 +53,7 @@ Calcolata dal codice (`packages/domain/src/permissions-matrix.ts`) chiamando le 
 | Leggere e preparare la scheda dei pazienti in gestione integrata, con i campi scritti a mano | Sì | Sì | No | No | No | No |
 | Mandare al portale della regione la scheda dei pazienti in gestione integrata | Sì | No | No | No | No | No |
 | Cercare i pazienti dell’archivio con criteri scritti dal medico e salvare le ricerche | Sì | No | No | No | No | No |
+| Scaricare l’elenco degli assistiti in carico per l’app dello studio, con i recapiti | Sì | No | No | No | No | No |
 | Confermare, cambiare e scartare i propri contatti per il SIAP | Sì | No | Sì | Sì | No | No |
 | Decidere che cosa vede la segreteria dell’archivio e quali sono le medicazioni avanzate | Sì | No | No | No | No | No |
 | Autorizzare un sostituto o un collega di gruppo sull’archivio | Sì | No | No | No | No | No |

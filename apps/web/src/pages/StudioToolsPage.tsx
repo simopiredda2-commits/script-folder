@@ -11,6 +11,7 @@ import { useApi } from '../lib/useApi';
 import { AdminLogSection } from './admin/AdminLogSection';
 import { ConfirmUsersSection } from './admin/ConfirmUsersSection';
 import { ImportSection } from './admin/ImportSection';
+import { AppListPanel } from './admin/AppListPanel';
 import { ListsSection } from './admin/ListsSection';
 import { NoticesSection } from './admin/NoticesSection';
 import { PrintSection } from './admin/PrintSection';
@@ -121,7 +122,12 @@ export function StudioToolsPage() {
       {current.key === 'conferme' && <ConfirmUsersSection />}
       {current.key === 'stampa' && <PrintSection />}
       {current.key === 'scanner' && <ScannersSection />}
-      {current.key === 'elenchi' && <ListsSection />}
+      {current.key === 'elenchi' && (
+        <>
+          <ListsSection />
+          <AppListPanel />
+        </>
+      )}
       {current.key === 'registro' && <AdminLogSection />}
       {current.key === 'servizio' && <ServiceSection />}
       {current.key === 'importazione' && <ImportSection />}

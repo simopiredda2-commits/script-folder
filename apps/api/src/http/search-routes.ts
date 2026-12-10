@@ -5,7 +5,8 @@ import { logAccess, logAccessForPatients } from '../audit/access-log';
 import { toCsv } from '../export/csv';
 import type { Actor } from '../auth/service';
 import type { Database } from '../db/client';
-import { archive, savedPatientSearch } from '../db/schema';
+import { archive, patient, savedPatientSearch } from '../db/schema';
+import { APP_FISCAL_CODES_COLUMNS } from '../ready/app-list';
 import { visibleArchives } from '../patients/access';
 import { studioDate } from '../prescriptions/rules-check';
 import { patientSearchCriteria, runPatientSearch } from '../search/patient-search';
@@ -28,7 +29,10 @@ const runBody = z
 
 /** Le tre uscite della ricerca, ognuna con la sua azione nel registro (D392, D394 punto 13). */
 type SearchAction =
-  'ricerca_pazienti' | 'stampa_ricerca_pazienti' | 'esportazione_ricerca_pazienti';
+  | 'ricerca_pazienti'
+  | 'stampa_ricerca_pazienti'
+  | 'esportazione_ricerca_pazienti'
+  | 'esportazione_codici_fiscali_app';
 
 /** Le colonne del CSV dei trovati: quelle della tabella sullo schermo, con l'archivio. */
 export const PATIENT_SEARCH_CSV_COLUMNS = [
@@ -238,6 +242,33 @@ export function registerSearchRoutes(
         sesso: p.sesso,
         archivio: names.get(p.archivioId) ?? p.archivioId,
       })),
+    );
+  });
+
+  /**
+   * I soli codici fiscali dei trovati, per un gruppo dell'app dello studio (Ready!, scambio 2,
+   * D449, D451). La ricerca la fa solo il titolare: un elenco scelto con dati sanitari lo
+   * costruisce solo il medico (D450). Il nome del file non dice il criterio, che resta nel
+   * registro, con i pazienti trovati.
+   */
+  app.post('/api/ricerche/codici-fiscali', async (req, reply) => {
+    const out = await execute(req.actor!, req.body, 'esportazione_codici_fiscali_app');
+    const ids = out.pazienti.map((p) => p.pazienteId);
+    const codes = ids.length
+      ? await db
+          .select({ code: patient.fiscalCode })
+          .from(patient)
+          .where(inArray(patient.id, ids))
+          .orderBy(asc(patient.fiscalCode))
+      : [];
+    void reply.header('content-type', 'text/csv; charset=utf-8');
+    void reply.header(
+      'content-disposition',
+      `attachment; filename="codici-fiscali-${out.data}.csv"`,
+    );
+    return toCsv(
+      APP_FISCAL_CODES_COLUMNS,
+      codes.map((c) => ({ 'codice fiscale': c.code.trim().toUpperCase() })),
     );
   });
 }

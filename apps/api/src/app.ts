@@ -26,6 +26,7 @@ import { isPoolTimeout, type Database } from './db/client';
 import { registerAuthRoutes, SESSION_COOKIE } from './http/auth-routes';
 import { registerIdentityRoutes } from './http/identity-routes';
 import { registerRegistryRoutes } from './http/regional-registry-routes';
+import { registerReadyRoutes } from './http/ready-routes';
 import { registerReportRoutes } from './http/report-routes';
 import { registerHomeCareRoutes } from './http/home-care-routes';
 import { registerGovernanceRoutes } from './http/governance-routes';
@@ -670,6 +671,7 @@ export function buildApp({
   registerPrintRoutes(app, adminDeps);
   registerArchiveAdminRoutes(app, adminDeps);
   registerReportRoutes(app, { db, now: now ?? (() => new Date()) });
+  registerReadyRoutes(app, { db, now: now ?? (() => new Date()) });
   registerSiapRoutes(app, { db, now: now ?? (() => new Date()) });
   // Prestazioni aggiuntive (D212): catalogo, cartella, distinta del mese e invio predisposto.
   registerPpipRoutes(app, {

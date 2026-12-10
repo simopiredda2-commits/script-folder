@@ -244,6 +244,27 @@ export function PatientSearchPage() {
     }
   }
 
+  /**
+   * I soli codici fiscali dei trovati, per un gruppo dell'app dello studio (Ready!, scambio 2,
+   * D451): il servizio rifà la ricerca e la registra; il nome del file non dice il criterio.
+   */
+  async function downloadFiscalCodes() {
+    if (!request || !result) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      saveFile(
+        await apiFile('/api/ricerche/codici-fiscali', request),
+        `codici-fiscali-${result.data}.csv`,
+      );
+    } catch (err) {
+      setError(failure(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function save() {
     setBusy(true);
     setError(null);
@@ -610,10 +631,19 @@ export function PatientSearchPage() {
                 >
                   <Icon name="archivio" /> <span>Scarica l’elenco in CSV</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => void downloadFiscalCodes()}
+                  disabled={busy || !request}
+                >
+                  <Icon name="archivio" /> <span>Codici fiscali per l’app</span>
+                </button>
               </div>
               <p className="tenue">
                 La stampa e il CSV rifanno la ricerca con gli stessi criteri e vanno nel registro
-                degli accessi, con i pazienti trovati.
+                degli accessi, con i pazienti trovati. «Codici fiscali per l’app» scarica solo i
+                codici fiscali, per un gruppo dell’app delle prenotazioni: il nome del file, e
+                quello da dare al gruppo nell’app, non devono dire il criterio della ricerca.
               </p>
               <div className="tabella-scorrevole">
                 <table className="tabella tabella-ricerca">

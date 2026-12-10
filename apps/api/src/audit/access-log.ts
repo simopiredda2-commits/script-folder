@@ -148,6 +148,12 @@ export type AccessAction =
   | 'segnalazione_allegato_chiusa'
   /** Il CSV dell'elenco dei trovati (D394, punto 13): una riga per paziente trovato. */
   | 'esportazione_ricerca_pazienti'
+  /**
+   * L'app dello studio (Ready!, D449, D451): il file degli assistiti in carico (una riga, con
+   * l'archivio e quante righe) e i soli codici fiscali dei trovati (una riga per paziente).
+   */
+  | 'esportazione_elenco_app'
+  | 'esportazione_codici_fiscali_app'
   | 'lettura_presidi'
   | 'nuovo_presidio'
   | 'rinnovo_presidio'
