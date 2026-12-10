@@ -5,6 +5,7 @@ import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { accessLog, patient, patientChoice, readyLink } from '../src/db/schema';
 import { withActor } from '../src/db/tx';
+import { containsNre } from '../src/ready/requests';
 import { createReadyService } from '../src/ready/service';
 import { createScenario, login, type Scenario } from './helpers/scenario';
 import { createTestDatabase, type TestDatabase } from './helpers/test-db';
@@ -183,6 +184,158 @@ describe('collegamento con l’app dello studio (D451)', () => {
     await s.app.readyService.sendLists('notte');
     await s.app.readyService.sendLists('cambio');
     expect(listCalls()).toBe(after);
+  });
+
+  it('scambio 3: entrano le richieste dei pazienti in carico; la risposta è solo testo, senza NRE', async () => {
+    // Il titolare riaccende l'invio: le richieste aperte si rileggono dall'inizio.
+    await call('titolare', 'PUT', `/api/archivi/${s.archives.titolare}/elenco-app/automatico`, {
+      attivo: true,
+    });
+    const [uno] = sim.state.assistiti.length
+      ? sim.state.assistiti
+      : (await s.app.readyService.sendList(s.studioId, 'a_mano'), sim.state.assistiti);
+    const pdf = new TextEncoder().encode('%PDF-1.4\n% prova\n');
+    const asked = sim.addRequest(
+      {
+        codiceFiscale: uno!.codiceFiscale,
+        cognome: uno!.cognome,
+        nome: uno!.nome,
+        testo: 'Le solite pastiglie per la pressione',
+      },
+      [{ nome: 'lettera.pdf', tipo: 'application/pdf', dati: pdf }],
+    );
+    sim.addRequest({
+      codiceFiscale: 'RSSMRA80A01H501U',
+      cognome: 'Fuori',
+      nome: 'Elenco',
+      testo: 'x',
+    });
+    sim.addRequest({
+      codiceFiscale: uno!.codiceFiscale,
+      cognome: uno!.cognome,
+      nome: uno!.nome,
+      tipo: 'impegnativa',
+      testo: 'Già chiusa nell’app',
+      stato: 'trattato',
+    });
+
+    const read = await call('segreteria', 'POST', '/api/richieste/aggiorna');
+    expect(read.json()).toEqual({ lette: 3, nuove: 1, aggiornate: 0, nonAbbinate: 1 });
+    // Una seconda lettura riconosce quella che c'è già.
+    expect((await call('segreteria', 'POST', '/api/richieste/aggiorna')).json()).toMatchObject({
+      nuove: 0,
+    });
+    const list = (await call('segreteria', 'GET', '/api/richieste')).json() as {
+      richieste: { id: string; origine: string; tipo: string; allegatiApp?: { id: string }[] }[];
+      app: { nonAbbinate: number } | null;
+    };
+    const mine = list.richieste.filter((r) => r.origine === 'app');
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toMatchObject({ tipo: 'therapy_repeat', registrataDa: null });
+    expect(list.app).toMatchObject({ nonAbbinate: 1 });
+    const id = mine[0]!.id;
+    const attachmentId = mine[0]!.allegatiApp![0]!.id;
+
+    // Presa in carico: l'app lo sa.
+    await call('segreteria', 'POST', `/api/richieste/${id}/stato`, { stato: 'in_progress' });
+    expect(sim.state.richieste.get(asked.id)?.presaInCaricoIl).not.toBeNull();
+
+    // L'allegato si apre; in cartella lo tiene il medico, una volta sola.
+    const opened = await call('segreteria', 'GET', `/api/richieste/${id}/allegati/${attachmentId}`);
+    expect(opened.statusCode).toBe(200);
+    expect(opened.headers['content-type']).toBe('application/pdf');
+    expect(
+      (await call('segreteria', 'POST', `/api/richieste/${id}/allegati/${attachmentId}/tieni`))
+        .statusCode,
+    ).toBe(403);
+    const kept = await call(
+      'titolare',
+      'POST',
+      `/api/richieste/${id}/allegati/${attachmentId}/tieni`,
+    );
+    expect(kept.statusCode, kept.body).toBe(200);
+    const again = await call(
+      'titolare',
+      'POST',
+      `/api/richieste/${id}/allegati/${attachmentId}/tieni`,
+    );
+    expect(again.json()).toEqual(kept.json());
+
+    // La risposta: l'esito si scrive, e senza il numero della ricetta.
+    const close = (esito?: string) =>
+      call('segreteria', 'POST', `/api/richieste/${id}/stato`, {
+        stato: 'done',
+        ...(esito ? { esito } : {}),
+      });
+    expect((await close()).statusCode).toBe(400);
+    const nre = await close('Pronta, NRE 010A0 1 234567890');
+    expect(nre.statusCode).toBe(400);
+    expect(nre.json().errore ?? nre.body).toMatch(/NRE/);
+    expect((await close('Pronta: il promemoria arriva come sempre')).statusCode).toBe(200);
+    expect(sim.state.risposte.at(-1)).toMatchObject({
+      richiesta: asked.id,
+      risposta: { esito: 'trattato', testo: 'Pronta: il promemoria arriva come sempre' },
+    });
+    const logs = await t.db
+      .select()
+      .from(accessLog)
+      .where(and(eq(accessLog.studioId, s.studioId), eq(accessLog.action, 'risposta_app')));
+    expect(logs).toHaveLength(1);
+    expect(JSON.stringify(logs[0]!.details)).not.toContain('promemoria');
+  });
+
+  it('scambio 3: la risposta che non arriva riparte al giro dopo; la domanda al paziente', async () => {
+    const [uno] = sim.state.assistiti;
+    const asked = sim.addRequest({
+      codiceFiscale: uno!.codiceFiscale,
+      cognome: uno!.cognome,
+      nome: uno!.nome,
+      tipo: 'impegnativa',
+      testo: 'Visita cardiologica chiesta dallo specialista',
+    });
+    await s.app.readyRequests.syncAll();
+    const list = (await call('titolare', 'GET', '/api/richieste')).json() as {
+      richieste: { id: string; tipo: string; origine: string }[];
+    };
+    const req = list.richieste.find((r) => r.origine === 'app' && r.tipo === 'referral')!;
+
+    // Prima una domanda al paziente: resta da fare, l'app attende il paziente.
+    const ask = await call('titolare', 'POST', `/api/richieste/${req.id}/al-paziente`, {
+      testo: 'Serve la lettera dello specialista',
+    });
+    expect(ask.statusCode, ask.body).toBe(200);
+    expect(sim.state.richieste.get(asked.id)?.stato).toBe('attesa_paziente');
+
+    // Collegamento spento: la richiesta si chiude lo stesso, la risposta aspetta.
+    await call('amministratore', 'PUT', '/api/studio/app', { attivo: false, indirizzo: sim.url });
+    const closed = await call('titolare', 'POST', `/api/richieste/${req.id}/stato`, {
+      stato: 'rejected',
+      esito: 'La visita la prescrive lo specialista',
+    });
+    expect(closed.statusCode).toBe(200);
+    const pending = (await call('titolare', 'GET', '/api/richieste?tutte=1')).json() as {
+      richieste: {
+        id: string;
+        rispostaApp?: { inviataIl: string | null; errore: string | null };
+      }[];
+    };
+    expect(pending.richieste.find((r) => r.id === req.id)?.rispostaApp).toEqual({
+      inviataIl: null,
+      errore: 'Il collegamento con l’app è spento',
+    });
+    await call('amministratore', 'PUT', '/api/studio/app', { attivo: true, indirizzo: sim.url });
+    await s.app.readyRequests.retryReplies();
+    expect(sim.state.risposte.at(-1)).toMatchObject({
+      richiesta: asked.id,
+      risposta: { esito: 'non_accolto' },
+    });
+  });
+
+  it('il numero della ricetta si riconosce anche a gruppi; i telefoni no', () => {
+    expect(containsNre('NRE 010A01234567890')).toBe(true);
+    expect(containsNre('ricetta 010A0 1 234567890 pronta')).toBe(true);
+    expect(containsNre('chiamare il 333 1234567 dopo le 10')).toBe(false);
+    expect(containsNre('Pronta da ritirare in studio')).toBe(false);
   });
 
   it('in produzione l’indirizzo è https e non della rete interna', async () => {

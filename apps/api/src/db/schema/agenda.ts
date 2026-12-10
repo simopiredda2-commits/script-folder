@@ -76,6 +76,8 @@ export interface AppRequestAttachment {
   nome: string;
   tipo: string;
   byte: number;
+  /** La voce della cartella in cui il medico l'ha tenuto, se l'ha tenuto. */
+  voceId?: string;
 }
 export const requestStatus = pgEnum('patient_request_status', [
   'open',
@@ -116,8 +118,9 @@ export const patientRequest = pgTable(
   },
   (t) => [
     index().on(t.patientId),
+    // L'identificativo è dell'app di uno studio: unico con il paziente, non fra tutti gli studi.
     uniqueIndex('patient_request_external_id_key')
-      .on(t.externalId)
+      .on(t.externalId, t.patientId)
       .where(sql`${t.externalId} is not null`),
     check('patient_request_app_source', sql`(${t.source} = 'app') = (${t.externalId} is not null)`),
     check(

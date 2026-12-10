@@ -7,6 +7,7 @@ import { archive, readyLink, readyListArchive } from '../db/schema';
 import { visibleArchives } from '../patients/access';
 import { studioDate } from '../prescriptions/rules-check';
 import { appListCsv, appListRows } from '../ready/app-list';
+import type { ReadyRequests } from '../ready/requests';
 import type { ReadyService } from '../ready/service';
 import { HttpError } from './errors';
 
@@ -18,6 +19,9 @@ const settingsBody = z.object({
   chiave: z.string().max(500).nullish(),
 });
 const toggleBody = z.object({ attivo: z.boolean() });
+const requestParams = z.object({ richiestaId: z.uuid() });
+const attachmentParams = requestParams.extend({ allegatoId: z.string().min(1).max(200) });
+const askBody = z.object({ testo: z.string().max(2000) });
 
 /**
  * L'app dello studio (Ready!, D449, D451). Scambio 1: l'elenco degli assistiti in carico, in un
@@ -26,9 +30,9 @@ const toggleBody = z.object({ attivo: z.boolean() });
  */
 export function registerReadyRoutes(
   app: FastifyInstance,
-  deps: { db: Database; now: () => Date; ready: ReadyService },
+  deps: { db: Database; now: () => Date; ready: ReadyService; requests: ReadyRequests },
 ) {
-  const { db, now, ready } = deps;
+  const { db, now, ready, requests } = deps;
   const admin = (roles: readonly string[]) => {
     if (!roles.includes('administrator'))
       throw new HttpError(
@@ -125,5 +129,44 @@ export function registerReadyRoutes(
       `attachment; filename="elenco-app-${studioDate(now())}.csv"`,
     );
     return appListCsv(rows);
+  });
+
+  /**
+   * Scambio 3: le richieste dall'app, lette adesso («Aggiorna»), per chi gestisce le richieste;
+   * la domanda al paziente; gli allegati aperti o tenuti in cartella dal medico.
+   */
+  app.post('/api/richieste/aggiorna', async (req) => {
+    const actor = req.actor!;
+    if (!(await visibleArchives(db, actor, 'patient_request.manage')).length)
+      throw new HttpError(403, 'Le richieste dei pazienti le gestiscono i medici e la segreteria');
+    return requests.sync(actor.studioId, actor);
+  });
+
+  app.post('/api/richieste/:richiestaId/al-paziente', async (req) =>
+    requests.askPatient(
+      req.actor!,
+      requestParams.parse(req.params).richiestaId,
+      askBody.parse(req.body).testo,
+    ),
+  );
+
+  app.get('/api/richieste/:richiestaId/allegati/:allegatoId', async (req, reply) => {
+    const p = attachmentParams.parse(req.params);
+    const file = await requests.openAttachment(req.actor!, p.richiestaId, p.allegatoId);
+    const safe = file.tipo !== 'application/octet-stream';
+    const name = file.nome.replace(/[^\w .()-]/g, '_').slice(0, 120) || 'allegato';
+    void reply.header('content-type', file.tipo);
+    void reply.header('cache-control', 'no-store');
+    void reply.header('x-content-type-options', 'nosniff');
+    void reply.header(
+      'content-disposition',
+      `${safe ? 'inline' : 'attachment'}; filename="${name}"`,
+    );
+    return reply.send(Buffer.from(file.dati));
+  });
+
+  app.post('/api/richieste/:richiestaId/allegati/:allegatoId/tieni', async (req) => {
+    const p = attachmentParams.parse(req.params);
+    return requests.keepAttachment(req.actor!, p.richiestaId, p.allegatoId);
   });
 }

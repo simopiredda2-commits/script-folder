@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router';
 import { ErrorMessage, Loading, PageHeader, ResultNotice } from '../components/common';
 import { Icon } from '../components/Icon';
 import { PatientPicker, type PickedPatient } from '../components/PatientPicker';
-import { api, asApiError, type ApiError } from '../lib/api';
+import { api, apiFile, asApiError, type ApiError } from '../lib/api';
 import { ageText, dateTime } from '../lib/format';
 import { useApi } from '../lib/useApi';
 import type { BookingHandoff } from './AgendaPage';
@@ -24,7 +24,22 @@ interface PatientRequest {
   gestitaDa: string | null;
   gestitaIl: string | null;
   appuntamento: { id: string; inizio: string; stato: string } | null;
+  origine: 'studio' | 'app';
+  /** Dall'app dello studio (D451): gli allegati restano lì; la risposta al paziente. */
+  allegatiApp?: { id: string; nome: string; tipo: string; byte: number; voceId?: string }[];
+  rispostaApp?: { inviataIl: string | null; errore: string | null };
 }
+
+interface AppState {
+  letteIl: string | null;
+  errore: string | null;
+  nonAbbinate: number;
+}
+
+const size = (bytes: number) =>
+  bytes >= 1024 * 1024
+    ? `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`
+    : `${Math.max(1, Math.round(bytes / 1024))} kB`;
 
 /** Registra una richiesta arrivata allo studio: al telefono, di persona, per posta (D440). */
 function NewRequest({ onAdded }: { onAdded: (text: string) => void }) {
@@ -108,8 +123,51 @@ function RequestRow({ r, onChanged }: { r: PatientRequest; onChanged: (text: str
   const [outcome, setOutcome] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [question, setQuestion] = useState('');
   const who = `${r.paziente.cognome} ${r.paziente.nome}`;
   const open = r.stato === 'open' || r.stato === 'in_progress';
+  const fromApp = r.origine === 'app';
+
+  async function run(action: () => Promise<string | null>) {
+    setBusy(true);
+    setError(null);
+    try {
+      const text = await action();
+      if (text) onChanged(text);
+    } catch (err) {
+      setError(asApiError(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const openAttachment = (id: string) =>
+    run(async () => {
+      const blob = await apiFile(`/api/richieste/${r.id}/allegati/${encodeURIComponent(id)}`);
+      window.open(URL.createObjectURL(blob), '_blank', 'noopener');
+      return null;
+    });
+
+  const keepAttachment = (id: string, name: string) =>
+    run(async () => {
+      await api(`/api/richieste/${r.id}/allegati/${encodeURIComponent(id)}/tieni`, {
+        method: 'POST',
+      });
+      return `«${name}» è nella cartella di ${who}, fra i referti.`;
+    });
+
+  const ask = (e: FormEvent) => {
+    e.preventDefault();
+    void run(async () => {
+      await api(`/api/richieste/${r.id}/al-paziente`, {
+        method: 'POST',
+        body: { testo: question },
+      });
+      setAsking(false);
+      return `Domanda mandata a ${who} nell’app.`;
+    });
+  };
 
   async function setStatus(stato: Status, esito?: string | null) {
     setBusy(true);
@@ -139,6 +197,7 @@ function RequestRow({ r, onChanged }: { r: PatientRequest; onChanged: (text: str
         <Link to={`/pazienti/${r.paziente.id}`}>{who}</Link>
         <span className="tenue"> · {ageText(r.paziente.dataNascita)}</span>
         <span className="etichetta">{PATIENT_REQUEST_KIND_LABEL[r.tipo]}</span>
+        {fromApp && <span className="etichetta">Dall’app</span>}
         <span className={open ? 'etichetta etichetta-evidenza' : 'etichetta'}>
           {PATIENT_REQUEST_STATUS_LABEL[r.stato]}
         </span>
@@ -146,7 +205,11 @@ function RequestRow({ r, onChanged }: { r: PatientRequest; onChanged: (text: str
       {r.testo && <p className="richiesta-testo">{r.testo}</p>}
       <p className="tenue">
         Registrata il {dateTime(r.registrataIl)}
-        {r.registrataDa ? ` da ${r.registrataDa}` : ', arrivata da fuori dello studio'}
+        {r.registrataDa
+          ? ` da ${r.registrataDa}`
+          : fromApp
+            ? ', arrivata dall’app dello studio'
+            : ', arrivata da fuori dello studio'}
         {r.gestitaDa && `; ${r.stato === 'in_progress' ? 'presa' : 'gestita'} da ${r.gestitaDa}`}
         {r.gestitaIl && ` il ${dateTime(r.gestitaIl)}`}.
       </p>
@@ -154,6 +217,44 @@ function RequestRow({ r, onChanged }: { r: PatientRequest; onChanged: (text: str
         <p>
           <strong>Esito:</strong> {r.esito}
         </p>
+      )}
+      {!!r.allegatiApp?.length && (
+        <ul className="elenco-semplice" aria-label="Allegati nell’app">
+          {r.allegatiApp.map((a) => (
+            <li key={a.id}>
+              {a.nome} <span className="tenue">({size(a.byte)})</span>{' '}
+              <button
+                type="button"
+                className="pulsante"
+                disabled={busy}
+                onClick={() => void openAttachment(a.id)}
+              >
+                <Icon name="apri" /> <span>Apri</span>
+              </button>{' '}
+              {a.voceId ? (
+                <span className="tenue">nella cartella</span>
+              ) : (
+                <button
+                  type="button"
+                  className="pulsante"
+                  disabled={busy}
+                  onClick={() => void keepAttachment(a.id, a.nome)}
+                >
+                  <Icon name="archivio" /> <span>Tieni in cartella</span>
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {fromApp && r.rispostaApp?.errore && (
+        <p className="tenue" role="status">
+          <Icon name="avviso" /> Risposta non ancora arrivata all’app ({r.rispostaApp.errore}): si
+          riprova da sé.
+        </p>
+      )}
+      {fromApp && r.rispostaApp?.inviataIl && (
+        <p className="tenue">Risposta arrivata all’app il {dateTime(r.rispostaApp.inviataIl)}.</p>
       )}
       {open && (
         <div className="agenda-azioni richiesta-azioni">
@@ -175,6 +276,16 @@ function RequestRow({ r, onChanged }: { r: PatientRequest; onChanged: (text: str
               onClick={() => void setStatus('in_progress')}
             >
               <Icon name="firma" /> <span>Prendi in carico</span>
+            </button>
+          )}
+          {fromApp && (
+            <button
+              type="button"
+              className="pulsante"
+              aria-expanded={asking}
+              onClick={() => setAsking(!asking)}
+            >
+              <Icon name="info" /> <span>Chiedi al paziente</span>
             </button>
           )}
           <button
@@ -207,6 +318,30 @@ function RequestRow({ r, onChanged }: { r: PatientRequest; onChanged: (text: str
           </button>
         </div>
       )}
+      {asking && (
+        <form className="modulo" aria-label="Domanda al paziente" onSubmit={ask}>
+          <div className="campo">
+            <label htmlFor={`domanda-${r.id}`}>
+              Che cosa serve dal paziente: lo legge nell’app, senza numeri di ricetta
+            </label>
+            <input
+              id={`domanda-${r.id}`}
+              value={question}
+              maxLength={2000}
+              required
+              onChange={(e) => setQuestion(e.target.value)}
+            />
+          </div>
+          <div className="azioni">
+            <button type="submit" className="pulsante pulsante-primario" disabled={busy}>
+              <Icon name="fatto" /> <span>Manda la domanda</span>
+            </button>
+            <button type="button" className="pulsante" onClick={() => setAsking(false)}>
+              <Icon name="annulla" /> <span>Torna indietro</span>
+            </button>
+          </div>
+        </form>
+      )}
       {closing && (
         <form
           className="modulo"
@@ -218,15 +353,17 @@ function RequestRow({ r, onChanged }: { r: PatientRequest; onChanged: (text: str
         >
           <div className="campo">
             <label htmlFor={`esito-${r.id}`}>
-              {closing === 'done'
-                ? 'Esito (facoltativo)'
-                : 'Perché non si fa: lo si dice al paziente (obbligatorio)'}
+              {closing === 'rejected'
+                ? 'Perché non si fa: lo si dice al paziente (obbligatorio)'
+                : fromApp
+                  ? 'Esito: lo legge il paziente nell’app, senza il numero della ricetta (obbligatorio)'
+                  : 'Esito (facoltativo)'}
             </label>
             <input
               id={`esito-${r.id}`}
               value={outcome}
               maxLength={2000}
-              required={closing === 'rejected'}
+              required={closing === 'rejected' || fromApp}
               onChange={(e) => setOutcome(e.target.value)}
             />
           </div>
@@ -248,13 +385,37 @@ function RequestRow({ r, onChanged }: { r: PatientRequest; onChanged: (text: str
 
 /**
  * Richieste dei pazienti (requisiti, «Oggi» e modello dei dati; D440): ripetizioni di terapie,
- * certificati, appuntamenti. Le registra la segreteria o il medico; con Ready! arriveranno anche
- * da fuori dello studio. Quelle di appuntamento si prenotano dall'agenda.
+ * impegnative, certificati, appuntamenti. Le registra la segreteria o il medico, o arrivano
+ * dall'app dello studio (D451). Quelle di appuntamento si prenotano dall'agenda.
  */
 export function RequestsPage() {
   const [all, setAll] = useState(false);
-  const list = useApi<{ richieste: PatientRequest[] }>(`/api/richieste${all ? '?tutte=1' : ''}`);
+  const list = useApi<{ richieste: PatientRequest[]; app: AppState | null }>(
+    `/api/richieste${all ? '?tutte=1' : ''}`,
+  );
   const [done, setDone] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(false);
+  const [syncError, setSyncError] = useState<ApiError | null>(null);
+  const app = list.data?.app ?? null;
+
+  async function sync() {
+    setSyncing(true);
+    setSyncError(null);
+    try {
+      const r = await api<{ lette: number; nuove: number }>('/api/richieste/aggiorna', {
+        method: 'POST',
+      });
+      changed(
+        r.nuove
+          ? `Dall’app: ${r.nuove} ${r.nuove === 1 ? 'richiesta nuova' : 'richieste nuove'}.`
+          : 'Dall’app nessuna richiesta nuova.',
+      );
+    } catch (err) {
+      setSyncError(asApiError(err));
+    } finally {
+      setSyncing(false);
+    }
+  }
   const changed = (text: string) => {
     setDone(text);
     list.reload();
@@ -265,11 +426,36 @@ export function RequestsPage() {
       <PageHeader
         title="Richieste dei pazienti"
         actions={
-          <Link to="/agenda" className="pulsante">
-            <Icon name="agenda" /> <span>Agenda</span>
-          </Link>
+          <>
+            {app && (
+              <button
+                type="button"
+                className="pulsante"
+                disabled={syncing}
+                onClick={() => void sync()}
+              >
+                <Icon name="ripeti" /> <span>Aggiorna dall’app</span>
+              </button>
+            )}
+            <Link to="/agenda" className="pulsante">
+              <Icon name="agenda" /> <span>Agenda</span>
+            </Link>
+          </>
         }
       />
+      <ErrorMessage error={syncError} />
+      {app && (
+        <p className="tenue">
+          {app.letteIl
+            ? `Richieste dall’app lette il ${dateTime(app.letteIl)}`
+            : 'Richieste dall’app non ancora lette'}
+          {app.errore ? `; ultima lettura non riuscita: ${app.errore}` : ''}
+          {app.nonAbbinate
+            ? `; ${app.nonAbbinate} di pazienti fuori dagli archivi collegati restano nell’app`
+            : ''}
+          . Si rileggono da sé ogni pochi minuti.
+        </p>
+      )}
       {done && <ResultNotice>{done}</ResultNotice>}
       <div className="griglia-oggi">
         <section aria-labelledby="titolo-richieste" className="riquadro">

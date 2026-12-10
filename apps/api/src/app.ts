@@ -27,6 +27,7 @@ import { registerAuthRoutes, SESSION_COOKIE } from './http/auth-routes';
 import { registerIdentityRoutes } from './http/identity-routes';
 import { registerRegistryRoutes } from './http/regional-registry-routes';
 import { registerReadyRoutes } from './http/ready-routes';
+import { createReadyRequests, type ReadyRequests } from './ready/requests';
 import { createReadyService, type ReadyClientFactory, type ReadyService } from './ready/service';
 import { unrefTimer } from './timers';
 import { registerReportRoutes } from './http/report-routes';
@@ -173,6 +174,7 @@ declare module 'fastify' {
     fseRegionalQueue: RegionalQueue;
     /** L'app dello studio (D451): le prove chiamano i giri da sé. */
     readyService: ReadyService;
+    readyRequests: ReadyRequests;
   }
 }
 
@@ -638,7 +640,26 @@ export function buildApp({
   });
   registerDoctorProfileRoutes(app, db, now ?? (() => new Date()));
   registerTodayRoutes(app, db, now ?? (() => new Date()), reference);
-  registerAgendaRoutes(app, createAgendaService({ db, now: now ?? (() => new Date()) }));
+  const readyService = createReadyService({
+    db,
+    encryptionKey: config.encryptionKey,
+    now: now ?? (() => new Date()),
+    ...(readyOptions.client ? { client: readyOptions.client } : {}),
+    allowLocal: (config.environment ?? 'prova') === 'prova',
+  });
+  const readyRequests = createReadyRequests({
+    db,
+    now: now ?? (() => new Date()),
+    ready: readyService,
+  });
+  registerAgendaRoutes(
+    app,
+    createAgendaService({
+      db,
+      now: now ?? (() => new Date()),
+      onAppRequestStatus: (id) => readyRequests.reply(id),
+    }),
+  );
   registerTherapyRoutes(app, db, now ?? (() => new Date()), reference);
   registerClinicalRoutes(app, db, now ?? (() => new Date()), reference);
   registerPrivacyRoutes(app, db, now ?? (() => new Date()));
@@ -687,23 +708,25 @@ export function buildApp({
   registerPrintRoutes(app, adminDeps);
   registerArchiveAdminRoutes(app, adminDeps);
   registerReportRoutes(app, { db, now: now ?? (() => new Date()) });
-  const readyService = createReadyService({
+  registerReadyRoutes(app, {
     db,
-    encryptionKey: config.encryptionKey,
     now: now ?? (() => new Date()),
-    ...(readyOptions.client ? { client: readyOptions.client } : {}),
-    allowLocal: (config.environment ?? 'prova') === 'prova',
+    ready: readyService,
+    requests: readyRequests,
   });
-  registerReadyRoutes(app, { db, now: now ?? (() => new Date()), ready: readyService });
   app.decorate('readyService', readyService);
+  app.decorate('readyRequests', readyRequests);
   // L'elenco per l'app: dopo un cambio, al controllo di ogni pochi minuti; e ogni notte all'ora
   // di APP_ELENCO_APP, se c'è. Un giro alla volta; alla chiusura quello in corso finisce.
   const readyError = (err: unknown) => app.log.error({ err }, 'Elenco per l’app non mandato');
   let readyTimer: ReturnType<typeof setInterval> | null = null;
   let readyRun: Promise<void> | null = null;
   const readyTick = () => {
+    // L'elenco se è cambiato, le richieste nuove, le risposte che non erano arrivate.
     readyRun ??= readyService
       .sendLists('cambio', readyError)
+      .then(() => readyRequests.syncAll(readyError))
+      .then(() => readyRequests.retryReplies())
       .catch(readyError)
       .finally(() => {
         readyRun = null;

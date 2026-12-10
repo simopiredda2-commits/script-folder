@@ -318,7 +318,7 @@ export function createReadyService(deps: {
   /** Il titolare sceglie se il suo archivio manda l'elenco (D21: ogni esportazione è sua). */
   async function setArchive(actor: ReadyActor, archiveId: string, on: boolean) {
     await db.transaction(async (tx) => {
-      if (on)
+      if (on) {
         await tx
           .insert(readyListArchive)
           .values({
@@ -328,6 +328,12 @@ export function createReadyService(deps: {
             enabledBy: actor.userId,
           })
           .onConflictDoNothing();
+        // Le richieste aperte nell'app dei pazienti di questo archivio entrano alla lettura dopo.
+        await tx
+          .update(readyLink)
+          .set({ requestsCursor: null })
+          .where(eq(readyLink.studioId, actor.studioId));
+      }
       else await tx.delete(readyListArchive).where(eq(readyListArchive.archiveId, archiveId));
       await logAccess(tx, {
         studioId: actor.studioId,

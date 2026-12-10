@@ -102,7 +102,9 @@ export async function startReadySimulator(options: {
     if (parts[0] === 'richieste') {
       if (method === 'GET' && parts.length === 1) {
         const since = url.searchParams.get('dal');
-        const list = [...state.richieste.values()].filter((r) => !since || r.cambiataIl > since);
+        // «dal» compreso: una richiesta cambiata nello stesso istante non si perde; la cartella
+        // riconosce quelle che ha già.
+        const list = [...state.richieste.values()].filter((r) => !since || r.cambiataIl >= since);
         return done(200, { richieste: list, ora: now().toISOString() });
       }
       const r = parts[1] ? state.richieste.get(parts[1]) : undefined;

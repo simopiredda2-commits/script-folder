@@ -160,6 +160,14 @@ export type AccessAction =
    */
   | 'invio_elenco_app'
   | 'elenco_app_automatico'
+  /**
+   * Le richieste lette dall'app (scambio 3): quante, nuove, cambiate e non abbinate; la risposta
+   * al paziente (l'esito, senza il testo); un allegato aperto o tenuto in cartella dal medico.
+   */
+  | 'lettura_richieste_app'
+  | 'risposta_app'
+  | 'lettura_allegato_app'
+  | 'allegato_app_in_cartella'
   | 'lettura_presidi'
   | 'nuovo_presidio'
   | 'rinnovo_presidio'

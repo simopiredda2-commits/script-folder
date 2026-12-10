@@ -36,5 +36,5 @@ ALTER TABLE "ready_list_archive" ADD CONSTRAINT "ready_list_archive_archive_id_a
 ALTER TABLE "ready_list_archive" ADD CONSTRAINT "ready_list_archive_studio_id_studio_id_fk" FOREIGN KEY ("studio_id") REFERENCES "public"."studio"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "ready_list_archive" ADD CONSTRAINT "ready_list_archive_enabled_by_app_user_id_fk" FOREIGN KEY ("enabled_by") REFERENCES "public"."app_user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "ready_list_archive_studio_id_index" ON "ready_list_archive" USING btree ("studio_id");--> statement-breakpoint
-CREATE UNIQUE INDEX "patient_request_external_id_key" ON "patient_request" USING btree ("external_id") WHERE "patient_request"."external_id" is not null;--> statement-breakpoint
+CREATE UNIQUE INDEX "patient_request_external_id_key" ON "patient_request" USING btree ("external_id","patient_id") WHERE "patient_request"."external_id" is not null;--> statement-breakpoint
 ALTER TABLE "patient_request" ADD CONSTRAINT "patient_request_app_source" CHECK (("patient_request"."source" = 'app') = ("patient_request"."external_id" is not null));

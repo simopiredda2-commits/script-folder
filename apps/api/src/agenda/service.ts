@@ -5,10 +5,11 @@ import { z } from 'zod';
 import { logAccess, logAccessForPatients } from '../audit/access-log';
 import type { Actor } from '../auth/service';
 import type { Database } from '../db/client';
-import { appointment, appUser, patient, patientRequest } from '../db/schema';
+import { appointment, appUser, patient, patientRequest, readyLink } from '../db/schema';
 import { HttpError } from '../http/errors';
 import { visibleArchives } from '../patients/access';
 import { studioDate } from '../prescriptions/rules-check';
+import { containsNre, NRE_IN_REPLY } from '../ready/requests';
 
 const MS_PER_MINUTE = 60_000;
 
@@ -86,7 +87,7 @@ const statusInput = z
 const requestInput = z
   .object({
     pazienteId: z.uuid(),
-    tipo: z.enum(['therapy_repeat', 'certificate', 'appointment', 'other']),
+    tipo: z.enum(['therapy_repeat', 'referral', 'certificate', 'appointment', 'other']),
     testo: z.string().trim().min(1, 'Scrivi che cosa chiede il paziente').max(2000),
   })
   .strict();
@@ -100,8 +101,29 @@ const requestStatusInput = z
 
 type Row = typeof appointment.$inferSelect;
 
-export function createAgendaService(deps: { db: Database; now: () => Date }) {
+export function createAgendaService(deps: {
+  db: Database;
+  now: () => Date;
+  /** Dopo un cambio di stato di una richiesta dell'app: la risposta al paziente (D451). */
+  onAppRequestStatus?: (requestId: string) => Promise<void>;
+}) {
   const { db, now } = deps;
+
+  /** Il collegamento con l'app dello studio, per la pagina delle richieste. */
+  const appState = async (studioId: string) => {
+    const [l] = await db
+      .select({
+        attivo: readyLink.enabled,
+        letteIl: readyLink.requestsCheckedAt,
+        errore: readyLink.requestsError,
+        nonAbbinate: readyLink.requestsUnmatched,
+      })
+      .from(readyLink)
+      .where(eq(readyLink.studioId, studioId));
+    return l?.attivo
+      ? { letteIl: l.letteIl, errore: l.errore, nonAbbinate: l.nonAbbinate ?? 0 }
+      : null;
+  };
 
   /** Gli archivi su cui chi chiede gestisce l'agenda; nessuno: niente agenda. */
   async function agendaArchives(actor: Actor): Promise<string[]> {
@@ -542,7 +564,16 @@ export function createAgendaService(deps: { db: Database; now: () => Date }) {
           appuntamento: r.r.appointmentId
             ? { id: r.r.appointmentId, inizio: r.appuntamentoInizio, stato: r.appuntamentoStato }
             : null,
+          origine: r.r.source,
+          // Dall'app (D451): gli allegati restano lì, e la risposta al paziente.
+          ...(r.r.source === 'app'
+            ? {
+                allegatiApp: r.r.appAttachments ?? [],
+                rispostaApp: { inviataIl: r.r.replySentAt, errore: r.r.replyError },
+              }
+            : {}),
         })),
+        app: await appState(actor.studioId),
       };
     },
 
@@ -594,6 +625,12 @@ export function createAgendaService(deps: { db: Database; now: () => Date }) {
         throw new HttpError(403, 'Il paziente è di un archivio di cui non gestisci le richieste');
       if (input.stato === 'rejected' && !input.esito)
         throw new HttpError(400, 'Scrivi perché la richiesta non si fa: lo si dice al paziente');
+      // Dall'app l'esito va al paziente: sempre scritto, mai con il numero della ricetta (D450).
+      const fromApp = r.r.source === 'app';
+      if (fromApp && input.stato === 'done' && !(input.esito ?? r.r.outcome))
+        throw new HttpError(400, 'Scrivi l’esito: lo legge il paziente nell’app');
+      if (fromApp && input.esito && containsNre(input.esito))
+        throw new HttpError(400, NRE_IN_REPLY);
       if (input.stato !== 'done' && r.r.appointmentId)
         throw new HttpError(409, 'La richiesta ha già il suo appuntamento: si cambia dall’agenda');
       const closing = input.stato === 'done' || input.stato === 'rejected';
@@ -615,6 +652,7 @@ export function createAgendaService(deps: { db: Database; now: () => Date }) {
         workstation: actor.workstation,
         details: { richiestaId: id, prima: r.r.status, dopo: input.stato },
       });
+      if (fromApp && input.stato !== r.r.status) await deps.onAppRequestStatus?.(id);
       return { id };
     },
   };

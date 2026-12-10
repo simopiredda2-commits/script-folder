@@ -1,5 +1,5 @@
 {
-  "id": "f037c566-b124-432e-b860-a4e11974b264",
+  "id": "d2c19e55-4ce0-4a98-90ab-e64bde7a8bc7",
   "prevId": "ae8da427-091a-487c-be10-428a9f3f6fff",
   "version": "7",
   "dialect": "postgresql",
@@ -5988,6 +5988,12 @@
           "columns": [
             {
               "expression": "external_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "patient_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
