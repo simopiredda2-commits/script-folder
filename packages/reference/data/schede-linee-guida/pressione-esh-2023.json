@@ -1,0 +1,80 @@
+{
+  "chiave": "pressione-esh-2023",
+  "versione": "2023",
+  "titolo": "Classi della pressione misurata in ambulatorio",
+  "fonte_breve": "«2023 ESH Guidelines for the management of arterial hypertension», J Hypertens 2023;41(12):1874–2071 · tabella 1 · nomi delle classi tradotti da noi",
+  "forma": "pressione",
+  "fasce": [
+    {
+      "chiave": "ottimale",
+      "nome": "Ottimale",
+      "sistolica": "< 120",
+      "legame": "e",
+      "diastolica": "< 80",
+      "tinta": 1
+    },
+    {
+      "chiave": "normale",
+      "nome": "Normale",
+      "sistolica": "120–129",
+      "legame": "e",
+      "diastolica": "80–84",
+      "tinta": 2
+    },
+    {
+      "chiave": "normale-alta",
+      "nome": "Normale-alta",
+      "sistolica": "130–139",
+      "legame": "e/o",
+      "diastolica": "85–89",
+      "tinta": 3
+    },
+    {
+      "chiave": "grado-1",
+      "nome": "Ipertensione di grado 1",
+      "sistolica": "140–159",
+      "legame": "e/o",
+      "diastolica": "90–99",
+      "tinta": 4
+    },
+    {
+      "chiave": "grado-2",
+      "nome": "Ipertensione di grado 2",
+      "sistolica": "160–179",
+      "legame": "e/o",
+      "diastolica": "100–109",
+      "tinta": 5
+    },
+    {
+      "chiave": "grado-3",
+      "nome": "Ipertensione di grado 3",
+      "sistolica": "≥ 180",
+      "legame": "e/o",
+      "diastolica": "≥ 110",
+      "tinta": 6
+    }
+  ],
+  "note": [
+    "In mmHg. La classe è quella del valore più alto, sistolico o diastolico.",
+    "Ipertensione sistolica isolata: sistolica ≥ 140 e diastolica < 90; diastolica isolata: sistolica < 140 e diastolica ≥ 90. Si gradua 1, 2 o 3 con gli stessi valori. La stessa classificazione vale dai 16 anni."
+  ],
+  "passo": { "motivo": "l’articolo ha tutti i diritti riservati" },
+  "fonti": [
+    {
+      "titolo": "2023 ESH Guidelines for the management of arterial hypertension",
+      "ente": "European Society of Hypertension (ESH)",
+      "atto": "J Hypertens 2023;41(12):1874–2071",
+      "url": "https://journals.lww.com/jhypertension/fulltext/2023/12000/2023_esh_guidelines_for_the_management_of_arterial.2.aspx",
+      "pagine": "tabella 1",
+      "letto_il": "2026-12-06",
+      "sha256": "b07c2abfab11fca1c0a79896f2da7a95f0952d030bbf06cd66a76f33be645987"
+    }
+  ],
+  "licenza": "«All rights reserved»: si riportano le soglie delle classi, con la citazione, e i nomi tradotti da noi; il passo non si riproduce.",
+  "note_trascrizione": [
+    "Soglie, legami e note dalla tabella 1, riletta il 6/12/2026 per la bozza (D372); la pressione con l’ESH 2023 è la scelta della fermata del 6/12/2026 (D374, punto 3). Senza colore sulla misura del paziente (D369, punto 3)."
+  ],
+  "scritto_da": "SCRIPT, trascrizione dalla fonte",
+  "scritto_il": "2026-12-10",
+  "controllato_da": null
+}

@@ -8,7 +8,17 @@ export interface TrendSeries {
   tone: 'serie-1' | 'serie-2';
   /** Seconda codifica oltre al colore: forma del punto. */
   marker: 'cerchio' | 'quadrato';
-  points: { data: string; valore: number }[];
+  /**
+   * I punti; «fuori» quando il valore è fuori dall'intervallo del suo referto (D369): il punto è
+   * un rombo nel colore degli avvisi, spiegato nella legenda di chi usa il grafico (D445).
+   */
+  points: { data: string; valore: number; fuori?: boolean }[];
+}
+
+/** Una linea tratteggiata orizzontale: il limite scelto dal medico (D445); mai scelto dal programma. */
+export interface TrendLimit {
+  valore: number;
+  etichetta?: string;
 }
 
 const W = 640;
@@ -48,6 +58,7 @@ export function TrendChart({
   unit,
   series,
   lines = true,
+  limits = [],
 }: {
   title: string;
   unit: string;
@@ -57,10 +68,15 @@ export function TrendChart({
    * glicemie del paziente (D424), dove una linea salirebbe e scenderebbe dentro il giorno.
    */
   lines?: boolean;
+  /** I limiti scelti dal medico, da disegnare (D445). */
+  limits?: TrendLimit[];
 }) {
   const uid = useId();
   const dates = [...new Set(series.flatMap((s) => s.points.map((p) => p.data)))].sort();
-  const values = series.flatMap((s) => s.points.map((p) => p.valore));
+  const values = [
+    ...series.flatMap((s) => s.points.map((p) => p.valore)),
+    ...limits.map((l) => l.valore),
+  ];
   const [active, setActive] = useState<number | null>(null);
   if (dates.length === 0) return null;
 
@@ -173,6 +189,27 @@ export function TrendChart({
               {date(d)}
             </text>
           ))}
+          {limits.map((l, i) => (
+            <g key={`limite-${i}`}>
+              <line
+                x1={PAD.left}
+                x2={W - PAD.right}
+                y1={y(l.valore)}
+                y2={y(l.valore)}
+                className="linea-limite"
+              />
+              {l.etichetta && (
+                <text
+                  x={W - PAD.right}
+                  y={y(l.valore) - 6}
+                  textAnchor="end"
+                  className="etichetta-limite"
+                >
+                  {l.etichetta}
+                </text>
+              )}
+            </g>
+          ))}
           {at && (
             <line x1={x(at)} x2={x(at)} y1={PAD.top} y2={H - PAD.bottom} className="cursore" />
           )}
@@ -190,7 +227,7 @@ export function TrendChart({
                 {pts.map((p, i) => (
                   <Marker
                     key={`${p.data}-${i}`}
-                    kind={s.marker}
+                    kind={p.fuori ? 'rombo' : s.marker}
                     cx={x(p.data)}
                     cy={y(p.valore)}
                     tone={s.tone}
@@ -232,13 +269,23 @@ function Marker({
   tone,
   big = false,
 }: {
-  kind: 'cerchio' | 'quadrato';
+  kind: 'cerchio' | 'quadrato' | 'rombo';
   cx: number;
   cy: number;
   tone: string;
   big?: boolean;
 }) {
   const r = big ? 6 : 4;
+  if (kind === 'rombo') {
+    // Un po' più grande del cerchio, perché un rombo con la stessa diagonale sembra più piccolo.
+    const d = r + 2;
+    return (
+      <path
+        d={`M${cx} ${cy - d} L${cx + d} ${cy} L${cx} ${cy + d} L${cx - d} ${cy} Z`}
+        className={`punto fuori ${tone}`}
+      />
+    );
+  }
   return kind === 'cerchio' ? (
     <circle cx={cx} cy={cy} r={r} className={`punto ${tone}`} />
   ) : (

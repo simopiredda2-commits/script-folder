@@ -789,6 +789,29 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
         referenceLow: '10',
         referenceHigh: '49',
       });
+      // L'LDL con il codice LOINC, in due referti: va con la scheda della Nota 13 (D445).
+      for (const [occurredOn, value] of [
+        ['2026-05-10', '132'],
+        ['2026-11-12', '118'],
+      ] as const) {
+        const [e] = await tx
+          .insert(clinicalEntry)
+          .values({
+            patientId: s.richPatient,
+            kind: 'lab_result',
+            occurredOn,
+            authorUserId: s.users.titolare.id,
+          })
+          .returning();
+        await tx.insert(labResultDetail).values({
+          entryId: e!.id,
+          analyte: 'Colesterolo LDL di prova',
+          value,
+          unit: 'mg/dL',
+          loincCode: '13457-7',
+          referenceText: '< 115',
+        });
+      }
       const [m] = await tx
         .insert(clinicalEntry)
         .values({
@@ -1681,6 +1704,27 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
       ]),
     ).resolves.toEqual(['700', 'rgb(138, 59, 0)']);
     await check(page, 'esami', true);
+    // Gli esami nel tempo (D445): la scheda dell'LDL apre il grafico, i valori e la scheda della
+    // Nota 13; il medico sceglie un limite, la fascia diventa gialla e il valore sopra è segnato.
+    const ldl = page.getByRole('button', { name: /^Colesterolo LDL di prova 118 mg\/dL/ });
+    await ldl.click();
+    await page.getByRole('heading', { level: 3, name: /^Colesterolo LDL di prova/ }).waitFor();
+    await page
+      .getByRole('heading', { level: 4, name: 'Obiettivi dell’LDL per classe di rischio' })
+      .waitFor();
+    const limit = page.getByRole('group', { name: /^Limite per quest/ });
+    await limit.getByLabel('< 100 mg/dL · rischio alto').check();
+    await limit.getByRole('button', { name: 'Salva il limite' }).click();
+    const chosen = page.locator('.fascia-scelta');
+    await chosen.waitFor();
+    await expect(chosen.evaluate((el) => getComputedStyle(el).backgroundColor)).resolves.toBe(
+      'rgb(255, 228, 92)',
+    );
+    await expect(ldl.textContent()).resolves.toContain('Sopra il limite scelto: < 100 mg/dL');
+    await check(page, 'esami nel tempo con il limite scelto', true);
+    await limit.getByLabel('Nessun limite: solo l’intervallo del referto').check();
+    await limit.getByRole('button', { name: 'Salva il limite' }).click();
+    await chosen.waitFor({ state: 'detached' });
     // Nelle voci cliniche lo stesso segno, e nel riassunto di una riga le parole (D369).
     await page.goto(`${base}/pazienti/${s.richPatient}/voci?tipo=esame_laboratorio`);
     await page

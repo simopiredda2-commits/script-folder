@@ -85,6 +85,18 @@ export const uiColors = {
   therapyOrigin: '#5B2C91',
   therapyOriginSurface: '#E8DCFA',
   therapyOriginEdge: '#7445B3',
+  /**
+   * Fasce delle schede delle linee guida (D367, D373, D445): sei blu della tinta di SCRIPT, dal
+   * chiaro allo scuro nell'ordine delle classi della fonte, con lo stesso contrasto fra fasce
+   * vicine; testo scuro sulle prime tre, bianco sulle altre. Mai verde, giallo e rosso, che
+   * sarebbero un giudizio: il giallo dell'evidenziatore va solo sulla fascia scelta dal medico.
+   */
+  guideline1: '#ECF1FE',
+  guideline2: '#AEBFEE',
+  guideline3: '#7D93DB',
+  guideline4: '#536CCB',
+  guideline5: '#3348B2',
+  guideline6: '#1E2B77',
 } as const;
 
 export type UiColor = keyof typeof uiColors;

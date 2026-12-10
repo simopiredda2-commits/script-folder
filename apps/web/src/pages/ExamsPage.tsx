@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { LoincUcumSearch } from '../components/CodeSearch';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
+import { ExamTimeline } from '../components/ExamTimeline';
 import { Icon } from '../components/Icon';
 import { LabFlag } from '../components/LabFlag';
 import { ProblemChoice } from '../components/ProblemChoice';
@@ -12,6 +13,7 @@ import { api, ApiError } from '../lib/api';
 import { useCatalog, type EntryList } from '../lib/clinical';
 import { date, dateTime, plural, studioToday } from '../lib/format';
 import { takeReport } from '../lib/report-handoff';
+import type { LabLimit } from '../lib/guidelines';
 import { fileBase64, READING_METHOD_LABELS, type ReadingMethod } from '../lib/report-reading';
 import { usePersistentState } from '../lib/storage';
 import { useApi } from '../lib/useApi';
@@ -27,6 +29,7 @@ interface LabResult {
   minimo: string | null;
   massimo: string | null;
   intervallo: string | null;
+  codiceLoinc: string | null;
 }
 
 const COLUMNS = 3;
@@ -885,7 +888,9 @@ export function ExamsPage() {
   const { id } = useParams<{ id: string }>();
   const [params, setParams] = useSearchParams();
   const record = useApi<{ paziente: Patient }>(`/api/pazienti/${id}`);
-  const exams = useApi<{ esami: LabResult[]; puoScrivere?: boolean }>(`/api/pazienti/${id}/esami`);
+  const exams = useApi<{ esami: LabResult[]; limiti?: LabLimit[]; puoScrivere?: boolean }>(
+    `/api/pazienti/${id}/esami`,
+  );
   // Le letture preparate per il medico (D371): chi non può prepararle non le vede.
   const readings = useApi<ReadingList>(`/api/pazienti/${id}/letture-referti`);
   // La lettura da aprire, da «Oggi» (?lettura=…) o dall'elenco.
@@ -963,6 +968,17 @@ export function ExamsPage() {
           list={readings.data}
           onOpen={setOpening}
           onChanged={saved}
+        />
+      )}
+      {/* Gli esami nel tempo, con le schede delle linee guida e il limite del medico (D445). */}
+      {!resultsHidden && exams.data && (
+        <ExamTimeline
+          patientId={id!}
+          rows={rows}
+          limits={exams.data.limiti ?? []}
+          female={p.sex === 'F'}
+          canChoose={canWrite}
+          onChanged={exams.reload}
         />
       )}
       {!resultsHidden && (

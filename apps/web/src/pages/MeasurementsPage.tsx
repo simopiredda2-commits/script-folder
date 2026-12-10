@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
 import { Icon } from '../components/Icon';
 import { ProblemChoice } from '../components/ProblemChoice';
+import { GuidelineCardBox } from '../components/GuidelineCard';
 import { SourceTableBox } from '../components/SourceTable';
 import { TrendChart, type TrendSeries } from '../components/TrendChart';
 import { api, ApiError } from '../lib/api';
@@ -169,6 +170,8 @@ export function MeasurementsPage() {
       <ErrorMessage error={settings.error} />
       {/* Accanto al BMI scritto dal medico (D127), le classi della fonte, uguali per tutti (D383). */}
       <SourceTableBox chiave="bmi-oms" />
+      {/* Le classi della pressione dell'ESH, uguali per tutti, senza la classe del paziente (D445). */}
+      <GuidelineCardBox chiave="pressione-esh-2023" />
       <section className="riquadro" aria-labelledby="titolo-andamento">
         <h2 id="titolo-andamento">Andamento nel tempo</h2>
         {data.loading && !data.data && <Loading what="parametri" />}

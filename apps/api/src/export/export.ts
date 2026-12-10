@@ -59,6 +59,8 @@ export const PATIENT_TABLES = [
   'death_certificate',
   // Le letture dei referti preparate per il medico, in attesa, confermate o scartate (D371).
   'lab_reading',
+  // I limiti delle schede delle linee guida scelti dal medico, anche quelli tolti (D445).
+  'lab_limit',
   // Gli allegati di tutte le voci (D376, D389): referti, terapie, farmaci, visite ed esami, anche i
   // tolti; prima, solo dei referti, fra le tabelle delle voci.
   'attachment',

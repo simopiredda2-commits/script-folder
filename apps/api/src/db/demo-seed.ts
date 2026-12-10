@@ -859,6 +859,43 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
           data: '2026-11-10',
           ...exam,
         });
+      // Gli esami nel tempo, con le schede delle linee guida (D445): LDL, glicemia ed emoglobina
+      // glicata in mmol/mol in tre referti. L'intervallo dell'LDL è un testo, come lo stampano molti
+      // laboratori: il limite, se vuole, lo sceglie il medico nella pagina.
+      for (const [data, ldl, glucose, hba1c] of [
+        ['2025-05-12', '142', '101', '42'],
+        ['2025-11-18', '121', '96', '40'],
+        ['2026-11-10', '104', null, '38'],
+      ] as const) {
+        const lab = { tipo: 'esame_laboratorio', data } as const;
+        await insertEntry(tx, r.patientId, doctorId, {
+          ...lab,
+          esame: 'Colesterolo LDL',
+          valore: ldl,
+          unita: 'mg/dL',
+          intervallo: '< 115',
+          codiceLoinc: '13457-7',
+        });
+        if (glucose)
+          await insertEntry(tx, r.patientId, doctorId, {
+            ...lab,
+            esame: 'Glicemia',
+            valore: glucose,
+            unita: 'mg/dL',
+            minimo: '70',
+            massimo: '99',
+            codiceLoinc: '2345-7',
+          });
+        await insertEntry(tx, r.patientId, doctorId, {
+          ...lab,
+          esame: 'Emoglobina glicata',
+          valore: hba1c,
+          unita: 'mmol/mol',
+          minimo: '20',
+          massimo: '42',
+          codiceLoinc: '59261-8',
+        });
+      }
       const owner = { patientId: r.patientId, archiveId: arc!.id, recordedBy: doctorId };
       const past = {
         prescrittore: 'Medico precedente (dimostrativo)',

@@ -1,0 +1,117 @@
+{
+  "chiave": "filtrato-kdigo-2024",
+  "versione": "2024",
+  "titolo": "Categorie del filtrato glomerulare",
+  "fonte_breve": "KDIGO 2024 Clinical Practice Guideline for the Evaluation and Management of Chronic Kidney Disease, Kidney International 2024;105(Suppl 4S):S117–S314 · tabella 2, pagina S137 · nomi tradotti da noi",
+  "forma": "banda",
+  "esami": {
+    "loinc": [
+      "98979-8",
+      "62238-1",
+      "88293-6",
+      "88294-4",
+      "33914-3",
+      "77147-7",
+      "48642-3",
+      "48643-1",
+      "50044-7",
+      "50210-4",
+      "69405-9"
+    ],
+    "nomi": ["filtrat", "\\be?gfr\\b", "\\bvfg\\b", "filtrazione glomerulare"],
+    "esclusi": ["clearance", "urin"],
+    "unita": "mL/min/1,73 m²"
+  },
+  "fasce": [
+    { "chiave": "g5", "valori": "< 15", "nome": "G5", "tinta": 6 },
+    {
+      "chiave": "g4",
+      "valori": "15–29",
+      "nome": "G4",
+      "tinta": 5,
+      "limite": {
+        "op": "≥",
+        "min": 15,
+        "testo": "≥ 15 mL/min/1,73 m²",
+        "nome": "limite inferiore di G4"
+      }
+    },
+    {
+      "chiave": "g3b",
+      "valori": "30–44",
+      "nome": "G3b",
+      "tinta": 4,
+      "limite": {
+        "op": "≥",
+        "min": 30,
+        "testo": "≥ 30 mL/min/1,73 m²",
+        "nome": "limite inferiore di G3b"
+      }
+    },
+    {
+      "chiave": "g3a",
+      "valori": "45–59",
+      "nome": "G3a",
+      "tinta": 3,
+      "limite": {
+        "op": "≥",
+        "min": 45,
+        "testo": "≥ 45 mL/min/1,73 m²",
+        "nome": "limite inferiore di G3a"
+      }
+    },
+    {
+      "chiave": "g2",
+      "valori": "60–89",
+      "nome": "G2",
+      "tinta": 2,
+      "limite": {
+        "op": "≥",
+        "min": 60,
+        "testo": "≥ 60 mL/min/1,73 m²",
+        "nome": "limite inferiore di G2"
+      }
+    },
+    {
+      "chiave": "g1",
+      "valori": "≥ 90",
+      "nome": "G1",
+      "tinta": 1,
+      "limite": {
+        "op": "≥",
+        "min": 90,
+        "testo": "≥ 90 mL/min/1,73 m²",
+        "nome": "limite inferiore di G1"
+      }
+    }
+  ],
+  "note": [
+    "In mL/min per 1,73 m². G1 normale o alto; G2 lievemente ridotto, rispetto al giovane adulto; G3a da lievemente a moderatamente ridotto; G3b da moderatamente a gravemente ridotto; G4 gravemente ridotto; G5 insufficienza renale. Senza segni di danno renale né G1 né G2 bastano per la malattia renale cronica."
+  ],
+  "passo": { "motivo": "la licenza CC BY-NC-ND 4.0 esclude l’uso commerciale" },
+  "fonti": [
+    {
+      "titolo": "KDIGO 2024 Clinical Practice Guideline for the Evaluation and Management of Chronic Kidney Disease",
+      "ente": "Kidney Disease: Improving Global Outcomes (KDIGO)",
+      "atto": "Kidney International 2024;105(Suppl 4S):S117–S314",
+      "url": "https://kdigo.org/wp-content/uploads/2024/03/KDIGO-2024-CKD-Guideline.pdf",
+      "pagine": "tabella 2, pagina S137",
+      "letto_il": "2026-12-06",
+      "sha256": "b18db280f7dc889a1a99447b779c0312cd536f939a5180b38894a5d68e4410c0"
+    },
+    {
+      "titolo": "Sintesi in italiano della stessa linea guida (Executive Summary)",
+      "ente": "Kidney Disease: Improving Global Outcomes (KDIGO)",
+      "url": "https://kdigo.org/wp-content/uploads/2025/03/KDIGO-2024-CKD-Guideline-Executive-Summary_Italian.pdf",
+      "letto_il": "2026-12-06",
+      "sha256": "c7565b00346a991577a3362545144edff7b34b74549483951e50a5ff92129468"
+    }
+  ],
+  "licenza": "CC BY-NC-ND 4.0: si riportano le soglie delle categorie, con la citazione, e i nomi tradotti da noi; il passo non si riproduce.",
+  "note_trascrizione": [
+    "Soglie e sigle dalla tabella 2; la sintesi in italiano non dà i nomi delle categorie: li traduciamo noi (D372)."
+  ],
+  "scritto_da": "SCRIPT, trascrizione dalla fonte",
+  "scritto_il": "2026-12-10",
+  "controllato_da": null
+}

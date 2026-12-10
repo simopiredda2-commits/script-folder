@@ -51,6 +51,13 @@ describe('contrasti WCAG 2.2 AA dell’interfaccia', () => {
       ['primary', bg, 'collegamento sulla riga del farmaco'],
     ]),
     ['therapyOrigin', 'therapyOriginSurface', 'tipologia S o H'],
+    // Fasce delle schede delle linee guida (D373): testo scuro sulle chiare, bianco sulle scure.
+    ['text', 'guideline1', 'testo sulla prima fascia'],
+    ['text', 'guideline2', 'testo sulla seconda fascia'],
+    ['text', 'guideline3', 'testo sulla terza fascia'],
+    ['onPrimary', 'guideline4', 'testo sulla quarta fascia'],
+    ['onPrimary', 'guideline5', 'testo sulla quinta fascia'],
+    ['onPrimary', 'guideline6', 'testo sulla sesta fascia'],
   ];
   it.each(text)('%s su %s (%s) ≥ 4,5:1', (fg, bg) => {
     const ratio = contrastRatio(
@@ -82,6 +89,15 @@ describe('contrasti WCAG 2.2 AA dell’interfaccia', () => {
       uiColors[bg as keyof typeof uiColors],
     );
     expect(ratio).toBeGreaterThanOrEqual(3);
+  });
+
+  it('le fasce vicine delle schede si distinguono, con lo stesso passo (D373)', () => {
+    const bands = [1, 2, 3, 4, 5, 6].map((n) => uiColors[`guideline${n}` as keyof typeof uiColors]);
+    const steps = bands.slice(1).map((c, i) => contrastRatio(c, bands[i]!));
+    for (const r of steps) {
+      expect(r).toBeGreaterThanOrEqual(1.5);
+      expect(r).toBeLessThanOrEqual(1.75);
+    }
   });
 });
 

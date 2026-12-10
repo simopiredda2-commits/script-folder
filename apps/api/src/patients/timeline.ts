@@ -22,6 +22,7 @@ import {
 import { and, desc, eq, gte, inArray, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Actor } from '../auth/service';
+import { activeLabLimits } from '../clinical/lab-limits';
 import type { Database } from '../db/client';
 import {
   aftActivity,
@@ -635,7 +636,10 @@ export async function timeline(db: Database, actor: Actor, patientId: string, ra
   };
 }
 
-/** Risultati di laboratorio: valore e intervallo stampato sul referto, senza giudizio (regola 3). */
+/**
+ * Risultati di laboratorio: valore e intervallo stampato sul referto (D369), con i limiti che il
+ * medico ha scelto dalle schede delle linee guida (D445); il programma non ne sceglie.
+ */
 export async function labResults(db: Database, actor: Actor, patientId: string) {
   const { context } = await guardPatient(
     db,
@@ -657,6 +661,8 @@ export async function labResults(db: Database, actor: Actor, patientId: string) 
       massimo: labResultDetail.referenceHigh,
       intervallo: labResultDetail.referenceText,
       codicePrestazione: labResultDetail.serviceCode,
+      // Per abbinare la scheda della linea guida all'esame (D445).
+      codiceLoinc: labResultDetail.loincCode,
     })
     .from(labResultDetail)
     .innerJoin(clinicalEntry, eq(clinicalEntry.id, labResultDetail.entryId))
@@ -669,7 +675,12 @@ export async function labResults(db: Database, actor: Actor, patientId: string) 
     )
     .orderBy(desc(clinicalEntry.occurredOn), labResultDetail.analyte);
   // Dalla tappa 15 la pagina Esami li aggiunge: li scrive il medico, come le altre voci.
-  return { esami: rows, puoScrivere: can(actor, 'clinical.write', at).allowed };
+  return {
+    esami: rows,
+    // I limiti delle schede delle linee guida scelti dal medico per il paziente (D445).
+    limiti: await activeLabLimits(db, patientId),
+    puoScrivere: can(actor, 'clinical.write', at).allowed,
+  };
 }
 
 /** Ultimo valore di ogni parametro negli ultimi 12 mesi, per il riepilogo. */

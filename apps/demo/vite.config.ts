@@ -58,6 +58,7 @@ const RUNTIME_FILES = [
   'packages/reference/data/rao',
   'packages/reference/data/ricerca-prestazioni.json',
   'packages/reference/data/scale',
+  'packages/reference/data/schede-linee-guida',
   'packages/reference/data/siap',
   'packages/reference/data/tabelle-fonti',
   'packages/rules/data',
