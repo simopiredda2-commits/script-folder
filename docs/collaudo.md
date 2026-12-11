@@ -447,6 +447,12 @@ Per la dottoressa, con Simone. Si guarda se il lavoro di tutti i giorni si fa in
 - **Dove**: nella dimostrazione, il «?» accanto al titolo di ogni pagina; «Aiuto» nel menu con il proprio nome; D465
 - **Che cosa guardare**: i capitoli dicono le cose come le fate voi, con le parole giuste? Manca un capitolo o un passo che serve? In «Pazienti», «Richieste», «Agenda», «Oggi» e «Nuova ricetta», il «?» e poi «Mostrami come si fa»: la cornice, il puntatore, il testo che si scrive da solo; «Avanti», «Indietro», «Pausa». È chiaro? Altre visite guidate da fare? «Scarica le istruzioni in PDF»: si legge bene stampato? Nella dimostrazione il PDF esce senza le schermate, che ci sono nel programma vero.
 
+### G72 · Gli esami nella ricerca dei pazienti
+
+- **Chi**: la dottoressa
+- **Dove**: nella dimostrazione, Archivio › «Apri la ricerca dei pazienti», riquadro «Esami di laboratorio»; D466
+- **Che cosa guardare**: cercare i pazienti con un esame negli ultimi mesi, per codice LOINC («Cerca l’esame nel dizionario LOINC») o per nome come sul referto («glicata»); con l’ultimo valore fra due valori e l’unità del referto; e quelli senza un esame negli ultimi mesi. I trovati sono quelli giusti? I risultati scritti senza il codice LOINC si trovano solo con il nome: va bene così?
+
 ## Parte 2 · Contenuti da controllare
 
 Per la dottoressa, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).

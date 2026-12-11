@@ -1,14 +1,30 @@
 import { ageAt, MEASURES } from '@mmg/domain';
 import type { GovernancePopulation } from '@mmg/reference';
-import { and, gte, ilike, inArray, isNull, like, lte, ne, or, sql } from 'drizzle-orm';
+import {
+  and,
+  desc,
+  eq,
+  gt,
+  gte,
+  ilike,
+  inArray,
+  isNull,
+  like,
+  lte,
+  ne,
+  or,
+  sql,
+} from 'drizzle-orm';
 import { z } from 'zod';
 import type { Database } from '../db/client';
-import { exemption, patient, therapy } from '../db/schema';
+import { clinicalEntry, exemption, labResultDetail, patient, therapy } from '../db/schema';
 import {
   inCareAt,
+  labNumber,
   matchesPopulation,
   monthsBefore,
   searchFacts,
+  unitKey,
   type InCareRow,
 } from '../governance/engine';
 
@@ -53,7 +69,28 @@ const EXEMPTION = z
       .regex(/^[0-9A-Z][0-9A-Z.]{0,9}$/, 'Codice di esenzione: lettere e cifre, al più dieci'),
   );
 
+/** Un codice LOINC come sul referto: «4548-4». */
+const LOINC = z
+  .string()
+  .trim()
+  .regex(/^[0-9]{1,7}-[0-9]$/, 'Codice LOINC: cifre, un trattino e una cifra, come «4548-4»');
+
 const codes = <T extends z.ZodType>(item: T) => z.array(item).min(1).max(MAX_CODES).optional();
+
+/**
+ * L'esame di un criterio (D394, punto 12): i codici LOINC scelti nei referti, o le lettere del nome
+ * scritto sul referto, o tutti e due; un risultato conta se ha uno dei codici o se il nome le
+ * contiene.
+ */
+const EXAM = {
+  loinc: codes(LOINC),
+  nome: z.string().trim().min(3).max(100).optional(),
+  mesi: z.number().int().min(1).max(120),
+};
+const EXAM_NAMED = {
+  message: 'Esame: scrivere il codice LOINC o le lettere del nome',
+};
+const named = (e: { loinc?: string[]; nome?: string }) => !!e.loinc || !!e.nome;
 
 const MEASURE_KEY = z.enum(MEASURES.map((m) => m.key) as [string, ...string[]]);
 const MONTHS = z.number().int().min(1).max(120);
@@ -95,6 +132,28 @@ export const patientSearchCriteria = z
       .optional(),
     /** Nessuna misura del parametro negli ultimi mesi. */
     senza_misura: z.object({ misura: MEASURE_KEY, mesi: MONTHS }).strict().optional(),
+    /**
+     * Un risultato dell'esame negli ultimi mesi. Con i valori, l'ultimo risultato è un numero con
+     * l'unità scritta, fra i due valori compresi.
+     */
+    esame: z
+      .object({
+        ...EXAM,
+        da: z.number().finite().optional(),
+        a: z.number().finite().optional(),
+        unita: z.string().trim().min(1).max(30).optional(),
+      })
+      .strict()
+      .refine(named, EXAM_NAMED)
+      .refine((e) => e.da === undefined || e.a === undefined || e.da <= e.a, {
+        message: 'Esame: il primo valore è oltre il secondo',
+      })
+      .refine((e) => (e.da === undefined && e.a === undefined) === (e.unita === undefined), {
+        message: 'Esame: con i valori si scrive l’unità del referto, e l’unità solo con i valori',
+      })
+      .optional(),
+    /** Nessun risultato dell'esame negli ultimi mesi. */
+    senza_esame: z.object(EXAM).strict().refine(named, EXAM_NAMED).optional(),
   })
   .strict()
   .refine((c) => Object.values(c).some((v) => v !== undefined), {
@@ -119,6 +178,40 @@ export interface PatientSearchHit {
 
 /** Le lettere di un testo da cercare con LIKE, senza i caratteri jolly. */
 const likeText = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+/** L'ultimo risultato dell'esame per paziente, dopo `since` e fino a quel giorno, se c'è. */
+async function lastLabResults(
+  db: Database,
+  patientIds: readonly string[],
+  day: string,
+  since: string,
+  exam: { loinc?: string[]; nome?: string },
+): Promise<Map<string, { value: string; unit: string | null }>> {
+  const rows = await db
+    .select({
+      patientId: clinicalEntry.patientId,
+      value: labResultDetail.value,
+      unit: labResultDetail.unit,
+    })
+    .from(labResultDetail)
+    .innerJoin(clinicalEntry, eq(clinicalEntry.id, labResultDetail.entryId))
+    .where(
+      and(
+        inArray(clinicalEntry.patientId, [...patientIds]),
+        eq(clinicalEntry.status, 'active'),
+        lte(clinicalEntry.occurredOn, day),
+        gt(clinicalEntry.occurredOn, since),
+        or(
+          exam.loinc ? inArray(labResultDetail.loincCode, exam.loinc) : undefined,
+          exam.nome ? ilike(labResultDetail.analyte, `%${likeText(exam.nome)}%`) : undefined,
+        ),
+      ),
+    )
+    .orderBy(desc(clinicalEntry.occurredOn), desc(clinicalEntry.createdAt));
+  const out = new Map<string, { value: string; unit: string | null }>();
+  for (const r of rows) if (!out.has(r.patientId)) out.set(r.patientId, r);
+  return out;
+}
 
 /**
  * Esegue la ricerca il giorno dato sugli assistiti in carico degli archivi (D392): gli stessi
@@ -206,6 +299,38 @@ export async function runPatientSearch(
       );
     const keep = new Set(ids.map((r) => r.id));
     found = found.filter((r) => keep.has(r.patientId));
+  }
+  if (found.length && c.esame) {
+    const { da, a, unita } = c.esame;
+    const last = await lastLabResults(
+      db,
+      found.map((r) => r.patientId),
+      day,
+      monthsBefore(day, c.esame.mesi),
+      c.esame,
+    );
+    found = found.filter((r) => {
+      const l = last.get(r.patientId);
+      if (!l) return false;
+      if (unita === undefined) return true;
+      const value = labNumber(l.value);
+      return (
+        value !== null &&
+        unitKey(l.unit) === unitKey(unita) &&
+        (da === undefined || value >= da) &&
+        (a === undefined || value <= a)
+      );
+    });
+  }
+  if (found.length && c.senza_esame) {
+    const last = await lastLabResults(
+      db,
+      found.map((r) => r.patientId),
+      day,
+      monthsBefore(day, c.senza_esame.mesi),
+      c.senza_esame,
+    );
+    found = found.filter((r) => !last.has(r.patientId));
   }
   const names = found.length
     ? await db
