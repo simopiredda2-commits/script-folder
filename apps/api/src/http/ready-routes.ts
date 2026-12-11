@@ -9,6 +9,12 @@ import { visibleArchives } from '../patients/access';
 import { studioDate } from '../prescriptions/rules-check';
 import { appListCsv, appListRows } from '../ready/app-list';
 import type { ReadyRequests } from '../ready/requests';
+import {
+  closeReviewBody,
+  itemBody,
+  resolveOwner,
+  reviewChoice,
+} from '../clinical/item-attachments';
 import type { ReadyService } from '../ready/service';
 import { HttpError } from './errors';
 
@@ -203,5 +209,48 @@ export function registerReadyRoutes(
   app.post('/api/richieste/:richiestaId/allegati/:allegatoId/tieni', async (req) => {
     const p = attachmentParams.parse(req.params);
     return requests.keepAttachment(req.actor!, p.richiestaId, p.allegatoId);
+  });
+
+  // La scelta sul documento dall'app (D472): della segreteria o del medico, una volta sola.
+  app.post('/api/richieste/:richiestaId/allegati/:allegatoId/scelta', async (req) => {
+    const p = attachmentParams.parse(req.params);
+    const { scelta } = z.object({ scelta: reviewChoice }).strict().parse(req.body);
+    return requests.chooseAttachment(req.actor!, p.richiestaId, p.allegatoId, scelta);
+  });
+
+  // Il medico toglie il segno «da analizzare»: dati in cartella, oppure analizzato (D472).
+  app.post('/api/richieste/:richiestaId/allegati/:allegatoId/analizzato', async (req) => {
+    const p = attachmentParams.parse(req.params);
+    const { esito } = closeReviewBody.pick({ esito: true }).strict().parse(req.body);
+    return requests.analyzeAttachment(req.actor!, p.richiestaId, p.allegatoId, esito);
+  });
+
+  // Il documento sulla voce di un farmaco, di una visita o di un esame (D376, D472).
+  app.post('/api/richieste/:richiestaId/allegati/:allegatoId/voce', async (req) => {
+    const p = attachmentParams.parse(req.params);
+    const body = itemBody.parse(req.body);
+    return requests.attachToItem(
+      req.actor!,
+      p.richiestaId,
+      p.allegatoId,
+      async (tx, patientId, reserved) => {
+        const { owner } = await resolveOwner(tx, patientId, body, reserved, body.nomeVoce);
+        return {
+          owner,
+          label: body.nomeVoce ?? ('itemLabel' in owner ? owner.itemLabel : 'Terapia'),
+        };
+      },
+    );
+  });
+
+  // I dati del documento in cartella dalla pagina degli esami: la lettura o la voce (D472).
+  app.post('/api/richieste/:richiestaId/allegati/:allegatoId/in-cartella', async (req) => {
+    const p = attachmentParams.parse(req.params);
+    const link = z
+      .object({ lettura: z.uuid().optional(), voce: z.uuid().optional() })
+      .strict()
+      .refine((b) => !!b.lettura !== !!b.voce, 'La lettura, oppure la voce')
+      .parse(req.body);
+    return requests.linkRecord(req.actor!, p.richiestaId, p.allegatoId, link);
   });
 }

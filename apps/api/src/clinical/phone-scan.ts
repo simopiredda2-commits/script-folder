@@ -15,7 +15,13 @@ import { phoneScan, phoneScanContent } from '../db/schema';
 import { withActor, type Tx } from '../db/tx';
 import { HttpError } from '../http/errors';
 import { storeAttachment } from './followup';
-import { resolveOwner, type ResolvedItem } from './item-attachments';
+import {
+  insertReview,
+  resolveOwner,
+  reviewChoice,
+  type ResolvedItem,
+  type ReviewChoice,
+} from './item-attachments';
 
 /**
  * Scansione dal telefono (D377, D418). Il PC chiede un codice per una voce e lo mostra nel QR; il
@@ -39,8 +45,9 @@ export const pdfContent = z
 /** Il PDF fatto dal telefono, in base64: al più 20 MB, come gli allegati (D376). */
 export const phoneUploadBody = z.object({ codice: code, contenuto: pdfContent }).strict();
 
+/** Il nome del documento e la scelta su di esso (D472), come quando si allega un file. */
 export const confirmScanBody = z
-  .object({ nome: z.string().trim().min(1).max(ATTACHMENT_NAME_MAX) })
+  .object({ nome: z.string().trim().min(1).max(ATTACHMENT_NAME_MAX), scelta: reviewChoice })
   .strict();
 
 export const scanParams = z.object({ id: z.uuid(), scansioneId: z.uuid() });
@@ -278,6 +285,7 @@ export async function confirmScan(
   scanId: string,
   userId: string,
   nome: string,
+  choice: ReviewChoice,
   reservedAllowed: boolean,
   now: Date,
 ) {
@@ -307,7 +315,9 @@ export async function confirmScan(
       { nome, tipo: 'application/pdf' },
       c.content,
       userId,
+      now,
     );
+    await insertReview(tx, patientId, attachmentId, choice, { userId, at: now });
     await tx
       .update(phoneScan)
       .set({ outcome: 'confermata', closedAt: now, attachmentId })

@@ -1,10 +1,12 @@
 import { ATTACHMENT_NAME_MAX } from '@mmg/domain/supplies';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { api, asApiError, type ApiError } from '../lib/api';
+import { api, apiFile, asApiError, type ApiError } from '../lib/api';
 import { fileSize, time } from '../lib/format';
 import { ErrorMessage, Notice } from './common';
 import { Icon } from './Icon';
 import { QrCode } from './QrCode';
+import { ReporterPhrases } from './ReporterPhrases';
+import { ReviewChoiceButtons, type ReviewChoice } from './ReviewChoice';
 
 /** Una scansione dal telefono come la vede chi l'ha chiesta: mai il codice, mai il documento. */
 export interface ScanView {
@@ -187,7 +189,13 @@ function ScanCard({
         defaultName="Scansione dal telefono.pdf"
         busy={busy}
         error={error}
-        onConfirm={(nome) => void act('conferma', `Allegato aggiunto: ${nome}`, { nome })}
+        onConfirm={(nome, scelta) =>
+          void act(
+            'conferma',
+            `Allegato aggiunto${scelta === 'medico' ? ', da analizzare dal medico' : ', chiuso con i dati in cartella'}: ${nome}`,
+            { nome, scelta },
+          )
+        }
         onDiscard={() => void act('scarta', 'Documento scartato: non è stato allegato')}
       />
     );
@@ -269,15 +277,17 @@ export function ArrivedScan({
   defaultName: string;
   busy: boolean;
   error: ApiError | null;
-  onConfirm: (nome: string) => void;
+  onConfirm: (nome: string, scelta: ReviewChoice) => void;
   onDiscard: () => void;
 }) {
   const ids = useId();
   const [name, setName] = useState(defaultName);
+  // La scelta del pulsante che ha inviato il modulo (D472): nessuna preselezione.
+  const choice = useRef<ReviewChoice | null>(null);
 
   function confirm(e: FormEvent) {
     e.preventDefault();
-    onConfirm(name.trim());
+    if (choice.current) onConfirm(name.trim(), choice.current);
   }
 
   return (
@@ -285,7 +295,8 @@ export function ArrivedScan({
       <p>
         <strong>{`Documento arrivato ${from}`}</strong> alle{' '}
         {view.arrivataIl ? time(view.arrivataIl) : ''}: {pagesText(view.pagine)},{' '}
-        {fileSize(view.dimensione ?? 0)}. Guardalo, poi allegalo alla voce o scartalo.
+        {fileSize(view.dimensione ?? 0)}. Guardalo, poi allegalo alla voce con la tua scelta, o
+        scartalo.
       </p>
       <div className="azioni">
         <button
@@ -306,10 +317,10 @@ export function ArrivedScan({
           onChange={(e) => setName(e.target.value)}
         />
       </div>
+      <ReviewChoiceButtons busy={busy} submit onChoose={(c) => (choice.current = c)}>
+        <ReporterPhrases name={name.trim() || defaultName} load={() => apiFile(fileUrl)} />
+      </ReviewChoiceButtons>
       <div className="azioni">
-        <button type="submit" className="pulsante pulsante-primario" disabled={busy}>
-          Allega alla voce
-        </button>
         <button type="button" className="pulsante" disabled={busy} onClick={onDiscard}>
           <Icon name="annulla" /> <span>Scarta</span>
         </button>

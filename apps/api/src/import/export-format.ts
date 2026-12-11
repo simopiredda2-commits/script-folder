@@ -343,6 +343,13 @@ export function exportTables(doc: Record<string, unknown>): ExportRead {
     notes.push(
       `${flagged} allegati segnalati come di un altro paziente: si importano senza la segnalazione, da controllare`,
     );
+  const toAnalyze = rows('attachment_review').filter(
+    (r) => r.route === 'for_doctor' && !r.closed_at,
+  ).length;
+  if (toAnalyze && attachments.length)
+    notes.push(
+      `${toAnalyze} documenti da analizzare dal medico: si importano senza il segno, da controllare`,
+    );
   // Un'esportazione «Senza i file» (D380): gli allegati sono solo nell'elenco, senza il file.
   if (!withFiles) {
     const listed = Array.isArray(doc.allegati) ? doc.allegati.length : 0;

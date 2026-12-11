@@ -81,7 +81,7 @@ describe('Scansione dal telefono (D418)', () => {
       method: 'POST',
       url: `${base()}/telefono/${id}/conferma`,
       headers: { cookie },
-      payload: { nome },
+      payload: { nome, scelta: 'cartella' },
     });
   const discard = (cookie: string, id: string) =>
     s.app.inject({

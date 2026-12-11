@@ -6034,8 +6034,12 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     expect((await pdf.body()).toString('latin1')).toMatch(/^%PDF-1\.4[\s\S]*\/Count 2/);
     await check(page, 'documento arrivato dal telefono');
     await attachments.getByLabel('Nome dell’allegato').fill('Referto dal telefono.pdf');
-    await attachments.getByRole('button', { name: 'Allega alla voce' }).click();
-    await attachments.getByText('Allegato aggiunto: Referto dal telefono.pdf').waitFor();
+    // D472: chi allega sceglie; il segno «da analizzare» resta finché un medico non lo toglie.
+    await attachments.getByRole('button', { name: 'Da analizzare dal medico' }).click();
+    await attachments
+      .getByText('Allegato aggiunto, da analizzare dal medico: Referto dal telefono.pdf')
+      .waitFor();
+    await attachments.getByText(/^\s*Da analizzare dal medico \(/).waitFor();
     await attachments.getByRole('checkbox', { name: 'Referto dal telefono.pdf' }).waitFor();
     expect(await attachments.getByText('Documento arrivato dal telefono').count()).toBe(0);
   });
@@ -6125,8 +6129,10 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await attachments.getByText('Documento arrivato dallo scanner').waitFor({ timeout: 15_000 });
     await check(page, 'documento arrivato dallo scanner');
     await attachments.getByLabel('Nome dell’allegato').fill('Referto dallo scanner.pdf');
-    await attachments.getByRole('button', { name: 'Allega alla voce' }).click();
-    await attachments.getByText('Allegato aggiunto: Referto dallo scanner.pdf').waitFor();
+    await attachments.getByRole('button', { name: 'Chiudi con i dati in cartella' }).click();
+    await attachments
+      .getByText('Allegato aggiunto, chiuso con i dati in cartella: Referto dallo scanner.pdf')
+      .waitFor();
     await attachments.getByRole('checkbox', { name: 'Referto dallo scanner.pdf' }).waitFor();
   });
 

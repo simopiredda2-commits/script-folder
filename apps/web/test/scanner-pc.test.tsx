@@ -153,14 +153,16 @@ describe('Scansione con lo scanner del PC (D433)', () => {
     fireEvent.change(screen.getByLabelText('Nome dell’allegato'), {
       target: { value: 'Lettera dello specialista.pdf' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Allega alla voce' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Da analizzare dal medico' }));
     await waitFor(() =>
-      expect(done).toHaveBeenCalledWith('Allegato aggiunto: Lettera dello specialista.pdf'),
+      expect(done).toHaveBeenCalledWith(
+        'Allegato aggiunto, da analizzare dal medico: Lettera dello specialista.pdf',
+      ),
     );
     expect(calls.at(-1)).toEqual({
       method: 'POST',
       path: `${base}/scanner/s1/conferma`,
-      body: { nome: 'Lettera dello specialista.pdf' },
+      body: { nome: 'Lettera dello specialista.pdf', scelta: 'medico' },
     });
   });
 

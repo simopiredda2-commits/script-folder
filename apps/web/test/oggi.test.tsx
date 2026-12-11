@@ -179,24 +179,57 @@ describe('pagina Oggi: avvisi dei servizi (D100–D102)', () => {
   });
 });
 
-describe('pagina Oggi: allegati da far vedere al medico (D471)', () => {
+describe('pagina Oggi: documenti da analizzare dal medico (D472)', () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
     sessionStorage.clear();
   });
 
-  it('la riga porta alle richieste con allegati non visti; con zero non c’è', async () => {
-    stubFetch({ stato: 'ok' }, undefined, { richiesteAllegatiDaVedere: 2 });
+  it('le righe portano alle richieste e ai documenti; con zero non ci sono', async () => {
+    stubFetch({ stato: 'ok' }, undefined, {
+      richiesteAllegatiDaAnalizzare: 2,
+      richiesteChiuseSenzaScelta: 1,
+      documentiDaAnalizzare: [
+        {
+          allegatoId: 'd1',
+          documento: 'Referto del cardiologo.pdf',
+          voce: 'Farmaco di prova',
+          collegamento: { terapia: 't1' },
+          sceltoIl: '2026-12-10T08:00:00Z',
+          sceltoDa: 'Lucia Bassi',
+          pazienteId: 'p1',
+          nome: 'Prova',
+          cognome: 'Inventata',
+        },
+      ],
+    });
     render(<App />);
     const link = await screen.findByRole('link', {
-      name: /Richieste con allegati da far vedere al medico\s*2/,
+      name: /Richieste con allegati da analizzare dal medico\s*2/,
     });
     expect(link.getAttribute('href')).toBe('/richieste?scheda=tutte&davedere=1');
+    expect(
+      screen
+        .getByRole('link', { name: /Richieste chiuse con allegati senza la scelta\s*1/ })
+        .getAttribute('href'),
+    ).toBe('/richieste?scheda=tutte&dascegliere=1');
+    expect(
+      screen.getByRole('heading', { name: 'Documenti da analizzare dal medico' }),
+    ).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Farmaco di prova' }).getAttribute('href')).toBe(
+      '/pazienti/p1/terapie/t1',
+    );
+    expect(screen.getByText(/«Referto del cardiologo\.pdf»/)).toBeTruthy();
     cleanup();
-    stubFetch({ stato: 'ok' }, undefined, { richiesteAllegatiDaVedere: 0 });
+    stubFetch({ stato: 'ok' }, undefined, {
+      richiesteAllegatiDaAnalizzare: 0,
+      richiesteChiuseSenzaScelta: 0,
+      documentiDaAnalizzare: [],
+    });
     render(<App />);
     await screen.findByRole('heading', { level: 1, name: 'Oggi' });
-    expect(screen.queryByText('Richieste con allegati da far vedere al medico')).toBeNull();
+    expect(screen.queryByText('Richieste con allegati da analizzare dal medico')).toBeNull();
+    expect(screen.queryByText('Documenti da analizzare dal medico')).toBeNull();
   });
 });

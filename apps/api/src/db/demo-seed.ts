@@ -1303,6 +1303,8 @@ export async function demoLabReport(
     massimo?: string;
     intervallo?: string;
   }[],
+  /** Le righe inventate del refertante sotto la tabella, per le frasi del refertante (D473). */
+  note: readonly string[] = [],
 ): Promise<Buffer> {
   const doc = await PDFDocument.create();
   doc.setTitle('Referto di laboratorio inventato per la dimostrazione');
@@ -1323,5 +1325,6 @@ export async function demoLabReport(
       put(x, cols[k]!, 655 - i * 20),
     ),
   );
+  note.forEach((l, i) => put(l, 50, 655 - (rows.length + 2) * 20 - i * 18));
   return Buffer.from(await doc.save());
 }

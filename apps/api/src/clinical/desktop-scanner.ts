@@ -28,7 +28,12 @@ import {
 import { withActor, type Tx } from '../db/tx';
 import { HttpError } from '../http/errors';
 import { storeAttachment } from './followup';
-import { resolveOwner, type ResolvedItem } from './item-attachments';
+import {
+  insertReview,
+  resolveOwner,
+  type ResolvedItem,
+  type ReviewChoice,
+} from './item-attachments';
 import { checkScannedPdf, ownerColumns, pdfContent } from './phone-scan';
 
 /**
@@ -754,6 +759,7 @@ export async function confirmDesktopScan(
   scanId: string,
   userId: string,
   nome: string,
+  choice: ReviewChoice,
   reservedAllowed: boolean,
   now: Date,
 ) {
@@ -783,7 +789,9 @@ export async function confirmDesktopScan(
       { nome, tipo: 'application/pdf' },
       c.content,
       userId,
+      now,
     );
+    await insertReview(tx, patientId, attachmentId, choice, { userId, at: now });
     await tx
       .update(scannerScan)
       .set({ outcome: 'confermata', closedAt: now, attachmentId })

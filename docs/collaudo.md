@@ -471,11 +471,23 @@ Per la dottoressa, con Simone. Si guarda se il lavoro di tutti i giorni si fa in
 - **Dove**: nella dimostrazione, «Richieste»: l'impegnativa con il referto allegato, «Prepara con l’IA», «Leggi il referto»; poi, nella cartella di un paziente, il referto nuovo negli «Esami» e i «Parametri»; D470
 - **Che cosa guardare**: sotto ogni esame l'intervallo del referto e, per glucosio, LDL, emoglobina glicata e filtrato glomerulare, la scheda della linea guida con le fasce, uguale per ogni paziente; il valore del paziente non va sulla scheda. I campi «Min.» e «Max.»; con un solo limite «min. 40 mg/dl» o «max. 130 mg/dl». Nei «Parametri», sotto i campi, le classi della pressione dell'ESH 2023 e del BMI dell'OMS. Si legge bene? Per gli altri esami (emocromo, creatinina, colesterolo totale, HDL, trigliceridi, transaminasi) resta l'intervallo del laboratorio: serve una scheda, e con quale fonte?
 
-### G76 · Gli allegati da far vedere al medico
+### G76 · Gli allegati dall'app: da analizzare dal medico o chiusi con i dati in cartella
 
 - **Chi**: la dottoressa e la segreteria
-- **Dove**: nella dimostrazione, «Richieste» e «Oggi»; D471
-- **Che cosa guardare**: con la segreteria, la richiesta con gli esami del sangue allegati: «Da far vedere al medico» sulla scheda e accanto all'allegato; «Apri» non lo cambia; «Trattata» mostra il promemoria e chiude lo stesso; in «Oggi» la riga «Richieste con allegati da far vedere al medico» porta alle richieste filtrate. Con il medico, «Apri» o «Leggi il referto»: accanto all'allegato «visto da … il …», e la riga di «Oggi» sparisce. Va bene che il promemoria non blocchi la chiusura? Serve altro perché un referto non sfugga al medico?
+- **Dove**: nella dimostrazione, «Richieste» e «Oggi»; D471, cambiata con D472 (se l'esito c'è già, va rifatta)
+- **Che cosa guardare**: con la segreteria, la richiesta con gli esami del sangue allegati: «Allegati senza la scelta» sulla scheda e «Senza la scelta» accanto all'allegato, con i due pulsanti, nessuno già scelto. «Trattata» non chiude finché manca la scelta. «Chiudi con i dati in cartella» senza dati in cartella risponde di no; con «Metti sulla voce» (per esempio sull'esame prescritto) va. Con «Da analizzare dal medico», in «Oggi» la riga «Richieste con allegati da analizzare dal medico»; la segreteria non può togliere il segno. Con il medico, «Leggi il referto», poi «Registra il referto» e «Torna alla richiesta»: l'allegato risulta «nella cartella, fra i referti»; oppure, sul segno, «Dati in cartella» o «Analizzato». Le due strade sono quelle giuste? Serve altro perché un referto non sfugga al medico?
+
+### G77 · I documenti sulle voci da analizzare dal medico
+
+- **Chi**: la dottoressa e la segreteria
+- **Dove**: nella dimostrazione, in una cartella, gli allegati di un farmaco, di una visita o di un esame, e «Oggi»; D472
+- **Che cosa guardare**: con la segreteria, si allega un PDF a una voce (da file, dal telefono o dallo scanner simulato): prima di allegarlo il programma chiede la scelta, senza preselezione, e nulla parte prima. Con «Da analizzare dal medico» l'allegato porta il segno, con chi e quando; la segreteria non ha i pulsanti per toglierlo. Con il medico, in «Oggi», «Documenti da analizzare dal medico» porta alla voce; «Dati in cartella» o «Analizzato» tolgono il segno, e accanto resta chi l'ha tolto e quando. Con «Chiudi con i dati in cartella» il documento non porta il segno. Le parole sono chiare?
+
+### G78 · Le frasi del refertante
+
+- **Chi**: la dottoressa e la segreteria
+- **Dove**: nella dimostrazione, Strumenti › «Frasi del refertante» e «Richieste»; D473, D476
+- **Che cosa guardare**: con il medico titolare, in Strumenti, all'inizio nessuna parola: il programma non ne propone. Scrivere una parola o un'espressione per riga, per esempio quelle con cui il refertante chiede l'intervento del medico, e salvarle. Con la segreteria, nella richiesta con gli esami del sangue allegati, accanto alla scelta, «Frasi del refertante»: le frasi del referto che contengono le parole, copiate tali e quali, nell'ordine del documento, con le parole trovate; nessun colore e nessuna scelta già fatta. Le frasi trovate sono quelle che servono? Le parole che usate per riconoscere un referto da far vedere al medico si trovano così?
 
 ## Parte 2 · Contenuti da controllare
 

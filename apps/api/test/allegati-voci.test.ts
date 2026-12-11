@@ -161,7 +161,7 @@ describe('allegati sulle voci (D376, D389)', () => {
     }>();
   };
   const add = async (cookie: string, payload: object) => {
-    const res = await post(cookie, base(), payload);
+    const res = await post(cookie, base(), { scelta: 'cartella', ...payload });
     expect(res.statusCode, res.body).toBe(201);
     return res.json<{ id: string }>().id;
   };
@@ -287,8 +287,13 @@ describe('allegati sulle voci (D376, D389)', () => {
     expect((await get(secretary, `${base()}?terapia=${reserved}`)).statusCode).toBe(404);
     expect((await get(secretary, `${base()}?riga=${reservedLine}`)).statusCode).toBe(404);
     expect(
-      (await post(secretary, base(), { terapia: reserved, file: file('Riservato.pdf') }))
-        .statusCode,
+      (
+        await post(secretary, base(), {
+          terapia: reserved,
+          file: file('Riservato.pdf'),
+          scelta: 'medico',
+        })
+      ).statusCode,
     ).toBe(404);
     const hidden = await add(doctor, { riga: reservedLine, file: file('Riservato.pdf') });
     expect(await row(hidden)).toMatchObject({ therapyId: reserved });
@@ -322,10 +327,12 @@ describe('allegati sulle voci (D376, D389)', () => {
       tipo: 'prestazione',
       chiave: '89.7',
       file: file('x.pdf'),
+      scelta: 'cartella',
     });
     expect(noName.statusCode).toBe(400);
     const big = await post(doctor, base(), {
       terapia: normal,
+      scelta: 'cartella',
       file: {
         nome: 'Grande.pdf',
         tipo: 'application/pdf',

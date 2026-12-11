@@ -105,6 +105,7 @@ describe('esportazione di un archivio grande (D441)', () => {
       headers: { cookie },
       payload: {
         terapia: cure!.id,
+        scelta: 'cartella',
         file: {
           nome: 'piano terapeutico è.pdf',
           tipo: 'application/pdf',

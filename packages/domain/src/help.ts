@@ -143,6 +143,7 @@ export const HELP_CHAPTERS: HelpChapter[] = [
           'Il riquadro «Da fare» elenca le cose in sospeso, ognuna con il numero: per esempio «Ricette da firmare», «Invii non riusciti», «Referti da confermare», «Richieste dei pazienti da trattare».',
           'Un clic sulla voce apre la pagina giusta, già sulle cose da fare.',
           '«Apri l’agenda» porta al giorno nell’agenda; «Tutti i promemoria, anche dei prossimi giorni» apre lo scadenzario intero.',
+          'Per il medico, «Documenti da analizzare dal medico» elenca i documenti allegati alle voci con il segno ancora aperto; ognuno porta alla voce.',
         ],
       },
       {
@@ -200,11 +201,13 @@ export const HELP_CHAPTERS: HelpChapter[] = [
         ],
       },
       {
-        title: 'Allegati da far vedere al medico',
+        title: 'Allegati dall’app: che cosa resta da fare',
         steps: [
-          'Un allegato dall’app che nessun medico ha aperto porta l’etichetta «Da far vedere al medico». La richiesta si lavora e si chiude come le altre; chiudendola, il programma lo ricorda.',
-          'L’allegato risulta visto quando lo apre un medico: con «Apri», con «Leggi il referto» o tenendolo in cartella. Accanto all’allegato si legge chi l’ha visto e quando.',
-          'In «Oggi» c’è il numero delle richieste con allegati da far vedere al medico, anche chiuse; il filtro «Allegati da far vedere al medico» le trova.',
+          'Per ogni allegato dall’app, chi lavora la richiesta sceglie: «Da analizzare dal medico» o «Chiudi con i dati in cartella». Il programma non sceglie; la richiesta si chiude solo dopo la scelta su ogni allegato.',
+          '«Chiudi con i dati in cartella» vuole i dati già in cartella: l’allegato messo su una voce («Metti sulla voce»), tenuto in cartella dal medico («Tieni in cartella») o letto come referto («Leggi il referto»).',
+          'Il segno «Da analizzare dal medico» lo toglie solo un medico, con «Dati in cartella» o «Analizzato». Accanto all’allegato si legge chi ha scelto e quando.',
+          'Accanto alla scelta, «Frasi del refertante» legge il documento e mostra le frasi che contengono le parole dello studio, copiate tali e quali e nell’ordine del documento. Il programma non sceglie: il documento si legge comunque.',
+          'In «Oggi» ci sono le richieste con allegati da analizzare dal medico, anche chiuse, e quelle chiuse nell’app con allegati senza la scelta; i filtri «Allegati da analizzare dal medico» e «Allegati senza la scelta» le trovano.',
         ],
       },
     ],
@@ -410,6 +413,14 @@ export const HELP_CHAPTERS: HelpChapter[] = [
         steps: [
           'Scegliere il tipo di voce, scrivere il testo e, per una diagnosi, il codice ICD-9-CM.',
           '«Registra». Si possono allegare documenti alla voce con «Allega».',
+        ],
+      },
+      {
+        title: 'Documenti allegati: che cosa resta da fare',
+        steps: [
+          'Chi allega un documento a una voce, da file, dal telefono o dallo scanner, sceglie: «Da analizzare dal medico» o «Chiudi con i dati in cartella». Il programma non sceglie e nessun pulsante è già scelto.',
+          'Il segno «Da analizzare dal medico» lo toglie solo un medico, con «Dati in cartella» o «Analizzato»; la scelta e chi l’ha fatta restano accanto al documento.',
+          'Accanto alla scelta, «Frasi del refertante» legge il documento e mostra le frasi che contengono le parole dello studio, copiate tali e quali e nell’ordine del documento. Il programma non sceglie: il documento si legge comunque.',
         ],
       },
       {
@@ -780,6 +791,13 @@ export const HELP_CHAPTERS: HelpChapter[] = [
         steps: [
           'Le scale che lo studio ha il diritto di usare e che il programma non contiene, come quelle di altri autori negli atti delle Regioni: un medico titolare incolla il testo in «Scale dello studio», controlla l’anteprima, dichiara il diritto di usarla e preme «Aggiungi la scala».',
           'Per cambiarla si scrive una versione nuova, che ritira quella di prima; le scale già compilate restano in cartella.',
+        ],
+      },
+      {
+        title: 'Frasi del refertante',
+        steps: [
+          'In «Frasi del refertante» un medico titolare scrive le parole e le espressioni da cercare nei referti, una per riga, con «Cambia le parole» e «Salva le parole». Il programma non ne ha di sue.',
+          'Una parola si cerca all’inizio delle parole del testo, senza maiuscole e senza accenti: «approfond» trova anche «approfondimento».',
         ],
       },
       {

@@ -142,7 +142,13 @@ describe('Allegati della voce (D376)', () => {
     expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0);
 
     fireEvent.change(input, { target: { files: [pdf('Lettera di prova.pdf')] } });
-    expect(await screen.findByText(/Allegato aggiunto: Lettera di prova\.pdf/)).toBeTruthy();
+    // D472: il file aspetta la scelta; nessun pulsante è preselezionato e nulla parte prima.
+    const choice = await screen.findByRole('group', { name: 'Che cosa resta da fare' });
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0);
+    fireEvent.click(within(choice).getByRole('button', { name: 'Da analizzare dal medico' }));
+    expect(
+      await screen.findByText(/Allegato aggiunto, da analizzare dal medico: Lettera di prova\.pdf/),
+    ).toBeTruthy();
     const post = calls.find((c) => c.method === 'POST')!;
     expect(post.path).toBe('/api/pazienti/p1/allegati-voce');
     expect(post.body).toMatchObject({
@@ -150,6 +156,7 @@ describe('Allegati della voce (D376)', () => {
       chiave: 'codice:89.7',
       nomeVoce: 'Visita di prova',
       file: { nome: 'Lettera di prova.pdf', tipo: 'application/pdf' },
+      scelta: 'medico',
     });
   });
 

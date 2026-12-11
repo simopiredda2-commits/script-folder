@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
 import { DoctorReminderRows, type DoctorReminder } from '../components/DoctorReminders';
 import { Icon } from '../components/Icon';
+import { historyHref, type HistoryKey } from '../components/Prescribed';
 import { AIFA_CHANGE_LABEL, type AifaChange } from '../components/Shortage';
 import { credentialAlerts, CREDENTIALS_PATH, type CredentialsStatus } from '../lib/credentials';
 import { ageText, APPOINTMENT_KIND, date, dateTime, longDate, plural, time } from '../lib/format';
@@ -14,6 +15,19 @@ import {
   RegistryNewPatientsToday,
 } from './RegionalRegistrySection';
 import type { PendingWorkInjury } from './WorkInjuryFilesPage';
+
+/** Un documento su una voce, da analizzare dal medico (D472). */
+interface DocumentToAnalyze {
+  allegatoId: string;
+  documento: string;
+  voce: string | null;
+  collegamento: HistoryKey | null;
+  sceltoIl: string;
+  sceltoDa: string;
+  pazienteId: string;
+  nome: string;
+  cognome: string;
+}
 import { InfectiousDeadline } from './InfectiousDiseasePage';
 import { Deadline } from './WorkInjuryPage';
 
@@ -65,8 +79,12 @@ interface Today {
     richiesteAperte: number | null;
     /** Le richieste passate al medico, come la scheda di Ready! (D461). */
     richiestePerIlMedico?: number | null;
-    /** Richieste con allegati dall'app che nessun medico ha aperto (D471). */
-    richiesteAllegatiDaVedere?: number | null;
+    /** Richieste con allegati dall'app da analizzare dal medico (D472). */
+    richiesteAllegatiDaAnalizzare?: number | null;
+    /** Richieste chiuse, anche nell'app, con allegati senza la scelta (D472). */
+    richiesteChiuseSenzaScelta?: number | null;
+    /** I documenti sulle voci da analizzare dal medico (D472); null a chi non scrive in cartella. */
+    documentiDaAnalizzare?: DocumentToAnalyze[] | null;
     pianiInScadenza: {
       pazienteId: string;
       nome: string;
@@ -381,13 +399,31 @@ export function TodayPage() {
                 </Link>
               </li>
             )}
-            {!!code.richiesteAllegatiDaVedere && (
+            {!!code.richiesteAllegatiDaAnalizzare && (
               <li>
                 <Link to="/richieste?scheda=tutte&davedere=1" className="coda">
                   <Icon name="avviso" />
-                  <span>Richieste con allegati da far vedere al medico</span>
-                  <strong>{code.richiesteAllegatiDaVedere}</strong>
+                  <span>Richieste con allegati da analizzare dal medico</span>
+                  <strong>{code.richiesteAllegatiDaAnalizzare}</strong>
                 </Link>
+              </li>
+            )}
+            {!!code.richiesteChiuseSenzaScelta && (
+              <li>
+                <Link to="/richieste?scheda=tutte&dascegliere=1" className="coda">
+                  <Icon name="avviso" />
+                  <span>Richieste chiuse con allegati senza la scelta</span>
+                  <strong>{code.richiesteChiuseSenzaScelta}</strong>
+                </Link>
+              </li>
+            )}
+            {(code.documentiDaAnalizzare ?? []).length > 0 && (
+              <li>
+                <a href="#documenti-da-analizzare" className="coda" onClick={goToSection}>
+                  <Icon name="avviso" />
+                  <span>Documenti da analizzare dal medico</span>
+                  <strong>{code.documentiDaAnalizzare!.length}</strong>
+                </a>
               </li>
             )}
           </ul>
@@ -410,6 +446,39 @@ export function TodayPage() {
                     {r.laboratorio ? `, ${r.laboratorio}` : ''}, {plural(r.esami, 'esame', 'esami')}
                     {r.daControllare > 0 ? ` (${r.daControllare} da controllare)` : ''}; preparata
                     da {r.preparataDa} il {dateTime(r.preparataIl)}.
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {(code.documentiDaAnalizzare ?? []).length > 0 && (
+            <>
+              <h3 id="documenti-da-analizzare" tabIndex={-1}>
+                Documenti da analizzare dal medico
+              </h3>
+              <p className="tenue">
+                Documenti messi sulle voci e lasciati da analizzare dal medico: il segno si toglie
+                dalla voce, con «Dati in cartella» o «Analizzato».
+              </p>
+              <ul className="elenco-semplice">
+                {code.documentiDaAnalizzare!.map((d) => (
+                  <li key={d.allegatoId}>
+                    <Link to={`/pazienti/${d.pazienteId}`}>
+                      {d.nome} {d.cognome}
+                    </Link>
+                    : «{d.documento}»
+                    {d.collegamento ? (
+                      <>
+                        {' '}
+                        sulla voce{' '}
+                        <Link to={historyHref(d.pazienteId, d.collegamento)}>
+                          {d.voce ?? 'della terapia'}
+                        </Link>
+                      </>
+                    ) : (
+                      d.voce && ` sulla voce ${d.voce}`
+                    )}
+                    ; lasciato da {d.sceltoDa} il {dateTime(d.sceltoIl)}.
                   </li>
                 ))}
               </ul>

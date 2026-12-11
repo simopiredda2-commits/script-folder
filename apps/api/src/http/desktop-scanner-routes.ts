@@ -29,6 +29,7 @@ import {
 import { FILE_BODY_LIMIT } from '../clinical/followup';
 import { itemBody, resolveOwner } from '../clinical/item-attachments';
 import { confirmScanBody, scanParams } from '../clinical/phone-scan';
+import { logAccess } from '../audit/access-log';
 import type { Database } from '../db/client';
 import { guardPatient } from '../patients/access';
 
@@ -130,7 +131,7 @@ export function registerDesktopScannerRoutes(app: FastifyInstance, db: Database,
     const { id } = params.parse(req.params);
     const { context } = await guardPatient(db, actor, id, 'attachment.add', 'scansione_confermata');
     const { scansioneId } = scanParams.parse(req.params);
-    const { nome } = confirmScanBody.parse(req.body);
+    const { nome, scelta } = confirmScanBody.parse(req.body);
     const reservedAllowed = can(actor, 'reserved.read', { ...context, now: now() }).allowed;
     const allegato = await confirmDesktopScan(
       db,
@@ -138,9 +139,20 @@ export function registerDesktopScannerRoutes(app: FastifyInstance, db: Database,
       scansioneId,
       actor.userId,
       nome,
+      scelta,
       reservedAllowed,
       now(),
     );
+    // La scelta sul documento (D472), nel registro come per un file allegato.
+    await logAccess(db, {
+      studioId: actor.studioId,
+      userId: actor.userId,
+      patientId: id,
+      action: scelta === 'medico' ? 'documento_da_analizzare' : 'documento_chiuso_in_cartella',
+      outcome: 'riuscito',
+      workstation: actor.workstation,
+      details: { allegato },
+    });
     return reply.status(201).send({ allegato });
   });
 

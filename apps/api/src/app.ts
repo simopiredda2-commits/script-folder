@@ -36,6 +36,7 @@ import { registerHomeCareRoutes } from './http/home-care-routes';
 import { registerGovernanceRoutes } from './http/governance-routes';
 import { registerSearchRoutes } from './http/search-routes';
 import { registerScaleRoutes } from './http/scale-routes';
+import { registerReportWordsRoutes } from './http/report-words-routes';
 import { registerStudioScaleRoutes } from './http/studio-scale-routes';
 import { registerInfluenzaRoutes } from './http/influenza-routes';
 import { registerIntegratedCareRoutes } from './http/integrated-care-routes';
@@ -802,6 +803,7 @@ export function buildApp({
   registerReferenceRoutes(app, reference, now ?? (() => new Date()));
   registerScaleRoutes(app, { db });
   registerStudioScaleRoutes(app, db, now ?? (() => new Date()));
+  registerReportWordsRoutes(app, db, now ?? (() => new Date()));
   // Tabelle RAO (D285): le trascrizioni non controllate solo nell'ambiente di prova.
   const rao = {
     sources: () => raoSources(),

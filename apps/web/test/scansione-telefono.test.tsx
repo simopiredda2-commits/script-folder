@@ -109,15 +109,17 @@ describe('Scansione dal telefono, sul computer (D418)', () => {
     const name = within(arrived).getByLabelText('Nome dell’allegato');
     expect((name as HTMLInputElement).value).toBe('Scansione dal telefono.pdf');
     fireEvent.change(name, { target: { value: 'Referto di prova.pdf' } });
-    fireEvent.click(within(arrived).getByRole('button', { name: 'Allega alla voce' }));
+    fireEvent.click(within(arrived).getByRole('button', { name: 'Chiudi con i dati in cartella' }));
     await waitFor(() =>
-      expect(done).toHaveBeenCalledWith('Allegato aggiunto: Referto di prova.pdf'),
+      expect(done).toHaveBeenCalledWith(
+        'Allegato aggiunto, chiuso con i dati in cartella: Referto di prova.pdf',
+      ),
     );
     expect(calls.filter((c) => c.path.endsWith('/conferma'))).toEqual([
       {
         method: 'POST',
         path: `${BASE}/telefono/s1/conferma`,
-        body: { nome: 'Referto di prova.pdf' },
+        body: { nome: 'Referto di prova.pdf', scelta: 'cartella' },
       },
     ]);
     expect(screen.queryByText('Documento arrivato dal telefono')).toBeNull();

@@ -163,18 +163,39 @@ export function createReadyDemo() {
     // Gli esami del sangue di un controllo, emocromo e chimica clinica: tre valori fuori
     // dall'intervallo del laboratorio, che la pagina degli esami colora. Glucosio e LDL hanno anche
     // la scheda di una linea guida, che il modulo mostra sotto i campi (D470).
-    const report = await demoLabReport(three.p, studioDate(new Date(now - 24 * HOUR)), [
-      { esame: 'Emoglobina', valore: '14,1', unita: 'g/dl', minimo: '12,0', massimo: '16,0' },
-      { esame: 'Globuli bianchi', valore: '6,8', unita: '10^3/µl', minimo: '4,0', massimo: '10,0' },
-      { esame: 'Piastrine', valore: '245', unita: '10^3/µl', minimo: '150', massimo: '400' },
-      { esame: 'Glucosio', valore: '104', unita: 'mg/dl', minimo: '70', massimo: '99' },
-      { esame: 'Creatinina', valore: '0,9', unita: 'mg/dl', minimo: '0,5', massimo: '1,1' },
-      { esame: 'Colesterolo totale', valore: '218', unita: 'mg/dl', intervallo: '< 200' },
-      { esame: 'Colesterolo HDL', valore: '54', unita: 'mg/dl', intervallo: '> 40' },
-      { esame: 'Trigliceridi', valore: '132', unita: 'mg/dl', intervallo: '< 150' },
-      { esame: 'Colesterolo LDL (calcolato)', valore: '138', unita: 'mg/dl', intervallo: '< 130' },
-      { esame: 'ALT (GPT)', valore: '22', unita: 'U/l', minimo: '0', massimo: '40' },
-    ]);
+    const report = await demoLabReport(
+      three.p,
+      studioDate(new Date(now - 24 * HOUR)),
+      [
+        { esame: 'Emoglobina', valore: '14,1', unita: 'g/dl', minimo: '12,0', massimo: '16,0' },
+        {
+          esame: 'Globuli bianchi',
+          valore: '6,8',
+          unita: '10^3/µl',
+          minimo: '4,0',
+          massimo: '10,0',
+        },
+        { esame: 'Piastrine', valore: '245', unita: '10^3/µl', minimo: '150', massimo: '400' },
+        { esame: 'Glucosio', valore: '104', unita: 'mg/dl', minimo: '70', massimo: '99' },
+        { esame: 'Creatinina', valore: '0,9', unita: 'mg/dl', minimo: '0,5', massimo: '1,1' },
+        { esame: 'Colesterolo totale', valore: '218', unita: 'mg/dl', intervallo: '< 200' },
+        { esame: 'Colesterolo HDL', valore: '54', unita: 'mg/dl', intervallo: '> 40' },
+        { esame: 'Trigliceridi', valore: '132', unita: 'mg/dl', intervallo: '< 150' },
+        {
+          esame: 'Colesterolo LDL (calcolato)',
+          valore: '138',
+          unita: 'mg/dl',
+          intervallo: '< 130',
+        },
+        { esame: 'ALT (GPT)', valore: '22', unita: 'U/l', minimo: '0', massimo: '40' },
+      ],
+      [
+        // Le righe inventate del refertante, senza numeri, per le frasi del refertante (D473).
+        'Note del refertante: glicemia a digiuno sopra i valori di riferimento.',
+        'Si consiglia di ripetere la glicemia a digiuno e di valutare',
+        'il profilo lipidico con il medico curante.',
+      ],
+    );
     app.addRequest(
       {
         ...who(three),

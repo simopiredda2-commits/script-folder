@@ -249,25 +249,49 @@ describe('collegamento con l’app dello studio (D451)', () => {
         .statusCode,
     ).toBe(403);
 
-    // La segreteria l'ha aperto, ma per il medico resta da vedere: lo dicono il filtro delle
-    // richieste e «Oggi», in ogni stato della richiesta (D471).
-    type Seen = { vistoDa?: string; vistoIl?: string };
-    const toSee = async () =>
-      (await call('segreteria', 'GET', '/api/richieste?scheda=tutte&davedere=1'))
-        .json<{ richieste: { id: string; allegatiApp?: Seen[] }[] }>()
+    // La segreteria l'ha aperto: nessun segno. Il documento aspetta la scelta (D472): il filtro lo
+    // dice, e la richiesta non si chiude finché ogni documento non ha la sua.
+    type Seen = { vistoDa?: string; vistoIl?: string; scelta?: object; analisi?: object };
+    const filtered = async (filter: string) =>
+      (await call('segreteria', 'GET', `/api/richieste?scheda=tutte&${filter}=1`))
+        .json<{ richieste: { id: string }[] }>()
         .richieste.map((r) => r.id);
     const todayCount = async (who: string) =>
       (await call(who, 'GET', '/api/oggi')).json<{
-        code: { richiesteAllegatiDaVedere: number | null };
-      }>().code.richiesteAllegatiDaVedere;
+        code: { richiesteAllegatiDaAnalizzare: number | null };
+      }>().code.richiesteAllegatiDaAnalizzare;
     const attachment = async () =>
       (await call('segreteria', 'GET', '/api/richieste?scheda=tutte'))
         .json<{ richieste: { id: string; allegatiApp?: Seen[] }[] }>()
         .richieste.find((r) => r.id === id)!.allegatiApp![0]!;
-    expect(await toSee()).toEqual([id]);
+    const base = `/api/richieste/${id}/allegati/${attachmentId}`;
+    expect(await filtered('dascegliere')).toEqual([id]);
+    expect(await filtered('davedere')).toEqual([]);
     expect(await attachment()).not.toHaveProperty('vistoIl');
+    const early = await call('segreteria', 'POST', `/api/richieste/${id}/stato`, {
+      stato: 'done',
+      esito: 'Pronta',
+    });
+    expect(early.statusCode).toBe(409);
+    expect(early.body).toMatch(/scelta/);
+    // «Chiudi con i dati in cartella» vuole i dati in cartella; il programma non sceglie.
+    const noData = await call('segreteria', 'POST', `${base}/scelta`, { scelta: 'cartella' });
+    expect(noData.statusCode).toBe(409);
+    expect(noData.body).toMatch(/Prima i dati in cartella/);
+    expect((await call('segreteria', 'POST', `${base}/scelta`, {})).statusCode).toBe(400);
+    const chosen = await call('segreteria', 'POST', `${base}/scelta`, { scelta: 'medico' });
+    expect(chosen.statusCode, chosen.body).toBe(200);
+    expect(
+      (await call('segreteria', 'POST', `${base}/scelta`, { scelta: 'medico' })).statusCode,
+    ).toBe(409);
+    expect(await filtered('dascegliere')).toEqual([]);
+    expect(await filtered('davedere')).toEqual([id]);
     expect(await todayCount('segreteria')).toBe(1);
     expect(await todayCount('titolare')).toBe(1);
+    // Il segno lo toglie solo un medico.
+    expect(
+      (await call('segreteria', 'POST', `${base}/analizzato`, { esito: 'analizzato' })).statusCode,
+    ).toBe(403);
 
     const kept = await call(
       'titolare',
@@ -282,20 +306,39 @@ describe('collegamento con l’app dello studio (D451)', () => {
     );
     expect(again.json()).toEqual(kept.json());
 
-    // Il medico l'ha tenuto in cartella, quindi l'ha visto: chi e quando, una volta sola.
-    const seen = await attachment();
-    expect(seen).toMatchObject({
+    // Il medico l'ha tenuto in cartella, quindi l'ha visto: chi e quando, come informazione (D471).
+    // Il segno «da analizzare» resta finché il medico non sceglie (D472).
+    expect(await attachment()).toMatchObject({
       vistoDa: 'Dott.ssa Elena Marchi',
       vistoIl: expect.stringMatching(/^2026-12-10T/),
+      scelta: { strada: 'medico', da: 'Lucia Bassi' },
     });
-    expect(await toSee()).toEqual([]);
+    expect(await filtered('davedere')).toEqual([id]);
+    const analyzed = await call('titolare', 'POST', `${base}/analizzato`, { esito: 'cartella' });
+    expect(analyzed.statusCode, analyzed.body).toBe(200);
+    expect(
+      (await call('titolare', 'POST', `${base}/analizzato`, { esito: 'analizzato' })).statusCode,
+    ).toBe(409);
+    const seen = await attachment();
+    expect(seen).toMatchObject({ analisi: { esito: 'cartella', da: 'Dott.ssa Elena Marchi' } });
+    expect(await filtered('davedere')).toEqual([]);
     expect(await todayCount('segreteria')).toBe(0);
-    // Riaprirlo non cambia chi l'ha visto; una nuova lettura dall'app non lo rimette da vedere.
+    // Riaprirlo non cambia niente; una nuova lettura dall'app non perde la scelta.
     await call('collega', 'GET', `/api/richieste/${id}/allegati/${attachmentId}`);
     await call('titolare', 'GET', `/api/richieste/${id}/allegati/${attachmentId}`);
     await call('segreteria', 'POST', '/api/richieste/aggiorna');
     expect(await attachment()).toEqual(seen);
-    expect(await toSee()).toEqual([]);
+    const allLogs = await t.db.select().from(accessLog).where(eq(accessLog.studioId, s.studioId));
+    const choiceLogs = allLogs
+      .filter((l) => (l.details as { allegato?: string } | null)?.allegato === attachmentId)
+      .filter((l) => l.action.startsWith('documento_'))
+      .map((l) => [l.action, l.userId, (l.details as { esito?: string }).esito ?? null]);
+    expect(choiceLogs).toEqual(
+      expect.arrayContaining([
+        ['documento_da_analizzare', s.users.segreteria.id, null],
+        ['documento_analizzato', s.users.titolare.id, 'cartella'],
+      ]),
+    );
 
     // La risposta: l'esito si scrive, e senza il numero della ricetta.
     const close = (esito?: string) =>
@@ -320,7 +363,7 @@ describe('collegamento con l’app dello studio (D451)', () => {
     expect(JSON.stringify(logs[0]!.details)).not.toContain('promemoria');
   });
 
-  it('allegati da far vedere al medico: li segna il medico che li apre, non la segreteria (D471)', async () => {
+  it('documento da analizzare dal medico: il segno lo toglie solo il medico con una scelta, aprirlo non basta (D472)', async () => {
     const [uno] = sim.state.assistiti;
     sim.addRequest(
       {
@@ -337,17 +380,46 @@ describe('collegamento con l’app dello studio (D451)', () => {
         },
       ],
     );
+    // E una richiesta chiusa poi nell'app, con un documento senza scelta: da lavorare (D472).
+    const later = sim.addRequest(
+      {
+        codiceFiscale: uno!.codiceFiscale,
+        cognome: uno!.cognome,
+        nome: uno!.nome,
+        testo: 'Chiusa nell’app con un documento',
+      },
+      [{ nome: 'foto.jpg', tipo: 'image/jpeg', dati: new Uint8Array([0xff, 0xd8, 0xff, 0xe0]) }],
+    );
     await s.app.readyRequests.syncAll();
-    type Row = { id: string; allegatiApp?: { id: string; vistoDa?: string }[] };
+    sim.state.richieste.get(later.id)!.stato = 'trattato';
+    await s.app.readyRequests.syncAll();
+    type Row = {
+      id: string;
+      testo: string;
+      allegatiApp?: { id: string; vistoDa?: string; scelta?: object; analisi?: object }[];
+    };
     const rows = async (filter = '') =>
       (await call('segreteria', 'GET', `/api/richieste?scheda=tutte${filter}`)).json<{
         richieste: Row[];
       }>().richieste;
-    const [req] = await rows('&davedere=1');
+    const req = (await rows('&dascegliere=1')).find((r) => r.testo.includes('cardiologo'));
     const file = `/api/richieste/${req!.id}/allegati/${req!.allegatiApp![0]!.id}`;
+    const closedInApp = (await rows('&dascegliere=1')).find((r) => r.testo.includes('Chiusa'));
+    expect(closedInApp).toBeDefined();
+    const today = async (who: string) =>
+      (await call(who, 'GET', '/api/oggi')).json<{
+        code: {
+          richiesteChiuseSenzaScelta: number | null;
+          richiesteAllegatiDaAnalizzare: number | null;
+        };
+      }>().code;
+    expect((await today('segreteria')).richiesteChiuseSenzaScelta).toBe(1);
 
-    // La segreteria lo apre e chiude la richiesta: si può, e l'allegato resta da far vedere.
+    // La segreteria lo apre, lo lascia da analizzare dal medico e chiude la richiesta.
     expect((await call('segreteria', 'GET', file)).statusCode).toBe(200);
+    expect(
+      (await call('segreteria', 'POST', `${file}/scelta`, { scelta: 'medico' })).statusCode,
+    ).toBe(200);
     const done = await call('segreteria', 'POST', `/api/richieste/${req!.id}/stato`, {
       stato: 'done',
       esito: 'Ricevuto: lo vede il medico',
@@ -355,11 +427,22 @@ describe('collegamento con l’app dello studio (D451)', () => {
     expect(done.statusCode, done.body).toBe(200);
     expect((await rows('&davedere=1')).map((r) => r.id)).toEqual([req!.id]);
 
-    // Lo apre il medico: visto, e nel registro l'apertura del medico.
+    // Lo apre il medico: visto, ma resta da analizzare finché il medico non sceglie.
     expect((await call('titolare', 'GET', file)).statusCode).toBe(200);
-    expect(await rows('&davedere=1')).toEqual([]);
+    expect((await rows('&davedere=1')).map((r) => r.id)).toEqual([req!.id]);
     expect((await rows()).find((r) => r.id === req!.id)!.allegatiApp![0]).toMatchObject({
       vistoDa: 'Dott.ssa Elena Marchi',
+    });
+    // «Dati in cartella» vuole i dati in cartella; «Analizzato» toglie il segno.
+    expect(
+      (await call('titolare', 'POST', `${file}/analizzato`, { esito: 'cartella' })).statusCode,
+    ).toBe(409);
+    expect(
+      (await call('titolare', 'POST', `${file}/analizzato`, { esito: 'analizzato' })).statusCode,
+    ).toBe(200);
+    expect(await rows('&davedere=1')).toEqual([]);
+    expect((await rows()).find((r) => r.id === req!.id)!.allegatiApp![0]).toMatchObject({
+      analisi: { esito: 'analizzato', da: 'Dott.ssa Elena Marchi' },
     });
     const opened = await t.db
       .select()
@@ -368,13 +451,31 @@ describe('collegamento con l’app dello studio (D451)', () => {
     const mine = opened
       .filter((l) => (l.details as { richiestaId?: string }).richiestaId === req!.id)
       .map((l) => ({ chi: l.userId, medico: (l.details as { medico?: boolean }).medico ?? false }));
-    expect(mine).toHaveLength(2);
     expect(mine).toEqual(
       expect.arrayContaining([
         { chi: s.users.segreteria.id, medico: false },
         { chi: s.users.titolare.id, medico: true },
       ]),
     );
+
+    // La richiesta chiusa nell'app: la segreteria mette il documento sulla voce di un esame
+    // prescritto, poi chiude con i dati in cartella.
+    const other = `/api/richieste/${closedInApp!.id}/allegati/${closedInApp!.allegatiApp![0]!.id}`;
+    const onItem = await call('segreteria', 'POST', `${other}/voce`, {
+      tipo: 'prestazione',
+      chiave: 'descrizione:ecografia dell’addome',
+      nomeVoce: 'Ecografia dell’addome',
+    });
+    // La voce deve essere una di quelle che le ricette del paziente danno: qui non c'è.
+    expect(onItem.statusCode).toBe(404);
+    expect(
+      (await call('segreteria', 'POST', `${other}/scelta`, { scelta: 'cartella' })).statusCode,
+    ).toBe(409);
+    expect(
+      (await call('segreteria', 'POST', `${other}/scelta`, { scelta: 'medico' })).statusCode,
+    ).toBe(200);
+    expect((await today('segreteria')).richiesteChiuseSenzaScelta).toBe(0);
+    expect((await today('titolare')).richiesteAllegatiDaAnalizzare).toBe(1);
   });
 
   it('la lettura dall’app aspetta chi segna l’allegato visto, e non lo perde (D471)', async () => {
@@ -425,6 +526,12 @@ describe('collegamento con l’app dello studio (D451)', () => {
             vistoDa: 'Dott.ssa Elena Marchi',
             vistoDaId: s.users.titolare.id,
             vistoIl: seenAt,
+            // E la scelta, con i dati in cartella (D472): la lettura dopo non li perde.
+            scelta: { strada: 'medico' as const, da: 'x', daId: s.users.segreteria.id, il: seenAt },
+            analisi: { esito: 'cartella' as const, da: 'y', daId: s.users.titolare.id, il: seenAt },
+            allegatoId: s.users.titolare.id,
+            voce: 'Ecografia',
+            letturaId: s.users.titolare.id,
           })),
         })
         .where(eq(patientRequest.id, row!.id));
@@ -437,7 +544,13 @@ describe('collegamento con l’app dello studio (D451)', () => {
     await reading;
     const [after] = await t.db.select().from(patientRequest).where(eq(patientRequest.id, row!.id));
     expect(after!.messages?.at(-1)?.testo).toBe('Allego anche la lettera');
-    expect(after!.appAttachments![0]).toMatchObject({ vistoIl: seenAt });
+    expect(after!.appAttachments![0]).toMatchObject({
+      vistoIl: seenAt,
+      scelta: { strada: 'medico' },
+      analisi: { esito: 'cartella' },
+      voce: 'Ecografia',
+      letturaId: s.users.titolare.id,
+    });
   });
 
   it('scambio 3: la risposta che non arriva riparte al giro dopo; la domanda al paziente', async () => {
