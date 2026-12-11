@@ -1,0 +1,109 @@
+{
+  "chiave": "emoglobina-oms-2024-uomini",
+  "versione": "2024",
+  "titolo": "Anemia negli uomini dai 15 ai 65 anni",
+  "fonte_breve": "Organizzazione Mondiale della Sanità, «Guideline on haemoglobin cutoffs to define anaemia in individuals and populations», 2024 · tabella 3, pagine 13 e 31 · nomi tradotti da noi",
+  "forma": "banda",
+  "esami": {
+    "loinc": ["718-7", "30350-3"],
+    "nomi": ["\\bemoglobina\\b", "\\bhb\\b", "\\bhgb\\b"],
+    "esclusi": [
+      "glicat",
+      "glicosil",
+      "a1c",
+      "\\bmch",
+      "\\bchcm\\b",
+      "corp",
+      "\\bconc",
+      "\\bmedi[ao]\\b",
+      "fetal",
+      "\\bhbf\\b",
+      "\\b(?:emoglobina|hb) (?:f|a2|s|c)\\b",
+      "urin",
+      "fec",
+      "occult",
+      "liber",
+      "reticolocit",
+      "distribuzion",
+      "emogas",
+      "arterios",
+      "capillar"
+    ],
+    "unita": "g/dL"
+  },
+  "fasce": [
+    {
+      "chiave": "grave",
+      "valori": "< 8,0",
+      "nome": "anemia grave",
+      "tinta": 6
+    },
+    {
+      "chiave": "moderata",
+      "valori": "8,0–10,9",
+      "nome": "anemia moderata",
+      "tinta": 5,
+      "limite": {
+        "op": "≥",
+        "min": 8,
+        "testo": "≥ 8,0 g/dL",
+        "nome": "limite inferiore dell’anemia moderata"
+      }
+    },
+    {
+      "chiave": "lieve",
+      "valori": "11,0–12,9",
+      "nome": "anemia lieve",
+      "tinta": 3,
+      "limite": {
+        "op": "≥",
+        "min": 11,
+        "testo": "≥ 11,0 g/dL",
+        "nome": "limite inferiore dell’anemia lieve"
+      }
+    },
+    {
+      "chiave": "senza-anemia",
+      "valori": "≥ 13,0",
+      "nome": "senza anemia",
+      "tinta": 1,
+      "limite": {
+        "op": "≥",
+        "min": 13,
+        "testo": "≥ 13,0 g/dL",
+        "nome": "soglia dell’anemia"
+      }
+    }
+  ],
+  "note": [
+    "Emoglobina in g/dL; la fonte la dà in g/L: 130 g/L sono 13,0 g/dL.",
+    "La soglia dell’anemia è il 5° percentile di popolazioni sane: è una soglia della fonte, non l’intervallo di riferimento del laboratorio.",
+    "La fonte raccomanda il sangue venoso, gli analizzatori automatici dell’emocromo e controlli di qualità; con il sangue capillare i valori sono diversi e non si possono correggere.",
+    "Per la diagnosi la fonte raccomanda di correggere il valore per l’altitudine di residenza e per il fumo (tabelle 4 e 5); la scheda riporta le soglie senza le correzioni.",
+    "La tabella vale dai 15 ai 65 anni: oltre i 65 la fonte non dà soglie. Per i bambini e i ragazzi le soglie sono altre, nelle tabelle 2 e 3 della fonte."
+  ],
+  "passo": {
+    "motivo": "la linea guida è © Organizzazione Mondiale della Sanità 2024, con licenza CC BY-NC-SA 3.0 IGO, che esclude l’uso commerciale: si riportano le soglie e le classi con parole nostre, non il passo"
+  },
+  "fonti": [
+    {
+      "titolo": "Guideline on haemoglobin cutoffs to define anaemia in individuals and populations",
+      "ente": "Organizzazione Mondiale della Sanità",
+      "atto": "ISBN 978-92-4-008854-2",
+      "url": "https://iris.who.int/server/api/core/bitstreams/f9f74397-1440-478d-a63c-26f29a01552f/content",
+      "pagine": "tabella 3 alle pagine 13 e 31 del PDF, tabella 2 alle pagine 12 e 30; dichiarazioni 2.a.1, 2.a.2 e 3",
+      "data": "2024-03-05",
+      "letto_il": "2026-12-11",
+      "sha256": "315a402cb68eaa892b81ae02d41997c3bd4b3bb5d767a320fac544a30dbbab23"
+    }
+  ],
+  "licenza": "© Organizzazione Mondiale della Sanità 2024, licenza CC BY-NC-SA 3.0 IGO, che esclude l’uso commerciale: si riportano le soglie e le classi, che sono dati, con parole nostre e con la citazione; il testo della linea guida non si riproduce né si traduce.",
+  "note_trascrizione": [
+    "Classi e soglie della riga «Adults, 15–65, years men» della tabella 3 (≥ 130, 110–129, 80–109, < 80 g/L), lette sul PDF dell’archivio dell’OMS l’11/12/2026; i g/dL sono i g/L divisi per 10. La soglia dell’anemia, < 130 g/L, è anche nella tabella 2.",
+    "Nomi delle classi tradotti da noi: «No anaemia», «Mild», «Moderate», «Severe».",
+    "Codici LOINC dal dizionario del Ministero, versione 2.82: 718-7, emoglobina nel sangue, e 30350-3, nel sangue venoso; non quelli del sangue capillare o arterioso, per la raccomandazione sulla misura (dichiarazione 3)."
+  ],
+  "scritto_da": "SCRIPT, trascrizione dalla fonte",
+  "scritto_il": "2026-12-11",
+  "controllato_da": null
+}

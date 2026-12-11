@@ -482,7 +482,7 @@ export const HELP_CHAPTERS: HelpChapter[] = [
         steps: [
           'Allegare il referto e avviarne la lettura: il programma propone esame, valore e unità.',
           'Controllare ogni riga con il referto aperto accanto e confermare; «Chiudi la lettura: resta in attesa» lascia il lavoro a metà.',
-          'Sotto i campi di ogni esame, l’intervallo previsto: quello del laboratorio e, se c’è, la scheda della linea guida, uguale per ogni paziente.',
+          'Sotto i campi di ogni esame, l’intervallo previsto: quello del laboratorio e, se c’è, la scheda della linea guida, uguale per ogni paziente. L’intervallo di riferimento dipende dal metodo e dal laboratorio: vale quello del referto; le schede riportano le soglie delle fonti e non lo sostituiscono.',
         ],
       },
     ],

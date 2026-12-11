@@ -1,0 +1,68 @@
+{
+  "chiave": "alt-easl-2024",
+  "versione": "2024",
+  "titolo": "ALT elevata nella linea guida europea del 2024",
+  "fonte_breve": "EASL, EASD ed EASO, «Clinical Practice Guidelines on the management of metabolic dysfunction-associated steatotic liver disease (MASLD)», Journal of Hepatology 2024;81:492–542 · pagina 496",
+  "forma": "obiettivi",
+  "esami": {
+    "loinc": ["1742-6", "1743-4", "1744-2"],
+    "nomi": ["\\balt\\b", "\\bgpt\\b", "\\bsgpt\\b", "alanin", "piruvic"],
+    "esclusi": ["\\bast\\b", "\\bgot\\b", "rapporto", "urin", "liquid", "macro"],
+    "unita": "U/L"
+  },
+  "fasce": [
+    {
+      "chiave": "uomini",
+      "valori": "> 33",
+      "nome": "ALT elevata negli uomini",
+      "tinta": 2,
+      "limite": {
+        "op": "≤",
+        "max": 33,
+        "testo": "≤ 33 U/L",
+        "nome": "soglia degli uomini"
+      }
+    },
+    {
+      "chiave": "donne",
+      "valori": "> 25",
+      "nome": "ALT elevata nelle donne",
+      "tinta": 3,
+      "limite": {
+        "op": "≤",
+        "max": 25,
+        "testo": "≤ 25 U/L",
+        "nome": "soglia delle donne"
+      }
+    }
+  ],
+  "note": [
+    "ALT in U/L. La fonte considera elevati gli enzimi epatici con l’ALT sopra 33 U/L negli uomini e sopra 25 U/L nelle donne, e ricorda che sono state proposte soglie più basse di quelle in uso: i limiti stampati sul referto possono essere più alti.",
+    "La fonte non indica il metodo di misura dell’ALT.",
+    "Anche con le transaminasi nella norma, dice la fonte, chi ha la steatosi epatica metabolica può avere una steatoepatite importante e arrivare alla fibrosi avanzata o alla cirrosi."
+  ],
+  "passo": {
+    "motivo": "l’articolo è ad accesso aperto con licenza CC BY-NC 4.0, che esclude l’uso commerciale: si riportano le soglie con parole nostre, non il passo"
+  },
+  "fonti": [
+    {
+      "titolo": "EASL-EASD-EASO Clinical Practice Guidelines on the management of metabolic dysfunction-associated steatotic liver disease (MASLD)",
+      "ente": "European Association for the Study of the Liver, European Association for the Study of Diabetes, European Association for the Study of Obesity",
+      "atto": "Journal of Hepatology 2024;81(3):492–542, doi 10.1016/j.jhep.2024.04.031",
+      "url": "https://www.journal-of-hepatology.eu/action/showPdf?pii=S0168-8278(24)00329-5",
+      "pagine": "496 (pagina 5 del PDF)",
+      "data": "2024-06-07",
+      "letto_il": "2026-12-11",
+      "sha256": "b3d01d24f8ac527aa6019e29e47ef8a548dfa5935575bb4283371e1121d4d66f"
+    }
+  ],
+  "licenza": "Articolo ad accesso aperto con licenza CC BY-NC 4.0, che esclude l’uso commerciale: si riportano le soglie, che sono dati, con parole nostre e con la citazione; il testo non si riproduce né si traduce.",
+  "note_trascrizione": [
+    "Soglie dal paragrafo sugli enzimi epatici, a pagina 496 della rivista, lette sul PDF della rivista l’11/12/2026.",
+    "La fonte non dà una soglia per l’AST, che non ha una scheda (D477).",
+    "Codici LOINC dal dizionario del Ministero, versione 2.82: i tre codici dell’ALT descritti senza un altro campione tra parentesi, con il piridossal-5’-fosfato, senza aggiunta e senza indicazione del metodo."
+  ],
+  "scritto_da": "SCRIPT, trascrizione dalla fonte",
+  "scritto_il": "2026-12-11",
+  "controllato_da": null
+}

@@ -1,0 +1,75 @@
+{
+  "chiave": "hdl-nota13",
+  "versione": "determina-dg-26-2023",
+  "titolo": "HDL basse nella Nota 13",
+  "fonte_breve": "Nota 13 dell’AIFA, aggiornata dalla determina DG 26/2023 · «Altre categorie di pazienti a rischio», pagina 8",
+  "forma": "obiettivi",
+  "esami": {
+    "loinc": ["2085-9", "2086-7"],
+    "nomi": ["\\bhdl\\b"],
+    "esclusi": ["\\bnon\\b", "rapporto", "\\bldl\\b", "\\bhdl [0-9]", "sottofrazion", "\\bapo"],
+    "unita": "mg/dL"
+  },
+  "fasce": [
+    {
+      "chiave": "uomini",
+      "valori": "< 40",
+      "nome": "HDL basse negli uomini",
+      "tinta": 2,
+      "limite": {
+        "op": "≥",
+        "min": 40,
+        "testo": "≥ 40 mg/dL",
+        "nome": "sopra le HDL basse degli uomini"
+      }
+    },
+    {
+      "chiave": "donne",
+      "valori": "< 50",
+      "nome": "HDL basse nelle donne",
+      "tinta": 3,
+      "limite": {
+        "op": "≥",
+        "min": 50,
+        "testo": "≥ 50 mg/dL",
+        "nome": "sopra le HDL basse delle donne"
+      }
+    }
+  ],
+  "note": [
+    "Colesterolo HDL in mg/dL. La Nota mette i pazienti con le HDL basse fra le altre categorie di pazienti a rischio."
+  ],
+  "passo": {
+    "dove": "Nota 13 dell’AIFA, pagina 8, come è stampata",
+    "testo": [
+      "Altre categorie di pazienti a rischio sono le seguenti:",
+      "Pazienti con livelli elevati di LP(a) >50 mg/dL",
+      "Pazienti con HDL basse (<40 mg/dL M e <50 mg/dL F). Si consideri a tale proposito che più del 50% dei pazienti con coronaropatia documentata ha bassi livelli di HDL"
+    ]
+  },
+  "fonti": [
+    {
+      "titolo": "Nota 13",
+      "ente": "Agenzia Italiana del Farmaco",
+      "url": "https://www.aifa.gov.it/documents/20142/1728026/nota-13.pdf",
+      "letto_il": "2026-12-11",
+      "sha256": "83c327ea2fe8d757afd21488bafce50810dcd3667b5772e89104c5c008731a18",
+      "pagine": "8"
+    },
+    {
+      "titolo": "Aggiornamento della Nota 13 (il nome del file dice «19_01_2013»)",
+      "ente": "Agenzia Italiana del Farmaco",
+      "atto": "Determina DG n. 26/2023",
+      "url": "https://www.aifa.gov.it/documents/20142/1728026/Determina_19_01_2013_nota13.pdf",
+      "letto_il": "2026-12-06",
+      "sha256": "e1daa0984725d3f38192240cad028132216d330d02f0be376ddb0575579f5568"
+    }
+  ],
+  "licenza": "Atto dell’AIFA, escluso dalla protezione del diritto d’autore (legge 633/1941, art. 5): il passo si riproduce, con la citazione.",
+  "note_trascrizione": [
+    "Soglie e passo da pagina 8 della Nota, letta sul file ufficiale l’11/12/2026, con la stessa impronta della lettura del 6/12/2026."
+  ],
+  "scritto_da": "SCRIPT, trascrizione dalla fonte",
+  "scritto_il": "2026-12-11",
+  "controllato_da": null
+}

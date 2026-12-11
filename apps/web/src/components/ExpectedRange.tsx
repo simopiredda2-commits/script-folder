@@ -2,6 +2,7 @@ import { cardMatchesExam } from '@mmg/domain/lab-cards';
 import type { MeasureKey } from '@mmg/domain/clinical';
 import {
   GUIDELINE_CARDS_URL,
+  LAB_METHOD_NOTE,
   type ExamGuidelineCard,
   type GuidelineCard,
   type LabLimit,
@@ -72,6 +73,7 @@ export function ExamExpectedRange({
           Per questo esame non c’è una scheda di una linea guida: vale l’intervallo del referto.
         </p>
       )}
+      {matching.length > 0 && <p className="aiuto">{LAB_METHOD_NOTE}</p>}
       {matching.map((c) => {
         const limit = limits.find((l) => l.scheda === c.chiave && l.versione === c.versione);
         return (

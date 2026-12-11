@@ -1,0 +1,56 @@
+{
+  "chiave": "trigliceridi-iss",
+  "versione": "2026-12-11",
+  "titolo": "Trigliceridi desiderabili",
+  "fonte_breve": "Istituto Superiore di Sanità, Progetto Cuore, pagina «Colesterolemia»",
+  "forma": "banda",
+  "esami": {
+    "loinc": ["2571-8"],
+    "nomi": ["triglicerid"],
+    "esclusi": ["urin", "liquid", "rapporto"],
+    "unita": "mg/dL"
+  },
+  "fasce": [
+    {
+      "chiave": "desiderabile",
+      "valori": "≤ 150",
+      "nome": "desiderabile",
+      "tinta": 1,
+      "limite": {
+        "op": "≤",
+        "max": 150,
+        "testo": "≤ 150 mg/dL",
+        "nome": "desiderabile"
+      }
+    },
+    {
+      "chiave": "sopra-150",
+      "valori": "> 150",
+      "nome": "",
+      "tinta": 3
+    }
+  ],
+  "note": [
+    "Trigliceridi in mg/dL. La pagina chiama desiderabile il valore che non supera 150 mg/dl e non dà altre classi."
+  ],
+  "passo": {
+    "motivo": "la pagina non dichiara condizioni per riprodurne il testo: si riportano le soglie, non il passo"
+  },
+  "fonti": [
+    {
+      "titolo": "Colesterolemia",
+      "ente": "Istituto Superiore di Sanità, Progetto Cuore",
+      "url": "https://www.cuore.iss.it/prevenzione/colesterolo",
+      "letto_il": "2026-12-11",
+      "sha256": "95358ee1e5617db07d83ff972fd626bdf7905c0f842256e356cbd5ea53692337"
+    }
+  ],
+  "licenza": "Pagina dell’Istituto Superiore di Sanità, senza una licenza dichiarata: si riportano le soglie, che sono dati, con la citazione e il collegamento; il passo non si riproduce.",
+  "note_trascrizione": [
+    "Soglia come nella pagina del Progetto Cuore, letta l’11/12/2026: desiderabile fino a 150 mg/dl; la pagina di EpiCentro non dà i trigliceridi. La fascia «> 150» è quella sopra la soglia, che la pagina non nomina.",
+    "Codice LOINC dal dizionario del Ministero, versione 2.82: quello descritto «Triglyceride [Mass/Vol]», cioè senza un altro campione tra parentesi."
+  ],
+  "scritto_da": "SCRIPT, trascrizione dalla fonte",
+  "scritto_il": "2026-12-11",
+  "controllato_da": null
+}

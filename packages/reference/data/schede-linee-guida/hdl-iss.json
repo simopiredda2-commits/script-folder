@@ -1,0 +1,63 @@
+{
+  "chiave": "hdl-iss",
+  "versione": "2026-12-11",
+  "titolo": "Colesterolo HDL desiderabile",
+  "fonte_breve": "Istituto Superiore di Sanità, Progetto Cuore, pagina «Colesterolemia», ed EpiCentro, pagina «Colesterolo e ipercolesterolemia»",
+  "forma": "banda",
+  "esami": {
+    "loinc": ["2085-9", "2086-7"],
+    "nomi": ["\\bhdl\\b"],
+    "esclusi": ["\\bnon\\b", "rapporto", "\\bldl\\b", "\\bhdl [0-9]", "sottofrazion", "\\bapo"],
+    "unita": "mg/dL"
+  },
+  "fasce": [
+    {
+      "chiave": "sotto-50",
+      "valori": "< 50",
+      "nome": "",
+      "tinta": 3
+    },
+    {
+      "chiave": "desiderabile",
+      "valori": "≥ 50",
+      "nome": "desiderabile",
+      "tinta": 1,
+      "limite": {
+        "op": "≥",
+        "min": 50,
+        "testo": "≥ 50 mg/dL",
+        "nome": "desiderabile"
+      }
+    }
+  ],
+  "note": [
+    "Colesterolo HDL in mg/dL. Le pagine chiamano desiderabile il valore uguale o superiore a 50 mg/dl, senza distinguere uomini e donne."
+  ],
+  "passo": {
+    "motivo": "le pagine non dichiarano condizioni per riprodurne il testo: si riportano le soglie, non il passo"
+  },
+  "fonti": [
+    {
+      "titolo": "Colesterolemia",
+      "ente": "Istituto Superiore di Sanità, Progetto Cuore",
+      "url": "https://www.cuore.iss.it/prevenzione/colesterolo",
+      "letto_il": "2026-12-11",
+      "sha256": "95358ee1e5617db07d83ff972fd626bdf7905c0f842256e356cbd5ea53692337"
+    },
+    {
+      "titolo": "Colesterolo e ipercolesterolemia",
+      "ente": "Istituto Superiore di Sanità, EpiCentro",
+      "url": "https://www.epicentro.iss.it/colesterolo/",
+      "letto_il": "2026-12-11",
+      "sha256": "d40b817c7076afe4b65d6e3ec0d13579e4a1553b1c2172ea6ebeb26a0b4400be"
+    }
+  ],
+  "licenza": "Pagine dell’Istituto Superiore di Sanità, senza una licenza dichiarata: si riportano le soglie, che sono dati, con la citazione e il collegamento; il passo non si riproduce.",
+  "note_trascrizione": [
+    "Soglia come nelle due pagine, lette l’11/12/2026: desiderabile da 50 mg/dl in su. La fascia «< 50» è quella sotto la soglia, che le pagine non nominano.",
+    "Codici LOINC dal dizionario del Ministero, versione 2.82: i due codici descritti «Cholesterol in HDL [Mass/Vol]», cioè senza un altro campione tra parentesi."
+  ],
+  "scritto_da": "SCRIPT, trascrizione dalla fonte",
+  "scritto_il": "2026-12-11",
+  "controllato_da": null
+}

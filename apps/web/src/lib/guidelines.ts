@@ -61,3 +61,7 @@ export interface LabLimit extends CardLimit {
 }
 
 export const GUIDELINE_CARDS_URL = '/api/schede-linee-guida';
+
+/** Accanto alle schede di un esame (D478): l'intervallo di normalità resta quello del laboratorio. */
+export const LAB_METHOD_NOTE =
+  'L’intervallo di riferimento dipende dal metodo e dal laboratorio: vale quello del referto. Le schede riportano le soglie delle linee guida, che non lo sostituiscono.';

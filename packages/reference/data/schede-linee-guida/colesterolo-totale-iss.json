@@ -1,0 +1,73 @@
+{
+  "chiave": "colesterolo-totale-iss",
+  "versione": "2026-12-11",
+  "titolo": "Colesterolo totale desiderabile",
+  "fonte_breve": "Istituto Superiore di Sanità, Progetto Cuore, pagina «Colesterolemia», ed EpiCentro, pagina «Colesterolo e ipercolesterolemia»",
+  "forma": "banda",
+  "esami": {
+    "loinc": ["2093-3", "2565-0"],
+    "nomi": ["\\bcolesterolo\\b", "colesterolemia", "\\bcholesterol\\b"],
+    "esclusi": [
+      "hdl",
+      "ldl",
+      "\\bidl\\b",
+      "rapporto",
+      "\\besteri",
+      "residu",
+      "remnant",
+      "urin",
+      "liquid"
+    ],
+    "unita": "mg/dL"
+  },
+  "fasce": [
+    {
+      "chiave": "desiderabile",
+      "valori": "≤ 200",
+      "nome": "desiderabile",
+      "tinta": 1,
+      "limite": {
+        "op": "≤",
+        "max": 200,
+        "testo": "≤ 200 mg/dL",
+        "nome": "desiderabile"
+      }
+    },
+    {
+      "chiave": "sopra-200",
+      "valori": "> 200",
+      "nome": "",
+      "tinta": 3
+    }
+  ],
+  "note": [
+    "Colesterolo totale in mg/dL. Le pagine chiamano desiderabile il valore che non supera 200 mg/dl e non danno altre classi."
+  ],
+  "passo": {
+    "motivo": "le pagine non dichiarano condizioni per riprodurne il testo: si riportano le soglie, non il passo"
+  },
+  "fonti": [
+    {
+      "titolo": "Colesterolemia",
+      "ente": "Istituto Superiore di Sanità, Progetto Cuore",
+      "url": "https://www.cuore.iss.it/prevenzione/colesterolo",
+      "letto_il": "2026-12-11",
+      "sha256": "95358ee1e5617db07d83ff972fd626bdf7905c0f842256e356cbd5ea53692337"
+    },
+    {
+      "titolo": "Colesterolo e ipercolesterolemia",
+      "ente": "Istituto Superiore di Sanità, EpiCentro",
+      "url": "https://www.epicentro.iss.it/colesterolo/",
+      "letto_il": "2026-12-11",
+      "sha256": "d40b817c7076afe4b65d6e3ec0d13579e4a1553b1c2172ea6ebeb26a0b4400be"
+    }
+  ],
+  "licenza": "Pagine dell’Istituto Superiore di Sanità, senza una licenza dichiarata: si riportano le soglie, che sono dati, con la citazione e il collegamento; il passo non si riproduce.",
+  "note_trascrizione": [
+    "Soglia come nelle due pagine, lette l’11/12/2026: desiderabile fino a 200 mg/dl. La fascia «> 200» è quella sopra la soglia, che le pagine non nominano.",
+    "Codici LOINC dal dizionario del Ministero, versione 2.82: i due codici descritti «Cholesterol [Mass/Vol]», cioè senza un altro campione tra parentesi (sangue, urine, liquidi)."
+  ],
+  "scritto_da": "SCRIPT, trascrizione dalla fonte",
+  "scritto_il": "2026-12-11",
+  "controllato_da": null
+}

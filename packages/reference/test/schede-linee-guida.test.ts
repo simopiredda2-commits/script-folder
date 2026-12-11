@@ -12,18 +12,44 @@ const provenienze = readFileSync(
   'utf8',
 );
 
-/** I numeri scritti nei valori di una fascia («< 130», «100–125», «tra 49 e 58», «≥ 90»). */
-const numbers = (s: string) => [...s.matchAll(/\d+/g)].map((m) => Number(m[0]));
+/** I numeri scritti nei valori di una fascia («< 130», «100–125», «tra 49 e 58», «8,0–10,9»). */
+const numbers = (s: string) =>
+  [...s.matchAll(/\d+(?:,\d+)?/g)].map((m) => Number(m[0].replace(',', '.')));
+const valori = (key: string) => card(key).fasce.map((f) => ('valori' in f ? f.valori : ''));
+
+/** Il dizionario LOINC del Ministero, versione 2.82: codice e descrizione. */
+const loinc = new Map(
+  readFileSync(
+    join(
+      import.meta.dirname,
+      ...['..', '..', 'integrations', 'fse-ufficiale', 'loinc', '2.16.840.1.113883.6.1.csv'],
+    ),
+    'utf8',
+  )
+    .split('\n')
+    .slice(1)
+    .map((line) => /^[^,]*,([^,]+),"?(.*?)"?,\d{4}-\d{2}-\d{2}$/u.exec(line.trim()))
+    .filter((m) => m !== null)
+    .map((m) => [m[1]!, m[2]!]),
+);
 
 describe('schede delle linee guida (D367, D372–D374, D445, D453, D454)', () => {
-  it('ci sono le sei schede, con le fasce nell’ordine della fonte', () => {
+  it('ci sono le quattordici schede, con le fasce nell’ordine della fonte', () => {
     expect(cards.map((c) => `${c.chiave} ${c.forma}`)).toEqual([
+      'alt-easl-2024 obiettivi',
+      'colesterolo-totale-iss banda',
+      'emoglobina-oms-2024-donne banda',
+      'emoglobina-oms-2024-uomini banda',
       'filtrato-kdigo-2024 banda',
       'glicemia-digiuno-iss banda',
       'hba1c-diagnosi-oms-2011 banda',
       'hba1c-obiettivi-sid-amd obiettivi',
+      'hdl-iss banda',
+      'hdl-nota13 obiettivi',
       'ldl-nota13 obiettivi',
       'pressione-esh-2023 pressione',
+      'trigliceridi-iss banda',
+      'trigliceridi-nota13 obiettivi',
     ]);
     expect(card('ldl-nota13').fasce.map((f) => ('valori' in f ? f.valori : ''))).toEqual([
       '< 130',
@@ -89,7 +115,72 @@ describe('schede delle linee guida (D367, D372–D374, D445, D453, D454)', () =>
   });
 
   it('il passo si riproduce solo dalla Nota 13, atto pubblico; per le altre il motivo', () => {
-    expect(cards.filter((c) => 'testo' in c.passo).map((c) => c.chiave)).toEqual(['ldl-nota13']);
+    expect(cards.filter((c) => 'testo' in c.passo).map((c) => c.chiave)).toEqual([
+      'hdl-nota13',
+      'ldl-nota13',
+      'trigliceridi-nota13',
+    ]);
+  });
+
+  it('emoglobina, lipidi e ALT: le soglie delle fonti, una fonte per scheda (D477, D478)', () => {
+    // OMS 2024, tabella 3, dai 15 ai 65 anni: i g/L divisi per 10.
+    expect(valori('emoglobina-oms-2024-donne')).toEqual([
+      '< 8,0',
+      '8,0–10,9',
+      '11,0–11,9',
+      '≥ 12,0',
+    ]);
+    expect(valori('emoglobina-oms-2024-uomini')).toEqual([
+      '< 8,0',
+      '8,0–10,9',
+      '11,0–12,9',
+      '≥ 13,0',
+    ]);
+    expect(valori('colesterolo-totale-iss')).toEqual(['≤ 200', '> 200']);
+    expect(valori('hdl-iss')).toEqual(['< 50', '≥ 50']);
+    expect(valori('hdl-nota13')).toEqual(['< 40', '< 50']);
+    expect(valori('trigliceridi-iss')).toEqual(['≤ 150', '> 150']);
+    expect(valori('trigliceridi-nota13')).toEqual(['> 150', '> 200', '≥ 500']);
+    expect(valori('alt-easl-2024')).toEqual(['> 33', '> 25']);
+    const exams = (key: string) => {
+      const c = card(key);
+      if (c.forma === 'pressione') throw new Error('non è una scheda d’esame');
+      return c.esami;
+    };
+    // Le schede dello stesso esame vanno con gli stessi nomi e codici: il referto le mostra insieme.
+    expect(exams('emoglobina-oms-2024-donne')).toEqual(exams('emoglobina-oms-2024-uomini'));
+    expect(exams('hdl-iss')).toEqual(exams('hdl-nota13'));
+    expect(exams('trigliceridi-iss')).toEqual(exams('trigliceridi-nota13'));
+    // La Nota 13 è la stessa della scheda dell'LDL.
+    const n13 = card('ldl-nota13').fonti.map((f) => f.sha256);
+    for (const key of ['hdl-nota13', 'trigliceridi-nota13'])
+      expect(card(key).fonti.map((f) => f.sha256)).toEqual(n13);
+    const passo = (key: string) => {
+      const p = card(key).passo;
+      return 'testo' in p ? p.testo.join(' ') : '';
+    };
+    expect(passo('hdl-nota13')).toContain('HDL basse (<40 mg/dL M e <50 mg/dL F)');
+    for (const s of ['trigliceridemia >150 mg/dL', '(>200mg/dL)', 'TG>200 mg/dL, HDL<34 mg/dL'])
+      expect(passo('trigliceridi-nota13')).toContain(s);
+    expect(passo('trigliceridi-nota13')).toContain('Trigliceridi ≥500 mg/dL');
+  });
+
+  it('ogni codice LOINC delle schede è nel dizionario del Ministero; l’emoglobina solo venosa', () => {
+    expect(loinc.size).toBeGreaterThan(100_000);
+    for (const c of cards) {
+      if (c.forma === 'pressione') continue;
+      for (const code of c.esami.loinc ?? [])
+        expect(loinc.has(code), `${c.chiave} ${code}`).toBe(true);
+    }
+    // Il sangue venoso, come raccomanda l'OMS (dichiarazione 3): né capillare né arterioso.
+    for (const key of ['emoglobina-oms-2024-donne', 'emoglobina-oms-2024-uomini']) {
+      const c = card(key);
+      if (c.forma === 'pressione') throw new Error('non è una scheda d’esame');
+      for (const code of c.esami.loinc ?? [])
+        expect(loinc.get(code), `${key} ${code}`).toMatch(
+          /^Hemoglobin \((Bld|BldV)\) \[Mass\/Vol\]$/u,
+        );
+    }
   });
 
   it('nessuna scheda rimanda a condizioni d’uso da leggere (M8, D454)', () => {

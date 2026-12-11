@@ -1,0 +1,91 @@
+{
+  "chiave": "trigliceridi-nota13",
+  "versione": "determina-dg-26-2023",
+  "titolo": "Trigliceridi nella Nota 13",
+  "fonte_breve": "Nota 13 dell’AIFA, aggiornata dalla determina DG 26/2023 · pagine 7, 2, 5 e 3",
+  "forma": "obiettivi",
+  "esami": {
+    "loinc": ["2571-8"],
+    "nomi": ["triglicerid"],
+    "esclusi": ["urin", "liquid", "rapporto"],
+    "unita": "mg/dL"
+  },
+  "fasce": [
+    {
+      "chiave": "rischio",
+      "valori": "> 150",
+      "nome": "Fattore di rischio",
+      "dettaglio": "anche da soli",
+      "tinta": 2,
+      "limite": {
+        "op": "≤",
+        "max": 150,
+        "testo": "≤ 150 mg/dL",
+        "nome": "sotto il fattore di rischio"
+      }
+    },
+    {
+      "chiave": "elevati",
+      "valori": "> 200",
+      "nome": "Trigliceridi elevati",
+      "dettaglio": "nei pazienti in trattamento con statine; con HDL < 34 mg/dL, dislipidemia aterogenica",
+      "tinta": 4,
+      "limite": {
+        "op": "≤",
+        "max": 200,
+        "testo": "≤ 200 mg/dL",
+        "nome": "sotto i trigliceridi elevati"
+      }
+    },
+    {
+      "chiave": "irc",
+      "valori": "≥ 500",
+      "nome": "Insufficienza renale cronica moderata e grave",
+      "dettaglio": "livello della Nota per i farmaci a carico del SSN",
+      "tinta": 6,
+      "limite": {
+        "op": "<",
+        "max": 500,
+        "testo": "< 500 mg/dL",
+        "nome": "sotto il livello dell’insufficienza renale cronica"
+      }
+    }
+  ],
+  "note": [
+    "Trigliceridi in mg/dL. Sono i livelli dei criteri della Nota per la prescrizione a carico del SSN; se e come applicarli lo stabilisce il medico."
+  ],
+  "passo": {
+    "dove": "Nota 13 dell’AIFA, pagine 7, 2, 5 e 3, come sono stampate; nelle righe delle tabelle di pagina 2 e 3 le colonne sono unite da una lineetta",
+    "testo": [
+      "Anche isolati elevati livelli di trigliceridi costituiscono un fattore di rischio. Recenti meta-analisi hanno infatti dimostrato che l’aumento dei trigliceridi aumenta il rischio CV anche dopo aggiustamento per le variabili interferenti incluso il colesterolo HDL. Le ragioni del rischio associate ad una trigliceridemia >150 mg/dL sono verosimilmente da attribuire a 2 fattori: 1) persistenza in circolo di lp remnants post/prandiali ad alta potenzialità aterogena per l’elevato contenuto in colesterolo e captazione da parte dei macrofagi; 2) modificazioni compositive che inducono sulle altre lp in particolare sulle LDL.",
+      "PARTICOLARI CATEGORIE DI PAZIENTI — Pazienti in trattamento con statine con HDL basse (<40 mg nei M e 50 nelle F) e/o trigliceridi elevati (>200mg/dL) — fibrati^",
+      "Per i pazienti con dislipidemia aterogenica (TG>200 mg/dL, HDL<34 mg/dL) e per quelli con ipertrigliceridemia i farmaci di seconda linea da somministrare in associazione alle statine sono i fibrati.",
+      "Iperlipidemie in pazienti con insufficienza renale cronica moderata e grave — Farmaci prescrivibili a carico del SSN — per livelli di Trigliceridi ≥500 mg/dL — PUFA-N3"
+    ]
+  },
+  "fonti": [
+    {
+      "titolo": "Nota 13",
+      "ente": "Agenzia Italiana del Farmaco",
+      "url": "https://www.aifa.gov.it/documents/20142/1728026/nota-13.pdf",
+      "letto_il": "2026-12-11",
+      "sha256": "83c327ea2fe8d757afd21488bafce50810dcd3667b5772e89104c5c008731a18",
+      "pagine": "2, 3, 5 e 7"
+    },
+    {
+      "titolo": "Aggiornamento della Nota 13 (il nome del file dice «19_01_2013»)",
+      "ente": "Agenzia Italiana del Farmaco",
+      "atto": "Determina DG n. 26/2023",
+      "url": "https://www.aifa.gov.it/documents/20142/1728026/Determina_19_01_2013_nota13.pdf",
+      "letto_il": "2026-12-06",
+      "sha256": "e1daa0984725d3f38192240cad028132216d330d02f0be376ddb0575579f5568"
+    }
+  ],
+  "licenza": "Atto dell’AIFA, escluso dalla protezione del diritto d’autore (legge 633/1941, art. 5): il passo si riproduce, con la citazione.",
+  "note_trascrizione": [
+    "Livelli e passo dalle pagine 7, 2, 5 e 3 della Nota, letta sul file ufficiale l’11/12/2026, con la stessa impronta della lettura del 6/12/2026."
+  ],
+  "scritto_da": "SCRIPT, trascrizione dalla fonte",
+  "scritto_il": "2026-12-11",
+  "controllato_da": null
+}
