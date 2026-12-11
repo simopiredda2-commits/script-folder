@@ -268,7 +268,7 @@ describe('chat interna (D479)', () => {
     const sub = (await thread(a, c.sostituto!, studioAll)).messaggi.at(-1)!;
     expect(sub.paziente).toEqual({
       apri: null,
-      nota: 'Paziente indicato: non hai accesso alla sua cartella',
+      nota: 'Paziente menzionato: non hai accesso alla sua cartella',
     });
     // Un paziente di un altro studio non si collega.
     const other = await req(a, c.titolare!, 'POST', `/api/chat/${studioAll}/messaggi`, {

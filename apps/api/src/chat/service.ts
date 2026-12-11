@@ -245,11 +245,17 @@ export function createChatService({
       }));
   }
 
-  async function ensureAll(scope: ChatScope, ownerId: string, userId: string): Promise<Conversation> {
+  async function ensureAll(
+    scope: ChatScope,
+    ownerId: string,
+    userId: string,
+  ): Promise<Conversation> {
     const where = and(
       eq(chatConversation.scope, scope),
       eq(chatConversation.kind, 'tutti'),
-      scope === 'studio' ? eq(chatConversation.studioId, ownerId) : eq(chatConversation.aftId, ownerId),
+      scope === 'studio'
+        ? eq(chatConversation.studioId, ownerId)
+        : eq(chatConversation.aftId, ownerId),
     );
     const [found] = await db.select().from(chatConversation).where(where);
     if (found) return found;
@@ -420,18 +426,14 @@ export function createChatService({
     const otherOfPair = new Map<string, string>();
     for (const v of list)
       if (v.c.kind === 'due') {
-        const other = memberRows.find(
-          (r) => r.conversationId === v.c.id && r.id !== actor.userId,
-        );
+        const other = memberRows.find((r) => r.conversationId === v.c.id && r.id !== actor.userId);
         if (other) otherOfPair.set(v.c.id, other.id);
       }
     const online = await presenceOf([...otherOfPair.values()], t);
     let total = 0;
     const conversazioni = list.map((v) => {
       const start = Math.max(v.since.getTime(), cutoff.getTime());
-      const own = msgs.filter(
-        (m) => m.conversationId === v.c.id && m.createdAt.getTime() >= start,
-      );
+      const own = msgs.filter((m) => m.conversationId === v.c.id && m.createdAt.getTime() >= start);
       const readUntil = reads.find((r) => r.conversationId === v.c.id)?.readUntil ?? null;
       const unread = own.filter(
         (m) =>
@@ -455,7 +457,10 @@ export function createChatService({
         aggiornata: (last?.createdAt ?? v.c.createdAt).toISOString(),
         ultimo: last
           ? {
-              autore: last.authorUserId === actor.userId ? 'Tu' : (authorName.get(last.authorUserId) ?? ''),
+              autore:
+                last.authorUserId === actor.userId
+                  ? 'Tu'
+                  : (authorName.get(last.authorUserId) ?? ''),
               testo: last.withdrawnAt ? '' : last.preview,
               ritirato: last.withdrawnAt !== null,
               allegati: last.attachments,
@@ -591,7 +596,10 @@ export function createChatService({
       }
     } else {
       for (const p of pending)
-        out.set(p.id, { apri: null, nota: 'Paziente indicato: non hai accesso alla sua cartella' });
+        out.set(p.id, {
+          apri: null,
+          nota: 'Paziente menzionato: non hai accesso alla sua cartella',
+        });
     }
     return out;
   }
@@ -833,14 +841,10 @@ export function createChatService({
         .select({ n: sql<number>`count(*)::int` })
         .from(chatAttachment)
         .where(eq(chatAttachment.messageId, m.id));
-      if (!n?.n)
-        throw new HttpError(400, 'Un messaggio senza testo e senza allegati si ritira');
+      if (!n?.n) throw new HttpError(400, 'Un messaggio senza testo e senza allegati si ritira');
     }
     if (text !== m.body)
-      await db
-        .update(chatMessage)
-        .set({ body: text, editedAt: t })
-        .where(eq(chatMessage.id, m.id));
+      await db.update(chatMessage).set({ body: text, editedAt: t }).where(eq(chatMessage.id, m.id));
     events.publish(await recipients(actor, v.c, t), { tipo: 'messaggio', conversazione: v.c.id });
   }
 
@@ -892,7 +896,9 @@ export function createChatService({
     if (!people.some((p) => p.id === body.utenteId))
       throw new HttpError(
         404,
-        body.ambito === 'studio' ? 'Collega dello studio non trovato' : 'Collega dell’AFT non trovato',
+        body.ambito === 'studio'
+          ? 'Collega dello studio non trovato'
+          : 'Collega dell’AFT non trovato',
       );
     const pairKey = [actor.userId, body.utenteId].sort().join(':');
     const owner =
@@ -925,9 +931,7 @@ export function createChatService({
         .where(and(eq(chatMember.conversationId, c!.id), isNull(chatMember.leftAt)));
       for (const userId of [actor.userId, body.utenteId])
         if (!open.some((o) => o.userId === userId))
-          await tx
-            .insert(chatMember)
-            .values({ conversationId: c!.id, userId, joinedAt: t });
+          await tx.insert(chatMember).values({ conversationId: c!.id, userId, joinedAt: t });
       return c!.id;
     });
     events.publish([actor.userId, body.utenteId], { tipo: 'conversazione', conversazione: id });
@@ -958,9 +962,7 @@ export function createChatService({
         })
         .returning({ id: chatConversation.id });
       for (const userId of [actor.userId, ...others])
-        await tx
-          .insert(chatMember)
-          .values({ conversationId: c!.id, userId, joinedAt: t });
+        await tx.insert(chatMember).values({ conversationId: c!.id, userId, joinedAt: t });
       return c!.id;
     });
     events.publish([actor.userId, ...others], { tipo: 'conversazione', conversazione: id });
@@ -971,10 +973,10 @@ export function createChatService({
   async function addMember(actor: Actor, conversationId: string, body: z.infer<typeof memberBody>) {
     const t = now();
     const { sc, v } = await findVisible(actor, conversationId, t);
-    if (v.c.kind !== 'gruppo') throw new HttpError(409, 'Si aggiungono partecipanti solo a un gruppo');
+    if (v.c.kind !== 'gruppo')
+      throw new HttpError(409, 'Si aggiungono partecipanti solo a un gruppo');
     const members = await membersOf(actor, v.c, t);
-    if (members.some((m) => m.id === body.utenteId))
-      throw new HttpError(409, 'È già nel gruppo');
+    if (members.some((m) => m.id === body.utenteId)) throw new HttpError(409, 'È già nel gruppo');
     if (members.length >= CHAT_GROUP_MEMBERS_MAX)
       throw new HttpError(409, `Un gruppo ha al massimo ${CHAT_GROUP_MEMBERS_MAX} partecipanti`);
     const people = await scopePeople(actor, v.c.scope as ChatScope, sc, t);

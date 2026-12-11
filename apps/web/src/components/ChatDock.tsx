@@ -117,7 +117,7 @@ function preview(c: ChatSummary): string {
           ? '1 allegato'
           : `${u.allegati} allegati`
         : u.paziente
-          ? 'Paziente indicato'
+          ? 'Paziente menzionato'
           : '');
   return c.tipo === 'due' && u.autore !== 'Tu' ? what : `${u.autore}: ${what}`;
 }
@@ -1032,7 +1032,7 @@ function Conversation({
                         }
                         onBack={() => setWithdrawing(null)}
                       >
-                        Testo, allegati e paziente indicato si cancellano; chi legge vede che il
+                        Testo, allegati e paziente menzionato si cancellano; chi legge vede che il
                         messaggio è stato ritirato.
                       </ConfirmQuestion>
                     )}
@@ -1336,14 +1336,14 @@ function Composer({ thread, onSent }: { thread: Thread; onSent: () => void }) {
             onClick={() => setPicking(!picking)}
             aria-expanded={picking}
           >
-            <Icon name="pazienti" /> <span>Indica un paziente</span>
+            <Icon name="pazienti" /> <span>Menziona un paziente</span>
           </button>
         )}
         {!patient && openRecord && (
           <button
             type="button"
             className="pulsante pulsante-piatto pulsante-piccolo"
-            title="Indica il paziente della cartella aperta"
+            title="Menziona il paziente della cartella aperta"
             onClick={() =>
               setPatient({
                 id: openRecord.id,
@@ -1353,7 +1353,7 @@ function Composer({ thread, onSent }: { thread: Thread; onSent: () => void }) {
           >
             <Icon name="aggiungi" />{' '}
             <span>
-              Indica {openRecord.lastName} {openRecord.firstName}
+              Menziona {openRecord.lastName} {openRecord.firstName}
             </span>
           </button>
         )}

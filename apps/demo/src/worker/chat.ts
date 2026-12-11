@@ -152,7 +152,7 @@ export async function prepareChat(
     {
       conversationId: withAftDoctor,
       authorUserId: aftDoctor.id,
-      body: 'Ti indico la mia paziente, che ha dato il consenso: domani passa da te per la ricetta.',
+      body: 'Ti segnalo la mia paziente, che ha dato il consenso: domani passa da te per la ricetta.',
       patientId: aftPatient!.id,
       createdAt: at(25 * 60),
     },

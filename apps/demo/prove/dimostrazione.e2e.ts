@@ -2844,7 +2844,7 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     // La collega simulata risponde dopo qualche secondo: la pagina chiede lo stato a intervalli.
     await log.getByText('Ricevuto, grazie.').waitFor({ timeout: 30_000 });
     await expectAccessible('chat: conversazione a due');
-    // Nell'AFT il paziente indicato con il consenso si consulta dal messaggio.
+    // Nell'AFT il paziente menzionato con il consenso si consulta dal messaggio.
     await dock.getByRole('button', { name: 'Tutte le conversazioni' }).click();
     await dock.getByRole('button', { name: /^non collegato Dott\. Luca Rinaldi/ }).click();
     await dock.getByRole('button', { name: /Consulta nell’AFT/ }).click();
