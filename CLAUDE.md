@@ -229,7 +229,7 @@ Che cosa resta, in quest'ordine (D268, D306):
 **Dopo la fermata del 10/12/2026, dopo la #162** (D463), in una sessione nuova e in quest'ordine:
 
 1. le impegnative dal pulsante dell'IA delle richieste: le visite e gli esami già prescritti al paziente e nominati nel testo, proposti da ripetere come nella ri-prescrizione (D375); mai nuovi (regola 3), il medico firma; fatte l'11/12/2026 (D464);
-2. le istruzioni del programma: menu «Aiuto» diviso per menu, con il «?» in ogni pagina e il PDF dagli stessi testi, e le visite guidate animate sull'interfaccia vera; fatte l'11/12/2026 (D465): testi in `packages/domain/src/help.ts`, PDF dal servizio, schermate da `test/e2e/schermate.ts`.
+2. le istruzioni del programma: menu «Aiuto» diviso per menu, con il «?» in ogni pagina e il PDF dagli stessi testi, e le visite guidate animate sull'interfaccia vera; fatte l'11/12/2026 (D465): testi in `packages/domain/src/help.ts`, PDF dal servizio, schermate da `test/e2e/schermate.ts`. Il blocco è unito con la pull request #164.
 
 Le schede tecniche dell'AIFA e le linee guida dell'ISS restano con il collegamento; le aggiunte allo scambio con Ready! le fa la sessione di Ready!.
 
