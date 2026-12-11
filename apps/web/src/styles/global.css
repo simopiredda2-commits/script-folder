@@ -5133,8 +5133,9 @@ mark.evidenza {
   position: relative;
   display: flex;
   flex-direction: column;
-  width: min(24rem, calc(100vw - 2rem));
-  height: min(36rem, calc(100vh - 5rem));
+  /* Piccola per difetto, come le finestre di chat dei siti; la freccia la ingrandisce (D479). */
+  width: min(20rem, calc(100vw - 2rem));
+  height: min(28rem, calc(100vh - 5rem));
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-surface);
@@ -5179,8 +5180,12 @@ mark.evidenza {
   border-bottom: 1px solid var(--color-divider);
 }
 
-/* Il nome della conversazione nel carattere del testo: quello dei titoli, largo, taglierebbe i nomi. */
+/*
+ * Il nome della conversazione nel carattere del testo: quello dei titoli, largo, taglierebbe i nomi.
+ * Un blocco, non flessibile come gli altri h2: un nome che non sta finisce con i puntini.
+ */
 .chat-testata h2 {
+  display: block;
   margin: 0;
   overflow: hidden;
   font-family: var(--font-text);

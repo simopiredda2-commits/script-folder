@@ -25,6 +25,17 @@ const QUIET_MS = 500;
 /** Le richieste di ogni pagina ancora senza risposta, e da quando la pagina non ne ha. */
 const traffic = new WeakMap<Page, { open: Set<Request>; quietSince: number }>();
 
+/**
+ * Il flusso degli avvisi della chat interna (D479) resta aperto finché la pagina vive: non è un
+ * caricamento, come una connessione WebSocket, e non conta. Le richieste che i suoi avvisi fanno
+ * partire contano come le altre. Si riconosce dal tipo che dà il browser o, se un motore non lo
+ * dà, da quello che chiede: soltanto un flusso di eventi (prova dell'interfaccia dell'11/12/2026,
+ * ferma 20 secondi sull'accesso).
+ */
+function eventStream(r: Request): boolean {
+  return r.resourceType() === 'eventsource' || r.headers().accept === 'text/event-stream';
+}
+
 /** La richiesta è della cornice principale (quelle di un service worker non hanno cornice). */
 function inMainFrame(p: Page, r: Request): boolean {
   try {
@@ -49,6 +60,7 @@ export function settling(p: Page): Page {
   let arriving: string | null = null;
   const withoutHash = (url: string) => url.split('#', 1)[0] ?? url;
   p.on('request', (r) => {
+    if (eventStream(r)) return;
     order.set(r, count);
     if (r.isNavigationRequest() && inMainFrame(p, r)) {
       documentAt = count;

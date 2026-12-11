@@ -2807,10 +2807,36 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     // pagina accanto al pulsante del riquadro (immagine d'esempio dell'11/12/2026).
     await f.getByRole('heading', { level: 1, name: 'Oggi' }).waitFor();
     expect(await cornerGap(dock.locator('#chat-pannello'))).toEqual({ right: true, bottom: true });
+    // Si apre piccola, al più 20 × 28 rem; la freccia la ingrandisce e la riporta piccola
+    // (richiesta di Simone dell'11/12/2026). Le misure in rem: il carattere di base è 17 px.
+    const size = () =>
+      dock.locator('#chat-pannello').evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        return { width: Math.round(r.width / rem), height: Math.round(r.height / rem) };
+      });
+    const small = await size();
+    expect(small.width).toBeLessThanOrEqual(20);
+    expect(small.height).toBeLessThanOrEqual(28);
+    await dock.getByRole('button', { name: 'Ingrandisci la chat' }).click();
+    const large = await size();
+    expect(large.width).toBeGreaterThan(small.width + 6);
+    expect(large.height).toBeGreaterThan(small.height + 6);
+    await dock.getByRole('button', { name: 'Rimpicciolisci la chat' }).click();
+    expect(await size()).toEqual(small);
     await expectAccessible('chat: elenco delle conversazioni');
     await dock.getByRole('button', { name: /^collegato Dott\.ssa Sara Galli/ }).click();
     const log = dock.getByRole('log', { name: 'Messaggi di Dott.ssa Sara Galli' });
     await log.getByText('Sì, ci sono io. Mandami l’elenco quando puoi.').waitFor();
+    // Nella finestra piccola un nome che non sta finisce con i puntini, non tagliato a metà.
+    const title = dock.getByRole('heading', { level: 2, name: 'Dott.ssa Sara Galli' });
+    expect(
+      await title.evaluate((h) => {
+        const css = getComputedStyle(h);
+        const dots = css.display === 'block' && css.textOverflow === 'ellipsis';
+        return h.scrollWidth <= h.clientWidth || dots;
+      }),
+    ).toBe(true);
     await dock.getByLabel('Messaggio').fill('Ti mando l’elenco entro le 12.');
     await dock.getByLabel('Messaggio').press('Enter');
     const mine = log.getByRole('listitem').filter({ hasText: 'Ti mando l’elenco entro le 12.' });

@@ -333,7 +333,7 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
     version: '0.61.0',
     date: '2026-12-11',
     items: [
-      'Chat interna: in basso a destra, su ogni pagina, il pulsante con il fumetto e il numero dei messaggi non letti; la finestra si apre sopra la pagina senza oscurarla. Conversazioni con tutto lo studio, a due e a gruppi; i medici che hanno aderito all’AFT anche fra loro.',
+      'Chat interna: in basso a destra, su ogni pagina, il pulsante con il fumetto e il numero dei messaggi non letti; la finestra si apre piccola sopra la pagina, senza oscurarla, e la freccia la ingrandisce. Conversazioni con tutto lo studio, a due e a gruppi; i medici che hanno aderito all’AFT anche fra loro.',
       'Chat: file allegati e, con «Indica un paziente», la cartella di un paziente a un clic, nell’AFT solo se il medico curante condivide e il paziente ha dato il consenso; un messaggio si modifica o si ritira entro 2 minuti. I messaggi durano 10 giorni.',
       'Chat: il suono dei messaggi nuovi si spegne; la notifica sul PC si accende per ogni computer e dice solo chi scrive e dove, senza il testo.',
     ],

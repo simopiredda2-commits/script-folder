@@ -44,6 +44,10 @@ describe('pagina ferma nelle prove nel browser', { timeout: 30_000 }, () => {
           },
           Number(url.searchParams.get('ms')),
         );
+      } else if (url.pathname === '/flusso') {
+        // Un flusso di eventi, come gli avvisi della chat (D479): resta aperto.
+        rs.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' });
+        rs.write('event: pronto\ndata: {}\n\n');
       } else if (url.pathname === '/mai') {
         // Non risponde: la richiesta resta aperta finché il server non chiude.
       } else {
@@ -99,6 +103,22 @@ describe('pagina ferma nelle prove nel browser', { timeout: 30_000 }, () => {
       await new Promise((ok) => setTimeout(ok, 50));
       frame.remove();
     });
+    const start = Date.now();
+    await settle(p, 5000);
+    expect(Date.now() - start).toBeLessThan(3000);
+    await p.close();
+  });
+
+  it('non conta il flusso degli avvisi della chat, aperto finché la pagina vive (D479)', async () => {
+    const p = await loaded();
+    await Promise.all([
+      p.waitForRequest((r) => r.url().endsWith('/flusso')),
+      p.evaluate(() => {
+        const s = new EventSource('/flusso');
+        s.addEventListener('pronto', () => document.body.setAttribute('data-flusso', 'aperto'));
+      }),
+    ]);
+    await p.locator('body[data-flusso="aperto"]').waitFor();
     const start = Date.now();
     await settle(p, 5000);
     expect(Date.now() - start).toBeLessThan(3000);

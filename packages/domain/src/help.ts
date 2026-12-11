@@ -242,7 +242,7 @@ export const HELP_CHAPTERS: HelpChapter[] = [
         steps: [
           'Il pulsante tondo con il fumetto, in basso a destra in ogni pagina, apre la finestra con le conversazioni: quella di tutto lo studio, quella di tutta l’AFT, le conversazioni a due e i gruppi. Il numero in giallo sul fumetto conta i messaggi non letti.',
           'La finestra si apre sopra la pagina, come le chat dei siti, senza oscurarla: la pagina sotto resta visibile e si continua a lavorare.',
-          '«Ingrandisci la chat» allarga la finestra; «Riduci la chat», o il tasto Esc, la chiude e lascia il fumetto. Quando si riapre, la conversazione è quella di prima.',
+          'La finestra si apre piccola: «Ingrandisci la chat» la allarga, finché non la si rimpicciolisce; «Riduci la chat», o il tasto Esc, la chiude e lascia il fumetto. Quando si riapre, la conversazione è quella di prima.',
         ],
       },
       {
