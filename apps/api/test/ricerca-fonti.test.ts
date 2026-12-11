@@ -220,9 +220,16 @@ describe('Cerca nelle fonti (D460)', () => {
       ['negato', 'codice fiscale nella domanda'],
       ['negato', 'nome e cognome di un paziente nella domanda'],
     ]);
-    const text = JSON.stringify(entries).toLowerCase();
-    for (const word of ['rssmra', p!.first.toLowerCase(), p!.last.toLowerCase()])
-      expect(text).not.toContain(word);
+    // Parole intere: un nome come «Ivo» sta anche dentro «motivo» (caduta del giro 1177 di «CI»).
+    const words = new Set(
+      JSON.stringify(entries)
+        .toLowerCase()
+        .split(/[^a-zà-ÿ0-9]+/),
+    );
+    expect(JSON.stringify(entries).toLowerCase()).not.toContain('rssmra');
+    for (const word of [p!.first.toLowerCase(), p!.last.toLowerCase()])
+      for (const part of word.split(/[^a-zà-ÿ]+/).filter(Boolean))
+        expect(words.has(part), part).toBe(false);
     // Il cognome da solo no: spesso è il nome di una malattia.
     expect((await search(doctor, p!.last, ['iss'])).statusCode).toBe(200);
   });
