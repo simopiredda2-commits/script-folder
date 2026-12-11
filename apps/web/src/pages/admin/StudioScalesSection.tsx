@@ -1,4 +1,8 @@
-import { parseStudioScaleText, STUDIO_SCALE_DECLARATION, STUDIO_SCALE_LIMITS } from '@mmg/domain';
+import {
+  parseStudioScaleText,
+  STUDIO_SCALE_DECLARATION,
+  STUDIO_SCALE_LIMITS,
+} from '@mmg/domain/studio-scales';
 import { useState, type FormEvent } from 'react';
 import { ErrorMessage, Loading, Notice, ResultNotice } from '../../components/common';
 import { Icon } from '../../components/Icon';
