@@ -93,10 +93,7 @@ export const chatMember = pgTable(
     uniqueIndex('chat_member_open')
       .on(t.conversationId, t.userId)
       .where(sql`${t.leftAt} is null`),
-    check(
-      'chat_member_dates',
-      sql`${t.leftAt} is null or ${t.leftAt} >= ${t.joinedAt}`,
-    ),
+    check('chat_member_dates', sql`${t.leftAt} is null or ${t.leftAt} >= ${t.joinedAt}`),
   ],
 );
 

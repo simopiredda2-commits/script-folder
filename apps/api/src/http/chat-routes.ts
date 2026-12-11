@@ -54,19 +54,21 @@ export function registerChatRoutes(app: FastifyInstance, o: ChatRoutesOptions) {
     const { prima } = pageQuery.parse(query);
     return service.messages(actor, id, prima ? new Date(prima) : undefined);
   };
-  app.get('/api/chat/:id/messaggi', async (req) =>
-    readMessages(req.actor!, req.params, req.query),
-  );
+  app.get('/api/chat/:id/messaggi', async (req) => readMessages(req.actor!, req.params, req.query));
   // La stessa lettura chiesta dalla pagina quando arriva un avviso: non è attività.
   app.get('/api/chat/:id/aggiornamento', { config: { passive: true } }, async (req) =>
     readMessages(req.actor!, req.params, req.query),
   );
 
-  app.post('/api/chat/:id/messaggi', { bodyLimit: FILE_BODY_LIMIT + 64 * 1024 }, async (req, reply) => {
-    const { id } = idParams.parse(req.params);
-    const messageId = await service.send(req.actor!, id, sendBody.parse(req.body));
-    return reply.status(201).send({ id: messageId });
-  });
+  app.post(
+    '/api/chat/:id/messaggi',
+    { bodyLimit: FILE_BODY_LIMIT + 64 * 1024 },
+    async (req, reply) => {
+      const { id } = idParams.parse(req.params);
+      const messageId = await service.send(req.actor!, id, sendBody.parse(req.body));
+      return reply.status(201).send({ id: messageId });
+    },
+  );
 
   app.patch('/api/chat/messaggi/:id', async (req) => {
     const { id } = idParams.parse(req.params);
@@ -172,7 +174,9 @@ export function registerChatRoutes(app: FastifyInstance, o: ChatRoutesOptions) {
     req.raw.on('close', close);
     send('pronto', { ok: true });
   });
-  app.addHook('preClose', async () => {
+  // Allo spegnimento del servizio i flussi aperti si chiudono, o la chiusura li aspetterebbe.
+  app.addHook('preClose', (done) => {
     for (const close of [...open]) close();
+    done();
   });
 }
