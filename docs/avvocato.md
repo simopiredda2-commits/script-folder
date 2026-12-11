@@ -57,9 +57,12 @@ Le fonti sono lette sui testi ufficiali, con le impronte in `docs/provenienze.md
 - **Motivo.**
   - La nostra traduzione di un testo di pubblico dominio non ha bisogno del permesso di nessuno.
   - Il MMSE è un'opera protetta: il modulo la riprodurrebbe, il punteggio no.
-- **Scale di altri autori negli atti delle Regioni** (D467). L'indice di Barthel, la IADL di Lawton, lo SPMSQ, il D.M.I., la CIRS e la NPI della Cartella Geriatrica del Piemonte non entrano come moduli senza il permesso del titolare dei diritti; entra la sintesi della valutazione sanitaria, testo della Regione. Katz e Lawton dell'Umbria (D390) sono nella stessa condizione: restano fino alla fermata.
+- **Scale di altri autori negli atti delle Regioni** (D467). L'indice di Barthel, la IADL di Lawton, lo SPMSQ, il D.M.I., la CIRS e la NPI della Cartella Geriatrica del Piemonte non entrano come moduli senza il permesso del titolare dei diritti; entra la sintesi della valutazione sanitaria, testo della Regione. Katz e Lawton dell'Umbria (D390) sono nella stessa condizione: escono dal catalogo del programma (D468).
   - Fonti: legge 633/1941, art. 5; le condizioni dei titolari: Mapi Research Trust per l'indice di Barthel («Permission is required to modify the Barthel Index or to use it for commercial purposes») e per la CIRS (© 1968 American Geriatrics Society, gestita da Wiley), npiTEST per la NPI («permission for commercial use required»), The Gerontological Society of America per la IADL di Lawton.
   - Motivo: l'art. 5 toglie la protezione al testo dell'atto ufficiale, ma un'opera di altri riprodotta nell'atto può restare dei suoi autori. Senza un parere, la scelta prudente è quella dell'MMSE.
+- **Scale dello studio** (D468). Lo studio che ha il diritto di usare una di queste scale la aggiunge lui, incollando il testo, con la sua dichiarazione: SCRIPT non la distribuisce.
+  - Fonti: le condizioni dei titolari per l'uso clinico, per esempio il Mapi Research Trust per il Barthel («Students, physicians, clinical practice, not-funded academic users: You may access the questionnaire … directly»).
+  - Motivo: chi riproduce è lo studio, per la sua attività clinica e nei suoi dati, come con i profili d'importazione (punto 7).
 
 ## 7. Importazione dal programma di oggi (`docs/importazione.md`, requisiti)
 

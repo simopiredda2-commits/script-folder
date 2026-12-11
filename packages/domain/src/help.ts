@@ -426,6 +426,7 @@ export const HELP_CHAPTERS: HelpChapter[] = [
         steps: [
           'Scegliere la scala, una risposta per ogni voce, scrivere il totale e premere «Registra».',
           'Le scale del pacchetto della regione dello studio stanno nello stesso elenco, con la loro fonte.',
+          'Nello stesso elenco anche le scale dello studio, aggiunte da un medico titolare in Strumenti › «Scale dello studio».',
         ],
       },
     ],
@@ -750,7 +751,7 @@ export const HELP_CHAPTERS: HelpChapter[] = [
     title: 'Strumenti dello studio',
     paths: ['/strumenti'],
     summary:
-      'L’amministrazione dello studio, divisa in sezioni per ruolo: dati dello studio, utenti e ruoli, postazioni e stampa, scanner, elenchi, modelli dei certificati, informative, banche dati, AFT, importazione, registro di amministrazione e stato del servizio.',
+      'L’amministrazione dello studio, divisa in sezioni per ruolo: dati dello studio, utenti e ruoli, postazioni e stampa, scanner, elenchi, modelli dei certificati, scale dello studio, informative, banche dati, AFT, importazione, registro di amministrazione e stato del servizio.',
     tasks: [
       {
         title: 'Utenti e ruoli',
@@ -762,6 +763,13 @@ export const HELP_CHAPTERS: HelpChapter[] = [
         title: 'Stampa',
         steps: [
           'In «Postazioni e stampa» si sceglie per ogni postazione il formato del promemoria e i margini.',
+        ],
+      },
+      {
+        title: 'Scale dello studio',
+        steps: [
+          'Le scale che lo studio ha il diritto di usare e che il programma non contiene, come quelle di altri autori negli atti delle Regioni: un medico titolare incolla il testo in «Scale dello studio», controlla l’anteprima, dichiara il diritto di usarla e preme «Aggiungi la scala».',
+          'Per cambiarla si scrive una versione nuova, che ritira quella di prima; le scale già compilate restano in cartella.',
         ],
       },
       {

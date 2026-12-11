@@ -57,6 +57,8 @@ export interface Scale extends ScaleSummary, Provenance {
   voci: ScaleItem[];
   tabella_fonte?: SourceTable;
   note_fonte: string[];
+  /** Solo per le scale dello studio (D468): la fonte scritta dallo studio e la dichiarazione. */
+  dello_studio?: { fonte: string; dichiarazione: string };
 }
 
 export interface SourceTableFile extends Provenance {

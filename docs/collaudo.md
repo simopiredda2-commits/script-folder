@@ -457,7 +457,13 @@ Per la dottoressa, con Simone. Si guarda se il lavoro di tutti i giorni si fa in
 
 - **Chi**: la dottoressa
 - **Dove**: nella dimostrazione, nella cartella di un paziente, «Scale e punteggi», scala «Sintesi della valutazione sanitaria (UVG)»; D467
-- **Che cosa guardare**: le sei voci con le fasce e i punti come nella sintesi della scheda B2 della Cartella Geriatrica (D.D. 381/2016, pagina 38), l’area dei disturbi del comportamento con i disturbi B e C; si sceglie la fascia di ogni scala compilata sulla scheda della Regione, si scrive il totale (da 0 a 14) e si registra. Barthel, IADL, SPMSQ e D.M.I. non sono moduli del programma: dire se va bene compilarli sulla carta della Regione.
+- **Che cosa guardare**: le sei voci con le fasce e i punti come nella sintesi della scheda B2 della Cartella Geriatrica (D.D. 381/2016, pagina 38), l’area dei disturbi del comportamento con i disturbi B e C; si sceglie la fascia di ogni scala compilata sulla scheda della Regione, si scrive il totale (da 0 a 14) e si registra. Barthel, IADL, SPMSQ e D.M.I. non sono moduli del programma: si compilano sulla carta della Regione, o lo studio li aggiunge fra le sue scale (G74).
+
+### G74 · Le scale dello studio
+
+- **Chi**: la dottoressa
+- **Dove**: nella dimostrazione, Strumenti › «Scale dello studio», poi nella cartella di un paziente, «Scale e punteggi»; D468
+- **Che cosa guardare**: la scala d’esempio della dimostrazione; con «Aggiungi una scala» si incolla il testo di una scala che lo studio usa (per esempio il Barthel o la IADL dalla Cartella Geriatrica della Regione) e si guarda l’anteprima: voci, risposte e punti come nella fonte, totale «da … a …». Dove l’anteprima sbaglia, si corregge il testo. Con la dichiarazione dello studio la scala si aggiunge e si compila dalla cartella come le altre; «Versione nuova» e «Ritira». Dire se il testo incollato dal PDF si legge bene o quanto c’è da correggere a mano.
 
 ## Parte 2 · Contenuti da controllare
 
@@ -571,7 +577,7 @@ Per la dottoressa, o per chi lei indica. Una trascrizione entra nel programma so
 
 - **Chi**: la dottoressa, o chi lei indica
 - **Dove**: `docs/provenienze.md`, «Fonti delle scale e dei punteggi»; i file in `packages/reference/data/scale/` e `packages/reference/data/tabelle-fonti/bmi-oms.json`; la pagina «Scale e punteggi» accanto al documento della fonte
-- **Che cosa guardare**: per ogni scala (CHA₂DS₂-VASc, CHA₂DS₂-VA, HAS-BLED, GDS a 15 domande, ADL, IADL) le voci, le risposte e i punti, le istruzioni, la tabella e le note della fonte, confrontate con il documento; la risposta con 0 punti delle voci a più righe, scritta da noi («Meno di 65 anni»); nella tabella 2 della Nota 97 il punteggio 5, stampato «12.56 (14.35-16.24)»; il testo italiano della GDS, letto da due immagini; le classi del BMI dell'OMS con i nomi italiani di EpiCentro. Chi controlla scrive il suo nome in «controllato da» (D390).
+- **Che cosa guardare**: per ogni scala (CHA₂DS₂-VASc, CHA₂DS₂-VA, HAS-BLED, GDS a 15 domande; ADL e IADL non sono più nel catalogo, D468) le voci, le risposte e i punti, le istruzioni, la tabella e le note della fonte, confrontate con il documento; la risposta con 0 punti delle voci a più righe, scritta da noi («Meno di 65 anni»); nella tabella 2 della Nota 97 il punteggio 5, stampato «12.56 (14.35-16.24)»; il testo italiano della GDS, letto da due immagini; le classi del BMI dell'OMS con i nomi italiani di EpiCentro. Chi controlla scrive il suo nome in «controllato da» (D390).
 
 ### K17 · Collegamenti alla scheda tecnica e al foglio illustrativo
 

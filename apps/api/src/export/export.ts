@@ -454,6 +454,11 @@ export async function buildExport(
     db,
     sql`select * from studio_notice where studio_id = ${a.studio.id} order by seq`,
   );
+  // Scale dello studio (D468): tutte le versioni, anche quelle ritirate, con il testo scritto.
+  tables.studio_scale = await rows(
+    db,
+    sql`select * from studio_scale where studio_id = ${a.studio.id} order by scale_key, version`,
+  );
   // Parametri dello studio (D312): unità proposta e limiti contro l'errore di battitura.
   tables.studio_measure_setting = await rows(
     db,

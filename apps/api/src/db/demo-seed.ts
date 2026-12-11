@@ -15,7 +15,10 @@ import {
   bloodGroupValue,
   buildFiscalCode,
   parseStudioListData,
+  parseStudioScaleText,
+  STUDIO_SCALE_DECLARATION,
   studioListLabel,
+  studioScaleKey,
   supplyEndOn,
   type Role,
   type StudioListKind,
@@ -67,6 +70,7 @@ import {
   printSetting,
   studioListItem,
   studioNotice,
+  studioScale,
   workstation,
 } from './schema';
 import {
@@ -1197,6 +1201,35 @@ export async function seedDemo(db: Database, options: DemoSeedOptions): Promise<
         authorUserId: doctorId,
       },
     ]);
+    // Una scala dello studio inventata (D468): le scale vere di altri autori le aggiunge lo studio
+    // che ha il diritto di usarle; la dimostrazione ne mostra una d'esempio.
+    const demoScaleText = `Scala d’esempio dello studio
+Fonte: esempio della dimostrazione, non è una scala clinica
+Istruzioni: una risposta per voce; il totale lo scrive il medico.
+
+Uscire di casa
+Da solo = 2
+Con aiuto = 1
+Non esce = 0
+
+Salire le scale
+Senza fatica = 2
+Con il corrimano = 1
+Non sale = 0`;
+    const parsed = parseStudioScaleText(demoScaleText);
+    if (!parsed.ok) throw new Error(parsed.errori.join(' '));
+    await tx.insert(studioScale).values({
+      studioId: st!.id,
+      scaleKey: studioScaleKey(parsed.scala.nome),
+      version: 1,
+      name: parsed.scala.nome,
+      source: parsed.scala.fonte,
+      instructions: parsed.scala.istruzioni,
+      items: parsed.scala.voci,
+      sourceText: demoScaleText,
+      declaration: STUDIO_SCALE_DECLARATION,
+      authorUserId: doctorId,
+    });
   });
 
   // Ripetizioni preparate dalla segreteria, in attesa della firma del medico.

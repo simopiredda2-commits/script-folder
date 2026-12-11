@@ -834,6 +834,13 @@
       "when": 1796923509291,
       "tag": "0118_richieste_ia",
       "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1796986483912,
+      "tag": "0119_scale_dello_studio",
+      "breakpoints": true
     }
   ]
 }

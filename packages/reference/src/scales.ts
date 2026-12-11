@@ -121,7 +121,18 @@ export type SourceTableFile = z.infer<typeof sourceTableFileSchema>;
  * Una scala del catalogo, con il punteggio più basso e quello più alto che le risposte permettono:
  * servono solo a rifiutare un totale scritto male, non a calcolare il totale del paziente.
  */
-export type Scale = z.infer<typeof scaleSchema> & { minimo: number; massimo: number };
+export type Scale = z.infer<typeof scaleSchema> & {
+  minimo: number;
+  massimo: number;
+  /**
+   * Solo nelle scale dello studio (D468), che non vengono da un file: la fonte scritta dallo studio
+   * e la sua dichiarazione. Le loro `fonti` sono vuote.
+   */
+  dello_studio?: { fonte: string; dichiarazione: string };
+};
+
+/** Le chiavi che cominciano così sono delle scale dello studio (D468): i file non le usano. */
+export const STUDIO_SCALE_KEY_PREFIX = 'studio-';
 
 function readJsonFiles(dir: string | null): { file: string; data: unknown }[] {
   if (!dir || !existsSync(dir)) return [];
@@ -150,6 +161,10 @@ export function parseScales(files: readonly { file: string; data: unknown }[]): 
   for (const { file, data } of files) {
     const s = parseOrThrow(scaleSchema, file, data);
     const id = `${s.chiave}/${s.versione}`;
+    if (s.chiave.startsWith(STUDIO_SCALE_KEY_PREFIX))
+      throw new Error(
+        `${file}: le chiavi «${STUDIO_SCALE_KEY_PREFIX}…» sono delle scale dello studio`,
+      );
     if (seen.has(id)) throw new Error(`${file}: la scala ${id} c'è già`);
     seen.add(id);
     const sum = (pick: (points: number[]) => number) =>

@@ -21,6 +21,7 @@ export * from './prescribed';
 export * from './aft';
 export * from './printing';
 export * from './studio-lists';
+export * from './studio-scales';
 export * from './patient-registry';
 export * from './relatives';
 export * from './import-destinations';

@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   bigint,
   boolean,
+  check,
   index,
   integer,
   jsonb,
@@ -131,4 +132,47 @@ export const studioNotice = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index().on(t.studioId, t.kind, t.seq)],
+);
+
+/**
+ * Scale dello studio (D468): una scala che lo studio ha il diritto di usare e che il produttore del
+ * programma non distribuisce, scritta da un titolare nel testo semplice di `parseStudioScaleText`,
+ * con la sua dichiarazione. Le voci lette dal testo (`items`) sono quelle che si compilano; il
+ * testo resta per scriverne una versione nuova e per l'esportazione. Non si cambia e non si
+ * cancella: una versione nuova ha la stessa chiave e la versione dopo, e la vecchia si ritira. Una
+ * scala compilata resta leggibile anche ritirata, perché la voce clinica ha il suo testo.
+ */
+export const studioScale = pgTable(
+  'studio_scale',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    studioId: uuid()
+      .notNull()
+      .references(() => studio.id),
+    scaleKey: text().notNull(),
+    version: integer().notNull(),
+    name: text().notNull(),
+    source: text().notNull(),
+    instructions: text(),
+    items: jsonb()
+      .$type<{ testo: string; opzioni: { testo: string; punti: number }[] }[]>()
+      .notNull(),
+    sourceText: text().notNull(),
+    declaration: text().notNull(),
+    authorUserId: uuid()
+      .notNull()
+      .references(() => appUser.id),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    withdrawnAt: timestamp({ withTimezone: true }),
+    withdrawnBy: uuid().references(() => appUser.id),
+  },
+  (t) => [
+    uniqueIndex().on(t.studioId, t.scaleKey, t.version),
+    check(
+      'studio_scale_form',
+      sql`${t.scaleKey} ~ '^studio-[a-z0-9]+(-[a-z0-9]+)*$' and ${t.version} >= 1
+        and jsonb_typeof(${t.items}) = 'array'
+        and (${t.withdrawnAt} is null) = (${t.withdrawnBy} is null)`,
+    ),
+  ],
 );

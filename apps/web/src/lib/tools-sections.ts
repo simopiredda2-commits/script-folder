@@ -19,6 +19,8 @@ export const TOOLS_SECTIONS: readonly { key: string; label: string; roles: Tools
   // La segreteria legge gli elenchi (contatti, pacchetti, posologie) per preparare (D175).
   { key: 'elenchi', label: 'Elenchi dello studio', roles: [...ALL, 'secretary'] },
   { key: 'modelli', label: 'Modelli dei certificati', roles: ALL },
+  // Le scale che lo studio ha il diritto di usare (D468): le aggiunge un titolare.
+  { key: 'scale', label: 'Scale dello studio', roles: ALL },
   // I testi che il paziente firma: li legge anche la segreteria, che li stampa (D317).
   { key: 'informative', label: 'Informative per i pazienti', roles: [...ALL, 'secretary'] },
   { key: 'impaginazione', label: 'Impaginazione', roles: DOCTORS },

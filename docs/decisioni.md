@@ -5277,3 +5277,26 @@ Richiesta di Simone del 9/12/2026, scelta alla fermata (D432): menu «Aiuto» co
 - **L'aiuto.** Il capitolo «Scale e punteggi» delle istruzioni (D465) diceva che il programma somma i punti delle risposte: corretto, il totale lo scrive il medico.
 - **Provato**: la prova del catalogo (la scala solo nel catalogo del Piemonte, da 0 a 14, i punti di ogni voce, l'impronta della fonte, nessun'altra scala aggiunta) e la prova del servizio (l'elenco delle scale dello studio di prova, che è in Piemonte); tre sabotaggi nel registro.
 - **Non provato**: la trascrizione controllata da una persona sulla fonte; la scala nel browser e nella dimostrazione, che leggono il catalogo del pacchetto come per le altre scale (le prove nel browser girano su GitHub).
+
+**D468 · Le scale di altri autori: le aggiunge lo studio che ha il diritto di usarle (11/12/2026).** Alla fermata dopo la #166 Simone ha risposto, sulle scale di altri autori (C14): «Trova il modo alternativo per averli».
+
+- **Le strade guardate.**
+  - Pubblico dominio, come la GDS (D450): nessuno dei titolari lo dichiara.
+    - Il Barthel (1965), la IADL di Lawton (1969) e il Katz (1963 e 1970) sono ancora protetti; lo SPMSQ (1975), la CIRS (1968), il D.M.I. (Fabris, Minerva Medica 1989) e la NPI (1994) pure.
+    - Il Barthel della Cartella Geriatrica è quello modificato da Shah (1989), di un altro editore.
+    - Una prova del mancato rinnovo negli Stati Uniti non c'è: non si può dare per libero ciò che non si è controllato.
+  - Il permesso dei titolari: sono sei editori diversi. Per il Barthel il Mapi Research Trust vuole un accordo di licenza e un compenso da chi lo usa nel software a fini commerciali. Si può chiedere, ma è un atto di SCRIPT e non dà le scale subito.
+  - Le condizioni dei titolari per i medici. L'uso clinico è libero, o con un accordo gratuito: per il Barthel il Mapi Research Trust scrive «Students, physicians, clinical practice, not-funded academic users: You may access the questionnaire … directly». Questa è la strada.
+- **Scelta: le scale dello studio.** In Strumenti › «Scale dello studio» un medico titolare (`studio.scales`, solo i titolari) incolla il testo di una scala dalla fonte che lo studio usa: una copia della Regione, quella del titolare dei diritti o una propria.
+  - Il programma legge il testo (`parseStudioScaleText`) e mostra l'anteprima con le voci, le risposte, i punti, il minimo e il massimo.
+  - Lo studio dichiara di avere il diritto di usarla; la scala si compila poi dalla cartella fra le altre, senza somma (D383).
+  - SCRIPT non distribuisce il testo: lo scrive lo studio, nei suoi dati. È lo stesso modello dei profili d'importazione (D173) e dei modelli dei certificati.
+- **Come è fatta.**
+  - Tabella `studio_scale` (migrazione 0119): una riga per versione, con il testo scritto, le voci lette, la fonte, la dichiarazione, chi e quando.
+  - Non si cambia e non si cancella: una versione nuova ha la stessa chiave e ritira la vecchia; una scala si ritira.
+  - Le chiavi cominciano con «studio-», che i file del catalogo non possono usare.
+  - Ogni aggiunta, ritiro e tentativo negato va nel registro di amministrazione. Le versioni sono nell'esportazione, anche quelle ritirate.
+  - La scala compilata è una voce clinica con il suo testo (D390): resta leggibile anche quando la scala è ritirata.
+- **Katz e Lawton escono dal catalogo del programma.** Sono di altri autori, nella stessa condizione del Barthel (D467). Lo studio che ha il diritto di usarli li aggiunge fra le sue scale, anche dalla copia dell'Umbria (D390). Le scale già compilate restano in cartella con il loro testo. Nessuno studio vero li usa: il programma non è in produzione.
+- **I permessi dei titolari** restano una possibilità per SCRIPT, se vorrà distribuire le scale nel programma: si decide allora.
+- **Provato**: lettura del testo, servizio, permessi, registro, protezioni del database, esportazione, pagina (prove di dominio, servizio e pagina); sabotaggi nel registro. **Non provato**: una scala vera incollata da un PDF della Regione, perché il testo non può entrare nel repository; la prova si fa con la dottoressa (collaudo G74).
