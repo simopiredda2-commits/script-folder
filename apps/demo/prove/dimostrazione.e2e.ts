@@ -2671,8 +2671,9 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       timeout: 30_000,
     });
     await f.getByRole('button', { name: 'Registra il referto' }).click();
-    await f.getByText(/^Registrati 2 esami/).waitFor();
+    await f.getByText(/^Registrati 9 esami/).waitFor();
     await f.getByRole('cell', { name: /^104 mg\/dl/ }).waitFor();
+    await f.getByRole('cell', { name: /^218 mg\/dl/ }).waitFor();
     await f.getByRole('link', { name: 'Torna alla richiesta' }).click();
     await detail.getByText('Allego gli esami del sangue', { exact: false }).waitFor();
     // «Per ripeterli»: gli esami prescritti l'ultima volta, nella ricetta specialistica (D464).
