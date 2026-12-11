@@ -36,3 +36,4 @@ export * from './service';
 export * from './phone-scan';
 export * from './desktop-scanner';
 export * from './ready';
+export * from './chat';

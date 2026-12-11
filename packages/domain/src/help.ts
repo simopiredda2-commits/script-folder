@@ -38,6 +38,7 @@ export const HELP_MENUS = [
   'Primi passi',
   'Oggi',
   'Richieste',
+  'Chat',
   'Agenda',
   'Pazienti',
   'Cartella: in testa',
@@ -224,6 +225,47 @@ export const HELP_CHAPTERS: HelpChapter[] = [
       {
         target: 'richieste-nuova',
         text: 'Da qui si registra una richiesta arrivata al telefono o allo sportello.',
+      },
+    ],
+  },
+  {
+    id: 'chat',
+    menu: 'Chat',
+    title: 'Chat dello studio e dell’AFT',
+    paths: ['/chat', '/chat/:id'],
+    summary:
+      'I messaggi fra chi lavora nello studio (medici, sostituti e segreteria) e, nell’AFT, fra i medici che hanno aderito, anche di studi diversi. I messaggi e gli allegati restano 10 giorni, poi si cancellano: ciò che serve al paziente va scritto nella sua cartella.',
+    tasks: [
+      {
+        title: 'Scrivere un messaggio',
+        steps: [
+          'Scegliere la conversazione a sinistra: quella di tutto lo studio, quella di tutta l’AFT, una conversazione a due o un gruppo. «Nuova conversazione a due» e «Nuovo gruppo» ne aprono una nuova; in un gruppo «Aggiungi partecipante» e «Esci dal gruppo».',
+          'Scrivere il testo e premere «Invia». Accanto al nome di ognuno si vede se è collegato.',
+          'Entro 2 minuti chi ha scritto il messaggio lo corregge con «Modifica» o lo toglie con «Ritira»; chi legge vede che è stato modificato o ritirato. Dopo i 2 minuti il messaggio non cambia più.',
+        ],
+      },
+      {
+        title: 'Allegare un file',
+        steps: [
+          '«Allega file» aggiunge al messaggio fino a 5 file PDF, JPEG o PNG, insieme non oltre 20 MB, come gli allegati della cartella.',
+          'Chi partecipa alla conversazione apre il file dal messaggio. Gli allegati si cancellano con il messaggio dopo 10 giorni: un documento del paziente va allegato nella sua cartella.',
+        ],
+      },
+      {
+        title: 'Collegare un paziente',
+        steps: [
+          '«Collega un paziente» mette nel messaggio il collegamento alla cartella di un paziente dello studio. Chi lo apre passa dai suoi permessi di sempre, e l’apertura va nel registro degli accessi della cartella, come il collegamento.',
+          'Nella chat dell’AFT si collega solo il paziente di un medico che condivide i suoi pazienti nell’AFT, e solo se il paziente ha dato il consenso alla condivisione. «Consulta nell’AFT» apre la consultazione con il codice fiscale già scritto: si scrive il motivo, e la consultazione va nel registro del medico curante.',
+          'Se il medico curante smette di condividere o il paziente revoca il consenso, il messaggio non mostra più il paziente.',
+        ],
+      },
+      {
+        title: 'Notifiche',
+        steps: [
+          'Il numero accanto a «Chat» nel menu conta i messaggi non letti, in ogni pagina.',
+          '«Suono dei messaggi nuovi» accende o spegne il suono su questo computer.',
+          '«Attiva le notifiche sul PC» fa comparire l’avviso del sistema operativo anche quando il programma non è in primo piano, con il permesso dato nel browser. L’avviso dice chi ha scritto, non il testo. Funziona mentre il programma è aperto: i messaggi restano sul server dello studio, senza servizi di notifica esterni.',
+        ],
       },
     ],
   },

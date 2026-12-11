@@ -155,6 +155,7 @@ export async function createScenario(
     | 'dpcm'
     | 'fseQueue'
     | 'ready'
+    | 'chat'
   > & {
     /** Aggiornamento delle banche dati (D156), costruito con l'orologio della prova. */
     referenceUpdates?: (now: () => Date) => NonNullable<AppDeps['referenceUpdates']>;

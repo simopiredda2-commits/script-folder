@@ -71,6 +71,8 @@ import { createPssService } from './fse/service';
 import { registerNoticeRoutes } from './http/notice-routes';
 import { registerPrivacyRoutes } from './http/privacy-routes';
 import { registerAftRoutes } from './http/aft-routes';
+import { registerChatRoutes } from './http/chat-routes';
+import { type ChatService, createChatEvents, createChatService } from './chat/service';
 import { createAftService } from './aft/service';
 import { registerCredentialRoutes } from './http/credentials-routes';
 import { registerDoctorProfileRoutes } from './http/doctor-profile-routes';
@@ -180,6 +182,8 @@ declare module 'fastify' {
     /** L'app dello studio (D451): le prove chiamano i giri da sé. */
     readyService: ReadyService;
     readyRequests: ReadyRequests;
+    /** La chat interna (D479): le prove chiamano la pulizia da sé. */
+    chatService: ChatService;
   }
 }
 
@@ -339,6 +343,13 @@ export interface AppDeps {
    * simulatore, in produzione, l'invio è spento.
    */
   integratedCarePortal?: IntegratedCarePortal;
+  /**
+   * La chat interna (D479): `stream` accende gli avvisi in tempo reale (per difetto sì; spenti
+   * nella dimostrazione, dove la pagina chiede lo stato a intervalli); `purgeIntervalMs` è ogni
+   * quanto si cancellano i messaggi oltre i 10 giorni (per difetto ogni ora; null = mai, come nelle
+   * prove che la chiamano da sé); `heartbeatMs` il battito del flusso degli avvisi.
+   */
+  chat?: { stream?: boolean; purgeIntervalMs?: number | null; heartbeatMs?: number };
 }
 
 export function buildApp({
@@ -369,6 +380,7 @@ export function buildApp({
   contextCalls,
   inail = { gateway: new SimulatedInailCmi(now ? { now } : {}) },
   integratedCarePortal,
+  chat: chatOptions = {},
 }: AppDeps): FastifyInstance {
   // Indirizzo della richiesta (`req.ip`, nel registro dei tentativi falliti): senza proxy fidati
   // è quello della connessione e X-Forwarded-For non conta; con APP_PROXY_FIDATI è quello del
@@ -675,6 +687,41 @@ export function buildApp({
   registerPrivacyRoutes(app, db, now ?? (() => new Date()));
   registerNoticeRoutes(app, db, now ?? (() => new Date()));
   registerAftRoutes(app, createAftService({ db, now: now ?? (() => new Date()) }));
+  // La chat interna (D479): nello studio e nell'AFT, con gli avvisi in tempo reale.
+  const chatEvents = createChatEvents();
+  const chatService = createChatService({ db, now: now ?? (() => new Date()), events: chatEvents });
+  app.decorate('chatService', chatService);
+  registerChatRoutes(app, {
+    service: chatService,
+    events: chatEvents,
+    stream: chatOptions.stream ?? true,
+    heartbeatMs: chatOptions.heartbeatMs ?? 25_000,
+    sessionCookie: SESSION_COOKIE,
+    sessionOk: async (token) =>
+      !!token && (await auth.authenticate(token, { passive: true })).status === 'ok',
+  });
+  let chatTimer: ReturnType<typeof setInterval> | null = null;
+  let chatRun: Promise<unknown> | null = null;
+  if (chatOptions.purgeIntervalMs !== null) {
+    const every = chatOptions.purgeIntervalMs ?? 3_600_000;
+    app.addHook('onReady', (done) => {
+      chatTimer = unrefTimer(
+        setInterval(() => {
+          chatRun ??= chatService
+            .purge()
+            .catch((err: unknown) => app.log.error({ err }, 'pulizia della chat non riuscita'))
+            .finally(() => {
+              chatRun = null;
+            });
+        }, every),
+      );
+      done();
+    });
+  }
+  app.addHook('onClose', async () => {
+    if (chatTimer) clearInterval(chatTimer);
+    await chatRun;
+  });
   // Ricetta con esenzione: prima dei controlli, esenzioni rilette dall'anagrafe se non sono di adesso.
   const withRegistryRefresh =
     (check: NonNullable<PrescriptionDeps['preSendChecks']>): PrescriptionDeps['preSendChecks'] =>

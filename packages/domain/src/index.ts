@@ -38,3 +38,4 @@ export * from './help';
 export * from './emphasis';
 export * from './source-table';
 export * from './agenda';
+export * from './chat';
