@@ -2683,8 +2683,8 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await range(1)
       .getByText(/non c’è una scheda di una linea guida/)
       .waitFor();
-    await range(10).getByText('max. 130 mg/dl').waitFor();
-    await range(10)
+    await range(9).getByText('max. 130 mg/dl').waitFor();
+    await range(9)
       .getByRole('heading', { level: 4, name: 'Obiettivi dell’LDL per classe di rischio' })
       .waitFor();
     await expectAccessible('referto dall’app, intervallo previsto');
