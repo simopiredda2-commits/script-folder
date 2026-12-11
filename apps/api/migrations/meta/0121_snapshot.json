@@ -1,5 +1,5 @@
 {
-  "id": "e2bb78b3-dae4-4759-87c1-4af03f8545aa",
+  "id": "83d78114-859e-4a33-b66f-7410e4e8be08",
   "prevId": "a1663b38-2905-4bdb-8d2d-3408e8b05621",
   "version": "7",
   "dialect": "postgresql",
@@ -22841,7 +22841,7 @@
           "name": "created_by",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "created_at": {
           "name": "created_at",
@@ -22976,7 +22976,7 @@
       "checkConstraints": {
         "chat_conversation_form": {
           "name": "chat_conversation_form",
-          "value": "((\"chat_conversation\".\"scope\" = 'studio' and \"chat_conversation\".\"studio_id\" is not null and \"chat_conversation\".\"aft_id\" is null)\n          or (\"chat_conversation\".\"scope\" = 'aft' and \"chat_conversation\".\"aft_id\" is not null and \"chat_conversation\".\"studio_id\" is null))\n        and \"chat_conversation\".\"kind\" in ('tutti', 'due', 'gruppo')\n        and (\"chat_conversation\".\"kind\" = 'gruppo') = (\"chat_conversation\".\"name\" is not null)\n        and (\"chat_conversation\".\"name\" is null or char_length(\"chat_conversation\".\"name\") between 1 and 80)\n        and (\"chat_conversation\".\"kind\" = 'due') = (\"chat_conversation\".\"pair_key\" is not null)\n        and (\"chat_conversation\".\"kind\" = 'tutti') = (\"chat_conversation\".\"created_by\" is null)"
+          "value": "((\"chat_conversation\".\"scope\" = 'studio' and \"chat_conversation\".\"studio_id\" is not null and \"chat_conversation\".\"aft_id\" is null)\n          or (\"chat_conversation\".\"scope\" = 'aft' and \"chat_conversation\".\"aft_id\" is not null and \"chat_conversation\".\"studio_id\" is null))\n        and \"chat_conversation\".\"kind\" in ('tutti', 'due', 'gruppo')\n        and (\"chat_conversation\".\"kind\" = 'gruppo') = (\"chat_conversation\".\"name\" is not null)\n        and (\"chat_conversation\".\"name\" is null or char_length(\"chat_conversation\".\"name\") between 1 and 80)\n        and (\"chat_conversation\".\"kind\" = 'due') = (\"chat_conversation\".\"pair_key\" is not null)"
         }
       },
       "isRLSEnabled": false
@@ -23014,12 +23014,6 @@
         "left_at": {
           "name": "left_at",
           "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "added_by": {
-          "name": "added_by",
-          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         }
@@ -23083,19 +23077,6 @@
           "tableTo": "app_user",
           "columnsFrom": [
             "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "chat_member_added_by_app_user_id_fk": {
-          "name": "chat_member_added_by_app_user_id_fk",
-          "tableFrom": "chat_member",
-          "tableTo": "app_user",
-          "columnsFrom": [
-            "added_by"
           ],
           "columnsTo": [
             "id"

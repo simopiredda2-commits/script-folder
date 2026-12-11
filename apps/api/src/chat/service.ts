@@ -245,7 +245,7 @@ export function createChatService({
       }));
   }
 
-  async function ensureAll(scope: ChatScope, ownerId: string): Promise<Conversation> {
+  async function ensureAll(scope: ChatScope, ownerId: string, userId: string): Promise<Conversation> {
     const where = and(
       eq(chatConversation.scope, scope),
       eq(chatConversation.kind, 'tutti'),
@@ -260,6 +260,7 @@ export function createChatService({
         kind: 'tutti',
         studioId: scope === 'studio' ? ownerId : null,
         aftId: scope === 'aft' ? ownerId : null,
+        createdBy: userId,
       })
       .onConflictDoNothing();
     const [c] = await db.select().from(chatConversation).where(where);
@@ -270,8 +271,13 @@ export function createChatService({
   async function visible(actor: Actor, t: Date) {
     const sc = await scopes(actor, t);
     const list: Visible[] = [];
-    if (sc.studio) list.push({ c: await ensureAll('studio', actor.studioId), since: sc.userCreatedAt });
-    if (sc.aft) list.push({ c: await ensureAll('aft', sc.aft.id), since: sc.aft.since });
+    if (sc.studio)
+      list.push({
+        c: await ensureAll('studio', actor.studioId, actor.userId),
+        since: sc.userCreatedAt,
+      });
+    if (sc.aft)
+      list.push({ c: await ensureAll('aft', sc.aft.id, actor.userId), since: sc.aft.since });
     const mine = await db
       .select({ c: chatConversation, m: chatMember })
       .from(chatMember)
@@ -921,7 +927,7 @@ export function createChatService({
         if (!open.some((o) => o.userId === userId))
           await tx
             .insert(chatMember)
-            .values({ conversationId: c!.id, userId, joinedAt: t, addedBy: actor.userId });
+            .values({ conversationId: c!.id, userId, joinedAt: t });
       return c!.id;
     });
     events.publish([actor.userId, body.utenteId], { tipo: 'conversazione', conversazione: id });
@@ -954,7 +960,7 @@ export function createChatService({
       for (const userId of [actor.userId, ...others])
         await tx
           .insert(chatMember)
-          .values({ conversationId: c!.id, userId, joinedAt: t, addedBy: actor.userId });
+          .values({ conversationId: c!.id, userId, joinedAt: t });
       return c!.id;
     });
     events.publish([actor.userId, ...others], { tipo: 'conversazione', conversazione: id });
@@ -976,7 +982,7 @@ export function createChatService({
       throw new HttpError(404, 'Non può usare questa chat');
     await db
       .insert(chatMember)
-      .values({ conversationId: v.c.id, userId: body.utenteId, joinedAt: t, addedBy: actor.userId });
+      .values({ conversationId: v.c.id, userId: body.utenteId, joinedAt: t });
     events.publish([...members.map((m) => m.id), body.utenteId], {
       tipo: 'conversazione',
       conversazione: v.c.id,

@@ -27,6 +27,10 @@ import type pg from 'pg';
 export const USER_TABLES: Readonly<Record<string, string>> = {
   aft_member: 'user_id',
   auth_challenge: 'user_id',
+  chat_member: 'user_id',
+  chat_message: 'author_user_id',
+  chat_presence: 'user_id',
+  chat_read: 'user_id',
   doctor_profile: 'user_id',
   identity_request: 'user_id',
   nre_lot: 'doctor_user_id',
@@ -37,8 +41,13 @@ export const USER_TABLES: Readonly<Record<string, string>> = {
   session: 'user_id',
 };
 
-/** Tabelle comuni a più studi: una riga si cancella se l'ha creata lo studio e nessuno la usa più. */
-export const SHARED_TABLES: readonly string[] = ['aft'];
+/**
+ * Tabelle comuni a più studi: una riga si cancella se l'ha creata lo studio e nessuno la usa più.
+ * Le conversazioni della chat (D479): quelle dell'AFT sono di più studi; i messaggi, i partecipanti
+ * e le letture degli utenti dello studio se ne vanno con loro, e una conversazione se ne va se l'ha
+ * aperta lo studio e non ha più messaggi, partecipanti o letture di altri studi.
+ */
+export const SHARED_TABLES: readonly string[] = ['aft', 'chat_conversation'];
 
 /** Tabelle di tutto il servizio, senza dati di uno studio: non si toccano. */
 export const GLOBAL_TABLES: readonly string[] = [
@@ -287,7 +296,9 @@ async function computeSets(c: pg.ClientBase, studioId: string): Promise<Sets> {
   const keeps = (fk: Fk, alias: string) =>
     `exists (select 1 from ${q(fk.child)} x where x.${q(fk.column)} = ${alias}.id
        and not exists (select 1 from ${temp.get(fk.child)} d where ${pkMatch(fk.child, 'd', 'x')}))`;
-  for (const t of SHARED_TABLES) {
+  // Dai figli ai genitori: una conversazione dell'AFT che resta tiene l'AFT (D479).
+  const sharedOrder = [...SHARED_TABLES].sort((x, y) => order.indexOf(y) - order.indexOf(x));
+  for (const t of sharedOrder) {
     if (!temp.has(t)) continue;
     const users = authorship.get(t)!.filter((fk) => fk.parent === 'app_user');
     const children = graph.fks.filter((fk) => fk.parent === t && temp.has(fk.child));

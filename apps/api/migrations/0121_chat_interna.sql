@@ -18,15 +18,14 @@ CREATE TABLE "chat_conversation" (
 	"aft_id" uuid,
 	"name" text,
 	"pair_key" text,
-	"created_by" uuid,
+	"created_by" uuid NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "chat_conversation_form" CHECK ((("chat_conversation"."scope" = 'studio' and "chat_conversation"."studio_id" is not null and "chat_conversation"."aft_id" is null)
           or ("chat_conversation"."scope" = 'aft' and "chat_conversation"."aft_id" is not null and "chat_conversation"."studio_id" is null))
         and "chat_conversation"."kind" in ('tutti', 'due', 'gruppo')
         and ("chat_conversation"."kind" = 'gruppo') = ("chat_conversation"."name" is not null)
         and ("chat_conversation"."name" is null or char_length("chat_conversation"."name") between 1 and 80)
-        and ("chat_conversation"."kind" = 'due') = ("chat_conversation"."pair_key" is not null)
-        and ("chat_conversation"."kind" = 'tutti') = ("chat_conversation"."created_by" is null))
+        and ("chat_conversation"."kind" = 'due') = ("chat_conversation"."pair_key" is not null))
 );
 --> statement-breakpoint
 CREATE TABLE "chat_member" (
@@ -35,7 +34,6 @@ CREATE TABLE "chat_member" (
 	"user_id" uuid NOT NULL,
 	"joined_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"left_at" timestamp with time zone,
-	"added_by" uuid,
 	CONSTRAINT "chat_member_dates" CHECK ("chat_member"."left_at" is null or "chat_member"."left_at" >= "chat_member"."joined_at")
 );
 --> statement-breakpoint
@@ -72,7 +70,6 @@ ALTER TABLE "chat_conversation" ADD CONSTRAINT "chat_conversation_aft_id_aft_id_
 ALTER TABLE "chat_conversation" ADD CONSTRAINT "chat_conversation_created_by_app_user_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."app_user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "chat_member" ADD CONSTRAINT "chat_member_conversation_id_chat_conversation_id_fk" FOREIGN KEY ("conversation_id") REFERENCES "public"."chat_conversation"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "chat_member" ADD CONSTRAINT "chat_member_user_id_app_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."app_user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "chat_member" ADD CONSTRAINT "chat_member_added_by_app_user_id_fk" FOREIGN KEY ("added_by") REFERENCES "public"."app_user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "chat_message" ADD CONSTRAINT "chat_message_conversation_id_chat_conversation_id_fk" FOREIGN KEY ("conversation_id") REFERENCES "public"."chat_conversation"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "chat_message" ADD CONSTRAINT "chat_message_author_user_id_app_user_id_fk" FOREIGN KEY ("author_user_id") REFERENCES "public"."app_user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "chat_message" ADD CONSTRAINT "chat_message_patient_id_patient_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patient"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -114,8 +111,8 @@ CREATE TRIGGER chat_message_guard BEFORE UPDATE ON chat_message FOR EACH ROW EXE
 CREATE OR REPLACE FUNCTION mmg_chat_member_guard() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
-  IF (NEW.id, NEW.conversation_id, NEW.user_id, NEW.joined_at, NEW.added_by)
-     IS DISTINCT FROM (OLD.id, OLD.conversation_id, OLD.user_id, OLD.joined_at, OLD.added_by)
+  IF (NEW.id, NEW.conversation_id, NEW.user_id, NEW.joined_at)
+     IS DISTINCT FROM (OLD.id, OLD.conversation_id, OLD.user_id, OLD.joined_at)
      OR OLD.left_at IS NOT NULL THEN
     RAISE EXCEPTION 'Di un partecipante cambia solo l''uscita, una volta';
   END IF;

@@ -36,8 +36,14 @@ export const chatConversation = pgTable(
     name: text(),
     /** Per la conversazione a due: i due utenti in ordine, una sola conversazione per coppia. */
     pairKey: text(),
-    /** Chi l'ha aperta; vuoto per quella di tutti, che apre il programma. */
-    createdBy: uuid().references(() => appUser.id),
+    /**
+     * Chi l'ha aperta (per quella di tutti, il primo che è entrato nella chat): nella cancellazione
+     * dei dati di uno studio (D408) la conversazione è una riga comune, che se ne va se l'ha aperta
+     * lo studio e non resta nessun messaggio, partecipante o lettura di altri studi.
+     */
+    createdBy: uuid()
+      .notNull()
+      .references(() => appUser.id),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -60,8 +66,7 @@ export const chatConversation = pgTable(
         and ${t.kind} in ('tutti', 'due', 'gruppo')
         and (${t.kind} = 'gruppo') = (${t.name} is not null)
         and (${t.name} is null or char_length(${t.name}) between 1 and 80)
-        and (${t.kind} = 'due') = (${t.pairKey} is not null)
-        and (${t.kind} = 'tutti') = (${t.createdBy} is null)`,
+        and (${t.kind} = 'due') = (${t.pairKey} is not null)`,
     ),
   ],
 );
@@ -82,8 +87,6 @@ export const chatMember = pgTable(
       .references(() => appUser.id),
     joinedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     leftAt: timestamp({ withTimezone: true }),
-    /** Chi l'ha aggiunto; vuoto per chi ha aperto la conversazione. */
-    addedBy: uuid().references(() => appUser.id),
   },
   (t) => [
     index().on(t.userId),
