@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useLocation } from 'react-router';
 import { ErrorMessage, Loading, Notice } from '../components/common';
 import { EmphasisText } from '../components/Emphasis';
 import { Icon } from '../components/Icon';
@@ -535,7 +536,12 @@ function ConsultForm({
   kinds: Overview['tipologieAttivita'];
   reasons: string[];
 }) {
-  const [cf, setCf] = useState('');
+  // Dal paziente collegato in un messaggio della chat dell'AFT (D479): il codice fiscale arriva
+  // già scritto, nello stato della navigazione e non nell'indirizzo, che finirebbe nei registri.
+  const location = useLocation();
+  const [cf, setCf] = useState(
+    () => (location.state as { codiceFiscale?: string } | null)?.codiceFiscale ?? '',
+  );
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);

@@ -13,7 +13,9 @@ import {
 
 /** La chat interna (D479): durata, modifica entro 2 minuti, chi la usa, il paziente nell'AFT. */
 const now = new Date('2026-12-11T10:00:00Z');
-const actor = (roles: ('owner_doctor' | 'secretary' | 'substitute_doctor' | 'administrator')[]) => ({
+const actor = (
+  roles: ('owner_doctor' | 'secretary' | 'substitute_doctor' | 'administrator')[],
+) => ({
   userId: 'u1',
   studioId: 's1',
   roles,
@@ -91,12 +93,12 @@ describe('chat interna (D479)', () => {
     expect(link({ consent: 'revoked' }).allowed).toBe(false);
     expect(link({ consent: 'refused' }).allowed).toBe(false);
     expect(link({ memberships: [{ ...member, sharing: false }] }).reason).toMatch(/non condivide/);
-    expect(link({ memberships: [{ ...member, until: new Date('2026-12-01T00:00:00Z') }] }).reason).toMatch(
-      /non è in questa AFT/,
-    );
+    expect(
+      link({ memberships: [{ ...member, until: new Date('2026-12-01T00:00:00Z') }] }).reason,
+    ).toMatch(/non è in questa AFT/);
     expect(link({ aftId: 'aft2' }).allowed).toBe(false);
-    expect(link({ memberships: [{ ...member, since: new Date('2026-12-12T00:00:00Z') }] }).allowed).toBe(
-      false,
-    );
+    expect(
+      link({ memberships: [{ ...member, since: new Date('2026-12-12T00:00:00Z') }] }).allowed,
+    ).toBe(false);
   });
 });

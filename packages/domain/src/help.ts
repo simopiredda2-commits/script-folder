@@ -232,15 +232,24 @@ export const HELP_CHAPTERS: HelpChapter[] = [
     id: 'chat',
     menu: 'Chat',
     title: 'Chat dello studio e dell’AFT',
-    paths: ['/chat', '/chat/:id'],
+    // La chat non ha una pagina sua: è la finestra in basso a destra, sopra ogni pagina (D479).
+    paths: [],
     summary:
-      'I messaggi fra chi lavora nello studio (medici, sostituti e segreteria) e, nell’AFT, fra i medici che hanno aderito, anche di studi diversi. I messaggi e gli allegati restano 10 giorni, poi si cancellano: ciò che serve al paziente va scritto nella sua cartella.',
+      'I messaggi fra chi lavora nello studio (medici, sostituti e segreteria) e, nell’AFT, fra i medici che hanno aderito, anche di studi diversi. La chat sta in una finestra in basso a destra, sopra ogni pagina, come le chat sul computer: si scrive mentre si lavora alla cartella, alle ricette o all’agenda. I messaggi e gli allegati restano 10 giorni, poi si cancellano: ciò che serve al paziente va scritto nella sua cartella.',
     tasks: [
+      {
+        title: 'Aprire e ridurre la chat',
+        steps: [
+          'Il pulsante tondo con il fumetto, in basso a destra in ogni pagina, apre la finestra con le conversazioni: quella di tutto lo studio, quella di tutta l’AFT, le conversazioni a due e i gruppi. Il numero in giallo sul fumetto conta i messaggi non letti.',
+          'La finestra si apre sopra la pagina, come le chat dei siti, senza oscurarla: la pagina sotto resta visibile e si continua a lavorare.',
+          '«Ingrandisci la chat» allarga la finestra; «Riduci la chat», o il tasto Esc, la chiude e lascia il fumetto. Quando si riapre, la conversazione è quella di prima.',
+        ],
+      },
       {
         title: 'Scrivere un messaggio',
         steps: [
-          'Scegliere la conversazione a sinistra: quella di tutto lo studio, quella di tutta l’AFT, una conversazione a due o un gruppo. «Nuova conversazione a due» e «Nuovo gruppo» ne aprono una nuova; in un gruppo «Aggiungi partecipante» e «Esci dal gruppo».',
-          'Scrivere il testo e premere «Invia». Accanto al nome di ognuno si vede se è collegato.',
+          'Scegliere la conversazione nell’elenco. «Nuova conversazione a due» e «Nuovo gruppo» ne aprono una nuova; in un gruppo «Aggiungi partecipante» e «Esci dal gruppo».',
+          'Scrivere il testo e premere «Invia», o il tasto Invio; Maiuscolo e Invio va a capo. Accanto al nome di ognuno si vede se è collegato: il pallino pieno.',
           'Entro 2 minuti chi ha scritto il messaggio lo corregge con «Modifica» o lo toglie con «Ritira»; chi legge vede che è stato modificato o ritirato. Dopo i 2 minuti il messaggio non cambia più.',
         ],
       },
@@ -254,15 +263,15 @@ export const HELP_CHAPTERS: HelpChapter[] = [
       {
         title: 'Collegare un paziente',
         steps: [
-          '«Collega un paziente» mette nel messaggio il collegamento alla cartella di un paziente dello studio. Chi lo apre passa dai suoi permessi di sempre, e l’apertura va nel registro degli accessi della cartella, come il collegamento.',
+          '«Collega un paziente» mette nel messaggio il collegamento alla cartella di un paziente dello studio; con una cartella aperta, il pulsante con il suo nome la collega subito. Chi lo riceve la apre con «Apri la cartella», passando dai suoi permessi di sempre, e l’apertura va nel registro degli accessi della cartella, come il collegamento.',
           'Nella chat dell’AFT si collega solo il paziente di un medico che condivide i suoi pazienti nell’AFT, e solo se il paziente ha dato il consenso alla condivisione. «Consulta nell’AFT» apre la consultazione con il codice fiscale già scritto: si scrive il motivo, e la consultazione va nel registro del medico curante.',
           'Se il medico curante smette di condividere o il paziente revoca il consenso, il messaggio non mostra più il paziente.',
         ],
       },
       {
-        title: 'Notifiche',
+        title: 'Suono e notifiche',
         steps: [
-          'Il numero accanto a «Chat» nel menu conta i messaggi non letti, in ogni pagina.',
+          'In fondo all’elenco delle conversazioni, «Suono e notifiche».',
           '«Suono dei messaggi nuovi» accende o spegne il suono su questo computer.',
           '«Attiva le notifiche sul PC» fa comparire l’avviso del sistema operativo anche quando il programma non è in primo piano, con il permesso dato nel browser. L’avviso dice chi ha scritto, non il testo. Funziona mentre il programma è aperto: i messaggi restano sul server dello studio, senza servizi di notifica esterni.',
         ],
