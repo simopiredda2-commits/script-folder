@@ -2775,6 +2775,9 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     const shift = (days: number) =>
       new Date(Date.parse(`${today}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
     const register = async (summary: string) => {
+      // La sezione appena aperta carica le sue voci e la risposta sposta «Registra»: un clic in quel
+      // momento è finito sul riquadro con Firefox (giro 1194, D242). Si preme a pagina ferma.
+      await settle(page);
       await page.getByRole('button', { name: 'Registra', exact: true }).click();
       await page.getByText('Voce registrata.').waitFor();
       await page.locator('.voce').filter({ hasText: summary }).first().waitFor();
@@ -2871,6 +2874,9 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     const shift = (days: number) =>
       new Date(Date.parse(`${today}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
     const register = async (summary: string) => {
+      // La sezione appena aperta carica le sue voci e la risposta sposta «Registra»: un clic in quel
+      // momento è finito sul riquadro con Firefox (giro 1194, D242). Si preme a pagina ferma.
+      await settle(page);
       await page.getByRole('button', { name: 'Registra', exact: true }).click();
       await page.getByText('Voce registrata.').waitFor();
       await page.locator('.voce').filter({ hasText: summary }).first().waitFor();
@@ -2932,6 +2938,9 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     const shift = (days: number) =>
       new Date(Date.parse(`${today}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
     const register = async (summary: string) => {
+      // La sezione appena aperta carica le sue voci e la risposta sposta «Registra»: un clic in quel
+      // momento è finito sul riquadro con Firefox (giro 1194, D242). Si preme a pagina ferma.
+      await settle(page);
       await page.getByRole('button', { name: 'Registra', exact: true }).click();
       await page.getByText('Voce registrata.').waitFor();
       await page.locator('.voce').filter({ hasText: summary }).first().waitFor();
@@ -3149,6 +3158,9 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     const shift = (days: number) =>
       new Date(Date.parse(`${today}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
     const register = async (summary: string) => {
+      // La sezione appena aperta carica le sue voci e la risposta sposta «Registra»: un clic in quel
+      // momento è finito sul riquadro con Firefox (giro 1194, D242). Si preme a pagina ferma.
+      await settle(page);
       await page.getByRole('button', { name: 'Registra', exact: true }).click();
       await page.getByText('Voce registrata.').waitFor();
       await page.locator('.voce').filter({ hasText: summary }).first().waitFor();
