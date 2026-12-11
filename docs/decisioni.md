@@ -5349,14 +5349,14 @@ Richiesta di Simone del 9/12/2026, scelta alla fermata (D432): menu «Aiuto» co
   - un allegato dall'app risulta visto quando lo apre un medico, cioè chi scrive nella cartella del paziente: con «Apri», con «Leggi il referto» o tenendolo in cartella. Si registrano chi e quando, una volta sola. La segreteria lo apre e lo lavora senza segnarlo; nel registro degli accessi l'apertura del medico è segnata come tale;
   - la richiesta si lavora e si chiude come le altre. Finché un allegato non è visto ci sono l'etichetta «Da far vedere al medico» sulla scheda e sull'allegato, l'avviso nel dettaglio e il promemoria quando la si chiude, trattata o non accolta;
   - in «Oggi» il numero delle richieste con allegati da far vedere al medico, in ogni stato, con il collegamento al filtro «Allegati da far vedere al medico»;
-  - una nuova lettura dall'app non cancella chi l'ha visto.
+  - una nuova lettura dall'app non cancella chi l'ha visto. Durante la lettura la riga della richiesta è bloccata: chi apre o tiene l'allegato nello stesso momento aspetta, e la fusione non perde né chi l'ha visto né la voce in cartella.
 - **Scelte**:
   - «visto» vuol dire aperto da un medico: il programma non sa se l'ha letto per intero, e non lo dice. Accanto all'allegato si legge «visto da … il …»;
   - il promemoria non blocca la chiusura, perché la richiesta si può lavorare. La richiesta resta in «Oggi» finché un medico non apre l'allegato, anche se è chiusa: il promemoria serve proprio dopo la chiusura;
   - nessuna frase del referto evidenziata: «si consiglia», «approfondimento» e simili le legge il medico. Evidenziarle come aiuto alla lettura, senza proporre niente, è una domanda per la fermata.
 - **Provato**:
-  - prove del servizio: la segreteria e il medico che aprono, «tieni», il filtro, «Oggi», la nuova lettura, il registro;
+  - prove del servizio: la segreteria e il medico che aprono, «tieni», il filtro, «Oggi», la nuova lettura, anche nello stesso momento in cui un medico segna l'allegato, il registro;
   - prove della pagina: etichetta, avviso, promemoria, «visto da», la richiesta riletta dopo «Apri», il filtro, la riga in «Oggi»;
   - la dimostrazione: l'etichetta prima della lettura del referto, «visto da» dopo;
-  - dieci sabotaggi, nel registro.
+  - undici sabotaggi, nel registro.
 - **Non provato**: lettori di schermo veri; il collegamento vero con Ready! (c'è il simulatore).

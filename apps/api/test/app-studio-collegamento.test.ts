@@ -3,7 +3,7 @@ import { buildFiscalCode } from '@mmg/domain';
 import { startReadySimulator, type ReadySimulator } from '@mmg/integrations';
 import { and, desc, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { accessLog, patient, patientChoice, readyLink } from '../src/db/schema';
+import { accessLog, patient, patientChoice, patientRequest, readyLink } from '../src/db/schema';
 import { withActor } from '../src/db/tx';
 import { containsNre } from '../src/ready/requests';
 import { createReadyService } from '../src/ready/service';
@@ -375,6 +375,69 @@ describe('collegamento con l’app dello studio (D451)', () => {
         { chi: s.users.titolare.id, medico: true },
       ]),
     );
+  });
+
+  it('la lettura dall’app aspetta chi segna l’allegato visto, e non lo perde (D471)', async () => {
+    const [uno] = sim.state.assistiti;
+    const asked = sim.addRequest(
+      {
+        codiceFiscale: uno!.codiceFiscale,
+        cognome: uno!.cognome,
+        nome: uno!.nome,
+        testo: 'Gli esami di controllo',
+      },
+      [
+        {
+          nome: 'esami.pdf',
+          tipo: 'application/pdf',
+          dati: new TextEncoder().encode('%PDF-1.4\n'),
+        },
+      ],
+    );
+    await s.app.readyRequests.syncAll();
+    const [row] = await t.db
+      .select()
+      .from(patientRequest)
+      .where(eq(patientRequest.externalId, asked.id));
+    // Il paziente aggiunge una riga: la lettura dopo rifonde gli allegati. Intanto un medico segna
+    // l'allegato visto, con la riga bloccata come fa l'apertura.
+    sim.patientReplies(asked.id, 'Allego anche la lettera');
+    const seenAt = '2026-12-10T10:00:00.000Z';
+    // La lettura parte fuori dalla transazione della prova, come farebbe il giro: la prova tiene
+    // la riga, la lettura arriva, poi la prova segna l'allegato e chiude.
+    let taken!: (rows: (typeof patientRequest.$inferSelect)[]) => void;
+    const lockTaken = new Promise<(typeof patientRequest.$inferSelect)[]>((ok) => (taken = ok));
+    let release!: () => void;
+    const held = new Promise<void>((ok) => (release = ok));
+    const marking = t.db.transaction(async (tx) => {
+      const rows = await tx
+        .select()
+        .from(patientRequest)
+        .where(eq(patientRequest.id, row!.id))
+        .for('update');
+      taken(rows);
+      await held;
+      await tx
+        .update(patientRequest)
+        .set({
+          appAttachments: rows[0]!.appAttachments!.map((a) => ({
+            ...a,
+            vistoDa: 'Dott.ssa Elena Marchi',
+            vistoDaId: s.users.titolare.id,
+            vistoIl: seenAt,
+          })),
+        })
+        .where(eq(patientRequest.id, row!.id));
+    });
+    await lockTaken;
+    const reading = s.app.readyRequests.syncAll();
+    await new Promise((ok) => setTimeout(ok, 400));
+    release();
+    await marking;
+    await reading;
+    const [after] = await t.db.select().from(patientRequest).where(eq(patientRequest.id, row!.id));
+    expect(after!.messages?.at(-1)?.testo).toBe('Allego anche la lettera');
+    expect(after!.appAttachments![0]).toMatchObject({ vistoIl: seenAt });
   });
 
   it('scambio 3: la risposta che non arriva riparte al giro dopo; la domanda al paziente', async () => {

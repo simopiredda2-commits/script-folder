@@ -122,10 +122,13 @@ export function createReadyRequests(deps: { db: Database; now: () => Date; ready
       tipo: a.tipo,
       byte: a.byte,
     }));
+    // Riga bloccata fino alla fine della lettura: chi apre o tiene un allegato intanto aspetta, e
+    // la fusione non perde chi l'ha visto né la voce in cartella (D471).
     const [existing] = await tx
       .select()
       .from(patientRequest)
-      .where(and(eq(patientRequest.externalId, r.id), eq(patientRequest.patientId, patientId)));
+      .where(and(eq(patientRequest.externalId, r.id), eq(patientRequest.patientId, patientId)))
+      .for('update');
     const fromApp = appMessages(r);
     const due = r.scadenza ? validDate(r.scadenza) : undefined;
     const writer =
