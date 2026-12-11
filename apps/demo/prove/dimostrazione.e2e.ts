@@ -2696,8 +2696,9 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await f.getByText(/Il referto è l’allegato di una richiesta del paziente/).waitFor({
       timeout: 30_000,
     });
-    // Sotto i campi di ogni esame l'intervallo previsto (D470): quello del referto e, per glucosio
-    // e LDL, la scheda della linea guida, uguale per ogni paziente.
+    // Sotto i campi di ogni esame l'intervallo previsto (D470): quello del referto e, per
+    // emoglobina, glucosio, lipidi e ALT, le schede delle linee guida, uguali per ogni paziente;
+    // l'intervallo di riferimento resta quello del laboratorio (D478).
     const range = (n: number) =>
       f
         .getByRole('group', { name: new RegExp(`^Esame ${n}(\\s|$)`) })
@@ -2705,7 +2706,16 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await range(4).getByText('70–99 mg/dl').waitFor();
     await range(4).getByRole('heading', { level: 4, name: 'Valori nella diagnosi' }).waitFor();
     await range(1)
+      .getByRole('heading', { level: 4, name: 'Anemia negli uomini dai 15 ai 65 anni' })
+      .waitFor();
+    await range(1)
+      .getByText(/dipende dal metodo e dal laboratorio/)
+      .waitFor();
+    await range(2)
       .getByText(/non c’è una scheda di una linea guida/)
+      .waitFor();
+    await range(10)
+      .getByRole('heading', { level: 4, name: 'ALT elevata nella linea guida europea del 2024' })
       .waitFor();
     await range(9).getByText('max. 130 mg/dl').waitFor();
     await range(9)

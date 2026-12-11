@@ -241,6 +241,8 @@ Che cosa resta, in quest'ordine (D268, D306):
 
 Gli esiti del collaudo si leggono quando Simone lo dice.
 
+**Dopo la fermata dopo la #169** (11/12/2026), nella stessa sessione: le schede scelte alla fermata (D478), emoglobina dell'OMS 2024, colesterolo totale, HDL e trigliceridi dell'ISS e della Nota 13, ALT della linea guida europea del 2024; per il resto vale l'intervallo del laboratorio, che dipende dal metodo e dal laboratorio. Alla prossima fermata: l'emoglobina in gravidanza, con l'OMS o con l'ISS.
+
 Le schede tecniche dell'AIFA e le linee guida dell'ISS restano con il collegamento; le aggiunte allo scambio con Ready! le fa la sessione di Ready!.
 
 **Ready!** (D78, D396, D438, D449): modulo di prenotazione collegato al programma e anche prodotto a sé. Progetto approvato il 10/12/2026 (D449), nella pagina privata https://claude.ai/artifact/YEYcFWyFdvp8Es19m3NtoG. Le regole:

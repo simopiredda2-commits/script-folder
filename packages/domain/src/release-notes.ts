@@ -321,6 +321,14 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Frasi del refertante: un medico titolare scrive in Strumenti le parole da cercare nei referti; accanto alla scelta, il pulsante «Frasi del refertante» mostra le frasi del documento che le contengono, copiate tali e quali. Il programma non ha parole sue.',
     ],
   },
+  {
+    version: '0.60.0',
+    date: '2026-12-11',
+    items: [
+      'Esami: accanto all’intervallo del referto, le schede di emoglobina (soglie dell’anemia dell’OMS 2024, donne e uomini dai 15 ai 65 anni), colesterolo totale, HDL e trigliceridi (Istituto Superiore di Sanità e Nota 13 dell’AIFA) e ALT (linea guida europea del 2024).',
+      'Esami: accanto alle schede, la nota che l’intervallo di riferimento dipende dal metodo e dal laboratorio: vale quello del referto, e le schede non lo sostituiscono.',
+    ],
+  },
 ];
 
 /**

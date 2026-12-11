@@ -11,6 +11,7 @@ import { api, ApiError } from '../lib/api';
 import { date, dateTime } from '../lib/format';
 import {
   GUIDELINE_CARDS_URL,
+  LAB_METHOD_NOTE,
   type ExamGuidelineCard,
   type GuidelineCard,
   type LabLimit,
@@ -369,6 +370,7 @@ function ExamPanel({
               Per questo esame non c’è una scheda di una linea guida: vale l’intervallo del referto.
             </Notice>
           )}
+          {group.cards.length > 0 && <Notice kind="info">{LAB_METHOD_NOTE}</Notice>}
           {group.cards.map((c) => {
             const limit = allLimits.find((l) => l.scheda === c.chiave) ?? null;
             return (

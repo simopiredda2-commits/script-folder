@@ -489,6 +489,12 @@ Per la dottoressa, con Simone. Si guarda se il lavoro di tutti i giorni si fa in
 - **Dove**: nella dimostrazione, Strumenti › «Frasi del refertante» e «Richieste»; D473, D476
 - **Che cosa guardare**: con il medico titolare, in Strumenti, all'inizio nessuna parola: il programma non ne propone. Scrivere una parola o un'espressione per riga, per esempio quelle con cui il refertante chiede l'intervento del medico, e salvarle. Con la segreteria, nella richiesta con gli esami del sangue allegati, accanto alla scelta, «Frasi del refertante»: le frasi del referto che contengono le parole, copiate tali e quali, nell'ordine del documento, con le parole trovate; nessun colore e nessuna scelta già fatta. Le frasi trovate sono quelle che servono? Le parole che usate per riconoscere un referto da far vedere al medico si trovano così?
 
+### G79 · Le schede di emoglobina, lipidi e ALT
+
+- **Chi**: la dottoressa
+- **Dove**: nella dimostrazione, «Richieste»: la richiesta con gli esami del sangue allegati, «Prepara con l’IA», «Leggi il referto»; poi, in una cartella, «Risultati degli esami»; D478
+- **Che cosa guardare**: sotto l'emoglobina le due schede dell'OMS, donne e uomini dai 15 ai 65 anni, tutte e due per ogni paziente; sotto colesterolo totale, HDL e trigliceridi le schede dell'ISS e, per HDL e trigliceridi, della Nota 13; sotto l'ALT la scheda della linea guida europea, con soglie più basse dei limiti di molti laboratori. Accanto alle schede la frase: l'intervallo di riferimento dipende dal metodo e dal laboratorio, vale quello del referto. Per globuli bianchi, piastrine, creatinina e AST resta solo l'intervallo del referto. Si legge bene? Le soglie dell'ALT accanto al limite del referto confondono?
+
 ## Parte 2 · Contenuti da controllare
 
 Per la dottoressa, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).
@@ -644,6 +650,12 @@ Per la dottoressa, o per chi lei indica. Una trascrizione entra nel programma so
 - **Chi**: la dottoressa, o chi lei indica
 - **Dove**: `packages/reference/data/fonti-ricerca/`: `rcp-sezioni.json`, le 18 sezioni dell'allegato 2 del D.Lgs. 219/2006 su Normattiva; `snlg-concluse.json`, le 149 linee guida concluse della pagina dell'ISS; le fonti in `docs/provenienze.md`; D460
 - **Che cosa guardare**: i titoli delle sezioni sono quelli dell'allegato? Le parole che portano a ogni sezione (per esempio «gravidanza» alla 4.6, «guidare» alla 4.7) sono quelle giuste, e ne mancano? Le 149 linee guida hanno titolo, produttore, date e indirizzo come nella pagina dell'ISS? Cinque titoli e sei produttori sono tagliati anche nella pagina.
+
+### K24 · Schede di emoglobina, lipidi e ALT
+
+- **Chi**: la dottoressa, o chi lei indica
+- **Dove**: `packages/reference/data/schede-linee-guida/`: le due schede dell'emoglobina, `colesterolo-totale-iss`, `hdl-iss`, `hdl-nota13`, `trigliceridi-iss`, `trigliceridi-nota13` e `alt-easl-2024`; le fonti in `docs/provenienze.md` (OMS 2024, tabella 3; Progetto Cuore ed EpiCentro dell'ISS; Nota 13 dell'AIFA, pagine 2, 3, 5, 7 e 8; linea guida EASL, EASD ed EASO del 2024, pagina 496); D478
+- **Che cosa guardare**: valori, nomi e note di ogni scheda confrontati con la fonte; i g/dL dell'emoglobina (i g/L dell'OMS divisi per 10); i limiti che il medico può scegliere. Gli esami a cui va ogni scheda: i codici LOINC (per l'emoglobina solo sangue e sangue venoso) e le parole del nome, con quelle escluse (glicata, indici dei globuli rossi e capillare per l'emoglobina; HDL, LDL ed esteri per il colesterolo totale; AST per l'ALT): manca un modo in cui i laboratori dello studio li scrivono? Poi il nome in «controllato da».
 
 ## Parte 3 · Decisioni e materiali di Simone
 
