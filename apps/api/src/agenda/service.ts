@@ -18,7 +18,7 @@ import {
 import { HttpError } from '../http/errors';
 import { visibleArchives } from '../patients/access';
 import { studioDate } from '../prescriptions/rules-check';
-import { containsNre, NRE_IN_REPLY } from '../ready/requests';
+import { containsNre, NRE_IN_REPLY, unchosen } from '../ready/requests';
 
 const MS_PER_MINUTE = 60_000;
 
@@ -145,10 +145,16 @@ const OPEN_STATUSES: ('open' | 'for_doctor' | 'waiting_patient')[] = [
 export const DUE_SOON_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Una richiesta con un allegato dall'app che nessun medico ha ancora aperto (D471): si lavora come
- * le altre, e ricorda di farlo vedere al medico, anche dopo che è chiusa.
+ * Una richiesta con un allegato dall'app lasciato da analizzare dal medico, che nessun medico ha
+ * ancora analizzato (D472, al posto del segno automatico di D471): si conta anche dopo che è chiusa.
  */
-export const unseenAttachments = sql`exists (select 1 from jsonb_array_elements(coalesce(${patientRequest.appAttachments}, '[]'::jsonb)) a where a->>'vistoIl' is null)`;
+export const attachmentsToAnalyze = sql`exists (select 1 from jsonb_array_elements(coalesce(${patientRequest.appAttachments}, '[]'::jsonb)) a where a->'scelta'->>'strada' = 'medico' and a->'analisi' is null)`;
+
+/**
+ * Una richiesta con un allegato dall'app senza la scelta (D472): da lavorare, anche quando la
+ * richiesta è stata chiusa nell'app.
+ */
+export const attachmentsUnchosen = sql`exists (select 1 from jsonb_array_elements(coalesce(${patientRequest.appAttachments}, '[]'::jsonb)) a where a->'scelta' is null)`;
 
 const requestQuery = z
   .object({
@@ -162,6 +168,8 @@ const requestQuery = z
     scadenza: z.enum(['1']).optional(),
     allegati: z.enum(['1']).optional(),
     davedere: z.enum(['1']).optional(),
+    /** Con allegati dall'app senza la scelta (D472). */
+    dascegliere: z.enum(['1']).optional(),
     tutte: z.enum(['1']).optional(),
   })
   .strict();
@@ -728,7 +736,8 @@ export function createAgendaService(deps: {
             q.allegati
               ? sql`jsonb_array_length(coalesce(${patientRequest.appAttachments}, '[]'::jsonb)) > 0`
               : undefined,
-            q.davedere ? unseenAttachments : undefined,
+            q.davedere ? attachmentsToAnalyze : undefined,
+            q.dascegliere ? attachmentsUnchosen : undefined,
           ),
         )
         .orderBy(
@@ -854,6 +863,12 @@ export function createAgendaService(deps: {
         throw new HttpError(409, 'La richiesta ha già il suo appuntamento: si cambia dall’agenda');
       if (input.stato === 'for_doctor' && r.r.status !== 'open')
         throw new HttpError(409, 'Al medico va una richiesta da trattare');
+      // Ogni documento dall'app ha la sua scelta prima che la richiesta si chiuda (D472).
+      if (closingStatus(input.stato) && unchosen(r.r.appAttachments) > 0)
+        throw new HttpError(
+          409,
+          'Prima la scelta su ogni documento dall’app: da analizzare dal medico, o chiuso con i dati in cartella',
+        );
       // Nell'app la risposta è definitiva, come in Ready!: il paziente, se serve, ne scrive un'altra.
       if (fromApp && r.r.replySentAt && !closingStatus(input.stato))
         throw new HttpError(

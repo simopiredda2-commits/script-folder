@@ -1,4 +1,9 @@
-import { refreshQuickly, unseenAttachments, type AppCalendar } from '../agenda/service';
+import {
+  attachmentsToAnalyze,
+  attachmentsUnchosen,
+  refreshQuickly,
+  type AppCalendar,
+} from '../agenda/service';
 import {
   INTERRUPTED_SEND_AFTER_MINUTES,
   WORK_INJURY_STATUS_LABELS,
@@ -38,6 +43,7 @@ import { z } from 'zod';
 import { logAccessForPatients } from '../audit/access-log';
 import { doctorReminders } from '../clinical/doctor-reminders';
 import { readingsToConfirm } from '../clinical/lab-readings';
+import { documentsToAnalyze } from '../clinical/item-attachments';
 import type { Database } from '../db/client';
 import {
   appointment,
@@ -246,14 +252,31 @@ export function registerTodayRoutes(
     const requestCount = (s: string) =>
       requestCounts ? (requestCounts.find((c) => c.status === s)?.n ?? 0) : null;
     const openRequests = requestCount('open');
-    // Gli allegati dall'app che nessun medico ha aperto, in ogni stato della richiesta (D471).
-    const unseenRequests = requestArchives.length
+    // Le richieste con allegati dall'app lasciati da analizzare dal medico, in ogni stato della
+    // richiesta (D472, al posto del segno automatico di D471).
+    const requestsToAnalyze = requestArchives.length
       ? ((
           await db
             .select({ n: count() })
             .from(patientRequest)
             .innerJoin(patient, eq(patient.id, patientRequest.patientId))
-            .where(and(inArray(patient.archiveId, requestArchives), unseenAttachments))
+            .where(and(inArray(patient.archiveId, requestArchives), attachmentsToAnalyze))
+        )[0]?.n ?? 0)
+      : null;
+    // Quelle chiuse, anche nell'app, con allegati senza la scelta (D472): da lavorare.
+    const closedUnchosen = requestArchives.length
+      ? ((
+          await db
+            .select({ n: count() })
+            .from(patientRequest)
+            .innerJoin(patient, eq(patient.id, patientRequest.patientId))
+            .where(
+              and(
+                inArray(patient.archiveId, requestArchives),
+                inArray(patientRequest.status, ['done', 'rejected']),
+                attachmentsUnchosen,
+              ),
+            )
         )[0]?.n ?? 0)
       : null;
 
@@ -724,7 +747,13 @@ export function registerTodayRoutes(
         ricetteRosse: signArchives.length ? await countRedToFollow(db, actor.userId, now()) : null,
         richiesteAperte: openRequests,
         richiestePerIlMedico: requestCount('for_doctor'),
-        richiesteAllegatiDaVedere: unseenRequests,
+        richiesteAllegatiDaAnalizzare: requestsToAnalyze,
+        richiesteChiuseSenzaScelta: closedUnchosen,
+        // I documenti sulle voci lasciati da analizzare dal medico (D472), dal più vecchio. Null a
+        // chi non scrive in cartella: il segno lo toglie solo il medico.
+        documentiDaAnalizzare: writeArchives.length
+          ? await documentsToAnalyze(db, writeArchives, reservedArchives)
+          : null,
         pianiInScadenza: plans,
         giorniAvvisoPiani: warnDays,
         // Presidi ed esenzioni in scadenza, con i giorni di preavviso dello studio (D314). Null a

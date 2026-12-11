@@ -92,7 +92,7 @@ describe('«Sposta in un’altra cartella» per il documento del paziente sbagli
     return res.json<Listing>();
   };
   const add = async (nome: string) => {
-    const res = await post(doctor, base(), { terapia: normal, file: file(nome) });
+    const res = await post(doctor, base(), { terapia: normal, file: file(nome), scelta: 'medico' });
     expect(res.statusCode, res.body).toBe(201);
     return res.json<{ id: string }>().id;
   };

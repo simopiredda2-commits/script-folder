@@ -67,6 +67,8 @@ export const PATIENT_TABLES = [
   // Le tracce dei documenti tolti perché di un altro paziente e le segnalazioni (D397).
   'attachment_trace',
   'attachment_flag',
+  // Le scelte sui documenti: da analizzare dal medico o chiusi con i dati in cartella (D472).
+  'attachment_review',
   // Le scansioni dal telefono chieste per una voce, con com'è finita ciascuna (D418).
   'phone_scan',
   // E quelle con lo scanner di un PC dello studio (D433), con il PC, lo scanner e le scelte.

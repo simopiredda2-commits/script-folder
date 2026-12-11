@@ -176,3 +176,24 @@ export const studioScale = pgTable(
     ),
   ],
 );
+
+/**
+ * Le parole con cui si cercano le frasi del refertante accanto alla scelta sul referto (D473):
+ * scritte da un medico dello studio, nessun elenco già pronto né parole d'esempio del programma
+ * (D475). La ricerca si fa nel browser, sul testo della lettura del referto (D370); le frasi si
+ * copiano tali e quali. Una riga per studio; la storia tiene le parole di prima.
+ */
+export const studioReportWords = pgTable(
+  'studio_report_words',
+  {
+    studioId: uuid()
+      .primaryKey()
+      .references(() => studio.id),
+    words: text().array().notNull(),
+    updatedAt: timestamp({ withTimezone: true }).notNull(),
+    updatedBy: uuid()
+      .notNull()
+      .references(() => appUser.id),
+  },
+  (t) => [check('studio_report_words_form', sql`cardinality(${t.words}) <= 100`)],
+);

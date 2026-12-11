@@ -146,6 +146,14 @@ export type AccessAction =
   | 'allegato_segnalato'
   /** Il medico chiude la segnalazione: l'allegato è di questo paziente (D397). */
   | 'segnalazione_allegato_chiusa'
+  /**
+   * La scelta sul documento (D472), della segreteria o del medico: da analizzare dal medico, o
+   * chiuso con i dati in cartella; per un allegato di una voce o di una richiesta dall'app.
+   */
+  | 'documento_da_analizzare'
+  | 'documento_chiuso_in_cartella'
+  /** Il medico toglie il segno «da analizzare»: dati in cartella, oppure analizzato (D472). */
+  | 'documento_analizzato'
   /** Il CSV dell'elenco dei trovati (D394, punto 13): una riga per paziente trovato. */
   | 'esportazione_ricerca_pazienti'
   /**

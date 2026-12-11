@@ -14,9 +14,11 @@ import {
   attachment,
   attachmentContent,
   attachmentFlag,
+  attachmentReview,
   attachmentTrace,
   clinicalEntry,
   historicalPrescription,
+  patient,
   prescription,
   prescriptionLine,
   therapy,
@@ -57,12 +59,28 @@ const ownerMessage = 'Voce non valida: la terapia, la riga della ricetta, o il t
 
 export const itemQuery = z.object(ownerFields).strict().refine(wellFormed, ownerMessage);
 
+/**
+ * La scelta su un documento che si mette sulla voce (D472): «medico», resta da analizzare dal
+ * medico; «cartella», si chiude con i dati in cartella. Senza scelta il documento non si allega.
+ */
+export const reviewChoice = z.enum(['medico', 'cartella'], {
+  error: 'Scegli se il documento resta da analizzare dal medico o si chiude con i dati in cartella',
+});
+export type ReviewChoice = z.infer<typeof reviewChoice>;
+
+/** Il medico toglie il segno «da analizzare» con una scelta: dati in cartella, o analizzato. */
+export const closeReviewBody = z
+  .object({ allegato: z.uuid(), esito: z.enum(['cartella', 'analizzato']) })
+  .strict();
+export type ReviewOutcome = z.infer<typeof closeReviewBody>['esito'];
+
 export const addBody = z
   .object({
     ...ownerFields,
     /** Il nome della voce che si vede, per una voce indicata con la sua chiave. */
     nomeVoce: z.string().trim().min(1).max(300).optional(),
     file: fileBody,
+    scelta: reviewChoice,
   })
   .strict()
   .refine(wellFormed, ownerMessage)
@@ -304,6 +322,55 @@ export interface AttachmentView {
   arrivato: { il: string; da: string | null } | null;
   /** La segnalazione aperta della segreteria: è di un altro paziente (D397). */
   segnalato: { il: string; da: string | null } | null;
+  /** La scelta sul documento (D472); nessuna per i documenti messi prima. */
+  scelta: ReviewView | null;
+}
+
+/** La scelta sul documento (D472): chi, quando, e il medico che ha tolto il segno. */
+export interface ReviewView {
+  strada: ReviewChoice;
+  il: string;
+  da: string | null;
+  chiuso: { esito: ReviewOutcome; il: string; da: string | null } | null;
+}
+
+const ROUTE_OF: Record<ReviewChoice, string> = { medico: 'for_doctor', cartella: 'data_in_record' };
+const OUTCOME_OF: Record<ReviewOutcome, string> = {
+  cartella: 'data_in_record',
+  analizzato: 'analyzed',
+};
+type ReviewRow = typeof attachmentReview.$inferSelect;
+
+function reviewView(r: ReviewRow, names: Map<string, string>): ReviewView {
+  return {
+    strada: r.route === 'for_doctor' ? 'medico' : 'cartella',
+    il: r.chosenAt.toISOString(),
+    da: names.get(r.chosenBy) ?? null,
+    chiuso: r.closedAt
+      ? {
+          esito: r.outcome === 'analyzed' ? 'analizzato' : 'cartella',
+          il: r.closedAt.toISOString(),
+          da: names.get(r.closedBy!) ?? null,
+        }
+      : null,
+  };
+}
+
+/** La scelta, nella stessa transazione del documento: la fa chi allega, la segreteria o il medico. */
+export async function insertReview(
+  tx: Tx,
+  patientId: string,
+  attachmentId: string,
+  choice: ReviewChoice,
+  by: { userId: string; at: Date },
+): Promise<void> {
+  await tx.insert(attachmentReview).values({
+    patientId,
+    attachmentId,
+    route: ROUTE_OF[choice],
+    chosenAt: by.at,
+    chosenBy: by.userId,
+  });
 }
 
 /** La traccia di un documento tolto perché di un altro paziente (D397): chi, quando, perché. */
@@ -350,12 +417,26 @@ export async function listItemAttachments(
         )
     : [];
   const flagOf = new Map(flags.map((f) => [f.attachmentId, f]));
+  const reviews = ids.length
+    ? await db
+        .select()
+        .from(attachmentReview)
+        .where(
+          and(
+            eq(attachmentReview.patientId, patientId),
+            inArray(attachmentReview.attachmentId, ids),
+          ),
+        )
+    : [];
+  const reviewOf = new Map(reviews.map((r) => [r.attachmentId, r]));
   const names = await userNames(db, [
     ...rows.map(({ a }) => a.movedBy),
     ...flags.map((f) => f.flaggedBy),
+    ...reviews.flatMap((r) => [r.chosenBy, r.closedBy]),
   ]);
   return rows.map(({ a, by }) => {
     const f = flagOf.get(a.id);
+    const r = reviewOf.get(a.id);
     return {
       id: a.id,
       nome: a.filename,
@@ -367,6 +448,7 @@ export async function listItemAttachments(
         ? { il: a.movedAt.toISOString(), da: names.get(a.movedBy!) ?? null }
         : null,
       segnalato: f ? { il: f.flaggedAt.toISOString(), da: names.get(f.flaggedBy) ?? null } : null,
+      scelta: r ? reviewView(r, names) : null,
     };
   });
 }
@@ -587,12 +669,17 @@ export async function moveItemAttachment(
       ),
     );
   await tx.execute(sql`select set_config('app.attachment_move', ${a.id}, true)`);
-  if (to)
+  if (to) {
     await tx
       .update(attachment)
       .set({ patientId: to, therapyId: null, ...owner, movedAt: by.at, movedBy: by.userId })
       .where(eq(attachment.id, a.id));
-  else {
+    // La scelta segue il documento (D472): da analizzare resta da analizzare, nella cartella giusta.
+    await tx
+      .update(attachmentReview)
+      .set({ patientId: to })
+      .where(and(eq(attachmentReview.attachmentId, a.id), eq(attachmentReview.patientId, from)));
+  } else {
     await tx.delete(attachmentContent).where(eq(attachmentContent.attachmentId, a.id));
     await tx.delete(attachment).where(eq(attachment.id, a.id));
   }
@@ -647,6 +734,121 @@ export async function closeItemFlag(
     )
     .returning({ id: attachmentFlag.id });
   if (!closed.length) throw new HttpError(409, `«${a.filename}» non è segnalato`);
+}
+
+/**
+ * Il medico toglie il segno «da analizzare» (D472), con una scelta: i dati sono in cartella, oppure
+ * il documento è analizzato. Aprire il file non basta; il segno si toglie una volta sola.
+ */
+export async function closeReview(
+  tx: Tx,
+  patientId: string,
+  id: string,
+  outcome: ReviewOutcome,
+  by: { userId: string; at: Date },
+  reservedAllowed: boolean,
+): Promise<{ nome: string }> {
+  const a = await loadItemRow(tx, patientId, id, reservedAllowed);
+  if (a.removedAt) throw new HttpError(409, `«${a.filename}» è stato tolto`);
+  const closed = await tx
+    .update(attachmentReview)
+    .set({ closedAt: by.at, closedBy: by.userId, outcome: OUTCOME_OF[outcome] })
+    .where(
+      and(
+        eq(attachmentReview.patientId, patientId),
+        eq(attachmentReview.attachmentId, a.id),
+        eq(attachmentReview.route, 'for_doctor'),
+        isNull(attachmentReview.closedAt),
+      ),
+    )
+    .returning({ id: attachmentReview.id });
+  if (!closed.length) throw new HttpError(409, `«${a.filename}» non è da analizzare dal medico`);
+  return { nome: a.filename };
+}
+
+/** Dove si apre la voce del documento: la terapia, oppure il farmaco o la prestazione (D65). */
+export type ReviewItemLink =
+  | { terapia: string }
+  | { aic: string }
+  | { principio: string }
+  | { farmaco: string }
+  | { prestazione: string }
+  | { descrizione: string };
+
+function itemLink(a: Pick<Row, 'therapyId' | 'itemKind' | 'itemKey'>): ReviewItemLink | null {
+  if (a.therapyId) return { terapia: a.therapyId };
+  const key = a.itemKey;
+  if (!key) return null;
+  const rest = key.slice(key.indexOf(':') + 1);
+  if (a.itemKind === 'farmaco') {
+    if (key.startsWith('aic:')) return { aic: rest };
+    if (key.startsWith('principio:')) return { principio: rest };
+    return { farmaco: rest };
+  }
+  return key.startsWith('descrizione:') ? { descrizione: rest } : { prestazione: key };
+}
+
+/**
+ * I documenti da analizzare dal medico (D472), per «Oggi»: dei pazienti degli archivi dove chi
+ * guarda scrive in cartella, non tolti; quelli delle voci riservate solo a chi le legge.
+ */
+export async function documentsToAnalyze(
+  db: Database,
+  archiveIds: string[],
+  reservedArchiveIds: string[],
+) {
+  if (archiveIds.length === 0) return [];
+  const rows = await db
+    .select({
+      r: attachmentReview,
+      a: attachment,
+      archiveId: patient.archiveId,
+      nome: patient.firstName,
+      cognome: patient.lastName,
+      da: appUser.displayName,
+      farmaco: therapy.drugName,
+    })
+    .from(attachmentReview)
+    .innerJoin(
+      attachment,
+      and(
+        eq(attachment.id, attachmentReview.attachmentId),
+        eq(attachment.patientId, attachmentReview.patientId),
+      ),
+    )
+    .innerJoin(patient, eq(patient.id, attachmentReview.patientId))
+    .innerJoin(appUser, eq(appUser.id, attachmentReview.chosenBy))
+    .leftJoin(therapy, eq(therapy.id, attachment.therapyId))
+    .where(
+      and(
+        eq(attachmentReview.route, 'for_doctor'),
+        isNull(attachmentReview.closedAt),
+        isNull(attachment.removedAt),
+        inArray(patient.archiveId, archiveIds),
+      ),
+    )
+    .orderBy(asc(attachmentReview.chosenAt));
+  const items = new Map<string, PatientItems>();
+  const out = [];
+  for (const { r, a, archiveId, nome, cognome, da, farmaco } of rows) {
+    if (!reservedArchiveIds.includes(archiveId)) {
+      if (!items.has(r.patientId))
+        items.set(r.patientId, await patientItems(db, r.patientId, false));
+      if (!visibleTo(items.get(r.patientId)!, a)) continue;
+    }
+    out.push({
+      allegatoId: a.id,
+      documento: a.filename,
+      voce: a.itemLabel ?? farmaco,
+      collegamento: itemLink(a),
+      sceltoIl: r.chosenAt.toISOString(),
+      sceltoDa: da,
+      pazienteId: r.patientId,
+      nome,
+      cognome,
+    });
+  }
+  return out;
 }
 
 /** Le tracce dei documenti tolti perché di un altro paziente, per la cronologia (D397). */

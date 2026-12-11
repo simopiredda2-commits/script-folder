@@ -197,7 +197,7 @@ describe('Scanner del PC (D433)', () => {
       method: 'POST',
       url: `${base()}/scanner/${id}/conferma`,
       headers: { cookie },
-      payload: { nome },
+      payload: { nome, scelta: 'cartella' },
     });
   const discard = (cookie: string, id: string) =>
     s.app.inject({

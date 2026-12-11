@@ -162,3 +162,44 @@ export const attachmentFlag = pgTable(
     check('attachment_flag_closed', sql`(${t.closedAt} is null) = (${t.closedBy} is null)`),
   ],
 );
+
+/**
+ * La scelta su un documento messo sulla voce (D472): resta da analizzare dal medico, oppure si
+ * chiude con i dati in cartella. La fa la segreteria o il medico, quando allega; il programma non
+ * sceglie e non preseleziona. Il segno «da analizzare» lo toglie solo un medico, con una scelta:
+ * «Dati in cartella» oppure «Analizzato»; aprire il file non basta. Una riga per documento; si
+ * chiude una volta sola e segue il documento quando lo si sposta nella cartella giusta (D397).
+ */
+export const attachmentReview = pgTable(
+  'attachment_review',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    patientId: uuid()
+      .notNull()
+      .references(() => patient.id),
+    /** Senza vincolo, come la segnalazione: il documento cancellato perché di chi non è assistito. */
+    attachmentId: uuid().notNull(),
+    /** «for_doctor»: da analizzare dal medico; «data_in_record»: chiuso con i dati in cartella. */
+    route: text().notNull(),
+    chosenAt: timestamp({ withTimezone: true }).notNull(),
+    chosenBy: uuid()
+      .notNull()
+      .references(() => appUser.id),
+    closedAt: timestamp({ withTimezone: true }),
+    closedBy: uuid().references(() => appUser.id),
+    /** La scelta del medico che toglie il segno: «data_in_record» oppure «analyzed». */
+    outcome: text(),
+  },
+  (t) => [
+    uniqueIndex().on(t.attachmentId),
+    index().on(t.patientId),
+    check(
+      'attachment_review_form',
+      sql`${t.route} in ('for_doctor', 'data_in_record')
+        and (${t.outcome} is null or ${t.outcome} in ('data_in_record', 'analyzed'))
+        and (${t.closedAt} is null) = (${t.closedBy} is null)
+        and (${t.closedAt} is null) = (${t.outcome} is null)
+        and (${t.route} = 'for_doctor' or ${t.closedAt} is null)`,
+    ),
+  ],
+);

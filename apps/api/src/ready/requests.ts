@@ -1,12 +1,13 @@
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
-import { ATTACHMENT_MAX_BYTES, sniffAttachmentType } from '@mmg/domain';
+import { ATTACHMENT_MAX_BYTES, can, sniffAttachmentType } from '@mmg/domain';
 import { ReadyError, type ReadyRequest } from '@mmg/integrations';
 import { logAccess, type AccessAction } from '../audit/access-log';
-import { storeAttachment } from '../clinical/followup';
+import { storeAttachment, type AttachmentOwner } from '../clinical/followup';
 import type { Database } from '../db/client';
 import {
   appUser,
   clinicalEntry,
+  labReading,
   patient,
   patientRequest,
   readyLink,
@@ -176,11 +177,17 @@ export function createReadyRequests(deps: { db: Database; now: () => Date; ready
     const merged = attachments.map((a) => {
       const k = kept.get(a.id);
       if (!k) return a;
-      const { voceId, vistoDa, vistoDaId, vistoIl } = k;
+      const { voceId, vistoDa, vistoDaId, vistoIl, scelta, analisi, allegatoId, voce, letturaId } =
+        k;
       return {
         ...a,
         ...(voceId ? { voceId } : {}),
         ...(vistoIl ? { vistoDa, vistoDaId, vistoIl } : {}),
+        // E la scelta sul documento, con i dati in cartella (D472).
+        ...(scelta ? { scelta } : {}),
+        ...(analisi ? { analisi } : {}),
+        ...(allegatoId ? { allegatoId, voce } : {}),
+        ...(letturaId ? { letturaId } : {}),
       };
     });
     // La conversazione è quella dell'app; un'app senza conversazione cambia il testo, che entra
@@ -614,7 +621,235 @@ export function createReadyRequests(deps: { db: Database; now: () => Date; ready
     return { voceId };
   }
 
-  return { sync, syncAll, reply, take, retryReplies, askPatient, openAttachment, keepAttachment };
+  /**
+   * La richiesta dall'app dello studio, per chi ne gestisce le richieste, anche con il collegamento
+   * spento: la scelta sul documento è un dato dello studio (D472).
+   */
+  async function ownRequest(actor: Actor, requestId: string) {
+    const loaded = await loadRequest(requestId);
+    if (!loaded || loaded.studioId !== actor.studioId)
+      throw new HttpError(404, 'Richiesta non trovata');
+    if (!(await visibleArchives(db, actor, 'patient_request.manage')).includes(loaded.archiveId))
+      throw new HttpError(403, 'Il paziente è di un archivio di cui non gestisci le richieste');
+    if (loaded.r.source !== 'app') throw new HttpError(409, 'La richiesta non viene dall’app');
+    return loaded;
+  }
+
+  async function userName(userId: string) {
+    const [me] = await db
+      .select({ name: appUser.displayName })
+      .from(appUser)
+      .where(eq(appUser.id, userId));
+    return me?.name ?? '';
+  }
+
+  /** Cambia un allegato della richiesta sotto lucchetto: ricontrolla, poi scrive (D472). */
+  async function updateAttachment(
+    requestId: string,
+    attachmentId: string,
+    change: (a: AppRequestAttachment) => AppRequestAttachment,
+  ) {
+    await db.transaction(async (tx) => {
+      const [row] = await tx
+        .select({ appAttachments: patientRequest.appAttachments })
+        .from(patientRequest)
+        .where(eq(patientRequest.id, requestId))
+        .for('update');
+      const list = row?.appAttachments ?? [];
+      const a = list.find((x) => x.id === attachmentId);
+      if (!a) throw new HttpError(404, 'Allegato non trovato');
+      const next = change(a);
+      await tx
+        .update(patientRequest)
+        .set({ appAttachments: list.map((x) => (x.id === attachmentId ? next : x)) })
+        .where(eq(patientRequest.id, requestId));
+    });
+  }
+
+  /**
+   * La scelta sul documento (D472), della segreteria o del medico: da analizzare dal medico, oppure
+   * chiuso con i dati in cartella, che ci devono essere: il documento tenuto in cartella o messo
+   * su una voce, oppure la lettura del referto. Una volta sola; il programma non sceglie.
+   */
+  async function chooseAttachment(
+    actor: Actor & { workstation?: string },
+    requestId: string,
+    attachmentId: string,
+    choice: 'medico' | 'cartella',
+  ) {
+    const m = await ownRequest(actor, requestId);
+    const name = await userName(actor.userId);
+    const at = now().toISOString();
+    await updateAttachment(m.r.id, attachmentId, (a) => {
+      if (a.scelta) throw new HttpError(409, 'La scelta su questo documento è già fatta');
+      if (choice === 'cartella' && !inRecord(a)) throw new HttpError(409, NOT_IN_RECORD);
+      return { ...a, scelta: { strada: choice, da: name, daId: actor.userId, il: at } };
+    });
+    await logAccess(db, {
+      studioId: actor.studioId,
+      userId: actor.userId,
+      patientId: m.r.patientId,
+      action: choice === 'medico' ? 'documento_da_analizzare' : 'documento_chiuso_in_cartella',
+      outcome: 'riuscito',
+      workstation: actor.workstation ?? null,
+      details: { richiestaId: m.r.id, allegato: attachmentId },
+    });
+    return { scelta: choice };
+  }
+
+  /**
+   * Il medico toglie il segno «da analizzare» (D472): i dati sono in cartella, oppure il documento
+   * è analizzato. Solo chi scrive nella cartella del paziente; aprire il file non basta.
+   */
+  async function analyzeAttachment(
+    actor: Actor & { workstation?: string },
+    requestId: string,
+    attachmentId: string,
+    outcome: 'cartella' | 'analizzato',
+  ) {
+    const m = await ownRequest(actor, requestId);
+    await guardPatient(db, actor, m.r.patientId, 'clinical.write', 'documento_analizzato');
+    const name = await userName(actor.userId);
+    const at = now().toISOString();
+    await updateAttachment(m.r.id, attachmentId, (a) => {
+      if (a.scelta?.strada !== 'medico' || a.analisi)
+        throw new HttpError(409, 'Il documento non è da analizzare dal medico');
+      if (outcome === 'cartella' && !inRecord(a)) throw new HttpError(409, NOT_IN_RECORD);
+      const by = { da: name, daId: actor.userId, il: at };
+      return {
+        ...a,
+        analisi: { esito: outcome, ...by },
+        // Chi l'ha analizzato l'ha visto (D471).
+        ...(a.vistoIl ? {} : { vistoDa: name, vistoDaId: actor.userId, vistoIl: at }),
+      };
+    });
+    await logAccess(db, {
+      studioId: actor.studioId,
+      userId: actor.userId,
+      patientId: m.r.patientId,
+      action: 'documento_analizzato',
+      outcome: 'riuscito',
+      workstation: actor.workstation ?? null,
+      details: { richiestaId: m.r.id, allegato: attachmentId, esito: outcome },
+    });
+    return { esito: outcome };
+  }
+
+  /**
+   * Il documento dall'app sulla voce di un farmaco, di una visita o di un esame (D376, D472): lo
+   * mette anche la segreteria, come i documenti che riceve. Solo PDF, JPEG e PNG.
+   */
+  async function attachToItem(
+    actor: Actor & { workstation?: string },
+    requestId: string,
+    attachmentId: string,
+    target: (
+      tx: Tx,
+      patientId: string,
+      reservedAllowed: boolean,
+    ) => Promise<{ owner: AttachmentOwner; label: string }>,
+  ) {
+    const m = await manageable(actor, requestId);
+    const { context } = await guardPatient(
+      db,
+      actor,
+      m.r.patientId,
+      'attachment.add',
+      'nuovo_allegato',
+    );
+    const reservedAllowed = can(actor, 'reserved.read', { ...context, now: now() }).allowed;
+    const current = (m.r.appAttachments ?? []).find((a) => a.id === attachmentId);
+    if (!current) throw new HttpError(404, 'Allegato non trovato');
+    if (current.allegatoId) throw new HttpError(409, 'Il documento è già su una voce');
+    const file = await fetchAttachment(m, attachmentId);
+    const bytes = Buffer.from(file.dati);
+    const type = sniffAttachmentType(bytes);
+    if (!type) throw new HttpError(400, 'Sulle voci si allegano PDF, JPEG e PNG');
+    if (bytes.length > ATTACHMENT_MAX_BYTES)
+      throw new HttpError(400, 'Il file supera il limite degli allegati');
+    const result = await withActor(db, actor.userId, async (tx) => {
+      const { owner, label } = await target(tx, m.r.patientId, reservedAllowed);
+      const id = await storeAttachment(
+        tx,
+        m.r.patientId,
+        owner,
+        { nome: file.nome.slice(0, 200) || 'documento', tipo: type },
+        bytes,
+        actor.userId,
+      );
+      return { id, label };
+    });
+    await updateAttachment(m.r.id, attachmentId, (a) => ({
+      ...a,
+      allegatoId: result.id,
+      voce: result.label,
+    }));
+    return { allegatoId: result.id, voce: result.label };
+  }
+
+  /**
+   * I dati del documento in cartella dalla pagina degli esami (D472): la lettura preparata per il
+   * medico, oppure la voce del referto o del primo esame registrato. Della cartella del paziente.
+   */
+  async function linkRecord(
+    actor: Actor & { workstation?: string },
+    requestId: string,
+    attachmentId: string,
+    link: { lettura?: string; voce?: string },
+  ) {
+    const m = await ownRequest(actor, requestId);
+    if (link.lettura) {
+      await guardPatient(
+        db,
+        actor,
+        m.r.patientId,
+        'lab_report.prepare',
+        'allegato_app_in_cartella',
+      );
+      const [r] = await db
+        .select({ id: labReading.id })
+        .from(labReading)
+        .where(and(eq(labReading.id, link.lettura), eq(labReading.patientId, m.r.patientId)));
+      if (!r) throw new HttpError(404, 'Lettura non trovata');
+    } else {
+      await guardPatient(db, actor, m.r.patientId, 'clinical.write', 'allegato_app_in_cartella');
+      const [e] = await db
+        .select({ id: clinicalEntry.id })
+        .from(clinicalEntry)
+        .where(and(eq(clinicalEntry.id, link.voce!), eq(clinicalEntry.patientId, m.r.patientId)));
+      if (!e) throw new HttpError(404, 'Voce non trovata');
+    }
+    await updateAttachment(m.r.id, attachmentId, (a) =>
+      link.lettura ? { ...a, letturaId: link.lettura } : { ...a, voceId: a.voceId ?? link.voce },
+    );
+    return { inCartella: true };
+  }
+
+  return {
+    sync,
+    syncAll,
+    reply,
+    take,
+    retryReplies,
+    askPatient,
+    openAttachment,
+    keepAttachment,
+    chooseAttachment,
+    analyzeAttachment,
+    attachToItem,
+    linkRecord,
+  };
+}
+
+/** I dati del documento sono in cartella: tenuto in cartella, su una voce, o letto (D472). */
+export const inRecord = (a: AppRequestAttachment) => !!(a.voceId || a.allegatoId || a.letturaId);
+
+const NOT_IN_RECORD =
+  'Prima i dati in cartella: il documento tenuto in cartella o messo su una voce, oppure la lettura del referto';
+
+/** Le scelte senza le quali la richiesta non si chiude (D472): ogni documento dall'app ne ha una. */
+export function unchosen(list: readonly AppRequestAttachment[] | null | undefined): number {
+  return (list ?? []).filter((a) => !a.scelta).length;
 }
 
 export type ReadyRequests = ReturnType<typeof createReadyRequests>;

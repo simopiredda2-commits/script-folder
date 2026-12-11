@@ -91,6 +91,18 @@ export interface AppRequestAttachment {
   vistoDa?: string;
   vistoDaId?: string;
   vistoIl?: string;
+  /**
+   * La scelta sul documento (D472), della segreteria o del medico: resta da analizzare dal medico,
+   * oppure si chiude con i dati in cartella. Nome com'era in quel momento, e l'ora in ISO.
+   */
+  scelta?: { strada: 'medico' | 'cartella'; da: string; daId: string; il: string };
+  /** Il medico che ha tolto il segno «da analizzare», con la sua scelta (D472). */
+  analisi?: { esito: 'cartella' | 'analizzato'; da: string; daId: string; il: string };
+  /** Il documento messo sulla voce di un farmaco, di una visita o di un esame (D376, D472). */
+  allegatoId?: string;
+  voce?: string;
+  /** La lettura del referto preparata da questo documento, per il medico (D371, D472). */
+  letturaId?: string;
 }
 /**
  * Gli stati della richiesta, come in Ready! (D461): da trattare, per il medico, in attesa del

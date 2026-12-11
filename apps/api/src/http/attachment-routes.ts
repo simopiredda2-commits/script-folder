@@ -8,6 +8,9 @@ import { openDesktopScansForItem } from '../clinical/desktop-scanner';
 import {
   addBody,
   closeItemFlag,
+  closeReview,
+  closeReviewBody,
+  insertReview,
   flagBody,
   flagItemAttachment,
   itemQuery,
@@ -78,9 +81,22 @@ export function registerAttachmentRoutes(app: FastifyInstance, db: Database, now
     const reservedAllowed = can(actor, 'reserved.read', { ...context, now: now() }).allowed;
     const { owner } = await resolveOwner(db, id, body, reservedAllowed, body.nomeVoce);
     const bytes = decodeFile(body.file);
-    const newId = await withActor(db, actor.userId, (tx) =>
-      storeAttachment(tx, id, owner, body.file, bytes, actor.userId),
-    );
+    const at = now();
+    const newId = await withActor(db, actor.userId, async (tx) => {
+      const attachmentId = await storeAttachment(tx, id, owner, body.file, bytes, actor.userId, at);
+      // La scelta di chi allega (D472): da analizzare dal medico, o chiuso con i dati in cartella.
+      await insertReview(tx, id, attachmentId, body.scelta, { userId: actor.userId, at });
+      return attachmentId;
+    });
+    await logAccess(db, {
+      studioId: actor.studioId,
+      userId: actor.userId,
+      patientId: id,
+      action: body.scelta === 'medico' ? 'documento_da_analizzare' : 'documento_chiuso_in_cartella',
+      outcome: 'riuscito',
+      workstation: actor.workstation,
+      details: { allegato: newId },
+    });
     return reply.status(201).send({ id: newId });
   });
 
@@ -192,6 +208,31 @@ export function registerAttachmentRoutes(app: FastifyInstance, db: Database, now
       flagItemAttachment(tx, id, allegato, { userId: actor.userId, at: now() }, reservedAllowed),
     );
     return reply.status(201).send({ segnalato: allegato });
+  });
+
+  /**
+   * Il medico toglie il segno «da analizzare» (D472), con una scelta: dati in cartella, oppure
+   * analizzato. Solo il medico; la segreteria sceglie quando allega, non toglie il segno.
+   */
+  app.post(`${base}/analizzato`, scoped, async (req) => {
+    const actor = req.actor!;
+    const { id } = params.parse(req.params);
+    const { context } = await guardPatient(db, actor, id, 'clinical.write', 'documento_analizzato');
+    const { allegato, esito } = closeReviewBody.parse(req.body);
+    const reservedAllowed = can(actor, 'reserved.read', { ...context, now: now() }).allowed;
+    await withActor(db, actor.userId, (tx) =>
+      closeReview(tx, id, allegato, esito, { userId: actor.userId, at: now() }, reservedAllowed),
+    );
+    await logAccess(db, {
+      studioId: actor.studioId,
+      userId: actor.userId,
+      patientId: id,
+      action: 'documento_analizzato',
+      outcome: 'riuscito',
+      workstation: actor.workstation,
+      details: { allegato, esito },
+    });
+    return { allegato, esito };
   });
 
   /** Il medico chiude la segnalazione: l'allegato è di questo paziente (D397). */
