@@ -178,7 +178,25 @@ html.dimo-ridotto {
 html.dimo-ridotto .dimo-apri {
   position: absolute;
 }
+/*
+ * Con la chat (D479) il fumetto sta nel piede subito a sinistra del pulsante ridotto, e il piede
+ * lascia il posto a tutti e due. Sotto i 700 px, dove il pulsante sta sotto le scritte del piede,
+ * il fumetto gli sta sopra.
+ */
+html.dimo-ridotto .chat-dock {
+  right: calc(var(--dimo-posto, 16rem) + 24px);
+}
+html.dimo-ridotto .app-shell:has(> .chat-dock) .app-footer {
+  padding-right: calc(var(--dimo-posto, 16rem) + 3rem + 36px);
+}
 @media (max-width: 699.98px) {
+  html.dimo-ridotto .chat-dock {
+    right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: calc(var(--size-min-target) + 18px);
+  }
+  html.dimo-ridotto .app-shell:has(> .chat-dock) .app-footer {
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+  }
   html.dimo-ridotto .app-footer {
     padding-right: max(12px, env(safe-area-inset-right, 0px));
     padding-bottom: calc(var(--size-min-target) + 12px);

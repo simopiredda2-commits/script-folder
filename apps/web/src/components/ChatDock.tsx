@@ -404,7 +404,10 @@ function ConversationList({
                 </span>
                 <span className="chat-voce-testo">{preview(c)}</span>
                 {c.nonLetti > 0 && (
-                  <span className="contatore" aria-label={`${c.nonLetti} non letti`}>
+                  <span
+                    className="contatore"
+                    aria-label={c.nonLetti === 1 ? '1 non letto' : `${c.nonLetti} non letti`}
+                  >
                     {c.nonLetti}
                   </span>
                 )}
@@ -912,130 +915,133 @@ function Conversation({
           </button>
         )}
         {messages.length === 0 && <p className="tenue">Ancora nessun messaggio.</p>}
-        <ol className="chat-messaggi" role="log" aria-label={`Messaggi di ${c.titolo}`}>
-          {messages.map((m) => {
-            const day = dayOf(m.ora);
-            const newDay = day !== lastDay;
-            const showAuthor = !m.mio && c.tipo !== 'due' && (newDay || m.autore.id !== lastAuthor);
-            lastDay = day;
-            lastAuthor = m.autore.id;
-            const canChange =
-              m.mio && !!m.modificabileFino && new Date(m.modificabileFino).getTime() > now;
-            return (
-              <li key={m.id} className={m.mio ? 'chat-riga chat-mio' : 'chat-riga chat-altrui'}>
-                {newDay && <p className="chat-giorno">{dayLabel(day, today)}</p>}
-                <div className="chat-fumetto">
-                  {showAuthor && <p className="chat-autore">{m.autore.nome}</p>}
-                  {!showAuthor && (
-                    <span className="visivamente-nascosto">{m.mio ? 'Tu' : m.autore.nome}: </span>
-                  )}
-                  {editing?.id === m.id ? (
-                    <EditForm
-                      text={editing.testo}
-                      busy={busy}
-                      allowEmpty={m.allegati.length > 0}
-                      onChange={(t) => setEditing({ id: m.id, testo: t })}
-                      onSave={() =>
-                        void act(() =>
-                          api(`/api/chat/messaggi/${m.id}`, {
-                            method: 'PATCH',
-                            body: { testo: editing.testo },
-                          }),
-                        ).then((ok) => ok && setEditing(null))
-                      }
-                      onCancel={() => setEditing(null)}
-                    />
-                  ) : m.ritirato ? (
-                    <p className="chat-ritirato">Messaggio ritirato</p>
-                  ) : (
-                    m.testo && <p className="chat-testo">{m.testo}</p>
-                  )}
-                  {m.paziente && (
-                    <div className="chat-paziente">
-                      <Icon name="pazienti" />
-                      {m.paziente.apri === null ? (
-                        <span className="tenue">{m.paziente.nota}</span>
-                      ) : (
-                        <>
-                          <span>{m.paziente.nome}</span>
+        <div role="log" aria-label={`Messaggi di ${c.titolo}`}>
+          <ol className="chat-messaggi">
+            {messages.map((m) => {
+              const day = dayOf(m.ora);
+              const newDay = day !== lastDay;
+              const showAuthor =
+                !m.mio && c.tipo !== 'due' && (newDay || m.autore.id !== lastAuthor);
+              lastDay = day;
+              lastAuthor = m.autore.id;
+              const canChange =
+                m.mio && !!m.modificabileFino && new Date(m.modificabileFino).getTime() > now;
+              return (
+                <li key={m.id} className={m.mio ? 'chat-riga chat-mio' : 'chat-riga chat-altrui'}>
+                  {newDay && <p className="chat-giorno">{dayLabel(day, today)}</p>}
+                  <div className="chat-fumetto">
+                    {showAuthor && <p className="chat-autore">{m.autore.nome}</p>}
+                    {!showAuthor && (
+                      <span className="visivamente-nascosto">{m.mio ? 'Tu' : m.autore.nome}: </span>
+                    )}
+                    {editing?.id === m.id ? (
+                      <EditForm
+                        text={editing.testo}
+                        busy={busy}
+                        allowEmpty={m.allegati.length > 0}
+                        onChange={(t) => setEditing({ id: m.id, testo: t })}
+                        onSave={() =>
+                          void act(() =>
+                            api(`/api/chat/messaggi/${m.id}`, {
+                              method: 'PATCH',
+                              body: { testo: editing.testo },
+                            }),
+                          ).then((ok) => ok && setEditing(null))
+                        }
+                        onCancel={() => setEditing(null)}
+                      />
+                    ) : m.ritirato ? (
+                      <p className="chat-ritirato">Messaggio ritirato</p>
+                    ) : (
+                      m.testo && <p className="chat-testo">{m.testo}</p>
+                    )}
+                    {m.paziente && (
+                      <div className="chat-paziente">
+                        <Icon name="pazienti" />
+                        {m.paziente.apri === null ? (
+                          <span className="tenue">{m.paziente.nota}</span>
+                        ) : (
+                          <>
+                            <span>{m.paziente.nome}</span>
+                            <button
+                              type="button"
+                              className="pulsante pulsante-piatto pulsante-piccolo"
+                              onClick={() => openPatient(m.paziente!)}
+                            >
+                              <Icon name="apri" />{' '}
+                              <span>
+                                {m.paziente.apri === 'cartella'
+                                  ? 'Apri la cartella'
+                                  : 'Consulta nell’AFT'}
+                              </span>
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    )}
+                    {m.allegati.length > 0 && (
+                      <ul className="chat-allegati" aria-label="Allegati">
+                        {m.allegati.map((a) => (
+                          <li key={a.id}>
+                            <a
+                              href={`/api/chat/allegati/${a.id}`}
+                              target="_blank"
+                              rel="noopener"
+                              aria-label={`Apri ${a.nome}`}
+                            >
+                              <Icon name="apri" /> <span>{a.nome}</span>
+                            </a>{' '}
+                            <span className="tenue">{fileSize(a.dimensione)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <p className="chat-ora">
+                      {time(m.ora)}
+                      {m.modificatoIl && !m.ritirato && ' · modificato'}
+                    </p>
+                    {canChange && editing?.id !== m.id && withdrawing !== m.id && (
+                      <div className="chat-azioni-messaggio">
+                        {!m.ritirato && (
                           <button
                             type="button"
                             className="pulsante pulsante-piatto pulsante-piccolo"
-                            onClick={() => openPatient(m.paziente!)}
+                            onClick={() => setEditing({ id: m.id, testo: m.testo })}
                           >
-                            <Icon name="apri" />{' '}
-                            <span>
-                              {m.paziente.apri === 'cartella'
-                                ? 'Apri la cartella'
-                                : 'Consulta nell’AFT'}
-                            </span>
+                            <Icon name="firma" /> <span>Modifica</span>
                           </button>
-                        </>
-                      )}
-                    </div>
-                  )}
-                  {m.allegati.length > 0 && (
-                    <ul className="chat-allegati" aria-label="Allegati">
-                      {m.allegati.map((a) => (
-                        <li key={a.id}>
-                          <a
-                            href={`/api/chat/allegati/${a.id}`}
-                            target="_blank"
-                            rel="noopener"
-                            aria-label={`Apri ${a.nome}`}
-                          >
-                            <Icon name="apri" /> <span>{a.nome}</span>
-                          </a>{' '}
-                          <span className="tenue">{fileSize(a.dimensione)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <p className="chat-ora">
-                    {time(m.ora)}
-                    {m.modificatoIl && !m.ritirato && ' · modificato'}
-                  </p>
-                  {canChange && editing?.id !== m.id && withdrawing !== m.id && (
-                    <div className="chat-azioni-messaggio">
-                      {!m.ritirato && (
+                        )}
                         <button
                           type="button"
                           className="pulsante pulsante-piatto pulsante-piccolo"
-                          onClick={() => setEditing({ id: m.id, testo: m.testo })}
+                          onClick={() => setWithdrawing(m.id)}
                         >
-                          <Icon name="firma" /> <span>Modifica</span>
+                          <Icon name="annulla" /> <span>Ritira</span>
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        className="pulsante pulsante-piatto pulsante-piccolo"
-                        onClick={() => setWithdrawing(m.id)}
+                      </div>
+                    )}
+                    {withdrawing === m.id && (
+                      <ConfirmQuestion
+                        label="Ritirare il messaggio"
+                        yes="Sì, ritira"
+                        busy={busy}
+                        onYes={() =>
+                          void act(() =>
+                            api(`/api/chat/messaggi/${m.id}/ritira`, { method: 'POST' }),
+                          ).then(() => setWithdrawing(null))
+                        }
+                        onBack={() => setWithdrawing(null)}
                       >
-                        <Icon name="annulla" /> <span>Ritira</span>
-                      </button>
-                    </div>
-                  )}
-                  {withdrawing === m.id && (
-                    <ConfirmQuestion
-                      label="Ritirare il messaggio"
-                      yes="Sì, ritira"
-                      busy={busy}
-                      onYes={() =>
-                        void act(() =>
-                          api(`/api/chat/messaggi/${m.id}/ritira`, { method: 'POST' }),
-                        ).then(() => setWithdrawing(null))
-                      }
-                      onBack={() => setWithdrawing(null)}
-                    >
-                      Testo, allegati e paziente collegato si cancellano; chi legge vede che il
-                      messaggio è stato ritirato.
-                    </ConfirmQuestion>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ol>
+                        Testo, allegati e paziente collegato si cancellano; chi legge vede che il
+                        messaggio è stato ritirato.
+                      </ConfirmQuestion>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       </div>
       <ErrorMessage error={failed} />
       {c.puoScrivere ? (

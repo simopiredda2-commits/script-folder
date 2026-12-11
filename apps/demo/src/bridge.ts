@@ -4,6 +4,7 @@
  */
 import type {
   AftHints,
+  ChatHints,
   RegistryHints,
   DemoUser,
   FromWorker,
@@ -20,6 +21,7 @@ export interface Ready {
   users: DemoUser[];
   registry: RegistryHints;
   aft: AftHints;
+  chat: ChatHints;
   interrupted: InterruptedHints;
   requests: RequestHints;
   password: string;
@@ -117,6 +119,7 @@ export function startService(
             users: m.users,
             registry: m.registry,
             aft: m.aft,
+            chat: m.chat,
             interrupted: m.interrupted,
             requests: m.requests,
             password: m.password,

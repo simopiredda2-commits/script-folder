@@ -66,7 +66,7 @@ Separatore **punto e virgola** e codifica **UTF-8 con BOM**, perché un foglio d
 
 ## Che cosa non c'è, apposta
 
-Password, segreti del secondo fattore, credenziali verso Sistema TS e Regione e codici di sessione (`service_credential`, `service_session`, D100): sono dello studio e del medico, non dati dei pazienti, e una prova controlla che non escano. Gli allegati ci sono, con il loro contenuto (dalla tappa 10, D121), salvo la scelta «Senza i file: solo l'elenco» (D380), con l'elenco e le impronte. Le banche dati pubbliche (farmaci, cataloghi, comuni) non sono dati del medico: non entrano nell'esportazione e si riscaricano dalle fonti.
+Password, segreti del secondo fattore, credenziali verso Sistema TS e Regione e codici di sessione (`service_credential`, `service_session`, D100): sono dello studio e del medico, non dati dei pazienti, e una prova controlla che non escano. Gli allegati ci sono, con il loro contenuto (dalla tappa 10, D121), salvo la scelta «Senza i file: solo l'elenco» (D380), con l'elenco e le impronte. Le banche dati pubbliche (farmaci, cataloghi, comuni) non sono dati del medico: non entrano nell'esportazione e si riscaricano dalle fonti. La chat interna (D479) non entra: dura 10 giorni, i messaggi sono anche dei colleghi (nell'AFT, di altri studi) e chi scrive lo fa sapendo che spariscono; ciò che serve al paziente sta nella sua cartella, che si esporta.
 
 ## Formule nel CSV
 

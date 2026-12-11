@@ -50,6 +50,12 @@ export interface AftHints {
   fiscalCode: string;
 }
 
+/** La chat interna (D479): la collega dello studio e il medico dell'AFT, che rispondono. */
+export interface ChatHints {
+  colleague: string;
+  aftColleague: string;
+}
+
 /**
  * Gli invii rimasti senza risposta (D233): il paziente della ricetta e del certificato «in invio»,
  * e il medico che li aveva firmati.
@@ -94,6 +100,7 @@ export type FromWorker =
       users: DemoUser[];
       registry: RegistryHints;
       aft: AftHints;
+      chat: ChatHints;
       interrupted: InterruptedHints;
       requests: RequestHints;
       password: string;

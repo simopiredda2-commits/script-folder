@@ -155,7 +155,8 @@ describe('chat interna (D479)', () => {
   it('modifica e ritiro solo di chi scrive, entro 2 minuti', async () => {
     const id = await send(a, c.titolare!, studioAll, { testo: 'Testo sbagliato' });
     expect(
-      (await req(a, c.collega!, 'PATCH', `/api/chat/messaggi/${id}`, { testo: 'Altro' })).statusCode,
+      (await req(a, c.collega!, 'PATCH', `/api/chat/messaggi/${id}`, { testo: 'Altro' }))
+        .statusCode,
     ).toBe(409);
     const ok = await req(a, c.titolare!, 'PATCH', `/api/chat/messaggi/${id}`, {
       testo: 'Testo giusto',
@@ -193,10 +194,17 @@ describe('chat interna (D479)', () => {
     ).toHaveLength(0);
     // La protezione del database: autore e ritiro restano.
     await expect(
-      t.db.execute(sql`update chat_message set author_user_id = ${a.users.collega.id} where id = ${id}`),
+      t.db.execute(
+        sql`update chat_message set author_user_id = ${a.users.collega.id} where id = ${id}`,
+      ),
     ).rejects.toThrow();
     await expect(
       t.db.execute(sql`update chat_message set body = 'di nuovo' where id = ${w}`),
+    ).rejects.toThrow();
+    // Il ritiro è definitivo: il vincolo della forma ammette un messaggio vuoto non ritirato, la
+    // protezione no.
+    await expect(
+      t.db.execute(sql`update chat_message set withdrawn_at = null where id = ${w}`),
     ).rejects.toThrow();
     await expect(
       t.db.execute(sql`update chat_message set body = 'senza ora' where id = ${id}`),
@@ -206,10 +214,7 @@ describe('chat interna (D479)', () => {
   it('allegati: PDF, JPEG e PNG, al massimo 5, aperti da chi vede la conversazione', async () => {
     const id = await send(a, c.titolare!, studioAll, {
       testo: '',
-      allegati: [
-        file('referto.pdf', 'application/pdf', PDF),
-        file('foto.png', 'image/png', PNG),
-      ],
+      allegati: [file('referto.pdf', 'application/pdf', PDF), file('foto.png', 'image/png', PNG)],
     });
     const m = (await thread(a, c.segreteria!, studioAll)).messaggi.find((x) => x.id === id)!;
     expect(m.allegati.map((f) => [f.nome, f.tipo, f.dimensione])).toEqual([
@@ -222,10 +227,12 @@ describe('chat interna (D479)', () => {
     expect(got.headers['content-type']).toBe('application/pdf');
     expect(got.headers['content-security-policy']).toBe('sandbox');
     expect(got.rawPayload.equals(PDF)).toBe(true);
-    expect((await req(a, c.amministratore!, 'GET', `/api/chat/allegati/${pdf.id}`)).statusCode).toBe(
+    expect(
+      (await req(a, c.amministratore!, 'GET', `/api/chat/allegati/${pdf.id}`)).statusCode,
+    ).toBe(404);
+    expect((await req(b, c.bTitolare!, 'GET', `/api/chat/allegati/${pdf.id}`)).statusCode).toBe(
       404,
     );
-    expect((await req(b, c.bTitolare!, 'GET', `/api/chat/allegati/${pdf.id}`)).statusCode).toBe(404);
     const wrong = await req(a, c.titolare!, 'POST', `/api/chat/${studioAll}/messaggi`, {
       allegati: [file('finto.png', 'image/png', PDF)],
     });
@@ -453,7 +460,9 @@ describe('chat interna (D479)', () => {
     };
     await until(/event: pronto/);
     await send(a, c.titolare!, studioAll, { testo: 'Avviso in tempo reale' });
-    await until(new RegExp(`event: chat\\ndata: \\{"tipo":"messaggio","conversazione":"${studioAll}"\\}`));
+    await until(
+      new RegExp(`event: chat\\ndata: \\{"tipo":"messaggio","conversazione":"${studioAll}"\\}`),
+    );
     // L'avviso non porta il testo.
     expect(s.buf).not.toMatch(/Avviso in tempo reale/);
     // La collega ha la pagina aperta: è collegata.
@@ -477,7 +486,9 @@ describe('chat interna (D479)', () => {
     const later = (await req(a, c.titolare!, 'GET', '/api/chat')).json<{
       contatti: { studio: { nome: string; collegato: boolean }[] };
     }>();
-    expect(later.contatti.studio.find((p) => p.nome === 'Dott. Paolo Serra')!.collegato).toBe(false);
+    expect(later.contatti.studio.find((p) => p.nome === 'Dott. Paolo Serra')!.collegato).toBe(
+      false,
+    );
   });
 
   it('dopo 10 giorni i messaggi non si vedono e la pulizia li cancella con gli allegati', async () => {

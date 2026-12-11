@@ -2778,6 +2778,44 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await closeViewer();
   });
 
+  it('chat interna (D479): il fumetto in basso a destra, la finestra sopra la pagina, la collega che risponde, il paziente dell’AFT', async () => {
+    const fiscalCode = await fromPanel((panel) =>
+      panel.getByRole('region', { name: 'AFT', exact: true }).locator('code').innerText(),
+    );
+    const hint = await fromPanel((panel) =>
+      panel.getByRole('region', { name: 'Chat dello studio' }).innerText(),
+    );
+    expect(hint).toMatch(/risponde dopo qualche secondo/);
+    await login('medico');
+    const reduce = f.getByRole('button', { name: 'Riduci il riquadro della dimostrazione' });
+    if (await reduce.count()) await reduce.click();
+    const dock = f.locator('.chat-dock');
+    await dock.getByRole('button', { name: 'Chat, 2 messaggi non letti' }).click();
+    await dock.getByRole('heading', { level: 2, name: 'Chat' }).waitFor();
+    // La finestra sta sopra la pagina, che resta.
+    await f.getByRole('heading', { level: 1, name: 'Oggi' }).waitFor();
+    await expectAccessible('chat: elenco delle conversazioni');
+    await dock.getByRole('button', { name: /^collegato Dott\.ssa Sara Galli/ }).click();
+    const log = dock.getByRole('log', { name: 'Messaggi di Dott.ssa Sara Galli' });
+    await log.getByText('Sì, ci sono io. Mandami l’elenco quando puoi.').waitFor();
+    await dock.getByLabel('Messaggio').fill('Ti mando l’elenco entro le 12.');
+    await dock.getByLabel('Messaggio').press('Enter');
+    const mine = log.getByRole('listitem').filter({ hasText: 'Ti mando l’elenco entro le 12.' });
+    await mine.getByRole('button', { name: 'Modifica' }).waitFor();
+    // La collega simulata risponde dopo qualche secondo: la pagina chiede lo stato a intervalli.
+    await log.getByText('Ricevuto, grazie.').waitFor({ timeout: 30_000 });
+    await expectAccessible('chat: conversazione a due');
+    // Nell'AFT il paziente collegato con il consenso si consulta dal messaggio.
+    await dock.getByRole('button', { name: 'Tutte le conversazioni' }).click();
+    await dock.getByRole('button', { name: /^non collegato Dott\. Luca Rinaldi/ }).click();
+    await dock.getByRole('button', { name: /Consulta nell’AFT/ }).click();
+    await expect
+      .poll(() => f.getByLabel('Codice fiscale del paziente').inputValue(), { timeout: 10_000 })
+      .toBe(fiscalCode);
+    // Aprendo la consultazione la chat si riduce al fumetto.
+    await dock.getByRole('button', { name: 'Chat' }).waitFor();
+  });
+
   it('in tutto il giro nessun errore della pagina e del servizio', async () => {
     const serviceErrors = await f.evaluate(
       () => (window as Window & { __errori?: string[] }).__errori ?? [],

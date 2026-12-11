@@ -14,6 +14,7 @@ import * as schema from '../../../api/src/db/schema';
 import { base32Decode } from '../../../api/src/security/base32';
 import { totp, TOTP_STEP_SECONDS } from '../../../api/src/security/totp';
 import { createRegistryDemo } from './anagrafe';
+import { prepareChat, type ChatDemo } from './chat';
 import { COLLEAGUE_USERS, prepareColleagues } from './colleghi';
 import { singleSession, type SingleSession } from './database';
 import { prepareInterruptedSends } from './invii';
@@ -23,6 +24,7 @@ import { getRequestHandler, IncomingMessage, ServerResponse } from './shims/http
 import { writeFileSync } from './shims/fs';
 import type {
   AftHints,
+  ChatHints,
   RegistryHints,
   DemoUser,
   InterruptedHints,
@@ -51,6 +53,8 @@ let pendingUser: string | null = null;
 let sessionSince: number | null = null;
 /** La sessione unica con il database (D223): le richieste passano una alla volta. */
 let session: SingleSession | null = null;
+/** La chat simulata: i colleghi rispondono ai messaggi (chat.ts, D479). */
+let chatDemo: ChatDemo | null = null;
 
 async function download(base: string, name: string): Promise<Response> {
   const res = await fetch(new URL(name, base));
@@ -90,6 +94,7 @@ export async function start(
   users: DemoUser[];
   registry: RegistryHints;
   aft: AftHints;
+  chat: ChatHints;
   interrupted: InterruptedHints;
   requests: RequestHints;
 }> {
@@ -150,12 +155,17 @@ export async function start(
     config: { encryptionKey, sessionMaxHours: 12, cookieSecure: false, environment: 'prova' },
     registry: registryDemo.registry,
     ready: { client: () => readyDemo.app, intervalMs: null },
+    // Gli avvisi della chat in tempo reale non passano dal Worker: la pagina chiede lo stato a
+    // intervalli (D479).
+    chat: { stream: false },
   });
   await app.ready();
   const after = await registryDemo.afterStart(db, () => session!.idle());
   const registry: RegistryHints = { name: registryDemo.names.name, ...before, ...after };
   progress('Preparo le richieste dei pazienti arrivate dall’app dello studio…');
   const requests = await readyDemo.prepare(db, app);
+  progress('Preparo la chat dello studio e dell’AFT…');
+  chatDemo = await prepareChat(db, app, colleagues.aft.fiscalCode, (work) => session!.queue(work));
   const users: DemoUser[] = [
     ...DEMO_USERS.map((u) => ({
       username: u.username,
@@ -169,7 +179,7 @@ export async function start(
       note: u.note,
     })),
   ];
-  return { users, registry, aft: colleagues.aft, interrupted, requests };
+  return { users, registry, aft: colleagues.aft, chat: chatDemo.hints, interrupted, requests };
 }
 
 function remember(setCookie: string) {
@@ -225,6 +235,9 @@ function handleNow(request: WireRequest): Promise<WireResponse> {
         cookies.delete(SESSION_COOKIE_NAME);
         sessionSince = null;
       }
+      const sent =
+        request.method === 'POST' && /^\/api\/chat\/([0-9a-f-]{36})\/messaggi$/.exec(request.url);
+      if (sent && res.statusCode === 201) chatDemo?.afterSend(sent[1]!);
       resolve({ status: res.statusCode, headers: out, body: bytes.buffer });
     });
     res.once('error', (err: Error) => reject(err));
