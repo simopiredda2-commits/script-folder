@@ -58,6 +58,8 @@ describe('scale e punteggi (D383, D390)', () => {
       'gds-15',
       'has-bled',
       'iadl-lawton',
+      // Dal pacchetto della regione dello studio di prova (D467).
+      'uvg-sintesi-sanitaria',
     ]);
     const one = await req('GET', `/api/scale/${VASC.chiave}/${VASC.versione}`);
     expect(one.statusCode).toBe(200);

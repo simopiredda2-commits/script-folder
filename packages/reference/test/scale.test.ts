@@ -49,9 +49,11 @@ describe('catalogo delle scale (D383, D390)', () => {
     for (const v of s.voci) expect(v.opzioni.map((o) => o.punti).sort()).toEqual([0, 1]);
   });
 
-  it('un pacchetto regionale senza scale non cambia il catalogo', () => {
-    for (const pkg of REGIONAL_PACKAGES)
-      expect(loadScaleCatalog(pkg).map((s) => s.chiave)).toEqual(catalog.map((s) => s.chiave));
+  it('le scale di un pacchetto regionale si aggiungono a quelle nazionali', () => {
+    for (const pkg of REGIONAL_PACKAGES) {
+      const keys = loadScaleCatalog(pkg).map((s) => s.chiave);
+      for (const n of catalog) expect(keys).toContain(n.chiave);
+    }
   });
 
   it('rifiuta una scala doppia, voci doppie e righe zoppe', () => {

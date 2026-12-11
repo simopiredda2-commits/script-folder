@@ -419,11 +419,14 @@ export const HELP_CHAPTERS: HelpChapter[] = [
     title: 'Scale e punteggi',
     paths: [`${P}/scale`],
     summary:
-      'Le scale come moduli che compila il medico, con la fonte di ognuna: il programma somma i punti delle risposte scelte, il giudizio resta al medico.',
+      'Le scale come moduli di carta, con la fonte di ognuna: il medico sceglie le risposte e scrive il totale; il programma non somma e non dà un giudizio sul totale.',
     tasks: [
       {
         title: 'Compilare una scala',
-        steps: ['Scegliere la scala, rispondere alle voci e premere «Registra».'],
+        steps: [
+          'Scegliere la scala, una risposta per ogni voce, scrivere il totale e premere «Registra».',
+          'Le scale del pacchetto della regione dello studio stanno nello stesso elenco, con la loro fonte.',
+        ],
       },
     ],
   },

@@ -57,6 +57,9 @@ Le fonti sono lette sui testi ufficiali, con le impronte in `docs/provenienze.md
 - **Motivo.**
   - La nostra traduzione di un testo di pubblico dominio non ha bisogno del permesso di nessuno.
   - Il MMSE è un'opera protetta: il modulo la riprodurrebbe, il punteggio no.
+- **Scale di altri autori negli atti delle Regioni** (D467). L'indice di Barthel, la IADL di Lawton, lo SPMSQ, il D.M.I., la CIRS e la NPI della Cartella Geriatrica del Piemonte non entrano come moduli senza il permesso del titolare dei diritti; entra la sintesi della valutazione sanitaria, testo della Regione. Katz e Lawton dell'Umbria (D390) sono nella stessa condizione: restano fino alla fermata.
+  - Fonti: legge 633/1941, art. 5; le condizioni dei titolari: Mapi Research Trust per l'indice di Barthel («Permission is required to modify the Barthel Index or to use it for commercial purposes») e per la CIRS (© 1968 American Geriatrics Society, gestita da Wiley), npiTEST per la NPI («permission for commercial use required»), The Gerontological Society of America per la IADL di Lawton.
+  - Motivo: l'art. 5 toglie la protezione al testo dell'atto ufficiale, ma un'opera di altri riprodotta nell'atto può restare dei suoi autori. Senza un parere, la scelta prudente è quella dell'MMSE.
 
 ## 7. Importazione dal programma di oggi (`docs/importazione.md`, requisiti)
 
