@@ -5443,3 +5443,14 @@ Scelte: ISS e Nota 13 in due schede per HDL e trigliceridi, una fonte per scheda
 Non provato: le schede non le ha controllate la dottoressa (`controllato_da` vuoto; collaudo G79 e K24).
 
 Per la fermata: (1) l'emoglobina in gravidanza, con l'OMS 2024 o con l'ISS; (2) acido urico, proteinuria delle 24 ore, TSH e ferritina hanno un valore delle linee guida nel programma di nutrizione, qui resta l'intervallo del referto, come chiesto; (3) le soglie dell'ALT, più basse dei limiti di molti laboratori, da guardare con la dottoressa.
+
+**D479 · La chat interna dello studio e dell'AFT (11/12/2026).** Domanda di Simone dell'11/12/2026, prima di chiudere il blocco della #170: «Vorrei fosse prevista una forma di chat interna tra segreteria e medico, ed eventualmente prevedere che se ci sono più medici dell'aft connessi, che questi possano parlare attraverso la chat interna, che deve prevedere notifiche. Fattibile? o solo tra medico e segreteria?» Risposte con il pulsante, tutte le consigliate: chi parla, «Studio e AFT»; i pazienti nei messaggi, «Solo con il consenso»; le notifiche, «Programma e PC»; quando, «#170 subito, chat in sessione nuova».
+
+Il piano, per la sessione nuova:
+
+1. Chat dello studio: medici, sostituti e segreteria dello stesso studio, a due e in gruppo. Un messaggio può portare il collegamento a un paziente dello studio: chi lo apre passa dai permessi di sempre e l'accesso alla cartella si registra (regola 5).
+2. Chat dell'AFT: solo fra i medici che hanno aderito all'AFT nel programma (`docs/aft.md`, D161, D352), anche di studi diversi; la segreteria no. Il collegamento a un paziente solo se il paziente ha dato il consenso alla condivisione nell'AFT, e l'apertura va nel registro del medico curante, come le altre consultazioni dell'AFT. Accanto al testo libero, l'avviso di non scrivere dati che identificano un paziente senza il consenso.
+3. Notifiche: il contatore nel programma, con un suono che si può spegnere, e la notifica del sistema operativo dal browser mentre il programma è aperto, con il permesso dato dall'utente. Niente servizi di notifica esterni (regole 7 e 8): i messaggi restano sul nostro server. Si vede chi è collegato.
+4. Si scelgono nella sessione, con scelta e motivo scritti qui: per quanto si conservano i messaggi; se e come entrano nell'esportazione dello studio (regola 4); se un messaggio si modifica o si cancella, e con quale traccia; il meccanismo in tempo reale (Server-Sent Events o richieste a intervalli), con la configurazione di nginx in `deploy/`; la dimostrazione con un collega simulato.
+
+Fatto: niente, è il piano della sessione nuova.
