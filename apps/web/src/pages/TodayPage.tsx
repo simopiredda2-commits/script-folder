@@ -273,7 +273,7 @@ export function TodayPage() {
             <Deadlines today={data.data} reminders={data.scadenzario} onChanged={reload} />
           )}
         </div>
-        <section aria-labelledby="titolo-da-fare" className="riquadro">
+        <section aria-labelledby="titolo-da-fare" className="riquadro" data-guida="oggi-da-fare">
           <h2 id="titolo-da-fare">Da fare</h2>
           <ul className="code-lavoro">
             {code.daFirmare !== null && (

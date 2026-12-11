@@ -301,7 +301,10 @@ export function DemoPanel({ ready, seconds }: { ready: Ready; seconds: number })
             {ready.requests.solite}: «le solite medicine», scritta dalla figlia, in scadenza, con la
             risposta alla domanda dello studio;
           </li>
-          <li>{ready.requests.referto}: un’impegnativa con il referto del laboratorio in PDF.</li>
+          <li>
+            {ready.requests.referto}: un’impegnativa con il referto del laboratorio in PDF, per
+            ripetere gli esami dell’ultima volta.
+          </li>
         </ul>
         <p>
           <strong>Prepara con l’IA</strong> propone le terapie nominate, da scegliere, e prepara le

@@ -435,6 +435,18 @@ Per la dottoressa, con Simone. Si guarda se il lavoro di tutti i giorni si fa in
 - **Dove**: nella dimostrazione, «Richieste»: la richiesta dall'app con due farmaci, «Prepara con l’IA»; poi «le solite medicine» e la richiesta allo sportello «Le solite terapie del mese, grazie»; poi l'impegnativa con il referto allegato, «Leggi il referto»; D462
 - **Che cosa guardare**: le terapie proposte sono quelle che il paziente chiede? Scrivere richieste come le scrivono i pazienti, con i nomi dei farmaci sbagliati o abbreviati, più farmaci in un messaggio, «le solite»: che cosa trova e che cosa no. Le terapie che la segreteria non può preparare dicono perché. «Prepara le ricette per il medico»: la richiesta passa al medico e le ricette sono in «Ricette», da firmare. «Leggi il referto»: i valori arrivano negli esami, da controllare, e «Torna alla richiesta» riporta alla richiesta. Servirebbe anche per le impegnative?
 
+### G70 · Le impegnative dal pulsante dell'IA
+
+- **Chi**: la dottoressa e la segreteria
+- **Dove**: nella dimostrazione, «Richieste»: l'impegnativa con il referto allegato, «Prepara con l’IA»; D464
+- **Che cosa guardare**: le visite e gli esami proposti sono quelli già prescritti al paziente che la richiesta nomina, o con «per ripeterli» quelli dell'ultima volta? Scrivere richieste come le scrivono i pazienti («gli esami del sangue di sempre», «la visita dal cardiologo»): che cosa trova e che cosa no. La segreteria: «Passa le voci al medico», la richiesta passa al medico. Il medico: «Metti nella ricetta specialistica», la ricetta si apre con le voci, da controllare e firmare; «Torna alla richiesta». Mai visite o esami nuovi.
+
+### G71 · Le istruzioni del programma
+
+- **Chi**: Simone, la dottoressa e la segreteria
+- **Dove**: nella dimostrazione, il «?» accanto al titolo di ogni pagina; «Aiuto» nel menu con il proprio nome; D465
+- **Che cosa guardare**: i capitoli dicono le cose come le fate voi, con le parole giuste? Manca un capitolo o un passo che serve? In «Pazienti», «Richieste», «Agenda», «Oggi» e «Nuova ricetta», il «?» e poi «Mostrami come si fa»: la cornice, il puntatore, il testo che si scrive da solo; «Avanti», «Indietro», «Pausa». È chiaro? Altre visite guidate da fare? «Scarica le istruzioni in PDF»: si legge bene stampato? Nella dimostrazione il PDF esce senza le schermate, che ci sono nel programma vero.
+
 ## Parte 2 · Contenuti da controllare
 
 Per la dottoressa, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).

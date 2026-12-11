@@ -41,7 +41,11 @@ export function PatientsPage() {
         title="Pazienti"
         actions={
           creatable.data && creatable.data.archivi.length > 0 ? (
-            <Link className="pulsante pulsante-primario" to="/pazienti/nuovo">
+            <Link
+              className="pulsante pulsante-primario"
+              to="/pazienti/nuovo"
+              data-guida="pazienti-nuovo"
+            >
               <Icon name="aggiungi" /> <span>Nuovo paziente</span>
             </Link>
           ) : undefined
@@ -54,6 +58,7 @@ export function PatientsPage() {
           <input
             id="cerca-paziente"
             type="search"
+            data-guida="pazienti-cerca"
             value={text}
             onChange={(e) => search(e.target.value)}
             placeholder="Cognome, nome, codice fiscale, anno di nascita o telefono"
@@ -79,7 +84,7 @@ export function PatientsPage() {
                 ? '1 paziente'
                 : `${data.pazienti.length} pazienti${data.pazienti.length === 100 ? ' (i primi 100: affina la ricerca)' : ''}`}
           </p>
-          <ul className="elenco-pazienti">
+          <ul className="elenco-pazienti" data-guida="pazienti-risultati">
             {data.pazienti.map((p) => (
               <li key={p.id}>
                 <Link to={`/pazienti/${p.id}`} className="paziente-riga">

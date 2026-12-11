@@ -119,6 +119,12 @@ export interface RequestAssist {
   da: string;
   ricette: string[];
   farmaci: string[];
+  /**
+   * Le visite e gli esami già prescritti scelti per l'impegnativa (D464): dalla segreteria per il
+   * medico («scelte»), o messi dal medico nella ricetta specialistica in corso («in_ricetta»).
+   */
+  prestazioni?: { codice: string; descrizione: string }[];
+  esito?: 'scelte' | 'in_ricetta';
 }
 
 /**
