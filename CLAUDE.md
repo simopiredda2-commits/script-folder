@@ -235,9 +235,9 @@ Che cosa resta, in quest'ordine (D268, D306):
 
 **Dopo la fermata dopo la #168** (11/12/2026), in una sessione nuova e in quest'ordine:
 
-1. il referto, dall'app o in cartella: la segreteria o il medico scelgono se lasciarlo da analizzare dal medico o chiudere con i dati in cartella; il segno lo toglie solo un medico, con una scelta, e i valori letti dalla segreteria restano da confermare (D472);
-2. le frasi del refertante accanto alla scelta, cercate con le parole scritte dal medico e copiate tali e quali (D473);
-3. fonti e licenze per le schede degli esami con il solo intervallo del laboratorio, con l'esito alla fermata (D474).
+1. il referto, dall'app o in cartella: la segreteria o il medico scelgono se lasciarlo da analizzare dal medico o chiudere con i dati in cartella; il segno lo toglie solo un medico, con una scelta, e i valori letti dalla segreteria restano da confermare (D472; fatto l'11/12/2026, D475);
+2. le frasi del refertante accanto alla scelta, cercate con le parole scritte dal medico e copiate tali e quali (D473; fatte l'11/12/2026, D476);
+3. fonti e licenze per le schede degli esami con il solo intervallo del laboratorio, con l'esito alla fermata (D474; ricerca fatta l'11/12/2026, D477: quali schede costruire si sceglie alla fermata).
 
 Gli esiti del collaudo si leggono quando Simone lo dice.
 
