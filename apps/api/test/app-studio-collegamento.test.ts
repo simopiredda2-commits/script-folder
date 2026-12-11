@@ -3,7 +3,7 @@ import { buildFiscalCode } from '@mmg/domain';
 import { startReadySimulator, type ReadySimulator } from '@mmg/integrations';
 import { and, desc, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { accessLog, patient, patientChoice, readyLink } from '../src/db/schema';
+import { accessLog, patient, patientChoice, patientRequest, readyLink } from '../src/db/schema';
 import { withActor } from '../src/db/tx';
 import { containsNre } from '../src/ready/requests';
 import { createReadyService } from '../src/ready/service';
@@ -248,6 +248,27 @@ describe('collegamento con l’app dello studio (D451)', () => {
       (await call('segreteria', 'POST', `/api/richieste/${id}/allegati/${attachmentId}/tieni`))
         .statusCode,
     ).toBe(403);
+
+    // La segreteria l'ha aperto, ma per il medico resta da vedere: lo dicono il filtro delle
+    // richieste e «Oggi», in ogni stato della richiesta (D471).
+    type Seen = { vistoDa?: string; vistoIl?: string };
+    const toSee = async () =>
+      (await call('segreteria', 'GET', '/api/richieste?scheda=tutte&davedere=1'))
+        .json<{ richieste: { id: string; allegatiApp?: Seen[] }[] }>()
+        .richieste.map((r) => r.id);
+    const todayCount = async (who: string) =>
+      (await call(who, 'GET', '/api/oggi')).json<{
+        code: { richiesteAllegatiDaVedere: number | null };
+      }>().code.richiesteAllegatiDaVedere;
+    const attachment = async () =>
+      (await call('segreteria', 'GET', '/api/richieste?scheda=tutte'))
+        .json<{ richieste: { id: string; allegatiApp?: Seen[] }[] }>()
+        .richieste.find((r) => r.id === id)!.allegatiApp![0]!;
+    expect(await toSee()).toEqual([id]);
+    expect(await attachment()).not.toHaveProperty('vistoIl');
+    expect(await todayCount('segreteria')).toBe(1);
+    expect(await todayCount('titolare')).toBe(1);
+
     const kept = await call(
       'titolare',
       'POST',
@@ -260,6 +281,21 @@ describe('collegamento con l’app dello studio (D451)', () => {
       `/api/richieste/${id}/allegati/${attachmentId}/tieni`,
     );
     expect(again.json()).toEqual(kept.json());
+
+    // Il medico l'ha tenuto in cartella, quindi l'ha visto: chi e quando, una volta sola.
+    const seen = await attachment();
+    expect(seen).toMatchObject({
+      vistoDa: 'Dott.ssa Elena Marchi',
+      vistoIl: expect.stringMatching(/^2026-12-10T/),
+    });
+    expect(await toSee()).toEqual([]);
+    expect(await todayCount('segreteria')).toBe(0);
+    // Riaprirlo non cambia chi l'ha visto; una nuova lettura dall'app non lo rimette da vedere.
+    await call('collega', 'GET', `/api/richieste/${id}/allegati/${attachmentId}`);
+    await call('titolare', 'GET', `/api/richieste/${id}/allegati/${attachmentId}`);
+    await call('segreteria', 'POST', '/api/richieste/aggiorna');
+    expect(await attachment()).toEqual(seen);
+    expect(await toSee()).toEqual([]);
 
     // La risposta: l'esito si scrive, e senza il numero della ricetta.
     const close = (esito?: string) =>
@@ -282,6 +318,126 @@ describe('collegamento con l’app dello studio (D451)', () => {
       .where(and(eq(accessLog.studioId, s.studioId), eq(accessLog.action, 'risposta_app')));
     expect(logs).toHaveLength(1);
     expect(JSON.stringify(logs[0]!.details)).not.toContain('promemoria');
+  });
+
+  it('allegati da far vedere al medico: li segna il medico che li apre, non la segreteria (D471)', async () => {
+    const [uno] = sim.state.assistiti;
+    sim.addRequest(
+      {
+        codiceFiscale: uno!.codiceFiscale,
+        cognome: uno!.cognome,
+        nome: uno!.nome,
+        testo: 'Vi mando il referto: il cardiologo consiglia un controllo',
+      },
+      [
+        {
+          nome: 'referto.pdf',
+          tipo: 'application/pdf',
+          dati: new TextEncoder().encode('%PDF-1.4\n'),
+        },
+      ],
+    );
+    await s.app.readyRequests.syncAll();
+    type Row = { id: string; allegatiApp?: { id: string; vistoDa?: string }[] };
+    const rows = async (filter = '') =>
+      (await call('segreteria', 'GET', `/api/richieste?scheda=tutte${filter}`)).json<{
+        richieste: Row[];
+      }>().richieste;
+    const [req] = await rows('&davedere=1');
+    const file = `/api/richieste/${req!.id}/allegati/${req!.allegatiApp![0]!.id}`;
+
+    // La segreteria lo apre e chiude la richiesta: si può, e l'allegato resta da far vedere.
+    expect((await call('segreteria', 'GET', file)).statusCode).toBe(200);
+    const done = await call('segreteria', 'POST', `/api/richieste/${req!.id}/stato`, {
+      stato: 'done',
+      esito: 'Ricevuto: lo vede il medico',
+    });
+    expect(done.statusCode, done.body).toBe(200);
+    expect((await rows('&davedere=1')).map((r) => r.id)).toEqual([req!.id]);
+
+    // Lo apre il medico: visto, e nel registro l'apertura del medico.
+    expect((await call('titolare', 'GET', file)).statusCode).toBe(200);
+    expect(await rows('&davedere=1')).toEqual([]);
+    expect((await rows()).find((r) => r.id === req!.id)!.allegatiApp![0]).toMatchObject({
+      vistoDa: 'Dott.ssa Elena Marchi',
+    });
+    const opened = await t.db
+      .select()
+      .from(accessLog)
+      .where(and(eq(accessLog.studioId, s.studioId), eq(accessLog.action, 'lettura_allegato_app')));
+    const mine = opened
+      .filter((l) => (l.details as { richiestaId?: string }).richiestaId === req!.id)
+      .map((l) => ({ chi: l.userId, medico: (l.details as { medico?: boolean }).medico ?? false }));
+    expect(mine).toHaveLength(2);
+    expect(mine).toEqual(
+      expect.arrayContaining([
+        { chi: s.users.segreteria.id, medico: false },
+        { chi: s.users.titolare.id, medico: true },
+      ]),
+    );
+  });
+
+  it('la lettura dall’app aspetta chi segna l’allegato visto, e non lo perde (D471)', async () => {
+    const [uno] = sim.state.assistiti;
+    const asked = sim.addRequest(
+      {
+        codiceFiscale: uno!.codiceFiscale,
+        cognome: uno!.cognome,
+        nome: uno!.nome,
+        testo: 'Gli esami di controllo',
+      },
+      [
+        {
+          nome: 'esami.pdf',
+          tipo: 'application/pdf',
+          dati: new TextEncoder().encode('%PDF-1.4\n'),
+        },
+      ],
+    );
+    await s.app.readyRequests.syncAll();
+    const [row] = await t.db
+      .select()
+      .from(patientRequest)
+      .where(eq(patientRequest.externalId, asked.id));
+    // Il paziente aggiunge una riga: la lettura dopo rifonde gli allegati. Intanto un medico segna
+    // l'allegato visto, con la riga bloccata come fa l'apertura.
+    sim.patientReplies(asked.id, 'Allego anche la lettera');
+    const seenAt = '2026-12-10T10:00:00.000Z';
+    // La lettura parte fuori dalla transazione della prova, come farebbe il giro: la prova tiene
+    // la riga, la lettura arriva, poi la prova segna l'allegato e chiude.
+    let taken!: (rows: (typeof patientRequest.$inferSelect)[]) => void;
+    const lockTaken = new Promise<(typeof patientRequest.$inferSelect)[]>((ok) => (taken = ok));
+    let release!: () => void;
+    const held = new Promise<void>((ok) => (release = ok));
+    const marking = t.db.transaction(async (tx) => {
+      const rows = await tx
+        .select()
+        .from(patientRequest)
+        .where(eq(patientRequest.id, row!.id))
+        .for('update');
+      taken(rows);
+      await held;
+      await tx
+        .update(patientRequest)
+        .set({
+          appAttachments: rows[0]!.appAttachments!.map((a) => ({
+            ...a,
+            vistoDa: 'Dott.ssa Elena Marchi',
+            vistoDaId: s.users.titolare.id,
+            vistoIl: seenAt,
+          })),
+        })
+        .where(eq(patientRequest.id, row!.id));
+    });
+    await lockTaken;
+    const reading = s.app.readyRequests.syncAll();
+    await new Promise((ok) => setTimeout(ok, 400));
+    release();
+    await marking;
+    await reading;
+    const [after] = await t.db.select().from(patientRequest).where(eq(patientRequest.id, row!.id));
+    expect(after!.messages?.at(-1)?.testo).toBe('Allego anche la lettera');
+    expect(after!.appAttachments![0]).toMatchObject({ vistoIl: seenAt });
   });
 
   it('scambio 3: la risposta che non arriva riparte al giro dopo; la domanda al paziente', async () => {

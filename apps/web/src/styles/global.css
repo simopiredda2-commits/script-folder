@@ -4986,3 +4986,67 @@ mark.evidenza {
     display: none;
   }
 }
+
+/* L'intervallo previsto sotto i campi (D470): quello del referto e le schede delle fonti, uguali
+   per ogni paziente, riportati e non confrontati con il valore scritto. */
+.intervallo-previsto {
+  margin: 0.75rem 0 0.5rem;
+  padding: 0.625rem 0.875rem 0.25rem;
+  border-inline-start: 4px solid var(--color-primary);
+  border-radius: 4px;
+  background: var(--color-info-surface);
+}
+
+.intervallo-previsto > p {
+  margin: 0.25rem 0 0.625rem;
+}
+
+.intervallo-previsto-titolo {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.intervallo-previsto-voce {
+  color: var(--color-text-muted);
+}
+
+.intervallo-previsto-valore {
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+.intervallo-previsto .scheda-linea-guida {
+  margin-block-end: 0.75rem;
+}
+
+.intervalli-parametri {
+  margin-block: 1rem 0.5rem;
+}
+
+.intervalli-parametri h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1.0625rem;
+}
+
+.fonte-tabella {
+  margin-block: 0.25rem 0.75rem;
+}
+
+.fonte-tabella > summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-min-target);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+/* Un allegato dall'app che nessun medico ha aperto (D471): il colore degli avvisi, con il simbolo
+   e la parola. */
+.etichetta-avviso {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--color-warning);
+  background: var(--color-warning-surface);
+  font-weight: 600;
+}

@@ -465,6 +465,18 @@ Per la dottoressa, con Simone. Si guarda se il lavoro di tutti i giorni si fa in
 - **Dove**: nella dimostrazione, Strumenti › «Scale dello studio», poi nella cartella di un paziente, «Scale e punteggi»; D468
 - **Che cosa guardare**: la scala d’esempio della dimostrazione; con «Aggiungi una scala» si incolla il testo di una scala che lo studio usa (per esempio il Barthel o la IADL dalla Cartella Geriatrica della Regione) e si guarda l’anteprima: voci, risposte e punti come nella fonte, totale «da … a …». Dove l’anteprima sbaglia, si corregge il testo. Con la dichiarazione dello studio la scala si aggiunge e si compila dalla cartella come le altre; «Versione nuova» e «Ritira». Dire se il testo incollato dal PDF si legge bene o quanto c’è da correggere a mano.
 
+### G75 · L'intervallo previsto sotto i campi
+
+- **Chi**: la dottoressa
+- **Dove**: nella dimostrazione, «Richieste»: l'impegnativa con il referto allegato, «Prepara con l’IA», «Leggi il referto»; poi, nella cartella di un paziente, il referto nuovo negli «Esami» e i «Parametri»; D470
+- **Che cosa guardare**: sotto ogni esame l'intervallo del referto e, per glucosio, LDL, emoglobina glicata e filtrato glomerulare, la scheda della linea guida con le fasce, uguale per ogni paziente; il valore del paziente non va sulla scheda. I campi «Min.» e «Max.»; con un solo limite «min. 40 mg/dl» o «max. 130 mg/dl». Nei «Parametri», sotto i campi, le classi della pressione dell'ESH 2023 e del BMI dell'OMS. Si legge bene? Per gli altri esami (emocromo, creatinina, colesterolo totale, HDL, trigliceridi, transaminasi) resta l'intervallo del laboratorio: serve una scheda, e con quale fonte?
+
+### G76 · Gli allegati da far vedere al medico
+
+- **Chi**: la dottoressa e la segreteria
+- **Dove**: nella dimostrazione, «Richieste» e «Oggi»; D471
+- **Che cosa guardare**: con la segreteria, la richiesta con gli esami del sangue allegati: «Da far vedere al medico» sulla scheda e accanto all'allegato; «Apri» non lo cambia; «Trattata» mostra il promemoria e chiude lo stesso; in «Oggi» la riga «Richieste con allegati da far vedere al medico» porta alle richieste filtrate. Con il medico, «Apri» o «Leggi il referto»: accanto all'allegato «visto da … il …», e la riga di «Oggi» sparisce. Va bene che il promemoria non blocchi la chiusura? Serve altro perché un referto non sfugga al medico?
+
 ## Parte 2 · Contenuti da controllare
 
 Per la dottoressa, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).

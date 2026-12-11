@@ -65,6 +65,8 @@ interface Today {
     richiesteAperte: number | null;
     /** Le richieste passate al medico, come la scheda di Ready! (D461). */
     richiestePerIlMedico?: number | null;
+    /** Richieste con allegati dall'app che nessun medico ha aperto (D471). */
+    richiesteAllegatiDaVedere?: number | null;
     pianiInScadenza: {
       pazienteId: string;
       nome: string;
@@ -376,6 +378,15 @@ export function TodayPage() {
                   <Icon name="richieste" />
                   <span>Richieste dei pazienti per il medico</span>
                   <strong>{code.richiestePerIlMedico}</strong>
+                </Link>
+              </li>
+            )}
+            {!!code.richiesteAllegatiDaVedere && (
+              <li>
+                <Link to="/richieste?scheda=tutte&davedere=1" className="coda">
+                  <Icon name="avviso" />
+                  <span>Richieste con allegati da far vedere al medico</span>
+                  <strong>{code.richiesteAllegatiDaVedere}</strong>
                 </Link>
               </li>
             )}

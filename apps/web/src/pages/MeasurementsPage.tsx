@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
 import { Icon } from '../components/Icon';
 import { ProblemChoice } from '../components/ProblemChoice';
+import { MEASURE_RANGE_IDS, MeasureExpectedRanges } from '../components/ExpectedRange';
 import { GuidelineCardBox } from '../components/GuidelineCard';
 import { SourceTableBox } from '../components/SourceTable';
 import { TrendChart, type TrendSeries } from '../components/TrendChart';
@@ -168,10 +169,14 @@ export function MeasurementsPage() {
         />
       )}
       <ErrorMessage error={settings.error} />
-      {/* Accanto al BMI scritto dal medico (D127), le classi della fonte, uguali per tutti (D383). */}
-      <SourceTableBox chiave="bmi-oms" />
-      {/* Le classi della pressione dell'ESH, uguali per tutti, senza la classe del paziente (D445). */}
-      <GuidelineCardBox chiave="pressione-esh-2023" />
+      {/* Chi non scrive i parametri le legge qui, aperte a richiesta; chi li scrive le ha sotto i
+          campi (D470). Le classi del BMI (D383) e della pressione dell'ESH (D445), uguali per tutti. */}
+      {data.data && !data.data.puoScrivere && (
+        <>
+          <SourceTableBox chiave="bmi-oms" />
+          <GuidelineCardBox chiave="pressione-esh-2023" />
+        </>
+      )}
       <section className="riquadro" aria-labelledby="titolo-andamento">
         <h2 id="titolo-andamento">Andamento nel tempo</h2>
         {data.loading && !data.data && <Loading what="parametri" />}
@@ -379,7 +384,12 @@ function MeasurementsForm({
             const unit = unitOf(m);
             const limits = limitsText(m);
             const more = m.unitaPossibili.length > 1;
-            const hint = limits ? `parametro-${m.chiave}-limiti` : undefined;
+            // I limiti dello studio e, sotto i campi, la tabella della fonte (D470).
+            const range = MEASURE_RANGE_IDS[m.chiave as keyof typeof MEASURE_RANGE_IDS];
+            const hint =
+              [limits ? `parametro-${m.chiave}-limiti` : null, range ?? null]
+                .filter(Boolean)
+                .join(' ') || undefined;
             return (
               <div className={`campo ${more ? 'campo-con-unita' : 'campo-stretto'}`} key={m.chiave}>
                 <label htmlFor={`parametro-${m.chiave}`}>
@@ -423,6 +433,7 @@ function MeasurementsForm({
           {anyLimits &&
             ' Un valore fuori dai limiti dello studio non si registra: è un controllo contro gli errori di battitura, non un giudizio sul valore.'}
         </p>
+        <MeasureExpectedRanges keys={settings.map((m) => m.chiave)} />
         {problemList.length > 0 && (
           <ProblemChoice
             idPrefix="parametri-problema"

@@ -107,7 +107,7 @@ describe('referto letto passato alla pagina degli esami (D370)', () => {
     await screen.findByText(/Letto dal testo del PDF/);
     const row = within(screen.getByRole('group', { name: /^Esame 1( |$)/ }));
     expect(row.getByLabelText<HTMLInputElement>('Esame').value).toBe('Glucosio');
-    expect(row.getByLabelText<HTMLInputElement>('Minimo').value).toBe('70');
+    expect(row.getByLabelText<HTMLInputElement>('Min.').value).toBe('70');
     expect(screen.getByLabelText<HTMLInputElement>('Data del referto').value).toBe('2024-05-02');
     expect(screen.getByLabelText<HTMLInputElement>('Laboratorio').value).toBe(
       'Laboratorio di prova Gamma',

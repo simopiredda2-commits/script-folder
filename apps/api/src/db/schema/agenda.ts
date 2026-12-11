@@ -84,6 +84,13 @@ export interface AppRequestAttachment {
   byte: number;
   /** La voce della cartella in cui il medico l'ha tenuto, se l'ha tenuto. */
   voceId?: string;
+  /**
+   * Il primo medico che l'ha aperto o tenuto in cartella (D471): finché manca, la richiesta
+   * ricorda di farlo vedere al medico. Nome com'era in quel momento, e l'ora in ISO.
+   */
+  vistoDa?: string;
+  vistoDaId?: string;
+  vistoIl?: string;
 }
 /**
  * Gli stati della richiesta, come in Ready! (D461): da trattare, per il medico, in attesa del

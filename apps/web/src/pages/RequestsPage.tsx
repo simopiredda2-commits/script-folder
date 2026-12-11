@@ -1,7 +1,7 @@
 import { PATIENT_REQUEST_KIND_LABEL, PATIENT_REQUEST_STATUS_LABEL } from '@mmg/domain/agenda';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { ErrorMessage, Loading, PageHeader, ResultNotice } from '../components/common';
+import { ErrorMessage, Loading, Notice, PageHeader, ResultNotice } from '../components/common';
 import { Icon } from '../components/Icon';
 import { PatientPicker, type PickedPatient } from '../components/PatientPicker';
 import { api, apiFile, asApiError, ApiError } from '../lib/api';
@@ -67,8 +67,19 @@ interface PatientRequest {
   perIlMedico: string | null;
   appuntamento: { id: string; inizio: string; stato: string } | null;
   origine: 'studio' | 'app';
-  /** Da Ready! (D451): gli allegati restano lì; la risposta al paziente. */
-  allegatiApp?: { id: string; nome: string; tipo: string; byte: number; voceId?: string }[];
+  /**
+   * Da Ready! (D451): gli allegati restano lì; la risposta al paziente. Chi li ha visti fra i
+   * medici, e quando (D471).
+   */
+  allegatiApp?: {
+    id: string;
+    nome: string;
+    tipo: string;
+    byte: number;
+    voceId?: string;
+    vistoDa?: string;
+    vistoIl?: string;
+  }[];
   rispostaApp?: { inviataIl: string | null; errore: string | null };
 }
 
@@ -106,7 +117,20 @@ const EMPTY: Record<Tab, string> = {
 };
 
 /** I filtri di Ready!, scritti nell'indirizzo della pagina. */
-const FILTERS = ['paziente', 'pazienteId', 'testo', 'dal', 'al', 'tipo', 'scadenza', 'allegati'];
+const FILTERS = [
+  'paziente',
+  'pazienteId',
+  'testo',
+  'dal',
+  'al',
+  'tipo',
+  'scadenza',
+  'allegati',
+  'davedere',
+];
+
+/** Gli allegati dall'app che nessun medico ha ancora aperto (D471). */
+const unseen = (r: PatientRequest) => (r.allegatiApp ?? []).filter((a) => !a.vistoIl);
 const WORKING: Status[] = ['open', 'for_doctor', 'waiting_patient'];
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
@@ -267,6 +291,7 @@ function Filters({
     tipo: params.get('tipo') ?? '',
     scadenza: params.get('scadenza') === '1',
     allegati: params.get('allegati') === '1',
+    davedere: params.get('davedere') === '1',
   }));
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
   const clear = Object.fromEntries(FILTERS.map((k) => [k, null]));
@@ -285,6 +310,7 @@ function Filters({
           tipo: f.tipo || null,
           scadenza: f.scadenza ? '1' : null,
           allegati: f.allegati ? '1' : null,
+          davedere: f.davedere ? '1' : null,
         });
       }}
     >
@@ -356,6 +382,15 @@ function Filters({
         />
         <label htmlFor="filtro-allegati">Con allegati</label>
       </div>
+      <div className="casella">
+        <input
+          id="filtro-davedere"
+          type="checkbox"
+          checked={f.davedere}
+          onChange={(e) => set({ davedere: e.target.checked })}
+        />
+        <label htmlFor="filtro-davedere">Allegati da far vedere al medico</label>
+      </div>
       <div className="azioni">
         <button type="submit" className="pulsante pulsante-primario">
           <Icon name="cerca" /> <span>Cerca</span>
@@ -412,6 +447,11 @@ function RequestCard({
         )}
         {!!r.allegatiApp?.length && (
           <span className="etichetta">{plural(r.allegatiApp.length, 'allegato', 'allegati')}</span>
+        )}
+        {unseen(r).length > 0 && (
+          <span className="etichetta etichetta-avviso">
+            <Icon name="avviso" size={16} /> Da far vedere al medico
+          </span>
         )}
         {working && r.preparate.length > 0 && (
           <span className="etichetta">
@@ -814,10 +854,13 @@ function AssistPanel({
 function RequestDetail({
   r,
   onChanged,
+  onReload,
   onHistory,
 }: {
   r: PatientRequest;
   onChanged: (text: string) => void;
+  /** Rilegge la richiesta: dopo l'apertura di un allegato non visto, che il medico segna (D471). */
+  onReload: () => void;
   onHistory: () => void;
 }) {
   const navigate = useNavigate();
@@ -855,10 +898,12 @@ function RequestDetail({
       return `Richiesta di ${who}: ${PATIENT_REQUEST_STATUS_LABEL[stato].toLowerCase()}.`;
     });
 
-  const openAttachment = (id: string) =>
+  const openAttachment = (id: string, seen: boolean) =>
     run(async () => {
       const blob = await apiFile(`/api/richieste/${r.id}/allegati/${encodeURIComponent(id)}`);
       window.open(URL.createObjectURL(blob), '_blank', 'noopener');
+      // Se lo apre un medico, adesso è visto: la richiesta si rilegge.
+      if (!seen) onReload();
       return null;
     });
 
@@ -1007,16 +1052,34 @@ function RequestDetail({
           </p>
         ),
       )}
+      {unseen(r).length > 0 && (
+        <Notice kind="avviso">
+          {unseen(r).length === 1
+            ? 'Un allegato da far vedere al medico.'
+            : `${unseen(r).length} allegati da far vedere al medico.`}{' '}
+          La richiesta si lavora come le altre; l’allegato risulta visto quando lo apre un medico,
+          con «Apri», con la lettura del referto o tenendolo in cartella.
+        </Notice>
+      )}
       {!!r.allegatiApp?.length && (
         <ul className="elenco-semplice" aria-label="Allegati in Ready!">
           {r.allegatiApp.map((a) => (
             <li key={a.id}>
               {a.nome} <span className="tenue">({fileSize(a.byte)})</span>{' '}
+              {a.vistoIl ? (
+                <span className="tenue">
+                  · visto da {a.vistoDa} il {dateTime(a.vistoIl)}
+                </span>
+              ) : (
+                <span className="etichetta etichetta-avviso">
+                  <Icon name="avviso" size={16} /> Da far vedere al medico
+                </span>
+              )}{' '}
               <button
                 type="button"
                 className="pulsante"
                 disabled={busy}
-                onClick={() => void openAttachment(a.id)}
+                onClick={() => void openAttachment(a.id, !!a.vistoIl)}
               >
                 <Icon name="apri" /> <span>Apri</span>
               </button>{' '}
@@ -1156,6 +1219,13 @@ function RequestDetail({
       </div>
       {form && (
         <form className="modulo" aria-label={formButton[form]} onSubmit={submit}>
+          {(form === 'done' || form === 'rejected') && unseen(r).length > 0 && (
+            <p className="aiuto">
+              <Icon name="avviso" size={16} /> Promemoria: gli allegati non sono ancora stati visti
+              da un medico. Si può chiudere lo stesso: la richiesta resta in «Oggi», fra quelle con
+              allegati da far vedere al medico, finché un medico non li apre.
+            </p>
+          )}
           <div className="campo">
             <label htmlFor={`testo-richiesta-${r.id}`}>{formLabel[form]}</label>
             <textarea
@@ -1409,6 +1479,7 @@ export function RequestsPage() {
             key={`${current.id}-${current.stato}`}
             r={current}
             onChanged={changed}
+            onReload={list.reload}
             onHistory={() =>
               setParams(
                 new URLSearchParams({

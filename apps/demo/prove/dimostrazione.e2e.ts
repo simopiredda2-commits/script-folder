@@ -2091,8 +2091,8 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       const row = f.getByRole('group', { name: /^Esame 1( |$)/ });
       const value = (label: string) => row.getByLabel(label, { exact: true }).inputValue();
       expect(await value('Valore')).toBe('92');
-      expect(await value('Minimo')).toBe('70');
-      expect(await value('Massimo')).toBe('99');
+      expect(await value('Min.')).toBe('70');
+      expect(await value('Max.')).toBe('99');
       // Senza codice fiscale sul referto, il medico dice di aver controllato il paziente.
       await f.getByLabel('Ho controllato sul referto: è di questo paziente').check();
       await f.getByRole('button', { name: 'Registra il referto' }).click();
@@ -2447,7 +2447,7 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       .waitFor();
     // Nei parametri, accanto al BMI scritto dal medico, le classi del BMI della fonte.
     await go(`/pazienti/${p!.id}/parametri`);
-    await f.getByText('Classificazione degli adulti secondo il BMI (Table 2.1)').waitFor();
+    await f.getByRole('table', { name: /Classificazione degli adulti secondo il BMI/ }).waitFor();
   });
 
   it('un documento del servizio che non arriva: il visore lo dice, senza errori non gestiti (D232)', async () => {
@@ -2662,19 +2662,43 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await f
       .getByText(/ricett[ae] preparat[ae] per il medico, che le convalida con la firma/)
       .waitFor();
-    // Il referto allegato all'impegnativa: letto nel browser, i valori negli esami.
+    // Il referto allegato all'impegnativa: letto nel browser, i valori negli esami. Prima nessun
+    // medico l'ha aperto: la scheda lo ricorda (D471).
     await go('/richieste');
+    await card('Allego gli esami del sangue').getByText('Da far vedere al medico').waitFor();
     await card('Allego gli esami del sangue').locator('.richiesta-apri').click();
     await detail.getByRole('button', { name: 'Prepara con l’IA' }).click();
     await detail.getByRole('button', { name: 'Leggi il referto: esami-del-sangue.pdf' }).click();
     await f.getByText(/Il referto è l’allegato di una richiesta del paziente/).waitFor({
       timeout: 30_000,
     });
+    // Sotto i campi di ogni esame l'intervallo previsto (D470): quello del referto e, per glucosio
+    // e LDL, la scheda della linea guida, uguale per ogni paziente.
+    const range = (n: number) =>
+      f
+        .getByRole('group', { name: new RegExp(`^Esame ${n}(\\s|$)`) })
+        .locator('.intervallo-previsto');
+    await range(4).getByText('70–99 mg/dl').waitFor();
+    await range(4).getByRole('heading', { level: 4, name: 'Valori nella diagnosi' }).waitFor();
+    await range(1)
+      .getByText(/non c’è una scheda di una linea guida/)
+      .waitFor();
+    await range(9).getByText('max. 130 mg/dl').waitFor();
+    await range(9)
+      .getByRole('heading', { level: 4, name: 'Obiettivi dell’LDL per classe di rischio' })
+      .waitFor();
+    await expectAccessible('referto dall’app, intervallo previsto');
     await f.getByRole('button', { name: 'Registra il referto' }).click();
-    await f.getByText(/^Registrati 2 esami/).waitFor();
+    await f.getByText(/^Registrati 10 esami/).waitFor();
     await f.getByRole('cell', { name: /^104 mg\/dl/ }).waitFor();
+    await f.getByRole('cell', { name: /^218 mg\/dl/ }).waitFor();
     await f.getByRole('link', { name: 'Torna alla richiesta' }).click();
     await detail.getByText('Allego gli esami del sangue', { exact: false }).waitFor();
+    // L'ha letto il medico: l'allegato è visto, e la scheda non lo ricorda più (D471).
+    await detail.getByText(/· visto da .+ il /).waitFor();
+    expect(
+      await card('Allego gli esami del sangue').getByText('Da far vedere al medico').count(),
+    ).toBe(0);
     // «Per ripeterli»: gli esami prescritti l'ultima volta, nella ricetta specialistica (D464).
     await detail.getByRole('button', { name: 'Prepara con l’IA' }).click();
     const services = detail.getByRole('form', { name: 'Visite ed esami da prescrivere di nuovo' });

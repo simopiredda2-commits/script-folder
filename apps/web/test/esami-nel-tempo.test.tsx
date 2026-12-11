@@ -176,9 +176,9 @@ describe('esami nel tempo con le schede delle linee guida (D445)', () => {
         .map((r) => r.textContent),
     ).toEqual([
       'Referto delValore, mg/dLIntervallo del referto',
-      '28/11/2026128Sopra l’intervallo del refertomassimo 115 mg/dL',
-      '20/01/2026112massimo 115 mg/dL',
-      '10/06/202596massimo 115 mg/dL',
+      '28/11/2026128Sopra l’intervallo del refertomax. 115 mg/dL',
+      '20/01/2026112max. 115 mg/dL',
+      '10/06/202596max. 115 mg/dL',
     ]);
     // Nessuna fascia evidenziata finché il medico non sceglie.
     expect(screen.queryByText('Limite scelto per questa paziente')).toBeNull();

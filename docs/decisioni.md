@@ -5300,3 +5300,63 @@ Richiesta di Simone del 9/12/2026, scelta alla fermata (D432): menu «Aiuto» co
 - **Katz e Lawton escono dal catalogo del programma.** Sono di altri autori, nella stessa condizione del Barthel (D467). Lo studio che ha il diritto di usarli li aggiunge fra le sue scale, anche dalla copia dell'Umbria (D390). Le scale già compilate restano in cartella con il loro testo. Nessuno studio vero li usa: il programma non è in produzione.
 - **I permessi dei titolari** restano una possibilità per SCRIPT, se vorrà distribuire le scale nel programma: si decide allora.
 - **Provato**: lettura del testo, servizio, permessi, registro, protezioni del database, esportazione, pagina (prove di dominio, servizio e pagina); sabotaggi nel registro. **Non provato**: una scala vera incollata da un PDF della Regione, perché il testo non può entrare nel repository; la prova si fa con la dottoressa (collaudo G74).
+
+**D469 · L'intelligenza artificiale «vera» e Gemini: si resta sul meccanismo del programma (11/12/2026).** Dopo le clip dimostrative delle richieste dall'app, Simone ha chiesto se si può usare l'intelligenza artificiale vera e propria. Risposta di Simone al pulsante: «Se possiamo farlo internamente ok, se il fornitore esterno lavora comunque solo con il programma senza costringere gli studi a dotarsene ok. Google Gemini può farlo? Non vorrei servizi a pagamento, se il nostro meccanismo già se ne occupa egregiamente, direi non ci siano problemi.»
+
+- **Gemini**, dalle condizioni aggiuntive della Gemini API sulla pagina ufficiale (https://ai.google.dev/gemini-api/terms, «Effective March 23, 2026», lette l'11/12/2026):
+  - «You may use only Paid Services when making API Clients available to users in the European Economic Area, Switzerland, or the United Kingdom»: per gli studi italiani solo il servizio a pagamento;
+  - «You may not use the Services in clinical practice, to provide medical advice, or in any manner that is overseen by or requires clearance or approval from a medical device regulatory agency»: una cartella clinica è pratica clinica, anche con il servizio a pagamento;
+  - con i servizi gratuiti Google usa quello che si manda per migliorare i suoi prodotti, anche con revisori umani, e chiede di non mandare informazioni personali.
+    Gemini, con la Gemini API, non si può usare nel programma: né gratis né a pagamento.
+- **Scelta**: si resta sul meccanismo del programma: il confronto delle parole delle richieste (D462, D464), la lettura dei referti nel browser (D370), i codici proposti (D446) e la ricerca nelle fonti (D460). Nessun servizio esterno, nessun costo e nessun dato fuori dal programma.
+- **Più avanti** resta possibile un modello aperto sul nostro server nell'UE, senza dati che escono. Vuole però un server con la scheda grafica, che costa. Si decide con la messa in produzione, con la valutazione d'impatto di D290.
+
+**D470 · L'intervallo previsto sotto i campi (11/12/2026).** Richiesta di Simone, nella stessa risposta di D469: «Non mi piace solo che i range dei valori (ematochimici, pressori, ecc...) siano appena accennati. Mi piacerebbe che sotto i campi da compilare (o auto-compilati da folder sulla base del referto) sia indicato il range previsto. Ripeto, valuta fin dove possiamo spingerci. Quei valori sono dati dalle linee guida e sono solo riportati, non analizzati. Avevamo anche visto la parte grafica, che non voglio venga messa da parte».
+
+- **Fin dove ci si spinge** (D367–D369, D445, D294).
+  - Sì:
+    - l'intervallo del laboratorio, trascritto;
+    - le schede delle linee guida, uguali per ogni paziente, sotto i campi e aperte, con le fasce nelle tinte di blu (la parte grafica), la fonte e «Leggi il passo»;
+    - in giallo il limite che il medico ha già scelto per il paziente.
+  - No: il valore scritto sulla banda, il colore del valore rispetto alle fasce, la fascia scelta dal programma (D368, punto 3; D369, punto 2). Sarebbe il confronto che fa del programma un dispositivo medico (regola 3).
+- **Cosa c'è**:
+  - **Esami.** Nel modulo del referto, scritto a mano, letto dal file o confermato da una lettura preparata, sotto i campi di ogni esame c'è il riquadro «Intervallo previsto».
+    - Mostra «Dal referto del laboratorio» con l'intervallo dei campi, oppure dove scriverlo.
+    - Mostra le schede che vanno con l'esame: stesso nome o codice LOINC, stessa unità (D445).
+    - Senza una scheda: «vale l'intervallo del referto».
+    - Il campo del valore rimanda al riquadro, per i lettori di schermo.
+  - **Parametri.** Sotto i campi, aperte, «Intervalli previsti, dalle fonti»: le classi della pressione dell'ESH 2023 (D445) e del BMI dell'OMS (D383). Per chi non scrive i parametri restano chiuse, a richiesta, come prima: niente doppioni.
+  - **Min. e max.** Richiesta di Simone mentre si lavorava: «se invece preferisci lasciare i campi con i termini "minimo" e "massimo", li renderei solo un po' più professionali, ad es. min. o max. oppure vedi tu come farlo».
+    - I campi si chiamano «Min.» e «Max.», nel referto e nella voce dell'esame, dove stanno sotto «Intervallo di riferimento del laboratorio».
+    - Con un solo limite l'intervallo si scrive «min. 70 mg/dL» o «max. 200», con le parole dei campi. Non con «≥» e «≤»: il lettore dei referti (D370) mette «< 200» nel massimo, e «≤ 200» direbbe che 200 è dentro l'intervallo, contro il referto. La prova della dimostrazione l'ha trovato.
+    - La cartella stampata tiene «Minimo» e «Massimo», perché l'importazione la rilegge con quei nomi (D388).
+  - Rilascio 0.58.0.
+- **Scelte**:
+  - la scheda della glicemia a digiuno dell'ISS non va sotto la glicemia dei Parametri. Lì il valore può essere capillare, e la scheda vale per la glicemia del laboratorio: esclude da sé le parole «capillare», «dopo carico», «post-prandiale»;
+  - per gli esami e i parametri senza scheda vale l'intervallo del laboratorio, come in D368, punto 5. Sono emocromo, creatinina, colesterolo totale, HDL, trigliceridi e transaminasi; frequenza, saturazione, peso e circonferenza vita. Una scheda nuova vuole una fonte pubblica che si possa riprodurre, uguale per ogni paziente: quali aggiungere è una domanda per la fermata;
+  - nella dimostrazione il referto dall'app ha anche l'LDL calcolato: 138 mg/dl, cioè 218 − 54 − 132/5 dai valori dello stesso referto (Friedewald). Mostra la scheda della Nota 13 sotto i campi. Gli esami sono dieci, tre fuori dall'intervallo del laboratorio.
+- **Provato**:
+  - cinque prove della pagina: le schede giuste per nome, codice e unità; il limite in giallo solo con la stessa versione; il valore che non compare;
+  - nel browser, gli esami (scheda, limite in giallo, unità diversa, rimando del campo) e i parametri (tabelle aperte, rimandi, niente riquadri chiusi in più);
+  - la dimostrazione;
+  - quattro sabotaggi, nel registro.
+- **Non provato**: lettori di schermo veri; WebKit e Firefox in locale (li prova la CI).
+
+**D471 · Gli allegati dall'app da far vedere al medico (11/12/2026).** Domanda della dottoressa, girata da Simone: «e se il paziente manda un referto nel quale richiede ulteriori approfondimenti?». Decisione di Simone: «la richiesta con referto allegato si può lavorare, con remind di farlo attenzionare dal medico».
+
+- **Prima**: l'IA non legge le indicazioni del refertante e non propone esami nuovi (regola 3, D462, D464). I valori letti dal referto li conferma il medico (D371), e solo il medico tiene il file in cartella (D451). Ma la segreteria poteva chiudere una richiesta con un allegato che nessun medico aveva aperto.
+- **Fatto**:
+  - un allegato dall'app risulta visto quando lo apre un medico, cioè chi scrive nella cartella del paziente: con «Apri», con «Leggi il referto» o tenendolo in cartella. Si registrano chi e quando, una volta sola. La segreteria lo apre e lo lavora senza segnarlo; nel registro degli accessi l'apertura del medico è segnata come tale;
+  - la richiesta si lavora e si chiude come le altre. Finché un allegato non è visto ci sono l'etichetta «Da far vedere al medico» sulla scheda e sull'allegato, l'avviso nel dettaglio e il promemoria quando la si chiude, trattata o non accolta;
+  - in «Oggi» il numero delle richieste con allegati da far vedere al medico, in ogni stato, con il collegamento al filtro «Allegati da far vedere al medico»;
+  - una nuova lettura dall'app non cancella chi l'ha visto. Durante la lettura la riga della richiesta è bloccata: chi apre o tiene l'allegato nello stesso momento aspetta, e la fusione non perde né chi l'ha visto né la voce in cartella.
+- **Scelte**:
+  - «visto» vuol dire aperto da un medico: il programma non sa se l'ha letto per intero, e non lo dice. Accanto all'allegato si legge «visto da … il …»;
+  - il promemoria non blocca la chiusura, perché la richiesta si può lavorare. La richiesta resta in «Oggi» finché un medico non apre l'allegato, anche se è chiusa: il promemoria serve proprio dopo la chiusura;
+  - nessuna frase del referto evidenziata: «si consiglia», «approfondimento» e simili le legge il medico. Evidenziarle come aiuto alla lettura, senza proporre niente, è una domanda per la fermata.
+- **Provato**:
+  - prove del servizio: la segreteria e il medico che aprono, «tieni», il filtro, «Oggi», la nuova lettura, anche nello stesso momento in cui un medico segna l'allegato, il registro;
+  - prove della pagina: etichetta, avviso, promemoria, «visto da», la richiesta riletta dopo «Apri», il filtro, la riga in «Oggi»;
+  - la dimostrazione: l'etichetta prima della lettura del referto, «visto da» dopo;
+  - undici sabotaggi, nel registro.
+- **Non provato**: lettori di schermo veri; il collegamento vero con Ready! (c'è il simulatore).

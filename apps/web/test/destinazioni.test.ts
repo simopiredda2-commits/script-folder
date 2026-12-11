@@ -76,8 +76,8 @@ describe('destinazioni della tappa 15 nell’interfaccia', () => {
   it('l’intervallo del laboratorio: il testo, oppure minimo e massimo', () => {
     expect(labRange({})).toBe('');
     expect(labRange({ minimo: '70', massimo: '99', unita: 'mg/dL' })).toBe('70–99 mg/dL');
-    expect(labRange({ minimo: '70', unita: 'mg/dL' })).toBe('minimo 70 mg/dL');
-    expect(labRange({ massimo: '200' })).toBe('massimo 200');
+    expect(labRange({ minimo: '70', unita: 'mg/dL' })).toBe('min. 70 mg/dL');
+    expect(labRange({ massimo: '200' })).toBe('max. 200');
     expect(labRange({ intervallo: 'negativo', minimo: '1', massimo: '2' })).toBe('negativo');
   });
 

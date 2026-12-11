@@ -1,4 +1,4 @@
-import { refreshQuickly, type AppCalendar } from '../agenda/service';
+import { refreshQuickly, unseenAttachments, type AppCalendar } from '../agenda/service';
 import {
   INTERRUPTED_SEND_AFTER_MINUTES,
   WORK_INJURY_STATUS_LABELS,
@@ -246,6 +246,16 @@ export function registerTodayRoutes(
     const requestCount = (s: string) =>
       requestCounts ? (requestCounts.find((c) => c.status === s)?.n ?? 0) : null;
     const openRequests = requestCount('open');
+    // Gli allegati dall'app che nessun medico ha aperto, in ogni stato della richiesta (D471).
+    const unseenRequests = requestArchives.length
+      ? ((
+          await db
+            .select({ n: count() })
+            .from(patientRequest)
+            .innerJoin(patient, eq(patient.id, patientRequest.patientId))
+            .where(and(inArray(patient.archiveId, requestArchives), unseenAttachments))
+        )[0]?.n ?? 0)
+      : null;
 
     // Piani che scadono entro i giorni di avviso di R5, letti dalle regole in vigore oggi.
     const r5 = rulesetAt(date).rules.find((r) => r.id === 'R5');
@@ -714,6 +724,7 @@ export function registerTodayRoutes(
         ricetteRosse: signArchives.length ? await countRedToFollow(db, actor.userId, now()) : null,
         richiesteAperte: openRequests,
         richiestePerIlMedico: requestCount('for_doctor'),
+        richiesteAllegatiDaVedere: unseenRequests,
         pianiInScadenza: plans,
         giorniAvvisoPiani: warnDays,
         // Presidi ed esenzioni in scadenza, con i giorni di preavviso dello studio (D314). Null a
