@@ -6,7 +6,7 @@ import { App } from '../src/App';
  * Servizio simulato: utente medico, pagina Oggi vuota, credenziali come indicato; con `held`, la
  * risposta delle credenziali arriva quando la promessa si risolve.
  */
-function stubFetch(credentials: unknown, held?: Promise<void>) {
+function stubFetch(credentials: unknown, held?: Promise<void>, code: object = {}) {
   const fetchMock = vi.fn(async (url: string) => {
     const path = url.split('?')[0]!;
     if (held && path === '/api/profilo/credenziali') await held;
@@ -28,6 +28,7 @@ function stubFetch(credentials: unknown, held?: Promise<void>) {
                 richiesteAperte: 0,
                 pianiInScadenza: [],
                 giorniAvvisoPiani: 30,
+                ...code,
               },
             }
           : path === '/api/profilo/credenziali'
@@ -175,5 +176,27 @@ describe('pagina Oggi: avvisi dei servizi (D100–D102)', () => {
     ).toBeTruthy();
     // Le credenziali di un'altra regione non danno avvisi, nemmeno con la password scaduta.
     expect(screen.queryByText(/Servizio di un’altra regione/)).toBeNull();
+  });
+});
+
+describe('pagina Oggi: allegati da far vedere al medico (D471)', () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    sessionStorage.clear();
+  });
+
+  it('la riga porta alle richieste con allegati non visti; con zero non c’è', async () => {
+    stubFetch({ stato: 'ok' }, undefined, { richiesteAllegatiDaVedere: 2 });
+    render(<App />);
+    const link = await screen.findByRole('link', {
+      name: /Richieste con allegati da far vedere al medico\s*2/,
+    });
+    expect(link.getAttribute('href')).toBe('/richieste?scheda=tutte&davedere=1');
+    cleanup();
+    stubFetch({ stato: 'ok' }, undefined, { richiesteAllegatiDaVedere: 0 });
+    render(<App />);
+    await screen.findByRole('heading', { level: 1, name: 'Oggi' });
+    expect(screen.queryByText('Richieste con allegati da far vedere al medico')).toBeNull();
   });
 });

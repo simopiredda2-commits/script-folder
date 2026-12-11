@@ -1734,7 +1734,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await row.getByLabel('Valore', { exact: true }).fill('123');
     await expected.getByText(/non ancora scritto/).waitFor();
     await row.getByLabel('Max.', { exact: true }).fill('115');
-    await expected.getByText('≤ 115 mg/dL').waitFor();
+    await expected.getByText('max. 115 mg/dL').waitFor();
     await expected
       .getByRole('heading', { level: 4, name: 'Obiettivi dell’LDL per classe di rischio' })
       .waitFor();

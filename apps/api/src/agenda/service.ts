@@ -144,6 +144,12 @@ const OPEN_STATUSES: ('open' | 'for_doctor' | 'waiting_patient')[] = [
 /** «In scadenza»: scade entro un giorno, o è già scaduta (D461). */
 export const DUE_SOON_MS = 24 * 60 * 60 * 1000;
 
+/**
+ * Una richiesta con un allegato dall'app che nessun medico ha ancora aperto (D471): si lavora come
+ * le altre, e ricorda di farlo vedere al medico, anche dopo che è chiusa.
+ */
+export const unseenAttachments = sql`exists (select 1 from jsonb_array_elements(coalesce(${patientRequest.appAttachments}, '[]'::jsonb)) a where a->>'vistoIl' is null)`;
+
 const requestQuery = z
   .object({
     scheda: z.enum(REQUEST_TABS).default('da_trattare'),
@@ -155,6 +161,7 @@ const requestQuery = z
     tipo: z.enum(['therapy_repeat', 'referral', 'certificate', 'appointment', 'other']).optional(),
     scadenza: z.enum(['1']).optional(),
     allegati: z.enum(['1']).optional(),
+    davedere: z.enum(['1']).optional(),
     tutte: z.enum(['1']).optional(),
   })
   .strict();
@@ -721,6 +728,7 @@ export function createAgendaService(deps: {
             q.allegati
               ? sql`jsonb_array_length(coalesce(${patientRequest.appAttachments}, '[]'::jsonb)) > 0`
               : undefined,
+            q.davedere ? unseenAttachments : undefined,
           ),
         )
         .orderBy(

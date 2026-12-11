@@ -2447,7 +2447,7 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       .waitFor();
     // Nei parametri, accanto al BMI scritto dal medico, le classi del BMI della fonte.
     await go(`/pazienti/${p!.id}/parametri`);
-    await f.getByText('Classificazione degli adulti secondo il BMI (Table 2.1)').waitFor();
+    await f.getByRole('table', { name: /Classificazione degli adulti secondo il BMI/ }).waitFor();
   });
 
   it('un documento del servizio che non arriva: il visore lo dice, senza errori non gestiti (D232)', async () => {
@@ -2662,8 +2662,10 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await f
       .getByText(/ricett[ae] preparat[ae] per il medico, che le convalida con la firma/)
       .waitFor();
-    // Il referto allegato all'impegnativa: letto nel browser, i valori negli esami.
+    // Il referto allegato all'impegnativa: letto nel browser, i valori negli esami. Prima nessun
+    // medico l'ha aperto: la scheda lo ricorda (D471).
     await go('/richieste');
+    await card('Allego gli esami del sangue').getByText('Da far vedere al medico').waitFor();
     await card('Allego gli esami del sangue').locator('.richiesta-apri').click();
     await detail.getByRole('button', { name: 'Prepara con l’IA' }).click();
     await detail.getByRole('button', { name: 'Leggi il referto: esami-del-sangue.pdf' }).click();
@@ -2681,7 +2683,7 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await range(1)
       .getByText(/non c’è una scheda di una linea guida/)
       .waitFor();
-    await range(10).getByText('< 130').first().waitFor();
+    await range(10).getByText('max. 130 mg/dl').waitFor();
     await range(10)
       .getByRole('heading', { level: 4, name: 'Obiettivi dell’LDL per classe di rischio' })
       .waitFor();
@@ -2692,6 +2694,11 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await f.getByRole('cell', { name: /^218 mg\/dl/ }).waitFor();
     await f.getByRole('link', { name: 'Torna alla richiesta' }).click();
     await detail.getByText('Allego gli esami del sangue', { exact: false }).waitFor();
+    // L'ha letto il medico: l'allegato è visto, e la scheda non lo ricorda più (D471).
+    await detail.getByText(/· visto da .+ il /).waitFor();
+    expect(
+      await card('Allego gli esami del sangue').getByText('Da far vedere al medico').count(),
+    ).toBe(0);
     // «Per ripeterli»: gli esami prescritti l'ultima volta, nella ricetta specialistica (D464).
     await detail.getByRole('button', { name: 'Prepara con l’IA' }).click();
     const services = detail.getByRole('form', { name: 'Visite ed esami da prescrivere di nuovo' });

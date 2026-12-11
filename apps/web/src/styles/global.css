@@ -5039,3 +5039,14 @@ mark.evidenza {
   cursor: pointer;
   font-weight: 600;
 }
+
+/* Un allegato dall'app che nessun medico ha aperto (D471): il colore degli avvisi, con il simbolo
+   e la parola. */
+.etichetta-avviso {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--color-warning);
+  background: var(--color-warning-surface);
+  font-weight: 600;
+}

@@ -167,11 +167,18 @@ export function createReadyRequests(deps: { db: Database; now: () => Date; ready
       });
       return 'nuova' as const;
     }
-    // Il paziente aggiunge testo o allegati, per esempio dopo una domanda dello studio.
-    const kept = new Map((existing.appAttachments ?? []).map((a) => [a.id, a.voceId]));
+    // Il paziente aggiunge testo o allegati, per esempio dopo una domanda dello studio. Restano
+    // la voce in cui il medico l'ha tenuto e chi l'ha visto (D471).
+    const kept = new Map((existing.appAttachments ?? []).map((a) => [a.id, a]));
     const merged = attachments.map((a) => {
-      const voceId = kept.get(a.id);
-      return voceId ? { ...a, voceId } : a;
+      const k = kept.get(a.id);
+      if (!k) return a;
+      const { voceId, vistoDa, vistoDaId, vistoIl } = k;
+      return {
+        ...a,
+        ...(voceId ? { voceId } : {}),
+        ...(vistoIl ? { vistoDa, vistoDaId, vistoIl } : {}),
+      };
     });
     // La conversazione è quella dell'app; un'app senza conversazione cambia il testo, che entra
     // come risposta del paziente (D461).
@@ -481,6 +488,41 @@ export function createReadyRequests(deps: { db: Database; now: () => Date; ready
     }
   }
 
+  /**
+   * Chi apre l'allegato è un medico se scrive nella cartella del paziente: allora l'allegato
+   * risulta visto dal medico (D471). La segreteria lo apre e lo lavora, e non lo segna.
+   */
+  async function seenByDoctor(actor: Actor, m: Awaited<ReturnType<typeof manageable>>) {
+    return (await visibleArchives(db, actor, 'clinical.write')).includes(m.archiveId);
+  }
+
+  async function markSeen(actor: Actor, requestId: string, attachmentId: string) {
+    const [me] = await db
+      .select({ name: appUser.displayName })
+      .from(appUser)
+      .where(eq(appUser.id, actor.userId));
+    const at = now().toISOString();
+    await db.transaction(async (tx) => {
+      const [row] = await tx
+        .select({ appAttachments: patientRequest.appAttachments })
+        .from(patientRequest)
+        .where(eq(patientRequest.id, requestId))
+        .for('update');
+      const list = row?.appAttachments ?? [];
+      if (!list.some((a) => a.id === attachmentId && !a.vistoIl)) return;
+      await tx
+        .update(patientRequest)
+        .set({
+          appAttachments: list.map((a) =>
+            a.id === attachmentId && !a.vistoIl
+              ? { ...a, vistoDa: me?.name ?? '', vistoDaId: actor.userId, vistoIl: at }
+              : a,
+          ),
+        })
+        .where(eq(patientRequest.id, requestId));
+    });
+  }
+
   /** Apre un allegato dall'app, senza tenerlo: nel registro chi l'ha aperto. */
   async function openAttachment(
     actor: Actor & { workstation?: string },
@@ -489,6 +531,8 @@ export function createReadyRequests(deps: { db: Database; now: () => Date; ready
   ) {
     const m = await manageable(actor, requestId);
     const file = await fetchAttachment(m, attachmentId);
+    const doctor = await seenByDoctor(actor, m);
+    if (doctor) await markSeen(actor, m.r.id, attachmentId);
     await logAccess(db, {
       studioId: actor.studioId,
       userId: actor.userId,
@@ -496,7 +540,7 @@ export function createReadyRequests(deps: { db: Database; now: () => Date; ready
       action: 'lettura_allegato_app',
       outcome: 'consentito',
       workstation: actor.workstation ?? null,
-      details: { richiestaId: m.r.id, allegato: attachmentId },
+      details: { richiestaId: m.r.id, allegato: attachmentId, ...(doctor ? { medico: true } : {}) },
     });
     const type = sniffAttachmentType(file.dati);
     return { nome: file.nome, tipo: type ?? 'application/octet-stream', dati: file.dati };
@@ -516,6 +560,8 @@ export function createReadyRequests(deps: { db: Database; now: () => Date; ready
     await guardPatient(db, actor, m.r.patientId, 'clinical.write', logAction);
     const already = (m.r.appAttachments ?? []).find((a) => a.id === attachmentId)?.voceId;
     if (already) return { voceId: already };
+    // Lo tiene in cartella chi ci scrive: un medico, che così l'ha visto (D471).
+    await markSeen(actor, m.r.id, attachmentId);
     const file = await fetchAttachment(m, attachmentId);
     const bytes = Buffer.from(file.dati);
     const type = sniffAttachmentType(bytes);
@@ -547,10 +593,15 @@ export function createReadyRequests(deps: { db: Database; now: () => Date; ready
         bytes,
         actor.userId,
       );
+      const [fresh] = await tx
+        .select({ appAttachments: patientRequest.appAttachments })
+        .from(patientRequest)
+        .where(eq(patientRequest.id, m.r.id))
+        .for('update');
       await tx
         .update(patientRequest)
         .set({
-          appAttachments: (m.r.appAttachments ?? []).map((a) =>
+          appAttachments: (fresh?.appAttachments ?? []).map((a) =>
             a.id === attachmentId ? { ...a, voceId: entry!.id } : a,
           ),
         })

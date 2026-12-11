@@ -61,7 +61,7 @@ interface Call {
   body: unknown;
 }
 
-function fakeService(ia?: object) {
+function fakeService(ia?: object, over: Record<string, unknown> = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     'fetch',
@@ -78,7 +78,7 @@ function fakeService(ia?: object) {
               scheda: 'da_trattare',
               conteggi: { da_trattare: 3, per_medico: 2, attesa: 0 },
               medici: ['la Dott.ssa Marchi'],
-              richieste: [request()],
+              richieste: [request(over)],
               app: { letteIl: null, errore: null, nonAbbinate: 0 },
             }
           : path === '/api/richieste/r1/ia' && ia
@@ -314,5 +314,85 @@ describe('il pulsante dell’IA (D462)', () => {
       order.indexOf('/api/richieste/r1/ia/impegnative'),
     );
     expect(calls.find((c) => c.url.includes('/di-nuovo'))?.body).toEqual({ codici: ['PR.13'] });
+  });
+});
+
+describe('allegati da far vedere al medico (D471)', () => {
+  const files = [
+    { id: 'a1', nome: 'referto.pdf', tipo: 'application/pdf', byte: 2048 },
+    {
+      id: 'a2',
+      nome: 'lettera.pdf',
+      tipo: 'application/pdf',
+      byte: 1024,
+      vistoDa: 'Dott.ssa Elena Marchi',
+      vistoIl: '2026-12-10T09:00:00Z',
+    },
+  ];
+
+  it('la richiesta si lavora e si chiude, con il promemoria; chi l’ha visto; il filtro', async () => {
+    const calls = fakeService(undefined, { allegatiApp: files });
+    const user = userEvent.setup();
+    page();
+    const card = (await screen.findByRole('button', { name: 'Inventata Prova' })).closest('li')!;
+    expect(within(card).getByText('Da far vedere al medico')).toBeTruthy();
+    await user.click(within(card).getByRole('button', { name: 'Inventata Prova' }));
+    const detail = await screen.findByRole('region', { name: /Inventata Prova/ });
+    expect(within(detail).getByText(/^Un allegato da far vedere al medico\./)).toBeTruthy();
+    const list = within(detail).getByRole('list', { name: 'Allegati in Ready!' });
+    const [first, second] = within(list).getAllByRole('listitem');
+    expect(within(first!).getByText('Da far vedere al medico')).toBeTruthy();
+    expect(within(second!).getByText(/visto da Dott\.ssa Elena Marchi il/)).toBeTruthy();
+    expect(within(second!).queryByText('Da far vedere al medico')).toBeNull();
+
+    // Si chiude lo stesso: il promemoria lo dice, il servizio riceve la chiusura.
+    await user.click(within(detail).getByRole('button', { name: 'Trattata' }));
+    const form = within(detail).getByRole('form', { name: 'Segna come trattata' });
+    expect(
+      within(form).getByText(/Promemoria: gli allegati non sono ancora stati visti/),
+    ).toBeTruthy();
+    await user.type(within(form).getByRole('textbox'), 'Ricevuto: lo vede il medico');
+    await user.click(within(form).getByRole('button', { name: 'Segna come trattata' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.url === '/api/richieste/r1/stato')?.body).toEqual({
+        stato: 'done',
+        esito: 'Ricevuto: lo vede il medico',
+      }),
+    );
+
+    const filters = screen.getByRole('form', { name: 'Filtri delle richieste' });
+    await user.click(within(filters).getByLabelText('Allegati da far vedere al medico'));
+    await user.click(within(filters).getByRole('button', { name: 'Cerca' }));
+    await waitFor(() =>
+      expect(calls.filter((c) => c.url.startsWith('/api/richieste?')).at(-1)!.url).toContain(
+        'davedere=1',
+      ),
+    );
+  });
+
+  it('aperto un allegato non visto, la richiesta si rilegge; senza allegati niente avviso', async () => {
+    const opened = vi.fn();
+    vi.stubGlobal('open', opened);
+    URL.createObjectURL = vi.fn(() => 'blob:prova');
+    const calls = fakeService(undefined, { allegatiApp: files });
+    const user = userEvent.setup();
+    page('/richieste?richiesta=r1');
+    const detail = await screen.findByRole('region', { name: /Inventata Prova/ });
+    const lists = () => calls.filter((c) => c.url.startsWith('/api/richieste?')).length;
+    const before = lists();
+    const list = within(detail).getByRole('list', { name: 'Allegati in Ready!' });
+    const [first, second] = within(list).getAllByRole('listitem');
+    await user.click(within(second!).getByRole('button', { name: 'Apri' }));
+    await waitFor(() => expect(opened).toHaveBeenCalledTimes(1));
+    expect(lists()).toBe(before);
+    await user.click(within(first!).getByRole('button', { name: 'Apri' }));
+    await waitFor(() => expect(lists()).toBe(before + 1));
+    expect(calls.some((c) => c.url === '/api/richieste/r1/allegati/a1')).toBe(true);
+
+    cleanup();
+    fakeService();
+    page('/richieste?richiesta=r1');
+    const plain = await screen.findByRole('region', { name: /Inventata Prova/ });
+    expect(within(plain).queryByText(/da far vedere al medico/)).toBeNull();
   });
 });

@@ -308,7 +308,8 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
     items: [
       'Esami: sotto i campi di ogni esame del referto, scritto a mano o letto dal file, l’intervallo previsto: quello del laboratorio e, per LDL, glicemia, emoglobina glicata e filtrato glomerulare, la scheda della linea guida con le fasce, uguale per ogni paziente. Il limite scelto dal medico resta in giallo.',
       'Parametri: sotto i campi, aperte, le classi della pressione dell’ESH 2023 e le classi del BMI dell’OMS, uguali per ogni paziente.',
-      'Esami: i campi dell’intervallo di riferimento si chiamano «Min.» e «Max.»; con un solo limite l’intervallo si scrive con ≥ o ≤.',
+      'Esami: i campi dell’intervallo di riferimento si chiamano «Min.» e «Max.»; con un solo limite l’intervallo si scrive «min.» o «max.».',
+      'Richieste: un allegato dall’app che nessun medico ha aperto porta «Da far vedere al medico». La richiesta si lavora e si chiude come le altre, con un promemoria; in «Oggi» il numero di queste richieste. Accanto all’allegato, chi l’ha visto e quando.',
     ],
   },
 ];

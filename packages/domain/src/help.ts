@@ -199,6 +199,14 @@ export const HELP_CHAPTERS: HelpChapter[] = [
           'Se manca qualcosa si chiede al paziente: la richiesta resta in attesa della risposta.',
         ],
       },
+      {
+        title: 'Allegati da far vedere al medico',
+        steps: [
+          'Un allegato dall’app che nessun medico ha aperto porta l’etichetta «Da far vedere al medico». La richiesta si lavora e si chiude come le altre; chiudendola, il programma lo ricorda.',
+          'L’allegato risulta visto quando lo apre un medico: con «Apri», con «Leggi il referto» o tenendolo in cartella. Accanto all’allegato si legge chi l’ha visto e quando.',
+          'In «Oggi» c’è il numero delle richieste con allegati da far vedere al medico, anche chiuse; il filtro «Allegati da far vedere al medico» le trova.',
+        ],
+      },
     ],
     tour: [
       {

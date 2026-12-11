@@ -5328,7 +5328,7 @@ Richiesta di Simone del 9/12/2026, scelta alla fermata (D432): menu «Aiuto» co
   - **Parametri.** Sotto i campi, aperte, «Intervalli previsti, dalle fonti»: le classi della pressione dell'ESH 2023 (D445) e del BMI dell'OMS (D383). Per chi non scrive i parametri restano chiuse, a richiesta, come prima: niente doppioni.
   - **Min. e max.** Richiesta di Simone mentre si lavorava: «se invece preferisci lasciare i campi con i termini "minimo" e "massimo", li renderei solo un po' più professionali, ad es. min. o max. oppure vedi tu come farlo».
     - I campi si chiamano «Min.» e «Max.», nel referto e nella voce dell'esame, dove stanno sotto «Intervallo di riferimento del laboratorio».
-    - Con un solo limite l'intervallo si scrive «≥ 70 mg/dL» o «≤ 200», come lo confronta il programma: fuori è sotto il minimo o sopra il massimo.
+    - Con un solo limite l'intervallo si scrive «min. 70 mg/dL» o «max. 200», con le parole dei campi. Non con «≥» e «≤»: il lettore dei referti (D370) mette «< 200» nel massimo, e «≤ 200» direbbe che 200 è dentro l'intervallo, contro il referto. La prova della dimostrazione l'ha trovato.
     - La cartella stampata tiene «Minimo» e «Massimo», perché l'importazione la rilegge con quei nomi (D388).
   - Rilascio 0.58.0.
 - **Scelte**:
@@ -5341,3 +5341,22 @@ Richiesta di Simone del 9/12/2026, scelta alla fermata (D432): menu «Aiuto» co
   - la dimostrazione;
   - quattro sabotaggi, nel registro.
 - **Non provato**: lettori di schermo veri; WebKit e Firefox in locale (li prova la CI).
+
+**D471 · Gli allegati dall'app da far vedere al medico (11/12/2026).** Domanda della dottoressa, girata da Simone: «e se il paziente manda un referto nel quale richiede ulteriori approfondimenti?». Decisione di Simone: «la richiesta con referto allegato si può lavorare, con remind di farlo attenzionare dal medico».
+
+- **Prima**: l'IA non legge le indicazioni del refertante e non propone esami nuovi (regola 3, D462, D464). I valori letti dal referto li conferma il medico (D371), e solo il medico tiene il file in cartella (D451). Ma la segreteria poteva chiudere una richiesta con un allegato che nessun medico aveva aperto.
+- **Fatto**:
+  - un allegato dall'app risulta visto quando lo apre un medico, cioè chi scrive nella cartella del paziente: con «Apri», con «Leggi il referto» o tenendolo in cartella. Si registrano chi e quando, una volta sola. La segreteria lo apre e lo lavora senza segnarlo; nel registro degli accessi l'apertura del medico è segnata come tale;
+  - la richiesta si lavora e si chiude come le altre. Finché un allegato non è visto ci sono l'etichetta «Da far vedere al medico» sulla scheda e sull'allegato, l'avviso nel dettaglio e il promemoria quando la si chiude, trattata o non accolta;
+  - in «Oggi» il numero delle richieste con allegati da far vedere al medico, in ogni stato, con il collegamento al filtro «Allegati da far vedere al medico»;
+  - una nuova lettura dall'app non cancella chi l'ha visto.
+- **Scelte**:
+  - «visto» vuol dire aperto da un medico: il programma non sa se l'ha letto per intero, e non lo dice. Accanto all'allegato si legge «visto da … il …»;
+  - il promemoria non blocca la chiusura, perché la richiesta si può lavorare. La richiesta resta in «Oggi» finché un medico non apre l'allegato, anche se è chiusa: il promemoria serve proprio dopo la chiusura;
+  - nessuna frase del referto evidenziata: «si consiglia», «approfondimento» e simili le legge il medico. Evidenziarle come aiuto alla lettura, senza proporre niente, è una domanda per la fermata.
+- **Provato**:
+  - prove del servizio: la segreteria e il medico che aprono, «tieni», il filtro, «Oggi», la nuova lettura, il registro;
+  - prove della pagina: etichetta, avviso, promemoria, «visto da», la richiesta riletta dopo «Apri», il filtro, la riga in «Oggi»;
+  - la dimostrazione: l'etichetta prima della lettura del referto, «visto da» dopo;
+  - dieci sabotaggi, nel registro.
+- **Non provato**: lettori di schermo veri; il collegamento vero con Ready! (c'è il simulatore).

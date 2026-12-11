@@ -158,9 +158,10 @@ export function labRange(d: {
   if (text(d.intervallo)) return text(d.intervallo);
   const [min, max, unit] = [text(d.minimo), text(d.massimo), text(d.unita)];
   if (min && max) return `${min}–${max} ${unit}`.trim();
-  // Un solo limite, come lo confronta `examPosition`: sotto il minimo o sopra il massimo è fuori.
-  if (min) return `≥ ${min} ${unit}`.trim();
-  if (max) return `≤ ${max} ${unit}`.trim();
+  // Un solo limite, con le parole dei campi: il lettore dei referti (D370) mette «< 200» nel
+  // massimo, e «≤» direbbe che 200 è dentro, contro il referto.
+  if (min) return `min. ${min} ${unit}`.trim();
+  if (max) return `max. ${max} ${unit}`.trim();
   return '';
 }
 
