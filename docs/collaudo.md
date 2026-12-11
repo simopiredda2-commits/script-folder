@@ -453,6 +453,12 @@ Per la dottoressa, con Simone. Si guarda se il lavoro di tutti i giorni si fa in
 - **Dove**: nella dimostrazione, Archivio › «Apri la ricerca dei pazienti», riquadro «Esami di laboratorio»; D466
 - **Che cosa guardare**: cercare i pazienti con un esame negli ultimi mesi, per codice LOINC («Cerca l’esame nel dizionario LOINC») o per nome come sul referto («glicata»); con l’ultimo valore fra due valori e l’unità del referto; e quelli senza un esame negli ultimi mesi. I trovati sono quelli giusti? I risultati scritti senza il codice LOINC si trovano solo con il nome: va bene così?
 
+### G73 · La sintesi della valutazione sanitaria dell’UVG
+
+- **Chi**: la dottoressa
+- **Dove**: nella dimostrazione, nella cartella di un paziente, «Scale e punteggi», scala «Sintesi della valutazione sanitaria (UVG)»; D467
+- **Che cosa guardare**: le sei voci con le fasce e i punti come nella sintesi della scheda B2 della Cartella Geriatrica (D.D. 381/2016, pagina 38), l’area dei disturbi del comportamento con i disturbi B e C; si sceglie la fascia di ogni scala compilata sulla scheda della Regione, si scrive il totale (da 0 a 14) e si registra. Barthel, IADL, SPMSQ e D.M.I. non sono moduli del programma: dire se va bene compilarli sulla carta della Regione.
+
 ## Parte 2 · Contenuti da controllare
 
 Per la dottoressa, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).

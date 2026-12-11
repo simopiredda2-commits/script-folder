@@ -231,7 +231,7 @@ Che cosa resta, in quest'ordine (D268, D306):
 1. le impegnative dal pulsante dell'IA delle richieste: le visite e gli esami già prescritti al paziente e nominati nel testo, proposti da ripetere come nella ri-prescrizione (D375); mai nuovi (regola 3), il medico firma; fatte l'11/12/2026 (D464);
 2. le istruzioni del programma: menu «Aiuto» diviso per menu, con il «?» in ogni pagina e il PDF dagli stessi testi, e le visite guidate animate sull'interfaccia vera; fatte l'11/12/2026 (D465): testi in `packages/domain/src/help.ts`, PDF dal servizio, schermate da `test/e2e/schermate.ts`. Il blocco è unito con la pull request #164.
 
-**Dopo la fermata dopo la #164** (11/12/2026): il collaudo non serve prima, si va avanti. Gli esami di laboratorio come criterio della ricerca dei pazienti, decisi il 7/12/2026 (D394, punto 12) e rimasti da fare: fatti l'11/12/2026 (D466).
+**Dopo la fermata dopo la #164** (11/12/2026): il collaudo non serve prima, si va avanti. Gli esami di laboratorio come criterio della ricerca dei pazienti, decisi il 7/12/2026 (D394, punto 12) e rimasti da fare: fatti l'11/12/2026 (D466). Le scale della valutazione geriatrica della Regione nel pacchetto del Piemonte (D394, punto 9): fatta la sintesi della valutazione sanitaria della Cartella Geriatrica; le scale di altri autori aspettano i permessi (D467).
 
 Le schede tecniche dell'AIFA e le linee guida dell'ISS restano con il collegamento; le aggiunte allo scambio con Ready! le fa la sessione di Ready!.
 

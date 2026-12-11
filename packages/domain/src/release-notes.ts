@@ -286,6 +286,14 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Ricerca dei pazienti con gli esami di laboratorio: un risultato dell’esame negli ultimi mesi, riconosciuto dal codice LOINC o dal nome scritto sul referto; l’ultimo valore fra due valori, con l’unità del referto; o nessun risultato negli ultimi mesi. I criteri li scrive il medico.',
     ],
   },
+  {
+    version: '0.56.0',
+    date: '2026-12-11',
+    items: [
+      'Scale e punteggi: fra le scale della regione dello studio, dove la usa, la sintesi della valutazione sanitaria della Cartella Geriatrica dell’UVG, con le fasce delle scale e l’area dei disturbi del comportamento; il medico sceglie la fascia di ogni scala compilata sulla scheda della Regione e scrive il totale.',
+      'Le istruzioni della pagina «Scale e punteggi» dicono ora che il totale lo scrive il medico: il programma non somma.',
+    ],
+  },
 ];
 
 /**

@@ -1,0 +1,98 @@
+{
+  "chiave": "uvg-sintesi-sanitaria",
+  "versione": "piemonte-dd-381-2016",
+  "nome": "Sintesi della valutazione sanitaria (UVG)",
+  "titolo": "Sintesi di valutazione sanitaria della Cartella Geriatrica dell'Unità di Valutazione Geriatrica (UVG)",
+  "fonti": [
+    {
+      "titolo": "Cartella Geriatrica dell'Unità di Valutazione Geriatrica, scheda B2 «Scheda di valutazione sanitaria»: A.Di.Co. e sintesi di valutazione sanitaria",
+      "ente": "Regione Piemonte, Direzione Sanità",
+      "atto": "D.D. 30 giugno 2016, n. 381, Allegato A, Bollettino Ufficiale n. 27 del 7/7/2016; sostituisce la Cartella Geriatrica della D.G.R. n. 69-481 del 2/8/2010",
+      "url": "https://www.regione.piemonte.it/governo/bollettino/abbonati/2016/27/attach/dda1410000381_830.pdf",
+      "pagine": "20, 38",
+      "data": "2016-07-07",
+      "letto_il": "2026-12-11",
+      "sha256": "2576cfd5f3b13feefd71d6aa2b1366f25de2e31751d833919bde48bcc872bc04"
+    }
+  ],
+  "licenza": "Atto ufficiale di una pubblica amministrazione: il testo è escluso dalla protezione del diritto d'autore (legge 633/1941, art. 5). Il modulo riporta solo testo della Regione: le fasce di punteggio della sintesi e l'area A.Di.Co. Le scale di altri autori riprodotte nella scheda (indice di Barthel, IADL, SPMSQ, D.M.I., CIRS, NPI) non entrano, perché i titolari dei diritti chiedono il permesso per l'uso commerciale (D467).",
+  "voci": [
+    {
+      "chiave": "barthel-funzionale",
+      "testo": "Autonomia Funzionale con Barthel Index (0 - 3 punti)",
+      "opzioni": [
+        { "chiave": "0-14", "testo": "non dipendente (punteggio 0-14)", "punti": 0 },
+        { "chiave": "15-49", "testo": "punteggio Barthel 15-49", "punti": 2 },
+        { "chiave": "50-60", "testo": "punteggio Barthel 50-60", "punti": 3 }
+      ]
+    },
+    {
+      "chiave": "barthel-mobilita",
+      "testo": "Mobilità con Barthel Index (0 – 3 punti)",
+      "opzioni": [
+        { "chiave": "0-14", "testo": "non dipendente (punteggio 0-14)", "punti": 0 },
+        { "chiave": "15-29", "testo": "si sposta assistito (punteggio 15-29)", "punti": 2 },
+        { "chiave": "30-40", "testo": "non si sposta da solo (punteggio 30 – 40)", "punti": 3 }
+      ]
+    },
+    {
+      "chiave": "iadl",
+      "testo": "IADL: attività strumentali della vita quotidiana (0 – 2 punti)",
+      "opzioni": [
+        { "chiave": "10-14", "testo": "compromissione assente o lieve (IADL 10 – 14)", "punti": 0 },
+        { "chiave": "5-9", "testo": "compromissione moderata (IADL 5 - 9)", "punti": 1 },
+        { "chiave": "0-4", "testo": "compromissione grave (IADL 0 - 4)", "punti": 2 }
+      ]
+    },
+    {
+      "chiave": "spmsq",
+      "testo": "SPMSQ: grado di deterioramento mentale (0 - 2 punti)",
+      "opzioni": [
+        { "chiave": "0-4", "testo": "deterioramento assente o lieve (SPMSQ 0 – 4)", "punti": 0 },
+        { "chiave": "5-7", "testo": "deterioramento moderato (SPMSQ 5 – 7)", "punti": 1 },
+        { "chiave": "8-10", "testo": "deterioramento grave (SPMSQ 8 – 10)", "punti": 2 }
+      ]
+    },
+    {
+      "chiave": "adico",
+      "testo": "AREA dei disturbi del comportamento (A.Di.Co.) (0 – 2 punti)",
+      "dettaglio": "Si tratta di azioni o intenti che abbiano causato malessere/danno alla persona o che siano stati stressanti o nocivi per familiari e conviventi, personale, ospiti o altre persone. Si considerano presenti i disturbi comportamentali che si manifestano con frequenza giornaliera o almeno 2/3 volte a settimana e sono resistenti agli interventi di supervisione e rassicurazioni; la risposta ai farmaci è incompleta o instabile. Il periodo di riferimento è alle 4 settimane precedenti l'intervista. N.B. Ogni alterazione comportamentale indicata in B deve avere ricadute di maggiore impegno sull'assistenza da fornire al valutato, altrimenti rientrano in A come lievi disturbi del comportamento.",
+      "opzioni": [
+        { "chiave": "a", "testo": "A: Assenza o lievi disturbi del comportamento", "punti": 0 },
+        {
+          "chiave": "b",
+          "testo": "Qualsiasi B: 1. Aggressività verbale; 2. Pone domande ripetitivamente; 3. Si sente ansioso, agitato, preoccupato, costantemente inquieto; 4. Allucinazioni/deliri",
+          "punti": 1
+        },
+        {
+          "chiave": "c",
+          "testo": "Qualsiasi C: 5. Attività motoria afinalistica (wandering, fughe); 6. Aggressività fisica; 7. Comportamento socialmente inadeguato/disinibizione; 8. Alterazione severa del ritmo sonno veglia/insonnia grave; 9. Rifiuto dell'assistenza; 10. Comportamento alimentare gravemente alterato",
+          "punti": 2
+        }
+      ]
+    },
+    {
+      "chiave": "dmi",
+      "testo": "DMI: assenza / presenza di dipendenza per motivi sanitari (0 - 2 punti)",
+      "opzioni": [
+        { "chiave": "non-dipendente", "testo": "non dipendente", "punti": 0 },
+        { "chiave": "parziale", "testo": "parzialmente dipendente", "punti": 1 },
+        { "chiave": "dipendente", "testo": "dipendente per motivi sanitari", "punti": 2 }
+      ]
+    }
+  ],
+  "note_fonte": [
+    "CIRS e trattamenti specialistici: «le informazioni contenute in questi due strumenti non sono conteggiate nel punteggio sanitario e devono essere utilizzate solamente per fornire dati aggiuntivi, che permettano una definizione più completa del livello d'intensità assistenziale».",
+    "Le istruzioni per la compilazione del Barthel Index sono nell'allegato B della D.G.R. n. 69-481 del 2 agosto 2010."
+  ],
+  "note_trascrizione": [
+    "Le sei voci della «Sintesi di valutazione sanitaria» della scheda B2 (pagina 38 del PDF), con le fasce e i punti come stampati; gli spazi prima dei due punti e dentro le parentesi sono tolti, e dopo il numero dei disturbi 5 e 8 è aggiunto.",
+    "Nella voce dell'A.Di.Co. le risposte B e C portano l'elenco dei disturbi della scheda A.Di.Co. (pagina 20), e il dettaglio della voce le definizioni della stessa pagina.",
+    "Le scale da cui vengono le fasce (indice di Barthel, IADL, SPMSQ, D.M.I.) si compilano sulla scheda della Regione: il medico sceglie la fascia del punteggio che ha ottenuto. Non entrano come moduli, né con la CIRS e la NPI: i titolari dei diritti chiedono il permesso per l'uso commerciale (D467).",
+    "Non si riportano la frase sulla Neuropsychiatric Inventory, con la soglia per i progetti nei nuclei e nei centri diurni Alzheimer, e il riepilogo B3, con la soglia di 19 punti per il progetto residenziale: sono indicazioni sul progetto assistenziale, che decide l'UVG (D390).",
+    "Il PDF del Bollettino da qui non si scarica (la Regione chiude la connessione): la copia letta, con la sua impronta, è stata presa con Firecrawl dallo stesso indirizzo. La cartella del 2016 è quella in vigore: la D.D. 4 marzo 2020, n. 205, sul flusso informativo regionale, la elenca fra gli atti di riferimento, e non si sono trovati atti più nuovi che la cambino."
+  ],
+  "scritto_da": "SCRIPT, trascrizione dalla fonte",
+  "scritto_il": "2026-12-11",
+  "controllato_da": null
+}
