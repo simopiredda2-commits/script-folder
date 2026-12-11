@@ -15,6 +15,7 @@ import { useApi } from '../lib/useApi';
 import { useSession } from '../lib/session';
 import { toolsSectionsFor } from '../lib/tools-sections';
 import { PAGE_VERSION, useServiceStatus, useUpdateReload } from '../lib/update';
+import { ChatDock } from './ChatDock';
 import { Notice } from './common';
 import { ReleaseNotesNotice, ServiceNotices, UpdateBanner } from './UpdateNotices';
 import { GuidedTour } from './Help';
@@ -398,6 +399,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <span className="versione-piede">Versione {PAGE_VERSION}</span>
         <span>Solo pazienti inventati in questo ambiente</span>
       </footer>
+      {me && <ChatDock />}
     </div>
   );
 }

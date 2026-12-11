@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { studioToday } from '../src/lib/format';
@@ -382,7 +383,13 @@ describe('Strumenti › AFT: nome, ASL, codice e codici per il SIAP (tappa 14, D
       '/api/aft/attivita': ok({ attivita: [] }),
     });
     const user = userEvent.setup();
-    render(<AftSection />);
+    // Nel programma la sezione sta sotto il router: la consultazione legge il codice fiscale portato
+    // da un messaggio della chat dell'AFT (D479).
+    render(
+      <MemoryRouter>
+        <AftSection />
+      </MemoryRouter>,
+    );
     const toggle = await screen.findByRole('button', { name: 'Modifica i dati dell’AFT' });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     await user.click(toggle);

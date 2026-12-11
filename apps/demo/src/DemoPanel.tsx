@@ -286,6 +286,15 @@ export function DemoPanel({ ready, seconds }: { ready: Ready; seconds: number })
           dell’accesso.
         </p>
       </section>
+      <section aria-labelledby="dimo-chat">
+        <h3 id="dimo-chat">Chat dello studio</h3>
+        <p>
+          Il fumetto tondo in basso a destra apre la chat, sopra la pagina su cui si lavora. Nello
+          studio {ready.chat.colleague} risponde dopo qualche secondo a chi le scrive in una
+          conversazione a due; nell’AFT {ready.chat.aftColleague} ha menzionato la sua paziente con
+          il consenso, che si consulta dal messaggio.
+        </p>
+      </section>
       <section aria-labelledby="dimo-richieste">
         <h3 id="dimo-richieste">Richieste dall’app dello studio</h3>
         <p>

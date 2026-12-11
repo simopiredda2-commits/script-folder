@@ -155,6 +155,17 @@ async function focusStaysIn(frame: Frame, selector: string, presses = 6) {
   }
 }
 
+/**
+ * Se l'elemento sta nell'angolo in basso a destra della pagina: a meno di 32 px dal bordo destro e
+ * di 120 px dal fondo, dove resta il posto per il pulsante ridotto del riquadro (D479).
+ */
+function cornerGap(target: Locator) {
+  return target.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { right: innerWidth - r.right < 32, bottom: innerHeight - r.bottom < 120 };
+  });
+}
+
 function serve(): Promise<Server> {
   const server = createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
@@ -2776,6 +2787,76 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await f.getByRole('button', { name: 'Scarica le istruzioni in PDF' }).click();
     await viewer().locator('canvas').first().waitFor({ timeout: 30_000 });
     await closeViewer();
+  });
+
+  it('chat interna (D479): il fumetto in basso a destra, la finestra sopra la pagina, la collega che risponde, il paziente dell’AFT', async () => {
+    const fiscalCode = await fromPanel((panel) =>
+      panel.getByRole('region', { name: 'AFT', exact: true }).locator('code').innerText(),
+    );
+    const hint = await fromPanel((panel) =>
+      panel.getByRole('region', { name: 'Chat dello studio' }).innerText(),
+    );
+    expect(hint).toMatch(/risponde dopo qualche secondo/);
+    await login('medico');
+    const reduce = f.getByRole('button', { name: 'Riduci il riquadro della dimostrazione' });
+    if (await reduce.count()) await reduce.click();
+    const dock = f.locator('.chat-dock');
+    await dock.getByRole('button', { name: 'Chat, 2 messaggi non letti' }).click();
+    await dock.getByRole('heading', { level: 2, name: 'Chat' }).waitFor();
+    // La finestra sta sopra la pagina, che resta, in basso a destra come nel programma: non a metà
+    // pagina accanto al pulsante del riquadro (immagine d'esempio dell'11/12/2026).
+    await f.getByRole('heading', { level: 1, name: 'Oggi' }).waitFor();
+    expect(await cornerGap(dock.locator('#chat-pannello'))).toEqual({ right: true, bottom: true });
+    // Si apre piccola, al più 20 × 28 rem; la freccia la ingrandisce e la riporta piccola
+    // (richiesta di Simone dell'11/12/2026). Le misure in rem: il carattere di base è 17 px.
+    const size = () =>
+      dock.locator('#chat-pannello').evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        return { width: Math.round(r.width / rem), height: Math.round(r.height / rem) };
+      });
+    const small = await size();
+    expect(small.width).toBeLessThanOrEqual(20);
+    expect(small.height).toBeLessThanOrEqual(28);
+    await dock.getByRole('button', { name: 'Ingrandisci la chat' }).click();
+    const large = await size();
+    expect(large.width).toBeGreaterThan(small.width + 6);
+    expect(large.height).toBeGreaterThan(small.height + 6);
+    await dock.getByRole('button', { name: 'Rimpicciolisci la chat' }).click();
+    expect(await size()).toEqual(small);
+    await expectAccessible('chat: elenco delle conversazioni');
+    await dock.getByRole('button', { name: /^collegato Dott\.ssa Sara Galli/ }).click();
+    const log = dock.getByRole('log', { name: 'Messaggi di Dott.ssa Sara Galli' });
+    await log.getByText('Sì, ci sono io. Mandami l’elenco quando puoi.').waitFor();
+    // Nella finestra piccola un nome che non sta finisce con i puntini, non tagliato a metà.
+    const title = dock.getByRole('heading', { level: 2, name: 'Dott.ssa Sara Galli' });
+    expect(
+      await title.evaluate((h) => {
+        const css = getComputedStyle(h);
+        const dots = css.display === 'block' && css.textOverflow === 'ellipsis';
+        return h.scrollWidth <= h.clientWidth || dots;
+      }),
+    ).toBe(true);
+    await dock.getByLabel('Messaggio').fill('Ti mando l’elenco entro le 12.');
+    await dock.getByLabel('Messaggio').press('Enter');
+    const mine = log.getByRole('listitem').filter({ hasText: 'Ti mando l’elenco entro le 12.' });
+    await mine.getByRole('button', { name: 'Modifica' }).waitFor();
+    // La collega simulata risponde dopo qualche secondo: la pagina chiede lo stato a intervalli.
+    await log.getByText('Ricevuto, grazie.').waitFor({ timeout: 30_000 });
+    await expectAccessible('chat: conversazione a due');
+    // Nell'AFT il paziente menzionato con il consenso si consulta dal messaggio.
+    await dock.getByRole('button', { name: 'Tutte le conversazioni' }).click();
+    await dock.getByRole('button', { name: /^non collegato Dott\. Luca Rinaldi/ }).click();
+    await dock.getByRole('button', { name: /Consulta nell’AFT/ }).click();
+    await expect
+      .poll(() => f.getByLabel('Codice fiscale del paziente').inputValue(), { timeout: 10_000 })
+      .toBe(fiscalCode);
+    // Aprendo la consultazione la chat si riduce al fumetto, in basso a destra.
+    await dock.getByRole('button', { name: 'Chat' }).waitFor();
+    expect(await cornerGap(dock.getByRole('button', { name: 'Chat' }))).toEqual({
+      right: true,
+      bottom: true,
+    });
   });
 
   it('in tutto il giro nessun errore della pagina e del servizio', async () => {

@@ -158,6 +158,12 @@ export const ACTIONS = [
    * titolare. Il programma non ne ha di sue: le frasi si mostrano accanto alla scelta di D472.
    */
   'studio.report_words',
+  /**
+   * Chat interna dello studio (D479): medici titolari e segreteria; il sostituto mentre sostituisce.
+   * Azione sullo studio, non su un archivio: un paziente collegato a un messaggio si apre con i
+   * permessi di sempre.
+   */
+  'studio.chat',
   /** Registro delle azioni di amministrazione (utenti, ruoli, impostazioni), in sola lettura. */
   'studio.admin_log',
   /**
@@ -228,6 +234,7 @@ export const ACTION_LABELS: Record<Action, string> = {
   'studio.notices': 'Scrivere le informative per i pazienti',
   'studio.scales': 'Aggiungere e ritirare le scale dello studio',
   'studio.report_words': 'Scrivere le parole delle frasi del refertante',
+  'studio.chat': 'Scrivere nella chat dello studio',
   'studio.admin_log': 'Leggere il registro delle azioni di amministrazione',
   'studio.confirm_users':
     'Confermare gli utenti con i dati dei pazienti creati o cambiati dall’amministratore',
@@ -373,6 +380,7 @@ export const STUDIO_ACTION_ROLES: Partial<Record<Action, readonly Role[]>> = {
   'studio.notices': ['owner_doctor', 'administrator'],
   'studio.scales': ['owner_doctor'],
   'studio.report_words': ['owner_doctor'],
+  'studio.chat': ['owner_doctor', 'secretary', 'substitute_doctor'],
   'studio.admin_log': ['owner_doctor', 'administrator'],
   'studio.confirm_users': ['owner_doctor'],
 };
@@ -384,6 +392,7 @@ export const STUDIO_ACTION_ROLES: Partial<Record<Action, readonly Role[]>> = {
  */
 export const STUDIO_ACTION_GRANT_ROLES: Partial<Record<Action, readonly Role[]>> = {
   'studio.lists': ['substitute_doctor'],
+  'studio.chat': ['substitute_doctor'],
 };
 
 export type GrantKind = 'substitution' | 'group_colleague';

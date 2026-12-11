@@ -178,7 +178,24 @@ html.dimo-ridotto {
 html.dimo-ridotto .dimo-apri {
   position: absolute;
 }
+/*
+ * La chat (D479) resta in basso a destra, come nel programma: il fumetto e la finestra stanno
+ * subito sopra il pulsante ridotto, allineati al suo bordo destro. Il pulsante sta in fondo al
+ * documento: dove la pagina scorre non è sullo schermo, e il fumetto non deve andargli accanto a
+ * metà pagina (immagine d'esempio dell'11/12/2026). In fondo alla pagina il piede è alto quanto
+ * tutti e due.
+ */
+html.dimo-ridotto .chat-dock {
+  right: max(12px, env(safe-area-inset-right, 0px));
+  bottom: calc(var(--size-min-target) + 18px);
+}
+html.dimo-ridotto .app-shell:has(> .chat-dock) .app-footer {
+  min-height: calc(var(--size-min-target) + 3rem + 30px);
+}
 @media (max-width: 699.98px) {
+  html.dimo-ridotto .app-shell:has(> .chat-dock) .app-footer {
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+  }
   html.dimo-ridotto .app-footer {
     padding-right: max(12px, env(safe-area-inset-right, 0px));
     padding-bottom: calc(var(--size-min-target) + 12px);

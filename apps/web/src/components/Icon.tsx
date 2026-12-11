@@ -43,6 +43,15 @@ const PATHS = {
   elenco: ['M9 6h11', 'M9 12h11', 'M9 18h11', 'M4 6h.01', 'M4 12h.01', 'M4 18h.01'],
   /** Le richieste dei pazienti (D461): un fumetto con le righe del messaggio. */
   richieste: ['M4 5h16v11h-9l-5 4v-4H4z', 'M8 9h8', 'M8 12h5'],
+  /** I comandi della finestra della chat (D479): ingrandisci, rimpicciolisci, riduci. */
+  ingrandisci: ['M14 4h6v6', 'M20 4l-7 7', 'M10 20H4v-6', 'M4 20l7-7'],
+  rimpicciolisci: ['M20 10h-6V4', 'M14 10l6-6', 'M4 14h6v6', 'M10 14l-6 6'],
+  riduci: ['M5 18h14'],
+  /** La chat (D479): «Invia» e i file allegati. */
+  invia: ['M4 11.5L20 4l-6.5 16-2.5-6.5z', 'M11 13.5L20 4'],
+  allegato: [
+    'M15 7l-6.5 6.5a1.75 1.75 0 0 0 2.5 2.5l6.5-6.5a3.5 3.5 0 0 0-5-5L6 11a5.25 5.25 0 0 0 7.5 7.5L19 13',
+  ],
   /** Il pulsante dell'IA sulle richieste (D462): una stella a quattro punte e una piccola. */
   ia: [
     'M10 3l1.6 4.4L16 9l-4.4 1.6L10 15l-1.6-4.4L4 9l4.4-1.6z',

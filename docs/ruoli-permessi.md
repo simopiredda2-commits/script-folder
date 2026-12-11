@@ -69,6 +69,7 @@ Calcolata dal codice (`packages/domain/src/permissions-matrix.ts`) chiamando le 
 | Scrivere le informative per i pazienti | Sì | No | No | Sì | Sì | Sì |
 | Aggiungere e ritirare le scale dello studio | Sì | No | No | Sì | Sì | No |
 | Scrivere le parole delle frasi del refertante | Sì | No | No | Sì | Sì | No |
+| Scrivere nella chat dello studio | Sì | Sì | Con un’autorizzazione attiva | Sì | Sì | No |
 | Leggere il registro delle azioni di amministrazione | Sì | No | No | Sì | Sì | Sì |
 | Confermare gli utenti con i dati dei pazienti creati o cambiati dall’amministratore | Sì | No | No | Sì | Sì | No |
 

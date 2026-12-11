@@ -97,6 +97,15 @@ export const uiColors = {
   guideline4: '#536CCB',
   guideline5: '#3348B2',
   guideline6: '#1E2B77',
+  /**
+   * Fumetti della chat interna (D479): due toni della tinta di SCRIPT, più scuro per i messaggi
+   * propri, più chiaro per quelli ricevuti, con il testo scuro su tutti e due. Gli altri colori nel
+   * programma dicono già qualcosa (esito, avviso, errore, selezione): i fumetti non li usano.
+   */
+  chatMine: '#D6DEFF',
+  chatMineEdge: '#9DB0F0',
+  chatTheirs: '#F1F4FF',
+  chatTheirsEdge: '#C9D2F2',
 } as const;
 
 export type UiColor = keyof typeof uiColors;

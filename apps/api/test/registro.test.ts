@@ -255,8 +255,17 @@ describe('storico delle modifiche e dati mai cancellati', () => {
       // Gli invii all'INAIL dei certificati di infortunio (D319), come quelli all'INPS.
       'work_injury_submission',
     ];
+    // I messaggi della chat interna (D479) non sono la cartella: durano 10 giorni e poi si
+    // cancellano, e il paziente vi è solo collegato. Niente storico, che terrebbe i testi oltre i
+    // 10 giorni; una protezione tiene fermi autore, ora e paziente collegato.
+    const ephemeral = ['chat_message'];
     for (const { table_name } of res.rows) {
       if (appendOnly.includes(table_name)) continue;
+      if (ephemeral.includes(table_name)) {
+        expect(names, table_name).toContain(`${table_name}_guard`);
+        expect(names, table_name).not.toContain(`${table_name}_history`);
+        continue;
+      }
       expect(names, table_name).toContain(`${table_name}_history`);
       expect(names, table_name).toContain(`${table_name}_no_delete`);
     }

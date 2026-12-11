@@ -5078,3 +5078,511 @@ mark.evidenza {
 .frasi-refertante ol {
   margin: 0.25rem 0 0.5rem 1.25rem;
 }
+
+/*
+ * La chat interna (D479): una finestra in basso a destra, come le chat sul desktop, sotto la
+ * visita guidata (60–62). Si apre sopra la pagina, come le chat dei siti, senza oscurarla: nessuno
+ * sfondo scuro, la pagina sotto resta visibile e usabile. Ridotta, è il pulsante tondo con il fumetto
+ * nel piede, che resta in vista mentre si lavora e non copre i pulsanti delle pagine ad altezza
+ * fissa. I fumetti di chi scrive e di chi riceve hanno due toni del blu di SCRIPT.
+ */
+.chat-dock {
+  position: fixed;
+  right: 1rem;
+  bottom: 0.25rem;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.chat-dock > * {
+  pointer-events: auto;
+}
+
+.app-shell:has(> .chat-dock) .app-footer {
+  min-height: 3.5rem;
+  padding-right: 5rem;
+}
+
+.pulsante.chat-pulsante {
+  position: relative;
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  border-radius: 50%;
+  box-shadow: 0 0.25rem 0.75rem rgb(14 20 53 / 25%);
+}
+
+.chat-simbolo {
+  width: 1.75rem;
+  height: 1.75rem;
+  fill: currentColor;
+}
+
+.chat-pulsante .contatore {
+  position: absolute;
+  top: -0.375rem;
+  right: -0.375rem;
+  box-shadow: 0 0 0 2px var(--color-surface);
+}
+
+.chat-pannello {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  /* Piccola per difetto, come le finestre di chat dei siti; la freccia la ingrandisce (D479). */
+  width: min(20rem, calc(100vw - 2rem));
+  height: min(28rem, calc(100vh - 5rem));
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: 0 0.5rem 1.5rem rgb(14 20 53 / 25%);
+  overflow: hidden;
+}
+
+.chat-pannello:focus {
+  outline: none;
+}
+
+.chat-pannello:focus-visible {
+  outline: 3px solid var(--color-focus);
+}
+
+.chat-grande {
+  width: min(36rem, calc(100vw - 2rem));
+  height: min(48rem, calc(100vh - 5rem));
+}
+
+.chat-comandi {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  z-index: 1;
+  display: flex;
+}
+
+.pulsante.chat-icona {
+  justify-content: center;
+  width: var(--size-min-target);
+  padding: 0;
+}
+
+.chat-testata {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 3.25rem;
+  padding: 0.25rem 8.75rem 0.25rem 0.75rem;
+  border-bottom: 1px solid var(--color-divider);
+}
+
+/*
+ * Il nome della conversazione nel carattere del testo: quello dei titoli, largo, taglierebbe i nomi.
+ * Un blocco, non flessibile come gli altri h2: un nome che non sta finisce con i puntini.
+ */
+.chat-testata h2 {
+  display: block;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-text);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-corpo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+  padding: 0.75rem;
+  overflow-y: auto;
+}
+
+.chat-corpo h3 {
+  margin: 0.25rem 0 0;
+  font-size: 1rem;
+}
+
+.chat-nuove {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chat-elenco {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-elenco li + li {
+  border-top: 1px solid var(--color-divider);
+}
+
+.chat-voce {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.125rem 0.5rem;
+  align-items: center;
+  width: 100%;
+  min-height: var(--size-min-target);
+  padding: 0.5rem 0.375rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chat-voce:hover:not(:disabled) {
+  background: var(--color-surface-muted);
+}
+
+.chat-voce-titolo {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.chat-voce-titolo strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-voce-ora {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.chat-voce-testo {
+  grid-column: 1;
+  overflow: hidden;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-voce .contatore {
+  grid-column: 2;
+  justify-self: end;
+}
+
+.chat-ambito {
+  flex: none;
+  padding: 0 0.375rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+/* Collegato: il pallino pieno; non collegato: il cerchio vuoto. La forma, non solo il colore. */
+.chat-presenza {
+  display: inline-block;
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border: 2px solid var(--color-text-muted);
+  border-radius: 50%;
+}
+
+.chat-collegato {
+  border-color: var(--color-success);
+  background: var(--color-success);
+}
+
+.chat-persona {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.chat-impostazioni {
+  margin-top: auto;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--color-divider);
+}
+
+.chat-impostazioni summary,
+.chat-dettagli summary {
+  padding-block: 0.5rem;
+  cursor: pointer;
+}
+
+.chat-impostazioni p {
+  margin: 0.25rem 0;
+  font-size: 0.875rem;
+}
+
+.chat-dettagli {
+  flex: none;
+  max-height: 45%;
+  padding: 0 0.75rem;
+  overflow-y: auto;
+  border-bottom: 1px solid var(--color-divider);
+  font-size: 0.875rem;
+}
+
+.chat-dettagli > p {
+  margin: 0.375rem 0;
+}
+
+.chat-partecipanti {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-dettagli .chat-nuove {
+  margin-bottom: 0.5rem;
+}
+
+.chat-aggiungi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0.5rem 0;
+}
+
+.chat-avviso-durata {
+  margin: 0;
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.chat-avviso {
+  display: flex;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0.375rem 0.5rem;
+  border-left: 4px solid var(--color-warning);
+  background: var(--color-warning-surface);
+  font-size: 0.8125rem;
+}
+
+.chat-avviso .icona {
+  flex: none;
+  color: var(--color-warning);
+}
+
+.chat-precedenti {
+  align-self: center;
+}
+
+.chat-messaggi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-riga {
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-mio {
+  align-items: flex-end;
+}
+
+.chat-altrui {
+  align-items: flex-start;
+}
+
+.chat-giorno {
+  align-self: center;
+  margin: 0.5rem 0 0.25rem;
+  padding: 0.125rem 0.625rem;
+  border-radius: 1rem;
+  background: var(--color-surface-muted);
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.chat-fumetto {
+  max-width: 85%;
+  padding: 0.375rem 0.625rem 0.25rem;
+  border: 1px solid;
+  border-radius: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.chat-mio .chat-fumetto {
+  border-color: var(--color-chat-mine-edge);
+  border-bottom-right-radius: 0.25rem;
+  background: var(--color-chat-mine);
+}
+
+.chat-altrui .chat-fumetto {
+  border-color: var(--color-chat-theirs-edge);
+  border-bottom-left-radius: 0.25rem;
+  background: var(--color-chat-theirs);
+}
+
+.chat-fumetto p {
+  margin: 0;
+}
+
+.chat-testo {
+  white-space: pre-wrap;
+}
+
+.chat-autore {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.chat-ora {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  text-align: right;
+}
+
+.chat-ritirato {
+  font-style: italic;
+  color: var(--color-text-muted);
+}
+
+.chat-paziente {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.375rem;
+  margin-top: 0.25rem;
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.375rem;
+  background: var(--color-surface);
+  font-size: 0.875rem;
+}
+
+.chat-allegati {
+  display: grid;
+  gap: 0.125rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  font-size: 0.875rem;
+  list-style: none;
+}
+
+.chat-allegati a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.chat-azioni-messaggio {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+.chat-fumetto .conferma-esito {
+  margin-top: 0.375rem;
+  font-size: 0.875rem;
+}
+
+.chat-modifica textarea,
+.chat-scrivi textarea {
+  width: 100%;
+  font: inherit;
+}
+
+.chat-scrivi {
+  display: grid;
+  flex: none;
+  gap: 0.375rem;
+  padding: 0.5rem 0.75rem 0.75rem;
+  border-top: 1px solid var(--color-divider);
+}
+
+.chat-scrivi textarea {
+  min-height: 2.75rem;
+  max-height: 10rem;
+  resize: vertical;
+}
+
+.chat-strumenti {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.chat-invia {
+  margin-left: auto;
+}
+
+.chat-bozza {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  font-size: 0.875rem;
+  list-style: none;
+}
+
+.chat-bozza li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.chat-scegli-paziente {
+  max-height: 12rem;
+  overflow-y: auto;
+}
+
+.chat-chiusa {
+  flex: none;
+  margin: 0;
+  padding: 0.75rem;
+  border-top: 1px solid var(--color-divider);
+}
+
+.chat-modulo input:not([type]) {
+  width: 100%;
+}
+
+.chat-modulo fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Sugli schermi stretti la finestra prende tutta la larghezza. */
+@media (max-width: 40rem) {
+  .chat-dock {
+    left: 0.5rem;
+    right: 0.5rem;
+  }
+
+  .chat-pannello,
+  .chat-grande {
+    width: 100%;
+    height: min(32rem, 70vh);
+  }
+}
+
+@media print {
+  .chat-dock {
+    display: none;
+  }
+}

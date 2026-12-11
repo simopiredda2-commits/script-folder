@@ -495,6 +495,12 @@ Per la dottoressa, con Simone. Si guarda se il lavoro di tutti i giorni si fa in
 - **Dove**: nella dimostrazione, «Richieste»: la richiesta con gli esami del sangue allegati, «Prepara con l’IA», «Leggi il referto»; poi, in una cartella, «Risultati degli esami»; D478
 - **Che cosa guardare**: sotto l'emoglobina le due schede dell'OMS, donne e uomini dai 15 ai 65 anni, tutte e due per ogni paziente; sotto colesterolo totale, HDL e trigliceridi le schede dell'ISS e, per HDL e trigliceridi, della Nota 13; sotto l'ALT la scheda della linea guida europea, con soglie più basse dei limiti di molti laboratori. Accanto alle schede la frase: l'intervallo di riferimento dipende dal metodo e dal laboratorio, vale quello del referto. Per globuli bianchi, piastrine, creatinina e AST resta solo l'intervallo del referto. Si legge bene? Le soglie dell'ALT accanto al limite del referto confondono?
 
+### G80 · La chat interna
+
+- **Chi**: Simone e la dottoressa
+- **Dove**: nella dimostrazione, su qualsiasi pagina, il pulsante tondo con il fumetto in basso a destra; D479
+- **Che cosa guardare**: il numero giallo dei messaggi non letti; la finestra sopra la pagina, che resta visibile e si usa; la finestra che si apre piccola, «Ingrandisci la chat» che la allarga, «Riduci la chat» ed Esc. Nella conversazione con la collega: i propri messaggi a destra, in blu più scuro, quelli della collega a sinistra, in blu più chiaro; un messaggio con Invio (Maiuscolo e Invio va a capo), un file allegato, un paziente menzionato con «Menziona un paziente»; «Modifica» e «Ritira» per 2 minuti, poi spariscono; la collega risponde dopo qualche secondo. Nella conversazione con il medico dell'AFT, la sua paziente che ha dato il consenso e «Consulta nell'AFT». «Suono e notifiche». Si legge bene? La finestra copre qualcosa che serve mentre si lavora? Bastano 10 giorni?
+
 ## Parte 2 · Contenuti da controllare
 
 Per la dottoressa, o per chi lei indica. Una trascrizione entra nel programma solo quando una persona diversa da chi l'ha scritta l'ha confrontata con l'atto e ha scritto il suo nome in «controllato da» (A8).
@@ -864,3 +870,9 @@ Le fa Claude quando c'è il materiale, o insieme allo studio.
 - **Chi**: Claude, con il primo rilascio sul server (D393)
 - **Dove**: il server, con due browser aperti sul programma, uno con un modulo a metà
 - **Che cosa guardare**: dopo il rilascio, in pochi minuti la pagina dice «È disponibile una versione aggiornata del programma»; quella senza dati scritti si aggiorna da sola dopo un minuto senza attività, quella con il modulo a metà aspetta il cambio di pagina e lo dice; la pagina d’ingresso non resta nella memoria del browser. Un avviso di manutenzione scritto con il comando `avvisi` compare nelle pagine dal giorno scelto. (D406)
+
+### T7 · La chat con più persone e nginx vero
+
+- **Chi**: Claude, con il primo rilascio sul server (D393), poi con lo studio
+- **Dove**: il server, con nginx davanti; tre browser aperti con tre utenti dello studio, uno su Windows e uno su Mac
+- **Che cosa guardare**: un messaggio arriva agli altri in pochi secondi, senza ricaricare la pagina; il numero giallo e la presenza «collegato» sono giusti; con il permesso del browser arriva la notifica del sistema operativo quando il programma non è in primo piano, con chi scrive e dove ma senza il testo; il suono si sente e si spegne (D479)

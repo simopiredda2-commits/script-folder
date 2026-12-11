@@ -221,6 +221,46 @@ describe('cancellazione dei dati di uno studio alla fine del contratto (D408)', 
       esito: 'Controllo pressorio di prova nella norma',
     });
     expect(done.statusCode, done.body).toBe(201);
+    // La chat interna (D479): A entra per primo e scrive nell'AFT, collegando il paziente che ha
+    // dato il consenso, nello studio e nella conversazione a due con B; B risponde nell'AFT e a due,
+    // e scrive nel suo studio con un allegato. Cancellato B, restano solo i messaggi di A.
+    const chatOf = async (s: Scenario, cookie: string) =>
+      (await req(s, cookie, 'GET', '/api/chat')).json<{
+        conversazioni: { id: string; ambito: string }[];
+      }>().conversazioni;
+    const write = async (s: Scenario, cookie: string, id: string, body: object) => {
+      const w = await req(s, cookie, 'POST', `/api/chat/${id}/messaggi`, body);
+      expect(w.statusCode, w.body).toBe(201);
+    };
+    const chatA = await chatOf(a, cookies.aTitolare);
+    const aftChat = chatA.find((x) => x.ambito === 'aft')!.id;
+    await write(a, cookies.aTitolare, aftChat, {
+      testo: 'Messaggio di A nell’AFT',
+      pazienteId: a.richPatient,
+    });
+    await write(a, cookies.aTitolare, chatA.find((x) => x.ambito === 'studio')!.id, {
+      testo: 'Riunione di A',
+    });
+    const pair = await req(a, cookies.aTitolare, 'POST', '/api/chat/diretta', {
+      ambito: 'aft',
+      utenteId: b.users.titolare.id,
+    });
+    expect(pair.statusCode, pair.body).toBe(200);
+    const pairId = pair.json<{ id: string }>().id;
+    await write(a, cookies.aTitolare, pairId, { testo: 'Ciao da A' });
+    const chatB = await chatOf(b, cookies.bTitolare);
+    await write(b, cookies.bTitolare, aftChat, { testo: 'Messaggio di B nell’AFT' });
+    await write(b, cookies.bTitolare, pairId, { testo: 'Ciao da B' });
+    await write(b, cookies.bTitolare, chatB.find((x) => x.ambito === 'studio')!.id, {
+      testo: 'Riunione di B',
+      allegati: [
+        {
+          nome: 'ordine.pdf',
+          tipo: 'application/pdf',
+          contenuto: Buffer.from('%PDF-1.4\n%%EOF\n').toString('base64'),
+        },
+      ],
+    });
     // Una riga del registro di A che nomina il titolare di B senza un paziente: è di A, e resta.
     await logAccess(t.db, {
       studioId: ids.a.studio,
@@ -369,6 +409,18 @@ describe('cancellazione dei dati di uno studio alla fine del contratto (D408)', 
     expect(kept.rows).toEqual([
       { studio_id: ids.a.studio, user_id: b.users.titolare.id, action: 'impostazioni_aft' },
     ]);
+    // La chat: di B non resta niente; i messaggi di A restano, nell'AFT e nella conversazione a due.
+    const chat = await pool.query<{ body: string }>('select body from chat_message order by body');
+    expect(chat.rows.map((x) => x.body)).toEqual([
+      'Ciao da A',
+      'Messaggio di A nell’AFT',
+      'Riunione di A',
+    ]);
+    expect(
+      (await pool.query('select 1 from chat_conversation where studio_id = $1', [ids.b.studio]))
+        .rowCount,
+    ).toBe(0);
+    expect((await pool.query('select 1 from chat_attachment')).rowCount).toBe(0);
     // Un secondo piano non trova niente da cancellare.
     expect((await planErasure(pool, ids.b.studio)).total).toBe(0);
   });
@@ -416,6 +468,7 @@ describe('cancellazione dei dati di uno studio alla fine del contratto (D408)', 
     });
     await rewriteTables(pool, tablesToRewrite(r.plan));
     expect(await leftovers(ids.a)).toEqual({});
+    expect((await pool.query('select 1 from chat_conversation')).rowCount).toBe(0);
     expect(await chainBroken()).toBeNull();
     expect(
       restoreProblems(await checkRestoredDatabase(pool, { encryptionKey: a.encryptionKey })),

@@ -38,6 +38,7 @@ export const HELP_MENUS = [
   'Primi passi',
   'Oggi',
   'Richieste',
+  'Chat',
   'Agenda',
   'Pazienti',
   'Cartella: in testa',
@@ -224,6 +225,56 @@ export const HELP_CHAPTERS: HelpChapter[] = [
       {
         target: 'richieste-nuova',
         text: 'Da qui si registra una richiesta arrivata al telefono o allo sportello.',
+      },
+    ],
+  },
+  {
+    id: 'chat',
+    menu: 'Chat',
+    title: 'Chat dello studio e dell’AFT',
+    // La chat non ha una pagina sua: è la finestra in basso a destra, sopra ogni pagina (D479).
+    paths: [],
+    summary:
+      'I messaggi fra chi lavora nello studio (medici, sostituti e segreteria) e, nell’AFT, fra i medici che hanno aderito, anche di studi diversi. La chat sta in una finestra in basso a destra, sopra ogni pagina, come le chat sul computer: si scrive mentre si lavora alla cartella, alle ricette o all’agenda. I messaggi e gli allegati restano 10 giorni, poi si cancellano: ciò che serve al paziente va scritto nella sua cartella.',
+    tasks: [
+      {
+        title: 'Aprire e ridurre la chat',
+        steps: [
+          'Il pulsante tondo con il fumetto, in basso a destra in ogni pagina, apre la finestra con le conversazioni: quella di tutto lo studio, quella di tutta l’AFT, le conversazioni a due e i gruppi. Il numero in giallo sul fumetto conta i messaggi non letti.',
+          'La finestra si apre sopra la pagina, come le chat dei siti, senza oscurarla: la pagina sotto resta visibile e si continua a lavorare.',
+          'La finestra si apre piccola: «Ingrandisci la chat» la allarga, finché non la si rimpicciolisce; «Riduci la chat», o il tasto Esc, la chiude e lascia il fumetto. Quando si riapre, la conversazione è quella di prima.',
+        ],
+      },
+      {
+        title: 'Scrivere un messaggio',
+        steps: [
+          'Scegliere la conversazione nell’elenco. «Nuova conversazione a due» e «Nuovo gruppo» ne aprono una nuova; in un gruppo «Aggiungi partecipante» e «Esci dal gruppo».',
+          'Scrivere il testo e premere «Invia», o il tasto Invio; Maiuscolo e Invio va a capo. Accanto al nome di ognuno si vede se è collegato: il pallino pieno.',
+          'Entro 2 minuti chi ha scritto il messaggio lo corregge con «Modifica» o lo toglie con «Ritira»; chi legge vede che è stato modificato o ritirato. Dopo i 2 minuti il messaggio non cambia più.',
+        ],
+      },
+      {
+        title: 'Allegare un file',
+        steps: [
+          '«Allega file» aggiunge al messaggio fino a 5 file PDF, JPEG o PNG, insieme non oltre 20 MB, come gli allegati della cartella.',
+          'Chi partecipa alla conversazione apre il file dal messaggio. Gli allegati si cancellano con il messaggio dopo 10 giorni: un documento del paziente va allegato nella sua cartella.',
+        ],
+      },
+      {
+        title: 'Menzionare un paziente',
+        steps: [
+          '«Menziona un paziente» mette nel messaggio il collegamento alla cartella di un paziente dello studio, al posto di nome e dati scritti nel testo; con una cartella aperta, il pulsante con il suo nome la menziona subito. Chi lo riceve la apre con «Apri la cartella», passando dai suoi permessi di sempre, e l’apertura va nel registro degli accessi della cartella, come la menzione nel messaggio.',
+          'Nella chat dell’AFT si menziona solo il paziente di un medico che condivide i suoi pazienti nell’AFT, e solo se il paziente ha dato il consenso alla condivisione. «Consulta nell’AFT» apre la consultazione con il codice fiscale già scritto: si scrive il motivo, e la consultazione va nel registro del medico curante.',
+          'Se il medico curante smette di condividere o il paziente revoca il consenso, il messaggio non mostra più il paziente.',
+        ],
+      },
+      {
+        title: 'Suono e notifiche',
+        steps: [
+          'In fondo all’elenco delle conversazioni, «Suono e notifiche».',
+          '«Suono dei messaggi nuovi» accende o spegne il suono su questo computer.',
+          '«Attiva le notifiche sul PC» fa comparire l’avviso del sistema operativo anche quando il programma non è in primo piano, con il permesso dato nel browser. L’avviso dice chi ha scritto, non il testo. Funziona mentre il programma è aperto: i messaggi restano sul server dello studio, senza servizi di notifica esterni.',
+        ],
       },
     ],
   },

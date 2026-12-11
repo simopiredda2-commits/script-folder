@@ -370,7 +370,9 @@ export type AccessAction =
   /** «Cerca nelle fonti» (D460): senza paziente e senza la domanda, con le fonti e le versioni. */
   | 'ricerca_fonti'
   /** Il pulsante dell'IA su una richiesta (D462): la proposta e le ricette preparate. */
-  | 'richiesta_ia';
+  | 'richiesta_ia'
+  /** Un paziente collegato a un messaggio della chat interna (D479): l'ambito e la conversazione. */
+  | 'chat_collegamento';
 
 export interface AccessEntry {
   studioId?: string | null;
