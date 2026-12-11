@@ -4,11 +4,23 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ErrorMessage, Loading, Notice, PageHeader, ResultNotice } from '../components/common';
 import { Icon } from '../components/Icon';
 import { PatientPicker, type PickedPatient } from '../components/PatientPicker';
+import type { PrescribedDrug, PrescribedService } from '../components/Prescribed';
+import {
+  AnalysisButtons,
+  ReviewChoiceButtons,
+  reviewText,
+  toAnalyze,
+  type ReviewChoice,
+  type ReviewOutcome,
+  type ReviewState,
+} from '../components/ReviewChoice';
+import { ReporterPhrases } from '../components/ReporterPhrases';
 import { api, apiFile, asApiError, ApiError } from '../lib/api';
 import { ageText, dateTime, fileSize, plural, time } from '../lib/format';
 import { handOffReport } from '../lib/report-handoff';
 import { readReportFile } from '../lib/report-reading';
 import { setNotifications, useNotificationState } from '../lib/request-notifications';
+import { useOptionalSession } from '../lib/session';
 import { useApi } from '../lib/useApi';
 import type { BookingHandoff } from './AgendaPage';
 import {
@@ -79,6 +91,14 @@ interface PatientRequest {
     voceId?: string;
     vistoDa?: string;
     vistoIl?: string;
+    /** La scelta sul documento e il medico che ha tolto il segno (D472). */
+    scelta?: { strada: ReviewChoice; da: string; il: string };
+    analisi?: { esito: ReviewOutcome; da: string; il: string };
+    /** Il documento sulla voce di un farmaco, di una visita o di un esame (D376, D472). */
+    allegatoId?: string;
+    voce?: string;
+    /** La lettura del referto preparata da questo documento (D371, D472). */
+    letturaId?: string;
   }[];
   rispostaApp?: { inviataIl: string | null; errore: string | null };
 }
@@ -127,10 +147,32 @@ const FILTERS = [
   'scadenza',
   'allegati',
   'davedere',
+  'dascegliere',
 ];
 
-/** Gli allegati dall'app che nessun medico ha ancora aperto (D471). */
-const unseen = (r: PatientRequest) => (r.allegatiApp ?? []).filter((a) => !a.vistoIl);
+type AppAttachment = NonNullable<PatientRequest['allegatiApp']>[number];
+/** Gli allegati dall'app senza la scelta (D472): la richiesta non si chiude. */
+const unchosen = (r: PatientRequest) => (r.allegatiApp ?? []).filter((a) => !a.scelta);
+/** Quelli lasciati da analizzare dal medico, che nessun medico ha analizzato (D472). */
+const toAnalyzeApp = (r: PatientRequest) =>
+  (r.allegatiApp ?? []).filter((a) => a.scelta?.strada === 'medico' && !a.analisi);
+/** La scelta sul documento dall'app, come quella dei documenti in cartella (D472). */
+const appReview = (a: AppAttachment): ReviewState | null =>
+  a.scelta
+    ? {
+        strada: a.scelta.strada,
+        da: a.scelta.da,
+        il: a.scelta.il,
+        chiuso: a.analisi ? { esito: a.analisi.esito, da: a.analisi.da, il: a.analisi.il } : null,
+      }
+    : null;
+/** Dove sono in cartella i dati del documento (D472); null se non ci sono ancora. */
+function recordText(a: AppAttachment): string | null {
+  if (a.allegatoId) return `sulla voce «${a.voce ?? ''}»`;
+  if (a.letturaId) return 'lettura del referto preparata per il medico';
+  if (a.voceId) return 'nella cartella, fra i referti';
+  return null;
+}
 const WORKING: Status[] = ['open', 'for_doctor', 'waiting_patient'];
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
@@ -292,6 +334,7 @@ function Filters({
     scadenza: params.get('scadenza') === '1',
     allegati: params.get('allegati') === '1',
     davedere: params.get('davedere') === '1',
+    dascegliere: params.get('dascegliere') === '1',
   }));
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
   const clear = Object.fromEntries(FILTERS.map((k) => [k, null]));
@@ -311,6 +354,7 @@ function Filters({
           scadenza: f.scadenza ? '1' : null,
           allegati: f.allegati ? '1' : null,
           davedere: f.davedere ? '1' : null,
+          dascegliere: f.dascegliere ? '1' : null,
         });
       }}
     >
@@ -389,7 +433,16 @@ function Filters({
           checked={f.davedere}
           onChange={(e) => set({ davedere: e.target.checked })}
         />
-        <label htmlFor="filtro-davedere">Allegati da far vedere al medico</label>
+        <label htmlFor="filtro-davedere">Allegati da analizzare dal medico</label>
+      </div>
+      <div className="casella">
+        <input
+          id="filtro-dascegliere"
+          type="checkbox"
+          checked={f.dascegliere}
+          onChange={(e) => set({ dascegliere: e.target.checked })}
+        />
+        <label htmlFor="filtro-dascegliere">Allegati senza la scelta</label>
       </div>
       <div className="azioni">
         <button type="submit" className="pulsante pulsante-primario">
@@ -448,9 +501,14 @@ function RequestCard({
         {!!r.allegatiApp?.length && (
           <span className="etichetta">{plural(r.allegatiApp.length, 'allegato', 'allegati')}</span>
         )}
-        {unseen(r).length > 0 && (
+        {unchosen(r).length > 0 && (
           <span className="etichetta etichetta-avviso">
-            <Icon name="avviso" size={16} /> Da far vedere al medico
+            <Icon name="avviso" size={16} /> Allegati senza la scelta
+          </span>
+        )}
+        {toAnalyzeApp(r).length > 0 && (
+          <span className="etichetta etichetta-avviso">
+            <Icon name="avviso" size={16} /> Da analizzare dal medico
           </span>
         )}
         {working && r.preparate.length > 0 && (
@@ -625,7 +683,9 @@ function AssistPanel({
       const file = new File([blob], a.nome, { type: blob.type || a.tipo });
       const reading = await readReportFile(file, setStep);
       handOffReport(r.paziente.id, { file, reading });
-      void navigate(`/pazienti/${r.paziente.id}/esami?richiesta=${r.id}`);
+      void navigate(
+        `/pazienti/${r.paziente.id}/esami?richiesta=${r.id}&allegato=${encodeURIComponent(a.id)}`,
+      );
     } catch (err) {
       setError(
         err instanceof ApiError
@@ -859,7 +919,7 @@ function RequestDetail({
 }: {
   r: PatientRequest;
   onChanged: (text: string) => void;
-  /** Rilegge la richiesta: dopo l'apertura di un allegato non visto, che il medico segna (D471). */
+  /** Rilegge la richiesta: dopo l'apertura di un allegato, che il medico segna visto (D471). */
   onReload: () => void;
   onHistory: () => void;
 }) {
@@ -912,6 +972,32 @@ function RequestDetail({
       await post(`allegati/${encodeURIComponent(id)}/tieni`);
       return `«${name}» è nella cartella di ${who}, fra i referti.`;
     });
+
+  // La scelta sul documento (D472), della segreteria o del medico; il segno lo toglie il medico.
+  const chooseAttachment = (id: string, name: string, scelta: ReviewChoice) =>
+    run(async () => {
+      await post(`allegati/${encodeURIComponent(id)}/scelta`, { scelta });
+      return scelta === 'medico'
+        ? `«${name}»: da analizzare dal medico.`
+        : `«${name}»: chiuso con i dati in cartella.`;
+    });
+  const analyzeAttachment = (id: string, name: string, esito: ReviewOutcome) =>
+    run(async () => {
+      await post(`allegati/${encodeURIComponent(id)}/analizzato`, { esito });
+      return esito === 'cartella'
+        ? `«${name}»: segno tolto, i dati sono in cartella.`
+        : `«${name}»: segno tolto, documento analizzato.`;
+    });
+  // Il documento sulla voce di un farmaco, di una visita o di un esame (D376, D472).
+  const [placing, setPlacing] = useState<string | null>(null);
+  const placeAttachment = (id: string, name: string, target: ItemTarget) =>
+    run(async () => {
+      await post(`allegati/${encodeURIComponent(id)}/voce`, target);
+      setPlacing(null);
+      return `«${name}» è sulla voce «${target.nomeVoce}» di ${who}.`;
+    });
+  // I pulsanti del medico, solo al medico; il servizio lo ricontrolla.
+  const isDoctor = useOptionalSession()?.isDoctor ?? false;
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -1052,51 +1138,105 @@ function RequestDetail({
           </p>
         ),
       )}
-      {unseen(r).length > 0 && (
+      {unchosen(r).length > 0 && (
         <Notice kind="avviso">
-          {unseen(r).length === 1
-            ? 'Un allegato da far vedere al medico.'
-            : `${unseen(r).length} allegati da far vedere al medico.`}{' '}
-          La richiesta si lavora come le altre; l’allegato risulta visto quando lo apre un medico,
-          con «Apri», con la lettura del referto o tenendolo in cartella.
+          {unchosen(r).length === 1
+            ? 'Un allegato senza la scelta.'
+            : `${unchosen(r).length} allegati senza la scelta.`}{' '}
+          Per ogni documento si sceglie se resta da analizzare dal medico o si chiude con i dati in
+          cartella: la richiesta si chiude dopo la scelta su tutti.
         </Notice>
       )}
       {!!r.allegatiApp?.length && (
-        <ul className="elenco-semplice" aria-label="Allegati in Ready!">
-          {r.allegatiApp.map((a) => (
-            <li key={a.id}>
-              {a.nome} <span className="tenue">({fileSize(a.byte)})</span>{' '}
-              {a.vistoIl ? (
-                <span className="tenue">
-                  · visto da {a.vistoDa} il {dateTime(a.vistoIl)}
-                </span>
-              ) : (
-                <span className="etichetta etichetta-avviso">
-                  <Icon name="avviso" size={16} /> Da far vedere al medico
-                </span>
-              )}{' '}
-              <button
-                type="button"
-                className="pulsante"
-                disabled={busy}
-                onClick={() => void openAttachment(a.id, !!a.vistoIl)}
-              >
-                <Icon name="apri" /> <span>Apri</span>
-              </button>{' '}
-              {a.voceId ? (
-                <span className="tenue">nella cartella</span>
-              ) : (
-                <button
-                  type="button"
-                  className="pulsante"
-                  disabled={busy}
-                  onClick={() => void keepAttachment(a.id, a.nome)}
-                >
-                  <Icon name="archivio" /> <span>Tieni in cartella</span>
-                </button>
-              )}
-            </li>
-          ))}
+        <ul className="elenco-semplice allegati-app" aria-label="Allegati in Ready!">
+          {r.allegatiApp.map((a) => {
+            const review = appReview(a);
+            const inRecord = recordText(a);
+            return (
+              <li key={a.id}>
+                <p>
+                  <strong>{a.nome}</strong> <span className="tenue">({fileSize(a.byte)})</span>
+                  {a.vistoIl && (
+                    <span className="tenue">
+                      {' '}
+                      · visto da {a.vistoDa} il {dateTime(a.vistoIl)}
+                    </span>
+                  )}
+                  {inRecord && <span className="tenue"> · {inRecord}</span>}
+                </p>
+                {review ? (
+                  <p className={toAnalyze(review) ? 'allegato-da-analizzare' : 'tenue'}>
+                    {toAnalyze(review) && <Icon name="avviso" />} {reviewText(review)}
+                    {isDoctor && toAnalyze(review) && (
+                      <>
+                        {' '}
+                        <AnalysisButtons
+                          name={a.nome}
+                          busy={busy}
+                          onClose={(esito) => void analyzeAttachment(a.id, a.nome, esito)}
+                        />
+                      </>
+                    )}
+                  </p>
+                ) : (
+                  <p className="allegato-da-analizzare">
+                    <Icon name="avviso" /> Senza la scelta
+                  </p>
+                )}
+                <div className="azioni">
+                  <button
+                    type="button"
+                    className="pulsante"
+                    disabled={busy}
+                    onClick={() => void openAttachment(a.id, !!a.vistoIl)}
+                  >
+                    <Icon name="apri" /> <span>Apri</span>
+                  </button>
+                  {!a.voceId && isDoctor && (
+                    <button
+                      type="button"
+                      className="pulsante"
+                      disabled={busy}
+                      onClick={() => void keepAttachment(a.id, a.nome)}
+                    >
+                      <Icon name="archivio" /> <span>Tieni in cartella</span>
+                    </button>
+                  )}
+                  {!a.allegatoId && placing !== a.id && (
+                    <button
+                      type="button"
+                      className="pulsante"
+                      disabled={busy}
+                      onClick={() => setPlacing(a.id)}
+                    >
+                      <Icon name="aggiungi" /> <span>Metti sulla voce</span>
+                    </button>
+                  )}
+                </div>
+                {placing === a.id && (
+                  <ItemPicker
+                    patientId={r.paziente.id}
+                    busy={busy}
+                    onPick={(target) => void placeAttachment(a.id, a.nome, target)}
+                    onCancel={() => setPlacing(null)}
+                  />
+                )}
+                {!review && (
+                  <ReviewChoiceButtons
+                    busy={busy}
+                    onChoose={(c) => void chooseAttachment(a.id, a.nome, c)}
+                  >
+                    <ReporterPhrases
+                      name={a.nome}
+                      load={() =>
+                        apiFile(`/api/richieste/${r.id}/allegati/${encodeURIComponent(a.id)}`)
+                      }
+                    />
+                  </ReviewChoiceButtons>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
       {fromApp && r.rispostaApp?.errore && (
@@ -1219,13 +1359,20 @@ function RequestDetail({
       </div>
       {form && (
         <form className="modulo" aria-label={formButton[form]} onSubmit={submit}>
-          {(form === 'done' || form === 'rejected') && unseen(r).length > 0 && (
+          {(form === 'done' || form === 'rejected') && unchosen(r).length > 0 && (
             <p className="aiuto">
-              <Icon name="avviso" size={16} /> Promemoria: gli allegati non sono ancora stati visti
-              da un medico. Si può chiudere lo stesso: la richiesta resta in «Oggi», fra quelle con
-              allegati da far vedere al medico, finché un medico non li apre.
+              <Icon name="avviso" size={16} /> Prima la scelta su ogni allegato: da analizzare dal
+              medico, o chiuso con i dati in cartella. Senza, la richiesta non si chiude.
             </p>
           )}
+          {(form === 'done' || form === 'rejected') &&
+            unchosen(r).length === 0 &&
+            toAnalyzeApp(r).length > 0 && (
+              <p className="aiuto">
+                <Icon name="avviso" size={16} /> Promemoria: ci sono allegati da analizzare dal
+                medico. Si può chiudere: restano in «Oggi» finché un medico non toglie il segno.
+              </p>
+            )}
           <div className="campo">
             <label htmlFor={`testo-richiesta-${r.id}`}>{formLabel[form]}</label>
             <textarea
@@ -1252,6 +1399,94 @@ function RequestDetail({
         <AssistPanel r={r} onChanged={onChanged} onClose={() => setAssisting(false)} />
       )}
     </section>
+  );
+}
+
+/** La voce su cui va il documento: la terapia, oppure il farmaco o la prestazione prescritti. */
+type ItemTarget =
+  | { terapia: string; nomeVoce: string }
+  | { tipo: 'farmaco' | 'prestazione'; chiave: string; nomeVoce: string };
+
+/**
+ * La voce del paziente su cui mettere il documento dall'app (D376, D472): i farmaci in terapia o
+ * prescritti, le visite e gli esami prescritti. Il programma non sceglie: si sceglie dall'elenco.
+ */
+function ItemPicker({
+  patientId,
+  busy,
+  onPick,
+  onCancel,
+}: {
+  patientId: string;
+  busy: boolean;
+  onPick: (target: ItemTarget) => void;
+  onCancel: () => void;
+}) {
+  const drugs = useApi<{ farmaci: PrescribedDrug[] }>(
+    `/api/pazienti/${patientId}/farmaci-prescritti`,
+  );
+  const services = useApi<{ prestazioni: PrescribedService[] }>(
+    `/api/pazienti/${patientId}/prestazioni-prescritte`,
+  );
+  const [picked, setPicked] = useState('');
+  const options: { key: string; group: string; target: ItemTarget }[] = [
+    ...(drugs.data?.farmaci ?? []).map((d) => ({
+      key: `f|${d.chiave}`,
+      group: 'Farmaci',
+      target: d.terapia
+        ? { terapia: d.terapia.id, nomeVoce: d.farmaco }
+        : { tipo: 'farmaco' as const, chiave: d.chiave, nomeVoce: d.farmaco },
+    })),
+    ...(services.data?.prestazioni ?? []).map((v) => ({
+      key: `p|${v.chiave}`,
+      group: v.gruppo === 'visita' ? 'Visite' : 'Esami e altre prestazioni',
+      target: { tipo: 'prestazione' as const, chiave: v.chiave, nomeVoce: v.descrizione },
+    })),
+  ];
+  const groups = ['Farmaci', 'Visite', 'Esami e altre prestazioni'];
+  const chosen = options.find((o) => o.key === picked);
+  if (drugs.loading || services.loading) return <Loading what="voci del paziente" />;
+  return (
+    <div className="modulo" role="group" aria-label="Voce su cui mettere il documento">
+      <div className="campo">
+        <label htmlFor={`voce-${patientId}`}>Voce del paziente</label>
+        <select id={`voce-${patientId}`} value={picked} onChange={(e) => setPicked(e.target.value)}>
+          <option value="">Scegli la voce…</option>
+          {groups.map((g) =>
+            options.some((o) => o.group === g) ? (
+              <optgroup key={g} label={g}>
+                {options
+                  .filter((o) => o.group === g)
+                  .map((o) => (
+                    <option key={o.key} value={o.key}>
+                      {o.target.nomeVoce}
+                    </option>
+                  ))}
+              </optgroup>
+            ) : null,
+          )}
+        </select>
+      </div>
+      {options.length === 0 && (
+        <p className="tenue">
+          Nessun farmaco, visita o esame prescritto: il documento lo tiene in cartella il medico.
+        </p>
+      )}
+      <ErrorMessage error={drugs.error ?? services.error} />
+      <div className="azioni">
+        <button
+          type="button"
+          className="pulsante pulsante-primario"
+          disabled={busy || !chosen}
+          onClick={() => chosen && onPick(chosen.target)}
+        >
+          <Icon name="fatto" /> <span>Metti sulla voce</span>
+        </button>
+        <button type="button" className="pulsante" disabled={busy} onClick={onCancel}>
+          <Icon name="annulla" /> <span>Torna indietro</span>
+        </button>
+      </div>
+    </div>
   );
 }
 

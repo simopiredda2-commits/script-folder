@@ -186,8 +186,10 @@ export const studioScale = pgTable(
 export const studioReportWords = pgTable(
   'studio_report_words',
   {
+    id: uuid().primaryKey().defaultRandom(),
     studioId: uuid()
-      .primaryKey()
+      .notNull()
+      .unique()
       .references(() => studio.id),
     words: text().array().notNull(),
     updatedAt: timestamp({ withTimezone: true }).notNull(),

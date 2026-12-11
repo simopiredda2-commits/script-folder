@@ -12,6 +12,16 @@ import { useApi } from '../lib/useApi';
 import { ErrorMessage, Loading, Notice } from './common';
 import { Icon } from './Icon';
 import { PhoneScan, type ScanView } from './PhoneScan';
+import { ReporterPhrases } from './ReporterPhrases';
+import {
+  AnalysisButtons,
+  ReviewChoiceButtons,
+  reviewText,
+  toAnalyze,
+  type ReviewChoice,
+  type ReviewOutcome,
+  type ReviewState,
+} from './ReviewChoice';
 import { ScannerScan, type DesktopScanView } from './ScannerScan';
 
 /**
@@ -35,6 +45,8 @@ interface AttachmentRow {
   arrivato: { il: string; da: string | null } | null;
   /** Segnalato dalla segreteria: è di un altro paziente (D397). */
   segnalato: { il: string; da: string | null } | null;
+  /** La scelta sul documento (D472); nessuna per i documenti messi prima. */
+  scelta: ReviewState | null;
 }
 
 /** La traccia di un documento tolto perché di un altro paziente (D397). */
@@ -138,7 +150,8 @@ type Step =
 
 /**
  * «Allegati» della voce (D376): data e ora, nome e dimensione di ogni documento; «Aggiungi un
- * file», scelto o trascinato, e la fotocamera su tablet e telefono; «Apri», «Cambia il nome» e
+ * file», scelto o trascinato, e la fotocamera su tablet e telefono, con la scelta di chi allega:
+ * da analizzare dal medico o chiuso con i dati in cartella (D472); «Apri», «Cambia il nome» e
  * «Togli», anche su più allegati scelti. Allega chi può (il medico, la segreteria per i documenti
  * che riceve); apre, cambia il nome e toglie il medico. Togliere chiede il motivo: l'allegato
  * resta nello storico e nella cronologia.
@@ -166,6 +179,8 @@ export function Attachments({
   const [error, setError] = useState<ApiError | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  // I file scelti, che aspettano la scelta di chi allega (D472): nessuna preselezione.
+  const [pending, setPending] = useState<File[] | null>(null);
   // I pazienti dello studio che rispondono a quanto scritto, per «Sposta in un'altra cartella».
   const [found, setFound] = useState<PatientHit[]>([]);
   const searchText = step?.kind === 'sposta' && !step.outside ? step.query.trim() : '';
@@ -208,7 +223,22 @@ export function Attachments({
     // onChange cambia a ogni disegno del genitore: conta solo il numero.
   }, [count]);
 
-  async function upload(files: readonly File[]) {
+  /** I file scelti o trascinati aspettano la scelta; i file che non vanno si dicono subito. */
+  function choose(files: readonly File[]) {
+    if (files.length === 0) return;
+    setError(null);
+    setDone(null);
+    const wrong = files.find((f) => !TYPES.includes(f.type) || f.size > ATTACHMENT_MAX_BYTES);
+    if (wrong) {
+      readAttachment(wrong).catch((e: unknown) =>
+        setError(e instanceof ApiError ? e : new ApiError(0, `«${wrong.name}» non si legge`)),
+      );
+      return;
+    }
+    setPending([...files]);
+  }
+
+  async function upload(files: readonly File[], scelta: ReviewChoice) {
     if (files.length === 0) return;
     setBusy(true);
     setError(null);
@@ -217,17 +247,38 @@ export function Attachments({
     try {
       for (const f of files) {
         const file = await readAttachment(f);
-        await api(base, { method: 'POST', body: { ...owner, file } });
+        await api(base, { method: 'POST', body: { ...owner, file, scelta } });
         added.push(file.nome);
       }
+      setPending(null);
     } catch (e) {
       setError(e instanceof ApiError ? e : new ApiError(0, 'Servizio non raggiungibile'));
     } finally {
       setBusy(false);
       if (added.length)
         changed(
-          `${added.length === 1 ? 'Allegato aggiunto' : `${added.length} allegati aggiunti`}: ${added.join(', ')}`,
+          `${added.length === 1 ? 'Allegato aggiunto' : `${added.length} allegati aggiunti`}${
+            scelta === 'medico' ? ', da analizzare dal medico' : ', chiuso con i dati in cartella'
+          }: ${added.join(', ')}`,
         );
+    }
+  }
+
+  /** Il medico toglie il segno «da analizzare», con una scelta (D472). */
+  async function analyze(id: string, esito: ReviewOutcome) {
+    setBusy(true);
+    setError(null);
+    try {
+      await api(`${base}/analizzato`, { method: 'POST', body: { allegato: id, esito } });
+      changed(
+        esito === 'cartella'
+          ? 'Segno tolto: i dati del documento sono in cartella'
+          : 'Segno tolto: documento analizzato',
+      );
+    } catch (err) {
+      setError(err instanceof ApiError ? err : new ApiError(0, 'Servizio non raggiungibile'));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -312,7 +363,7 @@ export function Attachments({
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
     setDragging(false);
-    if (!busy) void upload(Array.from(e.dataTransfer.files));
+    if (!busy && !pending) choose(Array.from(e.dataTransfer.files));
   };
 
   if (list.loading && !list.data) return <Loading what="allegati" />;
@@ -361,6 +412,22 @@ export function Attachments({
                 {r.arrivato &&
                   ` · arrivato da un’altra cartella il ${dateTime(r.arrivato.il)}${r.arrivato.da ? `, ${r.arrivato.da}` : ''}`}
               </span>
+              {r.scelta && (
+                <span
+                  className={
+                    toAnalyze(r.scelta) ? 'allegato-da-analizzare' : 'tenue allegato-scelta'
+                  }
+                >
+                  {toAnalyze(r.scelta) && <Icon name="avviso" />} {reviewText(r.scelta)}
+                </span>
+              )}
+              {canOpen && toAnalyze(r.scelta) && step === null && (
+                <AnalysisButtons
+                  name={r.nome}
+                  busy={busy}
+                  onClose={(esito) => void analyze(r.id, esito)}
+                />
+              )}
               {r.segnalato && (
                 <span className="allegato-segnalato">
                   <Icon name="avviso" /> <strong>Segnalato:</strong> è di un altro paziente (
@@ -592,7 +659,34 @@ export function Attachments({
           </div>
         </form>
       )}
-      {list.data.puoAllegare && step === null && (
+      {list.data.puoAllegare && step === null && pending && (
+        <div className="allegati-passo" role="group" aria-label="File da allegare">
+          <p>
+            {pending.length === 1 ? 'Da allegare: ' : `${pending.length} file da allegare: `}
+            {pending.map((f) => `«${f.name}»`).join(', ')}
+          </p>
+          <ReviewChoiceButtons busy={busy} onChoose={(c) => void upload(pending, c)}>
+            {pending.map((f, i) => (
+              <ReporterPhrases
+                key={`${i}-${f.name}`}
+                name={f.name}
+                load={() => Promise.resolve(f)}
+              />
+            ))}
+          </ReviewChoiceButtons>
+          <div className="azioni">
+            <button
+              type="button"
+              className="pulsante pulsante-piatto"
+              disabled={busy}
+              onClick={() => setPending(null)}
+            >
+              <Icon name="annulla" /> <span>Non allegare</span>
+            </button>
+          </div>
+        </div>
+      )}
+      {list.data.puoAllegare && step === null && !pending && (
         <div
           className={`zona-file${dragging ? ' zona-file-sopra' : ''}`}
           onDragOver={(e) => {
@@ -614,7 +708,7 @@ export function Attachments({
               onChange={(e) => {
                 const files = Array.from(e.target.files ?? []);
                 e.target.value = '';
-                void upload(files);
+                choose(files);
               }}
             />
           </div>
@@ -631,7 +725,7 @@ export function Attachments({
                 onChange={(e) => {
                   const files = Array.from(e.target.files ?? []);
                   e.target.value = '';
-                  void upload(files);
+                  choose(files);
                 }}
               />
             </div>
@@ -642,7 +736,7 @@ export function Attachments({
           </p>
         </div>
       )}
-      {list.data.puoAllegare && step === null && (
+      {list.data.puoAllegare && step === null && !pending && (
         <PhoneScan
           base={base}
           owner={owner}
@@ -651,7 +745,7 @@ export function Attachments({
           onDone={changed}
         />
       )}
-      {list.data.puoAllegare && step === null && (
+      {list.data.puoAllegare && step === null && !pending && (
         <ScannerScan
           base={base}
           owner={owner}

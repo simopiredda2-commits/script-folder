@@ -1,5 +1,5 @@
 {
-  "id": "3389224c-efe3-44ce-b160-b23cd0f94070",
+  "id": "a1663b38-2905-4bdb-8d2d-3408e8b05621",
   "prevId": "1841cdd5-d00e-4e2f-91d1-f9cff5e459a3",
   "version": "7",
   "dialect": "postgresql",
@@ -15275,10 +15275,17 @@
       "name": "studio_report_words",
       "schema": "",
       "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
         "studio_id": {
           "name": "studio_id",
           "type": "uuid",
-          "primaryKey": true,
+          "primaryKey": false,
           "notNull": true
         },
         "words": {
@@ -15330,7 +15337,15 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "studio_report_words_studioId_unique": {
+          "name": "studio_report_words_studioId_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "studio_id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {
         "studio_report_words_form": {

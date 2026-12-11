@@ -444,7 +444,13 @@ function ScannerCard({
         defaultName="Scansione dallo scanner.pdf"
         busy={busy}
         error={error}
-        onConfirm={(nome) => void act('conferma', `Allegato aggiunto: ${nome}`, { nome })}
+        onConfirm={(nome, scelta) =>
+          void act(
+            'conferma',
+            `Allegato aggiunto${scelta === 'medico' ? ', da analizzare dal medico' : ', chiuso con i dati in cartella'}: ${nome}`,
+            { nome, scelta },
+          )
+        }
         onDiscard={() => void act('scarta', 'Documento scartato: non è stato allegato')}
       />
     );

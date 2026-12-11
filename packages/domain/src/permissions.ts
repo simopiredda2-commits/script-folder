@@ -153,6 +153,11 @@ export const ACTIONS = [
    * del programma non distribuisce. Le aggiunge e le ritira un titolare, che dichiara il diritto.
    */
   'studio.scales',
+  /**
+   * Frasi del refertante (D473, D476): le parole che lo studio cerca nei referti, scritte da un
+   * titolare. Il programma non ne ha di sue: le frasi si mostrano accanto alla scelta di D472.
+   */
+  'studio.report_words',
   /** Registro delle azioni di amministrazione (utenti, ruoli, impostazioni), in sola lettura. */
   'studio.admin_log',
   /**
@@ -222,6 +227,7 @@ export const ACTION_LABELS: Record<Action, string> = {
     'Modificare gli elenchi dello studio (suggeritori, posologie, pacchetti, contatti)',
   'studio.notices': 'Scrivere le informative per i pazienti',
   'studio.scales': 'Aggiungere e ritirare le scale dello studio',
+  'studio.report_words': 'Scrivere le parole delle frasi del refertante',
   'studio.admin_log': 'Leggere il registro delle azioni di amministrazione',
   'studio.confirm_users':
     'Confermare gli utenti con i dati dei pazienti creati o cambiati dall’amministratore',
@@ -366,6 +372,7 @@ export const STUDIO_ACTION_ROLES: Partial<Record<Action, readonly Role[]>> = {
   'studio.lists': ['owner_doctor', 'substitute_doctor', 'administrator'],
   'studio.notices': ['owner_doctor', 'administrator'],
   'studio.scales': ['owner_doctor'],
+  'studio.report_words': ['owner_doctor'],
   'studio.admin_log': ['owner_doctor', 'administrator'],
   'studio.confirm_users': ['owner_doctor'],
 };

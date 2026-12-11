@@ -8,6 +8,7 @@
     "./clinical": "./src/clinical.ts",
     "./help": "./src/help.ts",
     "./studio-scales": "./src/studio-scales.ts",
+    "./report-phrases": "./src/report-phrases.ts",
     "./lab-reading": "./src/lab-reading.ts",
     "./document-lines": "./src/document-lines.ts",
     "./jpeg-pdf": "./src/jpeg-pdf.ts",

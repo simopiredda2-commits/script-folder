@@ -312,6 +312,15 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Richieste: un allegato dall’app che nessun medico ha aperto porta «Da far vedere al medico». La richiesta si lavora e si chiude come le altre, con un promemoria; in «Oggi» il numero di queste richieste. Accanto all’allegato, chi l’ha visto e quando.',
     ],
   },
+  {
+    version: '0.59.0',
+    date: '2026-12-11',
+    items: [
+      'Referti e documenti: chi allega un documento a una voce, da file, dal telefono o dallo scanner, sceglie «Da analizzare dal medico» o «Chiudi con i dati in cartella»; il programma non sceglie. Il segno lo toglie solo un medico, con «Dati in cartella» o «Analizzato»; in «Oggi» i documenti da analizzare.',
+      'Richieste: ogni allegato dall’app ha la stessa scelta, e la richiesta si chiude solo dopo la scelta; «Chiudi con i dati in cartella» vuole il documento sulla voce, tenuto in cartella o letto come referto. «Metti sulla voce» lo porta sulla voce di un farmaco, di una visita o di un esame.',
+      'Frasi del refertante: un medico titolare scrive in Strumenti le parole da cercare nei referti; accanto alla scelta, il pulsante «Frasi del refertante» mostra le frasi del documento che le contengono, copiate tali e quali. Il programma non ha parole sue.',
+    ],
+  },
 ];
 
 /**

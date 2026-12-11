@@ -317,7 +317,7 @@ describe('il pulsante dell’IA (D462)', () => {
   });
 });
 
-describe('allegati da far vedere al medico (D471)', () => {
+describe('allegati dall’app: la scelta su ogni documento (D472)', () => {
   const files = [
     { id: 'a1', nome: 'referto.pdf', tipo: 'application/pdf', byte: 2048 },
     {
@@ -327,47 +327,62 @@ describe('allegati da far vedere al medico (D471)', () => {
       byte: 1024,
       vistoDa: 'Dott.ssa Elena Marchi',
       vistoIl: '2026-12-10T09:00:00Z',
+      scelta: { strada: 'medico', da: 'Lucia Bassi', il: '2026-12-10T08:00:00Z' },
     },
   ];
 
-  it('la richiesta si lavora e si chiude, con il promemoria; chi l’ha visto; il filtro', async () => {
+  it('senza la scelta la richiesta non si chiude; la scelta senza preselezione; chi l’ha visto; i filtri', async () => {
     const calls = fakeService(undefined, { allegatiApp: files });
     const user = userEvent.setup();
     page();
     const card = (await screen.findByRole('button', { name: 'Inventata Prova' })).closest('li')!;
-    expect(within(card).getByText('Da far vedere al medico')).toBeTruthy();
+    expect(within(card).getByText('Allegati senza la scelta')).toBeTruthy();
+    expect(within(card).getByText('Da analizzare dal medico')).toBeTruthy();
     await user.click(within(card).getByRole('button', { name: 'Inventata Prova' }));
     const detail = await screen.findByRole('region', { name: /Inventata Prova/ });
-    expect(within(detail).getByText(/^Un allegato da far vedere al medico\./)).toBeTruthy();
+    expect(within(detail).getByText(/^Un allegato senza la scelta\./)).toBeTruthy();
     const list = within(detail).getByRole('list', { name: 'Allegati in Ready!' });
     const [first, second] = within(list).getAllByRole('listitem');
-    expect(within(first!).getByText('Da far vedere al medico')).toBeTruthy();
+    expect(within(first!).getByText('Senza la scelta')).toBeTruthy();
     expect(within(second!).getByText(/visto da Dott\.ssa Elena Marchi il/)).toBeTruthy();
-    expect(within(second!).queryByText('Da far vedere al medico')).toBeNull();
+    expect(within(second!).getByText(/Da analizzare dal medico \(Lucia Bassi/)).toBeTruthy();
+    // Nessun pulsante della scelta sul documento che l'ha già; nessuno preselezionato sull'altro.
+    expect(
+      within(second!).queryByRole('button', { name: 'Chiudi con i dati in cartella' }),
+    ).toBeNull();
+    const choices = within(first!).getByRole('group', { name: 'Che cosa resta da fare' });
+    expect(
+      ['Da analizzare dal medico', 'Chiudi con i dati in cartella'].map((n) =>
+        within(choices).getByRole('button', { name: n }).getAttribute('aria-pressed'),
+      ),
+    ).toEqual([null, null]);
+    // Accanto alla scelta, le frasi del refertante (D473), che si cercano solo con il pulsante.
+    expect(
+      within(choices).getByRole('button', { name: /^Frasi del refertante in «/ }),
+    ).toBeTruthy();
 
-    // Si chiude lo stesso: il promemoria lo dice, il servizio riceve la chiusura.
+    // Chiudere: il modulo dice che prima serve la scelta.
     await user.click(within(detail).getByRole('button', { name: 'Trattata' }));
     const form = within(detail).getByRole('form', { name: 'Segna come trattata' });
-    expect(
-      within(form).getByText(/Promemoria: gli allegati non sono ancora stati visti/),
-    ).toBeTruthy();
-    await user.type(within(form).getByRole('textbox'), 'Ricevuto: lo vede il medico');
-    await user.click(within(form).getByRole('button', { name: 'Segna come trattata' }));
+    expect(within(form).getByText(/Prima la scelta su ogni allegato/)).toBeTruthy();
+    await user.click(within(form).getByRole('button', { name: 'Torna indietro' }));
+
+    await user.click(within(choices).getByRole('button', { name: 'Da analizzare dal medico' }));
     await waitFor(() =>
-      expect(calls.find((c) => c.url === '/api/richieste/r1/stato')?.body).toEqual({
-        stato: 'done',
-        esito: 'Ricevuto: lo vede il medico',
+      expect(calls.find((c) => c.url === '/api/richieste/r1/allegati/a1/scelta')?.body).toEqual({
+        scelta: 'medico',
       }),
     );
 
     const filters = screen.getByRole('form', { name: 'Filtri delle richieste' });
-    await user.click(within(filters).getByLabelText('Allegati da far vedere al medico'));
+    await user.click(within(filters).getByLabelText('Allegati da analizzare dal medico'));
+    await user.click(within(filters).getByLabelText('Allegati senza la scelta'));
     await user.click(within(filters).getByRole('button', { name: 'Cerca' }));
-    await waitFor(() =>
-      expect(calls.filter((c) => c.url.startsWith('/api/richieste?')).at(-1)!.url).toContain(
-        'davedere=1',
-      ),
-    );
+    await waitFor(() => {
+      const last = calls.filter((c) => c.url.startsWith('/api/richieste?')).at(-1)!.url;
+      expect(last).toContain('davedere=1');
+      expect(last).toContain('dascegliere=1');
+    });
   });
 
   it('aperto un allegato non visto, la richiesta si rilegge; senza allegati niente avviso', async () => {
@@ -393,6 +408,6 @@ describe('allegati da far vedere al medico (D471)', () => {
     fakeService();
     page('/richieste?richiesta=r1');
     const plain = await screen.findByRole('region', { name: /Inventata Prova/ });
-    expect(within(plain).queryByText(/da far vedere al medico/)).toBeNull();
+    expect(within(plain).queryByText(/senza la scelta/i)).toBeNull();
   });
 });

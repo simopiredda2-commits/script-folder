@@ -5050,3 +5050,31 @@ mark.evidenza {
   background: var(--color-warning-surface);
   font-weight: 600;
 }
+
+/* La scelta sul documento (D472): il segno «da analizzare» è un avviso, con simbolo e parole. */
+.allegato-da-analizzare {
+  color: var(--color-warning);
+  font-weight: 600;
+}
+
+.scelta-documento {
+  margin: 0.5rem 0;
+}
+
+.azioni-in-riga {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+/* Le frasi del refertante (D473): il testo del documento, senza colori di gravità. */
+.frasi-refertante {
+  margin: 0.5rem 0;
+}
+.frasi-refertante h4 {
+  margin: 0.25rem 0;
+  font-size: 1rem;
+}
+.frasi-refertante ol {
+  margin: 0.25rem 0 0.5rem 1.25rem;
+}

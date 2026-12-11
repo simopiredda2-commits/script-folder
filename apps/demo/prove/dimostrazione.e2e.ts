@@ -2568,8 +2568,10 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await panel.getByRole('button', { name: 'Torna al computer' }).click();
     await attachments.getByText('Documento arrivato dal telefono').waitFor({ timeout: 30_000 });
     await attachments.getByLabel('Nome dell’allegato').fill('Scansione dimostrativa.pdf');
-    await attachments.getByRole('button', { name: 'Allega alla voce' }).click();
-    await attachments.getByText('Allegato aggiunto: Scansione dimostrativa.pdf').waitFor();
+    await attachments.getByRole('button', { name: 'Da analizzare dal medico' }).click();
+    await attachments
+      .getByText('Allegato aggiunto, da analizzare dal medico: Scansione dimostrativa.pdf')
+      .waitFor();
     await expectAccessible('allegato dalla scansione nella dimostrazione');
   });
 
@@ -2611,8 +2613,10 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     if (await reduced.count()) await reduced.click();
     await panel.getByText('Ultima richiesta: 2 pagine mandate alla cartella.').waitFor();
     await attachments.getByLabel('Nome dell’allegato').fill('Scansione dallo scanner.pdf');
-    await attachments.getByRole('button', { name: 'Allega alla voce' }).click();
-    await attachments.getByText('Allegato aggiunto: Scansione dallo scanner.pdf').waitFor();
+    await attachments.getByRole('button', { name: 'Chiudi con i dati in cartella' }).click();
+    await attachments
+      .getByText('Allegato aggiunto, chiuso con i dati in cartella: Scansione dallo scanner.pdf')
+      .waitFor();
     await expectAccessible('allegato dallo scanner del PC nella dimostrazione');
   });
 
@@ -2662,11 +2666,31 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await f
       .getByText(/ricett[ae] preparat[ae] per il medico, che le convalida con la firma/)
       .waitFor();
-    // Il referto allegato all'impegnativa: letto nel browser, i valori negli esami. Prima nessun
-    // medico l'ha aperto: la scheda lo ricorda (D471).
+    // Il referto allegato all'impegnativa: letto nel browser, i valori negli esami. Prima nessuno
+    // ha scelto che cosa resta da fare: la scheda lo ricorda (D472).
+    // Le frasi del refertante (D473): le parole le scrive il titolare in Strumenti, il programma
+    // non ne ha di sue; accanto alla scelta, le frasi del referto che le contengono, tali e quali.
+    await go('/strumenti?sezione=frasi');
+    await f.getByText(/Nessuna parola: accanto alla scelta/).waitFor();
+    await f.getByRole('button', { name: 'Cambia le parole' }).click();
+    await f.getByLabel('Una parola o un’espressione per riga').fill('si consiglia\nglicemia');
+    await f.getByRole('button', { name: 'Salva le parole' }).click();
+    await f.getByText('Parole salvate: 2.').waitFor();
     await go('/richieste');
-    await card('Allego gli esami del sangue').getByText('Da far vedere al medico').waitFor();
+    await card('Allego gli esami del sangue').getByText('Allegati senza la scelta').waitFor();
     await card('Allego gli esami del sangue').locator('.richiesta-apri').click();
+    await detail
+      .getByRole('button', { name: 'Frasi del refertante in «esami-del-sangue.pdf»' })
+      .click();
+    const phrases = detail.getByRole('region', {
+      name: 'Frasi del refertante in «esami-del-sangue.pdf»',
+    });
+    await phrases.getByRole('listitem').first().waitFor({ timeout: 30_000 });
+    expect(await phrases.getByRole('listitem').allTextContents()).toEqual([
+      'Note del refertante: glicemia a digiuno sopra i valori di riferimento. («glicemia»)',
+      'Si consiglia di ripetere la glicemia a digiuno e di valutare il profilo lipidico con il medico curante. («si consiglia», «glicemia»)',
+    ]);
+    await expectAccessible('frasi del refertante accanto alla scelta');
     await detail.getByRole('button', { name: 'Prepara con l’IA' }).click();
     await detail.getByRole('button', { name: 'Leggi il referto: esami-del-sangue.pdf' }).click();
     await f.getByText(/Il referto è l’allegato di una richiesta del paziente/).waitFor({
@@ -2694,10 +2718,14 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await f.getByRole('cell', { name: /^218 mg\/dl/ }).waitFor();
     await f.getByRole('link', { name: 'Torna alla richiesta' }).click();
     await detail.getByText('Allego gli esami del sangue', { exact: false }).waitFor();
-    // L'ha letto il medico: l'allegato è visto, e la scheda non lo ricorda più (D471).
+    // L'ha letto il medico: l'allegato è visto e i valori sono in cartella; si chiude con i dati
+    // in cartella, e la scheda non lo ricorda più (D472).
     await detail.getByText(/· visto da .+ il /).waitFor();
+    await detail.getByText(/· nella cartella, fra i referti/).waitFor();
+    await detail.getByRole('button', { name: 'Chiudi con i dati in cartella' }).click();
+    await detail.getByText(/^\s*Chiuso con i dati in cartella \(/).waitFor();
     expect(
-      await card('Allego gli esami del sangue').getByText('Da far vedere al medico').count(),
+      await card('Allego gli esami del sangue').getByText('Allegati senza la scelta').count(),
     ).toBe(0);
     // «Per ripeterli»: gli esami prescritti l'ultima volta, nella ricetta specialistica (D464).
     await detail.getByRole('button', { name: 'Prepara con l’IA' }).click();

@@ -174,10 +174,16 @@ function NewReportForm({
   onSaved,
   limits = [],
   female = false,
+  fromAttachment = null,
 }: {
   patientId: string;
   fiscalCode: string;
   mode: 'registra' | 'prepara';
+  /**
+   * L'allegato della richiesta dall'app da cui arriva il referto (D472): dopo il salvataggio la
+   * richiesta sa che i dati di quel documento sono in cartella.
+   */
+  fromAttachment?: { richiesta: string; allegato: string } | null;
   /** I limiti scelti dal medico, in giallo nelle schede sotto i campi (D470). */
   limits?: LabLimit[];
   female?: boolean;
@@ -307,11 +313,30 @@ function NewReportForm({
     restart();
   }
 
-  // Il referto letto dall'importazione, se arriva da lì per questo paziente.
+  // Il referto letto dall'importazione o da una richiesta, se arriva da lì per questo paziente.
+  const handedFile = useRef<File | null>(null);
   useEffect(() => {
     const r = takeReport(patientId);
-    if (r) apply(r);
+    if (r) {
+      handedFile.current = r.file;
+      apply(r);
+    }
   }, [patientId]);
+
+  /** I dati del documento dell'app sono in cartella: la richiesta lo sa (D472). */
+  async function linkRequest(link: { lettura: string } | { voce: string }): Promise<string> {
+    if (!fromAttachment || !read || read.file !== handedFile.current) return '';
+    try {
+      await api(
+        `/api/richieste/${fromAttachment.richiesta}/allegati/${encodeURIComponent(fromAttachment.allegato)}/in-cartella`,
+        { method: 'POST', body: link },
+      );
+      handedFile.current = null;
+      return ' Nella richiesta il documento risulta con i dati in cartella.';
+    } catch {
+      return ' La richiesta non ha preso il collegamento con la cartella: lo si sceglie dalla richiesta.';
+    }
+  }
   // La lettura da confermare, scelta dall'elenco o da «Oggi»; se è già aperta, si torna lì.
   useEffect(() => {
     if (!openReading || prepares) return;
@@ -389,7 +414,7 @@ function NewReportForm({
           : undefined;
       let message: string;
       if (prepares && read && file) {
-        await api(`/api/pazienti/${patientId}/letture-referti`, {
+        const prepared = await api<{ id: string }>(`/api/pazienti/${patientId}/letture-referti`, {
           method: 'POST',
           body: {
             data: b.data,
@@ -403,6 +428,7 @@ function NewReportForm({
           },
         });
         message = `Lettura preparata: ${plural(b.risultati.length, 'esame', 'esami')} in attesa del medico, con il file del referto.`;
+        message += await linkRequest({ lettura: prepared.id });
       } else if (reading) {
         const r = await api<{ ids: string[] }>(
           `/api/pazienti/${patientId}/letture-referti/${reading.id}/conferma`,
@@ -415,6 +441,8 @@ function NewReportForm({
           { method: 'POST', body: { ...b, ...(file ? { laboratorio, referto: file } : {}) } },
         );
         message = `${registered(r.ids.length)}${r.referto ? ', con il file del referto allegato.' : '.'}`;
+        const entry = r.referto ?? r.ids[0];
+        if (entry) message += await linkRequest({ voce: entry });
       }
       // Dopo la conferma tornano i valori messi da parte quando si è aperta la lettura.
       if (reading && d.daParte) setD({ ...d.daParte });
@@ -918,6 +946,11 @@ export function ExamsPage() {
   const [opening, setOpening] = useState<string | null>(() => params.get('lettura'));
   // Il referto letto con il pulsante dell'IA da un allegato di una richiesta (D462).
   const [fromRequest] = useState<string | null>(() => params.get('richiesta'));
+  const [fromAttachment] = useState(() => {
+    const richiesta = params.get('richiesta');
+    const allegato = params.get('allegato');
+    return richiesta && allegato ? { richiesta, allegato } : null;
+  });
   if (record.loading && !record.data) return <Loading what="dati della cartella" />;
   if (!record.data) return <ErrorMessage error={record.error} />;
   const p = record.data.paziente;
@@ -989,10 +1022,12 @@ export function ExamsPage() {
           onSaved={saved}
           limits={exams.data?.limiti ?? []}
           female={p.sex === 'F'}
+          fromAttachment={fromAttachment}
         />
       )}
       {answered && !canWrite && canPrepare && (
         <NewReportForm
+          fromAttachment={fromAttachment}
           patientId={id!}
           fiscalCode={p.fiscalCode}
           mode="prepara"

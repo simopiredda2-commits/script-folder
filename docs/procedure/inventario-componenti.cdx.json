@@ -7,7 +7,7 @@
     "component": {
       "type": "application",
       "name": "Folder",
-      "version": "0.58.0",
+      "version": "0.59.0",
       "bom-ref": "applicazione",
       "supplier": {
         "name": "SCRIPT"

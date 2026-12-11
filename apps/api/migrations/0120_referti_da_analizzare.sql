@@ -16,10 +16,12 @@ CREATE TABLE "attachment_review" (
 );
 --> statement-breakpoint
 CREATE TABLE "studio_report_words" (
-	"studio_id" uuid PRIMARY KEY NOT NULL,
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"studio_id" uuid NOT NULL,
 	"words" text[] NOT NULL,
 	"updated_at" timestamp with time zone NOT NULL,
 	"updated_by" uuid NOT NULL,
+	CONSTRAINT "studio_report_words_studioId_unique" UNIQUE("studio_id"),
 	CONSTRAINT "studio_report_words_form" CHECK (cardinality("studio_report_words"."words") <= 100)
 );
 --> statement-breakpoint

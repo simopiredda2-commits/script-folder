@@ -16,6 +16,8 @@ Tutto sta in **Strumenti**, una scheda per area. Ognuno vede le schede del suo r
 | Elenchi dello studio        | Modifica          | Modifica          | Modifica, mentre sostituisce | Legge      |
 | Modelli dei certificati     | Modifica          | Modifica          | Modifica                     | —          |
 | Informative per i pazienti  | Modifica          | Modifica          | Legge                        | Legge      |
+| Scale dello studio          | Legge             | Modifica          | Legge                        | —          |
+| Frasi del refertante        | Legge             | Modifica          | Legge                        | —          |
 | Impaginazione               | —                 | La sua            | La sua                       | —          |
 | Fascicolo sanitario         | Modifica          | Legge             | Legge                        | —          |
 | Banche dati                 | «Aggiorna adesso» | Legge             | Legge                        | —          |
@@ -134,6 +136,10 @@ Tre testi dello studio, in **Strumenti › Informative per i pazienti**: l'infor
 - **Stampa:** dalla pagina Privacy del paziente, con l'impaginazione del titolare dell'archivio e la carta di «Informative e moduli del consenso» (Postazioni e stampa); lì anche il modulo di ogni consenso registrato.
 - **Registro:** ogni salvataggio e ogni tentativo negato, come «amministrazione».
 - **Esportazione completa:** tutte le versioni (regola 4).
+
+## Frasi del refertante (D473, D476)
+
+In **Strumenti › Frasi del refertante** un medico titolare scrive le parole e le espressioni che il programma cerca nei referti, una per riga (`studio.report_words`); le leggono tutti, perché le frasi servono anche alla segreteria che sceglie sul referto (D472). Il programma non ne propone, nemmeno nella dimostrazione: parole già pronte sarebbero criteri clinici forniti dal programma (D294). Al più 100 righe, di 60 caratteri al più e almeno 3 lettere o cifre. Ogni scrittura, e ogni tentativo negato, va nel registro; le parole di prima restano nella storia.
 
 ## Archivio del titolare: autorizzazioni e avvisi (D177)
 
