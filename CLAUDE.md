@@ -233,6 +233,14 @@ Che cosa resta, in quest'ordine (D268, D306):
 
 **Dopo la fermata dopo la #164** (11/12/2026): il collaudo non serve prima, si va avanti. Gli esami di laboratorio come criterio della ricerca dei pazienti, decisi il 7/12/2026 (D394, punto 12) e rimasti da fare: fatti l'11/12/2026 (D466). Le scale della valutazione geriatrica della Regione nel pacchetto del Piemonte (D394, punto 9): fatta la sintesi della valutazione sanitaria della Cartella Geriatrica; le scale di altri autori le aggiunge lo studio che ha il diritto di usarle, in Strumenti › «Scale dello studio», e Katz e Lawton escono dal catalogo del programma (D468, risposta di Simone alla fermata: «Trova il modo alternativo per averli»). Unito con la pull request #167. Alla fermata dopo la #167: adesso il collaudo di Simone e della dottoressa, poi le correzioni; gli esiti si leggono quando Simone lo dice. Dopo la fermata, su richiesta di Simone: niente servizi di IA a pagamento, Gemini non si può usare e si resta sul meccanismo del programma (D469); l'intervallo previsto sotto i campi degli esami e dei parametri (D470); su domanda della dottoressa, gli allegati dall'app da far vedere al medico, con il promemoria: la richiesta si lavora lo stesso (D471).
 
+**Dopo la fermata dopo la #168** (11/12/2026), in una sessione nuova e in quest'ordine:
+
+1. il referto, dall'app o in cartella: la segreteria o il medico scelgono se lasciarlo da analizzare dal medico o chiudere con i dati in cartella; il segno lo toglie solo un medico, con una scelta, e i valori letti dalla segreteria restano da confermare (D472);
+2. le frasi del refertante accanto alla scelta, cercate con le parole scritte dal medico e copiate tali e quali (D473);
+3. fonti e licenze per le schede degli esami con il solo intervallo del laboratorio, con l'esito alla fermata (D474).
+
+Gli esiti del collaudo si leggono quando Simone lo dice.
+
 Le schede tecniche dell'AIFA e le linee guida dell'ISS restano con il collegamento; le aggiunte allo scambio con Ready! le fa la sessione di Ready!.
 
 **Ready!** (D78, D396, D438, D449): modulo di prenotazione collegato al programma e anche prodotto a sé. Progetto approvato il 10/12/2026 (D449), nella pagina privata https://claude.ai/artifact/YEYcFWyFdvp8Es19m3NtoG. Le regole:

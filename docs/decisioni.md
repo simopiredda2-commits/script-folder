@@ -5360,3 +5360,30 @@ Richiesta di Simone del 9/12/2026, scelta alla fermata (D432): menu «Aiuto» co
   - la dimostrazione: l'etichetta prima della lettura del referto, «visto da» dopo;
   - undici sabotaggi, nel registro.
 - **Non provato**: lettori di schermo veri; il collegamento vero con Ready! (c'è il simulatore).
+
+**D472 · Il referto: da analizzare dal medico o chiuso con i dati in cartella (11/12/2026).** Alla fermata dopo la #168 Simone ha scritto, sui referti: «Il programma deve semplicemente rimandare al medico referti in cui è richiesto l'intervento del medico. Il programma non assume decisioni, riporta semplicemente un testo o un concetto. Inoltre eventuali referti del sangue o di altri esami che riportano dei valori comunque da sottoporre all'attenzione del medico è giusto che restino da attenzionare, o comunque un tag da visionare per il medico, O forse hai già previsto che il medico debba comunque visionarlo?». Era previsto in parte: gli allegati dall'app restano da far vedere al medico (D471), e i valori letti dalla segreteria li conferma il medico (D371). Mancava il segno per i documenti che la segreteria mette in cartella. Simone ha scelto «Segno sugli allegati» e «Frasi del refertante» (D473), poi ha precisato: «La segreteria (o il medico stesso) scelgono di lasciare il referto da analizzare oppure chiudere la task con l'inserimento dei dati in cartella».
+
+- **Da fare**, nella sessione nuova. Chi lavora il referto, segreteria o medico, sceglie una di due strade. Vale per il referto allegato a una richiesta dall'app e per quello messo in cartella (file, scanner o telefono, sulla voce o in «Allegati»).
+  1. «Da analizzare dal medico». Il referto porta il segno, contato in «Oggi» e con il filtro. Lo toglie solo un medico, scegliendo: i dati in cartella, oppure «Analizzato» per il referto senza valori da registrare. Aprire il file non basta.
+  2. «Chiudi con i dati in cartella». I valori entrano con la lettura del referto. Quelli letti dalla segreteria aspettano la conferma del medico in «Letture in attesa del medico» (D371): per i referti con valori è già il segno per il medico. Quelli letti dal medico entrano con la sua conferma.
+- **Scelte**:
+  - il programma non sceglie e non preseleziona nessuna strada. Una richiesta con un referto non lavorato si chiude solo dopo la scelta;
+  - la scelta prende il posto del segno automatico di D471, che toglieva «Da far vedere al medico» alla prima apertura di un medico. Anche il medico può lasciare il referto da analizzare per dopo: se bastasse aprirlo, non potrebbe. «Visto da … il …» resta come informazione;
+  - i valori letti dalla segreteria restano da confermare (regola 5, D371): chiudere il compito non li mette in cartella senza il medico;
+  - chi sceglie, che cosa e quando va nel registro e nella storia, come per le letture.
+- **Da guardare**: il file dall'app lo tiene in cartella solo il medico, perché «tieni in cartella» crea una voce clinica di tipo referto (`keepAttachment`, con `clinical.write`). La segreteria può allegare documenti a farmaci, visite ed esami (D376). La strada 2 della segreteria per il referto senza valori si costruisce su questo, senza cambiare chi scrive le voci cliniche; se non basta, è una domanda per la fermata.
+
+**D473 · Le frasi del refertante (11/12/2026).** Scelta di Simone alla stessa fermata: «Frasi del refertante». Accanto alla scelta di D472 si vedono le frasi del referto che contengono certe parole, copiate tali e quali, come aiuto a chi sceglie. Il programma non decide e non propone niente (regola 3).
+
+- **Confine con il dispositivo medico** (`docs/dispositivo-medico.md`, passo 3): la «ricerca semplice» non basta per fare un dispositivo medico, ma non è più semplice se contribuisce a uno scopo medico. Fra le scelte prudenti (D294), la ricerca con i criteri scritti dal medico: «Si fa, senza criteri clinici già pronti forniti dal programma».
+- **Scelte**:
+  - le parole le scrive un medico dello studio in Strumenti, come i criteri della ricerca dei pazienti; il programma non dà un elenco già pronto;
+  - il programma cerca le parole nel testo della lettura (D370), nel browser e senza servizi esterni (D469), e mostra le frasi intere che le contengono;
+  - niente colori di gravità, niente ordine per importanza, nessuna strada di D472 scelta al posto della persona;
+  - un referto senza testo leggibile non ha frasi, e il programma lo dice.
+- **Prima di costruirla**: la sessione nuova rilegge il punto della MDCG 2019-11 e scrive se il programma può proporre parole d'esempio.
+
+**D474 · Fonti e licenze per le schede degli esami con il solo intervallo del laboratorio (11/12/2026).** Alla stessa fermata, sugli esami che oggi hanno solo l'intervallo stampato dal laboratorio (emocromo, creatinina, colesterolo totale, HDL, trigliceridi, transaminasi; D470), Simone ha risposto: «Cerca le fonti e/o licenze».
+
+- **Da fare**, nella sessione nuova, con la regola sui file che servono: per ogni esame le fonti ufficiali pubbliche per l'adulto (enti italiani ed europei, OMS), con versione, data, impronta e licenza confrontate sulla fonte. Per ogni esame si scrive la fonte trovata, oppure perché non c'è.
+- **Scelte**: una fonte entra come le altre schede (D367, D373), con la fonte e la licenza accanto. Se la licenza non permette di riprodurre il testo, il testo non si riproduce, come per il rapporto dell'OMS sull'emoglobina glicata. L'esito va alla prossima fermata, prima di costruire le schede.
