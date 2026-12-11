@@ -117,7 +117,7 @@ function preview(c: ChatSummary): string {
           ? '1 allegato'
           : `${u.allegati} allegati`
         : u.paziente
-          ? 'Paziente collegato'
+          ? 'Paziente indicato'
           : '');
   return c.tipo === 'due' && u.autore !== 'Tu' ? what : `${u.autore}: ${what}`;
 }
@@ -1032,7 +1032,7 @@ function Conversation({
                         }
                         onBack={() => setWithdrawing(null)}
                       >
-                        Testo, allegati e paziente collegato si cancellano; chi legge vede che il
+                        Testo, allegati e paziente indicato si cancellano; chi legge vede che il
                         messaggio è stato ritirato.
                       </ConfirmQuestion>
                     )}
@@ -1262,7 +1262,7 @@ function Composer({ thread, onSent }: { thread: Thread; onSent: () => void }) {
           )}
           {files.map((f, i) => (
             <li key={`${f.nome}-${i}`}>
-              <Icon name="copia" /> <span>{f.nome}</span>{' '}
+              <Icon name="allegato" /> <span>{f.nome}</span>{' '}
               <span className="tenue">{fileSize(f.dimensione)}</span>
               <button
                 type="button"
@@ -1327,7 +1327,7 @@ function Composer({ thread, onSent }: { thread: Thread; onSent: () => void }) {
           onClick={() => fileInput.current?.click()}
           disabled={files.length >= CHAT_ATTACHMENTS_MAX}
         >
-          <Icon name="copia" /> <span>Allega file</span>
+          <Icon name="allegato" /> <span>Allega file</span>
         </button>
         {!patient && (
           <button
@@ -1336,14 +1336,14 @@ function Composer({ thread, onSent }: { thread: Thread; onSent: () => void }) {
             onClick={() => setPicking(!picking)}
             aria-expanded={picking}
           >
-            <Icon name="pazienti" /> <span>Collega un paziente</span>
+            <Icon name="pazienti" /> <span>Indica un paziente</span>
           </button>
         )}
         {!patient && openRecord && (
           <button
             type="button"
             className="pulsante pulsante-piatto pulsante-piccolo"
-            title="Collega il paziente della cartella aperta"
+            title="Indica il paziente della cartella aperta"
             onClick={() =>
               setPatient({
                 id: openRecord.id,
@@ -1353,7 +1353,7 @@ function Composer({ thread, onSent }: { thread: Thread; onSent: () => void }) {
           >
             <Icon name="aggiungi" />{' '}
             <span>
-              Collega {openRecord.lastName} {openRecord.firstName}
+              Indica {openRecord.lastName} {openRecord.firstName}
             </span>
           </button>
         )}
@@ -1362,7 +1362,7 @@ function Composer({ thread, onSent }: { thread: Thread; onSent: () => void }) {
           className="pulsante pulsante-primario chat-invia"
           disabled={busy || (!text.trim() && files.length === 0 && !patient)}
         >
-          <Icon name="firma" /> <span>Invia</span>
+          <Icon name="invia" /> <span>Invia</span>
         </button>
       </div>
     </form>

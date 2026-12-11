@@ -499,7 +499,7 @@ Per la dottoressa, con Simone. Si guarda se il lavoro di tutti i giorni si fa in
 
 - **Chi**: Simone e la dottoressa
 - **Dove**: nella dimostrazione, su qualsiasi pagina, il pulsante tondo con il fumetto in basso a destra; D479
-- **Che cosa guardare**: il numero giallo dei messaggi non letti; la finestra sopra la pagina, che resta visibile e si usa; «Ingrandisci la chat», «Riduci la chat» ed Esc. Nella conversazione con la collega: i propri messaggi a destra, in blu più scuro, quelli della collega a sinistra, in blu più chiaro; un messaggio con Invio (Maiuscolo e Invio va a capo), un file allegato, un paziente collegato; «Modifica» e «Ritira» per 2 minuti, poi spariscono; la collega risponde dopo qualche secondo. Nella conversazione con il medico dell'AFT, la sua paziente che ha dato il consenso e «Consulta nell'AFT». «Suono e notifiche». Si legge bene? La finestra copre qualcosa che serve mentre si lavora? Bastano 10 giorni?
+- **Che cosa guardare**: il numero giallo dei messaggi non letti; la finestra sopra la pagina, che resta visibile e si usa; «Ingrandisci la chat», «Riduci la chat» ed Esc. Nella conversazione con la collega: i propri messaggi a destra, in blu più scuro, quelli della collega a sinistra, in blu più chiaro; un messaggio con Invio (Maiuscolo e Invio va a capo), un file allegato, un paziente indicato con «Indica un paziente»; «Modifica» e «Ritira» per 2 minuti, poi spariscono; la collega risponde dopo qualche secondo. Nella conversazione con il medico dell'AFT, la sua paziente che ha dato il consenso e «Consulta nell'AFT». «Suono e notifiche». Si legge bene? La finestra copre qualcosa che serve mentre si lavora? Bastano 10 giorni?
 
 ## Parte 2 · Contenuti da controllare
 

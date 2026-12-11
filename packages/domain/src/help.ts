@@ -261,10 +261,10 @@ export const HELP_CHAPTERS: HelpChapter[] = [
         ],
       },
       {
-        title: 'Collegare un paziente',
+        title: 'Indicare un paziente',
         steps: [
-          '«Collega un paziente» mette nel messaggio il collegamento alla cartella di un paziente dello studio; con una cartella aperta, il pulsante con il suo nome la collega subito. Chi lo riceve la apre con «Apri la cartella», passando dai suoi permessi di sempre, e l’apertura va nel registro degli accessi della cartella, come il collegamento.',
-          'Nella chat dell’AFT si collega solo il paziente di un medico che condivide i suoi pazienti nell’AFT, e solo se il paziente ha dato il consenso alla condivisione. «Consulta nell’AFT» apre la consultazione con il codice fiscale già scritto: si scrive il motivo, e la consultazione va nel registro del medico curante.',
+          '«Indica un paziente» mette nel messaggio il collegamento alla cartella di un paziente dello studio, al posto di nome e dati scritti nel testo; con una cartella aperta, il pulsante con il suo nome la indica subito. Chi lo riceve la apre con «Apri la cartella», passando dai suoi permessi di sempre, e l’apertura va nel registro degli accessi della cartella, come l’indicazione nel messaggio.',
+          'Nella chat dell’AFT si indica solo il paziente di un medico che condivide i suoi pazienti nell’AFT, e solo se il paziente ha dato il consenso alla condivisione. «Consulta nell’AFT» apre la consultazione con il codice fiscale già scritto: si scrive il motivo, e la consultazione va nel registro del medico curante.',
           'Se il medico curante smette di condividere o il paziente revoca il consenso, il messaggio non mostra più il paziente.',
         ],
       },

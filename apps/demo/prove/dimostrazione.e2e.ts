@@ -155,6 +155,17 @@ async function focusStaysIn(frame: Frame, selector: string, presses = 6) {
   }
 }
 
+/**
+ * Se l'elemento sta nell'angolo in basso a destra della pagina: a meno di 32 px dal bordo destro e
+ * di 120 px dal fondo, dove resta il posto per il pulsante ridotto del riquadro (D479).
+ */
+function cornerGap(target: Locator) {
+  return target.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { right: innerWidth - r.right < 32, bottom: innerHeight - r.bottom < 120 };
+  });
+}
+
 function serve(): Promise<Server> {
   const server = createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
@@ -2792,8 +2803,10 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     const dock = f.locator('.chat-dock');
     await dock.getByRole('button', { name: 'Chat, 2 messaggi non letti' }).click();
     await dock.getByRole('heading', { level: 2, name: 'Chat' }).waitFor();
-    // La finestra sta sopra la pagina, che resta.
+    // La finestra sta sopra la pagina, che resta, in basso a destra come nel programma: non a metà
+    // pagina accanto al pulsante del riquadro (immagine d'esempio dell'11/12/2026).
     await f.getByRole('heading', { level: 1, name: 'Oggi' }).waitFor();
+    expect(await cornerGap(dock.locator('#chat-pannello'))).toEqual({ right: true, bottom: true });
     await expectAccessible('chat: elenco delle conversazioni');
     await dock.getByRole('button', { name: /^collegato Dott\.ssa Sara Galli/ }).click();
     const log = dock.getByRole('log', { name: 'Messaggi di Dott.ssa Sara Galli' });
@@ -2805,15 +2818,19 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     // La collega simulata risponde dopo qualche secondo: la pagina chiede lo stato a intervalli.
     await log.getByText('Ricevuto, grazie.').waitFor({ timeout: 30_000 });
     await expectAccessible('chat: conversazione a due');
-    // Nell'AFT il paziente collegato con il consenso si consulta dal messaggio.
+    // Nell'AFT il paziente indicato con il consenso si consulta dal messaggio.
     await dock.getByRole('button', { name: 'Tutte le conversazioni' }).click();
     await dock.getByRole('button', { name: /^non collegato Dott\. Luca Rinaldi/ }).click();
     await dock.getByRole('button', { name: /Consulta nell’AFT/ }).click();
     await expect
       .poll(() => f.getByLabel('Codice fiscale del paziente').inputValue(), { timeout: 10_000 })
       .toBe(fiscalCode);
-    // Aprendo la consultazione la chat si riduce al fumetto.
+    // Aprendo la consultazione la chat si riduce al fumetto, in basso a destra.
     await dock.getByRole('button', { name: 'Chat' }).waitFor();
+    expect(await cornerGap(dock.getByRole('button', { name: 'Chat' }))).toEqual({
+      right: true,
+      bottom: true,
+    });
   });
 
   it('in tutto il giro nessun errore della pagina e del servizio', async () => {

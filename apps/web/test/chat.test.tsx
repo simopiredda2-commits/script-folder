@@ -132,7 +132,7 @@ const aftThread = {
     motivo: null,
     puoAggiungere: false,
     puoUscire: false,
-    avvisi: ['I messaggi restano 10 giorni.', 'Nella chat dell’AFT collega il paziente.'],
+    avvisi: ['I messaggi restano 10 giorni.', 'Nella chat dell’AFT indica il paziente.'],
   },
   messaggi: [
     {
@@ -290,13 +290,13 @@ describe('chat interna nella finestra in basso a destra (D479)', () => {
     await waitFor(() => expect(posted(fetchMock, '/api/chat/messaggi/m2/ritira').length).toBe(1));
   });
 
-  it('un paziente collegato nell’AFT apre la consultazione con il codice fiscale già scritto', async () => {
+  it('un paziente indicato nell’AFT apre la consultazione con il codice fiscale già scritto', async () => {
     stubFetch({ state: summary(0) });
     render(<App />);
     await openChat();
     fireEvent.click(screen.getByRole('button', { name: /Paolo Esempio/ }));
     await screen.findByRole('log', { name: 'Messaggi di Paolo Esempio' });
-    expect(screen.getByText('Nella chat dell’AFT collega il paziente.')).toBeTruthy();
+    expect(screen.getByText('Nella chat dell’AFT indica il paziente.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Consulta nell’AFT/ }));
     const cf = await screen.findByLabelText('Codice fiscale del paziente');
     expect((cf as HTMLInputElement).value).toBe(FISCAL_CODE);

@@ -291,8 +291,8 @@ export function DemoPanel({ ready, seconds }: { ready: Ready; seconds: number })
         <p>
           Il fumetto tondo in basso a destra apre la chat, sopra la pagina su cui si lavora. Nello
           studio {ready.chat.colleague} risponde dopo qualche secondo a chi le scrive in una
-          conversazione a due; nell’AFT {ready.chat.aftColleague} ha collegato la sua paziente con
-          il consenso, che si consulta dal messaggio.
+          conversazione a due; nell’AFT {ready.chat.aftColleague} ha indicato la sua paziente con il
+          consenso, che si consulta dal messaggio.
         </p>
       </section>
       <section aria-labelledby="dimo-richieste">

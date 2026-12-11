@@ -5179,10 +5179,13 @@ mark.evidenza {
   border-bottom: 1px solid var(--color-divider);
 }
 
+/* Il nome della conversazione nel carattere del testo: quello dei titoli, largo, taglierebbe i nomi. */
 .chat-testata h2 {
   margin: 0;
   overflow: hidden;
-  font-size: 1.125rem;
+  font-family: var(--font-text);
+  font-size: 1.0625rem;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

@@ -122,5 +122,5 @@ export const CHAT_ALL_LABELS: Record<ChatScope, string> = {
 /** Le avvertenze che stanno sopra il campo del messaggio. */
 export const CHAT_NOTICES = {
   retention: `I messaggi e gli allegati restano ${CHAT_RETENTION_DAYS} giorni, poi si cancellano. Ciò che serve al paziente va scritto nella sua cartella.`,
-  aft: 'Nella chat dell’AFT non scrivere e non allegare dati che identificano un paziente senza il suo consenso alla condivisione: collega il paziente, e il programma controlla il consenso.',
+  aft: 'Nella chat dell’AFT non scrivere e non allegare dati che identificano un paziente senza il suo consenso alla condivisione: indica il paziente con «Indica un paziente», e il programma controlla il consenso.',
 } as const;

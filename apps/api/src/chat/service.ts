@@ -591,7 +591,7 @@ export function createChatService({
       }
     } else {
       for (const p of pending)
-        out.set(p.id, { apri: null, nota: 'Paziente collegato: non hai accesso alla sua cartella' });
+        out.set(p.id, { apri: null, nota: 'Paziente indicato: non hai accesso alla sua cartella' });
     }
     return out;
   }
