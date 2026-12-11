@@ -252,7 +252,18 @@ function ScaleSource({ scale }: { scale: Scale }) {
           ))}
         </ul>
       )}
-      <SourceProvenance p={scale} />
+      {scale.dello_studio ? (
+        <div className="fonte-scala">
+          <h3>Scala dello studio</h3>
+          <p>Fonte indicata dallo studio: {scale.dello_studio.fonte}.</p>
+          <p className="aiuto">
+            Aggiunta da {scale.scritto_da} il {date(scale.scritto_il)}.{' '}
+            {scale.dello_studio.dichiarazione}
+          </p>
+        </div>
+      ) : (
+        <SourceProvenance p={scale} />
+      )}
     </section>
   );
 }

@@ -13,6 +13,7 @@ import type { Database } from '../db/client';
 import { patient } from '../db/schema';
 import { HttpError } from '../http/errors';
 import { studioPackage } from '../regions/region';
+import { studioScaleAsScale, studioScalesOf } from './studio-scales';
 
 /**
  * Le scale e i punteggi come moduli che compila il medico (D383, D390): il catalogo nazionale con
@@ -33,11 +34,18 @@ export function scaleCatalog(pkg: RegionalPackage | null): Scale[] {
   return catalog;
 }
 
+/**
+ * Il catalogo di uno studio: quello della sua regione e le scale dello studio non ritirate (D468),
+ * in ordine di nome.
+ */
 export async function studioScaleCatalog(
   db: Pick<Database, 'select'>,
   studioId: string,
 ): Promise<Scale[]> {
-  return scaleCatalog(await studioPackage(db, studioId));
+  const own = (await studioScalesOf(db, studioId)).map(studioScaleAsScale);
+  return [...scaleCatalog(await studioPackage(db, studioId)), ...own].sort(
+    (a, b) => a.nome.localeCompare(b.nome, 'it') || a.versione.localeCompare(b.versione),
+  );
 }
 
 /** Le tabelle delle fonti senza modulo, come le classi del BMI (D383, punto 2). */

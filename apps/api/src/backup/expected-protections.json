@@ -321,6 +321,10 @@
     "CREATE TRIGGER studio_notice_immutable BEFORE UPDATE ON public.studio_notice FOR EACH ROW EXECUTE FUNCTION mmg_forbid_change('Le versioni dell''informativa non si cambiano: se ne salva una nuova')",
     "CREATE TRIGGER studio_notice_no_delete BEFORE DELETE ON public.studio_notice FOR EACH ROW EXECUTE FUNCTION mmg_forbid_change('Le informative non si cancellano: si salva una versione nuova, anche vuota')",
     "CREATE TRIGGER studio_notice_no_truncate BEFORE TRUNCATE ON public.studio_notice FOR EACH STATEMENT EXECUTE FUNCTION mmg_forbid_change('Le informative non si cancellano')",
+    "CREATE TRIGGER studio_scale_guard BEFORE UPDATE ON public.studio_scale FOR EACH ROW EXECUTE FUNCTION mmg_studio_scale_guard()",
+    "CREATE TRIGGER studio_scale_history AFTER INSERT OR UPDATE ON public.studio_scale FOR EACH ROW EXECUTE FUNCTION mmg_record_change()",
+    "CREATE TRIGGER studio_scale_no_delete BEFORE DELETE ON public.studio_scale FOR EACH ROW EXECUTE FUNCTION mmg_forbid_change('Una scala dello studio non si cancella: si ritira')",
+    "CREATE TRIGGER studio_scale_no_truncate BEFORE TRUNCATE ON public.studio_scale FOR EACH STATEMENT EXECUTE FUNCTION mmg_forbid_change('Le scale dello studio non si cancellano')",
     "CREATE TRIGGER studio_template_history AFTER INSERT OR UPDATE ON public.studio_template FOR EACH ROW EXECUTE FUNCTION mmg_record_change()",
     "CREATE TRIGGER studio_template_no_delete BEFORE DELETE ON public.studio_template FOR EACH ROW EXECUTE FUNCTION mmg_forbid_change('Non si cancella: un modello si archivia, un certificato si annulla con un motivo')",
     "CREATE TRIGGER studio_template_no_truncate BEFORE TRUNCATE ON public.studio_template FOR EACH STATEMENT EXECUTE FUNCTION mmg_forbid_change('Non si cancella')",
@@ -380,6 +384,7 @@
     "mmg_scanner_device_guard() d73f6e1b23b77592",
     "mmg_scanner_scan_content_guard() 1520604e55a74b73",
     "mmg_scanner_scan_guard() 5e2a5ebc002be070",
+    "mmg_studio_scale_guard() 0c4c7d5d5592d984",
     "mmg_template_certificate_guard() 409407013b97b912"
   ]
 }

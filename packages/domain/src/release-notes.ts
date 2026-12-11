@@ -294,6 +294,14 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Le istruzioni della pagina «Scale e punteggi» dicono ora che il totale lo scrive il medico: il programma non somma.',
     ],
   },
+  {
+    version: '0.57.0',
+    date: '2026-12-11',
+    items: [
+      'Strumenti › «Scale dello studio»: un medico titolare aggiunge le scale che lo studio ha il diritto di usare e che il programma non contiene, incollando il testo dalla fonte, con l’anteprima e la dichiarazione dello studio; si compilano dalla cartella come le altre. Una versione nuova ritira quella di prima.',
+      'L’indice di Katz e la IADL di Lawton non sono più fra le scale del programma: sono di altri autori, e lo studio che ha il diritto di usarle le aggiunge fra le sue. Le scale già compilate restano in cartella.',
+    ],
+  },
 ];
 
 /**

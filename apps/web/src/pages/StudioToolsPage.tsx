@@ -18,6 +18,7 @@ import { PrintSection } from './admin/PrintSection';
 import { ScannersSection } from './admin/ScannersSection';
 import { ServiceSection } from './admin/ServiceSection';
 import { StudioSection } from './admin/StudioSection';
+import { StudioScalesSection } from './admin/StudioScalesSection';
 import { AppLinkPanel } from './admin/AppLinkPanel';
 import { UsersSection } from './admin/UsersSection';
 import { AftSection } from './AftSection';
@@ -138,6 +139,7 @@ export function StudioToolsPage() {
       {current.key === 'servizio' && <ServiceSection />}
       {current.key === 'importazione' && <ImportSection />}
       {current.key === 'modelli' && <TemplatesSection />}
+      {current.key === 'scale' && <StudioScalesSection />}
       {current.key === 'informative' && <NoticesSection />}
       {current.key === 'aft' && <AftSection />}
       {current.key === 'impaginazione' && <LayoutSection />}

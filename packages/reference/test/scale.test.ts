@@ -16,16 +16,24 @@ const scale = (key: string) => catalog.find((s) => s.chiave === key)!;
 describe('catalogo delle scale (D383, D390)', () => {
   it('ha le scale trascritte, con il punteggio più alto delle fonti', () => {
     const ranges = Object.fromEntries(catalog.map((s) => [s.chiave, [s.minimo, s.massimo]]));
-    // I massimi delle fonti: la Tab. 2 della Nota 97 va da 0 a 9, la GDS breve ha 15 domande,
-    // l'indice di Katz 6 funzioni, le IADL 8.
+    // I massimi delle fonti: la Tab. 2 della Nota 97 va da 0 a 9, la GDS breve ha 15 domande.
+    // Katz e Lawton non ci sono più: sono scale di altri autori, che lo studio aggiunge fra le
+    // sue se ha il diritto di usarle (D468).
     expect(ranges).toEqual({
-      'adl-katz': [0, 6],
       'cha2ds2-va': [0, 8],
       'cha2ds2-vasc': [0, 9],
       'gds-15': [0, 15],
       'has-bled': [0, 9],
-      'iadl-lawton': [0, 8],
     });
+  });
+
+  it('le chiavi «studio-…» sono delle scale dello studio: un file non le usa (D468)', () => {
+    const file = JSON.parse(JSON.stringify(scale('has-bled'))) as Record<string, unknown>;
+    delete file.minimo;
+    delete file.massimo;
+    expect(() =>
+      parseScales([{ file: 'prova.json', data: { ...file, chiave: 'studio-prova' } }]),
+    ).toThrow(/sono delle scale dello studio/);
   });
 
   it('la tabella della Nota 97 ha una riga per ogni totale possibile', () => {

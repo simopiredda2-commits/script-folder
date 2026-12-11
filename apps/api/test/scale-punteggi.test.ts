@@ -52,12 +52,10 @@ describe('scale e punteggi (D383, D390)', () => {
       scale: { chiave: string; massimo: number }[];
     }>();
     expect(list.scale.map((x) => x.chiave)).toEqual([
-      'adl-katz',
       'cha2ds2-va',
       'cha2ds2-vasc',
       'gds-15',
       'has-bled',
-      'iadl-lawton',
       // Dal pacchetto della regione dello studio di prova (D467).
       'uvg-sintesi-sanitaria',
     ]);
