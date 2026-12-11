@@ -25,7 +25,10 @@ export function HelpLink() {
       aria-label={`Aiuto: ${chapter.title}`}
       title={`Aiuto: ${chapter.title}`}
     >
-      ?
+      {/* Il cerchio resta piccolo accanto al titolo; il bersaglio è di 44 px, come gli altri. */}
+      <span className="aiuto-cerchio" aria-hidden="true">
+        ?
+      </span>
     </Link>
   );
 }

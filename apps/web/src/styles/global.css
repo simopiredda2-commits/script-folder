@@ -4809,21 +4809,30 @@ mark.evidenza {
   flex: none;
   align-items: center;
   justify-content: center;
+  min-width: var(--size-min-target);
+  min-height: var(--size-min-target);
+  margin-block: calc((1.75rem - var(--size-min-target)) / 2);
+  text-decoration: none;
+}
+
+.aiuto-cerchio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 1.75rem;
   height: 1.75rem;
   border: 2px solid var(--color-primary);
   border-radius: 50%;
   color: var(--color-primary);
   font-weight: 700;
-  text-decoration: none;
 }
 
-.aiuto-pagina:hover {
+.aiuto-pagina:hover .aiuto-cerchio {
   background: var(--color-primary);
   color: var(--color-on-primary);
 }
 
-.aiuto {
+.istruzioni {
   display: grid;
   grid-template-columns: minmax(13rem, 18rem) minmax(0, 1fr);
   gap: 1.5rem;
@@ -4831,7 +4840,7 @@ mark.evidenza {
 }
 
 @media (max-width: 52rem) {
-  .aiuto {
+  .istruzioni {
     grid-template-columns: minmax(0, 1fr);
   }
 }

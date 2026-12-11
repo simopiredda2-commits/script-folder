@@ -68,7 +68,7 @@ export function HelpPage() {
         }
       />
       <ErrorMessage error={pdfError} />
-      <div className="aiuto">
+      <div className="istruzioni">
         <nav aria-label="Capitoli delle istruzioni" className="aiuto-indice">
           {HELP_MENUS.map((menu) => {
             const chapters = HELP_CHAPTERS.filter((c) => c.menu === menu);
