@@ -817,6 +817,10 @@ export function PrescriptionEditor({ mode }: { mode: 'farmaci' | 'specialistica'
   const [renewal, setRenewal] = useState(
     () => (location.state as { diNuovo?: ServiceRenewalOutcome } | null)?.diNuovo,
   );
+  // Le voci vengono da una richiesta del paziente, con il pulsante dell'IA (D464).
+  const [fromRequest] = useState(
+    () => (location.state as { richiesta?: string } | null)?.richiesta,
+  );
   // Il medico firma e invia in un passo (D255). Non si ricorda: tornando alla bozza, il medico
   // vede i controlli e firma con il pulsante.
   const { isDoctor } = useSession();
@@ -1350,6 +1354,15 @@ export function PrescriptionEditor({ mode }: { mode: 'farmaci' | 'specialistica'
             )}
           </div>
           {mode === 'specialistica' && renewal && <ServiceRenewalNotice outcome={renewal} />}
+          {mode === 'specialistica' && renewal && fromRequest && (
+            <p className="nota-ia">
+              <Icon name="ia" /> Le voci vengono da una richiesta del paziente: scelte con l’IA fra
+              le visite e gli esami già prescritti, si controllano e si firmano.{' '}
+              <Link to={`/richieste?scheda=tutte&richiesta=${fromRequest}`}>
+                Torna alla richiesta
+              </Link>
+            </p>
+          )}
           {/* Il totale delle confezioni, che cambia con «− N +» e con il campo della riga (D250):
               è quello che contano i limiti per ricetta (R2–R4) quando si prepara la ricetta. */}
           {mode === 'farmaci' && lines.length > 0 && (

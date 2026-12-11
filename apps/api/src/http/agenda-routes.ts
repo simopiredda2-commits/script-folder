@@ -59,4 +59,8 @@ export function registerRequestAssistRoutes(
   app.post('/api/richieste/:richiestaId/ia/ricette', async (req) =>
     assist.prepare(req.actor!, requestId(req.params), req.body),
   );
+  // Le visite e gli esami già prescritti per l'impegnativa (D464).
+  app.post('/api/richieste/:richiestaId/ia/impegnative', async (req) =>
+    assist.chooseServices(req.actor!, requestId(req.params), req.body),
+  );
 }

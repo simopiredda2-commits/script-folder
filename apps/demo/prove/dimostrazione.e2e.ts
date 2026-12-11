@@ -2640,7 +2640,7 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     expect(read.formato).toBeTruthy();
   });
 
-  it('richieste dall’app dello studio (D461, D462): come in Ready!, la proposta dell’IA, il referto negli esami', async () => {
+  it('richieste dall’app dello studio (D461, D462, D464): come in Ready!, la proposta dell’IA, il referto negli esami, l’impegnativa', async () => {
     await login('medico');
     await go('/richieste');
     await f.getByRole('heading', { level: 1, name: 'Richieste dei pazienti' }).waitFor();
@@ -2675,6 +2675,18 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await f.getByRole('cell', { name: /^104 mg\/dl/ }).waitFor();
     await f.getByRole('link', { name: 'Torna alla richiesta' }).click();
     await detail.getByText('Allego gli esami del sangue', { exact: false }).waitFor();
+    // «Per ripeterli»: gli esami prescritti l'ultima volta, nella ricetta specialistica (D464).
+    await detail.getByRole('button', { name: 'Prepara con l’IA' }).click();
+    const services = detail.getByRole('form', { name: 'Visite ed esami da prescrivere di nuovo' });
+    await services.getByRole('button', { name: 'Metti nella ricetta specialistica' }).waitFor();
+    expect(await services.getByRole('checkbox', { checked: true }).count()).toBe(2);
+    await services.getByRole('checkbox', { name: /GLUCOSIO/ }).waitFor();
+    await expectAccessible('richieste, impegnativa proposta dall’IA');
+    await services.getByRole('button', { name: 'Metti nella ricetta specialistica' }).click();
+    await f.getByText(/^Messe in questa ricetta 2 voci/).waitFor();
+    await f.getByText(/Le voci vengono da una richiesta del paziente/).waitFor();
+    await f.getByRole('link', { name: 'Torna alla richiesta' }).click();
+    await detail.getByText(/Messe nella ricetta specialistica con l’IA/).waitFor();
   });
 
   it('in tutto il giro nessun errore della pagina e del servizio', async () => {

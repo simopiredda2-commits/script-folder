@@ -263,6 +263,13 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Richieste dei pazienti nel menu «Richieste», dopo «Oggi», come in Ready!: schede, filtri, ore che restano, conversazione con il paziente e stati «Da trattare», «Per il medico», «In attesa del paziente», «Trattata», «Non accolta». In ogni richiesta «Prepara con l’IA»: propone le terapie nominate e le prepara da firmare per il medico, o legge il referto allegato negli esami.',
     ],
   },
+  {
+    version: '0.53.0',
+    date: '2026-12-11',
+    items: [
+      'Impegnative dal pulsante dell’IA delle richieste: per una richiesta di impegnativa l’IA propone le visite e gli esami già prescritti al paziente che la richiesta nomina, o quelli dell’ultima volta se il paziente chiede di ripeterli. La segreteria li sceglie e li passa al medico; il medico li mette nella ricetta specialistica in corso, la controlla e la firma. Mai visite o esami nuovi.',
+    ],
+  },
 ];
 
 /**

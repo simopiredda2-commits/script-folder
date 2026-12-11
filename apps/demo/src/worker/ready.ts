@@ -10,7 +10,9 @@
  * - «le solite medicine», scritta dalla figlia, quasi scaduta, con la domanda dello studio e la
  *   risposta: «Il paziente ha risposto»;
  * - un'impegnativa con un referto del laboratorio in PDF, inventato come quello dei referti da
- *   confermare, da leggere con «Leggi il referto».
+ *   confermare, da leggere con «Leggi il referto»; il paziente chiede di ripetere gli esami, e il
+ *   pulsante dell'IA propone quelli prescritti l'ultima volta (D464), fatti con il programma di
+ *   prima: glucosio e creatinina, dal catalogo regionale in uso.
  *
  * Nessuna chiamata esce dal browser (regola 7).
  */
@@ -19,10 +21,19 @@ import { and, asc, eq } from 'drizzle-orm';
 import { therapyTerms } from '../../../api/src/agenda/request-assist';
 import type { Database } from '../../../api/src/db/client';
 import { demoLabReport } from '../../../api/src/db/demo-seed';
-import { appUser, archive, patient, readyLink, therapy } from '../../../api/src/db/schema';
+import {
+  appUser,
+  archive,
+  historicalPrescription,
+  patient,
+  readyLink,
+  therapy,
+} from '../../../api/src/db/schema';
+import { withActor } from '../../../api/src/db/tx';
 import type { ReadyRequests } from '../../../api/src/ready/requests';
 import type { ReadyService } from '../../../api/src/ready/service';
 import { studioDate } from '../../../api/src/prescriptions/rules-check';
+import { ReferenceData } from '../../../api/src/reference/lookup';
 import type { RequestHints } from '../protocol';
 
 const HOUR = 3_600_000;
@@ -126,6 +137,28 @@ export function createReadyDemo() {
         },
       ],
     });
+    // Gli esami prescritti tre mesi fa con il programma di prima (tappa 15): glucosio e creatinina
+    // nel siero, con i codici e le descrizioni del catalogo regionale in uso oggi (D464).
+    const catalog = await new ReferenceData(db).serviceLookup(studioDate(new Date(now)));
+    const exams = ['90271.0', '90163.0']
+      .map((code) => ({ code, entry: catalog?.(code) }))
+      .filter((x) => x.entry?.description);
+    if (exams.length)
+      await withActor(db, doctor!.id, (tx) =>
+        tx.insert(historicalPrescription).values(
+          exams.map((x) => ({
+            patientId: three.p.id,
+            archiveId: own!.id,
+            kind: 'prestazione',
+            prescribedOn: studioDate(new Date(now - 92 * 24 * HOUR)),
+            serviceCode: x.code,
+            serviceDescription: x.entry!.description!,
+            quantity: 1,
+            prescriberName: doctor!.displayName,
+            recordedBy: doctor!.id,
+          })),
+        ),
+      );
     // Il referto inventato del laboratorio, come quello dei referti da confermare (D371).
     const report = await demoLabReport(three.p, studioDate(new Date(now - 24 * HOUR)), [
       { esame: 'Glucosio', valore: '104', unita: 'mg/dl', minimo: '70', massimo: '99' },

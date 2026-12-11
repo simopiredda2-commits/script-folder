@@ -328,6 +328,30 @@ export async function prescribedServices(
   );
   const at = { ...context, now: now() };
   const reservedAllowed = can(actor, 'reserved.read', at).allowed;
+  const { prestazioni, pastAll } = await listPrescribedServices(
+    db,
+    now,
+    patientId,
+    reservedAllowed,
+  );
+  return {
+    prestazioni,
+    /** Le ricette fatte con un altro programma, una per una, anche le annullate (tappa 15). */
+    ricettePassate: await historicalViews(db, pastAll),
+    puoRegistrare: can(actor, 'clinical.write', at).allowed,
+  };
+}
+
+/**
+ * Le visite e gli esami prescritti al paziente, senza la guardia: la chiama chi l'ha già fatta,
+ * come il pulsante dell'IA delle richieste (D464).
+ */
+export async function listPrescribedServices(
+  db: Database,
+  now: () => Date,
+  patientId: string,
+  reservedAllowed: boolean,
+) {
   const rows = (await loadRows(db, patientId)).filter(({ line }) => isServiceLine(line));
   // Ricette fatte con un altro programma: tutte nell'elenco a parte, le valide nei conti.
   const pastAll = (await visibleHistorical(db, patientId, reservedAllowed)).filter(
@@ -364,10 +388,5 @@ export async function prescribedServices(
     };
   });
   prestazioni.sort((a, b) => a.descrizione.localeCompare(b.descrizione, 'it'));
-  return {
-    prestazioni,
-    /** Le ricette fatte con un altro programma, una per una, anche le annullate (tappa 15). */
-    ricettePassate: await historicalViews(db, pastAll),
-    puoRegistrare: can(actor, 'clinical.write', at).allowed,
-  };
+  return { prestazioni, pastAll };
 }

@@ -61,7 +61,7 @@ interface Call {
   body: unknown;
 }
 
-function fakeService() {
+function fakeService(ia?: object) {
   const calls: Call[] = [];
   vi.stubGlobal(
     'fetch',
@@ -81,38 +81,50 @@ function fakeService() {
               richieste: [request()],
               app: { letteIl: null, errore: null, nonAbbinate: 0 },
             }
-          : path === '/api/richieste/r1/ia'
-            ? {
-                tipo: 'ricetta',
-                solite: false,
-                allegati: [],
-                preparate: [],
-                terapie: [
-                  {
-                    id: 't1',
-                    farmaco: 'Cardioaspirin dimostrativo 100 mg',
-                    principioAttivo: 'acido acetilsalicilico',
-                    posologia: '1 compressa, al giorno',
-                    ripetibile: true,
-                    motivo: null,
-                    parole: ['cardioaspirina'],
-                    proposta: true,
-                  },
-                  {
-                    id: 't2',
-                    farmaco: 'Ramipril dimostrativo 5 mg',
-                    principioAttivo: 'ramipril',
-                    posologia: null,
-                    ripetibile: true,
-                    motivo: null,
-                    parole: [],
-                    proposta: false,
-                  },
-                ],
-              }
-            : path === '/api/richieste/r1/ia/ricette'
-              ? { ricette: ['x1'], stato: 'for_doctor' }
-              : { id: 'r1' };
+          : path === '/api/richieste/r1/ia' && ia
+            ? ia
+            : path === '/api/richieste/r1/ia/impegnative'
+              ? { esito: 'scelte', stato: 'for_doctor', prestazioni: [] }
+              : path === '/api/pazienti/p1/prestazioni-prescritte/di-nuovo'
+                ? {
+                    ricette: [[{ codice: 'PR.13', codiceNazionale: null, descrizione: null }]],
+                    fuoriCatalogo: [],
+                    catalogo: true,
+                  }
+                : path === '/api/prestazioni'
+                  ? { prestazioni: [] }
+                  : path === '/api/richieste/r1/ia'
+                    ? {
+                        tipo: 'ricetta',
+                        solite: false,
+                        allegati: [],
+                        preparate: [],
+                        terapie: [
+                          {
+                            id: 't1',
+                            farmaco: 'Cardioaspirin dimostrativo 100 mg',
+                            principioAttivo: 'acido acetilsalicilico',
+                            posologia: '1 compressa, al giorno',
+                            ripetibile: true,
+                            motivo: null,
+                            parole: ['cardioaspirina'],
+                            proposta: true,
+                          },
+                          {
+                            id: 't2',
+                            farmaco: 'Ramipril dimostrativo 5 mg',
+                            principioAttivo: 'ramipril',
+                            posologia: null,
+                            ripetibile: true,
+                            motivo: null,
+                            parole: [],
+                            proposta: false,
+                          },
+                        ],
+                      }
+                    : path === '/api/richieste/r1/ia/ricette'
+                      ? { ricette: ['x1'], stato: 'for_doctor' }
+                      : { id: 'r1' };
       return Promise.resolve(
         new Response(JSON.stringify(body), {
           status: 200,
@@ -205,5 +217,102 @@ describe('il pulsante dell’IA (D462)', () => {
       }),
     );
     expect(await screen.findByText(/1 ricetta preparata per il medico/)).toBeTruthy();
+  });
+
+  /** La proposta per un'impegnativa (D464): voci già prescritte, una nominata, una senza codice. */
+  const referral = (medico: boolean) => ({
+    tipo: 'impegnativa',
+    solite: false,
+    ultimaVolta: null,
+    medico,
+    deceduto: false,
+    allegati: [],
+    preparate: [],
+    terapie: [],
+    prestazioni: [
+      {
+        chiave: 'k1',
+        codice: 'PR.13',
+        descrizione: 'VISITA CARDIOLOGICA',
+        ultimaIl: '2026-05-10',
+        parole: ['cardiologo'],
+        ultimaVolta: false,
+        sceltaDa: null,
+        motivo: null,
+        proposta: true,
+      },
+      {
+        chiave: 'k2',
+        codice: 'PR.12',
+        descrizione: 'ECOGRAFIA DELLA TIROIDE',
+        ultimaIl: '2026-05-10',
+        parole: [],
+        ultimaVolta: false,
+        sceltaDa: null,
+        motivo: null,
+        proposta: false,
+      },
+      {
+        chiave: 'k3',
+        codice: null,
+        descrizione: 'Visita chirurgica',
+        ultimaIl: '2026-04-02',
+        parole: [],
+        ultimaVolta: false,
+        sceltaDa: null,
+        motivo: 'senza il codice del catalogo: si cerca nella ricetta',
+        proposta: false,
+      },
+    ],
+  });
+
+  it('impegnativa: la segreteria passa al medico le voci già prescritte che sceglie (D464)', async () => {
+    const calls = fakeService(referral(false));
+    const user = userEvent.setup();
+    page('/richieste?richiesta=r1');
+    const detail = await screen.findByRole('region', { name: /Inventata Prova/ });
+    await user.click(within(detail).getByRole('button', { name: 'Prepara con l’IA' }));
+    const panel = await screen.findByRole('region', { name: 'Proposta dell’IA' });
+    const named = await within(panel).findByRole('checkbox', { name: /VISITA CARDIOLOGICA/ });
+    expect((named as HTMLInputElement).checked).toBe(true);
+    expect(within(panel).getByText(/Proposta: nel testo «cardiologo»/)).toBeTruthy();
+    // La voce senza codice non si sceglie.
+    expect(
+      within(panel).getByRole<HTMLInputElement>('checkbox', { name: /Visita chirurgica/ }).disabled,
+    ).toBe(true);
+    await user.click(within(panel).getByRole('checkbox', { name: /ECOGRAFIA DELLA TIROIDE/ }));
+    await user.click(within(panel).getByRole('button', { name: 'Passa le voci al medico' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.url === '/api/richieste/r1/ia/impegnative')?.body).toEqual({
+        prestazioni: ['PR.13', 'PR.12'],
+      }),
+    );
+    expect(await screen.findByText(/2 visite ed esami scelti per il medico/)).toBeTruthy();
+    expect(calls.some((c) => c.url.includes('/di-nuovo'))).toBe(false);
+  });
+
+  it('impegnativa: il medico mette le voci nella ricetta specialistica in corso (D375, D464)', async () => {
+    localStorage.clear();
+    const calls = fakeService(referral(true));
+    const user = userEvent.setup();
+    page('/richieste?richiesta=r1');
+    const detail = await screen.findByRole('region', { name: /Inventata Prova/ });
+    await user.click(within(detail).getByRole('button', { name: 'Prepara con l’IA' }));
+    const panel = await screen.findByRole('region', { name: 'Proposta dell’IA' });
+    await within(panel).findByRole('checkbox', { name: /VISITA CARDIOLOGICA/ });
+    await user.click(
+      within(panel).getByRole('button', { name: 'Metti nella ricetta specialistica' }),
+    );
+    await waitFor(() =>
+      expect(calls.find((c) => c.url === '/api/richieste/r1/ia/impegnative')?.body).toEqual({
+        prestazioni: ['PR.13'],
+      }),
+    );
+    // Prima le voci nella ricetta, poi la nota nella richiesta.
+    const order = calls.map((c) => c.url.split('?')[0]);
+    expect(order.indexOf('/api/pazienti/p1/prestazioni-prescritte/di-nuovo')).toBeLessThan(
+      order.indexOf('/api/richieste/r1/ia/impegnative'),
+    );
+    expect(calls.find((c) => c.url.includes('/di-nuovo'))?.body).toEqual({ codici: ['PR.13'] });
   });
 });

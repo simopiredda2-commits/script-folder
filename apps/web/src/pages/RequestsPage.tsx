@@ -11,6 +11,11 @@ import { readReportFile } from '../lib/report-reading';
 import { setNotifications, useNotificationState } from '../lib/request-notifications';
 import { useApi } from '../lib/useApi';
 import type { BookingHandoff } from './AgendaPage';
+import {
+  renewServicesIntoCurrentPrescription,
+  ServiceRenewalNotice,
+  type ServiceRenewalOutcome,
+} from './PrescriptionEditor';
 
 type Kind = keyof typeof PATIENT_REQUEST_KIND_LABEL;
 type Status = keyof typeof PATIENT_REQUEST_STATUS_LABEL;
@@ -25,12 +30,17 @@ interface Message {
   il: string;
 }
 
-/** Le ricette preparate con il pulsante dell'IA (D462). */
+/**
+ * Le ricette preparate con il pulsante dell'IA (D462), e le visite e gli esami già prescritti
+ * scelti per l'impegnativa (D464): dalla segreteria per il medico, o messi dal medico in ricetta.
+ */
 interface Prepared {
   il: string;
   da: string;
   ricette: string[];
   farmaci: string[];
+  prestazioni?: { codice: string; descrizione: string }[];
+  esito?: 'scelte' | 'in_ricetta';
 }
 
 interface PatientRequest {
@@ -404,7 +414,8 @@ function RequestCard({
         )}
         {working && r.preparate.length > 0 && (
           <span className="etichetta">
-            <Icon name="ia" size={16} /> Ricette preparate
+            <Icon name="ia" size={16} />{' '}
+            {r.preparate.some((x) => !x.prestazioni) ? 'Ricette preparate' : 'Impegnative con l’IA'}
           </span>
         )}
         {r.origine === 'studio' && <span className="etichetta">Nello studio</span>}
@@ -413,8 +424,21 @@ function RequestCard({
   );
 }
 
+/** Una visita o un esame già prescritti, nella proposta per l'impegnativa (D464). */
+interface ProposedService {
+  chiave: string;
+  codice: string | null;
+  descrizione: string;
+  ultimaIl: string | null;
+  parole: string[];
+  ultimaVolta: boolean;
+  sceltaDa: string | null;
+  motivo: string | null;
+  proposta: boolean;
+}
+
 interface Proposal {
-  tipo: 'ricetta' | 'altro';
+  tipo: 'ricetta' | 'impegnativa' | 'altro';
   terapie: {
     id: string;
     farmaco: string;
@@ -425,15 +449,34 @@ interface Proposal {
     parole: string[];
     proposta: boolean;
   }[];
+  prestazioni: ProposedService[];
   solite: boolean;
   allegati: { id: string; nome: string; tipo: string; leggibile: boolean }[];
   preparate: Prepared[];
+  /** Per l'impegnativa: il giorno dell'ultima volta, se il paziente chiede «gli stessi esami». */
+  ultimaVolta?: string | null;
+  /** Per l'impegnativa: chi preme è il medico, che mette le voci nella ricetta. */
+  medico?: boolean;
+  deceduto?: boolean;
+}
+
+/** «2026-09-01» → «01/09/2026». */
+const dayText = (iso: string) => iso.split('-').reverse().join('/');
+
+/** Perché una voce è proposta: le parole del testo, l'ultima volta, la scelta della segreteria. */
+function serviceReason(x: ProposedService): string {
+  if (x.sceltaDa) return `Scelta da ${x.sceltaDa}`;
+  if (x.parole.length) return `Proposta: nel testo «${x.parole.join('», «')}»`;
+  return 'Proposta: prescritta l’ultima volta';
 }
 
 /**
  * Il pulsante dell'IA (D462): chi lavora la richiesta lo preme se vuole. Per una ricetta propone
  * le terapie in corso nominate dal paziente e, confermate, prepara le ricette per il medico, che
- * le convalida con la firma; un allegato in PDF o in immagine va alla lettura del referto (D370).
+ * le convalida con la firma; per un'impegnativa le visite e gli esami già prescritti che il
+ * paziente nomina (D464): la segreteria li sceglie per il medico, il medico li mette nella ricetta
+ * specialistica in corso, come «Prescrivi di nuovo» (D375), e la firma. Un allegato in PDF o in
+ * immagine va alla lettura del referto (D370).
  */
 function AssistPanel({
   r,
@@ -447,6 +490,8 @@ function AssistPanel({
   const navigate = useNavigate();
   const [p, setP] = useState<Proposal | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
+  const [services, setServices] = useState<string[]>([]);
+  const [renewal, setRenewal] = useState<ServiceRenewalOutcome | null>(null);
   const [again, setAgain] = useState(false);
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState<string | null>(null);
@@ -459,6 +504,7 @@ function AssistPanel({
         if (!alive) return;
         setP(x);
         setChosen(x.terapie.filter((t) => t.proposta).map((t) => t.id));
+        setServices(x.prestazioni.filter((t) => t.proposta).map((t) => t.codice!));
       })
       .catch((err: unknown) => {
         if (alive) setError(asApiError(err));
@@ -480,6 +526,48 @@ function AssistPanel({
       onChanged(
         `Richiesta di ${r.paziente.cognome} ${r.paziente.nome}: ${plural(x.ricette.length, 'ricetta preparata', 'ricette preparate')} per il medico, che le convalida con la firma. La richiesta è passata ${toDoctor(r.perIlMedico)}.`,
       );
+    } catch (err) {
+      setError(asApiError(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /**
+   * Le voci scelte (D464). Il medico le mette nella ricetta specialistica in corso, divise con le
+   * regole sulle ricette che servono (D375), e la apre; la segreteria le passa al medico.
+   */
+  async function chooseServices(e: FormEvent) {
+    e.preventDefault();
+    if (!p) return;
+    setBusy(true);
+    setError(null);
+    setRenewal(null);
+    const picked = p.prestazioni
+      .filter((x) => x.codice && services.includes(x.codice))
+      .map((x) => ({ codice: x.codice!, descrizione: x.descrizione }));
+    const record = (codes: string[]) =>
+      api(`/api/richieste/${r.id}/ia/impegnative`, {
+        method: 'POST',
+        body: { prestazioni: codes },
+      });
+    try {
+      if (!p.medico) {
+        await record(picked.map((x) => x.codice));
+        onChanged(
+          `Richiesta di ${r.paziente.cognome} ${r.paziente.nome}: ${plural(picked.length, 'visita o esame scelto', 'visite ed esami scelti')} per il medico, che li mette nella ricetta e la firma. La richiesta è passata ${toDoctor(r.perIlMedico)}.`,
+        );
+        return;
+      }
+      const done = await renewServicesIntoCurrentPrescription(r.paziente.id, picked);
+      const missing = new Set(done.missing.map((x) => x.codice));
+      const inPrescription = picked.filter((x) => !missing.has(x.codice));
+      if (inPrescription.length) await record(inPrescription.map((x) => x.codice));
+      if (done.added > 0 || done.queued > 0)
+        void navigate(`/pazienti/${r.paziente.id}/specialistica`, {
+          state: { diNuovo: done, richiesta: r.id },
+        });
+      else setRenewal(done);
     } catch (err) {
       setError(asApiError(err));
     } finally {
@@ -520,8 +608,8 @@ function AssistPanel({
       </h3>
       <p className="aiuto">
         L’IA propone, chi lavora la richiesta sceglie. Le ricette preparate vanno al medico, che le
-        convalida con la firma; i valori di un referto entrano in cartella quando il medico li
-        conferma.
+        convalida con la firma; le visite e gli esami si scelgono solo fra quelli già prescritti; i
+        valori di un referto entrano in cartella quando il medico li conferma.
       </p>
       {!p && !error && <Loading what="proposta" />}
       {p?.tipo === 'ricetta' && (
@@ -601,6 +689,85 @@ function AssistPanel({
                   Nessuna di queste terapie si può ripetere da qui: le prescrive il medico.
                 </p>
               )}
+            </>
+          )}
+        </form>
+      )}
+      {p?.tipo === 'impegnativa' && (
+        <form
+          aria-label="Visite ed esami da prescrivere di nuovo"
+          onSubmit={(e) => void chooseServices(e)}
+        >
+          {p.prestazioni.length === 0 ? (
+            <p>
+              Al paziente non sono state prescritte visite o esami: l’impegnativa la prescrive il
+              medico, a mano.
+            </p>
+          ) : (
+            <>
+              <p>
+                {p.solite && p.ultimaVolta
+                  ? `Il paziente chiede le visite e gli esami dell’ultima volta: proposti quelli prescritti il ${dayText(p.ultimaVolta)}.`
+                  : p.prestazioni.some((x) => x.proposta)
+                    ? 'Proposte le visite e gli esami già prescritti che il paziente nomina: controlla e scegli.'
+                    : 'Nel testo non c’è il nome di una visita o di un esame già prescritti: scegli tu quali prescrivere di nuovo.'}
+              </p>
+              <fieldset className="scelte-ia">
+                <legend>Visite ed esami già prescritti</legend>
+                {p.prestazioni.map((x) => (
+                  <div className="casella" key={x.chiave}>
+                    <input
+                      id={`ia-${r.id}-${x.chiave}`}
+                      type="checkbox"
+                      disabled={!x.codice || !open || p.deceduto}
+                      checked={!!x.codice && services.includes(x.codice)}
+                      onChange={(e) =>
+                        setServices((c) =>
+                          e.target.checked ? [...c, x.codice!] : c.filter((y) => y !== x.codice),
+                        )
+                      }
+                    />
+                    <label htmlFor={`ia-${r.id}-${x.chiave}`}>
+                      {x.codice && <span className="codice">{x.codice}</span>} {x.descrizione}
+                      {x.ultimaIl && (
+                        <span className="tenue"> · ultima il {dayText(x.ultimaIl)}</span>
+                      )}
+                      {x.proposta && (
+                        <span className="etichetta etichetta-evidenza">
+                          <Icon name="ia" size={16} /> {serviceReason(x)}
+                        </span>
+                      )}
+                      {x.motivo && <span className="tenue"> ({x.motivo})</span>}
+                    </label>
+                  </div>
+                ))}
+              </fieldset>
+              {p.deceduto ? (
+                <p className="tenue">Il paziente risulta deceduto: la ricetta non si fa.</p>
+              ) : open ? (
+                <div className="azioni">
+                  <button
+                    type="submit"
+                    className="pulsante pulsante-primario"
+                    disabled={busy || services.length === 0}
+                  >
+                    <Icon name="specialistica" />{' '}
+                    <span>
+                      {p.medico ? 'Metti nella ricetta specialistica' : 'Passa le voci al medico'}
+                    </span>
+                  </button>
+                </div>
+              ) : (
+                <p className="tenue">
+                  Le impegnative si preparano quando la richiesta è da trattare o per il medico.
+                </p>
+              )}
+              <p className="tenue">
+                {p.medico
+                  ? 'Le voci vanno nella ricetta in corso del paziente, dal catalogo in vigore oggi e divise con le regole sulle ricette che servono: le controlli e le firmi.'
+                  : 'Le impegnative le prescrive il medico: le voci scelte gli arrivano con la richiesta, già spuntate.'}
+              </p>
+              {renewal && <ServiceRenewalNotice outcome={renewal} />}
             </>
           )}
         </form>
@@ -821,13 +988,24 @@ function RequestDetail({
           </li>
         )}
       </ol>
-      {r.preparate.map((x) => (
-        <p key={x.il} className="nota-ia">
-          <Icon name="ia" /> Preparate con l’IA da {x.da} il {dateTime(x.il)}:{' '}
-          {plural(x.ricette.length, 'ricetta', 'ricette')} per il medico ({x.farmaci.join(', ')}),
-          da convalidare con la firma. <Link to="/ricette">Apri le ricette</Link>
-        </p>
-      ))}
+      {r.preparate.map((x) =>
+        x.prestazioni ? (
+          <p key={x.il} className="nota-ia">
+            <Icon name="ia" />{' '}
+            {x.esito === 'in_ricetta'
+              ? `Messe nella ricetta specialistica con l’IA da ${x.da} il ${dateTime(x.il)}`
+              : `Scelte con l’IA da ${x.da} il ${dateTime(x.il)} per il medico`}
+            : {x.prestazioni.map((v) => v.descrizione).join('; ')}.{' '}
+            <Link to={`/pazienti/${r.paziente.id}/specialistica`}>Apri la ricetta</Link>
+          </p>
+        ) : (
+          <p key={x.il} className="nota-ia">
+            <Icon name="ia" /> Preparate con l’IA da {x.da} il {dateTime(x.il)}:{' '}
+            {plural(x.ricette.length, 'ricetta', 'ricette')} per il medico ({x.farmaci.join(', ')}
+            ), da convalidare con la firma. <Link to="/ricette">Apri le ricette</Link>
+          </p>
+        ),
+      )}
       {!!r.allegatiApp?.length && (
         <ul className="elenco-semplice" aria-label="Allegati in Ready!">
           {r.allegatiApp.map((a) => (
