@@ -62,7 +62,7 @@ describe('ExamExpectedRange', () => {
     } as LabLimit;
     render(<ExamExpectedRange id="r1" row={row} cards={CARDS} limits={[limit]} female />);
     const box = document.getElementById('r1')!;
-    expect(within(box).getByText('massimo 115 mg/dL')).toBeTruthy();
+    expect(within(box).getByText('≤ 115 mg/dL')).toBeTruthy();
     expect(
       within(box).getByRole('heading', {
         level: 4,
@@ -98,7 +98,7 @@ describe('ExamExpectedRange', () => {
     );
     expect(container.innerHTML).toBe('');
     rerender(<ExamExpectedRange id="r3" row={row} cards={null} />);
-    expect(screen.getByText('massimo 115 mg/dL')).toBeTruthy();
+    expect(screen.getByText('≤ 115 mg/dL')).toBeTruthy();
     expect(screen.queryByText(/non c’è una scheda/)).toBeNull();
     expect(screen.queryByRole('heading', { name: /LDL/ })).toBeNull();
   });

@@ -5326,6 +5326,10 @@ Richiesta di Simone del 9/12/2026, scelta alla fermata (D432): menu «Aiuto» co
     - Senza una scheda: «vale l'intervallo del referto».
     - Il campo del valore rimanda al riquadro, per i lettori di schermo.
   - **Parametri.** Sotto i campi, aperte, «Intervalli previsti, dalle fonti»: le classi della pressione dell'ESH 2023 (D445) e del BMI dell'OMS (D383). Per chi non scrive i parametri restano chiuse, a richiesta, come prima: niente doppioni.
+  - **Min. e max.** Richiesta di Simone mentre si lavorava: «se invece preferisci lasciare i campi con i termini "minimo" e "massimo", li renderei solo un po' più professionali, ad es. min. o max. oppure vedi tu come farlo».
+    - I campi si chiamano «Min.» e «Max.», nel referto e nella voce dell'esame, dove stanno sotto «Intervallo di riferimento del laboratorio».
+    - Con un solo limite l'intervallo si scrive «≥ 70 mg/dL» o «≤ 200», come lo confronta il programma: fuori è sotto il minimo o sopra il massimo.
+    - La cartella stampata tiene «Minimo» e «Massimo», perché l'importazione la rilegge con quei nomi (D388).
   - Rilascio 0.58.0.
 - **Scelte**:
   - la scheda della glicemia a digiuno dell'ISS non va sotto la glicemia dei Parametri. Lì il valore può essere capillare, e la scheda vale per la glicemia del laboratorio: esclude da sé le parole «capillare», «dopo carico», «post-prandiale»;

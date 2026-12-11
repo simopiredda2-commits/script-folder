@@ -2091,8 +2091,8 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
       const row = f.getByRole('group', { name: /^Esame 1( |$)/ });
       const value = (label: string) => row.getByLabel(label, { exact: true }).inputValue();
       expect(await value('Valore')).toBe('92');
-      expect(await value('Minimo')).toBe('70');
-      expect(await value('Massimo')).toBe('99');
+      expect(await value('Min.')).toBe('70');
+      expect(await value('Max.')).toBe('99');
       // Senza codice fiscale sul referto, il medico dice di aver controllato il paziente.
       await f.getByLabel('Ho controllato sul referto: è di questo paziente').check();
       await f.getByRole('button', { name: 'Registra il referto' }).click();

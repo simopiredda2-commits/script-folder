@@ -158,8 +158,9 @@ export function labRange(d: {
   if (text(d.intervallo)) return text(d.intervallo);
   const [min, max, unit] = [text(d.minimo), text(d.massimo), text(d.unita)];
   if (min && max) return `${min}–${max} ${unit}`.trim();
-  if (min) return `minimo ${min} ${unit}`.trim();
-  if (max) return `massimo ${max} ${unit}`.trim();
+  // Un solo limite, come lo confronta `examPosition`: sotto il minimo o sopra il massimo è fuori.
+  if (min) return `≥ ${min} ${unit}`.trim();
+  if (max) return `≤ ${max} ${unit}`.trim();
   return '';
 }
 
@@ -1601,13 +1602,13 @@ function NewEntryForm({
             <fieldset>
               <legend>Intervallo di riferimento del laboratorio</legend>
               <div className="campi-in-riga">
-                {input('minimo', 'Minimo', {
+                {input('minimo', 'Min.', {
                   inputMode: 'decimal',
                   maxLength: 20,
                   stretto: true,
                   'aria-describedby': fid('intervallo-aiuto'),
                 })}
-                {input('massimo', 'Massimo', {
+                {input('massimo', 'Max.', {
                   inputMode: 'decimal',
                   maxLength: 20,
                   stretto: true,
@@ -1620,8 +1621,8 @@ function NewEntryForm({
               </div>
             </fieldset>
             <p className="aiuto" id={fid('intervallo-aiuto')}>
-              Minimo e massimo sono numeri; un intervallo scritto in altro modo («&lt; 200»,
-              «negativo») va nel testo. Un valore fuori da minimo e massimo è segnato.
+              «Min.» e «Max.» sono numeri; un intervallo scritto in altro modo («&lt; 200»,
+              «negativo») va nel testo. Un valore fuori dall’intervallo è segnato.
             </p>
             <div className="campi-in-riga">
               {input('codicePrestazione', 'Codice della prestazione (facoltativo)', {

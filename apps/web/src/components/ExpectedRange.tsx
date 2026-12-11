@@ -63,7 +63,7 @@ export function ExamExpectedRange({
           <b className="intervallo-previsto-valore">{range}</b>
         ) : (
           <span className="tenue">
-            non ancora scritto: si copia dal referto in «Minimo» e «Massimo», o com’è scritto.
+            non ancora scritto: si copia dal referto in «Min.» e «Max.», o com’è scritto.
           </span>
         )}
       </p>

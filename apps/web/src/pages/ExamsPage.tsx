@@ -603,10 +603,10 @@ function NewReportForm({
             </div>
             <p className="aiuto" id="referto-intervallo-aiuto">
               Per ogni esame il valore come sul referto (un numero o un testo, per esempio
-              «negativo»). Minimo e massimo sono numeri; un intervallo scritto in altro modo va nel
-              testo. Un valore fuori da minimo e massimo è segnato nei risultati. Sotto ogni esame
-              l’intervallo previsto: quello del referto e, se c’è, la scheda della linea guida,
-              uguale per ogni paziente.
+              «negativo»). «Min.» e «Max.» sono i numeri dell’intervallo di riferimento; un
+              intervallo scritto in altro modo va nel testo. Un valore fuori dall’intervallo è
+              segnato nei risultati. Sotto ogni esame l’intervallo previsto: quello del referto e,
+              se c’è, la scheda della linea guida, uguale per ogni paziente.
             </p>
             {d.righe.map((row, i) => (
               <fieldset key={row.key}>
@@ -632,12 +632,12 @@ function NewReportForm({
                   {field(row, 'unita', 'Unità di misura', { maxLength: 30, stretto: true })}
                 </div>
                 <div className="campi-in-riga">
-                  {field(row, 'minimo', 'Minimo', {
+                  {field(row, 'minimo', 'Min.', {
                     inputMode: 'decimal',
                     maxLength: 20,
                     stretto: true,
                   })}
-                  {field(row, 'massimo', 'Massimo', {
+                  {field(row, 'massimo', 'Max.', {
                     inputMode: 'decimal',
                     maxLength: 20,
                     stretto: true,

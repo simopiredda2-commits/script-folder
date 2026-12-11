@@ -1733,8 +1733,8 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await row.getByLabel('Unità di misura', { exact: true }).fill('mg/dL');
     await row.getByLabel('Valore', { exact: true }).fill('123');
     await expected.getByText(/non ancora scritto/).waitFor();
-    await row.getByLabel('Massimo', { exact: true }).fill('115');
-    await expected.getByText('massimo 115 mg/dL').waitFor();
+    await row.getByLabel('Max.', { exact: true }).fill('115');
+    await expected.getByText('≤ 115 mg/dL').waitFor();
     await expected
       .getByRole('heading', { level: 4, name: 'Obiettivi dell’LDL per classe di rischio' })
       .waitFor();
@@ -1748,7 +1748,7 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await row.getByLabel('Unità di misura', { exact: true }).fill('mmol/L');
     await expected.getByText(/non c’è una scheda di una linea guida/).waitFor();
     // La bozza torna vuota per le prove che seguono.
-    for (const label of ['Esame', 'Unità di misura', 'Valore', 'Massimo']) {
+    for (const label of ['Esame', 'Unità di misura', 'Valore', 'Max.']) {
       await row.getByLabel(label, { exact: true }).fill('');
     }
     await expected.waitFor({ state: 'detached' });
@@ -3273,8 +3273,8 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await expect(page.getByLabel('Unità di misura', { exact: true }).inputValue()).resolves.toBe(
       'mg/dL',
     );
-    await page.getByLabel('Minimo', { exact: true }).fill('70');
-    await page.getByLabel('Massimo', { exact: true }).fill('100');
+    await page.getByLabel('Min.', { exact: true }).fill('70');
+    await page.getByLabel('Max.', { exact: true }).fill('100');
     await register('LOINC 2339-0 Glucose (Bld) [Mass/Vol]');
     // Un codice che non è nel dizionario non si registra: il servizio dice perché.
     await page.getByLabel('Esame', { exact: true }).fill('Esame con un codice sbagliato');
@@ -4293,8 +4293,8 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     const first = page.getByRole('group', { name: 'Esame 1' });
     await first.getByLabel('Esame', { exact: true }).fill('Esame di prova nel browser');
     await first.getByLabel('Valore', { exact: true }).fill('13,5');
-    await first.getByLabel('Minimo', { exact: true }).fill('12');
-    await first.getByLabel('Massimo', { exact: true }).fill('16');
+    await first.getByLabel('Min.', { exact: true }).fill('12');
+    await first.getByLabel('Max.', { exact: true }).fill('16');
     // Il codice LOINC stampato sul referto e l'unità UCUM, dai dizionari del Ministero (D310).
     await first.getByRole('button', { name: 'Cerca l’esame nel dizionario LOINC' }).click();
     await first
@@ -4413,8 +4413,8 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
           else await expect(value('Esame')).resolves.toBe(n);
           await expect(value('Valore')).resolves.toBe(v);
           if (!scan) await expect(value('Unità di misura')).resolves.toBe(u);
-          await expect(value('Minimo')).resolves.toBe(lo);
-          await expect(value('Massimo')).resolves.toBe(hi);
+          await expect(value('Min.')).resolves.toBe(lo);
+          await expect(value('Max.')).resolves.toBe(hi);
         }
         await expect(page.getByRole('group', { name: /^Esame 4( |$)/ }).count()).resolves.toBe(0);
         await expect(page.getByLabel('Data del referto').inputValue()).resolves.toBe(
