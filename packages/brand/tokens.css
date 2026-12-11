@@ -44,6 +44,10 @@
   --color-guideline4: #536CCB;
   --color-guideline5: #3348B2;
   --color-guideline6: #1E2B77;
+  --color-chat-mine: #D6DEFF;
+  --color-chat-mine-edge: #9DB0F0;
+  --color-chat-theirs: #F1F4FF;
+  --color-chat-theirs-edge: #C9D2F2;
   --font-display: 'Special Gothic Expanded One', 'IBM Plex Sans', system-ui, sans-serif;
   --font-text: 'IBM Plex Sans', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;

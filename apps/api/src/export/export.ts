@@ -163,6 +163,10 @@ export const HANDLED_SEPARATELY: Record<string, string> = {
   // Per certificato di infortunio (D319), come gli invii dei certificati di malattia.
   work_injury_submission:
     'gli invii all’INAIL dei certificati di infortunio, insieme ai certificati',
+  // La chat interna (D479) non è la cartella: i messaggi sono anche dei colleghi, che scrivono
+  // sapendo che spariscono dopo 10 giorni, e un'esportazione li terrebbe per sempre.
+  chat_message:
+    'non si esporta: la chat interna dura 10 giorni e i messaggi sono anche dei colleghi; ciò che serve al paziente sta nella sua cartella',
 };
 
 type Row = Record<string, unknown>;

@@ -58,6 +58,12 @@ describe('contrasti WCAG 2.2 AA dell’interfaccia', () => {
     ['onPrimary', 'guideline4', 'testo sulla quarta fascia'],
     ['onPrimary', 'guideline5', 'testo sulla quinta fascia'],
     ['onPrimary', 'guideline6', 'testo sulla sesta fascia'],
+    // Fumetti della chat (D479): testo, testo secondario e collegamenti sui due toni.
+    ...(['chatMine', 'chatTheirs'] as const).flatMap((bg): [string, string, string][] => [
+      ['text', bg, 'testo del messaggio'],
+      ['textMuted', bg, 'nome e ora del messaggio'],
+      ['primary', bg, 'collegamento nel messaggio'],
+    ]),
   ];
   it.each(text)('%s su %s (%s) ≥ 4,5:1', (fg, bg) => {
     const ratio = contrastRatio(

@@ -124,6 +124,17 @@ describe('configurazione del server (D407)', () => {
     expect(read('deploy/systemd/mmg-servizio.service')).not.toContain('migrazioni.env');
   });
 
+  it('nginx passa subito gli avvisi della chat, senza trattenerli (D479)', () => {
+    const nginx = read('deploy/nginx/mmg.conf');
+    const port = /^API_PORT=(\d+)$/m.exec(read('deploy/esempi/servizio.env'))![1];
+    const block = /location = \/api\/chat\/eventi \{([^}]*)\}/.exec(nginx)?.[1] ?? '';
+    expect(block).toContain(`proxy_pass http://127.0.0.1:${port};`);
+    expect(block).toContain('proxy_buffering off;');
+    // Il battito del servizio arriva prima che nginx chiuda una risposta ferma.
+    const [, seconds] = /proxy_read_timeout (\d+)s;/.exec(nginx)!;
+    expect(Number(seconds)).toBeGreaterThan(25);
+  });
+
   it('nginx lascia passare gli allegati e i file da importare più grandi che il servizio accetta', () => {
     const [, mb] = /client_max_body_size (\d+)m;/.exec(read('deploy/nginx/mmg.conf'))!;
     expect(Number(mb) * 1024 * 1024).toBeGreaterThanOrEqual(
