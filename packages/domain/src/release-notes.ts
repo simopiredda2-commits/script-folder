@@ -279,6 +279,13 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Le istruzioni in PDF, dagli stessi testi, con le schermate fatte con i pazienti inventati: «Scarica le istruzioni in PDF».',
     ],
   },
+  {
+    version: '0.55.0',
+    date: '2026-12-11',
+    items: [
+      'Ricerca dei pazienti con gli esami di laboratorio: un risultato dell’esame negli ultimi mesi, riconosciuto dal codice LOINC o dal nome scritto sul referto; l’ultimo valore fra due valori, con l’unità del referto; o nessun risultato negli ultimi mesi. I criteri li scrive il medico.',
+    ],
+  },
 ];
 
 /**

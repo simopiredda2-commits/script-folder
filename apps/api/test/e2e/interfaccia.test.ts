@@ -4679,6 +4679,11 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await page.goto(`${base}/archivio/ricerche`);
     await page.getByRole('heading', { level: 1, name: 'Ricerca dei pazienti' }).waitFor();
     await page.getByLabel('Con uno di questi codici').fill('000');
+    // Con l'esame scritto compaiono i mesi, i valori e l'unità (D466).
+    await page
+      .getByLabel('Un risultato dell’esame: nome che contiene', { exact: true })
+      .fill('glicata');
+    await page.getByLabel('Unità, come sul referto').waitFor();
     await page.getByRole('button', { name: 'Cerca', exact: true }).click();
     await page.getByRole('heading', { level: 2, name: /^Trovati / }).waitFor();
     await check(page, 'ricerca dei pazienti', true);

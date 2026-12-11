@@ -706,7 +706,10 @@ export const HELP_CHAPTERS: HelpChapter[] = [
       },
       {
         title: 'Cercare i pazienti per criteri',
-        steps: ['«Apri la ricerca dei pazienti», scegliere i criteri e «Cerca».'],
+        steps: [
+          '«Apri la ricerca dei pazienti», scegliere i criteri e «Cerca».',
+          'Per gli esami di laboratorio: il codice LOINC, con «Cerca l’esame nel dizionario LOINC», o il nome come sul referto; per l’ultimo valore, i due valori e l’unità del referto.',
+        ],
       },
     ],
     screenshots: [{ file: '16-archivio.png', caption: 'L’archivio' }],

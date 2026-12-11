@@ -468,7 +468,8 @@ function inPopulation(row: InCareRow, pop: GovernancePopulation, day: string, fa
 export function labNumber(value: string): number | null {
   return /^\s*\d+(?:[.,]\d+)?\s*$/.test(value) ? Number(value.trim().replace(',', '.')) : null;
 }
-const unitKey = (unit: string | null) => (unit ?? '').replace(/\s+/g, '').toLowerCase();
+/** L'unità senza spazi e senza maiuscole, per confrontare quella del referto con quella scritta. */
+export const unitKey = (unit: string | null) => (unit ?? '').replace(/\s+/g, '').toLowerCase();
 
 /**
  * Il criterio: per le misure, tutte quelle dell'elenco, registrate nei mesi prima del giorno; per

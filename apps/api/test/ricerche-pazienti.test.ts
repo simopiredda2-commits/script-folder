@@ -106,6 +106,15 @@ describe('ricerca dei pazienti con i criteri del medico (D392)', () => {
       .insert(problemDetail)
       .values({ entryId: e!.id, icdCode, description: `Problema ${icdCode} di prova`, ...extra });
   }
+  async function lab(patientId: string, day: string, body: object) {
+    const res = await post(`/api/pazienti/${patientId}/voci`, {
+      tipo: 'esame_laboratorio',
+      data: day,
+      ...body,
+    });
+    expect(res.statusCode, res.body).toBe(201);
+    return res.json<{ id: string }>().id;
+  }
   async function measure(patientId: string, key: string, value: string, day: string) {
     const res = await post(`/api/pazienti/${patientId}/voci`, {
       tipo: 'misura',
@@ -204,6 +213,27 @@ describe('ricerca dei pazienti con i criteri del medico (D392)', () => {
     });
     await measure(a, 'pressione_sistolica', '150', '2026-11-01');
     await measure(b, 'pressione_sistolica', '120', '2024-11-01');
+    // Esami (D394, punto 12). A: emoglobina glicata con il codice LOINC, 6,5 % e poi 7,2 %.
+    const hba1c = { esame: 'Emoglobina glicata', codiceLoinc: '4548-4', unita: '%' };
+    await lab(a, '2026-03-01', { ...hba1c, valore: '6,5' });
+    await lab(a, '2026-10-01', { ...hba1c, valore: '7,2' });
+    // B: la stessa scritta a mano, senza codice, in mmol/mol.
+    await lab(b, '2026-11-15', {
+      esame: 'Emoglobina glicata (HbA1c)',
+      valore: '58',
+      unita: 'mmol/mol',
+    });
+    // C: una glicemia di due anni e mezzo fa.
+    const glucose = { esame: 'Glicemia', codiceLoinc: '2345-7', unita: 'mg/dL' };
+    await lab(c, '2024-06-01', { ...glucose, valore: '95' });
+    // C: una glicemia recente scritta per errore e annullata: non conta.
+    const wrong = await lab(c, '2026-11-20', { ...glucose, valore: '300' });
+    const annul = await post(`/api/pazienti/${c}/voci/${wrong}/annulla`, {
+      motivo: 'Registrata sul paziente sbagliato',
+    });
+    expect(annul.statusCode, annul.body).toBe(200);
+    // D: non è in carico, anche con l'esame.
+    await lab(d, '2026-10-01', { ...hba1c, valore: '8' });
   });
   afterAll(async () => {
     await s?.app.close();
@@ -250,6 +280,28 @@ describe('ricerca dei pazienti con i criteri del medico (D392)', () => {
     expect(await found({ senza_misura: { misura: key, mesi: 12 } })).toEqual(['B', 'C']);
   });
 
+  it('esami: l’ultimo risultato per codice LOINC o per nome, fra due valori con l’unità; o nessun risultato (D394, punto 12)', async () => {
+    expect(await found({ esame: { loinc: ['4548-4'], mesi: 12 } })).toEqual(['A']);
+    expect(await found({ esame: { nome: 'GLICATA', mesi: 12 } })).toEqual(['A', 'B']);
+    expect(await found({ esame: { loinc: ['2345-7'], nome: 'hba1c', mesi: 36 } })).toEqual([
+      'B',
+      'C',
+    ]);
+    expect(await found({ esame: { loinc: ['2345-7'], mesi: 12 } })).toEqual([]);
+    // Con i valori conta l'ultimo risultato, con l'unità scritta: il 6,5 % di marzo no.
+    expect(await found({ esame: { nome: 'glicata', mesi: 12, da: 7, unita: '%' } })).toEqual(['A']);
+    expect(await found({ esame: { loinc: ['4548-4'], mesi: 12, a: 7, unita: '%' } })).toEqual([]);
+    expect(
+      await found({ esame: { nome: 'glicata', mesi: 12, da: 50, a: 60, unita: ' MMOL/mol ' } }),
+    ).toEqual(['B']);
+    expect(await found({ esame: { nome: 'glicata', mesi: 2, da: 7, unita: '%' } })).toEqual([]);
+    expect(await found({ senza_esame: { loinc: ['2345-7'], mesi: 12 } })).toEqual(['A', 'B', 'C']);
+    expect(await found({ senza_esame: { loinc: ['2345-7'], mesi: 36 } })).toEqual(['A', 'B']);
+    expect(
+      await found({ senza_esame: { nome: 'glicata', mesi: 12 }, con_problema: ['401'] }),
+    ).toEqual(['C']);
+  });
+
   it('criteri sbagliati: 400, senza eseguire', async () => {
     const bad = [
       {},
@@ -261,6 +313,15 @@ describe('ricerca dei pazienti con i criteri del medico (D392)', () => {
       { principio_attivo: 'me' },
       { misura: { misura: 'pressione_sistolica', mesi: 12, da: 150, a: 140 } },
       { misura: { misura: 'non_esiste', mesi: 12 } },
+      { esame: { mesi: 12 } },
+      { esame: { loinc: ['4548'], mesi: 12 } },
+      { esame: { nome: 'gl', mesi: 12 } },
+      { esame: { nome: 'glicata', mesi: 12, da: 7 } },
+      { esame: { nome: 'glicata', mesi: 12, unita: '%' } },
+      { esame: { nome: 'glicata', mesi: 12, da: 8, a: 7, unita: '%' } },
+      { esame: { nome: 'glicata', mesi: 0 } },
+      { senza_esame: { mesi: 12 } },
+      { senza_esame: { nome: 'glicata', mesi: 12, da: 7 } },
       { sesso: 'X' },
       { altro: 1 },
     ];

@@ -27,6 +27,19 @@ const RESULT = {
   ],
 };
 
+/** I campi degli esami vuoti, come nel modulo nuovo (D394, punto 12). */
+const NO_EXAMS = {
+  esameLoinc: '',
+  esameNome: '',
+  esameMesi: '12',
+  esameDa: '',
+  esameA: '',
+  esameUnita: '',
+  senzaEsameLoinc: '',
+  senzaEsameNome: '',
+  senzaEsameMesi: '12',
+};
+
 /** Il servizio finto: un medico titolare, le ricerche salvate, l'esecuzione (D392). */
 function stub(saved: object[] = [SAVED]) {
   const calls: { method: string; url: string; body: unknown }[] = [];
@@ -46,13 +59,15 @@ function stub(saved: object[] = [SAVED]) {
               postazione: null,
               archivio: { id: 'a1', nome: 'Archivio di prova' },
             }
-          : url === '/api/ricerche' && method === 'GET'
-            ? { archivi: [{ id: 'a1', nome: 'Archivio di prova' }], ricerche: current }
-            : url === '/api/ricerche/esegui' || url === '/api/ricerche/stampa'
-              ? RESULT
-              : url === '/api/ricerche' && method === 'POST'
-                ? { id: 'r2' }
-                : { id: 'r1' };
+          : url.startsWith('/api/voci-cliniche/loinc')
+            ? { voci: [{ codice: '4548-4', nome: 'HbA1c (Bld) [Mass fraction]' }] }
+            : url === '/api/ricerche' && method === 'GET'
+              ? { archivi: [{ id: 'a1', nome: 'Archivio di prova' }], ricerche: current }
+              : url === '/api/ricerche/esegui' || url === '/api/ricerche/stampa'
+                ? RESULT
+                : url === '/api/ricerche' && method === 'POST'
+                  ? { id: 'r2' }
+                  : { id: 'r1' };
       if (method === 'DELETE') current = [];
       return Promise.resolve(
         new Response(JSON.stringify(reply), {
@@ -90,6 +105,7 @@ describe('ricerca dei pazienti con i criteri del medico (D392)', () => {
       misuraA: '',
       senzaMisura: '',
       senzaMisuraMesi: '12',
+      ...NO_EXAMS,
     });
     expect(empty).toEqual({});
     expect(
@@ -110,6 +126,15 @@ describe('ricerca dei pazienti con i criteri del medico (D392)', () => {
         misuraA: '',
         senzaMisura: 'pressione_sistolica',
         senzaMisuraMesi: '12',
+        esameLoinc: '4548-4; 17856-6',
+        esameNome: ' glicata ',
+        esameMesi: '6',
+        esameDa: '7,5',
+        esameA: '',
+        esameUnita: ' % ',
+        senzaEsameLoinc: '',
+        senzaEsameNome: 'creatinina',
+        senzaEsameMesi: '',
       }),
     ).toEqual({
       eta_min: 65,
@@ -120,6 +145,45 @@ describe('ricerca dei pazienti con i criteri del medico (D392)', () => {
       esenzione: ['013', '048'],
       misura: { misura: 'peso', mesi: 6, da: 80.5 },
       senza_misura: { misura: 'pressione_sistolica', mesi: 12 },
+      esame: { loinc: ['4548-4', '17856-6'], nome: 'glicata', mesi: 6, da: 7.5, unita: '%' },
+      senza_esame: { nome: 'creatinina', mesi: 12 },
+    });
+  });
+
+  it('esami: il codice scelto nel dizionario LOINC, i mesi, i valori e l’unità (D394, punto 12)', async () => {
+    window.history.pushState({}, '', '/archivio/ricerche');
+    const calls = stub([]);
+    render(<App />);
+    expect(screen.queryByLabelText('Unità, come sul referto')).toBeNull();
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Cerca l’esame nel dizionario LOINC' }),
+    );
+    fireEvent.change(
+      screen.getByLabelText('Dizionario LOINC del Ministero: parole in inglese o codice'),
+      { target: { value: 'hba1c' } },
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Usa 4548-4' }));
+    expect(
+      screen.getByLabelText<HTMLInputElement>(
+        'Un risultato dell’esame: codici LOINC, separati da virgole',
+      ).value,
+    ).toBe('4548-4');
+    fireEvent.change(screen.getByLabelText('Negli ultimi mesi'), { target: { value: '6' } });
+    fireEvent.change(screen.getByLabelText('Ultimo valore da'), { target: { value: '7,5' } });
+    fireEvent.change(screen.getByLabelText('Unità, come sul referto'), { target: { value: '%' } });
+    fireEvent.change(
+      screen.getByLabelText('Nessun risultato dell’esame: codici LOINC, separati da virgole'),
+      {
+        target: { value: '2345-7' },
+      },
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Cerca' }));
+    await screen.findByRole('heading', { name: /^Trovati 1 paziente/ });
+    expect(calls.find((c) => c.url === '/api/ricerche/esegui')!.body).toEqual({
+      criteri: {
+        esame: { loinc: ['4548-4'], mesi: 6, da: 7.5, unita: '%' },
+        senza_esame: { loinc: ['2345-7'], mesi: 12 },
+      },
     });
   });
 

@@ -1,6 +1,7 @@
 import { MEASURES } from '@mmg/domain/clinical';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
+import { CodeSearch, type CodeItem } from '../components/CodeSearch';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
 import { Icon } from '../components/Icon';
 import { api, ApiError, apiFile, saveFile } from '../lib/api';
@@ -20,6 +21,15 @@ interface Criteria {
   esenzione?: string[];
   misura?: { misura: string; mesi: number; da?: number; a?: number };
   senza_misura?: { misura: string; mesi: number };
+  esame?: {
+    loinc?: string[];
+    nome?: string;
+    mesi: number;
+    da?: number;
+    a?: number;
+    unita?: string;
+  };
+  senza_esame?: { loinc?: string[]; nome?: string; mesi: number };
 }
 
 interface Saved {
@@ -73,6 +83,15 @@ const EMPTY = {
   misuraA: '',
   senzaMisura: '',
   senzaMisuraMesi: '12',
+  esameLoinc: '',
+  esameNome: '',
+  esameMesi: '12',
+  esameDa: '',
+  esameA: '',
+  esameUnita: '',
+  senzaEsameLoinc: '',
+  senzaEsameNome: '',
+  senzaEsameMesi: '12',
 };
 type Form = typeof EMPTY;
 
@@ -117,6 +136,29 @@ export function criteriaOf(f: Form): Criteria {
     };
   }
   if (f.senzaMisura) c.senza_misura = { misura: f.senzaMisura, mesi: num(f.senzaMisuraMesi) ?? 12 };
+  const exam = (codes: string, name: string, months: string) => {
+    const loinc = list(codes);
+    return loinc.length || name.trim()
+      ? {
+          ...(loinc.length ? { loinc } : {}),
+          ...(name.trim() ? { nome: name.trim() } : {}),
+          mesi: num(months) ?? 12,
+        }
+      : undefined;
+  };
+  const esame = exam(f.esameLoinc, f.esameNome, f.esameMesi);
+  if (esame) {
+    const da = num(f.esameDa);
+    const a = num(f.esameA);
+    c.esame = {
+      ...esame,
+      ...(da !== undefined ? { da } : {}),
+      ...(a !== undefined ? { a } : {}),
+      ...(f.esameUnita.trim() ? { unita: f.esameUnita.trim() } : {}),
+    };
+  }
+  const senzaEsame = exam(f.senzaEsameLoinc, f.senzaEsameNome, f.senzaEsameMesi);
+  if (senzaEsame) c.senza_esame = senzaEsame;
   return c;
 }
 
@@ -141,8 +183,22 @@ function formOf(c: Criteria, archivio: string): Form {
     misuraA: text(c.misura?.a),
     senzaMisura: c.senza_misura?.misura ?? '',
     senzaMisuraMesi: text(c.senza_misura?.mesi ?? 12),
+    esameLoinc: (c.esame?.loinc ?? []).join(', '),
+    esameNome: c.esame?.nome ?? '',
+    esameMesi: text(c.esame?.mesi ?? 12),
+    esameDa: text(c.esame?.da),
+    esameA: text(c.esame?.a),
+    esameUnita: c.esame?.unita ?? '',
+    senzaEsameLoinc: (c.senza_esame?.loinc ?? []).join(', '),
+    senzaEsameNome: c.senza_esame?.nome ?? '',
+    senzaEsameMesi: text(c.senza_esame?.mesi ?? 12),
   };
 }
+
+const dictionaryItems = (d: { voci: CodeItem[] }) => d.voci;
+/** Il codice scelto nel dizionario, in fondo all'elenco scritto, se non c'è già. */
+const withCode = (codes: string, code: string) =>
+  list(codes).includes(code) ? codes : [...list(codes), code].join(', ');
 
 /**
  * I criteri sono ancora quelli della ricerca salvata (D392)? Solo allora «Cerca» la nomina nel
@@ -381,6 +437,8 @@ export function PatientSearchPage() {
     </option>
   ));
   const unit = MEASURES.find((m) => m.key === form.misura)?.unit;
+  const examWritten = !!(form.esameLoinc.trim() || form.esameNome.trim());
+  const noExamWritten = !!(form.senzaEsameLoinc.trim() || form.senzaEsameNome.trim());
 
   return (
     <>
@@ -610,6 +668,125 @@ export function PatientSearchPage() {
               </div>
             )}
           </div>
+        </fieldset>
+        <fieldset>
+          <legend>Esami di laboratorio</legend>
+          <p className="tenue">
+            L’esame si riconosce dal codice LOINC scelto nel referto o dalle lettere del nome
+            scritto sul referto. Con i valori conta l’ultimo risultato, se è un numero con l’unità
+            scritta qui.
+          </p>
+          <div className="campi-riga">
+            <div className="campo">
+              <label htmlFor={field('esameLoinc')}>
+                Un risultato dell’esame: codici LOINC, separati da virgole
+              </label>
+              <input
+                id={field('esameLoinc')}
+                className="codice"
+                value={form.esameLoinc}
+                onChange={(e) => set('esameLoinc')(e.target.value)}
+              />
+            </div>
+            <div className="campo">
+              <label htmlFor={field('esameNome')}>Un risultato dell’esame: nome che contiene</label>
+              <input
+                id={field('esameNome')}
+                value={form.esameNome}
+                onChange={(e) => set('esameNome')(e.target.value)}
+              />
+            </div>
+          </div>
+          <CodeSearch
+            label="Cerca l’esame nel dizionario LOINC"
+            fieldLabel="Dizionario LOINC del Ministero: parole in inglese o codice"
+            hint="Le descrizioni sono in inglese e abbreviate, come nel file del Ministero: per esempio «HbA1c», o il codice stampato sul referto."
+            path="/api/voci-cliniche/loinc"
+            items={dictionaryItems}
+            onPick={(d) => set('esameLoinc')(withCode(form.esameLoinc, d.codice))}
+          />
+          {examWritten && (
+            <div className="campi-riga">
+              <div className="campo campo-stretto">
+                <label htmlFor={field('esameMesi')}>Negli ultimi mesi</label>
+                <input
+                  id={field('esameMesi')}
+                  inputMode="numeric"
+                  value={form.esameMesi}
+                  onChange={(e) => set('esameMesi')(e.target.value)}
+                />
+              </div>
+              <div className="campo campo-stretto">
+                <label htmlFor={field('esameDa')}>Ultimo valore da</label>
+                <input
+                  id={field('esameDa')}
+                  inputMode="decimal"
+                  value={form.esameDa}
+                  onChange={(e) => set('esameDa')(e.target.value)}
+                />
+              </div>
+              <div className="campo campo-stretto">
+                <label htmlFor={field('esameA')}>Ultimo valore a</label>
+                <input
+                  id={field('esameA')}
+                  inputMode="decimal"
+                  value={form.esameA}
+                  onChange={(e) => set('esameA')(e.target.value)}
+                />
+              </div>
+              <div className="campo campo-stretto">
+                <label htmlFor={field('esameUnita')}>Unità, come sul referto</label>
+                <input
+                  id={field('esameUnita')}
+                  className="codice"
+                  value={form.esameUnita}
+                  onChange={(e) => set('esameUnita')(e.target.value)}
+                />
+              </div>
+            </div>
+          )}
+          <div className="campi-riga">
+            <div className="campo">
+              <label htmlFor={field('senzaEsameLoinc')}>
+                Nessun risultato dell’esame: codici LOINC, separati da virgole
+              </label>
+              <input
+                id={field('senzaEsameLoinc')}
+                className="codice"
+                value={form.senzaEsameLoinc}
+                onChange={(e) => set('senzaEsameLoinc')(e.target.value)}
+              />
+            </div>
+            <div className="campo">
+              <label htmlFor={field('senzaEsameNome')}>
+                Nessun risultato dell’esame: nome che contiene
+              </label>
+              <input
+                id={field('senzaEsameNome')}
+                value={form.senzaEsameNome}
+                onChange={(e) => set('senzaEsameNome')(e.target.value)}
+              />
+            </div>
+            {noExamWritten && (
+              <div className="campo campo-stretto">
+                <label htmlFor={field('senzaEsameMesi')}>Negli ultimi mesi</label>
+                <input
+                  id={field('senzaEsameMesi')}
+                  inputMode="numeric"
+                  value={form.senzaEsameMesi}
+                  onChange={(e) => set('senzaEsameMesi')(e.target.value)}
+                />
+              </div>
+            )}
+          </div>
+          <CodeSearch
+            label="Cerca nel dizionario LOINC l’esame che manca"
+            fieldLabel="Dizionario LOINC del Ministero, per l’esame che manca: parole in inglese o codice"
+            hint="Le descrizioni sono in inglese e abbreviate, come nel file del Ministero."
+            path="/api/voci-cliniche/loinc"
+            items={dictionaryItems}
+            onPick={(d) => set('senzaEsameLoinc')(withCode(form.senzaEsameLoinc, d.codice))}
+          />
         </fieldset>
         <div className="azioni">
           <button type="submit" className="pulsante pulsante-primario" disabled={busy}>
