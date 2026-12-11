@@ -5,6 +5,7 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import { LoincUcumSearch } from '../components/CodeSearch';
 import { ErrorMessage, Loading, Notice, PageHeader } from '../components/common';
 import { ExamTimeline } from '../components/ExamTimeline';
+import { ExamExpectedRange } from '../components/ExpectedRange';
 import { Icon } from '../components/Icon';
 import { LabFlag } from '../components/LabFlag';
 import { ProblemChoice } from '../components/ProblemChoice';
@@ -13,7 +14,7 @@ import { api, ApiError } from '../lib/api';
 import { useCatalog, type EntryList } from '../lib/clinical';
 import { date, dateTime, plural, studioToday } from '../lib/format';
 import { takeReport } from '../lib/report-handoff';
-import type { LabLimit } from '../lib/guidelines';
+import { GUIDELINE_CARDS_URL, type GuidelineCard, type LabLimit } from '../lib/guidelines';
 import { fileBase64, READING_METHOD_LABELS, type ReadingMethod } from '../lib/report-reading';
 import { usePersistentState } from '../lib/storage';
 import { useApi } from '../lib/useApi';
@@ -171,10 +172,15 @@ function NewReportForm({
   openReading = null,
   onOpened,
   onSaved,
+  limits = [],
+  female = false,
 }: {
   patientId: string;
   fiscalCode: string;
   mode: 'registra' | 'prepara';
+  /** I limiti scelti dal medico, in giallo nelle schede sotto i campi (D470). */
+  limits?: LabLimit[];
+  female?: boolean;
   /** La lettura da aprire, scelta dall'elenco o da «Oggi» (D371). */
   openReading?: string | null;
   onOpened?: () => void;
@@ -184,6 +190,8 @@ function NewReportForm({
   const today = studioToday();
   const catalog = useCatalog().data;
   const max = catalog?.limiti.risultatiReferto ?? FALLBACK_ROWS;
+  // Le schede delle linee guida, per l'intervallo previsto sotto i campi di ogni esame (D470).
+  const cards = useApi<{ schede: GuidelineCard[] }>(GUIDELINE_CARDS_URL);
   const [d, setD, resetD] = usePersistentState<ReportDraft>(
     `${prepares ? 'bozza-lettura' : 'bozza-referto'}-${patientId}`,
     { data: today, note: '', riservata: false, righe: [newRow()] },
@@ -438,7 +446,11 @@ function NewReportForm({
           value={row[k] ?? ''}
           onChange={(e) => setRow(row.key, { [k]: e.target.value })}
           aria-describedby={
-            k === 'minimo' || k === 'massimo' ? 'referto-intervallo-aiuto' : undefined
+            k === 'minimo' || k === 'massimo'
+              ? 'referto-intervallo-aiuto'
+              : k === 'valore' && row.esame.trim()
+                ? `referto-previsto-${row.key}`
+                : undefined
           }
           {...Object.fromEntries(Object.entries(props).filter(([p]) => p !== 'stretto'))}
         />
@@ -592,7 +604,9 @@ function NewReportForm({
             <p className="aiuto" id="referto-intervallo-aiuto">
               Per ogni esame il valore come sul referto (un numero o un testo, per esempio
               «negativo»). Minimo e massimo sono numeri; un intervallo scritto in altro modo va nel
-              testo. Un valore fuori da minimo e massimo è segnato nei risultati.
+              testo. Un valore fuori da minimo e massimo è segnato nei risultati. Sotto ogni esame
+              l’intervallo previsto: quello del referto e, se c’è, la scheda della linea guida,
+              uguale per ogni paziente.
             </p>
             {d.righe.map((row, i) => (
               <fieldset key={row.key}>
@@ -642,6 +656,13 @@ function NewReportForm({
                     stretto: true,
                   })}
                 </div>
+                <ExamExpectedRange
+                  id={`referto-previsto-${row.key}`}
+                  row={row}
+                  cards={cards.data?.schede ?? null}
+                  limits={limits}
+                  female={female}
+                />
                 <LoincUcumSearch
                   onLoinc={(d) => setRow(row.key, { codiceLoinc: d.codice })}
                   onUnit={(u) => setRow(row.key, { unita: u.codice })}
@@ -966,10 +987,18 @@ export function ExamsPage() {
           openReading={opening}
           onOpened={opened}
           onSaved={saved}
+          limits={exams.data?.limiti ?? []}
+          female={p.sex === 'F'}
         />
       )}
       {answered && !canWrite && canPrepare && (
-        <NewReportForm patientId={id!} fiscalCode={p.fiscalCode} mode="prepara" onSaved={saved} />
+        <NewReportForm
+          patientId={id!}
+          fiscalCode={p.fiscalCode}
+          mode="prepara"
+          onSaved={saved}
+          female={p.sex === 'F'}
+        />
       )}
       {readings.data && readings.data.letture.length > 0 && (
         <PendingReadings

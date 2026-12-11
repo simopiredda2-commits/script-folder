@@ -2670,8 +2670,24 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await f.getByText(/Il referto è l’allegato di una richiesta del paziente/).waitFor({
       timeout: 30_000,
     });
+    // Sotto i campi di ogni esame l'intervallo previsto (D470): quello del referto e, per glucosio
+    // e LDL, la scheda della linea guida, uguale per ogni paziente.
+    const range = (n: number) =>
+      f
+        .getByRole('group', { name: new RegExp(`^Esame ${n}(\\s|$)`) })
+        .locator('.intervallo-previsto');
+    await range(4).getByText('70–99 mg/dl').waitFor();
+    await range(4).getByRole('heading', { level: 4, name: 'Valori nella diagnosi' }).waitFor();
+    await range(1)
+      .getByText(/non c’è una scheda di una linea guida/)
+      .waitFor();
+    await range(10).getByText('< 130').first().waitFor();
+    await range(10)
+      .getByRole('heading', { level: 4, name: 'Obiettivi dell’LDL per classe di rischio' })
+      .waitFor();
+    await expectAccessible('referto dall’app, intervallo previsto');
     await f.getByRole('button', { name: 'Registra il referto' }).click();
-    await f.getByText(/^Registrati 9 esami/).waitFor();
+    await f.getByText(/^Registrati 10 esami/).waitFor();
     await f.getByRole('cell', { name: /^104 mg\/dl/ }).waitFor();
     await f.getByRole('cell', { name: /^218 mg\/dl/ }).waitFor();
     await f.getByRole('link', { name: 'Torna alla richiesta' }).click();

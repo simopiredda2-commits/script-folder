@@ -1725,6 +1725,33 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     );
     await expect(ldl.textContent()).resolves.toContain('Sopra il limite scelto: < 100 mg/dL');
     await check(page, 'esami nel tempo con il limite scelto', true);
+    // Sotto i campi del referto nuovo l'intervallo previsto (D470): quello del referto e la scheda
+    // della Nota 13, con in giallo il limite scelto dal medico; il valore scritto non ci va.
+    const row = page.getByRole('group', { name: 'Esame 1' });
+    const expected = row.locator('.intervallo-previsto');
+    await row.getByLabel('Esame', { exact: true }).fill('Colesterolo LDL');
+    await row.getByLabel('Unità di misura', { exact: true }).fill('mg/dL');
+    await row.getByLabel('Valore', { exact: true }).fill('123');
+    await expected.getByText(/non ancora scritto/).waitFor();
+    await row.getByLabel('Massimo', { exact: true }).fill('115');
+    await expected.getByText('massimo 115 mg/dL').waitFor();
+    await expected
+      .getByRole('heading', { level: 4, name: 'Obiettivi dell’LDL per classe di rischio' })
+      .waitFor();
+    await expected.locator('.fascia-scelta').getByText('< 100').waitFor();
+    expect(await expected.getByText('123').count()).toBe(0);
+    await expect(
+      row.getByLabel('Valore', { exact: true }).getAttribute('aria-describedby'),
+    ).resolves.toBe(await expected.getAttribute('id'));
+    await check(page, 'referto nuovo, intervallo previsto', true);
+    // Con un'altra unità i numeri della scheda non valgono: resta l'intervallo del referto.
+    await row.getByLabel('Unità di misura', { exact: true }).fill('mmol/L');
+    await expected.getByText(/non c’è una scheda di una linea guida/).waitFor();
+    // La bozza torna vuota per le prove che seguono.
+    for (const label of ['Esame', 'Unità di misura', 'Valore', 'Massimo']) {
+      await row.getByLabel(label, { exact: true }).fill('');
+    }
+    await expected.waitFor({ state: 'detached' });
     await limit.getByLabel('Nessun limite: solo l’intervallo del referto').check();
     await limit.getByRole('button', { name: 'Salva il limite' }).click();
     await chosen.waitFor({ state: 'detached' });
@@ -2655,6 +2682,19 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     await page.getByRole('table', { name: /Pressione arteriosa: valori/ }).waitFor();
     await page.getByRole('group', { name: /Pressione arteriosa: grafico/ }).focus();
     await page.locator('.grafico-suggerimento').getByText('135 mmHg').waitFor();
+    // Sotto i campi, aperte, le tabelle delle fonti (D470): la pressione dell'ESH 2023 e il BMI
+    // dell'OMS, uguali per ogni paziente; chi scrive non le ha anche chiuse più sotto.
+    const ranges = measuresForm.getByRole('region', { name: 'Intervalli previsti, dalle fonti' });
+    await ranges
+      .getByRole('heading', { level: 4, name: 'Classi della pressione misurata in ambulatorio' })
+      .waitFor();
+    await ranges
+      .getByRole('table', { name: /Classificazione degli adulti secondo il BMI/ })
+      .waitFor();
+    await expect(
+      measuresForm.getByLabel(/^Pressione sistolica/).getAttribute('aria-describedby'),
+    ).resolves.toContain('intervallo-previsto-pressione');
+    expect(await page.locator('details.riquadro-fonte').count()).toBe(0);
     await check(page, 'parametri', true);
 
     // Unità e limiti dei parametri dello studio (D312): li sceglie il medico negli elenchi.

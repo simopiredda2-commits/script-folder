@@ -443,6 +443,7 @@ export const HELP_CHAPTERS: HelpChapter[] = [
         title: 'Registrare i parametri',
         steps: [
           'Scrivere i valori misurati e premere «Registra»; «Andamento nel tempo» li mostra in un grafico.',
+          'Sotto i campi, le classi della pressione e del BMI delle fonti, uguali per ogni paziente: il programma non colloca il valore in una classe.',
           'Le glicemie del paziente si scrivono a gruppi, giorno per giorno.',
         ],
       },
@@ -462,6 +463,7 @@ export const HELP_CHAPTERS: HelpChapter[] = [
         steps: [
           'Allegare il referto e avviarne la lettura: il programma propone esame, valore e unità.',
           'Controllare ogni riga con il referto aperto accanto e confermare; «Chiudi la lettura: resta in attesa» lascia il lavoro a metà.',
+          'Sotto i campi di ogni esame, l’intervallo previsto: quello del laboratorio e, se c’è, la scheda della linea guida, uguale per ogni paziente.',
         ],
       },
     ],

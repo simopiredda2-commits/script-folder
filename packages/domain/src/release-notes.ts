@@ -302,6 +302,14 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'L’indice di Katz e la IADL di Lawton non sono più fra le scale del programma: sono di altri autori, e lo studio che ha il diritto di usarle le aggiunge fra le sue. Le scale già compilate restano in cartella.',
     ],
   },
+  {
+    version: '0.58.0',
+    date: '2026-12-11',
+    items: [
+      'Esami: sotto i campi di ogni esame del referto, scritto a mano o letto dal file, l’intervallo previsto: quello del laboratorio e, per LDL, glicemia, emoglobina glicata e filtrato glomerulare, la scheda della linea guida con le fasce, uguale per ogni paziente. Il limite scelto dal medico resta in giallo.',
+      'Parametri: sotto i campi, aperte, le classi della pressione dell’ESH 2023 e le classi del BMI dell’OMS, uguali per ogni paziente.',
+    ],
+  },
 ];
 
 /**
