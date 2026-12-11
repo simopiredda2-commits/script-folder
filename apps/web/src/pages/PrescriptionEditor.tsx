@@ -1145,6 +1145,7 @@ export function PrescriptionEditor({ mode }: { mode: 'farmaci' | 'specialistica'
               <input
                 id="cerca-voce"
                 type="search"
+                data-guida="ricetta-cerca"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 disabled={locked}
@@ -1335,6 +1336,7 @@ export function PrescriptionEditor({ mode }: { mode: 'farmaci' | 'specialistica'
         <section
           className="riquadro ombre-scorrimento"
           aria-labelledby="titolo-ricetta"
+          data-guida="ricetta-righe"
           ref={lineBox}
         >
           {/* «Ricomincia» svuota questa lista: sta accanto al titolo, così in fondo restano solo i
@@ -1840,6 +1842,7 @@ export function PrescriptionEditor({ mode }: { mode: 'farmaci' | 'specialistica'
               {isDoctor ? (
                 <>
                   <button
+                    data-guida="ricetta-firma"
                     type="button"
                     className="pulsante pulsante-primario"
                     disabled={lines.length === 0}

@@ -4795,3 +4795,185 @@ mark.evidenza {
     font-size: 0.75rem;
   }
 }
+
+/* Istruzioni del programma (D465) -------------------------------------------------------- */
+
+.titolo-pagina {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.aiuto-pagina {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid var(--color-primary);
+  border-radius: 50%;
+  color: var(--color-primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.aiuto-pagina:hover {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.aiuto {
+  display: grid;
+  grid-template-columns: minmax(13rem, 18rem) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 52rem) {
+  .aiuto {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.aiuto-indice h2 {
+  margin: 0.75rem 0 0.25rem;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.aiuto-indice ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aiuto-indice a {
+  display: block;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius);
+}
+
+.aiuto-indice a[aria-current='page'] {
+  background: var(--color-mark);
+  color: var(--color-on-mark);
+}
+
+.aiuto-capitolo {
+  max-width: 48rem;
+}
+
+.aiuto-sommario {
+  font-size: 1.0625rem;
+}
+
+.aiuto-nota {
+  color: var(--color-text-muted);
+}
+
+.aiuto-compito h3 {
+  margin-bottom: 0.25rem;
+}
+
+.aiuto-schermata {
+  margin: 1.25rem 0;
+}
+
+.aiuto-schermata img {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.aiuto-schermata figcaption {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+/* La visita guidata: cornice, puntatore e pannello sopra la pagina vera. */
+.guida-cornice {
+  position: fixed;
+  z-index: 60;
+  border: 3px solid var(--color-primary);
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 4px var(--color-surface);
+  pointer-events: none;
+}
+
+.guida-lampeggia {
+  animation: guida-lampeggio 1.1s ease-in-out infinite;
+}
+
+@keyframes guida-lampeggio {
+  50% {
+    border-color: var(--color-warning);
+  }
+}
+
+.guida-puntatore {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 61;
+  transition: transform 0.6s ease;
+  pointer-events: none;
+}
+
+.guida-puntatore path {
+  fill: var(--color-text);
+  stroke: var(--color-surface);
+  stroke-width: 1.5;
+}
+
+.guida-ferma {
+  transition: none;
+}
+
+.guida-pannello {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 62;
+  max-width: 26rem;
+  padding: 1rem;
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 20%);
+}
+
+.guida-passo {
+  margin-top: 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.guida-manca {
+  color: var(--color-warning);
+}
+
+.guida-pulsanti {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guida-lampeggia {
+    animation: none;
+  }
+
+  .guida-puntatore {
+    transition: none;
+  }
+}
+
+@media print {
+  .aiuto-pagina,
+  .guida-cornice,
+  .guida-puntatore,
+  .guida-pannello {
+    display: none;
+  }
+}

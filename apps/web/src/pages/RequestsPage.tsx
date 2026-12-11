@@ -293,6 +293,7 @@ function Filters({
         <input
           id="filtro-paziente"
           type="search"
+          data-guida="richieste-cerca"
           maxLength={100}
           value={f.paziente}
           onChange={(e) => set({ paziente: e.target.value })}
@@ -1290,6 +1291,7 @@ export function RequestsPage() {
             <button
               type="button"
               className="pulsante"
+              data-guida="richieste-nuova"
               aria-expanded={adding}
               onClick={() => setAdding(!adding)}
             >
@@ -1339,7 +1341,12 @@ export function RequestsPage() {
           }}
         />
       )}
-      <div className="schede" role="group" aria-label="Schede delle richieste">
+      <div
+        className="schede"
+        role="group"
+        aria-label="Schede delle richieste"
+        data-guida="richieste-schede"
+      >
         {TABS.map((t) => {
           const n = t.counted && list.data ? list.data.conteggi[t.counted] : 0;
           return (

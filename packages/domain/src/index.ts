@@ -33,6 +33,7 @@ export * from './siap';
 export * from './siap-contact';
 export * from './release';
 export * from './release-notes';
+export * from './help';
 export * from './emphasis';
 export * from './source-table';
 export * from './agenda';

@@ -1,6 +1,7 @@
 import { PROGRAM_VERSION } from '@mmg/domain';
 import type { FastifyInstance } from 'fastify';
 import type { Database } from '../db/client';
+import { cachedHelpPdf, helpScreenshot } from '../help/pdf';
 import { activeAnnouncements } from '../service-info/announcements';
 import { allReleaseNotes, markNotesRead, unreadNotesFor } from '../service-info/release-notes';
 
@@ -26,5 +27,22 @@ export function registerServiceRoutes(app: FastifyInstance, db: Database, now: (
   app.post('/api/novita/lette', async (req) => {
     await markNotesRead(db, req.actor!.userId);
     return { versione: PROGRAM_VERSION };
+  });
+
+  /** Le istruzioni in PDF (D465), dagli stessi testi del menu «Aiuto», con le schermate. */
+  app.get('/api/aiuto/istruzioni.pdf', async (_req, reply) => {
+    const pdf = await cachedHelpPdf();
+    reply.header('content-type', 'application/pdf');
+    reply.header('content-disposition', 'inline; filename="istruzioni.pdf"');
+    return Buffer.from(pdf);
+  });
+
+  /** Le schermate dei capitoli: solo quelle che un capitolo cita. */
+  app.get('/api/aiuto/schermate/:file', async (req, reply) => {
+    const bytes = helpScreenshot((req.params as { file: string }).file);
+    if (!bytes) return reply.code(404).send({ errore: 'Schermata non trovata' });
+    reply.header('content-type', 'image/png');
+    reply.header('cache-control', 'private, max-age=86400');
+    return bytes;
   });
 }

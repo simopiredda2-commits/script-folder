@@ -710,6 +710,7 @@ export function AgendaPage() {
           <input
             id="agenda-giorno"
             type="date"
+            data-guida="agenda-giorno"
             value={d.giorno}
             onChange={(e) => e.target.value && go(e.target.value)}
           />
@@ -736,7 +737,11 @@ export function AgendaPage() {
         <p>Nello studio non c’è un medico attivo con un’agenda.</p>
       ) : (
         <div className="griglia-oggi">
-          <section aria-labelledby="titolo-giornata" className="riquadro">
+          <section
+            aria-labelledby="titolo-giornata"
+            className="riquadro"
+            data-guida="agenda-appuntamenti"
+          >
             <h2 id="titolo-giornata">
               <Icon name="agenda" /> Appuntamenti{' '}
               <span className="tenue">

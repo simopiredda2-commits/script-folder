@@ -17,6 +17,7 @@ import { toolsSectionsFor } from '../lib/tools-sections';
 import { PAGE_VERSION, useServiceStatus, useUpdateReload } from '../lib/update';
 import { Notice } from './common';
 import { ReleaseNotesNotice, ServiceNotices, UpdateBanner } from './UpdateNotices';
+import { GuidedTour } from './Help';
 import { Icon, type IconName } from './Icon';
 import { Logo } from './Logo';
 import { Signature } from './Signature';
@@ -137,7 +138,7 @@ function UserMenu() {
   const { state, logout, isDoctor } = useSession();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
     if (!open) return;
@@ -195,6 +196,15 @@ function UserMenu() {
           <NavLink to="/novita" className="pulsante pulsante-piatto">
             <Icon name="info" />
             <span>Novità</span>
+          </NavLink>
+          {/* Le istruzioni del programma, divise come i menu (D465). */}
+          <NavLink
+            to="/aiuto"
+            state={pathname.startsWith('/aiuto') ? undefined : { da: `${pathname}${search}` }}
+            className="pulsante pulsante-piatto"
+          >
+            <Icon name="info" />
+            <span>Aiuto</span>
           </NavLink>
           <button type="button" className="pulsante pulsante-piatto" onClick={() => void logout()}>
             <Icon name="esci" />
@@ -324,7 +334,13 @@ export function Shell({ children }: { children: ReactNode }) {
         </NavLink>
         <nav aria-label="Sezioni" className="menu">
           {items.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.end} className="menu-voce">
+            <NavLink
+              key={n.to}
+              to={n.to}
+              end={n.end}
+              className="menu-voce"
+              data-guida={`menu-${n.to.slice(1).replace(/\//g, '-') || 'oggi'}`}
+            >
               <Icon name={n.icon} />
               <span>{n.label}</span>
               {n.to === '/ricette' && toSign !== null && toSign > 0 && (
@@ -372,6 +388,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </Notice>
         )}
         {children}
+        <GuidedTour />
       </main>
       <footer className="app-footer">
         <span className="firma-piede">

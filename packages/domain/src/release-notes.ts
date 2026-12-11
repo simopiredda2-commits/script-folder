@@ -270,6 +270,15 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Impegnative dal pulsante dell’IA delle richieste: per una richiesta di impegnativa l’IA propone le visite e gli esami già prescritti al paziente che la richiesta nomina, o quelli dell’ultima volta se il paziente chiede di ripeterli. La segreteria li sceglie e li passa al medico; il medico li mette nella ricetta specialistica in corso, la controlla e la firma. Mai visite o esami nuovi.',
     ],
   },
+  {
+    version: '0.54.0',
+    date: '2026-12-11',
+    items: [
+      'Istruzioni del programma: «Aiuto», nel menu con il proprio nome, con i capitoli divisi come i menu. Il «?» accanto al titolo di ogni pagina apre il capitolo di quella pagina.',
+      'Visite guidate: «Mostrami come si fa» mostra i passi sulla pagina vera, con la cornice sul campo, il puntatore e il testo che si scrive nei campi di ricerca; «Avanti», «Indietro», «Pausa». La visita non firma e non invia niente.',
+      'Le istruzioni in PDF, dagli stessi testi, con le schermate fatte con i pazienti inventati: «Scarica le istruzioni in PDF».',
+    ],
+  },
 ];
 
 /**

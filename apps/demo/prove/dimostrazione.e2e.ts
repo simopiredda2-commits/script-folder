@@ -2689,6 +2689,33 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
     await detail.getByText(/Messe nella ricetta specialistica con l’IA/).waitFor();
   });
 
+  it('istruzioni del programma (D465): il «?» della pagina, il capitolo, la visita guidata, il PDF', async () => {
+    await login('segreteria');
+    await go('/pazienti');
+    await f.getByRole('link', { name: 'Aiuto: Pazienti' }).click();
+    await f.getByRole('heading', { level: 1, name: 'Pazienti' }).waitFor();
+    await f.getByText(/La ricerca dei pazienti per cognome/).waitFor();
+    await expectAccessible('aiuto, capitolo dei pazienti');
+    // La visita sulla pagina vera: la cornice, il testo scritto nel campo, avanti e chiusura.
+    await f.getByRole('button', { name: 'Mostrami come si fa' }).click();
+    const panel = f.getByRole('dialog', { name: 'Visita guidata: Pazienti' });
+    await panel.getByText('Passo 1 di 3').waitFor();
+    await f.locator('.guida-cornice').waitFor();
+    await expect
+      .poll(() => f.getByLabel('Cerca un paziente').inputValue(), { timeout: 10_000 })
+      .toBe('Berti');
+    await expectAccessible('aiuto, visita guidata');
+    await panel.getByRole('button', { name: 'Avanti' }).click();
+    await panel.getByText('Passo 2 di 3').waitFor();
+    await panel.getByRole('button', { name: 'Chiudi la visita' }).click();
+    await panel.waitFor({ state: 'detached' });
+    // Il PDF dagli stessi testi, nel visore (nella dimostrazione senza le schermate).
+    await go('/aiuto');
+    await f.getByRole('button', { name: 'Scarica le istruzioni in PDF' }).click();
+    await viewer().locator('canvas').first().waitFor({ timeout: 30_000 });
+    await closeViewer();
+  });
+
   it('in tutto il giro nessun errore della pagina e del servizio', async () => {
     const serviceErrors = await f.evaluate(
       () => (window as Window & { __errori?: string[] }).__errori ?? [],

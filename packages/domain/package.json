@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./clinical": "./src/clinical.ts",
+    "./help": "./src/help.ts",
     "./lab-reading": "./src/lab-reading.ts",
     "./document-lines": "./src/document-lines.ts",
     "./jpeg-pdf": "./src/jpeg-pdf.ts",

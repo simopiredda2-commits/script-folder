@@ -29,6 +29,7 @@ import { PlansPage } from './pages/PlansPage';
 import { PrescriptionEditor } from './pages/PrescriptionEditor';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { RecordPage } from './pages/RecordPage';
+import { HelpPage } from './pages/HelpPage';
 import { ReleaseNotesPage } from './pages/ReleaseNotesPage';
 import { SchedulePage } from './pages/SchedulePage';
 import { ServiceCredentialsPage } from './pages/ServiceCredentialsPage';
@@ -147,6 +148,8 @@ function Screens() {
           <Route path="/profilo/identita" element={<IdentityPage />} />
           <Route path="/strumenti" element={<StudioToolsPage />} />
           <Route path="/novita" element={<ReleaseNotesPage />} />
+          <Route path="/aiuto" element={<HelpPage />} />
+          <Route path="/aiuto/:capitolo" element={<HelpPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Shell>

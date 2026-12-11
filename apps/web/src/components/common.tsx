@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import type { ApiError } from '../lib/api';
 import { CREDENTIALS_PATH, isCredentialError } from '../lib/credentials';
 import { date, dateTime, sentence } from '../lib/format';
+import { HelpLink } from './Help';
 import { Icon } from './Icon';
 
 /** Stato di caricamento, annunciato a chi usa un lettore di schermo. */
@@ -315,7 +316,10 @@ export function PageHeader({
         </nav>
       )}
       <div className="intestazione-riga">
-        <h1>{title}</h1>
+        <div className="titolo-pagina">
+          <h1>{title}</h1>
+          <HelpLink />
+        </div>
         {actions && <div className="azioni">{actions}</div>}
       </div>
     </div>
