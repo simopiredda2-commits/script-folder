@@ -5477,3 +5477,12 @@ Non provato: la chat fra più persone vere insieme e con nginx vero davanti (sul
 - **Chat**: 10 giorni si possono fare e sono già così dal rilascio 0.61.0 (D479, «Durata»): nel programma non cambia niente.
 
 Rilascio 0.62.0. Non provato: le soglie della gravidanza le controlla la dottoressa (voce K24 del collaudo), come le altre schede.
+
+**D481 · Prove su GitHub: la sorgente di apt di Microsoft fuori prima delle installazioni (12/12/2026).** Nelle prove della #173 il lavoro «Interfaccia con webkit» (giro 1221) è caduto nel passo «Browser per la prova». `playwright install --with-deps webkit` lancia `apt-get update`, e il deposito di Microsoft che l'immagine ubuntu-24.04 del runner porta con sé (`packages.microsoft.com`) ha risposto 403. Apt si è fermato con l'errore 100 («The repository … is no longer signed»), anche se i pacchetti dei browser vengono tutti da Ubuntu. Gli altri lavori che installano un browser, negli stessi minuti, sono passati: il server risponde 403 solo a volte. La #173 non tocca né i browser né apt.
+
+Scelte:
+
+- `scripts/server-ubuntu.sh` (D412), prima di ogni passo che installa con apt, toglie anche le sorgenti di apt che puntano a `packages.microsoft.com` (file `.list` e `.sources` in `/etc/apt/sources.list.d`): le prove non le usano. Le altre sorgenti restano.
+- Nel lavoro principale il passo va prima dell'installazione di Chromium, che prima veniva prima dello script. Nel lavoro del programma per lo scanner va prima dell'installazione di SANE, che fa anch'essa `apt-get update`; lo script entra fra i percorsi che fanno partire quel lavoro.
+- Niente rilancio del solo lavoro caduto: la correzione rilancia tutte le prove della pull request.
+- **Provato**: lo script su quattro casi finti (le sorgenti del runner con l'elenco dei server; la sorgente di Microsoft nel formato `.sources`, con un'altra sorgente che resta; niente sorgenti né elenco; un elenco senza server regionale) e il sabotaggio con il nome del server sbagliato, rosso e poi verde. Sul runner, il registro delle prove della pull request.
