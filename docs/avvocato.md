@@ -132,3 +132,15 @@ Le fonti sono lette sui testi ufficiali, con le impronte in `docs/provenienze.md
   - Scegliere i pazienti con dati sanitari è lecito senza consenso solo per la cura (art. 9, par. 2, lett. h; provv. n. 55/2019). Il messaggio neutro protegge chi divide il telefono o la posta con altri.
   - Gli allegati tenuti per sempre in due posti sarebbero una conservazione più lunga del necessario (art. 5, par. 1, lett. e).
   - L'app non è fra i canali dell'art. 3-bis. L'ordinanza n. 651/2020, che ammetteva le applicazioni di messaggi, era per l'emergenza.
+
+## 11. Tabelle di crescita dell'OMS con la GPL-3 (D486, 12/12/2026, `docs/pediatri.md`)
+
+- **Scelta.** Nel programma per i pediatri le tabelle di crescita dell'OMS entrano solo dalle copie dei pacchetti in R dell'OMS `anthro` e `anthroplus`, che l'OMS distribuisce con la GPL-3. Diventano un file di dati a sé, sotto la GPL-3, con gli avvisi, la provenienza, che cosa è cambiato, il testo della licenza e lo script della conversione. Il programma le legge come dato e non le incorpora nel suo codice. Le tabelle del sito dell'OMS non si usano.
+- **Fonti** (impronte in `docs/pediatri.md`, «Fonti lette»).
+  - Politica dell'OMS sui permessi (letta il 12/12/2026): «Permission is required for commercial uses and licensing of WHO materials», anche per la «licensing of materials or other technical information in electronic database products and services».
+  - `DESCRIPTION` dei due pacchetti: «World Health Organization [cph]», licenza «GPL-3» e «GPL (>= 3)».
+  - GPL-3: § 4 («You may charge any price or no price for each copy that you convey»); § 5, lett. a, b e c, e l'ultimo capoverso, sull'aggregato; definizione di «convey».
+- **Motivo.**
+  - Il titolare dei diritti ha dato le tabelle con una licenza che permette l'uso commerciale: non serve un altro permesso.
+  - Un file di dati letto dal programma e tenuto a sé è un aggregato: la licenza non si estende al resto del programma. Nella dimostrazione nel browser il file è servito a parte, non dentro il codice JavaScript.
+  - La GPL-3 non chiede niente per l'uso attraverso la rete; il file che arriva nel browser porta con sé l'avviso e la licenza.
