@@ -354,6 +354,14 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Allegati: con lo scanner del PC o con il telefono, il documento arrivato resta sullo schermo anche se una risposta più vecchia del servizio arriva in ritardo, e il nome che si sta scrivendo non si perde.',
     ],
   },
+  {
+    version: '0.62.1',
+    date: '2026-12-12',
+    items: [
+      'Cartella: nella fascia del paziente torna lo spazio dopo le sigle, in «DAT del…» e in «TAO INR…», che si vedevano attaccate alla parola dopo.',
+      'Richieste: a fine frase, dopo «Ready!» non c’è più il punto: il punto esclamativo del nome chiude la frase.',
+    ],
+  },
 ];
 
 /**

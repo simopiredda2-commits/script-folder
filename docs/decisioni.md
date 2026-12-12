@@ -5509,3 +5509,13 @@ Scelte:
 - La chat dell'AFT (102) si fotografa ingrandita: nella finestra piccola l'avviso sui dati dei pazienti esce dalla vista.
 - Nelle schermate a pagina intera la chat non si mostra. È fissa in basso a destra della finestra, e nella fotografia a pagina intera cadrebbe a metà della pagina, sopra il contenuto. Vale per tutte le schermate a pagina intera, anche per quelle di prima.
 - Le scene nuove non hanno le schede con le bande delle linee guida: il sito propone di lasciarle fuori, per il confine con il dispositivo medico (D384). Le schermate di prima che le hanno restano per la documentazione, con i loro nomi.
+
+**D484 · Due schermate per il sito senza un avviso, e lo spazio nelle pillole della fascia (12/12/2026).** Seconda richiesta della sessione che fa il sito di SCRIPT, con la galleria approvata da Simone: la `11-cartella-tablet` senza l'avviso arancio dei blocchi del conto, la `105-richiesta-da-ready` senza la riga «Le notifiche sono bloccate in questo browser…», con «Prepara con l'IA» aperto come prima. Senza cambiare il programma per il sito: si cambia solo come si scatta. Rifacendo la 11 si è visto un difetto del programma, nelle pillole della fascia: «DATdel 20/06/2025», «TAOINR 2,4».
+
+Scelte:
+
+- I blocchi del conto della tappa 16 (D188) il medico li segna visti subito dopo la 57, con «Segna come visti» nella loro pagina, come farebbe nello studio. L'avviso resta nella 56, che lo mostra apposta, e non torna nelle schermate dopo: oltre alla 11, la 35, la 60, la 61, la 62, la 65, la 67, la 68, la 71, la 72, la 73, la 79 e quelle dalla 91 alla 99. Sostituisce il punto di D483 che li segnava visti solo prima delle scene nuove.
+- La 105 si scatta in un browser senza le notifiche: lì la pagina delle richieste non ne scrive lo stato. È l'ultima scena del giro, e nessuna schermata dopo cambia. Con il permesso dato al browser che scatta la riga non sparirebbe: diventerebbe «Attiva le notifiche…» o «Notifiche accese su questo dispositivo» con «Spegni le notifiche».
+- Le pillole: il collegamento della pillola è `inline-flex` per il bersaglio alto 44 px (D421), e in un flex il testo dopo la sigla diventa un elemento a sé, il cui spazio iniziale sparisce. Lo rimette `column-gap: 0.25em`, la larghezza di uno spazio, senza cambiare il bersaglio. La prova nel browser della DAT e quella della TAO misurano sul disegno la distanza fra la sigla e la parola che segue.
+- Nella 105 si leggeva «Arrivata … da Ready!.». In italiano il punto esclamativo a fine frase prende il posto del punto, anche quando è parte di un nome: tolto il punto dopo «Ready!» nelle tre frasi della pagina delle richieste che lo avevano, con il controllo nella prova della pagina.
+- Rilascio 0.62.1: le schermate sono rifatte su questo.

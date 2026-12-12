@@ -888,6 +888,9 @@ try {
     await page.getByRole('link', { name: 'Vedi i blocchi' }).click();
     await page.getByRole('heading', { level: 1, name: 'Blocchi del conto' }).waitFor();
     await shot(page, '57-blocchi-del-conto', true);
+    // Il medico li segna visti: l'avviso resta nella 56 e non torna nelle schermate dopo (D484).
+    await page.getByRole('button', { name: 'Segna come visti' }).click();
+    await page.getByText('Nessun blocco da vedere.').waitFor();
   }
 
   // Tappa 16 (D189): ripristino con SPID o CIE, senza sessione; la pagina di SPID è il simulatore.
@@ -1554,17 +1557,8 @@ try {
   // Sotto la chat l'Agenda del giorno. Oggi, a fine giro, ha i servizi che nominano la regione e,
   // fra le cose da fare, gli invii e i nomi delle ditte delle scene di prima.
   await page.goto(`${base}/agenda`);
-  // Le scene di prima lasciano l'avviso dei blocchi del conto (D188) e le cartelle aperte, che
-  // qui non servono: il medico segna visti i blocchi, e le cartelle aperte, nella memoria della
-  // scheda del browser, si tolgono.
-  const locks = await page.request.get(`${base}/api/blocchi`);
-  const { blocchi } = (await locks.json()) as { blocchi: { id: string }[] };
-  if (blocchi.length > 0) {
-    const seen = await page.request.post(`${base}/api/blocchi/visti`, {
-      data: { blocchi: blocchi.map((b) => b.id) },
-    });
-    if (!seen.ok()) throw new Error(`Blocchi visti: ${await seen.text()}`);
-  }
+  // Le scene di prima lasciano le cartelle aperte, che qui non servono: stanno nella memoria
+  // della scheda del browser, e si tolgono.
   await page.evaluate(() => sessionStorage.removeItem('cartelle-aperte'));
   await page.reload();
   await page.getByRole('heading', { level: 1, name: 'Agenda' }).waitFor();
@@ -1788,6 +1782,12 @@ try {
         'Buongiorno dottoressa, mi servono le ricette della metformina e dell’amlodipina: le confezioni sono quasi finite. Grazie',
         'app', 'ready-dimostrativa-1', now() - interval '40 minutes', now() + interval '2 days')`),
   );
+  // Nel browser delle prove le notifiche sono bloccate, e la pagina lo scrive sotto il titolo:
+  // la 105 si scatta in un browser senza le notifiche, dove la pagina non ne scrive lo stato
+  // (D484). È l'ultima scena: da qui in poi la pagina resta senza notifiche.
+  await page.addInitScript(() => {
+    delete (window as { Notification?: unknown }).Notification;
+  });
   await page.goto(`${base}/richieste`);
   await page.getByRole('heading', { level: 1, name: 'Richieste dei pazienti' }).waitFor();
   await page

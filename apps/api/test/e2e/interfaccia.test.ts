@@ -22,6 +22,7 @@ import {
   webkit,
   type Browser,
   type BrowserContext,
+  type Locator,
   type Page,
   type Response as PlaywrightResponse,
 } from 'playwright';
@@ -84,6 +85,27 @@ import { middayOf, studioDayFrom } from '../helpers/dates';
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf-8');
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const MIN_TARGET = 44;
+
+/**
+ * Lo spazio disegnato fra la sigla di un collegamento della fascia («DAT», «TAO») e la parola
+ * che la segue: in un collegamento `inline-flex` lo spazio del testo dopo la sigla, a inizio
+ * riga del suo elemento, sparisce («DATdel», D484), e la distanza si misura sul disegno.
+ */
+async function gapAfterAbbr(link: Locator): Promise<number> {
+  return link.evaluate((a) => {
+    const abbr = a.querySelector('abbr')!;
+    const walker = document.createTreeWalker(a, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (abbr.contains(n) || !n.textContent!.trim()) continue;
+      const start = n.textContent!.search(/\S/);
+      const range = document.createRange();
+      range.setStart(n, start);
+      range.setEnd(n, start + 1);
+      return range.getBoundingClientRect().left - abbr.getBoundingClientRect().right;
+    }
+    throw new Error('nessun testo dopo la sigla');
+  });
+}
 const TABLETS = [
   { width: 768, height: 1024 },
   { width: 1024, height: 768 },
@@ -3061,6 +3083,8 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     expect(pill!.height).toBeLessThan(MIN_TARGET);
     const link = await page.locator('.pillola-dat a').boundingBox();
     expect(link!.height).toBeGreaterThanOrEqual(MIN_TARGET - 0.5);
+    // Fra «DAT» e «del» uno spazio vero, non le due parole attaccate (D484).
+    expect(await gapAfterAbbr(page.locator('.pillola-dat a'))).toBeGreaterThan(2);
     await check(page, 'DAT nella fascia', true);
   });
 
@@ -3152,6 +3176,8 @@ describe('interfaccia nel browser', { timeout: 60_000 }, () => {
     expect((await pill.getByRole('link').boundingBox())!.height).toBeGreaterThanOrEqual(
       MIN_TARGET - 0.5,
     );
+    // Fra «TAO» e «INR» uno spazio vero (D484).
+    expect(await gapAfterAbbr(pill.getByRole('link'))).toBeGreaterThan(2);
     await pill.getByRole('link').click();
     await page.getByRole('heading', { level: 1, name: 'Terapia anticoagulante (TAO)' }).waitFor();
   });
