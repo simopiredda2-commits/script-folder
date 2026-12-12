@@ -44,7 +44,12 @@ describe('cardsForExam', () => {
   it('emoglobina, lipidi e ALT: le schede delle fonti, con le stesse unità (D478)', () => {
     const keys = (e: { esame: string; unita?: string; codiceLoinc?: string }) =>
       cardsForExam(CARDS, e).map((c) => c.chiave);
-    const hb = ['emoglobina-oms-2024-donne', 'emoglobina-oms-2024-uomini'];
+    const hb = [
+      'emoglobina-oms-2024-donne',
+      'emoglobina-oms-2024-gravidanza-1-3',
+      'emoglobina-oms-2024-gravidanza-2',
+      'emoglobina-oms-2024-uomini',
+    ];
     expect(keys({ esame: 'Emoglobina', unita: 'g/dl' })).toEqual(hb);
     expect(keys({ esame: 'Hb', unita: 'g/dL' })).toEqual(hb);
     expect(keys({ esame: 'Esame qualsiasi', unita: 'g/dL', codiceLoinc: '718-7' })).toEqual(hb);
@@ -147,9 +152,12 @@ describe('ExamExpectedRange', () => {
         'L’intervallo di riferimento dipende dal metodo e dal laboratorio: vale quello del referto. Le schede riportano le soglie delle linee guida, che non lo sostituiscono.',
       ),
     ).toBeTruthy();
-    // Tutte e due le schede, anche per una paziente: il programma non sceglie per sesso.
+    // Tutte le schede, anche per una paziente: il programma non sceglie per sesso né per
+    // gravidanza o trimestre (D368, D480).
     for (const name of [
       'Anemia nelle donne dai 15 ai 65 anni, non in gravidanza',
+      'Anemia in gravidanza, primo e terzo trimestre',
+      'Anemia in gravidanza, secondo trimestre',
       'Anemia negli uomini dai 15 ai 65 anni',
     ])
       expect(within(box).getByRole('heading', { level: 4, name })).toBeTruthy();
