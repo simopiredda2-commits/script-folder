@@ -270,7 +270,7 @@ function NewRequest({
       </h2>
       <p className="aiuto">
         Le richieste arrivate al telefono, allo sportello o per posta: si trattano come quelle di
-        Ready!.
+        Ready!
       </p>
       <form className="modulo" onSubmit={(e) => void submit(e)}>
         <PatientPicker id="richiesta-paziente" value={patient} onChange={setPatient} />
@@ -1050,12 +1050,12 @@ function RequestDetail({
       </h2>
       <p className="tenue">
         Arrivata {arrival(r.registrataIl)}
+        {/* Il punto esclamativo del nome chiude la frase e prende il posto del punto (D484). */}
         {fromApp
           ? ' da Ready!'
           : r.registrataDa
-            ? `, registrata da ${r.registrataDa}`
-            : ', da fuori dello studio'}
-        .
+            ? `, registrata da ${r.registrataDa}.`
+            : ', da fuori dello studio.'}
       </p>
       <dl className="dati-richiesta">
         <dt>Codice fiscale</dt>
@@ -1252,7 +1252,7 @@ function RequestDetail({
       )}
       {fromApp && r.stato === 'waiting_patient' && (
         <p className="tenue">
-          <Icon name="storico" /> Si aspetta la risposta del paziente in Ready!.
+          <Icon name="storico" /> Si aspetta la risposta del paziente in Ready!
         </p>
       )}
       <div className="agenda-azioni richiesta-azioni">

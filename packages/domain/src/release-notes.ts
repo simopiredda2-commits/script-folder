@@ -359,6 +359,7 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
     date: '2026-12-12',
     items: [
       'Cartella: nella fascia del paziente torna lo spazio dopo le sigle, in «DAT del…» e in «TAO INR…», che si vedevano attaccate alla parola dopo.',
+      'Richieste: a fine frase, dopo «Ready!» non c’è più il punto: il punto esclamativo del nome chiude la frase.',
     ],
   },
 ];

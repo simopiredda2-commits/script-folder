@@ -185,6 +185,8 @@ describe('richieste come in Ready! (D461)', () => {
     const talk = within(detail).getByRole('list', { name: 'Conversazione con il paziente' });
     expect(within(talk).getByText('Quante confezioni?')).toBeTruthy();
     expect(within(detail).getByText('NVNPRV50A41X000Y')).toBeTruthy();
+    // Il punto esclamativo del nome chiude la frase: niente punto dopo «Ready!» (D484).
+    expect(within(detail).getByText(/^Arrivata .+ da Ready!$/)).toBeTruthy();
     await user.click(within(detail).getByRole('button', { name: 'Passa alla Dott.ssa Marchi' }));
     await waitFor(() =>
       expect(calls.find((c) => c.url === '/api/richieste/r1/stato')?.body).toEqual({
