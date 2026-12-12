@@ -371,6 +371,22 @@ export function ScannerScan({
   );
 }
 
+/** L'ordine degli stati di una scansione: dopo uno stato non si torna a uno di prima. */
+const SCAN_STEP: Record<DesktopScanView['stato'], number> = {
+  attesa: 0,
+  in_corso: 1,
+  arrivata: 2,
+  non_riuscita: 2,
+  scaduta: 2,
+  confermata: 3,
+  scartata: 3,
+};
+
+/** Vero se la risposta dell'attesa è più vecchia dello stato già mostrato (D482). */
+export function stepsBack(current: DesktopScanView, next: DesktopScanView): boolean {
+  return SCAN_STEP[next.stato] < SCAN_STEP[current.stato];
+}
+
 /** Una scansione: da prendere, in corso, arrivata, non riuscita o scaduta. */
 function ScannerCard({
   base,
@@ -402,7 +418,9 @@ function ScannerCard({
     const timer = setInterval(() => {
       api<DesktopScanView>(`/api/scansioni-scanner/${view.id}`)
         .then((v) => {
-          if (live && !acting.current) setView(v);
+          // Una domanda partita prima può rispondere dopo una più nuova: la sua risposta non
+          // riporta indietro la scheda, e il nome che si sta scrivendo non si perde (D482).
+          if (live && !acting.current) setView((current) => (stepsBack(current, v) ? current : v));
         })
         .catch(() => undefined);
     }, pollMs);

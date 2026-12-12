@@ -5486,3 +5486,11 @@ Scelte:
 - Nel lavoro principale il passo va prima dell'installazione di Chromium, che prima veniva prima dello script. Nel lavoro del programma per lo scanner va prima dell'installazione di SANE, che fa anch'essa `apt-get update`; lo script entra fra i percorsi che fanno partire quel lavoro.
 - Niente rilancio del solo lavoro caduto: la correzione rilancia tutte le prove della pull request.
 - **Provato**: lo script su quattro casi finti (le sorgenti del runner con l'elenco dei server; la sorgente di Microsoft nel formato `.sources`, con un'altra sorgente che resta; niente sorgenti né elenco; un elenco senza server regionale) e il sabotaggio con il nome del server sbagliato, rosso e poi verde. Sul runner, il registro delle prove della pull request.
+
+**D482 · Scansioni dallo scanner del PC e dal telefono: una risposta vecchia non riporta indietro la scheda (12/12/2026).** Nelle prove della #173, dopo la correzione di D481, è caduta una volta la prova dello scanner del PC (`apps/web/test/scanner-pc.test.tsx`), verde nei quattro giri prima con lo stesso codice. La causa è nel programma. Durante l'attesa la pagina chiede lo stato ogni pochi secondi, senza aspettare la risposta di prima. Se la risposta di una domanda partita prima arriva subito dopo quella con «arrivata», prima che la pagina si ridisegni, la scheda torna «in corso»: il documento arrivato sparisce, e il nome che si stava scrivendo si perde. La scansione dal telefono (D418) aveva lo stesso difetto.
+
+Scelte:
+
+- Le risposte dell'attesa non riportano la scheda a uno stato di prima: nello scanner del PC l'ordine è in attesa, in corso, arrivata (o non riuscita, o scaduta), confermata o scartata; nel telefono in attesa, arrivata (o scaduta), confermata o scartata. Lo stato del servizio va solo avanti, quindi una risposta di uno stato di prima è più vecchia.
+- Le prove nuove riproducono la corsa ogni volta: rispondono prima alla domanda più nuova e poi alla più vecchia, prima che la pagina si ridisegni. Con il difetto sono rosse cinque volte su cinque, con la correzione verdi cinque volte su cinque.
+- Nessun rilascio a parte: la correzione entra nel rilascio 0.62.0, non ancora unito.
