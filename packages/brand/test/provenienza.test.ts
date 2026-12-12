@@ -35,7 +35,7 @@ function repositoryFiles(): string[] {
 /** Le schermate che fotografa il nostro programma, con pazienti inventati. */
 function screenshotNames(): Set<string> {
   const src = read('apps/api/test/e2e/schermate.ts');
-  return new Set([...src.matchAll(/'(\d{2}-[a-z0-9-]+)'/g)].map((m) => `${m[1]}.png`));
+  return new Set([...src.matchAll(/'(\d{2,3}-[a-z0-9-]+)'/g)].map((m) => `${m[1]}.png`));
 }
 
 /**
