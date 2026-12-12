@@ -10,6 +10,24 @@ import { App } from '../src/App';
 const STUDIO = '11111111-1111-4111-8111-111111111111';
 const AFT = '22222222-2222-4222-8222-222222222222';
 const FISCAL_CODE = 'PRVNNA80A41Z999X';
+const PATIENT_ID = '33333333-3333-4333-8333-333333333333';
+const PATIENT = {
+  paziente: {
+    id: PATIENT_ID,
+    firstName: 'Lina',
+    lastName: 'Rota',
+    sex: 'F',
+    birthDate: '1950-01-01',
+    birthPlaceName: null,
+    fiscalCode: 'RTOLNI50A41X000A',
+    phone: null,
+    email: null,
+    asl: null,
+    status: 'active',
+    deceasedOn: null,
+  },
+  riepilogo: null,
+};
 
 const summary = (nonLetti: number) => ({
   nonLetti,
@@ -177,6 +195,7 @@ function stubFetch(chat: { state: unknown }) {
     const path = url.split('?')[0]!;
     const method = init?.method ?? 'GET';
     let body: unknown = { stato: 'ok' };
+    let status = 200;
     if (path === '/api/io')
       body = {
         id: 'u1',
@@ -193,10 +212,16 @@ function stubFetch(chat: { state: unknown }) {
     else if (path === '/api/chat/stato') body = chat.state;
     else if (path === `/api/chat/${STUDIO}/messaggi` && method === 'GET') body = studioThread();
     else if (path === `/api/chat/${AFT}/messaggi` && method === 'GET') body = aftThread;
-    else if (path === '/api/aft') body = aftOverview;
+    else if (path === `/api/pazienti/${PATIENT_ID}`) body = PATIENT;
+    // Le altre sezioni della cartella non servono qui: rispondono «non trovato», come nelle
+    // altre prove dell'interfaccia, e non con dati che non hanno la loro forma.
+    else if (path.startsWith(`/api/pazienti/${PATIENT_ID}/`)) {
+      status = 404;
+      body = { errore: 'Non trovato' };
+    } else if (path === '/api/aft') body = aftOverview;
     else if (path === '/api/aft/consultazioni') body = { consultazioni: [] };
     else if (path === '/api/aft/attivita') body = { attivita: [] };
-    return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+    return Promise.resolve(new Response(JSON.stringify(body), { status }));
   });
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
@@ -288,6 +313,30 @@ describe('chat interna nella finestra in basso a destra (D479)', () => {
     fireEvent.click(within(mine).getByRole('button', { name: /Ritira/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Sì, ritira' }));
     await waitFor(() => expect(posted(fetchMock, '/api/chat/messaggi/m2/ritira').length).toBe(1));
+  });
+
+  it('un solo «Menziona un paziente»: con una cartella aperta il suo paziente è il primo della scelta', async () => {
+    const fetchMock = stubFetch({ state: summary(0) });
+    window.history.pushState({}, '', `/pazienti/${PATIENT_ID}`);
+    render(<App />);
+    await screen.findByRole('link', { name: /Rota Lina/ });
+    await openChat();
+    fireEvent.click(screen.getByRole('button', { name: /Tutto lo studio/ }));
+    await screen.findByRole('log', { name: 'Messaggi di Tutto lo studio' });
+    const form = document.querySelector<HTMLFormElement>('form.chat-scrivi')!;
+    // Due pulsanti con la stessa parola confondevano (osservazione di Simone dell'11/12/2026).
+    expect(within(form).getAllByRole('button', { name: /Menziona/ })).toHaveLength(1);
+    fireEvent.click(within(form).getByRole('button', { name: 'Menziona un paziente' }));
+    fireEvent.click(await within(form).findByRole('button', { name: 'Rota Lina' }));
+    const draft = within(form).getByRole('list', { name: 'Nel messaggio' });
+    expect(within(draft).getByText('Rota Lina')).toBeTruthy();
+    fireEvent.change(within(form).getByLabelText('Messaggio'), { target: { value: 'Per domani' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Invia' }));
+    await waitFor(() =>
+      expect(posted(fetchMock, `/api/chat/${STUDIO}/messaggi`)).toEqual([
+        { testo: 'Per domani', pazienteId: PATIENT_ID, allegati: [] },
+      ]),
+    );
   });
 
   it('un paziente menzionato nell’AFT apre la consultazione con il codice fiscale già scritto', async () => {

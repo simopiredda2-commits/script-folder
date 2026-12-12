@@ -1276,6 +1276,31 @@ function Composer({ thread, onSent }: { thread: Thread; onSent: () => void }) {
           ))}
         </ul>
       )}
+      {/* Un solo pulsante «Menziona un paziente»: il paziente della cartella aperta è il primo
+          della scelta, non un secondo pulsante con la stessa parola (D479). Sta sopra il riquadro
+          della ricerca, che scorre entro la sua altezza: così resta sempre intero. */}
+      {picking && openRecord && (
+        <p className="chat-cartella-aperta">
+          <span>Cartella aperta:</span>
+          <button
+            type="button"
+            className="pulsante pulsante-piccolo"
+            title="Menziona il paziente della cartella aperta"
+            onClick={() => {
+              setPatient({
+                id: openRecord.id,
+                nome: `${openRecord.lastName} ${openRecord.firstName}`,
+              });
+              setPicking(false);
+            }}
+          >
+            <Icon name="pazienti" />{' '}
+            <span>
+              {openRecord.lastName} {openRecord.firstName}
+            </span>
+          </button>
+        </p>
+      )}
       {picking && (
         <div className="chat-scegli-paziente">
           <PatientPicker
@@ -1337,24 +1362,6 @@ function Composer({ thread, onSent }: { thread: Thread; onSent: () => void }) {
             aria-expanded={picking}
           >
             <Icon name="pazienti" /> <span>Menziona un paziente</span>
-          </button>
-        )}
-        {!patient && openRecord && (
-          <button
-            type="button"
-            className="pulsante pulsante-piatto pulsante-piccolo"
-            title="Menziona il paziente della cartella aperta"
-            onClick={() =>
-              setPatient({
-                id: openRecord.id,
-                nome: `${openRecord.lastName} ${openRecord.firstName}`,
-              })
-            }
-          >
-            <Icon name="aggiungi" />{' '}
-            <span>
-              Menziona {openRecord.lastName} {openRecord.firstName}
-            </span>
           </button>
         )}
         <button
