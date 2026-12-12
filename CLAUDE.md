@@ -192,6 +192,7 @@ Le prove del database vogliono `DATABASE_URL`: senza, falliscono (non si saltano
 - `docs/lettere.md`: lettere da mandare a Regione, Commissione LEA, AIFA, Ministero e Friuli Venezia Giulia, con chi firma (D394): le prime tre si mandano subito, le altre dopo la partita IVA (D395); le domande per il CSI sono in `docs/avanzamento.md`.
 - `docs/avvocato.md`: domande per l'avvocato prima del lancio, con la scelta di oggi (D394).
 - `docs/contratti/`: bozze dei contratti di SCRIPT con gli studi (D395, D404, D405): condizioni del servizio con il modulo d'ordine, accordo sul trattamento dei dati sulle clausole tipo della Commissione (decisione (UE) 2021/915) con le misure di sicurezza e i sub-responsabili, livelli di servizio. Una prova controlla che le clausole tipo restino il testo ufficiale.
+- `docs/pediatri.md`: ricognizione per i pediatri di libera scelta (D485): accordo nazionale del 18/3/2026 e accordo del Piemonte del 2/2/2026, bilanci di salute, certificato per la malattia del figlio, curve di crescita e confine con il dispositivo medico, che cosa nel codice è solo da medico di famiglia, stima per blocchi; le risposte della fermata (D486): figure ammesse alla consegna e qualifica del medico, tabelle dell'OMS con la GPL-3, due dimostrazioni, dopo il collaudo.
 
 ## Le tappe
 
@@ -255,6 +256,8 @@ Le schede tecniche dell'AIFA e le linee guida dell'ISS restano con il collegamen
 - Il codice di Ready! (repository privato `script-ready`) non si tocca da qui, e nel repository pubblico non entrano codice o testi di Ready!.
 
 Si fa prima della messa in produzione, con un simulatore di Ready!; la prova del collegamento con i servizi veri resta al primo studio.
+
+**Pediatri** (D485, D486): ricognizione fatta il 12/12/2026 (`docs/pediatri.md`). Un programma solo: alla consegna SCRIPT ammette per lo studio il medico di famiglia, il pediatra o tutte e due, solo dal server; la qualifica nel profilo di ogni medico decide le sue funzioni; la segreteria vede quelle del medico del paziente. Curve di crescita dalle tabelle che l'OMS distribuisce nei pacchetti `anthro` e `anthroplus` con la GPL-3, in un file di dati a sé: misure e grafico nel tempo, curve e tabella accanto, percentile scritto dal pediatra; i punti sulle curve e i calcoli aspettano la fermata sul regolamento (D384, D385). Due dimostrazioni. Si comincia dopo il collaudo di adesso: prima la bozza dei requisiti per il pediatra, controllata da un pediatra di riferimento che trova Simone, poi nove blocchi; il collaudo della parte pediatrica lo fa quel pediatra.
 
 **Dimostrazione e collaudo**: la dimostrazione nel browser è l'artifact https://claude.ai/artifact/Md4KFYrVagjLdnNewSMzCQ (D221); la pagina del collaudo è https://claude.ai/artifact/X58AnakriJzqaApLjHa5kR (D262). Il collaudo si fa anche un po' alla volta, tranne le voci legate al SAR e ad AURA, che si fanno dopo l'integrazione; gli esiti si leggono quando Simone lo dice, poi le correzioni che ne vengono.
 
