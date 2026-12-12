@@ -2836,10 +2836,13 @@ textarea[aria-invalid='true'] {
 
 /* Un collegamento in una pillola della fascia («DAT del…», «altri N problemi»): bersaglio alto
    44 px (D421) senza alzare la pillola, perché i margini negativi tengono la riga di prima. La
-   pillola dei problemi non taglia il collegamento: il bersaglio esce dal bordo. */
+   pillola dei problemi non taglia il collegamento: il bersaglio esce dal bordo. Nel flex lo spazio
+   dopo la sigla («DAT del…», «TAO INR…») è a inizio riga del testo che segue e sparisce: lo
+   rimette la distanza fra la sigla e il testo, larga come uno spazio (D484). */
 .pillola a {
   display: inline-flex;
   align-items: center;
+  column-gap: 0.25em;
   min-height: var(--size-min-target);
   margin-block: calc((var(--size-min-target) - 1.5em) / -2);
 }
