@@ -2837,6 +2837,37 @@ describe(`dimostrazione nel browser (${ENGINE})`, { timeout: 120_000 }, () => {
         return h.scrollWidth <= h.clientWidth || dots;
       }),
     ).toBe(true);
+    // Con la scelta del paziente aperta nella finestra piccola il filo tiene qualche riga e il
+    // modulo per scrivere sta dentro la finestra, e scorre: il bordo non taglia «Invia», e la
+    // scelta non si restringe fino a nascondere il campo di ricerca. Il caso più alto: con una
+    // cartella aperta sotto la chat, il suo paziente è il primo della scelta.
+    const first = await f.evaluate(async () => {
+      const list = (await (await fetch('/api/pazienti')).json()) as {
+        pazienti: { id: string; nome: string; cognome: string }[];
+      };
+      return list.pazienti[0]!;
+    });
+    await go(`/pazienti/${first.id}`);
+    const write = dock.locator('form.chat-scrivi');
+    await write.getByRole('button', { name: 'Menziona un paziente' }).click();
+    await write
+      .locator('.chat-cartella-aperta')
+      .getByRole('button', { name: `${first.cognome} ${first.nome}` })
+      .waitFor();
+    await write.locator('.chat-scegli-paziente').waitFor();
+    const fit = await dock.locator('#chat-pannello').evaluate((panel) => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const box = (s: string) => panel.querySelector(s)!.getBoundingClientRect();
+      const picker = panel.querySelector('.chat-scegli-paziente')!;
+      return {
+        thread: box('.chat-filo').height / rem,
+        inside: box('form.chat-scrivi').bottom <= panel.getBoundingClientRect().bottom + 1,
+        pickerWhole: picker.scrollHeight <= picker.clientHeight + 1,
+      };
+    });
+    expect(fit).toEqual({ thread: expect.any(Number) as number, inside: true, pickerWhole: true });
+    expect(fit.thread).toBeGreaterThanOrEqual(4.5);
+    await write.getByRole('button', { name: 'Menziona un paziente' }).click();
     await dock.getByLabel('Messaggio').fill('Ti mando l’elenco entro le 12.');
     await dock.getByLabel('Messaggio').press('Enter');
     const mine = log.getByRole('listitem').filter({ hasText: 'Ti mando l’elenco entro le 12.' });

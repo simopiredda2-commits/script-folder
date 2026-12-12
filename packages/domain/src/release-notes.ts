@@ -338,6 +338,14 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Chat: il suono dei messaggi nuovi si spegne; la notifica sul PC si accende per ogni computer e dice solo chi scrive e dove, senza il testo.',
     ],
   },
+  {
+    version: '0.61.1',
+    date: '2026-12-11',
+    items: [
+      'Chat: un solo pulsante «Menziona un paziente»; con una cartella aperta, il suo paziente è il primo della scelta, sotto «Cartella aperta».',
+      'Chat: nella finestra piccola, con la scelta del paziente aperta, i messaggi restano in vista e la parte per scrivere scorre, senza tagliare «Invia».',
+    ],
+  },
 ];
 
 /**

@@ -5505,12 +5505,26 @@ mark.evidenza {
   font: inherit;
 }
 
+/*
+ * Nella finestra piccola, con la scelta del paziente aperta, il modulo per scrivere è più alto
+ * dello spazio che resta: il filo dei messaggi tiene qualche riga e il modulo si restringe e
+ * scorre, perché il bordo della finestra non tagli «Invia» né la scelta (D479). Le righe del
+ * modulo tengono la loro altezza: a scorrere è il modulo, non la scelta, che resterebbe
+ * ristretta con il campo di ricerca nascosto.
+ */
+.chat-filo {
+  min-height: 5rem;
+}
+
 .chat-scrivi {
   display: grid;
-  flex: none;
+  flex: 0 1 auto;
+  grid-auto-rows: max-content;
   gap: 0.375rem;
+  min-height: 0;
   padding: 0.5rem 0.75rem 0.75rem;
   border-top: 1px solid var(--color-divider);
+  overflow-y: auto;
 }
 
 .chat-scrivi textarea {
@@ -5548,6 +5562,14 @@ mark.evidenza {
 .chat-scegli-paziente {
   max-height: 12rem;
   overflow-y: auto;
+}
+
+.chat-cartella-aperta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
 }
 
 .chat-chiusa {
