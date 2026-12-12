@@ -5519,3 +5519,15 @@ Scelte:
 - Le pillole: il collegamento della pillola è `inline-flex` per il bersaglio alto 44 px (D421), e in un flex il testo dopo la sigla diventa un elemento a sé, il cui spazio iniziale sparisce. Lo rimette `column-gap: 0.25em`, la larghezza di uno spazio, senza cambiare il bersaglio. La prova nel browser della DAT e quella della TAO misurano sul disegno la distanza fra la sigla e la parola che segue.
 - Nella 105 si leggeva «Arrivata … da Ready!.». In italiano il punto esclamativo a fine frase prende il posto del punto, anche quando è parte di un nome: tolto il punto dopo «Ready!» nelle tre frasi della pagina delle richieste che lo avevano, con il controllo nella prova della pagina.
 - Rilascio 0.62.1: le schermate sono rifatte su questo.
+
+**D485 · Ricognizione per i pediatri di libera scelta (12/12/2026).** Domanda di Simone: «per scrivere [il programma] per i pediatri, avendo già lo scheletro e le funzioni già fatte, il lavoro non è lunghissimo vero?»; poi: «Sì, fai la ricognizione per i pediatri». Fatto: `docs/pediatri.md`, con le fonti lette (accordo nazionale dei pediatri del 18/3/2026, accordo del Piemonte del 2/2/2026, art. 47 del D.Lgs. 151/2001 in vigore, politica dell'OMS sui permessi, curve di crescita dell'OMS, piano e calendario vaccinali), che cosa ne viene per il programma, che cosa nel codice è solo da medico di famiglia, la stima e le domande per la fermata. Il programma non cambia.
+
+Scelte:
+
+- L'accordo nazionale è un supplemento della Gazzetta scansionato: letto con l'OCR, con i passi citati ricontrollati sul testo. Le copie dei PDF restano fuori dal repository; i nomi di persone vere degli atti non si riportano.
+- Il certificato per la malattia del figlio resta su carta finché non c'è il decreto dell'art. 47, c. 3-bis: il testo in vigore rimanda ancora al decreto e fra i pareri del Garante, obbligatori, non c'è quello sullo schema.
+- Il percentile e il punteggio z dalle tabelle di crescita sono calcoli automatici: restano fuori come gli altri (D382, D383). La proposta è la tabella della fonte accanto alle misure, uguale per ogni bambino, come quella del BMI (D390).
+- Le tabelle dell'OMS si usano liberamente solo per scopi non commerciali: per il programma serve il permesso dell'OMS, con il modulo del sito, che compila SCRIPT.
+- Stima: nove blocchi e mezzo, da una a due settimane di sessioni al ritmo di queste, più le attese esterne.
+
+Non provato: il formato del trasferimento dei dati del libretto di salute all'ASL (non è nell'accordo del Piemonte); la lettera del pediatra nelle credenziali del Sistema TS e il suo codice transitorio nel SIAP; le parti solo per il pediatra di SIRPED, AURA e Fascicolo; chi ha i diritti sulle carte italiane della SIEDP.

@@ -192,6 +192,7 @@ Le prove del database vogliono `DATABASE_URL`: senza, falliscono (non si saltano
 - `docs/lettere.md`: lettere da mandare a Regione, Commissione LEA, AIFA, Ministero e Friuli Venezia Giulia, con chi firma (D394): le prime tre si mandano subito, le altre dopo la partita IVA (D395); le domande per il CSI sono in `docs/avanzamento.md`.
 - `docs/avvocato.md`: domande per l'avvocato prima del lancio, con la scelta di oggi (D394).
 - `docs/contratti/`: bozze dei contratti di SCRIPT con gli studi (D395, D404, D405): condizioni del servizio con il modulo d'ordine, accordo sul trattamento dei dati sulle clausole tipo della Commissione (decisione (UE) 2021/915) con le misure di sicurezza e i sub-responsabili, livelli di servizio. Una prova controlla che le clausole tipo restino il testo ufficiale.
+- `docs/pediatri.md`: ricognizione per i pediatri di libera scelta (D485): accordo nazionale del 18/3/2026 e accordo del Piemonte del 2/2/2026, bilanci di salute, certificato per la malattia del figlio, curve di crescita e confine con il dispositivo medico, che cosa nel codice è solo da medico di famiglia, stima per blocchi e domande per la fermata.
 
 ## Le tappe
 
