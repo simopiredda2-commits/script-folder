@@ -5502,6 +5502,7 @@ Scelte:
 - I nomi sono quelli proposti dal sito, dalla 100 alla 105. In più la 106, il fumetto ridotto con i non letti, che la richiesta metteva nella 100, e la 107, le schede degli esami prima di aprirne una.
 - Valgono le regole del sito (D149): pazienti inventati e adulti, colleghi e segreteria con nomi inventati, terapie per principio attivo, niente comuni né nomi di regioni, nessun invio simulato mostrato come fatto. Per questo:
   - La chat si mostra sopra l'Agenda del giorno, non sopra Oggi: a fine giro Oggi ha i servizi, che nominano la regione dello studio dimostrativo, e fra le cose da fare gli invii e i nomi delle ditte delle scene di prima.
+  - Prima delle scene nuove il medico segna visti i blocchi del conto della tappa 16 (D188), e le cartelle aperte nelle scene di prima si tolgono: l'avviso dei blocchi e i nomi di altri pazienti in cima alla pagina qui non c'entrano.
   - Il referto della 103 si allega a un'ecografia segnata come fatta con il programma di prima dello studio. Gli allegati vanno solo sulle voci prescritte, e così non serve una ricetta mandata, nemmeno al simulatore.
   - I colleghi dell'AFT sono due medici inventati di un secondo studio dimostrativo, senza password.
   - Nella 105 «Prepara le ricette per il medico» non si preme.
