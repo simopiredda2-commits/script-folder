@@ -660,7 +660,7 @@ Per la dottoressa, o per chi lei indica. Una trascrizione entra nel programma so
 ### K24 · Schede di emoglobina, lipidi e ALT
 
 - **Chi**: la dottoressa, o chi lei indica
-- **Dove**: `packages/reference/data/schede-linee-guida/`: le due schede dell'emoglobina, `colesterolo-totale-iss`, `hdl-iss`, `hdl-nota13`, `trigliceridi-iss`, `trigliceridi-nota13` e `alt-easl-2024`; le fonti in `docs/provenienze.md` (OMS 2024, tabella 3; Progetto Cuore ed EpiCentro dell'ISS; Nota 13 dell'AIFA, pagine 2, 3, 5, 7 e 8; linea guida EASL, EASD ed EASO del 2024, pagina 496); D478
+- **Dove**: `packages/reference/data/schede-linee-guida/`: le quattro schede dell'emoglobina (donne, uomini e, da D480, gravidanza nel primo e terzo trimestre e nel secondo), `colesterolo-totale-iss`, `hdl-iss`, `hdl-nota13`, `trigliceridi-iss`, `trigliceridi-nota13` e `alt-easl-2024`; le fonti in `docs/provenienze.md` (OMS 2024, tabella 3; Progetto Cuore ed EpiCentro dell'ISS; Nota 13 dell'AIFA, pagine 2, 3, 5, 7 e 8; linea guida EASL, EASD ed EASO del 2024, pagina 496); D478
 - **Che cosa guardare**: valori, nomi e note di ogni scheda confrontati con la fonte; i g/dL dell'emoglobina (i g/L dell'OMS divisi per 10); i limiti che il medico può scegliere. Gli esami a cui va ogni scheda: i codici LOINC (per l'emoglobina solo sangue e sangue venoso) e le parole del nome, con quelle escluse (glicata, indici dei globuli rossi e capillare per l'emoglobina; HDL, LDL ed esteri per il colesterolo totale; AST per l'ALT): manca un modo in cui i laboratori dello studio li scrivono? Poi il nome in «controllato da».
 
 ## Parte 3 · Decisioni e materiali di Simone

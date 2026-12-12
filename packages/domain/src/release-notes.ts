@@ -346,6 +346,14 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       'Chat: nella finestra piccola, con la scelta del paziente aperta, i messaggi restano in vista e la parte per scrivere scorre, senza tagliare «Invia».',
     ],
   },
+  {
+    version: '0.62.0',
+    date: '2026-12-12',
+    items: [
+      'Esami: le schede dell’emoglobina in gravidanza, dalle soglie dell’anemia dell’OMS 2024: una per il primo e il terzo trimestre, una per il secondo. Si mostrano per ogni paziente, accanto a quelle di donne e uomini: il trimestre lo stabilisce il medico.',
+      'Allegati: con lo scanner del PC o con il telefono, il documento arrivato resta sullo schermo anche se una risposta più vecchia del servizio arriva in ritardo, e il nome che si sta scrivendo non si perde.',
+    ],
+  },
 ];
 
 /**

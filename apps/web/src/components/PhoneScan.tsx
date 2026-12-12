@@ -18,6 +18,20 @@ export interface ScanView {
   dimensione: number | null;
 }
 
+/** L'ordine degli stati di una scansione dal telefono: dopo uno stato non si torna a uno di prima. */
+const PHONE_SCAN_STEP: Record<ScanView['stato'], number> = {
+  attesa: 0,
+  arrivata: 1,
+  scaduta: 1,
+  confermata: 2,
+  scartata: 2,
+};
+
+/** Vero se la risposta dell'attesa è più vecchia dello stato già mostrato (D482). */
+export function phoneStepsBack(current: ScanView, next: ScanView): boolean {
+  return PHONE_SCAN_STEP[next.stato] < PHONE_SCAN_STEP[current.stato];
+}
+
 /** Ogni quanto il computer chiede se il documento è arrivato. */
 export const POLL_MS = 2000;
 
@@ -153,7 +167,10 @@ function ScanCard({
     const timer = setInterval(() => {
       api<ScanView>(`/api/scansioni-telefono/${view.id}`)
         .then((v) => {
-          if (live && !acting.current) setView(v);
+          // Una domanda partita prima può rispondere dopo una più nuova: la sua risposta non
+          // riporta in attesa il documento arrivato, e il nome che si sta scrivendo resta (D482).
+          if (live && !acting.current)
+            setView((current) => (phoneStepsBack(current, v) ? current : v));
         })
         .catch(() => undefined);
     }, pollMs);

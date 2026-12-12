@@ -14,6 +14,7 @@ on:
       - 'scanner/**'
       - 'packages/brand/**'
       - 'scripts/scanner-*'
+      - 'scripts/server-ubuntu.sh'
       - '.github/workflows/scanner.yml'
   pull_request:
     branches: [main]
@@ -21,6 +22,7 @@ on:
       - 'scanner/**'
       - 'packages/brand/**'
       - 'scripts/scanner-*'
+      - 'scripts/server-ubuntu.sh'
       - '.github/workflows/scanner.yml'
   schedule:
     - cron: '41 5 * * 1'
@@ -82,6 +84,11 @@ jobs:
         run: pnpm install --frozen-lockfile --filter '@mmg/brand...'
       - name: Marchio del programma
         run: pnpm --filter @mmg/brand scanner:marchio
+      - name: Server e sorgenti di apt
+        # Come nella CI: niente server regionale di Ubuntu né sorgente di Microsoft (D412, D481).
+        if: runner.os == 'Linux'
+        timeout-minutes: 1
+        run: scripts/server-ubuntu.sh
       - name: Motore SANE di prova
         if: runner.os == 'Linux'
         run: sudo apt-get update -q && sudo apt-get install -y -q libsane1

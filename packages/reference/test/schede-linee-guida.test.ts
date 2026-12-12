@@ -34,11 +34,13 @@ const loinc = new Map(
 );
 
 describe('schede delle linee guida (D367, D372–D374, D445, D453, D454)', () => {
-  it('ci sono le quattordici schede, con le fasce nell’ordine della fonte', () => {
+  it('ci sono le sedici schede, con le fasce nell’ordine della fonte', () => {
     expect(cards.map((c) => `${c.chiave} ${c.forma}`)).toEqual([
       'alt-easl-2024 obiettivi',
       'colesterolo-totale-iss banda',
       'emoglobina-oms-2024-donne banda',
+      'emoglobina-oms-2024-gravidanza-1-3 banda',
+      'emoglobina-oms-2024-gravidanza-2 banda',
       'emoglobina-oms-2024-uomini banda',
       'filtrato-kdigo-2024 banda',
       'glicemia-digiuno-iss banda',
@@ -136,6 +138,19 @@ describe('schede delle linee guida (D367, D372–D374, D445, D453, D454)', () =>
       '11,0–12,9',
       '≥ 13,0',
     ]);
+    // In gravidanza (D480): primo e terzo trimestre uguali, il secondo con le sue soglie.
+    expect(valori('emoglobina-oms-2024-gravidanza-1-3')).toEqual([
+      '< 7,0',
+      '7,0–9,9',
+      '10,0–10,9',
+      '≥ 11,0',
+    ]);
+    expect(valori('emoglobina-oms-2024-gravidanza-2')).toEqual([
+      '< 7,0',
+      '7,0–9,4',
+      '9,5–10,4',
+      '≥ 10,5',
+    ]);
     expect(valori('colesterolo-totale-iss')).toEqual(['≤ 200', '> 200']);
     expect(valori('hdl-iss')).toEqual(['< 50', '≥ 50']);
     expect(valori('hdl-nota13')).toEqual(['< 40', '< 50']);
@@ -148,7 +163,12 @@ describe('schede delle linee guida (D367, D372–D374, D445, D453, D454)', () =>
       return c.esami;
     };
     // Le schede dello stesso esame vanno con gli stessi nomi e codici: il referto le mostra insieme.
-    expect(exams('emoglobina-oms-2024-donne')).toEqual(exams('emoglobina-oms-2024-uomini'));
+    for (const key of [
+      'emoglobina-oms-2024-gravidanza-1-3',
+      'emoglobina-oms-2024-gravidanza-2',
+      'emoglobina-oms-2024-uomini',
+    ])
+      expect(exams(key), key).toEqual(exams('emoglobina-oms-2024-donne'));
     expect(exams('hdl-iss')).toEqual(exams('hdl-nota13'));
     expect(exams('trigliceridi-iss')).toEqual(exams('trigliceridi-nota13'));
     // La Nota 13 è la stessa della scheda dell'LDL.
@@ -173,7 +193,12 @@ describe('schede delle linee guida (D367, D372–D374, D445, D453, D454)', () =>
         expect(loinc.has(code), `${c.chiave} ${code}`).toBe(true);
     }
     // Il sangue venoso, come raccomanda l'OMS (dichiarazione 3): né capillare né arterioso.
-    for (const key of ['emoglobina-oms-2024-donne', 'emoglobina-oms-2024-uomini']) {
+    for (const key of [
+      'emoglobina-oms-2024-donne',
+      'emoglobina-oms-2024-gravidanza-1-3',
+      'emoglobina-oms-2024-gravidanza-2',
+      'emoglobina-oms-2024-uomini',
+    ]) {
       const c = card(key);
       if (c.forma === 'pressione') throw new Error('non è una scheda d’esame');
       for (const code of c.esami.loinc ?? [])

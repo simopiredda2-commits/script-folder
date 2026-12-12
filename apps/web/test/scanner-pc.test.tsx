@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ScannerScan, type DesktopScanView } from '../src/components/ScannerScan';
+import { ScannerScan, stepsBack, type DesktopScanView } from '../src/components/ScannerScan';
 import { pairingText, ScannersSection } from '../src/pages/admin/ScannersSection';
 
 type Call = { method: string; path: string; body: unknown };
@@ -164,6 +164,50 @@ describe('Scansione con lo scanner del PC (D433)', () => {
       path: `${base}/scanner/s1/conferma`,
       body: { nome: 'Lettera dello specialista.pdf', scelta: 'medico' },
     });
+  });
+
+  it('una risposta partita prima e arrivata dopo non riporta «in corso» il documento arrivato (D482)', async () => {
+    // Le domande dell'attesa restano aperte finché la prova non risponde: prima risponde la più
+    // nuova («arrivata»), poi la più vecchia («in corso»), prima che la pagina si ridisegni.
+    const pending: ((v: DesktopScanView) => void)[] = [];
+    stub(DEVICES);
+    const inner = globalThis.fetch;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) =>
+        url.startsWith('/api/scansioni-scanner/')
+          ? new Promise<Response>((resolve) =>
+              pending.push((v) => resolve(new Response(JSON.stringify(v), { status: 200 }))),
+            )
+          : inner(url, init),
+      ),
+    );
+    render(
+      <ScannerScan base={base} owner={{ terapia: 't1' }} scans={[]} onDone={vi.fn()} pollMs={20} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Scansiona con lo scanner' }));
+    await screen.findByLabelText('PC');
+    fireEvent.click(screen.getByRole('button', { name: 'Scansiona' }));
+    await screen.findByText('In attesa del programma per lo scanner…');
+    await waitFor(() => expect(pending.length).toBeGreaterThanOrEqual(2));
+    const [older, newer] = pending;
+    newer!(view({ stato: 'arrivata', arrivataIl: '2026-12-09T09:00:40.000Z', pagine: 1 }));
+    // Solo microtask: la risposta più nuova è letta, la pagina non si è ancora ridisegnata.
+    for (let i = 0; i < 100; i++) await Promise.resolve();
+    older!(view({ stato: 'in_corso', presaIl: '2026-12-09T09:00:10.000Z' }));
+    await screen.findByText('Documento arrivato dallo scanner');
+    await new Promise((r) => setTimeout(r, 60));
+    expect(screen.getByLabelText('Nome dell’allegato')).toBeTruthy();
+    expect(screen.queryByText('Scansione in corso…')).toBeNull();
+  });
+
+  it('dopo uno stato non si torna a uno di prima (D482)', () => {
+    expect(stepsBack(view({ stato: 'arrivata' }), view({ stato: 'in_corso' }))).toBe(true);
+    expect(stepsBack(view({ stato: 'in_corso' }), view({ stato: 'attesa' }))).toBe(true);
+    expect(stepsBack(view({ stato: 'scaduta' }), view({ stato: 'attesa' }))).toBe(true);
+    expect(stepsBack(view({ stato: 'attesa' }), view({ stato: 'in_corso' }))).toBe(false);
+    expect(stepsBack(view({ stato: 'in_corso' }), view({ stato: 'arrivata' }))).toBe(false);
+    expect(stepsBack(view({ stato: 'in_corso' }), view({ stato: 'in_corso' }))).toBe(false);
   });
 
   it('senza PC abbinati, o con i PC spenti, lo dice', async () => {

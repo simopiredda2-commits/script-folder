@@ -100,7 +100,7 @@
   "licenza": "© Organizzazione Mondiale della Sanità 2024, licenza CC BY-NC-SA 3.0 IGO, che esclude l’uso commerciale: si riportano le soglie e le classi, che sono dati, con parole nostre e con la citazione; il testo della linea guida non si riproduce né si traduce.",
   "note_trascrizione": [
     "Classi e soglie della riga «Adults, 15–65 years, nonpregnant women» della tabella 3 (≥ 120, 110–119, 80–109, < 80 g/L), lette sul PDF dell’archivio dell’OMS l’11/12/2026; i g/dL sono i g/L divisi per 10. La soglia dell’anemia, < 120 g/L, è anche nella tabella 2.",
-    "Nomi delle classi tradotti da noi: «No anaemia», «Mild», «Moderate», «Severe».",
+    "Nomi delle classi tradotti da noi: «No anaemia», «Mild anaemia», «Moderate anaemia», «Severe anaemia» (intestazione della tabella 3).",
     "Codici LOINC dal dizionario del Ministero, versione 2.82: 718-7, emoglobina nel sangue, e 30350-3, nel sangue venoso; non quelli del sangue capillare o arterioso, per la raccomandazione sulla misura (dichiarazione 3)."
   ],
   "scritto_da": "SCRIPT, trascrizione dalla fonte",

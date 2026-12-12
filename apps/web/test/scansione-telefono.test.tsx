@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { Attachments } from '../src/components/Attachments';
-import { PhoneScan, type ScanView } from '../src/components/PhoneScan';
+import { PhoneScan, phoneStepsBack, type ScanView } from '../src/components/PhoneScan';
 import type * as PhoneScanLib from '../src/lib/phone-scan';
 import { PhoneScanPage } from '../src/pages/PhoneScanPage';
 
@@ -213,6 +213,47 @@ describe('Scansione dal telefono, sul computer (D418)', () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
     expect(screen.queryByText('In attesa del telefono…')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Annulla il codice' })).toBeNull();
+  });
+
+  it('una risposta partita prima e arrivata dopo non riporta in attesa il documento arrivato (D482)', async () => {
+    // Prima risponde la domanda più nuova («arrivata»), poi la più vecchia («in attesa»), prima
+    // che la pagina si ridisegni.
+    const pending: ((v: ScanView) => void)[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        url.split('?')[0] === '/api/scansioni-telefono/s1'
+          ? new Promise<Response>((resolve) =>
+              pending.push((v) => resolve(new Response(JSON.stringify(v)))),
+            )
+          : Promise.resolve(new Response(JSON.stringify({}))),
+      ),
+    );
+    render(
+      <PhoneScan
+        base={BASE}
+        owner={{ terapia: 't1' }}
+        scans={[view('attesa')]}
+        canCreate
+        onDone={vi.fn()}
+        pollMs={10}
+      />,
+    );
+    await waitFor(() => expect(pending.length).toBeGreaterThanOrEqual(2));
+    const [older, newer] = pending;
+    newer!(view('arrivata'));
+    // Solo microtask: la risposta più nuova è letta, la pagina non si è ancora ridisegnata.
+    for (let i = 0; i < 100; i++) await Promise.resolve();
+    older!(view('attesa'));
+    await screen.findByText('Documento arrivato dal telefono');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(screen.getByLabelText('Nome dell’allegato')).toBeTruthy();
+    expect(screen.queryByText('In attesa del telefono…')).toBeNull();
+    // Dopo uno stato non si torna a uno di prima.
+    expect(phoneStepsBack(view('arrivata'), view('attesa'))).toBe(true);
+    expect(phoneStepsBack(view('scaduta'), view('attesa'))).toBe(true);
+    expect(phoneStepsBack(view('attesa'), view('arrivata'))).toBe(false);
+    expect(phoneStepsBack(view('attesa'), view('attesa'))).toBe(false);
   });
 
   it('il codice scaduto senza documento: se ne chiede uno nuovo', async () => {

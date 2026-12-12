@@ -1,0 +1,110 @@
+{
+  "chiave": "emoglobina-oms-2024-gravidanza-2",
+  "versione": "2024",
+  "titolo": "Anemia in gravidanza, secondo trimestre",
+  "fonte_breve": "Organizzazione Mondiale della Sanità, «Guideline on haemoglobin cutoffs to define anaemia in individuals and populations», 2024 · tabella 3, pagine 13 e 31 · nomi tradotti da noi",
+  "forma": "banda",
+  "esami": {
+    "loinc": ["718-7", "30350-3"],
+    "nomi": ["\\bemoglobina\\b", "\\bhb\\b", "\\bhgb\\b"],
+    "esclusi": [
+      "glicat",
+      "glicosil",
+      "a1c",
+      "\\bmch",
+      "\\bchcm\\b",
+      "corp",
+      "\\bconc",
+      "\\bmedi[ao]\\b",
+      "fetal",
+      "\\bhbf\\b",
+      "\\b(?:emoglobina|hb) (?:f|a2|s|c)\\b",
+      "urin",
+      "fec",
+      "occult",
+      "liber",
+      "reticolocit",
+      "distribuzion",
+      "emogas",
+      "arterios",
+      "capillar"
+    ],
+    "unita": "g/dL"
+  },
+  "fasce": [
+    {
+      "chiave": "grave",
+      "valori": "< 7,0",
+      "nome": "anemia grave",
+      "tinta": 6
+    },
+    {
+      "chiave": "moderata",
+      "valori": "7,0–9,4",
+      "nome": "anemia moderata",
+      "tinta": 5,
+      "limite": {
+        "op": "≥",
+        "min": 7,
+        "testo": "≥ 7,0 g/dL",
+        "nome": "limite inferiore dell’anemia moderata"
+      }
+    },
+    {
+      "chiave": "lieve",
+      "valori": "9,5–10,4",
+      "nome": "anemia lieve",
+      "tinta": 3,
+      "limite": {
+        "op": "≥",
+        "min": 9.5,
+        "testo": "≥ 9,5 g/dL",
+        "nome": "limite inferiore dell’anemia lieve"
+      }
+    },
+    {
+      "chiave": "senza-anemia",
+      "valori": "≥ 10,5",
+      "nome": "senza anemia",
+      "tinta": 1,
+      "limite": {
+        "op": "≥",
+        "min": 10.5,
+        "testo": "≥ 10,5 g/dL",
+        "nome": "soglia dell’anemia"
+      }
+    }
+  ],
+  "note": [
+    "Emoglobina in g/dL; la fonte la dà in g/L: 105 g/L sono 10,5 g/dL.",
+    "Per il secondo trimestre la fonte tiene la soglia dell’anemia già in uso e quella dell’anemia grave, < 7,0 g/dL (pagine 12 e 13); il primo e il terzo trimestre hanno la loro scheda.",
+    "Il trimestre lo stabilisce il medico: il programma non lo calcola e mostra le schede della gravidanza per ogni paziente, come le altre.",
+    "La soglia dell’anemia è quella della tabella 2 della fonte, che nella nota la dice basata sul 5° percentile: non è l’intervallo di riferimento del laboratorio.",
+    "La fonte raccomanda il sangue venoso, gli analizzatori automatici dell’emocromo e controlli di qualità; con il sangue capillare i valori sono diversi e non si possono correggere.",
+    "Per la diagnosi la fonte raccomanda di correggere il valore per l’altitudine di residenza e per il fumo (tabelle 4 e 5); la scheda riporta le soglie senza le correzioni."
+  ],
+  "passo": {
+    "motivo": "la linea guida è © Organizzazione Mondiale della Sanità 2024, con licenza CC BY-NC-SA 3.0 IGO, che esclude l’uso commerciale: si riportano le soglie e le classi con parole nostre, non il passo"
+  },
+  "fonti": [
+    {
+      "titolo": "Guideline on haemoglobin cutoffs to define anaemia in individuals and populations",
+      "ente": "Organizzazione Mondiale della Sanità",
+      "atto": "ISBN 978-92-4-008854-2",
+      "url": "https://iris.who.int/server/api/core/bitstreams/f9f74397-1440-478d-a63c-26f29a01552f/content",
+      "pagine": "tabella 3 alle pagine 13 e 31 del PDF, tabella 2 alle pagine 12 e 30; dichiarazioni 2.a.1, 2.a.2 e 3",
+      "data": "2024-03-05",
+      "letto_il": "2026-12-12",
+      "sha256": "315a402cb68eaa892b81ae02d41997c3bd4b3bb5d767a320fac544a30dbbab23"
+    }
+  ],
+  "licenza": "© Organizzazione Mondiale della Sanità 2024, licenza CC BY-NC-SA 3.0 IGO, che esclude l’uso commerciale: si riportano le soglie e le classi, che sono dati, con parole nostre e con la citazione; il testo della linea guida non si riproduce né si traduce.",
+  "note_trascrizione": [
+    "Classi e soglie della riga «Second trimester» sotto «Pregnancy» della tabella 3 (≥ 105, 95–104, 70–94, < 70 g/L), lette sul PDF dell’archivio dell’OMS il 12/12/2026; i g/dL sono i g/L divisi per 10. La soglia dell’anemia, < 105 g/L, è anche nella tabella 2.",
+    "Nomi delle classi tradotti da noi: «No anaemia», «Mild anaemia», «Moderate anaemia», «Severe anaemia» (intestazione della tabella 3).",
+    "Nomi dell’esame e codici LOINC come nelle schede delle donne e degli uomini: 718-7 e 30350-3, il sangue venoso (dichiarazione 3)."
+  ],
+  "scritto_da": "SCRIPT, trascrizione dalla fonte",
+  "scritto_il": "2026-12-12",
+  "controllato_da": null
+}
