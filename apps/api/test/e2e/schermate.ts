@@ -12,6 +12,7 @@
  * esterno.
  */
 import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -20,8 +21,10 @@ import { sql } from 'drizzle-orm';
 import { buildFiscalCode } from '@mmg/domain';
 import { generatePatients } from '@mmg/fixtures';
 import { EMPTY_DEMOGRAPHICS } from '@mmg/integrations';
+import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { chromium, type Browser, type Page } from 'playwright';
 import { buildApp } from '../../src/app';
+import type { Actor } from '../../src/auth/service';
 import { loadConfig } from '../../src/config';
 import { referenceUpdatesFromConfig } from '../../src/reference/updates-service';
 import { createDatabase, createPool } from '../../src/db/client';
@@ -70,9 +73,17 @@ const app = buildApp({
 });
 mkdirSync(OUT, { recursive: true });
 
+// A pagina intera la chat, fissa in basso a destra della finestra, cadrebbe a metà della pagina,
+// sopra il contenuto: in quelle schermate non si mostra.
+const WITHOUT_CHAT = 'section[aria-label="Chat"] { visibility: hidden !important; }';
+
 async function shot(page: Page, name: string, fullPage = false) {
   await settle(page);
-  await page.screenshot({ path: join(OUT, `${name}.png`), fullPage });
+  await page.screenshot({
+    path: join(OUT, `${name}.png`),
+    fullPage,
+    ...(fullPage ? { style: WITHOUT_CHAT } : {}),
+  });
   console.log(`  ${name}.png`);
 }
 
@@ -1475,6 +1486,320 @@ try {
     .getByRole('group', { name: /^Sono presenti esiti di altre lesioni/ })
     .evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await shot(page, '99-mod-500-medico');
+
+  // Le schermate chieste per il sito di SCRIPT il 12/12/2026: chat, referto da analizzare, esame
+  // con l'andamento, richiesta dall'app preparata con l'IA. Pazienti adulti e inventati, terapie per
+  // principio attivo, nessun invio mostrato come fatto (D149).
+  const staff = (
+    await db.execute<{ id: string; studio: string; name: string; username: string }>(sql`
+      select id, studio_id as studio, display_name as name, username from app_user
+      where username in (${user}, 'segreteria')`)
+  ).rows;
+  const doctorRow = staff.find((u) => u.username === user)!;
+  const secretaryRow = staff.find((u) => u.username === 'segreteria')!;
+  // I colleghi scrivono con il servizio della chat, come dalle loro postazioni.
+  const actorOf = (
+    u: { id: string; studio: string; name: string },
+    roles: Actor['roles'],
+  ): Actor => ({
+    userId: u.id,
+    studioId: u.studio,
+    roles,
+    displayName: u.name,
+    sessionId: randomUUID(),
+    workstation: 'Studio',
+    mustChangePassword: false,
+  });
+  const say = (who: Actor, conversation: string, testo: string) =>
+    app.chatService.send(who, conversation, { testo, allegati: [] });
+  // Pazienti adulti dell'archivio del medico, con le terapie tutte per principio attivo.
+  const adultOfMine = sql`p.status = 'active' and p.birth_date < '1980-01-01'
+    and p.archive_id in (select a.id from archive a where a.owner_user_id = ${doctorRow.id})
+    and not exists (select 1 from therapy t where t.patient_id = p.id and t.end_on is null
+      and (t.active_ingredient is null or t.drug_name not like t.active_ingredient || '%'))`;
+  const asker = (
+    await db.execute<{ id: string; ln: string; fn: string }>(sql`
+      select p.id, p.last_name as ln, p.first_name as fn from patient p
+      where ${adultOfMine}
+        and exists (select 1 from therapy t where t.patient_id = p.id and t.end_on is null
+          and t.active_ingredient = 'METFORMINA' and not t.reserved)
+        and exists (select 1 from therapy t where t.patient_id = p.id and t.end_on is null
+          and t.active_ingredient = 'AMLODIPINA' and not t.reserved)
+        and not exists (select 1 from patient_request r where r.patient_id = p.id)
+      order by p.birth_date desc, p.last_name limit 1`)
+  ).rows[0];
+  if (!asker) throw new Error('Serve un paziente dimostrativo con metformina e amlodipina');
+  const examined = (
+    await db.execute<{ id: string; ln: string; fn: string; cf: string }>(sql`
+      select p.id, p.last_name as ln, p.first_name as fn, p.fiscal_code as cf from patient p
+      where ${adultOfMine} and p.id <> ${asker.id}
+        and not exists (select 1 from clinical_entry e
+          where e.patient_id = p.id and e.kind = 'lab_result')
+      order by p.birth_date desc, p.last_name limit 1`)
+  ).rows[0];
+  if (!examined) throw new Error('Serve un paziente dimostrativo adulto senza esami');
+
+  // La chat dello studio (D479): la segreteria scrive al medico, che risponde dalla finestra
+  // piccola sopra l'Agenda e menziona il paziente con «Menziona un paziente».
+  const secretaryActor = actorOf(secretaryRow, ['secretary']);
+  const direct = await app.chatService.openDirect(secretaryActor, {
+    ambito: 'studio',
+    utenteId: doctorRow.id,
+  });
+  await say(
+    secretaryActor,
+    direct,
+    'Buongiorno dottoressa, è arrivato il referto di un’ecografia: lo allego alla cartella?',
+  );
+  // Sotto la chat l'Agenda del giorno. Oggi, a fine giro, ha i servizi che nominano la regione e,
+  // fra le cose da fare, gli invii e i nomi delle ditte delle scene di prima.
+  await page.goto(`${base}/agenda`);
+  // Le scene di prima lasciano l'avviso dei blocchi del conto (D188) e le cartelle aperte, che
+  // qui non servono: il medico segna visti i blocchi, e le cartelle aperte, nella memoria della
+  // scheda del browser, si tolgono.
+  const locks = await page.request.get(`${base}/api/blocchi`);
+  const { blocchi } = (await locks.json()) as { blocchi: { id: string }[] };
+  if (blocchi.length > 0) {
+    const seen = await page.request.post(`${base}/api/blocchi/visti`, {
+      data: { blocchi: blocchi.map((b) => b.id) },
+    });
+    if (!seen.ok()) throw new Error(`Blocchi visti: ${await seen.text()}`);
+  }
+  await page.evaluate(() => sessionStorage.removeItem('cartelle-aperte'));
+  await page.reload();
+  await page.getByRole('heading', { level: 1, name: 'Agenda' }).waitFor();
+  // Il fuoco resta nel campo del messaggio: fuori, la schermata non ha il riquadro del fuoco.
+  const unfocus = () => page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  const dock = page.getByRole('region', { name: 'Chat', exact: true });
+  await dock.getByRole('button', { name: 'Chat, 1 messaggio non letto' }).click();
+  await dock.locator('.chat-voce').filter({ hasText: secretaryRow.name }).click();
+  await dock.getByRole('log', { name: `Messaggi di ${secretaryRow.name}` }).waitFor();
+  await dock.getByRole('button', { name: 'Menziona un paziente' }).click();
+  await dock.getByLabel('Cerca il paziente: cognome, nome o codice fiscale').fill(examined.ln);
+  await dock.getByRole('button', { name: 'Cerca', exact: true }).click();
+  await dock
+    .getByRole('button', { name: new RegExp(`^${examined.ln} ${examined.fn}, nato/a il`) })
+    .click();
+  // Corto, perché nella finestra piccola il messaggio si legga intero con il paziente.
+  await dock
+    .getByRole('textbox', { name: 'Messaggio', exact: true })
+    .fill('Sì, lo lasci da analizzare.');
+  await dock.getByRole('button', { name: 'Invia', exact: true }).click();
+  await dock.locator('.chat-paziente').waitFor();
+  await unfocus();
+  await shot(page, '100-chat-dello-studio');
+  await dock.getByRole('button', { name: 'Ingrandisci la chat' }).click();
+  await unfocus();
+  await shot(page, '101-chat-ingrandita');
+  await dock.getByRole('button', { name: 'Rimpicciolisci la chat' }).click();
+  // Ridotta, la chat è il pulsante tondo con il numero dei non letti.
+  await dock.getByRole('button', { name: 'Riduci la chat' }).click();
+  await say(secretaryActor, direct, 'Fatto: è nella cartella, da analizzare.');
+  await say(secretaryActor, direct, 'Gli fisso anche un controllo per la prossima settimana?');
+  await dock
+    .getByRole('button', { name: 'Chat, 2 messaggi non letti' })
+    .waitFor({ timeout: 60_000 });
+  await shot(page, '106-chat-ridotta-con-i-non-letti');
+
+  // La chat dell'AFT (D479): solo i medici che hanno aderito, con l'avviso sui dati dei pazienti.
+  // Due medici inventati di un altro studio dell'AFT dimostrativa, senza accesso.
+  const aftId = (
+    await db.execute<{ id: string }>(sql`
+      select aft_id as id from aft_member
+      where user_id = ${doctorRow.id} and joined_at is not null and left_at is null limit 1`)
+  ).rows[0]?.id;
+  if (!aftId) throw new Error('Serve l’AFT dimostrativa (schermata 39)');
+  const otherStudio = (
+    await db.execute<{ id: string }>(sql`
+      insert into studio (name) values ('Studio medico associato dimostrativo') returning id`)
+  ).rows[0]!.id;
+  const aftDoctors: Actor[] = [];
+  for (const d of [
+    { title: 'Dott.ssa', first: 'Chiara', last: 'Valli', sex: 'F', born: '1978-05-14' },
+    { title: 'Dott.', first: 'Franco', last: 'Ruggeri', sex: 'M', born: '1969-09-03' },
+  ] as const) {
+    const name = `${d.title} ${d.first} ${d.last}`;
+    const id = (
+      await db.execute<{ id: string }>(sql`
+        insert into app_user (studio_id, username, display_name, password_hash, roles)
+        values (${otherStudio}, ${`${d.last.toLowerCase()}.dimostrativo`}, ${name},
+          'nessun accesso', array['owner_doctor']::user_role[])
+        returning id`)
+    ).rows[0]!.id;
+    const cf = buildFiscalCode({
+      surname: d.last,
+      name: d.first,
+      birthDate: d.born,
+      sex: d.sex,
+      placeCode: 'X001',
+    });
+    await db.execute(sql`
+      insert into doctor_profile (user_id, regional_code, asl, first_name, last_name, fiscal_code)
+      values (${id}, ${`DEMO-${d.last.toUpperCase()}`}, 'ASL dimostrativa', ${d.first},
+        ${d.last}, ${cf})`);
+    await withActor(db, doctorRow.id, (tx) =>
+      tx.execute(sql`
+        insert into aft_member (aft_id, user_id, invited_by, invited_at, joined_at, sharing)
+        values (${aftId}, ${id}, ${doctorRow.id}, now(), now(), false)`),
+    );
+    aftDoctors.push(actorOf({ id, studio: otherStudio, name }, ['owner_doctor']));
+  }
+  const aftAll = (await app.chatService.state(aftDoctors[0]!)).conversazioni.find(
+    (c) => c.ambito === 'aft',
+  )!.id;
+  await say(
+    aftDoctors[0]!,
+    aftAll,
+    'Buongiorno a tutti. La riunione dell’AFT è giovedì alle 14: all’ordine del giorno la campagna antinfluenzale.',
+  );
+  await say(
+    aftDoctors[1]!,
+    aftAll,
+    'Ci sarò. Porto il calendario delle sedute di vaccinazione del mio studio.',
+  );
+  await dock
+    .getByRole('button', { name: /^Chat, \d+ messaggi non letti$/ })
+    .click({ timeout: 60_000 });
+  await dock.getByRole('button', { name: 'Tutte le conversazioni' }).click();
+  await dock.locator('.chat-voce').filter({ hasText: 'Tutta l’AFT' }).click();
+  await dock.getByRole('log', { name: 'Messaggi di Tutta l’AFT' }).waitFor();
+  const aftReply = 'Ci sarò anch’io, con i numeri della campagna del mio studio.';
+  await dock.getByRole('textbox', { name: 'Messaggio', exact: true }).fill(aftReply);
+  await dock.getByRole('button', { name: 'Invia', exact: true }).click();
+  await dock.getByText(aftReply).waitFor();
+  // Ingrandita, perché l'avviso sui dati dei pazienti, in testa alla conversazione, si veda.
+  await dock.getByRole('button', { name: 'Ingrandisci la chat' }).click();
+  await unfocus();
+  await shot(page, '102-chat-dell-aft');
+  await dock.getByRole('button', { name: 'Rimpicciolisci la chat' }).click();
+  await dock.getByRole('button', { name: 'Riduci la chat' }).click();
+
+  // Il referto da analizzare (D472, D475, D476): un referto arrivato per posta elettronica si
+  // allega alla scheda della prestazione. Prima di allegarlo si sceglie che cosa resta da fare;
+  // accanto, le frasi del refertante con le parole scritte dal medico titolare in Strumenti.
+  const words = await page.request.put(`${base}/api/studio/frasi-refertante`, {
+    data: { parole: ['si consiglia', 'da rivalutare'] },
+  });
+  if (!words.ok()) throw new Error(`Parole del refertante: ${await words.text()}`);
+  const scanDay = studioDayFrom(new Date(), -1).split('-').reverse().join('/');
+  const reportPdf = await (async () => {
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+    const sheet = doc.addPage([595, 842]);
+    const lines: [string, boolean][] = [
+      ['Poliambulatorio dimostrativo - Servizio di ecografia', true],
+      [`Paziente: ${examined.ln} ${examined.fn} - Codice fiscale: ${examined.cf}`, false],
+      [`Data dell'esame: ${scanDay}`, false],
+      ['', false],
+      ["ECOGRAFIA DELL'ADDOME SUPERIORE", true],
+      ['Fegato di dimensioni regolari, a margini regolari ed ecostruttura omogenea.', false],
+      ['Colecisti distesa, a pareti sottili, senza immagini di calcoli.', false],
+      ['Vie biliari intra ed extraepatiche non dilatate.', false],
+      ['Pancreas, per quanto visibile, nei limiti. Milza di dimensioni regolari.', false],
+      ['Al polo superiore del rene destro piccola cisti semplice di 12 mm.', false],
+      ['Conclusioni: cisti renale semplice, da rivalutare nel tempo.', false],
+      ['Si consiglia controllo ecografico fra dodici mesi.', false],
+      ['', false],
+      ['Il medico refertante (documento firmato digitalmente)', false],
+    ];
+    lines.forEach(([text, strong], i) =>
+      sheet.drawText(text, { x: 50, y: 780 - i * 20, size: 11, font: strong ? bold : font }),
+    );
+    return Buffer.from(await doc.save());
+  })();
+  // Il referto si allega a una prestazione prescritta: l'ecografia, prescritta con il programma di
+  // prima dello studio (D176), senza un invio simulato. Codice e nome della prestazione come nel
+  // manuale RAO di AGENAS (packages/reference/data/rao).
+  await withActor(db, doctorRow.id, (tx) =>
+    tx.execute(sql`
+      insert into historical_prescription (patient_id, archive_id, kind, prescribed_on,
+        service_code, service_description, source_program, recorded_by)
+      select p.id, p.archive_id, 'prestazione', ${studioDayFrom(new Date(), -40)}, '88.74.1',
+        'ECOGRAFIA DELL''ADDOME SUPERIORE', 'Programma di prima dello studio', ${doctorRow.id}
+      from patient p where p.id = ${examined.id}`),
+  );
+  await page.goto(
+    `${base}/pazienti/${examined.id}/prestazioni?prestazione=88.74.1&descrizione=${encodeURIComponent("ECOGRAFIA DELL'ADDOME SUPERIORE")}`,
+  );
+  await page.getByRole('heading', { level: 2, name: 'Allegati' }).waitFor();
+  await page.getByLabel('Aggiungi un file').setInputFiles({
+    name: 'referto-ecografia.pdf',
+    mimeType: 'application/pdf',
+    buffer: reportPdf,
+  });
+  const toAttach = page.getByRole('group', { name: 'File da allegare' });
+  const phrases = 'Frasi del refertante in «referto-ecografia.pdf»';
+  await toAttach.getByRole('button', { name: phrases }).click();
+  await toAttach.getByRole('region', { name: phrases }).waitFor({ timeout: 60_000 });
+  await toAttach.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await shot(page, '103-referto-da-analizzare');
+
+  // Un esame con l'andamento e solo l'intervallo del laboratorio (D368, D369, D478): nessuna scheda
+  // di linea guida; l'ultimo valore è fuori dall'intervallo del referto.
+  for (const s of [
+    { daysAgo: 540, tsh: '2,10', creatinina: '0,82', potassio: '4,1' },
+    { daysAgo: 300, tsh: '3,05', creatinina: '0,86', potassio: '4,4' },
+    { daysAgo: 20, tsh: '5,60', creatinina: '0,84', potassio: '4,3' },
+  ]) {
+    const res = await page.request.post(`${base}/api/pazienti/${examined.id}/esami`, {
+      data: {
+        data: studioDayFrom(new Date(), -s.daysAgo),
+        risultati: [
+          {
+            esame: 'Tireotropina (TSH)',
+            valore: s.tsh,
+            unita: 'mUI/l',
+            minimo: '0,27',
+            massimo: '4,20',
+          },
+          {
+            esame: 'Creatinina',
+            valore: s.creatinina,
+            unita: 'mg/dl',
+            minimo: '0,50',
+            massimo: '1,10',
+          },
+          { esame: 'Potassio', valore: s.potassio, unita: 'mmol/l', minimo: '3,5', massimo: '5,1' },
+        ],
+      },
+    });
+    if (!res.ok()) throw new Error(`Esami dimostrativi: ${await res.text()}`);
+  }
+  await page.goto(`${base}/pazienti/${examined.id}/esami`);
+  const timeline = page.getByRole('heading', { level: 2, name: 'Esami nel tempo' });
+  await timeline.waitFor();
+  await timeline.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await shot(page, '107-esami-nel-tempo');
+  await page.locator('.esame-scheda').filter({ hasText: 'Tireotropina' }).click();
+  const tsh = page.getByRole('heading', { level: 3, name: /^Tireotropina/ });
+  await tsh.waitFor();
+  // La pagina del paziente scorre dentro il suo riquadro: scrollIntoView, non window.scrollTo.
+  await tsh.evaluate((el) => el.closest('.esame-aperto')?.scrollIntoView({ block: 'start' }));
+  await shot(page, '104-esame-con-andamento');
+
+  // Una richiesta arrivata dall'app (Ready!, D461, D462), preparata con il pulsante dell'IA: le
+  // terapie nominate nel testo, spuntate con le parole che le hanno trovate. Le ricette non si
+  // preparano: le farebbe il medico, dopo.
+  await withActor(db, doctorRow.id, (tx) =>
+    tx.execute(sql`
+      insert into patient_request (patient_id, kind, text, source, external_id, created_at, due_at)
+      values (${asker.id}, 'therapy_repeat',
+        'Buongiorno dottoressa, mi servono le ricette della metformina e dell’amlodipina: le confezioni sono quasi finite. Grazie',
+        'app', 'ready-dimostrativa-1', now() - interval '40 minutes', now() + interval '2 days')`),
+  );
+  await page.goto(`${base}/richieste`);
+  await page.getByRole('heading', { level: 1, name: 'Richieste dei pazienti' }).waitFor();
+  await page
+    .locator('.richiesta-apri')
+    .filter({ hasText: `${asker.ln} ${asker.fn}` })
+    .click();
+  const request = page.getByRole('region', { name: new RegExp(`${asker.ln} ${asker.fn}`) });
+  await request.getByRole('button', { name: 'Prepara con l’IA' }).click();
+  const prepare = request.getByRole('button', { name: 'Prepara le ricette per il medico' });
+  await prepare.waitFor();
+  // Tutta la pagina: la richiesta, la proposta con le terapie spuntate e il pulsante.
+  await shot(page, '105-richiesta-da-ready', true);
 
   await browser.close();
   await new Promise((ok) => web.close(ok));

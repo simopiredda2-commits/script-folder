@@ -5494,3 +5494,18 @@ Scelte:
 - Le risposte dell'attesa non riportano la scheda a uno stato di prima: nello scanner del PC l'ordine è in attesa, in corso, arrivata (o non riuscita, o scaduta), confermata o scartata; nel telefono in attesa, arrivata (o scaduta), confermata o scartata. Lo stato del servizio va solo avanti, quindi una risposta di uno stato di prima è più vecchia.
 - Le prove nuove riproducono la corsa ogni volta: rispondono prima alla domanda più nuova e poi alla più vecchia, prima che la pagina si ridisegni. Con il difetto sono rosse cinque volte su cinque, con la correzione verdi cinque volte su cinque.
 - Nessun rilascio a parte: la correzione entra nel rilascio 0.62.0, non ancora unito.
+
+**D483 · Le schermate per il sito di SCRIPT (12/12/2026).** Richiesta della sessione che fa il sito di SCRIPT, confermata da Simone il 12/12/2026 («dovrebbe esserti arrivata una richiesta dalla sessione di Script»): scene nuove in `apps/api/test/e2e/schermate.ts`, con i dati dimostrativi, e tutte le schermate rifatte sul codice di `main` (rilascio 0.62.0). Il programma non cambia.
+
+Scelte:
+
+- I nomi sono quelli proposti dal sito, dalla 100 alla 105. In più la 106, il fumetto ridotto con i non letti, che la richiesta metteva nella 100, e la 107, le schede degli esami prima di aprirne una.
+- Valgono le regole del sito (D149): pazienti inventati e adulti, colleghi e segreteria con nomi inventati, terapie per principio attivo, niente comuni né nomi di regioni, nessun invio simulato mostrato come fatto. Per questo:
+  - La chat si mostra sopra l'Agenda del giorno, non sopra Oggi: a fine giro Oggi ha i servizi, che nominano la regione dello studio dimostrativo, e fra le cose da fare gli invii e i nomi delle ditte delle scene di prima.
+  - Prima delle scene nuove il medico segna visti i blocchi del conto della tappa 16 (D188), e le cartelle aperte nelle scene di prima si tolgono: l'avviso dei blocchi e i nomi di altri pazienti in cima alla pagina qui non c'entrano.
+  - Il referto della 103 si allega a un'ecografia segnata come fatta con il programma di prima dello studio. Gli allegati vanno solo sulle voci prescritte, e così non serve una ricetta mandata, nemmeno al simulatore.
+  - I colleghi dell'AFT sono due medici inventati di un secondo studio dimostrativo, senza password.
+  - Nella 105 «Prepara le ricette per il medico» non si preme.
+- La chat dell'AFT (102) si fotografa ingrandita: nella finestra piccola l'avviso sui dati dei pazienti esce dalla vista.
+- Nelle schermate a pagina intera la chat non si mostra. È fissa in basso a destra della finestra, e nella fotografia a pagina intera cadrebbe a metà della pagina, sopra il contenuto. Vale per tutte le schermate a pagina intera, anche per quelle di prima.
+- Le scene nuove non hanno le schede con le bande delle linee guida: il sito propone di lasciarle fuori, per il confine con il dispositivo medico (D384). Le schermate di prima che le hanno restano per la documentazione, con i loro nomi.
